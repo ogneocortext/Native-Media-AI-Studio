@@ -826,6 +826,10 @@ app.add_middleware(
         "*.ngrok-free.app",
         "*.ngrok.app",
         "*.trycloudflare.com",
+        # Tailnet (Tailscale serve TCP forward -> localhost:8004) so remote
+        # agents like Maya can reach the API at http://${TAILSCALE_IPV4}:8004.
+        "${TAILSCALE_IPV4}",
+        "<tailnet-hostname>",
     ],
 )
 
