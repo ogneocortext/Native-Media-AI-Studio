@@ -24,4 +24,28 @@ export async function updateSettings(settings: Partial<AppSettings>): Promise<Ap
   return postJson<AppSettings>(`${base}/settings`, settings, { timeout: 30000 });
 }
 
+export interface TestConnectionResult {
+  service: string;
+  url: string;
+  reachable: boolean;
+  status_code: number | null;
+}
+
+/**
+ * Probe a user-entered service URL directly (pre-save). Unlike
+ * getIntegrationStatus — which reports the configured adapter — this tests
+ * the URL typed into the field.
+ */
+export async function testServiceConnection(
+  service: "comfyui" | "ollama" | "atomic_chat",
+  url: string,
+): Promise<TestConnectionResult> {
+  const base = "/api/integrations/config";
+  return postJson<TestConnectionResult>(
+    `${base}/test-connection`,
+    { service, url },
+    { timeout: 15000 },
+  );
+}
+
 export type * from "./types";

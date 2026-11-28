@@ -28,8 +28,8 @@ export type { Job, QueueStats } from "./jobs";
 export { ping, healthCheck, getSystemHealth, getServiceStatus } from "./health";
 
 // Settings
-export { getSettings, updateSettings } from "./settings";
-export type { AppSettings } from "./settings";
+export { getSettings, updateSettings, testServiceConnection } from "./settings";
+export type { AppSettings, TestConnectionResult } from "./settings";
 
 // Generation
 export {
@@ -454,12 +454,7 @@ export {
 } from "./agent-loop";
 
 // Video render + export matrix + lip-sync
-export {
-  getRenderEngines,
-  renderClip,
-  buildExportMatrix,
-  lipsyncClip,
-} from "./video-render";
+export { getRenderEngines, renderClip, buildExportMatrix, lipsyncClip } from "./video-render";
 export type {
   RenderEngineInfo,
   RenderResponse,

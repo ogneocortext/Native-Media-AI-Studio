@@ -1597,17 +1597,19 @@ class VRAMManager:
             # Step 1b: if ComfyUI is holding VRAM (~5.3 GB measured), offload it
             # first so Ollama has room to load the target model. Only when idle -
             # unloading mid-render would strand a running prompt.
-            if self._comfyui_models_loaded:
-                if self._comfyui_busy or not await _comfyui_is_idle():
-                    logger.warning(
-                        "VRAM Manager: ComfyUI is busy; cannot offload for Ollama "
-                        "model load (target=%s). Load may OOM.", model
-                    )
-                else:
-                    logger.info("VRAM Manager: Offloading ComfyUI models before Ollama load")
-                    comfy = await _unload_comfyui_models()
-                    self._comfyui_models_loaded = False
-                    actions.append({"action": "offload_comfyui", **comfy})
+            comfyui_blocked = self._comfyui_models_loaded and (
+                self._comfyui_busy or not await _comfyui_is_idle()
+            )
+            if comfyui_blocked:
+                logger.warning(
+                    "VRAM Manager: ComfyUI is busy; cannot offload for Ollama "
+                    "model load (target=%s). Load may OOM.", model
+                )
+            if self._comfyui_models_loaded and not comfyui_blocked:
+                logger.info("VRAM Manager: Offloading ComfyUI models before Ollama load")
+                comfy = await _unload_comfyui_models()
+                self._comfyui_models_loaded = False
+                actions.append({"action": "offload_comfyui", **comfy})
 
             # Step 2: load the target model
             load_ok = await _load_model_for_backend(backend, model)

@@ -164,6 +164,17 @@ def load_config() -> AppConfig:
             logger.error(f"Error loading config from {settings_file}: {e}")
             logger.warning("Using default configuration")
 
+    # User-facing service URLs can be overridden through the Settings page;
+    # those overrides live in settings.json and win over the ports.json
+    # defaults below. ports.json owns *ports*; settings.json owns *which
+    # service address* the user chose. Capture them before ports_data
+    # overwrites the keys.
+    user_urls = {
+        key: data[key]
+        for key in ("comfyui_url", "ollama_url", "atomic_chat_url")
+        if key in data
+    }
+
     # config/ports.json is the single source of truth for all port/URL defaults.
     # It is written by port_manager at startup with resolved values, and also
     # contains the project-wide defaults when the backend has not yet run.
@@ -193,6 +204,9 @@ def load_config() -> AppConfig:
         data["go_gateway_url"] = ports_data.get("go_gateway_url", "http://127.0.0.1:3850")
         data["go_ports_url"] = ports_data.get("go_ports_url", "http://127.0.0.1:3851")
 
+    # Re-apply settings.json service-URL overrides captured above.
+    data.update(user_urls)
+
     # atomic_chat_enabled is a user feature flag saved to settings.json via
     # the settings API. Only fall back to ports.json if settings.json doesn't
     # have it, so a user's toggle survives restart.
@@ -213,11 +227,12 @@ def save_config(config: AppConfig) -> None:
                 "backend_port",
                 "frontend_port",
                 "ws_port",
-                "comfyui_url",
+                # comfyui_url/ollama_url/atomic_chat_url are intentionally NOT
+                # excluded: they are user-facing service addresses editable on
+                # the Settings page, and load_config lets settings.json win
+                # over the ports.json defaults for exactly these keys.
                 "comfyui_port",
                 "video_editor_port",
-                "ollama_url",
-                "atomic_chat_url",
                 # atomic_chat_enabled is intentionally NOT excluded here:
                 # it is a user feature flag that must survive restart.  It is
                 # still owned by ports.json at load time (load_config overrides
@@ -303,6 +318,14 @@ def reload_config() -> AppConfig:
             logger.warning("Keeping existing configuration")
             return config
 
+    # Same rule as load_config: settings.json service-URL overrides win over
+    # the ports.json defaults.
+    user_urls = {
+        key: data[key]
+        for key in ("comfyui_url", "ollama_url", "atomic_chat_url")
+        if key in data
+    }
+
     # Preserve port/URL ownership from ports.json (same as load_config).
     ports_file = CONFIG_DIR / "ports.json"
     if ports_file.exists():
@@ -318,7 +341,10 @@ def reload_config() -> AppConfig:
                 data["video_editor_port"] = ports_data.get("video_editor_port", 8080)
                 data["ollama_url"] = ports_data.get("ollama_url", "http://127.0.0.1:11434")
                 data["atomic_chat_url"] = ports_data.get("atomic_chat_url", "http://127.0.0.1:1337")
-                data["atomic_chat_enabled"] = ports_data.get("atomic_chat_enabled", False)
+                # Same precedence as load_config: a settings.json value wins.
+                data.setdefault(
+                    "atomic_chat_enabled", ports_data.get("atomic_chat_enabled", False)
+                )
                 data["go_dashboard_url"] = ports_data.get(
                     "go_dashboard_url", "http://127.0.0.1:3847"
                 )
@@ -328,6 +354,8 @@ def reload_config() -> AppConfig:
                 data["go_ports_url"] = ports_data.get("go_ports_url", "http://127.0.0.1:3851")
         except Exception as e:
             logger.warning(f"Could not load port defaults from {ports_file}: {e}")
+
+    data.update(user_urls)
 
     try:
         config = AppConfig(**data)
