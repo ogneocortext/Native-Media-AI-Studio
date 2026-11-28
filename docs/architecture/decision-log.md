@@ -112,6 +112,7 @@ line here is an incomplete decision.
 - `D84` **AGENTS.md stays a router, not a library** (2026-11-21) — reference material moved to `docs/agents/`; ~3.0k tokens/request saved, zero lines lost.
 - `D85` **Ollama 0.40.18: engine-level bumps only, no surface change** (2026-11-24) — Adopt by upgrade; llama.cpp b12651 + MLX/Inkling work are off this Windows build's path, verified live with probe + 10/10 live tests.
 - `D86` **TypeScript 7 side-by-side: typescript6 API alias + @typescript/native tsc** (2026-11-26) — `typescript` catalog aliases `@typescript/typescript6` (TS6 JS API for typescript-eslint <6.1.0); `@typescript/native` is typescript@7 and owns the `tsc` binary. Same-commit dep refresh: remotion 4.0.547, vite 8.4.0, playwright 1.65.1, eslint 10.15.0.
+- `D87` **go-watcher output/ listener + ffmpeg_tools offload through go-media** (2026-11-28) — Sixth go-studio listener (:3852) watches `output/` via fsnotify and pushes settled file events to `POST /api/outputs/watch-event`, which rebroadcasts `outputs_changed` over SSE; `ffmpeg_tools.py` routes probe/loudness/waveform/thumbnail through go-media `POST /run` with in-process fallback.
 
 **Open / in evaluation / resolved questions**
 
@@ -2633,3 +2634,45 @@ line here is an incomplete decision.
   `npm:` alias specs before comparing versions. Revisit when
   typescript-eslint ships TS7 support (experimental tsgo backend needs
   TS >=7.1 nightly today).
+
+### D87 — go-watcher output/ listener + ffmpeg_tools offload through go-media (2026-11-28)
+
+- **Context:** The T-PLT-16 audit showed two of the five go-studio
+  listeners were dormant capacity: go-media (:3848) had a complete async
+  job API but zero callers (all FFmpeg work ran as Python subprocesses),
+  and nothing in the backend noticed files landing in `output/` except
+  the 30 s listing-cache TTL — renders finishing on disk or external drops
+  stayed invisible until a remount or poll.
+- **Decision:** Activate both inside the existing single-binary model.
+  (1) `media.go` gained a synchronous `POST /run` API (probe, loudness,
+  waveform, thumbnail) that mirrors `ffmpeg_tools.py`'s subprocess calls
+  — same timeouts, same ebur128 stderr-tail parse contract, waveform
+  peaks bucketed in Go so PCM never crosses HTTP — behind the same
+  4-slot semaphore as async jobs. `ffmpeg_tools.py` prefers it via a
+  30 s-cached `media_available()` probe and falls back to the in-process
+  path on any failure, so the sidecar is an accelerator, never a
+  dependency. (2) New `watcher.go` listener on :3852 runs fsnotify
+  recursively over `<PROJECT_ROOT>/output`, debounces per path, and only
+  reports once file size is stable (~30 s ceiling for large renders).
+  Its filter mirrors the library scanner (`_SCAN_EXCLUDE_DIRS`,
+  `_FRAME_SEQ_RE`, `get_file_type` extensions, temp suffixes) so log
+  churn and pipeline intermediates never trigger refetches. Settled
+  events POST absolute paths to `POST /api/outputs/watch-event`, which
+  validates the path is under `output_dir`, invalidates the listing
+  cache, and broadcasts `outputs_changed` over SSE; `useMediaFiles`
+  refetches on that event (2 s debounce).
+- **Files:** tools/go-studio/{watcher.go (new), media.go, main.go,
+  shared.go, go.mod, go.sum, README.md},
+  packages/backend/app/services/{go_media_client.py, ffmpeg_tools.py},
+  packages/backend/app/api/{outputs_endpoints.py, outputs_models.py,
+  health.py}, packages/backend/app/core/config.py, config/ports.json,
+  packages/frontend/src/features/media-library/hooks/useMediaFiles.ts,
+  packages/frontend/src/features/health/{GoServicesCard.tsx,
+  HealthPage.tsx}, packages/frontend/src/features/settings/Settings.tsx,
+  scripts/manage-servers.ps1 (commit 83a2c1bf, T-PLT-68).
+- **Consequences:** Six listeners on one process; only worker and
+  gateway remain hard requirements — media and watcher degrade to the
+  Python paths. The async `/process` job API stays reserved. Live
+  verified: file drop -> watcher event -> backend 200 -> SSE nudge;
+  non-library files filtered; `/run` probe returns ffprobe JSON;
+  `probe_media` takes the Go path.
