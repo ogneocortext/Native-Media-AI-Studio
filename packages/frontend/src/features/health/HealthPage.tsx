@@ -18,7 +18,7 @@
  * "ComfyUI is broken" but usually is not. Check ComfyUI's /history durations
  * (tools/comfyui-queue-report.py) before concluding ComfyUI is wedged.
  */
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Card, StatusBadge, LoadingSpinner } from "../../components/common";
 import {
   XCircle,
@@ -94,6 +94,48 @@ export function HealthPage() {
   const lastUpdated = useHealthStore((s) => s.lastUpdated);
   const refreshAll = useHealthStore((s) => s.refreshAll);
 
+  // Add a log message
+  const addLog = useCallback((message: string, type = "info") => {
+    const time = new Date().toLocaleTimeString();
+    setActionLog((prev) => [...prev.slice(-49), { time, message, type }]);
+  }, []);
+
+  // Clear logs
+  const clearLogs = useCallback(() => setActionLog([]), []);
+
+  // Log overall health transitions so the Action Log shows live status
+  // changes, not just button clicks. Mirrors the banner's adapter rules:
+  // optional adapters never degrade the signature.
+  const prevHealthSig = useRef<string | null>(null);
+  useEffect(() => {
+    if (!health || !serviceStatus) return;
+    const critical = Object.entries(serviceStatus.adapters).filter(
+      ([name]) => !isOptionalAdapter(name),
+    );
+    const issues = critical
+      .filter(([, s]) => !isHealthyAdapterStatus(s) && !isWarningAdapterStatus(s))
+      .concat(critical.filter(([, s]) => isWarningAdapterStatus(s)))
+      .map(([name]) => name.replace(/_/g, " "));
+    const sig = `${health.status}|${issues.slice().sort().join(",")}`;
+    if (prevHealthSig.current === sig) return;
+    const prev = prevHealthSig.current;
+    prevHealthSig.current = sig;
+    if (prev === null) {
+      addLog(
+        issues.length > 0
+          ? `Health check complete — ${issues.join(", ")} need attention`
+          : "Health check complete — all systems operational",
+        issues.length > 0 ? "warning" : "success",
+      );
+    } else if (issues.length === 0) {
+      addLog("Health recovered — all systems operational", "success");
+    } else if (prev.split("|")[1] === "") {
+      addLog(`Health degraded — ${issues.join(", ")}`, "warning");
+    } else {
+      addLog(`Health status changed — ${issues.join(", ") || health.status}`, "info");
+    }
+  }, [health, serviceStatus, addLog]);
+
   // ticking clock for "updated Xs ago"
   useEffect(() => {
     const id = setInterval(() => setNowTick(Date.now()), 5000);
@@ -109,11 +151,15 @@ export function HealthPage() {
     const unsubState = sseService.onStateChange((connected) => {
       if (connected) {
         // A true→false→true cycle is a reconnect; the initial connect is not.
-        if (everConnected) nmRecordReconnection();
+        if (everConnected) {
+          nmRecordReconnection();
+          addLog("Live update stream reconnected", "success");
+        }
         everConnected = true;
         nmConnect();
       } else {
         nmDisconnect();
+        addLog("Live update stream disconnected — retrying", "warning");
       }
     });
     const unsubMessage = sseService.subscribe((message) => {
@@ -144,6 +190,7 @@ export function HealthPage() {
     nmRecordMessageDrop,
     nmRecordMessage,
     nmUpdateUptime,
+    addLog,
   ]);
 
   const handleRefreshAll = async () => {
@@ -175,15 +222,6 @@ export function HealthPage() {
   useEffect(() => {
     if (granular.vram) setVramStatus(granular.vram);
   }, [granular.vram]);
-
-  // Add a log message
-  const addLog = (message: string, type = "info") => {
-    const time = new Date().toLocaleTimeString();
-    setActionLog((prev) => [...prev.slice(-49), { time, message, type }]);
-  };
-
-  // Clear logs
-  const clearLogs = () => setActionLog([]);
 
   const handleComfyUIAction = async (action: "start" | "stop" | "restart" | "update") => {
     setComfyuiLoading(true);

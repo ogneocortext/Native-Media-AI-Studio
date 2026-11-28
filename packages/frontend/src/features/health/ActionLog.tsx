@@ -51,7 +51,7 @@ export function ActionLog({ logs, onClear }: ActionLogProps) {
           ))
         ) : (
           <div className="text-center py-4 text-muted text-xs">
-            No actions recorded. Start ComfyUI or perform other actions to see logs here.
+            No events yet — health checks, stream reconnects, and service actions will appear here.
           </div>
         )}
       </div>

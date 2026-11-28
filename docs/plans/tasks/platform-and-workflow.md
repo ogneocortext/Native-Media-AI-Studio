@@ -2351,3 +2351,13 @@ Rules: `docs/plans/tasks/README.md`
 - **Verification:** go build + go test PASS; rebuilt bin/go-studio.exe and restarted via manage-servers.ps1; live MCP e2e via docs/scratch/mcp-e2e*.ps1: initialize (protocol 2025-06-18), tools/list returns all 6 tools, tools/call port_check/studio_status/list_media/media_probe/media_loudness all return correct data. One transient: studio_status backend ping timed out once at ~1.5s during a backend restart window; rechecked healthy after.
 - **Acceptance:** code + live MCP verification in this commit; Devin/Kilo/Cline client configs written (Devin picks it up next session); other hosts need the equivalent remote-MCP client config pointing at http://127.0.0.1:3853/mcp - documented in D88.
 - **Last session:** Devin, 2026-11-28 - HEAD commit of this entry.
+
+### T-PLT-70 — Health page Action Log: auto-populate on load and status changes
+
+- **Status:** done
+- **Goal:** The Action Log card on /system/health rendered permanently empty until a button was clicked - the owner read it as broken.
+- **What changed:** HealthPage.tsx - addLog/clearLogs converted to useCallback and moved above the SSE effect (which now logs stream disconnect/reconnect); new effect logs the first completed health check ("Health check complete - all systems operational" or names the adapters needing attention) and every overall-status transition (degraded / recovered / status changed) using the same optional-adapter rules as the banner, deduped by a status signature so polling cannot spam it. ActionLog.tsx - empty-state copy updated to describe what will appear.
+- **Files:** packages/frontend/src/features/health/{HealthPage.tsx,ActionLog.tsx}, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Verification:** headless Chromium on /system/health: Action Log shows "(1 entries) [time] Health check complete - all systems operational" on plain page load with zero clicks; 0 console errors, 0 failed requests. eslint clean, prettier clean, tsc -b clean.
+- **Acceptance:** code + live browser evidence in this commit.
+- **Last session:** Devin, 2026-11-28 - HEAD commit of this entry.
