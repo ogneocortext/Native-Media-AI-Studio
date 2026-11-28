@@ -1081,17 +1081,17 @@ function AdminNavCard({ item, isActive }: { item: AdminNavItem; isActive?: boole
   return (
     <NavLink
       to={item.path}
-      className={`flex items-start gap-4 p-4 rounded-xl border transition-all hover:shadow-lg ${
+      className={`flex items-stretch gap-4 p-4 rounded-xl border transition-all hover:shadow-lg ${
         isActive 
           ? "border-primary/50 bg-primary/5 ring-2 ring-primary/20" 
-          : `border-border/50 ${borderColor}`
+          : borderColor
       }`}
       aria-current={isActive ? "page" : undefined}
     >
-      <div className={`flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center ${isActive ? "bg-primary/20 text-primary" : "bg-muted/50 text-muted-foreground"}`}>
+      <div className={`flex-shrink-0 self-start w-12 h-12 rounded-xl flex items-center justify-center ${isActive ? "bg-primary/20 text-primary" : "bg-muted/50 text-muted-foreground"}`}>
         {item.icon}
       </div>
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0 flex flex-col">
         <div className="flex items-center gap-2 mb-1">
           <span className="font-semibold text-base">{item.label}</span>
           {item.badge && (
@@ -1099,7 +1099,7 @@ function AdminNavCard({ item, isActive }: { item: AdminNavItem; isActive?: boole
           )}
         </div>
         <p className="text-sm text-muted-foreground line-clamp-2">{item.description}</p>
-        <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground/70">
+        <div className="flex items-center gap-2 mt-auto pt-2 text-xs text-muted-foreground/70">
           <span className="font-mono bg-muted px-1.5 py-0.5 rounded">{item.path}</span>
           <ChevronRight size={12} className="text-muted-foreground/50" />
         </div>
@@ -1120,59 +1120,12 @@ function AdminHub() {
           <h1 className="text-2xl font-bold">Admin Dashboard</h1>
           <p className="text-muted-foreground text-sm">Central hub for system administration, monitoring, data, and documentation</p>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge variant="core">12 Pages</Badge>
-          <Badge variant="monitoring">5 Monitoring</Badge>
-          <Badge variant="data">2 Data</Badge>
-          <Badge variant="docs">2 Docs</Badge>
-        </div>
-      </div>
-
-      {/* Admin Navigation Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {ADMIN_NAV.map((item) => (
-          <AdminNavCard key={item.id} item={item} isActive={location.pathname === item.path || (item.path !== "/system" && location.pathname.startsWith(item.path))} />
-        ))}
-      </div>
-
-      {/* Quick Stats Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="p-4 border-blue-500/30 bg-blue-500/5">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center text-blue-500"><Monitor size={20} /></div>
-            <div>
-              <div className="text-2xl font-bold text-blue-500">12</div>
-              <div className="text-xs text-muted-foreground">Admin Pages</div>
-            </div>
-          </div>
-        </Card>
-        <Card className="p-4 border-amber-500/30 bg-amber-500/5">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-500"><Activity size={20} /></div>
-            <div>
-              <div className="text-2xl font-bold text-amber-500">5</div>
-              <div className="text-xs text-muted-foreground">Monitoring</div>
-            </div>
-          </div>
-        </Card>
-        <Card className="p-4 border-green-500/30 bg-green-500/5">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-green-500/20 flex items-center justify-center text-green-500"><Database size={20} /></div>
-            <div>
-              <div className="text-2xl font-bold text-green-500">2</div>
-              <div className="text-xs text-muted-foreground">Data Pages</div>
-            </div>
-          </div>
-        </Card>
-        <Card className="p-4 border-purple-500/30 bg-purple-500/5">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center text-purple-500"><FileText size={20} /></div>
-            <div>
-              <div className="text-2xl font-bold text-purple-500">2</div>
-              <div className="text-xs text-muted-foreground">Docs & Help</div>
-            </div>
-          </div>
-        </Card>
+        <Keyboard
+          className="text-muted-foreground hover:text-foreground cursor-pointer p-2 rounded-lg hover:bg-muted transition-colors"
+          size={18}
+          onClick={() => window.dispatchEvent(new CustomEvent("cmd-palette-open"))}
+          aria-label="Open Command Palette"
+        />
       </div>
 
       {/* Category Legend */}
@@ -1190,6 +1143,15 @@ function AdminHub() {
           <span className="w-2 h-2 rounded-full bg-purple-500"></span> Docs
         </span>
       </div>
+
+      {/* Admin Navigation Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        {ADMIN_NAV.map((item) => (
+          <AdminNavCard key={item.id} item={item} isActive={location.pathname === item.path || (item.path !== "/system" && location.pathname.startsWith(item.path))} />
+        ))}
+      </div>
+
+
     </div>
   );
 }
@@ -1254,7 +1216,8 @@ export function AdminDashboard() {
       {/* Command Palette */}
       <CommandPalette isOpen={cmdPaletteOpen} onClose={() => setCmdPaletteOpen(false)} />
 
-      {/* Header */}
+      {/* Header (tab view only; the hub view carries its own header) */}
+      {!isHubView && (
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 pb-4 border-b border-border min-w-0">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold truncate">Admin Dashboard</h1>
@@ -1279,6 +1242,7 @@ export function AdminDashboard() {
           />
         </div>
       </div>
+      )}
 
       {/* Hub View - Show when no tab selected */}
       {isHubView && <AdminHub />}
@@ -1290,17 +1254,7 @@ export function AdminDashboard() {
             <ChevronLeft size={16} />
             <span className="hidden sm:inline">Back to Hub</span>
           </NavLink>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full min-w-0">
-            <div className="relative flex-1 min-w-[180px]">
-              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
-              <input
-                type="text"
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-                placeholder="Filter tabs…"
-                className="pl-10 pr-4 py-2 bg-muted border border-border rounded-lg text-sm w-full focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-            </div>
+          <div className="flex items-center gap-3 w-full min-w-0">
             <div className="flex gap-1 overflow-x-auto pb-1 mx-0 px-0 whitespace-nowrap flex-wrap sm:flex-nowrap">
               {filteredTabs.map((tab) => (
                 <button
