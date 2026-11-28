@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { fetchWithTimeout } from "../../../services/fetchWithTimeout";
+import { sseService } from "../../../services/sseService";
 
 export interface MediaFile {
   filename: string;
@@ -45,7 +46,7 @@ export function useMediaFiles(scope: MediaScope = "all") {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadFiles = async () => {
+  const loadFiles = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -59,14 +60,12 @@ export function useMediaFiles(scope: MediaScope = "all") {
       const allRaw: Record<string, unknown>[] = [];
       let total = Infinity;
       while (allRaw.length < total) {
-        const res = await fetchWithTimeout(
-          `${listPath}?limit=${PAGE}&offset=${allRaw.length}`,
-          { timeout: 15000 },
-        );
+        const res = await fetchWithTimeout(`${listPath}?limit=${PAGE}&offset=${allRaw.length}`, {
+          timeout: 15000,
+        });
         if (!res.ok) throw new Error(`Failed to load files: ${res.status}`);
         const data = (await res.json()) as
-          | { outputs?: Record<string, unknown>[]; total?: number }
-          | Record<string, unknown>[];
+          { outputs?: Record<string, unknown>[]; total?: number } | Record<string, unknown>[];
         // /nsfw answers with a bare list; /api/outputs with a paged envelope.
         const batch = Array.isArray(data) ? data : (data.outputs ?? []);
         if (Array.isArray(data)) {
@@ -106,12 +105,31 @@ export function useMediaFiles(scope: MediaScope = "all") {
     } finally {
       setLoading(false);
     }
-  };
+  }, [scope]);
 
   useEffect(() => {
     void loadFiles();
     // scope selects the endpoint, so a change of scope must refetch.
-  }, [scope]);
+  }, [loadFiles]);
+
+  // The go-watcher sidecar reports settled output/ changes; the backend
+  // rebroadcasts them as "outputs_changed" SSE events. Debounce bursts
+  // (a render finishing touches several files) into one refetch.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const unsubscribe = sseService.subscribe((message) => {
+      if (message.type !== "outputs_changed") return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        void loadFiles();
+      }, 2000);
+    });
+    return () => {
+      unsubscribe();
+      if (timer) clearTimeout(timer);
+    };
+  }, [loadFiles]);
 
   return {
     files,

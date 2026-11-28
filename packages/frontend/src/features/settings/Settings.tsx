@@ -7,7 +7,7 @@
  *
  * This page is read-only with respect to the backend: it does not call audio
  * or video endpoints. It surfaces service status (backend, ComfyUI, Ollama,
- * Go sidecars on ports 3847–3851) rather than mutating it.
+ * Go sidecars on ports 3847-3852) rather than mutating it.
  *
  * Ports note: backend and frontend ports are dynamic (config/ports.json,
  * decision-log D6); the frontend falls back to 5174 when 5173 is occupied, the

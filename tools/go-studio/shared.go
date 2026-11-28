@@ -89,3 +89,12 @@ func envPort(name, fallback string) string {
 	}
 	return fallback
 }
+
+// projectRoot resolves PROJECT_ROOT (default ".") -- the studio checkout the
+// listeners treat as their working directory.
+func projectRoot() string {
+	if root := os.Getenv("PROJECT_ROOT"); root != "" {
+		return root
+	}
+	return "."
+}

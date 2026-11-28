@@ -26,10 +26,11 @@ from ..services.subprocess_runner import run_subprocess_thread
 # GoServicesCard tier/detail data — keep the three in sync (T-PLT-16 audit).
 _GO_SIDECAR_ROLES = {
     "go-dashboard": "SSE event mirror",
-    "go-media": "FFmpeg job runner (reserved)",
+    "go-media": "FFmpeg offload runner",
     "go-worker": "Media sidecar writer",
     "go-gateway": "MCP bridge proxy (Unity)",
     "go-ports": "Port-in-use checker",
+    "go-watcher": "output/ dir watcher",
 }
 
 _GO_SIDECARS = {
@@ -38,6 +39,7 @@ _GO_SIDECARS = {
     "go-worker": ("go_worker_url", "/health"),
     "go-gateway": ("go_gateway_url", "/health"),
     "go-ports": ("go_ports_url", "/api/health"),
+    "go-watcher": ("go_watcher_url", "/api/health"),
 }
 
 logger = logging.getLogger(__name__)

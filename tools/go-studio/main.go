@@ -20,6 +20,7 @@
 //	worker    :3849  JSON sidecar writer for output/ (live: 4 callers)
 //	gateway   :3850  MCP bridge proxy (live: unity bridge only)
 //	ports     :3851  TCP port-in-use checker (optional accelerator)
+//	watcher   :3852  output/ dir watcher -> /api/outputs/watch-event
 //
 // Config: per-listener port env vars (GO_DASHBOARD_PORT, GO_MEDIA_PORT,
 // GO_WORKER_PORT, GO_GATEWAY_PORT, GO_PORTS_PORT) override the defaults;
@@ -74,6 +75,12 @@ func listeners() []listener {
 			port: envPort("GO_PORTS_PORT", "3851"),
 			mux:  portsMux,
 		},
+		{
+			name:    "watcher",
+			port:    envPort("GO_WATCHER_PORT", "3852"),
+			mux:     watcherMux,
+			onStart: func() { go watcherRun() },
+		},
 	}
 }
 
@@ -83,7 +90,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	servers := make([]*http.Server, 0, 5)
+	servers := make([]*http.Server, 0, 6)
 	for _, l := range listeners() {
 		srv := &http.Server{
 			// Loopback-only: every consumer is on this machine. The old
@@ -111,7 +118,7 @@ func main() {
 
 	// Wait for shutdown signal
 	<-ctx.Done()
-	logger.Info("shutdown signal received, draining 5 listeners...")
+	logger.Info("shutdown signal received, draining listeners...")
 
 	stop() // restore default signal behavior so a second Ctrl+C force-kills
 
