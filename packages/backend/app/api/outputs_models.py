@@ -62,6 +62,17 @@ class NsfwFlagRequest(BaseModel):
     nsfw: bool
 
 
+class WatchEventRequest(BaseModel):
+    """Filesystem event reported by the go-watcher sidecar (:3852).
+
+    ``path`` is the absolute path that changed; ``event`` is one of
+    ``created``, ``modified``, ``deleted``.
+    """
+
+    path: str
+    event: str
+
+
 def get_file_type(filename: str) -> str:
     """Determine file type from extension"""
     ext = Path(filename).suffix.lower()

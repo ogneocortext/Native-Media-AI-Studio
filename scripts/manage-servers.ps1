@@ -158,8 +158,9 @@ $ServiceConfig = @{
         LocalCmd = Join-Path -Path $env:LOCALAPPDATA -ChildPath 'Atomic Chat\Atomic-Chat.exe'
         LocalArgs = @()
     }
-    # go-studio (D70): one process hosting all five legacy loopback listeners
-    # (dashboard 3847, media 3848, worker 3849, gateway 3850, ports 3851).
+    # go-studio (D70): one process hosting all six legacy loopback listeners
+    # (dashboard 3847, media 3848, worker 3849, gateway 3850, ports 3851,
+    # watcher 3852).
     # The five go-* entries below remain for status/stop of legacy binaries
     # still running from before the consolidation.
     'go-studio' = @{

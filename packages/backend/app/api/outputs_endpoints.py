@@ -20,12 +20,14 @@ from fastapi.responses import FileResponse
 from ..core.config import config
 from ..core.nsfw import flagged_paths, gate_enabled, set_flagged
 from ..core.paths import comfyui_output_dir, is_within, resolve_within, sanitize_filename
+from ..sse.handler import sse_manager
 from .outputs_models import (
     BulkDeleteRequest,
     NsfwFlagRequest,
     OutputFile,
     OutputsResponse,
     RenameRequest,
+    WatchEventRequest,
 )
 from .outputs_scanner import (
     _invalidate_cache,
@@ -455,3 +457,33 @@ async def get_3d_thumbnail(filename: str):
     except Exception as e:
         logger.error(f"Thumbnail generation error: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+# ---------------------------------------------------------------------------
+# Filesystem watch events (go-watcher sidecar, :3852)
+# ---------------------------------------------------------------------------
+
+
+@router.post("/watch-event")
+async def watch_event(payload: WatchEventRequest) -> dict:
+    """Receive a filesystem event from the go-watcher sidecar.
+
+    Invalidates the listing cache immediately (the mtime walk would catch
+    the change within ~5 s anyway, but deletes of the newest file can hide
+    behind the TTL) and broadcasts ``outputs_changed`` so connected clients
+    refetch instead of waiting for their next poll or mount.
+    """
+    event = payload.event if payload.event in {"created", "modified", "deleted"} else "modified"
+    try:
+        resolved = Path(payload.path).resolve()
+        resolved.relative_to(Path(config.output_dir).resolve())
+    except (OSError, ValueError):
+        raise HTTPException(status_code=400, detail="path outside output dir") from None
+
+    _invalidate_cache()
+    await sse_manager.broadcast(
+        "outputs_changed",
+        {"path": payload.path, "event": event},
+        priority="low",
+    )
+    return {"ok": True}

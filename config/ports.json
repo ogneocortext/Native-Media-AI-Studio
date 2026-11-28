@@ -46,5 +46,6 @@
   "go_worker_url": "http://127.0.0.1:3849",
   "go_gateway_url": "http://127.0.0.1:3850",
   "go_ports_url": "http://127.0.0.1:3851",
+  "go_watcher_url": "http://127.0.0.1:3852",
   "backend_events_url": "http://127.0.0.1:8004/api/events"
 }

@@ -1,11 +1,12 @@
 """HTTP client for the go-media sidecar (:3848).
 
-NOTE: currently unused — no backend code path calls these helpers; FFmpeg
-work runs in-process via ``ffmpeg_tools.py``. Kept as the wiring point for
-if/when media jobs are offloaded to the Go worker (see tools/go-media and
-tools/go/README.md for the consumer audit).
+Two surfaces:
 
-All methods return a job dict accepted by go-media, or raise on transport errors.
+- ``process()`` -- the async job API (thumbnail/normalize/concat/
+  extract_audio) with SSE progress. Currently unused by backend callers.
+- ``run()`` -- the synchronous op API (probe/loudness/waveform/thumbnail)
+  that ``ffmpeg_tools.py`` prefers over its own subprocess path. Every
+  caller must keep a local fallback: this listener is optional infra.
 """
 
 from __future__ import annotations
@@ -134,3 +135,62 @@ async def normalize_audio(
         operation="normalize",
         duration=duration,
     )
+
+
+# ---------------------------------------------------------------------------
+# Synchronous ops (POST /run) -- used by ffmpeg_tools.py
+# ---------------------------------------------------------------------------
+
+# Availability is probed lazily and cached briefly: a down sidecar must not
+# add a connect-timeout to every ffmpeg call, and a recovered one must be
+# picked up without a restart.
+_AVAILABILITY_TTL = 30.0
+_availability: dict[str, Any] = {"ok": False, "checked_at": 0.0}
+
+
+async def media_available() -> bool:
+    """True when go-media answers /api/health. Cached for _AVAILABILITY_TTL."""
+    import time
+
+    now = time.monotonic()
+    if now - _availability["checked_at"] < _AVAILABILITY_TTL:
+        return bool(_availability["ok"])
+    ok = await health() is not None
+    _availability["ok"] = ok
+    _availability["checked_at"] = now
+    return ok
+
+
+async def run(
+    operation: str,
+    *,
+    input: str,
+    output: str | None = None,
+    start: str | None = None,
+    width: int | None = None,
+    max_points: int | None = None,
+) -> dict[str, Any]:
+    """Run one synchronous media op on go-media.
+
+    Operations: ``probe`` (ffprobe JSON on ``stdout``), ``loudness``
+    (ebur128 stderr tail), ``waveform`` (``peaks``/``count``),
+    ``thumbnail`` (writes ``output``).
+
+    Raises on transport errors or a non-2xx response -- callers fall back to
+    the in-process ffmpeg path.
+    """
+    client = _get_client()
+    if client is None:
+        raise RuntimeError("go-media URL not configured")
+    payload: dict[str, Any] = {"operation": operation, "input": input}
+    if output is not None:
+        payload["output"] = output
+    if start is not None:
+        payload["start"] = start
+    if width is not None:
+        payload["width"] = width
+    if max_points is not None:
+        payload["max_points"] = max_points
+    resp = await client.post("/run", json=payload)
+    resp.raise_for_status()
+    return resp.json()

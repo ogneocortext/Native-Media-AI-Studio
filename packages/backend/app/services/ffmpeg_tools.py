@@ -18,12 +18,26 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from . import go_media_client
+
 logger = logging.getLogger(__name__)
 
 
 async def _run(args: list[str], **kwargs: Any) -> subprocess.CompletedProcess:
     """Run a subprocess in a thread to avoid blocking the event loop."""
     return await asyncio.to_thread(subprocess.run, args, **kwargs)
+
+
+async def _go_media_ready() -> bool:
+    """True when the go-media sidecar can take synchronous ops.
+
+    Any failure inside the check is treated as unavailable so callers always
+    fall through to the in-process ffmpeg path.
+    """
+    try:
+        return await go_media_client.media_available()
+    except Exception:
+        return False
 
 
 def _find_binary(name: str) -> str | None:
@@ -47,6 +61,15 @@ async def probe_media(file_path: str | Path) -> dict[str, Any]:
     path = Path(file_path)
     if not path.exists() or not path.is_file():
         return {}
+
+    if await _go_media_ready():
+        try:
+            res = await go_media_client.run("probe", input=str(path))
+            data = json.loads(res.get("stdout") or "{}")
+            _sanitize_probe(data)
+            return data
+        except Exception as exc:
+            logger.debug("go-media probe failed for %s, falling back: %s", path, exc)
 
     try:
         proc = await _run(
@@ -113,6 +136,13 @@ async def compute_loudness(file_path: str | Path) -> dict[str, Any]:
     path = Path(file_path)
     if not path.exists() or not path.is_file():
         return {"error": "file not found"}
+
+    if await _go_media_ready():
+        try:
+            res = await go_media_client.run("loudness", input=str(path))
+            return _parse_ebur128(res.get("stderr") or "")
+        except Exception as exc:
+            logger.debug("go-media loudness failed for %s, falling back: %s", path, exc)
 
     try:
         proc = await _run(
@@ -189,6 +219,14 @@ async def extract_waveform(
     if not path.exists() or not path.is_file():
         return {"error": "file not found", "peaks": []}
 
+    if await _go_media_ready():
+        try:
+            res = await go_media_client.run("waveform", input=str(path), max_points=max_points)
+            peaks = res.get("peaks") or []
+            return {"peaks": [float(p) for p in peaks], "count": int(res.get("count") or len(peaks))}
+        except Exception as exc:
+            logger.debug("go-media waveform failed for %s, falling back: %s", path, exc)
+
     try:
         proc = await asyncio.to_thread(
             subprocess.run,
@@ -260,6 +298,38 @@ async def extract_waveform(
 # =============================================================================
 
 
+async def _go_thumbnail(
+    path: Path, output_path: Path, time_sec: float, width: int
+) -> bool:
+    """Try the go-media thumbnail op; True when a usable file was written."""
+    if not await _go_media_ready():
+        return False
+    try:
+        await go_media_client.run(
+            "thumbnail",
+            input=str(path),
+            output=str(output_path),
+            start=f"{max(0.0, float(time_sec)):.3f}",
+            width=width,
+        )
+    except Exception as exc:
+        logger.debug(
+            "go-media thumbnail failed for %s @ %ss, falling back: %s",
+            path,
+            time_sec,
+            exc,
+        )
+        return False
+    if output_path.exists() and output_path.stat().st_size > 1024:
+        return True
+    if output_path.exists():
+        try:
+            output_path.unlink(missing_ok=True)
+        except Exception:
+            pass
+    return False
+
+
 async def extract_thumbnail_at_time(
     file_path: str | Path,
     time_sec: float = 1.0,
@@ -286,6 +356,9 @@ async def extract_thumbnail_at_time(
         output_path = Path(output_path)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    if await _go_thumbnail(path, output_path, time_sec, width):
+        return str(output_path)
 
     try:
         proc = await _run(

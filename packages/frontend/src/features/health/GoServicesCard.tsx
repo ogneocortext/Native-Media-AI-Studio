@@ -31,10 +31,10 @@ const GO_SERVICES: GoService[] = [
   {
     key: "go-media",
     name: "Go Media",
-    role: "FFmpeg job runner",
+    role: "FFmpeg offload runner",
     detail:
-      "Reserved async FFmpeg runner with progress events. No callers yet — media processing runs inside the backend today.",
-    tier: "reserved",
+      "Runs probe, loudness, waveform and thumbnail ffmpeg jobs off the Python event loop (4-way parallel). The backend falls back to its own ffmpeg path when this is down.",
+    tier: "optional",
     fallbackPort: 3848,
   },
   {
@@ -63,6 +63,15 @@ const GO_SERVICES: GoService[] = [
       "Fast TCP check for 'is this port busy' at startup. The backend falls back to its own probe if this is down.",
     tier: "optional",
     fallbackPort: 3851,
+  },
+  {
+    key: "go-watcher",
+    name: "Go Watcher",
+    role: "output/ dir watcher",
+    detail:
+      "Watches the output folder and reports settled file changes to the backend, which nudges open Media Library pages to refresh. Falls back to cache-scanning when down.",
+    tier: "optional",
+    fallbackPort: 3852,
   },
 ];
 
@@ -239,7 +248,7 @@ export function GoServicesCard() {
         </div>
       )}
       <p className="text-[11px] text-muted mt-3 leading-snug">
-        All five listeners run inside one <code className="text-muted/80">go-studio</code> process —
+        All six listeners run inside one <code className="text-muted/80">go-studio</code> process --
         only Worker and Gateway are required for full features; the rest are accelerators or spare
         capacity, so they never degrade overall health.
       </p>

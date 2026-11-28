@@ -11,15 +11,31 @@ package main
 // code path invokes it yet — FFmpeg work runs in-process via ffmpeg_tools.py.
 // The endpoints are reserved capacity; treat them as the offload seam.
 //
-// Operations: thumbnail, normalize (loudnorm I=-16), concat (segment cut),
-// extract_audio (PCM 16-bit 44.1kHz stereo WAV).
+// Operations (async /process): thumbnail, normalize (loudnorm I=-16),
+// concat (segment cut), extract_audio (PCM 16-bit 44.1kHz stereo WAV).
+//
+// Synchronous ops (POST /run) mirror the backend's ffmpeg_tools.py calls so
+// probe/loudness/waveform/thumbnail work runs here (4-way concurrency,
+// off the Python event loop) with the Python side falling back to its own
+// subprocess path when this listener is down:
+//
+//	probe      -> ffprobe JSON on stdout, returned as {"stdout": ...}
+//	loudness   -> ebur128 verbose on stderr, returned as {"stderr": <tail>}
+//	             (the backend parses the EBU R128 summary itself)
+//	waveform   -> decode to f32le 22050Hz stereo, bucketed to max_points
+//	             peaks in Go, returned as {"peaks": [...], "count": n}
+//	thumbnail  -> single frame at start, scaled to width, q:v 3 jpg
+//
 // Routes: GET /api/health, GET /version, POST /process, GET /jobs,
-// GET|DELETE /jobs/{id}, GET /events.
+// GET|DELETE /jobs/{id}, POST /run, GET /events.
 
 import (
+	"bytes"
 	"context"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"os"
 	"os/exec"
@@ -137,6 +153,238 @@ func runMediaJob(ctx context.Context, job MediaJob) error {
 	return cmd.Run()
 }
 
+// ---------------------------------------------------------------------------
+// Synchronous ops (POST /run) -- the ffmpeg_tools.py offload seam.
+// ---------------------------------------------------------------------------
+
+// RunRequest is the POST /run payload. Which fields are used depends on
+// Operation; unknown fields are ignored.
+type RunRequest struct {
+	Operation string `json:"operation"` // probe | loudness | waveform | thumbnail
+	Input     string `json:"input"`
+	Output    string `json:"output,omitempty"`
+	Start     string `json:"start,omitempty"`      // thumbnail: "00:00:01.000" or seconds
+	Width     int    `json:"width,omitempty"`      // thumbnail: pixel width (default 480)
+	MaxPoints int    `json:"max_points,omitempty"` // waveform: buckets (default 240)
+}
+
+// runTimeouts mirrors the timeouts ffmpeg_tools.py used for its own
+// subprocess calls, so Go-side behaviour is a drop-in replacement.
+var runTimeouts = map[string]time.Duration{
+	"probe":     30 * time.Second,
+	"loudness":  120 * time.Second,
+	"waveform":  180 * time.Second,
+	"thumbnail": 30 * time.Second,
+}
+
+func lookFFprobe() (string, error) {
+	if p, err := exec.LookPath("ffprobe"); err == nil {
+		return p, nil
+	}
+	candidates := []string{
+		filepath.Join(os.Getenv("ProgramFiles"), "ffmpeg", "bin", "ffprobe.exe"),
+		filepath.Join(os.Getenv("ProgramFiles"), "Git", "usr", "bin", "ffprobe.exe"),
+		`C:\ffmpeg\bin\ffprobe.exe`,
+	}
+	for _, c := range candidates {
+		if _, err := os.Stat(c); err == nil {
+			return c, nil
+		}
+	}
+	return "", fmt.Errorf("ffprobe not found on PATH")
+}
+
+// runOp executes one synchronous media op and returns its JSON result.
+// stdout/stderr are captured (bounded); waveform peaks are computed here so
+// the multi-MB PCM decode never crosses the HTTP boundary.
+func runOp(ctx context.Context, req RunRequest) (map[string]any, error) {
+	switch req.Operation {
+	case "probe":
+		return runProbe(ctx, req.Input)
+	case "loudness":
+		return runLoudness(ctx, req.Input)
+	case "waveform":
+		return runWaveform(ctx, req.Input, req.MaxPoints)
+	case "thumbnail":
+		return runThumbnail(ctx, req)
+	default:
+		return nil, fmt.Errorf("unknown operation: %s", req.Operation)
+	}
+}
+
+func runProbe(ctx context.Context, input string) (map[string]any, error) {
+	ffprobe, err := lookFFprobe()
+	if err != nil {
+		return nil, err
+	}
+	cmd := exec.CommandContext(ctx, ffprobe,
+		"-hide_banner", "-loglevel", "error",
+		"-print_format", "json", "-show_format", "-show_streams", input)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		return nil, fmt.Errorf("ffprobe failed: %v", err)
+	}
+	return map[string]any{"stdout": stdout.String()}, nil
+}
+
+// stderrTail keeps the end of ffmpeg's log -- the ebur128 Summary block the
+// backend parses lives there, and framelog=verbose makes the full stream huge.
+const stderrTailBytes = 128 * 1024
+
+func runLoudness(ctx context.Context, input string) (map[string]any, error) {
+	ffmpeg, err := lookFFmpeg()
+	if err != nil {
+		return nil, err
+	}
+	cmd := exec.CommandContext(ctx, ffmpeg,
+		"-hide_banner", "-loglevel", "info",
+		"-i", input,
+		"-af", "ebur128=framelog=verbose:peak=true",
+		"-f", "null", "-")
+	tail := &tailWriter{limit: stderrTailBytes}
+	cmd.Stderr = tail
+	if err := cmd.Run(); err != nil {
+		// ebur128 analysis can exit non-zero on odd inputs; the summary may
+		// still be parseable, so return what we captured and let the caller
+		// decide -- matching ffmpeg_tools.py, which ignores returncode here.
+		logger.Debug("loudness ffmpeg exited non-zero", "error", err)
+	}
+	return map[string]any{"stderr": string(tail.buf)}, nil
+}
+
+// tailWriter keeps only the last `limit` bytes written -- framelog=verbose
+// output is unbounded, the EBU summary is at the end.
+type tailWriter struct {
+	buf   []byte
+	limit int
+}
+
+func (w *tailWriter) Write(p []byte) (int, error) {
+	w.buf = append(w.buf, p...)
+	if len(w.buf) > w.limit {
+		w.buf = w.buf[len(w.buf)-w.limit:]
+	}
+	return len(p), nil
+}
+
+func stderrTail(b []byte) string {
+	if len(b) > stderrTailBytes {
+		b = b[len(b)-stderrTailBytes:]
+	}
+	return string(b)
+}
+
+// waveformBuckets mirrors extract_waveform in ffmpeg_tools.py exactly:
+// decode to stereo f32le @ 22050 Hz, bucket by frame count, peak = max abs
+// across both channels, then normalize each peak to (p/global)*2-1 in
+// [-1, 1].
+func waveformBuckets(pcm []byte, maxPoints int) []float64 {
+	if maxPoints <= 0 {
+		maxPoints = 240
+	}
+	const bytesPerFrame = 4 * 2 // float32 x 2 channels
+	totalFrames := len(pcm) / bytesPerFrame
+	if totalFrames == 0 {
+		return nil
+	}
+	chunk := totalFrames / maxPoints
+	if chunk < 1 {
+		chunk = 1
+	}
+	peaks := make([]float64, 0, maxPoints)
+	for off := 0; off < len(pcm) && len(peaks) < maxPoints; off += chunk * bytesPerFrame {
+		end := off + chunk*bytesPerFrame
+		if end > len(pcm) {
+			end = len(pcm)
+		}
+		if end <= off {
+			break
+		}
+		var peak float64
+		for i := off; i < end; i += 4 {
+			v := math.Abs(float64(math.Float32frombits(binary.LittleEndian.Uint32(pcm[i:]))))
+			if v > peak {
+				peak = v
+			}
+		}
+		peaks = append(peaks, peak)
+	}
+	if len(peaks) == 0 {
+		return nil
+	}
+	globalPeak := 0.0
+	for _, p := range peaks {
+		if p > globalPeak {
+			globalPeak = p
+		}
+	}
+	if globalPeak == 0 {
+		globalPeak = 1
+	}
+	normalized := make([]float64, len(peaks))
+	for i, p := range peaks {
+		v := p/globalPeak*2 - 1
+		if v < -1 {
+			v = -1
+		} else if v > 1 {
+			v = 1
+		}
+		normalized[i] = v
+	}
+	return normalized
+}
+
+func runWaveform(ctx context.Context, input string, maxPoints int) (map[string]any, error) {
+	ffmpeg, err := lookFFmpeg()
+	if err != nil {
+		return nil, err
+	}
+	cmd := exec.CommandContext(ctx, ffmpeg,
+		"-hide_banner", "-loglevel", "error",
+		"-i", input,
+		"-ac", "2", "-ar", "22050",
+		"-f", "f32le", "-")
+	var stdout bytes.Buffer
+	cmd.Stdout = &stdout
+	if err := cmd.Run(); err != nil {
+		return nil, fmt.Errorf("ffmpeg failed to decode audio: %v", err)
+	}
+	peaks := waveformBuckets(stdout.Bytes(), maxPoints)
+	return map[string]any{"peaks": peaks, "count": len(peaks)}, nil
+}
+
+func runThumbnail(ctx context.Context, req RunRequest) (map[string]any, error) {
+	ffmpeg, err := lookFFmpeg()
+	if err != nil {
+		return nil, err
+	}
+	if req.Output == "" {
+		return nil, fmt.Errorf("thumbnail requires output")
+	}
+	width := req.Width
+	if width <= 0 {
+		width = 480
+	}
+	start := req.Start
+	if start == "" {
+		start = "1.000"
+	}
+	cmd := exec.CommandContext(ctx, ffmpeg,
+		"-y", "-hide_banner", "-loglevel", "error",
+		"-ss", start,
+		"-i", req.Input,
+		"-frames:v", "1",
+		"-q:v", "3",
+		"-vf", fmt.Sprintf("scale=%d:-2", width),
+		req.Output)
+	if err := cmd.Run(); err != nil {
+		return nil, fmt.Errorf("thumbnail failed: %v", err)
+	}
+	return map[string]any{"output": req.Output}, nil
+}
+
 func mediaMux() *http.ServeMux {
 	mediaBus.CreateStream("jobs")
 
@@ -207,6 +455,42 @@ func mediaMux() *http.ServeMux {
 		}
 
 		writeJSON(w, http.StatusAccepted, map[string]string{"status": "accepted", "job_id": jobID})
+	}))
+
+	// Synchronous ops for the backend's ffmpeg_tools offload. Bounded by the
+	// same 4-slot semaphore as async jobs; per-op timeouts mirror the Python
+	// subprocess timeouts they replace.
+	mux.HandleFunc("POST /run", cors(func(w http.ResponseWriter, r *http.Request) {
+		var req RunRequest
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		if req.Input == "" {
+			writeErr(w, http.StatusBadRequest, "input required")
+			return
+		}
+		timeout, ok := runTimeouts[req.Operation]
+		if !ok {
+			writeErr(w, http.StatusBadRequest, fmt.Sprintf("unknown operation: %s", req.Operation))
+			return
+		}
+		select {
+		case mediaSlots <- struct{}{}:
+		default:
+			writeErr(w, http.StatusServiceUnavailable, "media job capacity reached")
+			return
+		}
+		defer func() { <-mediaSlots }()
+
+		ctx, cancel := context.WithTimeout(r.Context(), timeout)
+		defer cancel()
+		result, err := runOp(ctx, req)
+		if err != nil {
+			writeErr(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, result)
 	}))
 
 	mux.HandleFunc("GET /jobs", cors(func(w http.ResponseWriter, r *http.Request) {
