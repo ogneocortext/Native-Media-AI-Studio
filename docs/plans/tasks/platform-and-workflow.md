@@ -2432,3 +2432,13 @@ Rules: `docs/plans/tasks/README.md`
 - **Verification:** sandbox: py_compile clean on main.py and traffic_log.py; grep confirms exactly one shutdown() call site, inside the lifespan shutdown path after yield. The sandbox cannot run the backend pytest suite or the rig's gates (same posture as T-PLT-64/66), so the live check is owed after the owner pulls: restart the backend once and confirm the journal handle is released and later records still write on the next start.
 - **Acceptance:** code + static evidence in this commit; live restart check post-pull.
 - **Last session:** Orion (Maya), 2026-11-28 overnight sweep — implemented directly by Maya under the owner's overnight authorization.
+
+### T-PLT-73 — VRAM manager: only clear the ComfyUI models-loaded flag on a successful unload
+
+- **Status:** done
+- **Goal:** The wart left in the d2ec77c1 grade: all three ComfyUI offload sites in vram_manager.py set _comfyui_models_loaded = False immediately after awaiting _unload_comfyui_models(), without reading its result dict. That helper returns {"success": False, "skipped": "busy"/"error"} when the queue is busy or the /free call fails — so a failed attempt marked the models gone, and every later offload check skipped the still-resident ~5.3 GB.
+- **What changed:** vram_manager.py only, the three sites (music generation, audio analysis, switch_backend_model): the flag now clears only when comfy.get("success") is true. The actions list still records the attempt and its result either way.
+- **Files:** packages/backend/app/services/vram_manager.py, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Verification:** sandbox: py_compile clean; diff is 16 insertions / 3 deletions with CRLF line endings preserved (an earlier whole-file rewrite attempt that would have flipped endings was reverted before commit). The result-dict contract was read directly from vram_adapters._unload_comfyui_models_sync (success True only after a completed /free POST). The sandbox cannot run the backend pytest suite or the rig's gates (same posture as T-PLT-64/66); live verification after the owner pulls: force a busy-queue offload attempt and confirm the flag stays set.
+- **Acceptance:** code + contract evidence in this commit; live busy-queue check post-pull.
+- **Last session:** Orion (Maya), 2026-11-28 overnight sweep — implemented directly by Maya under the owner's overnight authorization.

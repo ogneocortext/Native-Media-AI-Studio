@@ -668,7 +668,13 @@ class VRAMManager:
                 else:
                     logger.info("VRAM Manager: Offloading ComfyUI models for music generation")
                     comfy = await _unload_comfyui_models()
-                    self._comfyui_models_loaded = False
+                    # Only clear the flag when the unload actually succeeded:
+                    # _unload_comfyui_models returns success=False on a busy
+                    # queue or a failed /free call, and clearing the flag on an
+                    # attempt would skip every later offload while the models
+                    # are still resident.
+                    if comfy.get("success"):
+                        self._comfyui_models_loaded = False
                     actions.append(
                         {
                             "action": "offload_comfyui",
@@ -1187,7 +1193,13 @@ class VRAMManager:
                 else:
                     logger.info("VRAM Manager: Offloading ComfyUI models for audio analysis")
                     comfy = await _unload_comfyui_models()
-                    self._comfyui_models_loaded = False
+                    # Only clear the flag when the unload actually succeeded:
+                    # _unload_comfyui_models returns success=False on a busy
+                    # queue or a failed /free call, and clearing the flag on an
+                    # attempt would skip every later offload while the models
+                    # are still resident.
+                    if comfy.get("success"):
+                        self._comfyui_models_loaded = False
                     actions.append(
                         {
                             "action": "offload_comfyui",
@@ -1608,7 +1620,8 @@ class VRAMManager:
             if self._comfyui_models_loaded and not comfyui_blocked:
                 logger.info("VRAM Manager: Offloading ComfyUI models before Ollama load")
                 comfy = await _unload_comfyui_models()
-                self._comfyui_models_loaded = False
+                if comfy.get("success"):
+                    self._comfyui_models_loaded = False
                 actions.append({"action": "offload_comfyui", **comfy})
 
             # Step 2: load the target model
