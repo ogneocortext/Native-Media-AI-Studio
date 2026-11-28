@@ -55,24 +55,17 @@ import {
   isWebGPUOptIn,
 } from "./webgpu/WebGPURendererDetector";
 import type { StemName } from "./components/StemMixer";
-import { EqualizerPanel } from "./components/EqualizerPanel";
-import { StylePicker } from "./components/StylePicker";
 import { QuickPresetBar } from "./components/QuickPresetBar";
-import { ReactivityHUD } from "./components/ReactivityHUD";
 import { VizFooter } from "./components/VizFooter";
 import { VizEmptyState } from "./components/VizEmptyState";
 import { VizTopbar } from "./components/VizTopbar";
 import { VizToolbar } from "./components/VizToolbar";
-import { VizInspector } from "./components/VizInspector";
 import { useVisualizerTrackEffects } from "./useVisualizerTrackEffects";
 import { VizAudioBar } from "./components/VizAudioBar";
-import { VizMixerTab } from "./components/VizMixerTab";
 import { VizPlayhead } from "./components/VizPlayhead";
-import { PresetFileUpload } from "./components/PresetFileUpload";
 import { matchReactivityGenrePreset } from "./reactivityGenrePresets";
-import { SettingsPanel } from "./components/SettingsPanel";
+import { VizInspectorPanels } from "./components/VizInspectorPanels";
 import { UploadPrompt } from "./components/UploadPrompt";
-import { AIVisualizerPrompt } from "./components/AIVisualizerPrompt";
 import { KineticLyricOverlay } from "./components/KineticLyricOverlay";
 import { AnimationDemo } from "./components/AnimationDemo";
 import { TheatreStudioPanel } from "./components/TheatreStudioPanel";
@@ -1205,87 +1198,55 @@ export function Visualizer() {
         </div>
         {/* Tabbed inspector — one docked drawer hosts scene settings,
             reactivity tuning, stem mixer, master EQ, remix and the AI
-            preset tools. Panels stay mounted while the drawer is open so
-            mixer/audio-graph state survives tab switches; the drawer
-            unmounts when closed, which also gates RemixPanel's probes. */}
-        <VizInspector
+            preset tools (VizInspectorPanels — T-VIZ-60 slice 2). */}
+        <VizInspectorPanels
           open={inspectorOpen}
           tab={inspectorTab}
           onTabChange={setInspectorTab}
-          trackLoaded={!!currentFilename}
-          panels={{
-            scene: (
-              <>
-                <StylePicker active={visualizationStyle} onChange={setVisualizationStyle} />
-                <SettingsPanel
-                  params={vizParams}
-                  onChange={setVizParams}
-                  bgColor={bgColor}
-                  meshColor={meshColor}
-                  onBgChange={setBgColor}
-                  onMeshChange={setMeshColor}
-                  demoEnabled={demoEnabled}
-                  onDemoToggle={setDemoEnabled}
-                  kineticPreset={kineticPreset}
-                  onKineticPresetChange={setKineticPreset}
-                  visualizationStyle={visualizationStyle}
-                  onVisualizationStyleChange={setVisualizationStyle}
-                  vizMode={vizMode}
-                  onVizModeChange={setVizMode}
-                  activeVisualPresetId={activeVisualPresetId}
-                  onVisualPresetSelect={handleVisualPresetSelect}
-                  perceptualScale={perceptualScale}
-                  onPerceptualScaleChange={setPerceptualScale}
-                />
-              </>
-            ),
-            tuning: (
-              <>
-                <AudioLatencyCard audioCtxRef={audioCtxRef} />
-                <ReactivityHUD
-                  audioData={liveAudioData}
-                  isPlaying={isPlaying}
-                  gain={reactivityGain}
-                  onGainChange={setReactivityGain}
-                  frequencyFocus={frequencyFocus}
-                  onFrequencyFocusChange={setFrequencyFocus}
-                  triad={reactivityTriad}
-                  onTriadChange={setReactivityTriad}
-                  activeGenrePresetId={activeGenrePresetId}
-                  onGenrePresetSelect={handleGenrePresetSelect}
-                  vizMode={vizMode}
-                />
-              </>
-            ),
-            mixer: (
-              <VizMixerTab
-                useProMixer={useProMixer}
-                onToggleProMixer={() => setUseProMixer((v) => !v)}
-                proMixerStems={proMixerStems}
-                currentFilename={currentFilename}
-                audioCtx={audioCtxRef.current}
-                onMixerStateChange={setStemsMixerState}
-                audioElRef={audioElRef}
-                mainGainRef={mainGainRef}
-                onOpenRemixStudio={openRemixStudio}
-              />
-            ),
-            eq: currentFilename ? <EqualizerPanel title="Master EQ" eqRef={eqRef} /> : null,
-            ai: (
-              <div className="viz-inspector-ai">
-                <PresetFileUpload
-                  onPresetLoaded={handlePresetLoaded}
-                  loadedPresetName={loadedPreset?.name ?? null}
-                  onClearPreset={handleClearPreset}
-                />
-                <AIVisualizerPrompt
-                  onApplyPreset={handlePresetLoaded}
-                  trackMeta={deriveTrackMeta(currentAnalysisData)}
-                  trackName={currentFilename ?? undefined}
-                />
-              </div>
-            ),
-          }}
+          currentFilename={currentFilename}
+          currentAnalysisData={currentAnalysisData}
+          deriveTrackMeta={deriveTrackMeta}
+          visualizationStyle={visualizationStyle}
+          setVisualizationStyle={setVisualizationStyle}
+          vizParams={vizParams}
+          setVizParams={setVizParams}
+          bgColor={bgColor}
+          setBgColor={setBgColor}
+          meshColor={meshColor}
+          setMeshColor={setMeshColor}
+          demoEnabled={demoEnabled}
+          setDemoEnabled={setDemoEnabled}
+          kineticPreset={kineticPreset}
+          setKineticPreset={setKineticPreset}
+          vizMode={vizMode}
+          setVizMode={setVizMode}
+          activeVisualPresetId={activeVisualPresetId}
+          handleVisualPresetSelect={handleVisualPresetSelect}
+          perceptualScale={perceptualScale}
+          setPerceptualScale={setPerceptualScale}
+          audioCtxRef={audioCtxRef}
+          liveAudioData={liveAudioData}
+          isPlaying={isPlaying}
+          reactivityGain={reactivityGain}
+          setReactivityGain={setReactivityGain}
+          frequencyFocus={frequencyFocus}
+          setFrequencyFocus={setFrequencyFocus}
+          reactivityTriad={reactivityTriad}
+          setReactivityTriad={setReactivityTriad}
+          activeGenrePresetId={activeGenrePresetId}
+          setActiveGenrePresetId={setActiveGenrePresetId}
+          handleGenrePresetSelect={handleGenrePresetSelect}
+          useProMixer={useProMixer}
+          setUseProMixer={setUseProMixer}
+          proMixerStems={proMixerStems}
+          setStemsMixerState={setStemsMixerState}
+          audioElRef={audioElRef}
+          mainGainRef={mainGainRef}
+          eqRef={eqRef}
+          openRemixStudio={openRemixStudio}
+          loadedPreset={loadedPreset}
+          handlePresetLoaded={handlePresetLoaded}
+          handleClearPreset={handleClearPreset}
         />
       </div>
 
