@@ -287,6 +287,16 @@ DELETE /api/outputs/{file_path}
 
 Removes file + `file.json`/`file.mp3.json` + cover `file.jpg` sidecars if inside `output/`.
 
+### Watch events (go-watcher ingest, internal)
+
+```
+POST /api/outputs/watch-event
+{"path": "<absolute path>", "event": "created|modified|deleted"}
+→ 200 {"ok": true}   // 400 when path is outside output_dir
+```
+
+Called by the go-watcher sidecar (:3852) after a file's size settles. Invalidates the listing cache and broadcasts an `outputs_changed` SSE event; clients refetch rather than poll.
+
 ---
 
 ## Health & System
@@ -587,7 +597,7 @@ GET  /api/health/ffmpeg                → FFmpeg 8.1 probe
 GET  /api/3d/models             → list Hunyuan3D/Wan 2.2 model availability
 POST /api/3d/generate-image     → image-to-3D variant
 GET  /api/health/diagnostics           → full diagnostics
-GET  /api/health/diagnostics/services  → service status including Go sidecars (go-dashboard, go-gateway, go-worker, go-media, go-ports)
+GET  /api/health/diagnostics/services  → service status including Go sidecars (go-dashboard, go-gateway, go-worker, go-media, go-ports, go-watcher)
 GET  /api/health/diagnostics/system    → CPU/RAM/disk + system memory breakdown
 POST /api/health/diagnostics/memory/cleanup
 GET  /api/health/context               → agent context snapshot
@@ -612,7 +622,8 @@ GET  /api/health/ping
     "go-gateway":   { "status": "ok", "port": 3850 },
     "go-worker":    { "status": "ok", "port": 3849 },
     "go-media":     { "status": "ok", "port": 3848 },
-    "go-ports":     { "status": "ok", "port": 3851 }
+    "go-ports":     { "status": "ok", "port": 3851 },
+    "go-watcher":   { "status": "ok", "port": 3852 }
   }
 }
 ```

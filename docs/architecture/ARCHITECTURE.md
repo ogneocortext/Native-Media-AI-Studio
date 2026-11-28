@@ -62,11 +62,11 @@
 │  │ SSE + health │  │ MCP bridge   │  │ Sidecar I/O + jobs   │  │
 │  │              │  │ proxy        │  │                      │  │
 │  └──────────────┘  └──────────────┘  └──────────────────────┘  │
-│  ┌──────────────┐  ┌──────────────┐                             │
-│  │ go-media     │  │ go-ports     │                             │
-│  │   :3848      │  │   :3851      │                             │
-│  │ FFmpeg pipe  │  │ Port checker │                             │
-│  └──────────────┘  └──────────────┘                             │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐           │
+│  │ go-media     │  │ go-ports     │  │ go-watcher   │           │
+│  │   :3848      │  │   :3851      │  │   :3852      │           │
+│  │ FFmpeg jobs  │  │ Port checker │  │ Dir watcher  │           │
+│  └──────────────┘  └──────────────┘  └──────────────┘           │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -137,7 +137,7 @@ _(None — all components now source media data from the library API)_
 - `uiStore` — Shared UI state (focus mode toggle)
 
 ### Go Sidecar Services
-- `go-studio` — consolidated sidecar binary (D70) hosting all five loopback listeners: `go-dashboard` SSE stream hub (`/events`) + health on `:3847`, `go-gateway` MCP bridge proxy on `:3850` (Unity bridge in use; Blender/ComfyUI/Ollama configured), `go-worker` async sidecar I/O on `:3849`, `go-media` FFmpeg worker on `:3848` (reserved — no callers yet), `go-ports` port checker on `:3851`. Ports and routes are unchanged; only the process boundary merged.
+- `go-studio` — consolidated sidecar binary (D70; watcher added D87) hosting six loopback listeners: `go-dashboard` SSE stream hub (`/events`) + health on `:3847`, `go-gateway` MCP bridge proxy on `:3850` (Unity bridge in use; Blender/ComfyUI/Ollama configured), `go-worker` async sidecar I/O on `:3849`, `go-media` FFmpeg offload on `:3848` (`POST /run` sync ops — probe/loudness/waveform/thumbnail — used by `ffmpeg_tools.py` with in-process fallback; async `/process` still reserved), `go-ports` port checker on `:3851`, `go-watcher` `output/` directory watcher on `:3852` (fsnotify → `POST /api/outputs/watch-event` → `outputs_changed` SSE → Media Library live refresh). Ports and routes are unchanged; only the process boundary merged.
 
 ### Frontend UX (2026-09-08 polish)
 - `Sidebar.tsx` — Progressive disclosure: `Generate`/`System` collapsible (System default closed, auto-opens on active route), External demoted to footer link. `GoServicesCard` throttled 5s→15s.

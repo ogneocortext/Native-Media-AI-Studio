@@ -2311,7 +2311,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/frontend/src/features/health/{HealthPage,FFmpegStatus,GPUCard,GoServicesCard,utils}.{tsx,ts}, packages/frontend/src/components/NetworkMetricsCard.tsx, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Verification:** headless Chromium (patchright) against the live dev server: banner reads "Healthy - All systems operational - comfyui offline (optional)"; Network Metrics shows Connected with counting uptime and nonzero bytes received; all six section anchors resolve; FFmpeg card steady-state shows the real binary path; 0 console errors, 0 failed requests. tsc -b clean, eslint clean, prettier clean.
 - **Acceptance:** code + live browser evidence in this commit.
-- **Last session:** Devin, 2026-11-30 - HEAD commit of this entry.
+- **Last session:** Devin, 2026-11-28 - HEAD commit of this entry.
 ### T-PLT-66 — Health page performance cards: wire the recorders that were never called
 
 - **Status:** done
@@ -2330,7 +2330,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/frontend/src/features/health/GoServicesCard.tsx, packages/backend/app/api/health.py, tools/go-studio/README.md (new), docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Verification:** headless Chromium on /system/health: card renders "Go Sidecars (5/5 online)" with all five rows showing tier badges, roles, latencies, and detail sentences; 0 console errors, 0 failed requests. tsc -b clean, eslint clean, prettier clean, ruff clean.
 - **Acceptance:** code + live browser evidence in this commit.
-- **Last session:** Devin, 2026-11-30 - HEAD commit of this entry.
+- **Last session:** Devin, 2026-11-28 - HEAD commit of this entry.
 
 ### T-PLT-68 — Go sidecars: activate dormant capacity (ffmpeg offload + output watcher)
 
@@ -2340,4 +2340,4 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** tools/go-studio/{watcher.go (new), media.go, main.go, shared.go, go.mod, go.sum, README.md}, packages/backend/app/services/{go_media_client.py, ffmpeg_tools.py}, packages/backend/app/api/{outputs_endpoints.py, outputs_models.py, health.py}, packages/backend/app/core/config.py, config/ports.json, packages/frontend/src/features/media-library/hooks/useMediaFiles.ts, packages/frontend/src/features/health/{GoServicesCard.tsx, HealthPage.tsx}, packages/frontend/src/features/settings/Settings.tsx, scripts/manage-servers.ps1, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Verification:** live e2e on this machine: rebuilt bin/go-studio.exe, restarted via manage-servers.ps1; wrote a file into output/ -> watcher /status showed events_sent=1 events_failed=0 with the absolute path; .txt/.log noise produced zero events (filter verified); POST /api/outputs/watch-event accepted an in-tree path (200) and rejected C:\Windows path (400); go-media POST /run probe returned ffprobe JSON (1884 bytes); ffmpeg_tools.probe_media via studio python returned format data with media_available()=True (Go path taken). go build + go test PASS, gofmt clean, ruff clean, tsc -b clean, eslint clean, prettier clean.
 - **Acceptance:** code + live verification in this commit; Python fallback preserved so every feature works with go-studio down.
-- **Last session:** Devin, 2026-11-30 - HEAD commit of this entry.
+- **Last session:** Devin, 2026-11-28 - HEAD commit of this entry.
