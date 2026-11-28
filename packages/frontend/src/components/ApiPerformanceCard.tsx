@@ -5,9 +5,17 @@
 import { Activity, AlertTriangle } from "lucide-react";
 import { Card } from "./common";
 import { getMetricsSummary } from "../utils/metrics";
-import React from "react";
+import React, { useEffect, useState } from "react";
 
 const ApiPerformanceCardComponent = () => {
+  // The store lives outside React; re-read it on a slow tick so the
+  // card shows fresh samples instead of whatever existed at mount.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setTick((t) => t + 1), 5000);
+    return () => clearInterval(id);
+  }, []);
+
   const metrics = getMetricsSummary();
 
   // Filter for API metrics only
@@ -34,13 +42,8 @@ const ApiPerformanceCardComponent = () => {
       entry.duration = stats.p95;
     } else if (metric === "count") {
       entry.count = stats.count;
-      // Count errors (tags.success = "false")
-      const errorStats = metrics[
-        `${name.replace(".count", ".duration")}.false`
-      ] as (typeof metrics)[string] | undefined;
-      if (errorStats) {
-        entry.errors = errorStats.count;
-      }
+    } else if (metric === "errors") {
+      entry.errors = stats.count;
     }
   });
 

@@ -5,7 +5,7 @@
  * helping identify slow pages and the benefit of route preloading.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Clock, ChevronUp, ChevronDown } from "lucide-react";
 import { Card } from "./common";
 import { getNavigationMetricsSummary } from "../utils/metrics";
@@ -18,6 +18,14 @@ interface NavPerformanceCardProps {
 const NavPerformanceCardComponent = (props: NavPerformanceCardProps) => {
   const { initiallyCollapsed = true } = props;
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
+  // The store lives outside React; re-read it on a slow tick so the
+  // card shows fresh samples instead of whatever existed at mount.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setTick((t) => t + 1), 5000);
+    return () => clearInterval(id);
+  }, []);
+
   const summary = getNavigationMetricsSummary();
 
   if (summary.length === 0) {
