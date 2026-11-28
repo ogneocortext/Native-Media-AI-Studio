@@ -85,16 +85,40 @@ function Test-ComfyUIVersions {
         return
     }
 
-    # Probe installed versions inside the venv
+    # Probe installed versions inside the venv. Per AGENTS.md §0, the
+    # multi-statement payload must be written to a file and run with -File,
+    # never inlined via -c (PowerShell would mangle backticks/quotes).
     $pkgList = ($pins.Keys | ForEach-Object { "'$_'" }) -join ','
-    $code = "import importlib.metadata, json; pkgs = [$pkgList]; out = {}; [out.__setitem__(p, importlib.metadata.version(p)) for p in pkgs]; print(json.dumps(out))"
-    $out = & $comfyPy -c $code 2>&1
+    $scratch = Join-Path $env:TEMP ("comfyui-version-probe-{0:yyyyMMdd-HHmmss-fff}.py" -f (Get-Date))
+    $lines = @()
+    $lines += 'import importlib.metadata, json'
+    $lines += "pkgs = [$pkgList]"
+    $lines += 'out = {}'
+    $lines += 'for p in pkgs:'
+    $lines += '    try:'
+    $lines += '        out[p] = importlib.metadata.version(p)'
+    $lines += '    except importlib.metadata.PackageNotFoundError:'
+    $lines += '        out[p] = None'
+    $lines += 'print(json.dumps(out))'
+    Set-Content -LiteralPath $scratch -Value ($lines -join "`n") -Encoding UTF8
+    try {
+        $out = & $comfyPy $scratch 2>&1
+    } finally {
+        if (Test-Path $scratch) { Remove-Item -LiteralPath $scratch -Force -ErrorAction SilentlyContinue }
+    }
     if ($LASTEXITCODE -ne 0) {
         Write-Warn "Could not probe installed package versions — skipping version check"
         return
     }
 
-    $installed = $out | ConvertFrom-Json
+    # $out may be an array of lines; join before JSON parsing.
+    $jsonText = ($out | Out-String).Trim()
+    try {
+        $installed = $jsonText | ConvertFrom-Json
+    } catch {
+        Write-Warn "Could not parse installed package versions — skipping version check"
+        return
+    }
     $mismatches = @()
     foreach ($name in $pins.Keys) {
         $pinned = $pins[$name]

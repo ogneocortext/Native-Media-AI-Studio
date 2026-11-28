@@ -45,7 +45,7 @@ function Invoke-PythonSnippet {
     $scratch = Join-Path $env:TEMP ("nma-health-{0:yyyyMMdd-HHmmss-fff}.py" -f (Get-Date))
     $Code | Set-Content -LiteralPath $scratch -Encoding UTF8
     try {
-        & $PythonExe -File $scratch 2>&1
+        & $PythonExe $scratch 2>&1
     } finally {
         if (Test-Path $scratch) { Remove-Item -LiteralPath $scratch -Force -ErrorAction SilentlyContinue }
     }

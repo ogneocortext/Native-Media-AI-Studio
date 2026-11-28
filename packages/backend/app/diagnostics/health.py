@@ -454,14 +454,25 @@ class HealthMonitor:
         # Get adapter health with response times
         adapters_health = await self.check_all_adapters()
 
-        # Determine overall status based on adapter states
         adapter_statuses = [adapter["status"] for adapter in adapters_health.values()]
-        any_offline = any(s == ServiceHealth.OFFLINE.value for s in adapter_statuses)
 
-        # Overall: healthy if all adapters online, degraded if any offline
+        # Determine overall status based on adapter states.
+        # ComfyUI is an OPTIONAL service (the studio runs without it), so
+        # an offline ComfyUI alone must not flip the whole system to
+        # "degraded" — that produced a repeated degraded notification on
+        # every health poll for users who simply don't run ComfyUI.
+        _optional_adapters = {"comfyui"}
+        critical_offline = any(
+            s == ServiceHealth.OFFLINE.value
+            for name, s in zip(adapters_health.keys(), adapter_statuses, strict=True)
+            if name not in _optional_adapters
+        )
+        any_offline = critical_offline
+
+        # Overall: healthy if all critical adapters online, degraded if any critical offline
         overall = "healthy" if not any_offline else "degraded"
 
-        # Overall status: unhealthy if backend offline, degraded if adapters offline, healthy otherwise
+        # Overall status: unhealthy if backend offline, degraded if critical adapters offline, healthy otherwise
         if any_offline:
             status = "degraded"
         else:
