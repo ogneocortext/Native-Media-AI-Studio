@@ -1,12 +1,19 @@
 /**
  * animationCore — the pure pieces of the Animation Studio.
  *
- * Tracks, presets, keyframe interpolation, frame drawing, project
- * serialize/parse, and localStorage persistence live here so the page
- * component only owns state, the Theatre.js wiring, and the clock.
- * Everything in this module is deterministic and side-effect free
- * except the two storage helpers, which fail silently by design
+ * Tracks, presets, keyframe interpolation, scene-aware frame drawing,
+ * project serialize/parse, and localStorage persistence live here so
+ * the page component only owns state, the Theatre.js wiring, and the
+ * clock. Everything in this module is deterministic and side-effect
+ * free except the storage helpers, which fail silently by design
  * (storage is a convenience, never a requirement).
+ *
+ * Scene model: one animated subject (the built-in tile, an uploaded
+ * image, or a text layer) over one background (studio, an uploaded
+ * image, or transparent). The five transform tracks animate the
+ * subject; the background is static. A transparent background is the
+ * title-card case: the exports keep their alpha so the card can be
+ * composited over real footage downstream.
  */
 
 export interface TrackDef {
@@ -32,6 +39,38 @@ export interface Preset {
   description: string;
   keyframes: { trackId: string; time: number; value: number }[];
 }
+
+export type SubjectKind = "tile" | "image" | "text";
+
+export interface SubjectConfig {
+  kind: SubjectKind;
+  /** Text-layer content (kind "text" only). */
+  text: string;
+  /** Text-layer size in px at the 640x360 reference frame. */
+  fontSize: number;
+  /** Text-layer color (any CSS color). */
+  color: string;
+}
+
+export type BackgroundKind = "studio" | "image" | "transparent";
+
+export interface SceneState {
+  keyframes: Keyframe[];
+  subject: SubjectConfig;
+  background: BackgroundKind;
+  /** Session-persisted image pixels (never written to project files). */
+  subjectImageDataUrl?: string;
+  backgroundImageDataUrl?: string;
+}
+
+export const DEFAULT_SUBJECT: SubjectConfig = {
+  kind: "tile",
+  text: "NeoCortext",
+  fontSize: 56,
+  color: "#F7F1E5",
+};
+
+export const DEFAULT_BACKGROUND: BackgroundKind = "studio";
 
 export const TRACKS: TrackDef[] = [
   { id: "posX", label: "Position X", color: "#6366f1", min: -3, max: 3, default: 0 },
@@ -121,6 +160,18 @@ export const PRESETS: Preset[] = [
       { trackId: "opacity", time: 1, value: 0.7 },
     ],
   },
+  {
+    name: "Title Rise",
+    icon: "title",
+    description:
+      "The title-card move: fades in while rising a short distance, then holds. Built for a text layer over footage or a still.",
+    keyframes: [
+      { trackId: "opacity", time: 0, value: 0 },
+      { trackId: "opacity", time: 0.6, value: 1 },
+      { trackId: "posY", time: 0, value: 0.9 },
+      { trackId: "posY", time: 0.6, value: 0.5 },
+    ],
+  },
 ];
 
 function clamp(value: number, min: number, max: number): number {
@@ -166,18 +217,49 @@ export function frameValuesAt(
   return frame;
 }
 
+export interface DrawOptions {
+  subject?: SubjectConfig;
+  background?: BackgroundKind;
+  subjectImage?: HTMLImageElement | null;
+  backgroundImage?: HTMLImageElement | null;
+  /** Draw the faint studio grid (preview only; exports pass false). */
+  chrome?: boolean;
+}
+
+function drawCover(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  w: number,
+  h: number,
+): void {
+  const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+  const dw = img.naturalWidth * scale;
+  const dh = img.naturalHeight * scale;
+  ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+}
+
 /**
- * Draw one frame of the animation subject (the built-in gradient tile)
- * onto any 2D context. The preview canvas and the video exporter both
- * render through here, so what exports is what the preview showed.
+ * Draw one frame onto any 2D context: background first, then the
+ * subject under the frame's transform. The preview canvas and the
+ * video exporter both render through here, so what exports is what
+ * the preview showed. With no options this draws the original look
+ * (studio background, gradient tile, grid on).
  */
 export function drawFrame(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
   values: Record<string, number>,
+  opts: DrawOptions = {},
 ): void {
+  const subject = opts.subject ?? DEFAULT_SUBJECT;
+  const background = opts.background ?? DEFAULT_BACKGROUND;
+
   ctx.clearRect(0, 0, w, h);
+
+  if (background === "image" && opts.backgroundImage) {
+    drawCover(ctx, opts.backgroundImage, w, h);
+  }
 
   ctx.save();
   ctx.translate(w / 2 + values.posX * 50, h / 2 + values.posY * 50);
@@ -185,42 +267,86 @@ export function drawFrame(
   ctx.scale(values.scale, values.scale);
   ctx.globalAlpha = values.opacity;
 
-  const gradient = ctx.createLinearGradient(-40, -40, 40, 40);
-  gradient.addColorStop(0, "#6366f1");
-  gradient.addColorStop(1, "#ec4899");
-  ctx.fillStyle = gradient;
-  ctx.beginPath();
-  ctx.roundRect(-40, -40, 80, 80, 12);
-  ctx.fill();
+  if (subject.kind === "image") {
+    const img = opts.subjectImage;
+    if (img) {
+      const baseH = 170;
+      const baseW = baseH * (img.naturalWidth / img.naturalHeight || 1);
+      ctx.drawImage(img, -baseW / 2, -baseH / 2, baseW, baseH);
+    } else {
+      ctx.strokeStyle = "rgba(255,255,255,0.5)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.strokeRect(-90, -60, 180, 120);
+      ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(255,255,255,0.6)";
+      ctx.font = "14px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("Choose an image", 0, 0);
+    }
+  } else if (subject.kind === "text") {
+    ctx.fillStyle = subject.color;
+    ctx.font = `700 ${subject.fontSize}px Inter, "Helvetica Neue", Arial, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(subject.text || " ", 0, 0, w * 0.92);
+  } else {
+    const gradient = ctx.createLinearGradient(-40, -40, 40, 40);
+    gradient.addColorStop(0, "#6366f1");
+    gradient.addColorStop(1, "#ec4899");
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.roundRect(-40, -40, 80, 80, 12);
+    ctx.fill();
 
-  ctx.fillStyle = "rgba(255,255,255,0.15)";
-  ctx.beginPath();
-  ctx.roundRect(-30, -30, 60, 20, 6);
-  ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.15)";
+    ctx.beginPath();
+    ctx.roundRect(-30, -30, 60, 20, 6);
+    ctx.fill();
+  }
 
   ctx.restore();
 
-  ctx.strokeStyle = "rgba(255,255,255,0.05)";
-  ctx.lineWidth = 1;
-  for (let x = 0; x < w; x += 40) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, h);
-    ctx.stroke();
-  }
-  for (let y = 0; y < h; y += 40) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(w, y);
-    ctx.stroke();
+  if (opts.chrome !== false && background === "studio") {
+    ctx.strokeStyle = "rgba(255,255,255,0.05)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < w; x += 40) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+    for (let y = 0; y < h; y += 40) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
   }
 }
 
-/** The project JSON shape: what Export writes and Import reads back. */
-export function serializeProject(keyframes: Keyframe[]): unknown {
+/**
+ * The project JSON shape (v2): what Export writes and Import reads
+ * back. Image pixels are never embedded; a project describes the
+ * scene, and image subjects/backgrounds are re-picked after import.
+ */
+export function serializeProject(
+  keyframes: Keyframe[],
+  subject: SubjectConfig = DEFAULT_SUBJECT,
+  background: BackgroundKind = DEFAULT_BACKGROUND,
+): unknown {
   return {
+    version: 2,
     duration: DURATION,
     fps: FPS,
+    subject: {
+      kind: subject.kind,
+      text: subject.text,
+      fontSize: subject.fontSize,
+      color: subject.color,
+    },
+    background,
     tracks: TRACKS.map((t) => ({
       id: t.id,
       label: t.label,
@@ -238,20 +364,32 @@ function isFiniteNumber(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
 }
 
-/**
- * Parse a project JSON value back into keyframes. Returns null when the
- * value is not an Animation Studio project at all; a valid project with
- * no keyframes parses to an empty list. Unknown tracks are skipped and
- * every time/value is clamped into the track's range, so a hand-edited
- * or older file can never put the timeline into an impossible state.
- * Ids are always re-minted through `makeId` (they are internal only).
- */
-export function parseProject(data: unknown, makeId: () => string): Keyframe[] | null {
-  if (!data || typeof data !== "object") return null;
-  const tracks = (data as { tracks?: unknown }).tracks;
-  if (!Array.isArray(tracks)) return null;
+function parseSubject(raw: unknown): SubjectConfig {
+  if (!raw || typeof raw !== "object") return { ...DEFAULT_SUBJECT };
+  const s = raw as { kind?: unknown; text?: unknown; fontSize?: unknown; color?: unknown };
+  const kind: SubjectKind =
+    s.kind === "image" || s.kind === "text" || s.kind === "tile" ? s.kind : "tile";
+  return {
+    kind,
+    text: typeof s.text === "string" ? s.text.slice(0, 120) : DEFAULT_SUBJECT.text,
+    fontSize: isFiniteNumber(s.fontSize)
+      ? clamp(Math.round(s.fontSize), 12, 160)
+      : DEFAULT_SUBJECT.fontSize,
+    color: typeof s.color === "string" ? s.color.slice(0, 32) : DEFAULT_SUBJECT.color,
+  };
+}
+
+function parseBackground(raw: unknown): BackgroundKind {
+  return raw === "image" || raw === "transparent" ? raw : "studio";
+}
+
+function parseKeyframeList(
+  tracksRaw: unknown,
+  makeId: () => string,
+): Keyframe[] | null {
+  if (!Array.isArray(tracksRaw)) return null;
   const out: Keyframe[] = [];
-  for (const entry of tracks) {
+  for (const entry of tracksRaw) {
     if (!entry || typeof entry !== "object") continue;
     const track = TRACKS.find((t) => t.id === (entry as { id?: unknown }).id);
     if (!track) continue;
@@ -273,44 +411,119 @@ export function parseProject(data: unknown, makeId: () => string): Keyframe[] | 
   return out;
 }
 
-const STORAGE_KEY = "animation-studio.keyframes.v1";
+export interface ParsedProject {
+  keyframes: Keyframe[];
+  subject: SubjectConfig;
+  background: BackgroundKind;
+}
 
-/** Persist the working keyframes so a refresh does not lose the board. */
-export function storeKeyframes(keyframes: Keyframe[]): void {
+/**
+ * Parse a project JSON value (v1 or v2) back into a scene. Returns
+ * null when the value is not an Animation Studio project at all; a
+ * valid project with no keyframes parses to an empty list. Unknown
+ * tracks are skipped and every time/value is clamped into range, so
+ * a hand-edited or older file can never put the timeline into an
+ * impossible state. v1 files (no subject/background) load as the
+ * default tile over the studio background. Ids are always re-minted
+ * through `makeId` (they are internal only).
+ */
+export function parseProject(data: unknown, makeId: () => string): ParsedProject | null {
+  if (!data || typeof data !== "object") return null;
+  const keyframes = parseKeyframeList((data as { tracks?: unknown }).tracks, makeId);
+  if (!keyframes) return null;
+  return {
+    keyframes,
+    subject: parseSubject((data as { subject?: unknown }).subject),
+    background: parseBackground((data as { background?: unknown }).background),
+  };
+}
+
+const SCENE_STORAGE_KEY = "animation-studio.scene.v1";
+const LEGACY_KEYFRAMES_KEY = "animation-studio.keyframes.v1";
+/** Data URLs larger than this stay session-only (localStorage quota). */
+const MAX_STORED_DATA_URL = 2_000_000;
+
+function storableDataUrl(url: string | undefined): string | undefined {
+  return url && url.length <= MAX_STORED_DATA_URL ? url : undefined;
+}
+
+/** Persist the whole working scene so a refresh restores it as-is. */
+export function storeScene(scene: SceneState): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(keyframes));
+    localStorage.setItem(
+      SCENE_STORAGE_KEY,
+      JSON.stringify({
+        keyframes: scene.keyframes,
+        subject: scene.subject,
+        background: scene.background,
+        subjectImageDataUrl: storableDataUrl(scene.subjectImageDataUrl),
+        backgroundImageDataUrl: storableDataUrl(scene.backgroundImageDataUrl),
+      }),
+    );
   } catch {
     // Storage unavailable (private mode, quota): persistence is a
     // convenience, so failing silently is the correct behavior.
   }
 }
 
+function validateStoredKeyframes(parsed: unknown, makeId: () => string): Keyframe[] {
+  if (!Array.isArray(parsed)) return [];
+  const out: Keyframe[] = [];
+  for (const kf of parsed) {
+    if (!kf || typeof kf !== "object") continue;
+    const track = TRACKS.find((t) => t.id === (kf as { trackId?: unknown }).trackId);
+    if (!track) continue;
+    const time = (kf as { time?: unknown }).time;
+    const value = (kf as { value?: unknown }).value;
+    if (!isFiniteNumber(time) || !isFiniteNumber(value)) continue;
+    out.push({
+      id: makeId(),
+      trackId: track.id,
+      time: clamp(time, 0, DURATION),
+      value: clamp(value, track.min, track.max),
+    });
+  }
+  return out;
+}
+
+function storedDataUrl(v: unknown): string | undefined {
+  return typeof v === "string" && v.startsWith("data:image/") ? v : undefined;
+}
+
 /**
- * Load persisted keyframes, validated and clamped the same way project
- * imports are. Returns null when nothing usable is stored.
+ * Load the persisted scene, validated and clamped the same way
+ * project imports are. Falls back to the pre-scene keyframes-only
+ * key so boards saved by the previous version survive the upgrade.
+ * Returns null when nothing usable is stored.
  */
-export function loadStoredKeyframes(makeId: () => string): Keyframe[] | null {
+export function loadScene(makeId: () => string): SceneState | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return null;
-    const out: Keyframe[] = [];
-    for (const kf of parsed) {
-      if (!kf || typeof kf !== "object") continue;
-      const track = TRACKS.find((t) => t.id === (kf as { trackId?: unknown }).trackId);
-      if (!track) continue;
-      const time = (kf as { time?: unknown }).time;
-      const value = (kf as { value?: unknown }).value;
-      if (!isFiniteNumber(time) || !isFiniteNumber(value)) continue;
-      out.push({
-        id: makeId(),
-        trackId: track.id,
-        time: clamp(time, 0, DURATION),
-        value: clamp(value, track.min, track.max),
-      });
+    const raw = localStorage.getItem(SCENE_STORAGE_KEY);
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return null;
+      const s = parsed as {
+        keyframes?: unknown;
+        subject?: unknown;
+        background?: unknown;
+        subjectImageDataUrl?: unknown;
+        backgroundImageDataUrl?: unknown;
+      };
+      return {
+        keyframes: validateStoredKeyframes(s.keyframes, makeId),
+        subject: parseSubject(s.subject),
+        background: parseBackground(s.background),
+        subjectImageDataUrl: storedDataUrl(s.subjectImageDataUrl),
+        backgroundImageDataUrl: storedDataUrl(s.backgroundImageDataUrl),
+      };
     }
-    return out;
+    const legacy = localStorage.getItem(LEGACY_KEYFRAMES_KEY);
+    if (!legacy) return null;
+    return {
+      keyframes: validateStoredKeyframes(JSON.parse(legacy) as unknown, makeId),
+      subject: { ...DEFAULT_SUBJECT },
+      background: DEFAULT_BACKGROUND,
+    };
   } catch {
     return null;
   }
