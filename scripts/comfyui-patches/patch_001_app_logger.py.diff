@@ -1,5 +1,5 @@
 diff --git a/app/logger.py b/app/logger.py
-index fe82c40c..832493d9 100644
+index fe82c40c9..f220a9c22 100644
 --- a/app/logger.py
 +++ b/app/logger.py
 @@ -67,10 +67,16 @@ class LogInterceptor(io.TextIOWrapper):

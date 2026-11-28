@@ -682,15 +682,14 @@ is never blocked. Info toasts notify the user on each change.
 | `/api/integrations/comfyui/upload-video`         | POST   | Upload video file to ComfyUI `input/`        |
 
 Audio/video uploads write directly to ComfyUI's `input/` directory (filesystem
-copy) because ComfyUI v0.43.0 only exposes `/upload/image` via HTTP —
+copy) because ComfyUI v0.46.0 only exposes `/upload/image` via HTTP —
 `/upload/audio` and `/upload/video` are not supported by the native API.
 Uploaded files are immediately referenceable by `LoadAudio` / `LoadVideo`
 nodes in ComfyUI workflows.
 
 ---
 
-_Last updated: 2026-10-28 — Added interrupt/input/output/audio-video endpoints,
-bridge linking fix, Atomic Chat mutual exclusion_
+_Last updated: 2026-11-28 — Updated ComfyUI version reference to v0.46.0 after upstream update (da8bd08e4→5f0d863aa). Pascal-safe torch pins (2.14.0+cu126) preserved._
 
 ---
 
