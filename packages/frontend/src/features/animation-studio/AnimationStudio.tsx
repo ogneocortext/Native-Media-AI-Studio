@@ -3,8 +3,11 @@
  *
  * Purpose: build, preview, and export keyframe animations over five
  * tracks (position X/Y, scale, rotation, opacity) on a fixed 4-second
- * timeline. The animated subject is the built-in gradient tile; the
- * timeline is the source of truth for keyframe timing.
+ * timeline. The tracks animate one subject (the built-in tile, an
+ * uploaded image, or a text layer) over a studio, image, or
+ * transparent background; the timeline is the source of truth for
+ * keyframe timing. A transparent background is the title-card case:
+ * exports keep their alpha for compositing over footage downstream.
  *
  * Theatre.js is the value bus, not the timing source: core 0.7.2 has no
  * public keyframe-write API, so keyframes live in React state, are
@@ -12,7 +15,8 @@
  * sequence position. The pure pieces (tracks, presets, interpolation,
  * frame drawing, project IO, persistence) live in animationCore.ts.
  *
- * Export path: project JSON (re-importable from the same card), a
+ * Export path: project JSON (re-importable from the same card; the
+ * file describes the scene and never embeds image pixels), a
  * single-frame PNG, or a WebM video rendered frame-by-frame from the
  * same interpolation the preview uses.
  */
@@ -43,10 +47,14 @@ import {
   frameValuesAt,
   serializeProject,
   parseProject,
-  storeKeyframes,
-  loadStoredKeyframes,
+  storeScene,
+  loadScene,
+  DEFAULT_SUBJECT,
+  DEFAULT_BACKGROUND,
   type Keyframe,
   type Preset,
+  type SubjectConfig,
+  type BackgroundKind,
 } from "./animationCore";
 
 export function AnimationStudio() {
@@ -58,6 +66,15 @@ export function AnimationStudio() {
   const [isExporting, setIsExporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const hydratedRef = useRef(false);
+  const [subject, setSubject] = useState<SubjectConfig>({ ...DEFAULT_SUBJECT });
+  const [background, setBackground] = useState<BackgroundKind>(DEFAULT_BACKGROUND);
+  const [subjectImageUrl, setSubjectImageUrl] = useState<string | null>(null);
+  const [backgroundImageUrl, setBackgroundImageUrl] = useState<string | null>(null);
+  const subjectImageRef = useRef<HTMLImageElement | null>(null);
+  const backgroundImageRef = useRef<HTMLImageElement | null>(null);
+  const [sceneVersion, setSceneVersion] = useState(0);
+  const subjectFileRef = useRef<HTMLInputElement>(null);
+  const backgroundFileRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const keyframeIdRef = useRef(0);
   const sheetRef = useRef<ISheet | null>(null);
@@ -76,24 +93,74 @@ export function AnimationStudio() {
     return v;
   });
 
+  // Load picked images into element refs for the canvas; bump
+  // sceneVersion so the preview redraws when an image arrives.
+  useEffect(() => {
+    let cancelled = false;
+    if (!subjectImageUrl) {
+      subjectImageRef.current = null;
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      if (!cancelled) {
+        subjectImageRef.current = img;
+        setSceneVersion((v) => v + 1);
+      }
+    };
+    img.src = subjectImageUrl;
+    return () => {
+      cancelled = true;
+    };
+  }, [subjectImageUrl]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!backgroundImageUrl) {
+      backgroundImageRef.current = null;
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      if (!cancelled) {
+        backgroundImageRef.current = img;
+        setSceneVersion((v) => v + 1);
+      }
+    };
+    img.src = backgroundImageUrl;
+    return () => {
+      cancelled = true;
+    };
+  }, [backgroundImageUrl]);
+
   // Persistence: restore the working keyframes once on mount, then
   // save on every change. The hydration flag keeps the save effect
   // from overwriting storage with the initial empty state before the
   // load effect has run.
   useEffect(() => {
-    const loaded = loadStoredKeyframes(() => `kf-${keyframeIdRef.current++}`);
-    if (loaded && loaded.length > 0) {
-      keyframesRef.current = loaded;
-      setKeyframes(loaded);
-      setValues(frameValuesAt(loaded, 0));
+    const loaded = loadScene(() => `kf-${keyframeIdRef.current++}`);
+    if (loaded) {
+      keyframesRef.current = loaded.keyframes;
+      setKeyframes(loaded.keyframes);
+      setSubject(loaded.subject);
+      setBackground(loaded.background);
+      if (loaded.subjectImageDataUrl) setSubjectImageUrl(loaded.subjectImageDataUrl);
+      if (loaded.backgroundImageDataUrl) setBackgroundImageUrl(loaded.backgroundImageDataUrl);
+      setValues(frameValuesAt(loaded.keyframes, 0));
     }
     hydratedRef.current = true;
   }, []);
 
   useEffect(() => {
     if (!hydratedRef.current) return;
-    storeKeyframes(keyframes);
-  }, [keyframes]);
+    storeScene({
+      keyframes,
+      subject,
+      background,
+      subjectImageDataUrl: subjectImageUrl ?? undefined,
+      backgroundImageDataUrl: backgroundImageUrl ?? undefined,
+    });
+  }, [keyframes, subject, background, subjectImageUrl, backgroundImageUrl]);
 
   // Create the Theatre project/sheet/object. core 0.7.2 sheet objects
   // are NOT app-writable (measured: `value` is getter-only, no setter
@@ -164,8 +231,14 @@ export function AnimationStudio() {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    drawFrame(ctx, canvas.width, canvas.height, values);
-  }, [values]);
+    drawFrame(ctx, canvas.width, canvas.height, values, {
+      subject,
+      background,
+      subjectImage: subjectImageRef.current,
+      backgroundImage: backgroundImageRef.current,
+      chrome: true,
+    });
+  }, [values, subject, background, sceneVersion]);
 
   useEffect(() => {
     drawPreview();
@@ -276,7 +349,7 @@ export function AnimationStudio() {
   };
 
   const handleExportJSON = () => {
-    const data = serializeProject(keyframes);
+    const data = serializeProject(keyframes, subject, background);
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -302,6 +375,14 @@ export function AnimationStudio() {
     });
   };
 
+  const readImageFile = (file: File, apply: (url: string) => void) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") apply(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleImportFile = async (file: File) => {
     try {
       const parsed: unknown = JSON.parse(await file.text());
@@ -310,13 +391,15 @@ export function AnimationStudio() {
         showToast("That file is not an Animation Studio project", "warning");
         return;
       }
-      keyframesRef.current = imported;
-      setKeyframes(imported);
+      keyframesRef.current = imported.keyframes;
+      setKeyframes(imported.keyframes);
+      setSubject(imported.subject);
+      setBackground(imported.background);
       setIsPlaying(false);
       // Jump to t=0 of the imported project so the preview shows its
       // start frame immediately (frameAt reads the ref updated above).
       applyFrame(0);
-      showToast(`Project imported (${imported.length} keyframes)`, "success");
+      showToast(`Project imported (${imported.keyframes.length} keyframes)`, "success");
     } catch {
       showToast("Could not read that project file", "error");
     }
@@ -367,7 +450,13 @@ export function AnimationStudio() {
       const totalFrames = Math.round(DURATION * FPS);
       for (let i = 0; i <= totalFrames; i++) {
         const time = Math.min(DURATION, i / FPS);
-        drawFrame(ctx, width, height, frameValuesAt(keyframesRef.current, time));
+        drawFrame(ctx, width, height, frameValuesAt(keyframesRef.current, time), {
+          subject,
+          background,
+          subjectImage: subjectImageRef.current,
+          backgroundImage: backgroundImageRef.current,
+          chrome: false,
+        });
         track.requestFrame?.();
         await new Promise((r) => setTimeout(r, 1000 / FPS));
       }
@@ -405,7 +494,7 @@ export function AnimationStudio() {
       <div>
         <h1 className="text-2xl font-bold text-foreground">Animation Studio</h1>
         <p className="text-muted mt-1">
-          Keyframe animation over position, scale, rotation, and opacity. Set keyframes, scrub
+          Animate an image or a text layer over a still or transparency. Set keyframes, scrub
           the timeline, and export JSON, a frame, or a WebM video.
         </p>
       </div>
@@ -413,7 +502,20 @@ export function AnimationStudio() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-4">
           <Card title="Preview">
-            <div className="relative bg-black/40 rounded-xl overflow-hidden aspect-video flex items-center justify-center">
+            <div
+              className={`relative rounded-xl overflow-hidden aspect-video flex items-center justify-center ${
+                background === "transparent" ? "" : "bg-black/40"
+              }`}
+              style={
+                background === "transparent"
+                  ? {
+                      backgroundImage:
+                        "conic-gradient(#2b2b36 0 25%, #1d1d26 0 50%, #2b2b36 0 75%, #1d1d26 0)",
+                      backgroundSize: "24px 24px",
+                    }
+                  : undefined
+              }
+            >
               <canvas ref={canvasRef} width={640} height={360} className="max-w-full max-h-full" />
               {!theatreReady && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/60">
@@ -571,6 +673,143 @@ export function AnimationStudio() {
         </div>
 
         <div className="space-y-4">
+          <Card title="Scene">
+            <div className="space-y-4">
+              <div>
+                <p className="text-xs text-muted mb-2">Subject (what the tracks animate)</p>
+                <div className="flex gap-2">
+                  {(
+                    [
+                      ["tile", "Tile"],
+                      ["image", "Image"],
+                      ["text", "Text"],
+                    ] as const
+                  ).map(([kind, label]) => (
+                    <button
+                      key={kind}
+                      onClick={() => setSubject((s) => ({ ...s, kind }))}
+                      className={`btn btn-sm ${
+                        subject.kind === kind ? "btn-primary" : "btn-secondary"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {subject.kind === "text" && (
+                  <div className="mt-3 space-y-2">
+                    <input
+                      type="text"
+                      value={subject.text}
+                      onChange={(e) => setSubject((s) => ({ ...s, text: e.target.value }))}
+                      placeholder="Title text"
+                      className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-foreground"
+                    />
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-muted w-14">Size {subject.fontSize}px</span>
+                      <input
+                        type="range"
+                        min={24}
+                        max={96}
+                        step={2}
+                        value={subject.fontSize}
+                        onChange={(e) =>
+                          setSubject((s) => ({ ...s, fontSize: parseInt(e.target.value, 10) }))
+                        }
+                        className="flex-1"
+                      />
+                      <input
+                        type="color"
+                        value={subject.color}
+                        onChange={(e) => setSubject((s) => ({ ...s, color: e.target.value }))}
+                        className="w-9 h-9 bg-transparent cursor-pointer"
+                        title="Text color"
+                      />
+                    </div>
+                  </div>
+                )}
+                {subject.kind === "image" && (
+                  <div className="mt-3">
+                    <button
+                      onClick={() => subjectFileRef.current?.click()}
+                      className="btn btn-secondary btn-sm"
+                    >
+                      <Upload size={14} /> {subjectImageUrl ? "Replace image" : "Choose image"}
+                    </button>
+                    <input
+                      ref={subjectFileRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (file) readImageFile(file, setSubjectImageUrl);
+                      }}
+                    />
+                    <p className="text-[11px] text-muted mt-2">
+                      A logo or plate works best, PNG with transparency if you have one.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <p className="text-xs text-muted mb-2">Background</p>
+                <div className="flex gap-2">
+                  {(
+                    [
+                      ["studio", "Studio"],
+                      ["image", "Image"],
+                      ["transparent", "Transparent"],
+                    ] as const
+                  ).map(([kind, label]) => (
+                    <button
+                      key={kind}
+                      onClick={() => setBackground(kind)}
+                      className={`btn btn-sm ${
+                        background === kind ? "btn-primary" : "btn-secondary"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {background === "image" && (
+                  <div className="mt-3">
+                    <button
+                      onClick={() => backgroundFileRef.current?.click()}
+                      className="btn btn-secondary btn-sm"
+                    >
+                      <Upload size={14} />
+                      {backgroundImageUrl ? "Replace background" : "Choose background"}
+                    </button>
+                    <input
+                      ref={backgroundFileRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (file) readImageFile(file, setBackgroundImageUrl);
+                      }}
+                    />
+                    <p className="text-[11px] text-muted mt-2">
+                      A still from the video makes a good stand-in for footage.
+                    </p>
+                  </div>
+                )}
+                {background === "transparent" && (
+                  <p className="text-[11px] text-muted mt-2">
+                    Exports keep their transparency, so the card can be composited over real
+                    footage downstream.
+                  </p>
+                )}
+              </div>
+            </div>
+          </Card>
+
           <Card title="Presets">
             <div className="grid grid-cols-2 gap-2">
               {PRESETS.map((preset) => (
