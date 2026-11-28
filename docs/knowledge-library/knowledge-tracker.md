@@ -157,7 +157,8 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `three-js-render-motion-2026.md`  → `#creative`, `#3d`
 - ✅ `video-to-glsl-shader-recreation-2026.md`  → `#creative`, `#visualization`
 
-### ⚙️ Performance & Hardware (10/10 completed)
+### ⚙️ Performance & Hardware (11/11 completed)
+- ✅ `performance-optimization-guide-november-2026.md`  → `#performance`
 - ✅ `comfyui-pascal-gpu-performance-guide-november-2026.md`  → `#performance`
 
 - ✅ `pascal-gpu-optimization-2026.md`  → `#performance`, `#hardware-pascal`, `#hardware-8gb`

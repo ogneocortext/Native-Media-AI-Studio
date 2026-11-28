@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from "vite";
-import react from "@vitejs/plugin-react";
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import rolldownBabel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import fs from "fs";
@@ -144,6 +145,10 @@ export default defineConfig(({ mode }) => {
     // data-extraction features functional.
     devtools: { apply: "serve", clientAuth: false },
     plugins: [
+      rolldownBabel({
+        include: /\.[jt]sx?$/,
+        babelConfig: reactCompilerPreset(),
+      }),
       react(),
       tailwindcss(),
       isAnalyze &&
