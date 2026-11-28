@@ -3,13 +3,14 @@
  *
  * Purpose: show the health of every service in the studio — backend, ComfyUI,
  * Ollama, and the Go sidecars (go-dashboard :3847, go-gateway :3850,
- * go-worker :3849, go-media :3848, go-ports :3851, go-watcher :3852).
+ * go-worker :3849, go-media :3848, go-ports :3851, go-watcher :3852,
+ * go-mcp :3853).
  * Surface GPU/VRAM status,
  * recent logs, and service uptime so an operator can tell at a glance whether
  * a render failure is a backend issue, a GPU issue, or a downstream adapter
  * issue.
  *
- * Ports note (decision-log D6): service ports are fixed (3847-3852) while the
+ * Ports note (decision-log D6): service ports are fixed (3847-3853) while the
  * backend/frontend resolve dynamically via config/ports.json. Do not hardcode
  * ports here.
  *

@@ -1,7 +1,8 @@
 // Command go-studio is the consolidated local sidecar for Native Media AI
-// Studio — one process hosting the five loopback listeners that used to run
+// Studio — one process hosting the loopback listeners that used to run
 // as separate binaries (go-dashboard :3847, go-media :3848, go-worker :3849,
-// go-gateway :3850, go-ports :3851).
+// go-gateway :3850, go-ports :3851) plus two added later: go-watcher :3852
+// and go-mcp :3853.
 //
 // Consolidation rationale (decision-log D70): the five services were tiny,
 // loopback-only HTTP servers that duplicated the same CORS/health/version/
@@ -21,6 +22,7 @@
 //	gateway   :3850  MCP bridge proxy (live: unity bridge only)
 //	ports     :3851  TCP port-in-use checker (optional accelerator)
 //	watcher   :3852  output/ dir watcher -> /api/outputs/watch-event
+//	mcp       :3853  native MCP server (streamable HTTP, stateless)
 //
 // Config: per-listener port env vars (GO_DASHBOARD_PORT, GO_MEDIA_PORT,
 // GO_WORKER_PORT, GO_GATEWAY_PORT, GO_PORTS_PORT) override the defaults;
@@ -81,6 +83,11 @@ func listeners() []listener {
 			mux:     watcherMux,
 			onStart: func() { go watcherRun() },
 		},
+		{
+			name: "mcp",
+			port: envPort("GO_MCP_PORT", "3853"),
+			mux:  mcpMux,
+		},
 	}
 }
 
@@ -90,7 +97,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	servers := make([]*http.Server, 0, 6)
+	servers := make([]*http.Server, 0, 7)
 	for _, l := range listeners() {
 		srv := &http.Server{
 			// Loopback-only: every consumer is on this machine. The old

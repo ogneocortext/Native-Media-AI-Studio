@@ -89,6 +89,8 @@ export interface AppConfig {
   go_worker_url: string;
   go_gateway_url: string;
   go_ports_url: string;
+  go_watcher_url: string;
+  go_mcp_url: string;
   /** Visibility gate for NSFW-flagged media; false unless the owner opts in. */
   show_nsfw?: boolean;
 }

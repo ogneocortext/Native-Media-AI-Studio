@@ -31,6 +31,7 @@ _GO_SIDECAR_ROLES = {
     "go-gateway": "MCP bridge proxy (Unity)",
     "go-ports": "Port-in-use checker",
     "go-watcher": "output/ dir watcher",
+    "go-mcp": "Native MCP tool server",
 }
 
 _GO_SIDECARS = {
@@ -40,6 +41,7 @@ _GO_SIDECARS = {
     "go-gateway": ("go_gateway_url", "/health"),
     "go-ports": ("go_ports_url", "/api/health"),
     "go-watcher": ("go_watcher_url", "/api/health"),
+    "go-mcp": ("go_mcp_url", "/api/health"),
 }
 
 logger = logging.getLogger(__name__)

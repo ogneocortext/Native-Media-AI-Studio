@@ -110,6 +110,13 @@
       "timeout": 300000,
       "security_note": "Playwright MCP server running standalone via HTTP transport. Start with: npx @playwright/mcp@latest --port 8931 --allowed-hosts '*' --env PLAYWRIGHT_MCP_PING_TIMEOUT_MS=300000. Version-pinned to @playwright/mcp@0.0.83. Pre-install with 'pnpm add -D @playwright/mcp@0.0.83' then run offline. See docs/knowledge-library/npx-best-practices-2026.md."
     },
+    "go-studio": {
+      "type": "remote",
+      "url": "http://127.0.0.1:3853/mcp",
+      "enabled": true,
+      "timeout": 60000,
+      "security_note": "Native MCP server inside the go-studio sidecar (stateless streamable HTTP, loopback only). Tools: studio_status, list_media, media_probe, media_waveform, media_loudness, port_check."
+    },
     "github": {
       "type": "local",
       "command": [
