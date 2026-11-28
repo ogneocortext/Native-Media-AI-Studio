@@ -56,6 +56,8 @@ interface AppSettings {
   output_node_id?: string;
   show_nsfw?: boolean;
   output_dir?: string;
+  blender_exe?: string;
+  comfyui_output_dir?: string;
 }
 
 /**
@@ -93,6 +95,8 @@ export function Settings() {
       default_workflow: "default",
       output_node_id: "9",
       show_nsfw: false,
+      blender_exe: "",
+      comfyui_output_dir: "",
     };
   });
   const [connectionTests, setConnectionTests] = useState<
@@ -142,6 +146,8 @@ export function Settings() {
           default_workflow: settings.default_workflow,
           output_node_id: settings.output_node_id,
           show_nsfw: settings.show_nsfw ?? false,
+          blender_exe: settings.blender_exe ?? "",
+          comfyui_output_dir: settings.comfyui_output_dir ?? "",
         }),
       });
       if (!res.ok) {
@@ -455,6 +461,43 @@ export function Settings() {
               />
               <p className="text-xs text-muted mt-1">
                 Where generated media is written (config/output_dir)
+              </p>
+            </div>
+
+            <div>
+              <label className="label">ComfyUI Output Directory</label>
+              <input
+                type="text"
+                className="input"
+                aria-label="ComfyUI output directory"
+                value={settings.comfyui_output_dir ?? ""}
+                onChange={(e) => updateSetting("comfyui_output_dir", e.target.value)}
+                placeholder="Auto (ComfyUI install/output)"
+              />
+              <p className="text-xs text-muted mt-1">
+                Override where generated images are read from. Leave blank for the default ComfyUI
+                output folder; relative paths resolve from the repo root.
+              </p>
+            </div>
+          </div>
+        </Card>
+
+        {/* Local Tools */}
+        <Card title="Local Tools">
+          <div className="space-y-4">
+            <div>
+              <label className="label">Blender Executable</label>
+              <input
+                type="text"
+                className="input"
+                aria-label="Blender executable"
+                value={settings.blender_exe ?? ""}
+                onChange={(e) => updateSetting("blender_exe", e.target.value)}
+                placeholder="Auto-detect"
+              />
+              <p className="text-xs text-muted mt-1">
+                Used for 3D thumbnail rendering. Leave blank to auto-discover; an explicit path must
+                exist or saving is rejected.
               </p>
             </div>
           </div>
