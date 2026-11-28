@@ -240,3 +240,5 @@ for AI agents.
 ## 2026-11-28 — Knowledge library additions
 - Added `docs/knowledge-library/three-js-interior-room-quality-2026.md` → `#technical`
 
+- Added `docs/knowledge-library/comfyui-pascal-gpu-performance-guide-november-2026.md` → `#performance`
+
