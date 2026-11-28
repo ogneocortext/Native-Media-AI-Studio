@@ -242,3 +242,5 @@ for AI agents.
 
 - Added `docs/knowledge-library/comfyui-pascal-gpu-performance-guide-november-2026.md` → `#performance`
 
+- Added `docs/knowledge-library/performance-optimization-guide-november-2026.md` → `#performance`
+

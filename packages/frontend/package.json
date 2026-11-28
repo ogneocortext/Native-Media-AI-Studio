@@ -65,6 +65,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "1.64.0",
+    "@rolldown/plugin-babel": "catalog:",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -74,6 +75,7 @@
     "@vitejs/devtools-vitest": "^0.8.3",
     "@vitejs/plugin-react": "^6.3.0",
     "@vitest/ui": "^5.1.1",
+    "babel-plugin-react-compiler": "catalog:",
     "eslint": "catalog:",
     "eslint-config-prettier": "^10.1.8",
     "husky": "^9.1.7",
