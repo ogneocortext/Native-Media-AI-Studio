@@ -2361,3 +2361,13 @@ Rules: `docs/plans/tasks/README.md`
 - **Verification:** headless Chromium on /system/health: Action Log shows "(1 entries) [time] Health check complete - all systems operational" on plain page load with zero clicks; 0 console errors, 0 failed requests. eslint clean, prettier clean, tsc -b clean.
 - **Acceptance:** code + live browser evidence in this commit.
 - **Last session:** Devin, 2026-11-28 - HEAD commit of this entry.
+
+### T-PLT-71 — Health page GPU card: fix ModelPill overlap in the workload grid
+
+- **Status:** done
+- **Goal:** Owner reported overlapping elements on /system/health - the workload/model pills in the GPU card rendered "Music Generation" labels colliding with the Loaded/Unloaded badges.
+- **What changed:** GPUCard.tsx only. The pills grid was grid-cols-2 md:grid-cols-4, but the card is ~313px wide in the lg:col-span-2 resources column, so the md: 4-up breakpoint produced ~70px columns where a label plus badge cannot fit. Dropped to a permanent 2x2 grid and hardened the pill header row: label gets min-w-0 truncate, badge gets shrink-0, row gets gap-2, so overlap is impossible at any width.
+- **Files:** packages/frontend/src/features/health/GPUCard.tsx, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Verification:** headless Chromium DOM measurement on /system/health: all 7 Loaded/Unloaded badges clear their labels (badgeLeft >= labelRight), zero row overflow, card measured 313px wide - exactly the width that broke the old 4-up grid. eslint clean, prettier clean, tsc -b clean.
+- **Acceptance:** code + live DOM evidence in this commit.
+- **Last session:** Devin, 2026-11-28 - HEAD commit of this entry.
