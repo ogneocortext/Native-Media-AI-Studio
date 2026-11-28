@@ -10,6 +10,7 @@ import { connectNotificationSSE, disconnectNotificationSSE } from "../../state/n
 import { NotificationBell } from "../notifications/NotificationBell";
 import { ConnectionStatusDot } from "../notifications/ConnectionStatusDot";
 import { Presence } from "../../features/presence/Presence";
+import { NavigationMetricsTracker } from "../../hooks/useNavigationMetrics";
 import pkg from "../../../package.json";
 
 interface LayoutProps {
@@ -70,6 +71,7 @@ export function Layout({ children }: LayoutProps) {
         <Presence />
         <NotificationBell />
       </div>
+      <NavigationMetricsTracker />
       <Sidebar />
       <div className="layout-content">
         <main className="layout-main">{children}</main>

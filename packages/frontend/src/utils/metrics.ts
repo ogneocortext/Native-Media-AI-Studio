@@ -100,6 +100,9 @@ export const metricsStore = new MetricsStore();
 export function recordApiTiming(endpoint: string, duration: number, success: boolean) {
   metricsStore.record(`api.${endpoint}.duration`, duration, { success: success.toString() });
   metricsStore.record(`api.${endpoint}.count`, 1, { success: success.toString() });
+  if (!success) {
+    metricsStore.record(`api.${endpoint}.errors`, 1, { success: "false" });
+  }
 }
 
 /**

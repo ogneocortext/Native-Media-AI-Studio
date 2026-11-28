@@ -86,6 +86,58 @@ export function useNavigationMetrics() {
 }
 
 /**
+ * Tracker component: times declarative in-app navigation.
+ *
+ * The sidebar and hub cards navigate with <Link>/<NavLink>, so there
+ * is no navigate() call for useNavigationMetrics to wrap. This
+ * tracker mounts once inside the router (Layout) and takes the
+ * click on an in-app link as the start of a navigation, recording
+ * the sample when the route actually changes to the clicked path.
+ * Browser back/forward is not timed (no click precedes it).
+ * Like the hook above, navigate and render overlap in an SPA, so
+ * the total stands in for both phases.
+ */
+export function NavigationMetricsTracker() {
+  const location = useLocation();
+  const pendingRef = useRef<{ to: string; start: number } | null>(null);
+  const prevPathRef = useRef(location.pathname);
+
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      const anchor = target?.closest("a[href]");
+      if (!anchor) return;
+      const href = anchor.getAttribute("href");
+      if (!href?.startsWith("/")) return;
+      pendingRef.current = { to: href.split(/[?#]/)[0], start: performance.now() };
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
+
+  useEffect(() => {
+    const pending = pendingRef.current;
+    if (
+      pending?.to === location.pathname &&
+      prevPathRef.current !== location.pathname
+    ) {
+      const totalMs = performance.now() - pending.start;
+      recordNavigationTiming(
+        prevPathRef.current,
+        location.pathname,
+        totalMs,
+        totalMs,
+        totalMs,
+      );
+      pendingRef.current = null;
+    }
+    prevPathRef.current = location.pathname;
+  }, [location.pathname]);
+
+  return null;
+}
+
+/**
  * Simple wrapper component that measures render time of a route component.
  * Wraps the route element and measures time from mount to first render commit.
  */
