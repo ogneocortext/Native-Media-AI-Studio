@@ -61,7 +61,20 @@ export interface SceneState {
   /** Session-persisted image pixels (never written to project files). */
   subjectImageDataUrl?: string;
   backgroundImageDataUrl?: string;
+  /** Soundtrack beat grid: tempo and where beat one falls, in seconds. */
+  bpm: number;
+  beatShift: number;
+  /** Seconds into the track where the timeline window starts. */
+  audioOffset: number;
+  /** Whether seeks and new keyframes snap to the beat grid. */
+  snapToBeat: boolean;
+  audioName?: string;
+  /** Session-persisted track (never written to project files). */
+  audioDataUrl?: string;
 }
+
+export const DEFAULT_BPM = 120;
+export const DEFAULT_BEAT_SHIFT = 0;
 
 export const DEFAULT_SUBJECT: SubjectConfig = {
   kind: "tile",
@@ -217,6 +230,68 @@ export function frameValuesAt(
   return frame;
 }
 
+/** Seconds per beat at `bpm`. */
+export function beatInterval(bpm: number): number {
+  return 60 / bpm;
+}
+
+/**
+ * Beat positions inside the timeline window. `shift` is where the
+ * beat phase sits: the first beat lands at shift modulo one interval,
+ * so a shift of any size wraps into the window cleanly.
+ */
+export function beatTimes(bpm: number, shift: number, duration: number): number[] {
+  const interval = beatInterval(bpm);
+  if (!Number.isFinite(interval) || interval <= 0) return [];
+  const start = ((shift % interval) + interval) % interval;
+  const out: number[] = [];
+  // Millisecond rounding keeps float dust (0.30000000000000004) out of
+  // beat positions and any keyframe times snapped from them.
+  for (let t = start; t <= duration + 1e-9; t += interval) {
+    out.push(Math.round(t * 1000) / 1000);
+  }
+  return out;
+}
+
+/** The beat nearest to `time` on the grid, clamped to the window. */
+export function nearestBeat(
+  time: number,
+  bpm: number,
+  shift: number,
+  duration: number,
+): number {
+  const interval = beatInterval(bpm);
+  if (!Number.isFinite(interval) || interval <= 0) return time;
+  const start = ((shift % interval) + interval) % interval;
+  const k = Math.round((time - start) / interval);
+  return Math.round(clamp(start + k * interval, 0, duration) * 1000) / 1000;
+}
+
+/**
+ * Peak amplitudes (0..1) per bucket across the given channels: the
+ * max absolute sample in each bucket, merged across channels. Pure
+ * math over decoded audio data, so it is testable without a browser.
+ */
+export function computePeaks(channels: ArrayLike<number>[], buckets: number): number[] {
+  const out = new Array<number>(buckets).fill(0);
+  if (channels.length === 0 || buckets <= 0) return out;
+  const length = channels[0].length;
+  if (length === 0) return out;
+  for (let b = 0; b < buckets; b++) {
+    const from = Math.floor((b / buckets) * length);
+    const to = Math.max(from + 1, Math.floor(((b + 1) / buckets) * length));
+    let peak = 0;
+    for (const channel of channels) {
+      for (let i = from; i < to && i < channel.length; i++) {
+        const v = Math.abs(channel[i]);
+        if (v > peak) peak = v;
+      }
+    }
+    out[b] = Math.min(1, peak);
+  }
+  return out;
+}
+
 export interface DrawOptions {
   subject?: SubjectConfig;
   background?: BackgroundKind;
@@ -327,17 +402,23 @@ export function drawFrame(
 }
 
 /**
- * The project JSON shape (v2): what Export writes and Import reads
- * back. Image pixels are never embedded; a project describes the
- * scene, and image subjects/backgrounds are re-picked after import.
+ * The project JSON shape (v3): what Export writes and Import reads
+ * back. Image and audio pixels are never embedded; a project
+ * describes the scene (including its beat grid), and image subjects
+ * and the soundtrack are re-picked after import.
  */
 export function serializeProject(
   keyframes: Keyframe[],
   subject: SubjectConfig = DEFAULT_SUBJECT,
   background: BackgroundKind = DEFAULT_BACKGROUND,
+  audio: { bpm: number; beatShift: number } = {
+    bpm: DEFAULT_BPM,
+    beatShift: DEFAULT_BEAT_SHIFT,
+  },
 ): unknown {
   return {
-    version: 2,
+    version: 3,
+    audio: { bpm: audio.bpm, beatShift: audio.beatShift },
     duration: DURATION,
     fps: FPS,
     subject: {
@@ -415,6 +496,19 @@ export interface ParsedProject {
   keyframes: Keyframe[];
   subject: SubjectConfig;
   background: BackgroundKind;
+  bpm: number;
+  beatShift: number;
+}
+
+function parseAudioGrid(raw: unknown): { bpm: number; beatShift: number } {
+  if (!raw || typeof raw !== "object") {
+    return { bpm: DEFAULT_BPM, beatShift: DEFAULT_BEAT_SHIFT };
+  }
+  const a = raw as { bpm?: unknown; beatShift?: unknown };
+  return {
+    bpm: isFiniteNumber(a.bpm) ? clamp(Math.round(a.bpm), 40, 240) : DEFAULT_BPM,
+    beatShift: isFiniteNumber(a.beatShift) ? clamp(a.beatShift, 0, 2) : DEFAULT_BEAT_SHIFT,
+  };
 }
 
 /**
@@ -431,10 +525,13 @@ export function parseProject(data: unknown, makeId: () => string): ParsedProject
   if (!data || typeof data !== "object") return null;
   const keyframes = parseKeyframeList((data as { tracks?: unknown }).tracks, makeId);
   if (!keyframes) return null;
+  const grid = parseAudioGrid((data as { audio?: unknown }).audio);
   return {
     keyframes,
     subject: parseSubject((data as { subject?: unknown }).subject),
     background: parseBackground((data as { background?: unknown }).background),
+    bpm: grid.bpm,
+    beatShift: grid.beatShift,
   };
 }
 
@@ -458,6 +555,12 @@ export function storeScene(scene: SceneState): void {
         background: scene.background,
         subjectImageDataUrl: storableDataUrl(scene.subjectImageDataUrl),
         backgroundImageDataUrl: storableDataUrl(scene.backgroundImageDataUrl),
+        bpm: scene.bpm,
+        beatShift: scene.beatShift,
+        audioOffset: scene.audioOffset,
+        snapToBeat: scene.snapToBeat,
+        audioName: scene.audioName,
+        audioDataUrl: storableDataUrl(scene.audioDataUrl),
       }),
     );
   } catch {
@@ -490,6 +593,14 @@ function storedDataUrl(v: unknown): string | undefined {
   return typeof v === "string" && v.startsWith("data:image/") ? v : undefined;
 }
 
+function storedAudioDataUrl(v: unknown): string | undefined {
+  return typeof v === "string" && v.startsWith("data:audio/") ? v : undefined;
+}
+
+function storedGridNumber(v: unknown, min: number, max: number, fallback: number): number {
+  return isFiniteNumber(v) ? clamp(v, min, max) : fallback;
+}
+
 /**
  * Load the persisted scene, validated and clamped the same way
  * project imports are. Falls back to the pre-scene keyframes-only
@@ -508,6 +619,12 @@ export function loadScene(makeId: () => string): SceneState | null {
         background?: unknown;
         subjectImageDataUrl?: unknown;
         backgroundImageDataUrl?: unknown;
+        bpm?: unknown;
+        beatShift?: unknown;
+        audioOffset?: unknown;
+        snapToBeat?: unknown;
+        audioName?: unknown;
+        audioDataUrl?: unknown;
       };
       return {
         keyframes: validateStoredKeyframes(s.keyframes, makeId),
@@ -515,6 +632,12 @@ export function loadScene(makeId: () => string): SceneState | null {
         background: parseBackground(s.background),
         subjectImageDataUrl: storedDataUrl(s.subjectImageDataUrl),
         backgroundImageDataUrl: storedDataUrl(s.backgroundImageDataUrl),
+        bpm: storedGridNumber(s.bpm, 40, 240, DEFAULT_BPM),
+        beatShift: storedGridNumber(s.beatShift, 0, 2, DEFAULT_BEAT_SHIFT),
+        audioOffset: storedGridNumber(s.audioOffset, 0, 3600, 0),
+        snapToBeat: s.snapToBeat === true,
+        audioName: typeof s.audioName === "string" ? s.audioName.slice(0, 120) : undefined,
+        audioDataUrl: storedAudioDataUrl(s.audioDataUrl),
       };
     }
     const legacy = localStorage.getItem(LEGACY_KEYFRAMES_KEY);
@@ -523,6 +646,10 @@ export function loadScene(makeId: () => string): SceneState | null {
       keyframes: validateStoredKeyframes(JSON.parse(legacy) as unknown, makeId),
       subject: { ...DEFAULT_SUBJECT },
       background: DEFAULT_BACKGROUND,
+      bpm: DEFAULT_BPM,
+      beatShift: DEFAULT_BEAT_SHIFT,
+      audioOffset: 0,
+      snapToBeat: false,
     };
   } catch {
     return null;

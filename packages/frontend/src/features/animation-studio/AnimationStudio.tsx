@@ -8,6 +8,9 @@
  * transparent background; the timeline is the source of truth for
  * keyframe timing. A transparent background is the title-card case:
  * exports keep their alpha for compositing over footage downstream.
+ * An optional soundtrack plays a chosen 4-second slice of a track
+ * under the scene, with a BPM beat grid on the timeline that seeks
+ * and new keyframes can snap to.
  *
  * Theatre.js is the value bus, not the timing source: core 0.7.2 has no
  * public keyframe-write API, so keyframes live in React state, are
@@ -34,6 +37,7 @@ import {
   Clapperboard,
   SkipBack,
   SkipForward,
+  Music,
 } from "lucide-react";
 import { getProject, type ISheet } from "@theatre/core";
 import { Card } from "../../components/common";
@@ -51,6 +55,11 @@ import {
   loadScene,
   DEFAULT_SUBJECT,
   DEFAULT_BACKGROUND,
+  DEFAULT_BPM,
+  DEFAULT_BEAT_SHIFT,
+  beatTimes,
+  nearestBeat,
+  computePeaks,
   type Keyframe,
   type Preset,
   type SubjectConfig,
@@ -75,6 +84,19 @@ export function AnimationStudio() {
   const [sceneVersion, setSceneVersion] = useState(0);
   const subjectFileRef = useRef<HTMLInputElement>(null);
   const backgroundFileRef = useRef<HTMLInputElement>(null);
+  const [bpm, setBpm] = useState(DEFAULT_BPM);
+  const [beatShift, setBeatShift] = useState(DEFAULT_BEAT_SHIFT);
+  const [audioOffset, setAudioOffset] = useState(0);
+  const [snapEnabled, setSnapEnabled] = useState(false);
+  const [audioName, setAudioName] = useState<string | null>(null);
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [audioDuration, setAudioDuration] = useState(0);
+  const [peaks, setPeaks] = useState<number[] | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const decodeTokenRef = useRef(0);
+  const audioOffsetRef = useRef(0);
+  const audioFileRef = useRef<HTMLInputElement>(null);
+  const waveCanvasRef = useRef<HTMLCanvasElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const keyframeIdRef = useRef(0);
   const sheetRef = useRef<ISheet | null>(null);
@@ -133,6 +155,59 @@ export function AnimationStudio() {
     };
   }, [backgroundImageUrl]);
 
+  // Soundtrack: one audio element for the picked track. When the
+  // track changes, load it, learn its duration, and decode its peaks
+  // for the waveform strip.
+  useEffect(() => {
+    audioRef.current ??= new Audio();
+    const audio = audioRef.current;
+    if (!audioUrl) {
+      audio.removeAttribute("src");
+      setAudioDuration(0);
+      setPeaks(null);
+      return;
+    }
+    audio.src = audioUrl;
+    const onMeta = () => setAudioDuration(audio.duration || 0);
+    audio.addEventListener("loadedmetadata", onMeta);
+    // A token identifies this decode run; if the track changes
+    // mid-decode, the stale run sees a newer token and drops its
+    // result instead of overwriting the new track's waveform.
+    const token = ++decodeTokenRef.current;
+    void (async () => {
+      try {
+        const buf = await (await fetch(audioUrl)).arrayBuffer();
+        const win = window as unknown as {
+          AudioContext?: typeof AudioContext;
+          webkitAudioContext?: typeof AudioContext;
+        };
+        const Ctor = win.AudioContext ?? win.webkitAudioContext;
+        if (!Ctor) {
+          if (decodeTokenRef.current === token) setPeaks(null);
+          return;
+        }
+        const ctx = new Ctor();
+        const decoded = await ctx.decodeAudioData(buf);
+        const channels: Float32Array[] = [];
+        for (let i = 0; i < decoded.numberOfChannels; i++) {
+          channels.push(decoded.getChannelData(i));
+        }
+        if (decodeTokenRef.current === token) setPeaks(computePeaks(channels, 1200));
+        void ctx.close();
+      } catch {
+        if (decodeTokenRef.current === token) setPeaks(null);
+      }
+    })();
+    return () => {
+      decodeTokenRef.current++;
+      audio.removeEventListener("loadedmetadata", onMeta);
+    };
+  }, [audioUrl]);
+
+  useEffect(() => {
+    audioOffsetRef.current = audioOffset;
+  }, [audioOffset]);
+
   // Persistence: restore the working keyframes once on mount, then
   // save on every change. The hydration flag keeps the save effect
   // from overwriting storage with the initial empty state before the
@@ -146,6 +221,14 @@ export function AnimationStudio() {
       setBackground(loaded.background);
       if (loaded.subjectImageDataUrl) setSubjectImageUrl(loaded.subjectImageDataUrl);
       if (loaded.backgroundImageDataUrl) setBackgroundImageUrl(loaded.backgroundImageDataUrl);
+      setBpm(loaded.bpm);
+      setBeatShift(loaded.beatShift);
+      setAudioOffset(loaded.audioOffset);
+      setSnapEnabled(loaded.snapToBeat);
+      if (loaded.audioDataUrl) {
+        setAudioUrl(loaded.audioDataUrl);
+        if (loaded.audioName) setAudioName(loaded.audioName);
+      }
       setValues(frameValuesAt(loaded.keyframes, 0));
     }
     hydratedRef.current = true;
@@ -159,8 +242,26 @@ export function AnimationStudio() {
       background,
       subjectImageDataUrl: subjectImageUrl ?? undefined,
       backgroundImageDataUrl: backgroundImageUrl ?? undefined,
+      bpm,
+      beatShift,
+      audioOffset,
+      snapToBeat: snapEnabled,
+      audioName: audioName ?? undefined,
+      audioDataUrl: audioUrl ?? undefined,
     });
-  }, [keyframes, subject, background, subjectImageUrl, backgroundImageUrl]);
+  }, [
+    keyframes,
+    subject,
+    background,
+    subjectImageUrl,
+    backgroundImageUrl,
+    bpm,
+    beatShift,
+    audioOffset,
+    snapEnabled,
+    audioName,
+    audioUrl,
+  ]);
 
   // Create the Theatre project/sheet/object. core 0.7.2 sheet objects
   // are NOT app-writable (measured: `value` is getter-only, no setter
@@ -244,6 +345,38 @@ export function AnimationStudio() {
     drawPreview();
   }, [drawPreview]);
 
+  // Waveform strip: the current window's peaks with the beat grid
+  // over them. The playhead is a separate overlay div, so this only
+  // redraws when the track, the window, or the grid changes.
+  useEffect(() => {
+    const canvas = waveCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    if (peaks && peaks.length > 0) {
+      const total = audioDuration > 0 ? audioDuration : DURATION;
+      const startBucket = Math.floor((audioOffset / total) * peaks.length);
+      const windowBuckets = Math.max(1, Math.ceil((DURATION / total) * peaks.length));
+      ctx.fillStyle = "rgba(167, 139, 250, 0.55)";
+      for (let x = 0; x < w; x++) {
+        const idx = Math.min(
+          peaks.length - 1,
+          startBucket + Math.floor((x / w) * windowBuckets),
+        );
+        const amp = peaks[idx] ?? 0;
+        const barH = Math.max(1, amp * h);
+        ctx.fillRect(x, (h - barH) / 2, 1, barH);
+      }
+    }
+    beatTimes(bpm, beatShift, DURATION).forEach((bt, i) => {
+      ctx.fillStyle = i % 4 === 0 ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.14)";
+      ctx.fillRect(Math.round((bt / DURATION) * w), 0, 1, h);
+    });
+  }, [peaks, audioOffset, audioDuration, bpm, beatShift]);
+
   /**
    * Interpolate every track at `time` from the React keyframes.
    * core 0.7.2 exposes no public keyframe-write API (only the
@@ -278,11 +411,43 @@ export function AnimationStudio() {
     [frameAt],
   );
 
+  // Discrete seeks also move the soundtrack, so what you hear always
+  // matches the frame you are looking at.
+  const seekAndSync = useCallback(
+    (t: number) => {
+      applyFrame(t);
+      const audio = audioRef.current;
+      if (audio && audioUrl) {
+        try {
+          audio.currentTime = audioOffsetRef.current + t;
+        } catch {
+          // Metadata not loaded yet; the play effect sets the position.
+        }
+      }
+    },
+    [applyFrame, audioUrl],
+  );
+
   // The clock: our own rAF interpolates keyframes each tick (Theatre's
   // sequence cannot play keyframes it has no write API for), pushing
   // every frame through Theatre so the engine stays the value bus.
+  // The soundtrack free-runs alongside it, re-synced when it drifts.
   useEffect(() => {
-    if (!isPlaying) return;
+    const audio = audioRef.current;
+    if (!isPlaying) {
+      audio?.pause();
+      return;
+    }
+    if (audio && audioUrl) {
+      try {
+        audio.currentTime = audioOffsetRef.current + timeRef.current;
+      } catch {
+        // Metadata not loaded yet; drift correction settles it below.
+      }
+      void audio.play().catch(() => {
+        // A refused or broken source never stops the animation itself.
+      });
+    }
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -291,19 +456,29 @@ export function AnimationStudio() {
       const next = timeRef.current + dt;
       if (next >= DURATION) {
         applyFrame(DURATION);
+        audio?.pause();
         setIsPlaying(false);
         return;
       }
       applyFrame(next);
+      if (audio && audioUrl && !audio.paused) {
+        const expected = audioOffsetRef.current + next;
+        if (Math.abs(audio.currentTime - expected) > 0.25) {
+          audio.currentTime = expected;
+        }
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [isPlaying, applyFrame]);
+    return () => {
+      cancelAnimationFrame(raf);
+      audio?.pause();
+    };
+  }, [isPlaying, applyFrame, audioUrl]);
 
   const handleReset = () => {
     setIsPlaying(false);
-    applyFrame(0);
+    seekAndSync(0);
     showToast("Playback reset", "info");
   };
 
@@ -318,7 +493,7 @@ export function AnimationStudio() {
     setKeyframes(newKeyframes);
     // Jump to t=0 of the new preset so the preview shows its start
     // frame immediately (frameAt reads the ref updated synchronously).
-    applyFrame(0);
+    seekAndSync(0);
     showToast(`Applied "${preset.name}" preset`, "success");
   };
 
@@ -332,7 +507,9 @@ export function AnimationStudio() {
     const newKf: Keyframe = {
       id: `kf-${keyframeIdRef.current++}`,
       trackId: selectedTrack,
-      time: Math.round(currentTime * FPS) / FPS,
+      time: snapEnabled
+        ? nearestBeat(currentTime, bpm, beatShift, DURATION)
+        : Math.round(currentTime * FPS) / FPS,
       value: values[selectedTrack],
     };
     setKeyframes((prev) => [...prev, newKf]);
@@ -349,7 +526,7 @@ export function AnimationStudio() {
   };
 
   const handleExportJSON = () => {
-    const data = serializeProject(keyframes, subject, background);
+    const data = serializeProject(keyframes, subject, background, { bpm, beatShift });
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -375,7 +552,7 @@ export function AnimationStudio() {
     });
   };
 
-  const readImageFile = (file: File, apply: (url: string) => void) => {
+  const readFileAsDataUrl = (file: File, apply: (url: string) => void) => {
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") apply(reader.result);
@@ -395,10 +572,12 @@ export function AnimationStudio() {
       setKeyframes(imported.keyframes);
       setSubject(imported.subject);
       setBackground(imported.background);
+      setBpm(imported.bpm);
+      setBeatShift(imported.beatShift);
       setIsPlaying(false);
       // Jump to t=0 of the imported project so the preview shows its
       // start frame immediately (frameAt reads the ref updated above).
-      applyFrame(0);
+      seekAndSync(0);
       showToast(`Project imported (${imported.keyframes.length} keyframes)`, "success");
     } catch {
       showToast("Could not read that project file", "error");
@@ -480,8 +659,9 @@ export function AnimationStudio() {
   const handleTimelineClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
-    const time = (x / rect.width) * DURATION;
-    applyFrame(time);
+    let time = (x / rect.width) * DURATION;
+    if (snapEnabled) time = nearestBeat(time, bpm, beatShift, DURATION);
+    seekAndSync(time);
   };
 
   const sortedKeyframes = useMemo(
@@ -494,8 +674,8 @@ export function AnimationStudio() {
       <div>
         <h1 className="text-2xl font-bold text-foreground">Animation Studio</h1>
         <p className="text-muted mt-1">
-          Animate an image or a text layer over a still or transparency. Set keyframes, scrub
-          the timeline, and export JSON, a frame, or a WebM video.
+          Animate an image or a text layer over a still or transparency, timed against a
+          soundtrack slice and its beat grid. Export JSON, a frame, or a WebM video.
         </p>
       </div>
 
@@ -573,6 +753,15 @@ export function AnimationStudio() {
                     />
                   ))}
                 </div>
+                {beatTimes(bpm, beatShift, DURATION).map((bt, i) => (
+                  <div
+                    key={`beat-${i}`}
+                    className={`absolute top-0 bottom-0 pointer-events-none ${
+                      i % 4 === 0 ? "w-px bg-white/25" : "w-px bg-white/10"
+                    }`}
+                    style={{ left: `${(bt / DURATION) * 100}%` }}
+                  />
+                ))}
                 {sortedKeyframes.map((kf) => {
                   const track = TRACKS.find((t) => t.id === kf.trackId);
                   return (
@@ -588,11 +777,27 @@ export function AnimationStudio() {
                       onClick={(e) => {
                         e.stopPropagation();
                         setSelectedTrack(kf.trackId);
-                        applyFrame(kf.time);
+                        seekAndSync(kf.time);
                       }}
                     />
                   );
                 })}
+                <div
+                  className="absolute top-0 bottom-0 w-0.5 bg-white/80 pointer-events-none"
+                  style={{ left: `${(currentTime / DURATION) * 100}%` }}
+                />
+              </div>
+
+              <div
+                className="relative h-10 bg-gray-800/60 rounded-lg cursor-pointer overflow-hidden mt-2"
+                onClick={handleTimelineClick}
+              >
+                <canvas ref={waveCanvasRef} width={640} height={40} className="w-full h-full" />
+                {!audioUrl && (
+                  <div className="absolute inset-0 flex items-center justify-center text-[11px] text-muted pointer-events-none">
+                    Add a soundtrack below and its waveform lands here
+                  </div>
+                )}
                 <div
                   className="absolute top-0 bottom-0 w-0.5 bg-white/80 pointer-events-none"
                   style={{ left: `${(currentTime / DURATION) * 100}%` }}
@@ -744,7 +949,7 @@ export function AnimationStudio() {
                       onChange={(e) => {
                         const file = e.target.files?.[0];
                         e.target.value = "";
-                        if (file) readImageFile(file, setSubjectImageUrl);
+                        if (file) readFileAsDataUrl(file, setSubjectImageUrl);
                       }}
                     />
                     <p className="text-[11px] text-muted mt-2">
@@ -792,7 +997,7 @@ export function AnimationStudio() {
                       onChange={(e) => {
                         const file = e.target.files?.[0];
                         e.target.value = "";
-                        if (file) readImageFile(file, setBackgroundImageUrl);
+                        if (file) readFileAsDataUrl(file, setBackgroundImageUrl);
                       }}
                     />
                     <p className="text-[11px] text-muted mt-2">
@@ -807,6 +1012,100 @@ export function AnimationStudio() {
                   </p>
                 )}
               </div>
+            </div>
+          </Card>
+
+          <Card title="Soundtrack">
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => audioFileRef.current?.click()}
+                  className="btn btn-secondary btn-sm"
+                >
+                  <Music size={14} /> {audioUrl ? "Replace track" : "Choose track"}
+                </button>
+                <input
+                  ref={audioFileRef}
+                  type="file"
+                  accept="audio/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) {
+                      setAudioName(file.name);
+                      readFileAsDataUrl(file, setAudioUrl);
+                    }
+                  }}
+                />
+                {audioName && <span className="text-xs text-muted truncate">{audioName}</span>}
+              </div>
+
+              <div className="flex items-end gap-3">
+                <div>
+                  <label className="text-xs text-muted block mb-1">Tempo (BPM)</label>
+                  <input
+                    type="number"
+                    min={40}
+                    max={240}
+                    value={bpm}
+                    onChange={(e) => {
+                      const v = parseInt(e.target.value, 10);
+                      if (Number.isFinite(v)) setBpm(Math.min(240, Math.max(40, v)));
+                    }}
+                    className="w-20 bg-gray-800 border border-gray-700 rounded-lg px-2 py-1.5 text-sm text-foreground"
+                  />
+                </div>
+                <div className="flex-1">
+                  <label className="text-xs text-muted block mb-1">
+                    Beat shift {beatShift.toFixed(2)}s
+                  </label>
+                  <input
+                    type="range"
+                    min={0}
+                    max={60 / bpm}
+                    step={0.01}
+                    value={beatShift}
+                    onChange={(e) => setBeatShift(parseFloat(e.target.value))}
+                    className="w-full"
+                  />
+                </div>
+                <button
+                  onClick={() => setSnapEnabled((s) => !s)}
+                  className={`btn btn-sm ${snapEnabled ? "btn-primary" : "btn-secondary"}`}
+                  aria-pressed={snapEnabled}
+                >
+                  Snap {snapEnabled ? "on" : "off"}
+                </button>
+              </div>
+
+              {audioUrl && (
+                <div>
+                  <div className="flex justify-between text-xs text-muted mb-1">
+                    <span>Window starts at</span>
+                    <span>
+                      {audioOffset.toFixed(1)}s
+                      {audioDuration ? ` of ${audioDuration.toFixed(1)}s` : ""}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={Math.max(0, audioDuration - DURATION)}
+                    step={0.1}
+                    value={audioOffset}
+                    onChange={(e) => setAudioOffset(parseFloat(e.target.value))}
+                    className="w-full"
+                  />
+                </div>
+              )}
+
+              <p className="text-[11px] text-muted">
+                The timeline plays a 4 second slice of the track from the window start.
+                Seeks and new keyframes snap to the beat grid while Snap is on. Large tracks
+                are kept for this session only; the grid itself is saved with the scene and
+                the project.
+              </p>
             </div>
           </Card>
 
