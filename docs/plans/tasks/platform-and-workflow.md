@@ -2422,3 +2422,13 @@ Rules: `docs/plans/tasks/README.md`
 - **Verification:** headless Chromium DOM measurement on /system/health: all 7 Loaded/Unloaded badges clear their labels (badgeLeft >= labelRight), zero row overflow, card measured 313px wide - exactly the width that broke the old 4-up grid. eslint clean, prettier clean, tsc -b clean.
 - **Acceptance:** code + live DOM evidence in this commit.
 - **Last session:** Devin, 2026-11-28 - HEAD commit of this entry.
+
+### T-PLT-72 — Traffic log: wire traffic_log.shutdown() into the lifespan shutdown
+
+- **Status:** done
+- **Goal:** core/traffic_log.py defines shutdown() ("Called on backend shutdown") and the T-PLT-62/63 work made the journal a real on-disk file, but no caller existed: the lifespan shutdown in main.py closed NVML, queue, HTTP, Ollama, adapters, music-gen and the DB pool, and never the traffic journal handle.
+- **What changed:** main.py lifespan shutdown only: one guarded block calling traffic_log.shutdown() (already imported at module top) before the adapter close, in the same try/warning posture as its neighbours.
+- **Files:** packages/backend/app/main.py, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Verification:** sandbox: py_compile clean on main.py and traffic_log.py; grep confirms exactly one shutdown() call site, inside the lifespan shutdown path after yield. The sandbox cannot run the backend pytest suite or the rig's gates (same posture as T-PLT-64/66), so the live check is owed after the owner pulls: restart the backend once and confirm the journal handle is released and later records still write on the next start.
+- **Acceptance:** code + static evidence in this commit; live restart check post-pull.
+- **Last session:** Orion (Maya), 2026-11-28 overnight sweep — implemented directly by Maya under the owner's overnight authorization.

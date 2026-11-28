@@ -808,6 +808,14 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         structured_logger.warning("ollama.client_close_failed", error=str(e))
 
+    # Close the traffic journal file handle; traffic_log.shutdown() existed
+    # for exactly this and was never called, so the handle leaked on every
+    # lifespan exit (tests, reloads) and the last records could stay buffered.
+    try:
+        traffic_log.shutdown()
+    except Exception as e:
+        structured_logger.warning("traffic_log.shutdown_failed", error=str(e))
+
     # Close all adapter sessions (HTTP + bridge — one registry now).
     try:
         await adapter_registry.close_all()
