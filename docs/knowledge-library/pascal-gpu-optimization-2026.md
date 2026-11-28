@@ -165,7 +165,7 @@ to be supported by the triton GPU compiler, which requires sm >= 7.0
 
 ## 8. VRAM Optimization Stack for 8GB Pascal
 
-The desktop display burns ~1.4GB VRAM if driven by the NVIDIA GPU. **The single biggest VRAM win is using the iGPU for display:**
+The desktop display burns ~1.4GB VRAM if driven by the NVIDIA GPU. **Note:** This rig has **no iGPU** — the GTX 1070 Ti is the sole display adapter. The iGPU offload recommendation does not apply. The desktop display burns ~1.4 GB VRAM permanently. Mitigate by using `--vram-headroom 2` in ComfyUI launch flags and reducing desktop resolution/effects.
 
 | Optimization | VRAM Saved | Notes |
 |--------------|------------|-------|
@@ -328,3 +328,7 @@ cmake --build build --config Release -j
 - [[ollama-utilization-2026|ollama model utilization]] — Ollama model selection, VRAM budgets, timeout budgets
 - [[python-environment-management]] — Python environment selection for Pascal
 - [[hardware-verified-models]] — 8GB VRAM model compatibility matrix
+
+## Related
+
+- [[comfyui-pascal-gpu-performance-guide-november-2026]] :see-also — ComfyUI Pascal GPU Performance Guide (November 2026)

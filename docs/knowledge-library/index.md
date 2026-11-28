@@ -143,6 +143,7 @@ date: 2026-09-30
 - [[scene-layering-and-render-pass-decomposition-2026|🧱 Scene Layering & Render-Pass Decomposition]] — Decomposing generated scenes into layered passes for compositing, ordering, and per-layer control (indexed 2026-11-08)
 
 ### ⚙️ Performance & Hardware (Optimization)
+- [[comfyui-pascal-gpu-performance-guide-november-2026|Pascal ComfyUI]] — ComfyUI Pascal GPU Performance Guide (November 2026)
 
 - [[pascal-gpu-optimization-2026|🐴 Pascal GPU Optimization 2026]] — GTX 1070 Ti / sm_61 constraints: torch version, SDPA backends, torch.compile limits, VRAM optimization stack for ACE-Step Tier 3
 - [[pascal-3d-budget-discipline-2026|🎮 Pascal 3D Budget Discipline 2026]] — Real-time render budgets for the 1070 Ti: draw calls, per-role triangle/texture caps, LOD + impostors, baked lighting, CPU-side frame rules — the render-side companion to Pascal GPU Optimization (NEW 2026-11-06)
@@ -228,7 +229,7 @@ date: 2026-09-30
 || `#technical/*` | System implementation & code | 45 documents |
 || `#platform/*` | Platform-specific integrations | 14 documents |
 || `#creative/*` | Design, effects & visualization | 24 documents |
-|| `#performance/*` | Hardware & optimization | 9 documents |
+|| `#performance/*` | Hardware & optimization | 10 documents |
 || `#ai/*` | AI models, training & ML | 28 documents |
 || `#research/*` | Industry trends & analysis | 25 documents |
 
@@ -241,7 +242,7 @@ date: 2026-09-30
 || `#platform-blender` | Blender-specific | 3 documents |
 || `#platform-comfyui` | ComfyUI-specific | 9 documents |
 || `#platform-remotion` | Remotion video compositing | 3 documents |
-|| `#hardware-8gb` | 8GB VRAM constraints | 18 documents |
+|| `#hardware-8gb` | 8GB VRAM constraints | 19 documents |
 || `#hardware-pascal` | Pascal architecture specifics | 10 documents |
 || `#mcp` | Model Context Protocol | 1 document |
 || `#ascii-art` | ASCII art generation, rendering & tools | 1 document |
