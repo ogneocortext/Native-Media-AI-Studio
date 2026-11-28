@@ -295,3 +295,7 @@ Advanced:  WebGPURenderer + TSL compute shaders for audio/particles
 ---
 
 *Last updated: 2026-09-22 — CUDA 12.6 / PyTorch 2.14 / TorchAO / WebGPU baseline research*
+
+## Related
+
+- [[comfyui-pascal-gpu-performance-guide-november-2026]] :see-also — ComfyUI Pascal GPU Performance Guide (November 2026)

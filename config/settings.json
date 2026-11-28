@@ -2,7 +2,7 @@
   "backend_host": "127.0.0.1",
   "comfyui_output_dir": null,
   "atomic_chat_enabled": true,
-  "blender_exe": null,
+  "blender_exe": "C:\\Users\\Aomega Imaging\\AppData\\Roaming\\Python\\Python314\\Scripts\\blender.CMD",
   "max_queue_workers": 1,
   "output_dir": "output",
   "log_level": "INFO",

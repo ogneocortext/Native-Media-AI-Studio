@@ -73,7 +73,7 @@ the tree wins — fix the row.
 
 Lifecycle (PowerShell, run via `pwsh -File`): `manage-servers.ps1`
 (start/stop/restart/status/health — the unified tool), `start-services.ps1`,
-`start-studio.ps1`, `start-dev.ps1`, `start-unity-headless.ps1`,
+`start-studio.ps1`, `start-unity-headless.ps1`,
 `check-ports.ps1`, `check-env-health.ps1`, `check-tunnel.ps1`,
 `start-tunnel.ps1`, `stop-tunnel.ps1`, `comfyui-patch-status.ps1`,
 `comfyui-safe-update.ps1`. Subdirs: `utility/`, `dev/`, `git-hooks/`,
