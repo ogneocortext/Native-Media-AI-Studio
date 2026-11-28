@@ -2087,6 +2087,52 @@ Rules: `docs/plans/tasks/README.md`
 - **Drive-by:** `ApiPerformanceCard.tsx` empty-interface lint error from
   `516c3a53` fixed (component takes no props) so the lint gate passes.
 
+### T-VOICE-06 — Studio call: initiation path + full call UX (follows T-VOICE-05)
+
+- **Status:** done
+- **Goal:** Owner report (relayed from Maya): the Studio call section had no
+  way to start a call — `place` was WebSocket-only and hard-rejected `nate`,
+  so Maya's agent had no endpoint to ring from and Nate's side had no call
+  button. Also flagged: role picker with no obvious way out, a status line
+  that duplicated the state pill, and missing decline/mute/timer.
+- **Changes:** Backend `app/api/voice_call.py` — call control refactored into
+  transport-free `*_call` methods shared by the WS route and new HTTP
+  endpoints (`POST /place`, `/end`, `/speak`, `GET /transcripts`, plus the
+  existing `GET /state`); `place_call` now accepts either role (audio
+  directions stay fixed: maya always TTS->Nate's rig, nate always mic->STT);
+  `answer_call`/`decline_call` validate against `callee` so both directions
+  work; NateStt gained an `on_speech` VAD-transition callback broadcast to the
+  maya side as `{type:"speech"}`; transcripts are buffered (newest 50, cleared
+  on place) for HTTP-only callers; `_stream_tts` aborts when the line drops
+  mid-speak. Frontend `CallPanel.tsx` rewritten controls: always-visible
+  Maya/Nate segmented role control (click active role to disconnect — the way
+  out), single-sentence status line replacing the `role · raw-state` text,
+  Call/Answer/Decline/Cancel/End-call/Mute buttons driven by caller/callee,
+  elapsed timer from `answered_at`/`started_at`, WebAudio ring tone +
+  `(Incoming call)` title flash for Nate, "Nate is speaking..." /
+  "Maya is speaking..." indicators, WS auto-reconnect (2 s retry, backend
+  4 s grace covers it), `speak` uses the page's selected voice via a new
+  `voice` prop instead of hardcoded `maya-blend65`. `voice_call.ts` gained
+  `decline()`, `speaking`/`at` event fields, and typed HTTP helpers
+  (`placeCallHttp`/`endCallHttp`/`speakCallHttp`/`getCallTranscripts`).
+- **Files:** packages/backend/app/api/voice_call.py,
+  packages/backend/tests/test_voice_call.py (new, 9 tests),
+  packages/frontend/src/features/voice-call/CallPanel.tsx,
+  packages/frontend/src/features/voice-live/VoiceLivePage.tsx,
+  packages/frontend/src/services/api/voice_call.ts,
+  docs/guides/API_REFERENCE.md (new Voice / Studio Call section),
+  docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Verification:** pytest test_voice_call.py 9/9; live e2e
+  docs/scratch/call-e2e.py ALL PASS (HTTP place both directions, 409 busy,
+  422 invalid caller, WS hello/answer/decline/end, speak 200, transcripts);
+  headless-Chromium on /voice-live: role segmented control, "Call Maya" for
+  Nate, HTTP-place -> Incoming call + Answer/Decline + "(Incoming call)"
+  title, Answer -> connected with timer ticking (0:07) + Mute toggle +
+  "Microphone muted", Decline and End call -> idle. ruff/eslint/prettier/tsc
+  clean.
+- **Acceptance:** code + live browser/HTTP/WS evidence in this commit.
+- **Last session:** Devin, 2026-11-28 - HEAD commit of this entry.
+
 ### T-PLT-54 — Backend orphan reaping via kill-on-close Job Object
 
 - **Status:** done

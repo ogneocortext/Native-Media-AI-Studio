@@ -41,10 +41,7 @@ import {
   type LiveSession,
   type LiveState,
 } from "../../services/api/voice_live";
-import {
-  usePresenceRoster,
-  presenceStatusFor,
-} from "../presence/usePresenceRoster";
+import { usePresenceRoster, presenceStatusFor } from "../presence/usePresenceRoster";
 import { CallPanel } from "../voice-call/CallPanel";
 
 const POLL_MS = 2500;
@@ -204,11 +201,7 @@ const POCKET_SAMPLE_RATE = 24000;
 /** Decode one PCM blob and play it to completion through an AudioContext.
  *  Resolves true only when the source reached onended; false on abort,
  *  decode failure, or a start() error. */
-async function playPcmBlob(
-  blob: Blob,
-  ctx: AudioContext,
-  signal: AbortSignal,
-): Promise<boolean> {
+async function playPcmBlob(blob: Blob, ctx: AudioContext, signal: AbortSignal): Promise<boolean> {
   const bytes = await blob.arrayBuffer();
   const pcm = new Int16Array(bytes, 0, bytes.byteLength >> 1);
   const float = new Float32Array(pcm.length);
@@ -377,7 +370,7 @@ export function VoiceLivePage() {
       const s = await getF5Status();
       setF5Status(s);
       setEngineState(s.installed ? "ready" : "offline");
-      setEngineError(s.installed ? null : s.message ?? "F5-TTS is not installed.");
+      setEngineError(s.installed ? null : (s.message ?? "F5-TTS is not installed."));
     } catch (e) {
       setF5Status(null);
       setEngineState("offline");
@@ -535,9 +528,7 @@ export function VoiceLivePage() {
         await speakPocketRun(trimmed, voice, controller, urls, blobs);
         if (!controller.signal.aborted && blobs.length > 0) {
           const ctx = ensureSpeakCtx();
-          playedAll = ctx
-            ? await playPcmSequentially(blobs, ctx, controller.signal)
-            : false;
+          playedAll = ctx ? await playPcmSequentially(blobs, ctx, controller.signal) : false;
         }
         // Pocket blobs are raw PCM -- the object URLs are undecodable, so
         // release them; the take keeps the blobs for PCM replay instead.
@@ -558,11 +549,7 @@ export function VoiceLivePage() {
         setTakes((prev) => [take, ...prev]);
       }
     } catch (e) {
-      failure = controller.signal.aborted
-        ? "Stopped."
-        : e instanceof Error
-          ? e.message
-          : String(e);
+      failure = controller.signal.aborted ? "Stopped." : e instanceof Error ? e.message : String(e);
     } finally {
       if (failure) setRunError(failure);
       setRunning(false);
@@ -636,11 +623,7 @@ export function VoiceLivePage() {
       try {
         const ctx = ensureInboxCtx();
         if (!ctx) return false;
-        return await playAudioFile(
-          inboxAudioFileUrl(entry.id),
-          ctx,
-          controller.signal,
-        );
+        return await playAudioFile(inboxAudioFileUrl(entry.id), ctx, controller.signal);
       } catch {
         return false;
       } finally {
@@ -865,27 +848,24 @@ export function VoiceLivePage() {
     playSourcesRef.current.clear();
   }, []);
 
-  const scheduleLiveAudio = useCallback(
-    (samples: Float32Array, sampleRate: number) => {
-      const ctx = playCtxRef.current;
-      if (!ctx) return;
-      const buf = ctx.createBuffer(1, samples.length, sampleRate);
-      const channel = new Float32Array(samples.length);
-      channel.set(samples);
-      buf.copyToChannel(channel, 0);
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.connect(ctx.destination);
-      const startAt = Math.max(ctx.currentTime + 0.05, playNextRef.current);
-      src.start(startAt);
-      playNextRef.current = startAt + buf.duration;
-      playSourcesRef.current.add(src);
-      src.onended = () => {
-        playSourcesRef.current.delete(src);
-      };
-    },
-    [],
-  );
+  const scheduleLiveAudio = useCallback((samples: Float32Array, sampleRate: number) => {
+    const ctx = playCtxRef.current;
+    if (!ctx) return;
+    const buf = ctx.createBuffer(1, samples.length, sampleRate);
+    const channel = new Float32Array(samples.length);
+    channel.set(samples);
+    buf.copyToChannel(channel, 0);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    const startAt = Math.max(ctx.currentTime + 0.05, playNextRef.current);
+    src.start(startAt);
+    playNextRef.current = startAt + buf.duration;
+    playSourcesRef.current.add(src);
+    src.onended = () => {
+      playSourcesRef.current.delete(src);
+    };
+  }, []);
 
   const teardownLive = useCallback(() => {
     liveSessionRef.current?.close();
@@ -1011,13 +991,10 @@ export function VoiceLivePage() {
           </h1>
           <MayaPresencePill />
         </div>
-        <div
-          className="mt-1 h-1 w-16 rounded-full"
-          style={{ backgroundColor: "#6A4C98" }}
-        />
+        <div className="mt-1 h-1 w-16 rounded-full" style={{ backgroundColor: "#6A4C98" }} />
         <p className="text-sm text-muted mt-2">
-          Speak through Pocket TTS, F5, or live duplex. When Listen for Maya
-          is on, her posted lines and audio drops play here automatically.
+          Speak through Pocket TTS, F5, or live duplex. When Listen for Maya is on, her posted lines
+          and audio drops play here automatically.
         </p>
       </div>
 
@@ -1041,255 +1018,253 @@ export function VoiceLivePage() {
 
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
         <div className="min-w-0 flex-1 space-y-4">
-      <Card className="p-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span
-              className={`inline-block w-2 h-2 rounded-full ${
-                engine === "live"
-                  ? liveOn
-                    ? liveState === "speaking"
-                      ? "bg-sky-400"
-                      : liveState === "thinking"
-                        ? "bg-warning"
-                        : "bg-emerald-400"
-                    : "bg-muted"
-                  : engineState === "ready"
-                    ? "bg-emerald-400"
-                    : engineState === "busy"
-                      ? "bg-warning"
-                      : "bg-error-text"
-              }`}
-            />
-            <span className="text-sm font-semibold capitalize">
-              {engine === "live" ? (liveOn ? liveState : "offline") : engineState}
-            </span>
-            <span className="text-xs text-muted">{engineLabel}</span>
-          </div>
-          {engine === "pocket" && health && (
-            <div className="text-xs text-muted tabular-nums">
-              {health.model ?? "unknown model"} · {health.sample_rate ?? "?"} Hz
-            </div>
-          )}
-          {engine === "f5" && f5Status?.installed && (
-            <div className="text-xs text-muted">F5-TTS venv ready</div>
-          )}
-          {engine === "live" && liveOn && (
-            <div className="text-xs text-muted">whisper → ollama → pocket</div>
-          )}
-        </div>
-        {engineState === "offline" && engine !== "live" && engineError && (
-          <div className="mt-2 text-xs text-muted">{engineError}</div>
-        )}
-        {voicesDegraded && (
-          <div className="mt-2 text-xs text-warning flex items-center gap-1">
-            <AlertTriangle size={12} /> Voice list is degraded (engine unreachable).
-          </div>
-        )}
-      </Card>
-
-      <Card className="p-4 space-y-3">
-        <label className="block text-sm font-medium" htmlFor="voice-live-voice">
-          Voice
-        </label>
-        <select
-          id="voice-live-voice"
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
-          value={voice}
-          onChange={(e) => setVoice(e.target.value)}
-          disabled={engine === "f5" ? f5Voices.length === 0 : voices.length === 0}
-        >
-          {engine === "f5" ? (
-            f5Voices.map((v) => (
-              <option key={v.voice_id} value={v.voice_id}>
-                {v.name ?? v.voice_id}
-              </option>
-            ))
-          ) : (
-            <>
-              {customVoices.length > 0 && (
-                <optgroup label="Custom voices">
-                  {customVoices.map((v) => (
-                    <option key={`c-${v.name}`} value={v.name}>
-                      {v.name}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              {presetVoices.length > 0 && (
-                <optgroup label="Preset voices">
-                  {presetVoices.map((v) => (
-                    <option key={`p-${v.name}`} value={v.name}>
-                      {v.name}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </>
-          )}
-        </select>
-
-        {engine === "live" ? (
-          <>
-            <div className="text-xs text-muted">
-              Talk naturally — interrupt Maya any time and she will stop and
-              listen. Replies are spoken through Pocket TTS; the mic needs
-              permission and works best with speakers (echo cancellation is on).
-            </div>
-            <div className="flex items-center gap-2">
-              {!liveOn ? (
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm inline-flex items-center gap-1"
-                  onClick={() => void startLive()}
-                >
-                  <Mic size={14} /> Start conversation
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm inline-flex items-center gap-1"
-                  onClick={stopLive}
-                >
-                  <Square size={14} /> End conversation
-                </button>
-              )}
-              {liveOn && (
-                <span className="text-xs text-muted capitalize">
-                  {liveState === "listening" && "listening…"}
-                  {liveState === "thinking" && "thinking…"}
-                  {liveState === "speaking" && "speaking — talk to interrupt"}
+          <Card className="p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span
+                  className={`inline-block w-2 h-2 rounded-full ${
+                    engine === "live"
+                      ? liveOn
+                        ? liveState === "speaking"
+                          ? "bg-sky-400"
+                          : liveState === "thinking"
+                            ? "bg-warning"
+                            : "bg-emerald-400"
+                        : "bg-muted"
+                      : engineState === "ready"
+                        ? "bg-emerald-400"
+                        : engineState === "busy"
+                          ? "bg-warning"
+                          : "bg-error-text"
+                  }`}
+                />
+                <span className="text-sm font-semibold capitalize">
+                  {engine === "live" ? (liveOn ? liveState : "offline") : engineState}
                 </span>
+                <span className="text-xs text-muted">{engineLabel}</span>
+              </div>
+              {engine === "pocket" && health && (
+                <div className="text-xs text-muted tabular-nums">
+                  {health.model ?? "unknown model"} · {health.sample_rate ?? "?"} Hz
+                </div>
+              )}
+              {engine === "f5" && f5Status?.installed && (
+                <div className="text-xs text-muted">F5-TTS venv ready</div>
+              )}
+              {engine === "live" && liveOn && (
+                <div className="text-xs text-muted">whisper → ollama → pocket</div>
               )}
             </div>
-            {liveLog.length > 0 && (
-              <div className="max-h-56 overflow-y-auto rounded-md border border-border bg-background/50 p-3 space-y-2">
-                {liveLog.map((entry, i) => (
-                  <div key={i} className="text-sm">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-muted">
-                      {entry.who === "you" ? "You" : "Maya"}
-                    </span>
-                    <div className={entry.who === "you" ? "text-foreground" : "text-sky-300"}>
-                      {entry.text}
-                    </div>
-                  </div>
-                ))}
+            {engineState === "offline" && engine !== "live" && engineError && (
+              <div className="mt-2 text-xs text-muted">{engineError}</div>
+            )}
+            {voicesDegraded && (
+              <div className="mt-2 text-xs text-warning flex items-center gap-1">
+                <AlertTriangle size={12} /> Voice list is degraded (engine unreachable).
               </div>
             )}
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm"
-                placeholder={liveOn ? "…or type a message" : "Start a conversation first"}
-                value={text}
-                maxLength={MAX_CHARS}
-                onChange={(e) => setText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && text.trim() && liveOn) {
-                    liveSessionRef.current?.sendText(text.trim());
-                    setLiveLog((prev) => [...prev, { who: "you", text: text.trim() }]);
-                    setText("");
-                  }
-                }}
-                disabled={!liveOn}
-              />
-            </div>
-          </>
-        ) : (
-          <>
-            <label className="block text-sm font-medium" htmlFor="voice-live-text">
-              Text
+          </Card>
+
+          <Card className="p-4 space-y-3">
+            <label className="block text-sm font-medium" htmlFor="voice-live-voice">
+              Voice
             </label>
-            <textarea
-              id="voice-live-text"
-              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm min-h-[140px]"
-              value={text}
-              maxLength={MAX_CHARS}
-              onChange={(e) => setText(e.target.value)}
-              placeholder="Type what Maya should say…"
-            />
-            <div className="flex items-center justify-between text-xs text-muted">
-              <span>{text.length}/{MAX_CHARS}</span>
-              {progress && <span className="tabular-nums">Chunk {progress}</span>}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                className="btn btn-primary btn-sm inline-flex items-center gap-1"
-                onClick={() => void speak()}
-                disabled={running || busy || !text.trim() || !voice}
-              >
-                <Play size={14} /> Speak
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm inline-flex items-center gap-1"
-                onClick={stop}
-                disabled={!running}
-              >
-                <Square size={14} /> Stop
-              </button>
-              {busy && !running && (
-                <span className="text-xs text-warning">Engine busy — Speak is disabled.</span>
+            <select
+              id="voice-live-voice"
+              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+              value={voice}
+              onChange={(e) => setVoice(e.target.value)}
+              disabled={engine === "f5" ? f5Voices.length === 0 : voices.length === 0}
+            >
+              {engine === "f5" ? (
+                f5Voices.map((v) => (
+                  <option key={v.voice_id} value={v.voice_id}>
+                    {v.name ?? v.voice_id}
+                  </option>
+                ))
+              ) : (
+                <>
+                  {customVoices.length > 0 && (
+                    <optgroup label="Custom voices">
+                      {customVoices.map((v) => (
+                        <option key={`c-${v.name}`} value={v.name}>
+                          {v.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {presetVoices.length > 0 && (
+                    <optgroup label="Preset voices">
+                      {presetVoices.map((v) => (
+                        <option key={`p-${v.name}`} value={v.name}>
+                          {v.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </>
               )}
-            </div>
+            </select>
 
-          </>
-        )}
-
-        {runError && (
-          <div className="text-xs text-error-text flex items-center gap-1">
-            <AlertTriangle size={12} /> {runError}
-          </div>
-        )}
-      </Card>
-
-      <Card className="p-4">
-        <div className="text-sm font-semibold mb-2">Takes this session</div>
-        {takes.length === 0 ? (
-          <div className="text-xs text-muted">No takes yet.</div>
-        ) : (
-          <ul className="space-y-2">
-            {takes.map((take) => (
-              <li
-                key={take.id}
-                className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm"
-              >
-                <div className="min-w-0">
-                  <div className="font-medium truncate">
-                    {take.voice}
-                    <span className="ml-2 text-[10px] uppercase tracking-wide text-muted">
-                      {take.engine}
-                    </span>
-                  </div>
-                  <div className="text-xs text-muted truncate">{take.preview}…</div>
+            {engine === "live" ? (
+              <>
+                <div className="text-xs text-muted">
+                  Talk naturally — interrupt Maya any time and she will stop and listen. Replies are
+                  spoken through Pocket TTS; the mic needs permission and works best with speakers
+                  (echo cancellation is on).
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm inline-flex items-center gap-1 shrink-0"
-                  onClick={() => replayTake(take)}
-                >
-                  <Play size={14} /> Replay
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="mt-2 text-[11px] text-muted">
-          {engine === "pocket"
-            ? "Pocket takes are session-only — not saved to output/audio. F5-TTS takes are saved there and appear in the media library."
-            : "F5-TTS output WAVs are saved to output/audio and appear in the media library."}
-        </div>
-      </Card>
+                <div className="flex items-center gap-2">
+                  {!liveOn ? (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm inline-flex items-center gap-1"
+                      onClick={() => void startLive()}
+                    >
+                      <Mic size={14} /> Start conversation
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm inline-flex items-center gap-1"
+                      onClick={stopLive}
+                    >
+                      <Square size={14} /> End conversation
+                    </button>
+                  )}
+                  {liveOn && (
+                    <span className="text-xs text-muted capitalize">
+                      {liveState === "listening" && "listening…"}
+                      {liveState === "thinking" && "thinking…"}
+                      {liveState === "speaking" && "speaking — talk to interrupt"}
+                    </span>
+                  )}
+                </div>
+                {liveLog.length > 0 && (
+                  <div className="max-h-56 overflow-y-auto rounded-md border border-border bg-background/50 p-3 space-y-2">
+                    {liveLog.map((entry, i) => (
+                      <div key={i} className="text-sm">
+                        <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+                          {entry.who === "you" ? "You" : "Maya"}
+                        </span>
+                        <div className={entry.who === "you" ? "text-foreground" : "text-sky-300"}>
+                          {entry.text}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm"
+                    placeholder={liveOn ? "…or type a message" : "Start a conversation first"}
+                    value={text}
+                    maxLength={MAX_CHARS}
+                    onChange={(e) => setText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && text.trim() && liveOn) {
+                        liveSessionRef.current?.sendText(text.trim());
+                        setLiveLog((prev) => [...prev, { who: "you", text: text.trim() }]);
+                        setText("");
+                      }
+                    }}
+                    disabled={!liveOn}
+                  />
+                </div>
+              </>
+            ) : (
+              <>
+                <label className="block text-sm font-medium" htmlFor="voice-live-text">
+                  Text
+                </label>
+                <textarea
+                  id="voice-live-text"
+                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm min-h-[140px]"
+                  value={text}
+                  maxLength={MAX_CHARS}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder="Type what Maya should say…"
+                />
+                <div className="flex items-center justify-between text-xs text-muted">
+                  <span>
+                    {text.length}/{MAX_CHARS}
+                  </span>
+                  {progress && <span className="tabular-nums">Chunk {progress}</span>}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm inline-flex items-center gap-1"
+                    onClick={() => void speak()}
+                    disabled={running || busy || !text.trim() || !voice}
+                  >
+                    <Play size={14} /> Speak
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm inline-flex items-center gap-1"
+                    onClick={stop}
+                    disabled={!running}
+                  >
+                    <Square size={14} /> Stop
+                  </button>
+                  {busy && !running && (
+                    <span className="text-xs text-warning">Engine busy — Speak is disabled.</span>
+                  )}
+                </div>
+              </>
+            )}
+
+            {runError && (
+              <div className="text-xs text-error-text flex items-center gap-1">
+                <AlertTriangle size={12} /> {runError}
+              </div>
+            )}
+          </Card>
+
+          <Card className="p-4">
+            <div className="text-sm font-semibold mb-2">Takes this session</div>
+            {takes.length === 0 ? (
+              <div className="text-xs text-muted">No takes yet.</div>
+            ) : (
+              <ul className="space-y-2">
+                {takes.map((take) => (
+                  <li
+                    key={take.id}
+                    className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-medium truncate">
+                        {take.voice}
+                        <span className="ml-2 text-[10px] uppercase tracking-wide text-muted">
+                          {take.engine}
+                        </span>
+                      </div>
+                      <div className="text-xs text-muted truncate">{take.preview}…</div>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm inline-flex items-center gap-1 shrink-0"
+                      onClick={() => replayTake(take)}
+                    >
+                      <Play size={14} /> Replay
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-2 text-[11px] text-muted">
+              {engine === "pocket"
+                ? "Pocket takes are session-only — not saved to output/audio. F5-TTS takes are saved there and appear in the media library."
+                : "F5-TTS output WAVs are saved to output/audio and appear in the media library."}
+            </div>
+          </Card>
         </div>
 
         <aside className="w-full shrink-0 xl:w-[340px]">
           <Card className="p-4">
-            <div
-              className="text-sm font-semibold mb-3"
-              style={{ color: "#6A4C98" }}
-            >
+            <div className="text-sm font-semibold mb-3" style={{ color: "#6A4C98" }}>
               Maya's line
             </div>
             <div className="space-y-2">
@@ -1333,9 +1308,7 @@ export function VoiceLivePage() {
                           <span className="tabular-nums">{line.at}</span>
                           <span
                             className={
-                              line.state === "played"
-                                ? "text-emerald-400"
-                                : "text-warning"
+                              line.state === "played" ? "text-emerald-400" : "text-warning"
                             }
                           >
                             {line.state === "played" ? "Played" : "Waiting"}
@@ -1361,7 +1334,7 @@ export function VoiceLivePage() {
 
       <Card className="p-4">
         <div className="text-sm font-semibold mb-2">Studio call — Maya ↔ Nate</div>
-        <CallPanel />
+        <CallPanel voice={voice} />
       </Card>
     </div>
   );
