@@ -495,6 +495,9 @@ class VRAMManager:
             logger.info("VRAM Manager: 3D generation complete")
             self._current_workload = GPUWorkload.IDLE
             self._comfyui_busy = False
+            # ComfyUI reloaded its models during the render (lazy load on prompt),
+            # so they are resident again.
+            self._comfyui_models_loaded = True
 
             vram = await self.get_vram_status()
             actions = []
@@ -700,6 +703,8 @@ class VRAMManager:
             logger.info("VRAM Manager: Music generation complete")
             self._current_workload = GPUWorkload.IDLE
             self._music_gen_running = False
+            # ComfyUI reloads models lazily on the next prompt.
+            self._comfyui_models_loaded = True
 
             vram = await self.get_vram_status()
             actions = []
@@ -897,6 +902,8 @@ class VRAMManager:
             logger.info("VRAM Manager: Lip-sync complete")
             self._current_workload = GPUWorkload.IDLE
             self._lipsync_running = False
+            # ComfyUI reloads models lazily on the next prompt.
+            self._comfyui_models_loaded = True
 
             vram = await self.get_vram_status()
             actions = []
@@ -1032,6 +1039,8 @@ class VRAMManager:
             logger.info("VRAM Manager: Voice synthesis complete")
             self._current_workload = GPUWorkload.IDLE
             self._voice_synthesis_running = False
+            # ComfyUI reloads models lazily on the next prompt.
+            self._comfyui_models_loaded = True
 
             vram = await self.get_vram_status()
             actions = []
@@ -1211,6 +1220,9 @@ class VRAMManager:
             logger.info("VRAM Manager: Audio analysis complete")
             self._current_workload = GPUWorkload.IDLE
             self._audio_analysis_running = False
+            # ComfyUI reloads models lazily on the next prompt; assume resident
+            # so future offload attempts are not skipped.
+            self._comfyui_models_loaded = True
 
             vram = await self.get_vram_status()
             free_mb = vram.get("free_mb", 0)
@@ -1581,6 +1593,21 @@ class VRAMManager:
                         "models": unloaded,
                     }
                 )
+
+            # Step 1b: if ComfyUI is holding VRAM (~5.3 GB measured), offload it
+            # first so Ollama has room to load the target model. Only when idle -
+            # unloading mid-render would strand a running prompt.
+            if self._comfyui_models_loaded:
+                if self._comfyui_busy or not await _comfyui_is_idle():
+                    logger.warning(
+                        "VRAM Manager: ComfyUI is busy; cannot offload for Ollama "
+                        "model load (target=%s). Load may OOM.", model
+                    )
+                else:
+                    logger.info("VRAM Manager: Offloading ComfyUI models before Ollama load")
+                    comfy = await _unload_comfyui_models()
+                    self._comfyui_models_loaded = False
+                    actions.append({"action": "offload_comfyui", **comfy})
 
             # Step 2: load the target model
             load_ok = await _load_model_for_backend(backend, model)
