@@ -1627,3 +1627,32 @@ evidence above.
 - **Last session:** Devin, 2026-11-28 — landed in this commit. Historical
   `canvas2dModes.ts` mentions in this ledger are left as-written (they name
   the file as it existed at the time); living docs point at the package.
+### T-VIZ-60 — Decompose Visualizer.tsx into hooks + presentational components
+- **Status:** done
+- **Goal:** The 1,357-line `Visualizer.tsx` orchestrator splits into a page
+  component plus extracted hooks and presentational components — pure code
+  motion, zero behavior change, every prop contract with children preserved.
+- **Files:** new `useVisualizerPanels.ts` (stage chrome auto-hide, inspector
+  drawer, postfx flag, overlay toggle + click-away dismissal);
+  `components/VizInspectorPanels.tsx` (the five-tab inspector drawer);
+  `components/VisualizerStage.tsx` + `components/VizStageOverlays.tsx`
+  (`.viz-canvas-wrap` subtree: empty state, playhead, browser, upload prompt,
+  always-mounted R3F Canvas + VisualizerScene, shader/2D/3D lanes, hidden
+  layer, and the glanceable overlays respectively);
+  `components/VizTestPanel.tsx` (__VIZ_TEST__ debug panel);
+  `components/VizExportModal.tsx` (export confirmation dialog).
+- **Acceptance:** met — `Visualizer.tsx` 1,357 → ~1,000 lines; every new
+  file under ~430 (VisualizerStage 422, VizInspectorPanels 183,
+  VizStageOverlays 173, useVisualizerPanels 129, VizTestPanel 144,
+  VizExportModal 51). Residual size is hook-orchestration wiring
+  (state/setters/refs/api config objects for six sub-hooks) plus header and
+  stage/inspector prop threading — further extraction would relocate
+  prop-drilling, not reduce it; a smaller page would need consolidated hook
+  contracts, a separate design change. `tsc -b` + tests tsconfig clean after
+  every slice; vitest visualizer 605/605; eslint + prettier clean on all
+  touched files.
+- **Last session:** Devin, 2026-11-28 — landed across commits 65ea6196
+  (useVisualizerPanels), 5e6deea8 (VizInspectorPanels), and the stage/chrome
+  commit. All JSX moved verbatim; refs pass by identity; the always-mounted
+  Canvas comment moved with the Canvas. openOverlay stays owned by
+  useVisualizerState.

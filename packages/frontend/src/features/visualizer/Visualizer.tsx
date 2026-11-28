@@ -29,44 +29,34 @@
  * backend app/api/audio_analysis.py); treat results below the current schema
  * as stale.
  */
-import { useRef, useEffect, useCallback, useMemo, type ComponentProps } from "react";
+import { useRef, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   setPendingTrack as handoffPendingTrack,
   setPendingRemixOpen,
 } from "../../utils/pendingTrack";
-import { Canvas } from "@react-three/fiber";
-import { AlertCircle, Wand2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { ensureAnalysis, getStemsAnalysis } from "../../services/api";
 import { useAudioLibrary } from "../../hooks/useAudioLibrary";
-import { AudioFileBrowser } from "./components/AudioFileBrowser";
-import { AudioLatencyCard } from "../../components/AudioLatencyCard";
 import type { AudioData } from "./types";
 import { useUIStore } from "../../state/uiStore";
-import { Canvas2DVisualizer, type Canvas2DFrameAccurateApi } from "./Canvas2DVisualizer";
-import { VisualizerScene } from "./VisualizerScene";
-import { useLrcSync, computeLrcSync, computeSectionBounds } from "./useLrcSync";
+import type { Canvas2DFrameAccurateApi } from "./Canvas2DVisualizer";
+import { useLrcSync, computeSectionBounds } from "./useLrcSync";
 import type { LrcSyncData } from "./useLrcSync";
-import { ShaderVisualizer, type ShaderFrameAccurateApi } from "./ShaderVisualizer";
+import type { ShaderFrameAccurateApi } from "./ShaderVisualizer";
 import { ACESFilmicToneMapping, type WebGLRenderer } from "three";
-import {
-  useWebGPUDector,
-  createVisualizerRenderer,
-  isWebGPUOptIn,
-} from "./webgpu/WebGPURendererDetector";
+import { useWebGPUDector } from "./webgpu/WebGPURendererDetector";
 import type { StemName } from "./components/StemMixer";
-import { QuickPresetBar } from "./components/QuickPresetBar";
 import { VizFooter } from "./components/VizFooter";
-import { VizEmptyState } from "./components/VizEmptyState";
 import { VizTopbar } from "./components/VizTopbar";
 import { VizToolbar } from "./components/VizToolbar";
 import { useVisualizerTrackEffects } from "./useVisualizerTrackEffects";
 import { VizAudioBar } from "./components/VizAudioBar";
-import { VizPlayhead } from "./components/VizPlayhead";
 import { matchReactivityGenrePreset } from "./reactivityGenrePresets";
 import { VizInspectorPanels } from "./components/VizInspectorPanels";
-import { UploadPrompt } from "./components/UploadPrompt";
-import { KineticLyricOverlay } from "./components/KineticLyricOverlay";
+import { VisualizerStage } from "./components/VisualizerStage";
+import { VizTestPanel } from "./components/VizTestPanel";
+import { VizExportModal } from "./components/VizExportModal";
 import { AnimationDemo } from "./components/AnimationDemo";
 import { TheatreStudioPanel } from "./components/TheatreStudioPanel";
 import { showToast } from "../../utils/toast";
@@ -74,7 +64,6 @@ import { visualPresets, selectVisualPreset } from "./visualPresets";
 import { resolveTrackVisualProfile, buildTunedPreset } from "./trackVisualProfiles";
 import { selectPresetForTrack } from "./components/KineticPresets";
 import { buildStoryboard, getStoryState } from "./storyboard";
-import { BuilderFigure } from "./components/BuilderFigure";
 import { useMCPContextSync } from "./useMCPContextSync";
 import { useVisualizerRecording } from "./useVisualizerRecording";
 import { useAudioGraph } from "./useAudioGraph";
@@ -84,20 +73,13 @@ import { useVisualizerPlayback } from "./useVisualizerPlayback";
 import { useVisualPresets } from "./useVisualPresets";
 import { useVisualizerLifecycle } from "./useVisualizerLifecycle";
 import { useVisualizerPanels } from "./useVisualizerPanels";
-import { RenderStatsProbe, RenderStatsBadge, QualityGovernorProbe } from "./components/RenderStats";
 import {
-  CANVAS_2D_MODES,
-  CANVAS_2D_MODE_LABELS,
-  BEAT_LATCH_MS,
   audioRefForFile,
-  optionLabelForFile,
   cleanTrackName,
   encodeAudioRef,
   visualizationStyleToPresetId,
   toAnalysisData,
-  type Canvas2DMode,
   type LibraryFile,
-  type VizMode,
   selectVizMode,
 } from "./visualizerHelpers";
 
@@ -710,88 +692,25 @@ export function Visualizer() {
       {/* Plan 1.3 — dims the stage while a floating overlay is open; the
           document outside-click listener above closes the overlay on tap. */}
       {openOverlay !== null && <div className="viz-overlay-scrim" aria-hidden="true" />}
-      {showTestPanel && (
-        <div className="viz-test-panel">
-          <div className="viz-test-panel-row">
-            <label>
-              Track
-              <select
-                aria-label="Select track"
-                onChange={(e) => {
-                  void handleSelectLibraryTrack(e.target.value);
-                }}
-                value={currentFilename ?? ""}
-              >
-                <option value="" disabled>
-                  Select a track...
-                </option>
-                {libraryFiles.map((f) => {
-                  const ref = audioRefForFile(f);
-                  // Record lookups can really miss — annotate so the
-                  // conditional badges below stay meaningful.
-                  const meta = trackMetadata[ref] as { bpm?: number } | undefined;
-                  const hasAnalysis = (analysisData[ref] as unknown) != null;
-                  return (
-                    <option key={ref} value={ref}>
-                      {optionLabelForFile(f)}
-                      {meta?.bpm ? ` (${meta.bpm} BPM)` : ""}
-                      {hasAnalysis ? " ✓" : ""}
-                    </option>
-                  );
-                })}
-              </select>
-            </label>
-            <label>
-              Mode
-              <select
-                aria-label="Visualization mode"
-                value={vizMode}
-                onChange={(e) => {
-                  userPickedVizModeRef.current = true;
-                  setVizMode(e.target.value as VizMode);
-                }}
-              >
-                <option value="shader">FX</option>
-                <option value="2d">2D</option>
-                <option value="3d">3D</option>
-              </select>
-            </label>
-            {vizMode === "2d" && (
-              <label>
-                2D Mode
-                <select
-                  aria-label="2D canvas mode"
-                  value={canvas2DMode}
-                  onChange={(e) => setCanvas2DMode(e.target.value as Canvas2DMode)}
-                >
-                  {CANVAS_2D_MODES.map((m) => (
-                    <option key={m} value={m}>
-                      {CANVAS_2D_MODE_LABELS[m]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <button onClick={() => setShowTestPanel(false)}>Close</button>
-          </div>
-          <pre className="viz-test-state">
-            {JSON.stringify(
-              {
-                vizMode,
-                canvas2DMode,
-                currentFilename,
-                isPlaying,
-                liveAudioData,
-                visualizationStyle,
-                kineticPreset,
-                loadedPreset: loadedPreset?.name ?? null,
-              },
-              null,
-              2,
-            )}
-          </pre>
-        </div>
-      )}
+      <VizTestPanel
+        showTestPanel={showTestPanel}
+        currentFilename={currentFilename}
+        libraryFiles={libraryFiles}
+        trackMetadata={trackMetadata}
+        analysisData={analysisData}
+        vizMode={vizMode}
+        setVizMode={setVizMode}
+        userPickedVizModeRef={userPickedVizModeRef}
+        canvas2DMode={canvas2DMode}
+        setCanvas2DMode={setCanvas2DMode}
+        setShowTestPanel={setShowTestPanel}
+        isPlaying={isPlaying}
+        liveAudioData={liveAudioData}
+        visualizationStyle={visualizationStyle}
+        kineticPreset={kineticPreset}
+        loadedPreset={loadedPreset}
+        handleSelectLibraryTrack={handleSelectLibraryTrack}
+      />
       <header className={`viz-topbar${openOverlay !== null ? " viz-topbar--overlay" : ""}`}>
         <VizTopbar
           openOverlay={openOverlay !== null}
@@ -887,315 +806,102 @@ export function Visualizer() {
       />
 
       {showExportModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <div className="bg-gray-900 border border-gray-700 rounded-2xl p-6 max-w-md w-full mx-4 shadow-2xl">
-            <h3 className="text-lg font-bold text-white">Export MP4</h3>
-            <p className="text-sm text-gray-400 mt-2">
-              Record the visualizer canvas as an MP4 file using WebCodecs encoding.
-            </p>
-            <div className="mt-4 space-y-3">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted">Format</span>
-                <span className="text-white">MP4 (H.264)</span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted">Frame Rate</span>
-                <span className="text-white">60 fps</span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted">Bitrate</span>
-                <span className="text-white">8 Mbps</span>
-              </div>
-            </div>
-            <div className="flex justify-end gap-3 mt-6">
-              <button
-                onClick={() => setShowExportModal(false)}
-                className="px-4 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-white text-sm font-medium transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => {
-                  setShowExportModal(false);
-                  if (!isRecording) void startRecording();
-                }}
-                className="px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium transition-colors"
-              >
-                Start Recording
-              </button>
-            </div>
-          </div>
-        </div>
+        <VizExportModal
+          onClose={() => setShowExportModal(false)}
+          onStartRecording={() => {
+            setShowExportModal(false);
+            if (!isRecording) void startRecording();
+          }}
+        />
       )}
 
       <div className="viz-content">
         {/* Mode crossfade overlay */}
         <div className="viz-mode-fade" style={{ opacity: modeFade }} />
-        <div className="viz-canvas-wrap" ref={containerRef} onPointerMove={revealStageChrome}>
-          {!audioUrl && !currentFilename && (
-            <VizEmptyState
-              libraryFiles={libraryFiles}
-              onBrowse={() => setShowAudioBrowser(true)}
-              libraryLoading={libraryLoading}
-              libraryError={libraryError}
-              onRetryLibrary={() => void refreshLibrary()}
-            />
-          )}
-          {/* Playhead + click-to-seek over the stage (VizPlayhead). */}
-          {audioUrl && (
-            <VizPlayhead
-              elapsed={elapsed}
-              audioDuration={audioDuration}
-              loopRegion={loopRegion}
-              loopAnchor={loopAnchor}
-              onSeek={handlePlayheadClick}
-            />
-          )}
-
-          {showAudioBrowser && (
-            <AudioFileBrowser
-              onClose={() => setShowAudioBrowser(false)}
-              onSelect={(fileRef) => void handleSelectLibraryTrack(fileRef)}
-            />
-          )}
-
-          <UploadPrompt
-            hasAudio={!!audioUrl}
-            quiet={!audioUrl && !currentFilename}
-            onFile={handleFile}
-          />
-          {/* Always-mounted Canvas preserves WebGL context across mode/visibility toggles */}
-          <Canvas
-            className="absolute inset-0"
-            camera={{ position: [0, 0, 7], fov: 55 }}
-            dpr={adaptiveDpr}
-            frameloop="always"
-            gl={createVisualizerRenderer as unknown as ComponentProps<typeof Canvas>["gl"]}
-            onCreated={handleCanvasCreated}
-          >
-            <QualityGovernorProbe
-              onLevel={(dpr, postfx) => {
-                setAdaptiveDpr([1, dpr]);
-                setPostfxEnabled(postfx);
-              }}
-            />
-            <RenderStatsProbe
-              enabled={visualsVisible && vizMode === "3d"}
-              onStats={setRenderStats}
-              getAudioDataAgeMs={() =>
-                lastAudioDataAtRef.current !== null
-                  ? performance.now() - lastAudioDataAtRef.current
-                  : null
-              }
-            />
-            <color attach="background" args={[bgColor]} />
-            <VisualizerScene
-              analyserRef={analyserRef}
-              transientRef={transientRef}
-              isPlaying={isPlaying}
-              isPaused={isPaused}
-              demoEnabled={demoEnabled}
-              demoBpm={demoBpm}
-              onAudioData={(data) => {
-                liveAudioDataRef.current = data;
-                const now = performance.now();
-                lastAudioDataAtRef.current = now;
-                if (data.beat) lastBeatAtRef.current = now;
-                if (now - last3DUiUpdateRef.current > 100) {
-                  last3DUiUpdateRef.current = now;
-                  setLiveAudioData({
-                    ...data,
-                    beat: data.beat || now - lastBeatAtRef.current < BEAT_LATCH_MS,
-                  });
-                }
-              }}
-              visualizationStyle={visualizationStyle}
-              vizParams={vizParams}
-              bgColor={bgColor}
-              meshColor={meshColor}
-              analysisData={currentAnalysisData}
-              audioElapsedRef={audioElapsedRef}
-              sceneFrozen={sceneFrozen}
-              lyrics={lyrics}
-              lrcSync={lrcSync}
-              storyboard={storyboard}
-              prefersReducedMotion={prefersReducedMotion}
-              postfxEnabled={postfxEnabled}
-              perceptualScale={perceptualScale}
-              active={visualsVisible && vizMode === "3d"}
-              characterVisible={characterVisible}
-              sampleAudio={sampleAudio}
-            />
-          </Canvas>
-          {visualsVisible ? (
-            <>
-              {vizMode === "shader" && (
-                <ShaderVisualizer
-                  audioData={liveAudioDataRef}
-                  trackName={cleanTrackName(currentFilename ?? "")}
-                  trackFile={currentFilename ?? ""}
-                  isPlaying={isPlaying}
-                  lrcSync={lrcSync}
-                  lrcSyncLive={lrcSyncLiveRef}
-                  lyrics={lyrics}
-                  stems={currentStemsData}
-                  stemsMuted={stemsMixerState?.muted}
-                  stemsVolumes={stemsMixerState?.volumes}
-                  stemsProMeters={proMixerMeters ?? undefined}
-                  sampleAudio={sampleAudio}
-                  analysisData={currentAnalysisData}
-                  analyserRef={analyserRef}
-                  reactivity={{
-                    triad: reactivityTriad,
-                    gain: reactivityGain,
-                    focus: frequencyFocus,
-                  }}
-                  fxOpen={openOverlay === "fx"}
-                  onFxOpenChange={(open) => setOpenOverlay(open ? "fx" : null)}
-                  activePreset={activeShaderPreset}
-                  onPresetChange={setActiveShaderPreset}
-                  frameAccurateApiRef={shaderFrameAccurateApiRef}
-                  className="absolute inset-0"
-                />
-              )}
-              {vizMode === "2d" && (
-                <Canvas2DVisualizer
-                  audioData={liveAudioDataRef}
-                  analyserRef={analyserRef}
-                  transientRef={transientRef}
-                  isPlaying={isPlaying}
-                  mode={canvas2DMode}
-                  lrcSync={lrcSync}
-                  lrcSyncLive={lrcSyncLiveRef}
-                  // Plan 2.9 — virtual frames need LRC state as a function of
-                  // time, not the live snapshot (which describes *now*), and the
-                  // same sampler the playing loop uses.
-                  lrcSyncAt={(t) => {
-                    const { lyrics: liveLyrics, sectionBounds: liveBounds } =
-                      liveTimingRefs.current;
-                    return liveLyrics.length ? computeLrcSync(liveLyrics, t, liveBounds) : null;
-                  }}
-                  analysisData={currentAnalysisData}
-                  trackFile={currentFilename ?? null}
-                  bgColor={bgColor}
-                  prefersReducedMotion={prefersReducedMotion}
-                  frameAccurateApiRef={canvas2dFrameAccurateApiRef}
-                />
-              )}
-              {vizMode === "3d" && !rendererReady && (
-                <div className="viz-loading-overlay">
-                  <div className="viz-loading-spinner" />
-                  <span>
-                    Initializing{" "}
-                    {rendererBackend ||
-                      (gpuResult.supported && isWebGPUOptIn() ? "WebGPU" : "WebGL")}
-                    ...
-                  </span>
-                </div>
-              )}
-              {/* Renderer backend + live stats render inside the latency
-                  panel column below (viz-stats-stack) — keeping them here
-                  would collide with the latency chip at top-left. */}
-              {/* Stage chrome hierarchy (T-VIZ-42): the stage keeps only
-                  glanceable + one-click controls — the quick preset bar
-                  (3D/2D; shader mode's presets live in ShaderHud), the
-                  latency card, status chips and the playhead. Everything
-                  detailed — reactivity tuning, scene params, styles,
-                  presets, mixer, EQ, AI — lives in the docked inspector.
-                  The old always-on StylePicker column and floating
-                  ReactivityHUD were third/fourth copies of inspector
-                  controls and are gone from the stage. */}
-            </>
-          ) : (
-            <div className="viz-layer-hidden" style={{ background: bgColor }}>
-              <span className="viz-layer-hidden-label">Visuals hidden</span>
-            </div>
-          )}
-          {/* Show AI preset as a custom button when loaded - visible in both modes */}
-          {loadedPreset?.name && (
-            <div className="viz-ai-preset-row">
-              <button
-                className="viz-style-btn viz-ai-preset-btn active"
-                title={`AI Preset: ${loadedPreset.name}\nClick to remove`}
-                onClick={handleClearPreset}
-              >
-                <Wand2 size={10} />
-                <span className="viz-style-name">{loadedPreset.name}</span>
-              </button>
-            </div>
-          )}
-          <KineticLyricOverlay
-            lyrics={lyrics}
-            elapsed={elapsed}
-            visible={lyricsVisible && lyrics.length > 0}
-            presetId={kineticPreset}
-            beat={liveAudioData.beat}
-            lrcSync={lrcSync}
-            audioAmplitude={liveAudioData.energy}
-          />
-          {/* Storyboard grammar: letterbox bars on cinematic beats.
-                  Act title cards are storyboard-building UI, not visualization —
-                  they never render here (see StoryActCard, used by storyboard
-                  tooling). Letterbox bars are non-text visuals and stay. */}
-          {visualsVisible && (
-            <div className={`viz-letterbox top ${storyState.beat?.cinematic ? "on" : ""}`} />
-          )}
-          {visualsVisible && (
-            <div className={`viz-letterbox bottom ${storyState.beat?.cinematic ? "on" : ""}`} />
-          )}
-          {/* Builder silhouette — 2D/FX lanes only; in 3D mode the rigged
-              hero_dj inside VisualizerScene is the character layer.
-              stacked-frequency-bands is excluded: the figure's bottom-left
-              staging occludes that mode's left spectrum data (T-VIZ-52/53
-              re-score finding). */}
-          {vizMode !== "3d" &&
-            !(vizMode === "2d" && canvas2DMode === "stacked-frequency-bands") && (
-              <BuilderFigure
-                audioData={liveAudioDataRef}
-                storyBeat={storyState.beat}
-                visible={characterVisible}
-                calm={prefersReducedMotion}
-              />
-            )}
-
-          {/* 1-Click Interactive Quick Preset & Vibe Bar — hidden in
-              shader mode: ShaderHud already carries the full preset
-              list plus FX and warp, so the bar was a duplicate surface
-              that also collided with the HUD on narrow stages. */}
-          {vizMode !== "shader" && (
-            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-40 pointer-events-auto">
-              <QuickPresetBar
-                vizMode={vizMode}
-                onVizModeChange={setVizMode}
-                active3DPresetId={activeVisualPresetId}
-                onSelect3DPreset={(id) => handleVisualPresetSelect(id)}
-                canvas2DMode={canvas2DMode}
-                onSelect2DMode={(m) => setCanvas2DMode(m)}
-                activeShaderPreset={activeShaderPreset}
-                onSelectShaderPreset={(sp) => setActiveShaderPreset(sp)}
-                showModeSwitch={false}
-              />
-            </div>
-          )}
-
-          {/* Audio latency chip + renderer stats — the R3F probe only runs
-              in 3D mode, so FPS telemetry lives in the canvas stats stack
-              (RenderStatsBadge). The full five-row latency card moved to
-              the inspector's Tuning tab: on stage it grew to ~385px and
-              overlapped the BuilderFigure (T-VIZ-47).
-              Top-left: top-right is owned by mode chrome (ShaderHud in FX
-              mode) — passive telemetry belongs on the free corner.
-              pointer-events-none, so it can never swallow a control. */}
-          <div className="absolute top-3 left-3 z-40 pointer-events-none max-w-xs viz-latency-panel">
-            <AudioLatencyCard audioCtxRef={audioCtxRef} variant="chip" />
-            {vizMode === "3d" && rendererReady && (
-              <div className="viz-stats-stack">
-                <div className="viz-backend-badge">{rendererBackend}</div>
-                {renderStats && <RenderStatsBadge stats={renderStats} />}
-              </div>
-            )}
-          </div>
-        </div>
+        {/* Stage subtree — canvas wrap, mode lanes, chrome overlays
+            (VisualizerStage — T-VIZ-60 slice 3). */}
+        <VisualizerStage
+          containerRef={containerRef}
+          revealStageChrome={revealStageChrome}
+          audioUrl={audioUrl}
+          currentFilename={currentFilename}
+          libraryFiles={libraryFiles}
+          libraryLoading={libraryLoading}
+          libraryError={libraryError}
+          refreshLibrary={refreshLibrary}
+          showAudioBrowser={showAudioBrowser}
+          setShowAudioBrowser={setShowAudioBrowser}
+          handleSelectLibraryTrack={handleSelectLibraryTrack}
+          handleFile={handleFile}
+          elapsed={elapsed}
+          audioDuration={audioDuration}
+          loopRegion={loopRegion}
+          loopAnchor={loopAnchor}
+          handlePlayheadClick={handlePlayheadClick}
+          isPlaying={isPlaying}
+          isPaused={isPaused}
+          adaptiveDpr={adaptiveDpr}
+          setAdaptiveDpr={setAdaptiveDpr}
+          handleCanvasCreated={handleCanvasCreated}
+          setPostfxEnabled={setPostfxEnabled}
+          setRenderStats={setRenderStats}
+          lastAudioDataAtRef={lastAudioDataAtRef}
+          visualsVisible={visualsVisible}
+          vizMode={vizMode}
+          bgColor={bgColor}
+          meshColor={meshColor}
+          demoEnabled={demoEnabled}
+          demoBpm={demoBpm}
+          analyserRef={analyserRef}
+          transientRef={transientRef}
+          sampleAudio={sampleAudio}
+          audioCtxRef={audioCtxRef}
+          liveAudioDataRef={liveAudioDataRef}
+          lastBeatAtRef={lastBeatAtRef}
+          last3DUiUpdateRef={last3DUiUpdateRef}
+          setLiveAudioData={setLiveAudioData}
+          visualizationStyle={visualizationStyle}
+          vizParams={vizParams}
+          currentAnalysisData={currentAnalysisData}
+          audioElapsedRef={audioElapsedRef}
+          sceneFrozen={sceneFrozen}
+          lyrics={lyrics}
+          lrcSync={lrcSync}
+          storyboard={storyboard}
+          storyState={storyState}
+          prefersReducedMotion={prefersReducedMotion}
+          postfxEnabled={postfxEnabled}
+          perceptualScale={perceptualScale}
+          characterVisible={characterVisible}
+          lyricsVisible={lyricsVisible}
+          kineticPreset={kineticPreset}
+          liveAudioData={liveAudioData}
+          lrcSyncLiveRef={lrcSyncLiveRef}
+          liveTimingRefs={liveTimingRefs}
+          currentStemsData={currentStemsData}
+          stemsMixerState={stemsMixerState}
+          proMixerMeters={proMixerMeters}
+          reactivityTriad={reactivityTriad}
+          reactivityGain={reactivityGain}
+          frequencyFocus={frequencyFocus}
+          openOverlay={openOverlay}
+          setOpenOverlay={setOpenOverlay}
+          activeShaderPreset={activeShaderPreset}
+          setActiveShaderPreset={setActiveShaderPreset}
+          shaderFrameAccurateApiRef={shaderFrameAccurateApiRef}
+          canvas2DMode={canvas2DMode}
+          setCanvas2DMode={setCanvas2DMode}
+          canvas2dFrameAccurateApiRef={canvas2dFrameAccurateApiRef}
+          rendererReady={rendererReady}
+          rendererBackend={rendererBackend}
+          renderStats={renderStats}
+          gpuResult={gpuResult}
+          loadedPreset={loadedPreset}
+          handleClearPreset={handleClearPreset}
+          activeVisualPresetId={activeVisualPresetId}
+          handleVisualPresetSelect={handleVisualPresetSelect}
+          setVizMode={setVizMode}
+        />
         {/* Tabbed inspector — one docked drawer hosts scene settings,
             reactivity tuning, stem mixer, master EQ, remix and the AI
             preset tools (VizInspectorPanels — T-VIZ-60 slice 2). */}
