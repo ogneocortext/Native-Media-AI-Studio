@@ -25,7 +25,7 @@ SDXL base has no anime prior — the same domain-gap failure as MuseTalk, one
 level down. The fix is an anime-tuned checkpoint; this doc records which one
 fits this GPU and why.
 
-Hardware: GTX 1070 Ti, 8 GB VRAM (Pascal sm_61), ComfyUI 0.44.0 already
+Hardware: GTX 1070 Ti, 8 GB VRAM (Pascal sm_61), ComfyUI 0.46.0 already
 running with ~7 GB free, PyTorch 2.14+cu126. Anything SDXL-class fp16
 (~6.5 GB) runs via ComfyUI's automatic weight offloading — proven in
 practice: `sd_xl_base_1.0.safetensors` (6.46 GB) already inpainted three
