@@ -2,41 +2,39 @@ import { useEffect } from "react";
 import { BellOff, CheckCheck, Trash2 } from "lucide-react";
 import { useNotificationStore } from "../../state/notificationStore";
 import type { NotificationItem } from "../../state/notificationStore";
+import { describeNotification, normalizeJobEvent } from "../../state/notificationFormat";
 
-/** Derive a human-readable title. The backend attaches a plain `message`
- * on most events; fall back to event-specific phrasing, then the raw type. */
-function notificationTitle(item: NotificationItem): string {
-  const data = item.data ?? null;
-  const message = data?.message;
-  if (typeof message === "string" && message.trim()) return message.trim();
-  switch (item.type) {
-    case "system.health_changed": {
-      const status = typeof data?.status === "string" ? data.status : "changed";
-      return `System health: ${status}`;
-    }
-    case null: {
-      throw new Error("Not implemented yet: null case");
-    }
-    default:
-      break;
-  }
-  if (!item.type) return "Notification";
-  return item.type
-    .replace(/^job\./, "Job ")
-    .replace(/\.\d+$/, "")
-    .replace(/[._]/g, " ")
-    .replace(/^./, (c) => c.toUpperCase());
-}
+/** Nicely-named details worth surfacing besides the title. Job events are
+ * normalized first so both payload shapes ({job:{...}} and flat) render the
+ * same fields. */
+const DETAIL_KEYS = [
+  "job_id",
+  "job_type",
+  "status",
+  "progress",
+  "level",
+  "response_time_ms",
+  "output_path",
+  "error",
+];
 
-/** Nicely-named details worth surfacing besides the title. */
-const DETAIL_KEYS = ["job_id", "id", "level", "response_time_ms", "status", "message"];
-
-function summaryDetails(data: Record<string, unknown> | null): string[] {
+function summaryDetails(item: NotificationItem): string[] {
+  const data = item.data;
   if (!data) return [];
   const out: string[] = [];
+
+  const job = normalizeJobEvent(item.type, data);
+  if (job) {
+    if (job.jobType) out.push(`type: ${job.jobType}`);
+    if (job.status) out.push(`status: ${job.status}`);
+    if (job.progress != null) out.push(`progress: ${Math.round(job.progress * 100)}%`);
+    if (job.outputPath) out.push(`output: ${job.outputPath}`);
+    if (job.error) out.push(`error: ${job.error}`);
+    return out;
+  }
+
   for (const key of DETAIL_KEYS) {
     const value = data[key];
-    if (key === "message" && typeof value === "string" && value) continue;
     if (value === undefined || value === null || value === "") continue;
     const rendered =
       typeof value === "object"
@@ -107,13 +105,14 @@ export function NotificationsPage() {
             <BellOff size={32} aria-hidden />
             <p>No notifications yet</p>
             <p className="text-muted text-sm">
-              Failed renders and health changes will show up here automatically.
+              Job progress, adapter changes, and system alerts will show up here automatically.
             </p>
           </div>
         )}
         {items.map((item) => {
           const priority = priorityIcon(item);
-          const summary = summaryDetails(item.data);
+          const described = describeNotification({ type: item.type, data: item.data });
+          const summary = summaryDetails(item);
           return (
             <div
               key={item.id}
@@ -128,7 +127,10 @@ export function NotificationsPage() {
                     </span>
                   )}
                 </div>
-                <div className="notification-item-message">{notificationTitle(item)}</div>
+                <div className="notification-item-message">{described.title}</div>
+                {described.detail && (
+                  <div className="notification-item-summary">{described.detail}</div>
+                )}
                 {summary.length > 0 && (
                   <div className="notification-item-summary">{summary.join(" · ")}</div>
                 )}

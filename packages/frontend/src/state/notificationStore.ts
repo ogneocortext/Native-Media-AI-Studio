@@ -7,6 +7,7 @@
 
 import { create } from "zustand";
 import { sseService } from "../services/sseService";
+import { showToast } from "../utils/toast";
 import type { NotificationItem, NotificationPreferences } from "../services/api/notifications";
 import {
   fetchNotifications,
@@ -14,43 +15,20 @@ import {
   getNotificationPreferences,
   saveNotificationPreferences,
 } from "../services/api/notifications";
+import {
+  matchesNotificationPreferences,
+  notificationGroupKey,
+  toastForEvent,
+} from "./notificationFormat";
 
 export type { NotificationItem, NotificationPreferences };
 
 const MAX_HISTORY = 100;
 
-// Group rules: events matching the same base key are collapsed into one
-// notification. The first matching rule wins; later updates replace the
-// earlier item rather than appending a new one.
-// Rules receive the event payload too, so a grouping key can keep distinct
-// variants alive (e.g. health stays collapsed per level, so a critical
-// alert is never silently replaced by a later "healthy" event).
-const GROUP_RULES: {
-  match: RegExp;
-  key: (name: string, data: Record<string, unknown> | null) => string;
-}[] = [
-  {
-    match: /^job\.progress\.\d+$/,
-    key: (name) => name.replace(/\.\d+$/, ""),
-  },
-  {
-    match: /^job\.(queued|started|completed|failed|dead|cancelled)/,
-    key: (name) => name.replace(/\.\d+$/, ""),
-  },
-  {
-    match: /^(system\.)?health_changed$/,
-    key: (name, data) =>
-      `${name}:${(data?.level ?? data?.status ?? "unknown") as string}`,
-  },
-];
-
+// Grouping/prefs/toast routing lives in notificationFormat.ts, which knows
+// the real backend event types and both job_update payload shapes.
 function groupKeyFor(name: string, data: Record<string, unknown> | null): string | null {
-  for (const rule of GROUP_RULES) {
-    if (rule.match.test(name)) {
-      return rule.key(name, data);
-    }
-  }
-  return null;
+  return name ? notificationGroupKey(name, data) : null;
 }
 
 interface NotificationState {
@@ -193,20 +171,37 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
 
   syncSinceLastId: async () => {
     try {
-      const lastId = get().items[0]?.id;
-      if (!lastId) return;
-      const numId = Number(lastId);
-      if (Number.isNaN(numId)) return;
-      const events = await fetchEventsSince(numId);
-      const mapped: NotificationItem[] = events
-        .filter((ev) => ev.id && ev.data)
-        .map((ev) => ({
+      // Items carry the numeric SSE sequence in `seq` (live) or a numeric
+      // string `id` (history). Catch up from the newest one we hold.
+      const lastSeq = Math.max(0, ...get().items.map((item) => item.seq ?? (Number(item.id) || 0)));
+      if (!lastSeq) return;
+      const events = await fetchEventsSince(lastSeq);
+      const mapped: NotificationItem[] = [];
+      for (const ev of events) {
+        if (!ev.id || ev.data == null) continue;
+        // The endpoint returns the SSE payload as a JSON-encoded string.
+        let inner: Record<string, unknown> | null = null;
+        if (typeof ev.data === "string") {
+          try {
+            inner = JSON.parse(ev.data) as Record<string, unknown>;
+          } catch {
+            continue;
+          }
+        } else if (typeof ev.data === "object") {
+          inner = ev.data as Record<string, unknown>;
+        }
+        if (!inner) continue;
+        const seq = Number(ev.id);
+        mapped.push({
           id: ev.id,
-          type: (ev.data?.type as string | null) ?? null,
-          data: (ev.data?.data as Record<string, unknown> | null) ?? ev.data,
-          timestamp: (ev.data?.timestamp as string | null) ?? null,
-          priority: ((ev.data?.priority as string | undefined) ?? "medium") as NotificationItem["priority"],
-        }));
+          seq: Number.isNaN(seq) ? undefined : seq,
+          type: (inner.type as string | null) ?? null,
+          data: (inner.data as Record<string, unknown> | null) ?? null,
+          timestamp: (inner.timestamp as string | null) ?? null,
+          priority: ((inner.priority as string | undefined) ??
+            "medium") as NotificationItem["priority"],
+        });
+      }
       get().addItems(mapped);
     } catch (error) {
       console.warn("[notifications] syncSinceLastId failed", error);
@@ -257,41 +252,61 @@ function handleIncomingSSE(message: Record<string, unknown>, get: () => Notifica
   if (!isNotification) return;
 
   const prefs = get().preferences;
-  if (!matchesPreferences(name, prefs)) return;
+  if (!matchesNotificationPreferences(name, data, prefs)) return;
 
-  const idValue = (data.id ?? message.id ?? `${Date.now()}-${Math.random()}`) as string;
+  // The SSE envelope id (stamped by sseService as __sseId) is the same
+  // numeric sequence /api/notifications and /api/events/since use, so it is
+  // the canonical dedupe/catch-up key. Fall back to the event's own id.
+  const rawSeq = message.__sseId;
+  const seq =
+    typeof rawSeq === "number" || typeof rawSeq === "string" ? Number(rawSeq) : Number.NaN;
+  const hasSeq = !Number.isNaN(seq);
+  const idValue = hasSeq
+    ? String(seq)
+    : ((data.id ?? message.id ?? `${Date.now()}-${Math.random()}`) as string);
   const id = String(idValue);
+  const priority = (message.priority ?? data.priority ?? "medium") as NotificationItem["priority"];
   const item: NotificationItem = {
     id,
+    seq: hasSeq ? seq : undefined,
     type: name,
     data,
-    timestamp: (data.timestamp as string | null) ?? new Date().toISOString(),
-    priority: (message.priority ?? data.priority ?? "medium") as NotificationItem["priority"],
+    timestamp:
+      (data.timestamp as string | null) ??
+      (message.timestamp as string | null) ??
+      new Date().toISOString(),
+    priority,
   };
 
   get().addItem(item);
+
+  // Interruptive surfacing: toasts for events the user should see even when
+  // the panel is closed. Job lifecycle toasts stay with jobStore.
+  const directive = toastForEvent({ type: name, data, priority }, prefs);
+  if (directive) {
+    showToast(directive.message, {
+      type: directive.toastType,
+      detail: directive.detail,
+      duration: directive.duration,
+      priority: priority === "urgent" ? "urgent" : priority === "high" ? "high" : "medium",
+      key: `notif-${id}`,
+    });
+  }
 }
 
+/** Real event types the backend publishes (see app/core/event_bus.py). */
 function isNotificationEvent(name: string): boolean {
-  if (name === "connected" || name === "keepalive") return false;
-  if (name.startsWith("job.") || name === "job_update") return true;
-  if (name.startsWith("system.")) return true;
-  if (name.startsWith("health.")) return true;
-  if (name.startsWith("queue.")) return true;
-  return false;
-}
-
-function matchesPreferences(name: string, prefs: NotificationPreferences): boolean {
-  if (
-    name.startsWith("job.failed") ||
-    name.startsWith("job.dead") ||
-    name.startsWith("job.retrying")
-  )
-    return prefs.failed;
-  if (name.startsWith("job.completed")) return prefs.completed;
-  if (name.startsWith("job.cancelled")) return prefs.cancelled;
-  if (name.startsWith("job.progress")) return prefs.progress;
-  if (name.startsWith("system.")) return prefs.system;
-  if (name.startsWith("job.queued") || name.startsWith("job.started")) return true;
-  return true;
+  switch (name) {
+    case "job_update":
+    case "job_progress":
+    case "queue_update":
+    case "system.health_changed":
+    case "system.resource_warning":
+    case "adapter_status_changed":
+    case "notification":
+    case "health_update":
+      return true;
+    default:
+      return false;
+  }
 }

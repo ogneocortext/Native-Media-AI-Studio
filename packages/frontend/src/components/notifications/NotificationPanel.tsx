@@ -28,10 +28,33 @@ export function NotificationPanel({ onClose }: { onClose: () => void }) {
     };
   }, [onClose]);
 
-  const handleNavigate = (id: string) => {
-    markRead(id);
+  const handleNavigate = (item: (typeof items)[number]) => {
+    markRead(item.id);
     onClose();
-    void navigate("/queue");
+    // Explicit app notifications may carry an action target.
+    const actionUrl = item.data?.action as { url?: unknown } | undefined;
+    if (typeof actionUrl?.url === "string" && actionUrl.url.startsWith("/")) {
+      void navigate(actionUrl.url);
+      return;
+    }
+    switch (item.type) {
+      case "job_update":
+      case "job_progress":
+      case "queue_update":
+        void navigate("/system/queue");
+        break;
+      case "system.health_changed":
+      case "health_update":
+      case "system.resource_warning":
+        void navigate("/system/health");
+        break;
+      case "adapter_status_changed":
+        void navigate("/system/admin");
+        break;
+      case null:
+      default:
+        break;
+    }
   };
 
   return (
@@ -72,7 +95,7 @@ export function NotificationPanel({ onClose }: { onClose: () => void }) {
       <div className="notification-panel-list">
         {items.length === 0 && <div className="notification-panel-empty">No notifications yet</div>}
         {items.map((item) => (
-          <NotificationItem key={item.id} item={item} onRead={() => handleNavigate(item.id)} />
+          <NotificationItem key={item.id} item={item} onRead={() => handleNavigate(item)} />
         ))}
       </div>
     </div>
