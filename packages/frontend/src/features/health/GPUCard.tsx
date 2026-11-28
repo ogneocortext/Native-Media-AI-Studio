@@ -112,7 +112,38 @@ export function GPUCard() {
     </div>
   ) : null;
 
-  if (!gpu?.available) {
+  // gpu is null until the first snapshot lands — show a neutral checking
+  // state rather than a false "NVML missing" alarm.
+  if (gpu === null) {
+    return (
+      <Card>
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center">
+              <CpuIcon size={20} className="text-purple-400" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-sm">GPU</h3>
+              <p className="text-xs text-muted">Checking…</p>
+            </div>
+          </div>
+          <button
+            onClick={() => {
+              void fetchGPUData();
+            }}
+            className="h-6 w-6 flex items-center justify-center rounded text-muted hover:text-white hover:bg-white/10"
+            title="Refresh GPU data"
+            aria-label="Refresh GPU data"
+          >
+            <RefreshCw size={14} />
+          </button>
+        </div>
+        {managerSection}
+      </Card>
+    );
+  }
+
+  if (!gpu.available) {
     return (
       <Card>
         <div className="flex items-center justify-between mb-4">
@@ -148,13 +179,7 @@ export function GPUCard() {
   const tempC = gpu.temperature_c;
   const utilPct = gpu.gpu_utilization;
   const tempColor =
-    tempC == null
-      ? "#6b7280"
-      : tempC > 80
-        ? "#ef4444"
-        : tempC > 70
-          ? "#f59e0b"
-          : "#22c55e";
+    tempC == null ? "#6b7280" : tempC > 80 ? "#ef4444" : tempC > 70 ? "#f59e0b" : "#22c55e";
   const formatGB = (mb: number) =>
     mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${Math.round(mb)} MB`;
 
@@ -228,9 +253,7 @@ export function GPUCard() {
             <span className="text-muted flex items-center gap-1">
               <Activity size={12} /> GPU Utilization
             </span>
-            <span className="font-bold">
-              {utilPct == null ? "n/a" : `${utilPct}%`}
-            </span>
+            <span className="font-bold">{utilPct == null ? "n/a" : `${utilPct}%`}</span>
           </div>
           <div className="h-2.5 bg-background rounded-full overflow-hidden">
             <div
@@ -241,9 +264,7 @@ export function GPUCard() {
               }}
             />
           </div>
-          {utilPct == null && (
-            <p className="text-[11px] text-muted mt-1">sensor unavailable</p>
-          )}
+          {utilPct == null && <p className="text-[11px] text-muted mt-1">sensor unavailable</p>}
         </div>
 
         {/* Temperature */}

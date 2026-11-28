@@ -44,6 +44,17 @@ export function isWarningAdapterStatus(status: string | undefined | null): boole
   return !!status && WARNING_ADAPTER_STATUSES.has(status);
 }
 
+/**
+ * Adapters the studio runs fine without. Mirrors the backend's
+ * ``_optional_adapters`` in app/diagnostics/health.py — an offline ComfyUI
+ * must not degrade the aggregate status, only be reported.
+ */
+const OPTIONAL_ADAPTERS = new Set(["comfyui"]);
+
+export function isOptionalAdapter(name: string): boolean {
+  return OPTIONAL_ADAPTERS.has(name);
+}
+
 /** Extract VRAM info from the raw status response with safe defaults */
 export function parseVRAMStatus(
   vramStatus: Record<string, unknown> | null,

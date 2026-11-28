@@ -97,7 +97,7 @@ export function GoServicesCard() {
   }, [check]);
 
   const online = services.filter((s) => s.running).length;
-  const total = services.length;
+  const total = GO_SERVICES.length;
   const ago = lastChecked ? Math.max(0, Math.round((Date.now() - lastChecked) / 1000)) : null;
 
   const handleRefresh = async () => {
@@ -109,7 +109,9 @@ export function GoServicesCard() {
 
   return (
     <Card
-      title={`Go Sidecars (${online}/${total} online)`}
+      title={
+        loading && services.length === 0 ? "Go Sidecars" : `Go Sidecars (${online}/${total} online)`
+      }
       headerActions={
         <div className="flex items-center gap-2">
           {ago != null && ago >= 2 && (

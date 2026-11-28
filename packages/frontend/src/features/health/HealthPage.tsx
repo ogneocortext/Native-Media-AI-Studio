@@ -62,7 +62,8 @@ import { NavPerformanceCard } from "../../components/NavPerformanceCard";
 import { MemoryMetricsCard } from "../../components/MemoryMetricsCard";
 import { NetworkMetricsCard } from "../../components/NetworkMetricsCard";
 import { showToast } from "../../utils/toast";
-import { isHealthyAdapterStatus, isWarningAdapterStatus } from "./utils";
+import { isHealthyAdapterStatus, isWarningAdapterStatus, isOptionalAdapter } from "./utils";
+import { sseService } from "../../services/sseService";
 
 export function HealthPage() {
   const { health, serviceStatus, loading, error } = useHealth();
@@ -74,7 +75,16 @@ export function HealthPage() {
   const [pendingHighVram, setPendingHighVram] = useState<number | null>(null);
   const [refreshingAll, setRefreshingAll] = useState(false);
   const [nowTick, setNowTick] = useState(() => Date.now());
-  const networkMetrics = useNetworkMetrics();
+  const {
+    metrics: networkMetricsData,
+    connect: nmConnect,
+    disconnect: nmDisconnect,
+    recordReconnection: nmRecordReconnection,
+    recordBytes: nmRecordBytes,
+    recordMessageDrop: nmRecordMessageDrop,
+    recordMessage: nmRecordMessage,
+    updateUptime: nmUpdateUptime,
+  } = useNetworkMetrics();
 
   const fetchComfyUI = useHealthStore((s) => s.fetchComfyUIStatus);
   const fetchVRAM = useHealthStore((s) => s.fetchVRAMStatus);
@@ -87,6 +97,52 @@ export function HealthPage() {
     const id = setInterval(() => setNowTick(Date.now()), 5000);
     return () => clearInterval(id);
   }, []);
+
+  // Wire the Network Metrics card to the real SSE connection. The hook's
+  // recorders were previously never called, so the card showed a permanent
+  // "Disconnected / 0 B" even while events flowed.
+  useEffect(() => {
+    let everConnected = false;
+    let lastSeq: number | null = null;
+    const unsubState = sseService.onStateChange((connected) => {
+      if (connected) {
+        // A true→false→true cycle is a reconnect; the initial connect is not.
+        if (everConnected) nmRecordReconnection();
+        everConnected = true;
+        nmConnect();
+      } else {
+        nmDisconnect();
+      }
+    });
+    const unsubMessage = sseService.subscribe((message) => {
+      if ((message as { __offline?: boolean }).__offline) return;
+      nmRecordMessage();
+      nmRecordBytes(JSON.stringify(message).length * 2, 0);
+      // __sseId is the numeric SSE sequence; a gap means the replay buffer
+      // dropped events between this client and the backend.
+      const seq = Number((message as { __sseId?: string | number }).__sseId);
+      if (Number.isFinite(seq) && seq > 0) {
+        if (lastSeq != null && seq > lastSeq + 1) {
+          for (let i = lastSeq + 1; i < seq; i += 1) nmRecordMessageDrop();
+        }
+        lastSeq = seq;
+      }
+    });
+    const uptimeTimer = setInterval(nmUpdateUptime, 1000);
+    return () => {
+      unsubState();
+      unsubMessage();
+      clearInterval(uptimeTimer);
+    };
+  }, [
+    nmConnect,
+    nmDisconnect,
+    nmRecordReconnection,
+    nmRecordBytes,
+    nmRecordMessageDrop,
+    nmRecordMessage,
+    nmUpdateUptime,
+  ]);
 
   const handleRefreshAll = async () => {
     setRefreshingAll(true);
@@ -276,11 +332,20 @@ export function HealthPage() {
   // degraded/...), so healthy/warning checks come from the shared predicates —
   // a literal "connected|online|healthy" list wrongly flagged "available".
   const adapterEntries = Object.entries(serviceStatus?.adapters ?? {});
-  const unreachableAdapters = adapterEntries
+  // Optional adapters (ComfyUI) are reported but never degrade the banner —
+  // same rule as the backend's aggregate /api/health.
+  const criticalEntries = adapterEntries.filter(([name]) => !isOptionalAdapter(name));
+  const unreachableAdapters = criticalEntries
     .filter(([, s]) => !isHealthyAdapterStatus(s) && !isWarningAdapterStatus(s))
     .map(([name]) => name.replace(/_/g, " "));
-  const degradedAdapters = adapterEntries
+  const degradedAdapters = criticalEntries
     .filter(([, s]) => isWarningAdapterStatus(s))
+    .map(([name]) => name.replace(/_/g, " "));
+  const optionalOffline = adapterEntries
+    .filter(
+      ([name, s]) =>
+        isOptionalAdapter(name) && !isHealthyAdapterStatus(s) && !isWarningAdapterStatus(s),
+    )
     .map(([name]) => name.replace(/_/g, " "));
   const hostStatus = health?.status ?? "unknown";
   const overallHealth =
@@ -291,7 +356,9 @@ export function HealthPage() {
       : degradedAdapters.length > 0
         ? `${degradedAdapters.join(", ")} ${degradedAdapters.length === 1 ? "is" : "are"} degraded`
         : hostStatus === "healthy"
-          ? "All systems operational"
+          ? optionalOffline.length > 0
+            ? `All systems operational — ${optionalOffline.join(", ")} offline (optional)`
+            : "All systems operational"
           : hostStatus === "degraded"
             ? "Some services experiencing issues"
             : hostStatus === "unknown"
@@ -400,11 +467,33 @@ export function HealthPage() {
         </div>
       )}
 
+      {/* Section jump nav — the page is long; give one-click access to each area */}
+      <nav className="mb-6 flex flex-wrap gap-2" aria-label="Health sections">
+        {(
+          [
+            ["resources", "Resources"],
+            ["checks", "Checks"],
+            ["metrics", "Metrics"],
+            ["services", "Services"],
+            ["go-sidecars", "Go Sidecars"],
+            ["logs", "Logs"],
+          ] as const
+        ).map(([id, label]) => (
+          <a
+            key={id}
+            href={`#${id}`}
+            className="text-xs px-2.5 py-1.5 rounded-md bg-white/5 border border-white/10 text-muted hover:text-white hover:border-white/20 transition-colors"
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+
       {/* FFmpeg Status */}
       <FFmpegStatus />
 
       {/* ComfyUI + Resources - 2 column layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+      <div id="resources" className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6 scroll-mt-6">
         {/* ComfyUI Management - sidebar */}
         <ComfyUICard
           status={comfyui}
@@ -476,116 +565,127 @@ export function HealthPage() {
       <ActionLog logs={actionLog} onClear={clearLogs} />
 
       {/* Performance History & Service Checks */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+      <div id="checks" className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6 scroll-mt-6">
         <PerformanceHistoryCard />
         <ServiceChecksCard />
       </div>
 
       {/* Frontend & Network Metrics */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 mb-6">
+      <div id="metrics" className="grid grid-cols-1 lg:grid-cols-4 gap-4 mb-6 scroll-mt-6">
         <ApiPerformanceCard />
         <NavPerformanceCard />
         <MemoryMetricsCard />
         <NetworkMetricsCard
-          uptime={networkMetrics.metrics.uptime}
-          reconnectionCount={networkMetrics.metrics.reconnectionCount}
-          averageLatency={networkMetrics.metrics.averageLatency}
-          bytesReceived={networkMetrics.metrics.bytesReceived}
-          bytesSent={networkMetrics.metrics.bytesSent}
-          messageDropRate={networkMetrics.metrics.messageDropRate}
-          connected={networkMetrics.metrics.connected}
+          uptime={networkMetricsData.uptime}
+          reconnectionCount={networkMetricsData.reconnectionCount}
+          averageLatency={networkMetricsData.averageLatency}
+          bytesReceived={networkMetricsData.bytesReceived}
+          bytesSent={networkMetricsData.bytesSent}
+          messageDropRate={networkMetricsData.messageDropRate}
+          connected={networkMetricsData.connected}
         />
       </div>
 
       {/* Services Status */}
-      <Card title="Services">
-        {serviceStatus?.adapters && Object.keys(serviceStatus.adapters).length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {Object.entries(serviceStatus.adapters).map(([name, status]) => {
-              const adapter = serviceStatus.adapter_details?.[name];
-              const error = adapter?.error;
-              const url = adapter?.url;
-              const isHealthy = isHealthyAdapterStatus(status);
-              const isWarning = isWarningAdapterStatus(status);
+      <div id="services" className="scroll-mt-6">
+        <Card title="Services">
+          {serviceStatus?.adapters && Object.keys(serviceStatus.adapters).length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {Object.entries(serviceStatus.adapters).map(([name, status]) => {
+                const adapter = serviceStatus.adapter_details?.[name];
+                const error = adapter?.error;
+                const url = adapter?.url;
+                const isHealthy = isHealthyAdapterStatus(status);
+                const isWarning = isWarningAdapterStatus(status);
 
-              return (
-                <div
-                  key={name}
-                  className={`p-4 rounded-lg border ${
-                    isHealthy
-                      ? "border-green-500/20 bg-green-500/5"
-                      : isWarning
-                        ? "border-yellow-500/20 bg-yellow-500/5"
-                        : "border-red-500/20 bg-red-500/5"
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                          isHealthy
-                            ? "bg-green-500/20"
-                            : isWarning
-                              ? "bg-yellow-500/20"
-                              : "bg-red-500/20"
-                        }`}
-                      >
-                        {isHealthy ? (
-                          <Wifi size={16} className="text-green-400" />
-                        ) : isWarning ? (
-                          <AlertTriangle size={16} className="text-yellow-400" />
-                        ) : (
-                          <WifiOff size={16} className="text-red-400" />
-                        )}
+                return (
+                  <div
+                    key={name}
+                    className={`p-4 rounded-lg border ${
+                      isHealthy
+                        ? "border-green-500/20 bg-green-500/5"
+                        : isWarning
+                          ? "border-yellow-500/20 bg-yellow-500/5"
+                          : "border-red-500/20 bg-red-500/5"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                            isHealthy
+                              ? "bg-green-500/20"
+                              : isWarning
+                                ? "bg-yellow-500/20"
+                                : "bg-red-500/20"
+                          }`}
+                        >
+                          {isHealthy ? (
+                            <Wifi size={16} className="text-green-400" />
+                          ) : isWarning ? (
+                            <AlertTriangle size={16} className="text-yellow-400" />
+                          ) : (
+                            <WifiOff size={16} className="text-red-400" />
+                          )}
+                        </div>
+                        <div>
+                          <p className="font-medium text-sm capitalize">
+                            {name.replace(/_/g, " ")}
+                            {isOptionalAdapter(name) && (
+                              <span className="ml-1.5 text-[10px] font-normal text-muted/60 normal-case">
+                                (optional)
+                              </span>
+                            )}
+                          </p>
+                          <p className="text-xs text-muted capitalize">{status}</p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="font-medium text-sm capitalize">{name.replace(/_/g, " ")}</p>
-                        <p className="text-xs text-muted capitalize">{status}</p>
-                      </div>
+                      <StatusBadge status={status} />
                     </div>
-                    <StatusBadge status={status} />
+
+                    {/* Service URL */}
+                    {url && <p className="text-xs text-muted mb-2 font-mono">{url}</p>}
+
+                    {/* Error Message */}
+                    {error && (
+                      <div className="mt-2 p-2 bg-red-500/10 border border-red-500/20 rounded text-xs text-red-300">
+                        {error}
+                      </div>
+                    )}
+
+                    {/* Helpful Actions */}
+                    {!isHealthy && name === "comfyui" && (
+                      <div className="mt-3 space-y-2">
+                        <p className="text-xs text-muted">To fix:</p>
+                        <ol className="text-xs text-muted list-decimal list-inside space-y-1">
+                          <li>
+                            Start ComfyUI from this page (Start button above), or run{" "}
+                            <code className="bg-background px-1 rounded">
+                              scripts\start-services.ps1 -ComfyUI
+                            </code>
+                          </li>
+                          <li>Or update URL in Settings if using a different port</li>
+                        </ol>
+                      </div>
+                    )}
                   </div>
-
-                  {/* Service URL */}
-                  {url && <p className="text-xs text-muted mb-2 font-mono">{url}</p>}
-
-                  {/* Error Message */}
-                  {error && (
-                    <div className="mt-2 p-2 bg-red-500/10 border border-red-500/20 rounded text-xs text-red-300">
-                      {error}
-                    </div>
-                  )}
-
-                  {/* Helpful Actions */}
-                  {!isHealthy && name === "comfyui" && (
-                    <div className="mt-3 space-y-2">
-                      <p className="text-xs text-muted">To fix:</p>
-                      <ol className="text-xs text-muted list-decimal list-inside space-y-1">
-                        <li>
-                          Start ComfyUI from this page (Start button above), or run{" "}
-                          <code className="bg-background px-1 rounded">
-                            scripts\start-services.ps1 -ComfyUI
-                          </code>
-                        </li>
-                        <li>Or update URL in Settings if using a different port</li>
-                      </ol>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="text-center py-8">
-            <Server size={32} className="mx-auto text-muted/50 mb-3" />
-            <p className="text-muted">No services configured</p>
-            <p className="text-xs text-muted mt-1">Configure integrations in Settings</p>
-          </div>
-        )}
-      </Card>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="text-center py-8">
+              <Server size={32} className="mx-auto text-muted/50 mb-3" />
+              <p className="text-muted">No services configured</p>
+              <p className="text-xs text-muted mt-1">Configure integrations in Settings</p>
+            </div>
+          )}
+        </Card>
+      </div>
 
       {/* Go Sidecars */}
-      <GoServicesCard />
+      <div id="go-sidecars" className="scroll-mt-6">
+        <GoServicesCard />
+      </div>
 
       {/* Ollama Models */}
       <OllamaModelsCard />
@@ -594,7 +694,9 @@ export function HealthPage() {
       <AccessibilityAuditCard />
 
       {/* Logs Viewer */}
-      <LogsViewer />
+      <div id="logs" className="scroll-mt-6">
+        <LogsViewer />
+      </div>
     </div>
   );
 }

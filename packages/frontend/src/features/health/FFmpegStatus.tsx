@@ -48,6 +48,20 @@ export function FFmpegStatus() {
     version: ffprobeBinary?.version ?? null,
   };
   const anyFound = ffmpegInfo.found || ffprobeInfo.found;
+  // Binary status is null until the first health payload lands — show a
+  // neutral checking state instead of flashing a false "not found" alarm.
+  const binaryPending = ffmpegBinary === null && ffprobeBinary === null;
+
+  if (binaryPending && !ffmpeg.running) {
+    return (
+      <Card className="mb-4">
+        <div className="flex items-center gap-3">
+          <Terminal size={18} className="text-muted" />
+          <p className="text-sm text-muted">Checking FFmpeg…</p>
+        </div>
+      </Card>
+    );
+  }
 
   // No ffmpeg binary at all — show degraded missing state.
   if (!anyFound && !ffmpeg.running) {
@@ -58,13 +72,13 @@ export function FFmpegStatus() {
           <div>
             <h3 className="font-semibold text-sm text-red-400">FFmpeg not found</h3>
             <p className="text-xs text-red-300 mt-1">
-              ffmpeg not found on PATH. Library probe, loudness, and mastering
-              are unavailable until ffmpeg is installed and on PATH.
+              ffmpeg not found on PATH. Library probe, loudness, and mastering are unavailable until
+              ffmpeg is installed and on PATH.
             </p>
             {ffprobeInfo.found && (
               <p className="text-xs text-red-300 mt-1">
-                ffprobe found at {ffprobeInfo.path} ({ffprobeInfo.version}),
-                but ffmpeg is required for media processing.
+                ffprobe found at {ffprobeInfo.path} ({ffprobeInfo.version}), but ffmpeg is required
+                for media processing.
               </p>
             )}
           </div>
@@ -86,8 +100,8 @@ export function FFmpegStatus() {
             <h3 className="font-semibold text-sm">FFmpeg</h3>
             <p className="text-xs text-muted">
               Binary found at{" "}
-              <span className="text-white font-mono">{binary.path ?? "on PATH"}</span>{" "}
-              ({binary.version ?? "version unknown"})
+              <span className="text-white font-mono">{binary.path ?? "on PATH"}</span> (
+              {binary.version ?? "version unknown"})
             </p>
             {ffmpeg.running && (
               <p className="text-xs text-muted mt-1">
