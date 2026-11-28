@@ -1,0 +1,53 @@
+# go-studio — consolidated local sidecar
+
+One Go process that hosts the five loopback HTTP listeners the studio uses
+for work the Python backend doesn't want to do itself. Built from this
+directory (`go build -o ../../bin/go-studio.exe .`); started by
+`scripts/start-services.ps1` / `manage-servers.ps1` as `go-studio`.
+
+Decision D70 merged the five former single-purpose binaries
+(`tools/go-dashboard`, `go-media`, `go-worker`, `go-gateway`, `go-ports` —
+kept for reference) into this one binary. Each listener keeps its legacy
+port and route surface, so every existing caller works unchanged.
+
+## The five listeners
+
+| port | listener   | what it does for the app                                            | used by                                             | status    |
+| ---- | ---------- | ------------------------------------------------------------------- | --------------------------------------------------- | --------- |
+| 3847 | dashboard  | Mirrors every backend SSE event onto its own `/events` stream for external subscribers. The frontend reads the backend's `/api/events` directly, so nothing in the app consumes this today. | `app/sse/handler.py` (fire-and-forget publish)      | optional  |
+| 3848 | media      | Async FFmpeg job runner (`POST /process`) with progress events. Reserved capacity — FFmpeg work currently runs in-process via `ffmpeg_tools.py`. | none yet (`services/go_media_client.py` can call it) | reserved  |
+| 3849 | worker     | Writes `<name>.json` metadata sidecars next to generated media (prompt, seed, model, params) off the Python event loop. This is what makes prompts/seeds visible in the Media Library. | `go_worker_client.write_sidecar` — image_generator, storyboard_generator, export_matrix, comfyui_workflow_handler | **live**  |
+| 3850 | gateway    | Proxies `/proxy/{bridge}/*` to the Unity (:7800), Blender (:9876), ComfyUI (:8188) and Ollama (:11434) MCP bridges through one hop. Only the `unity` bridge has real callers today. | `go_gateway_client` — api/unity_control.py, api/native_open.py | **live**  |
+| 3851 | ports      | Fast TCP "is this port in use" checks (`GET /check/{port}`, `/scan`). `core/port_manager` uses it as an accelerator and falls back to its own socket probe when it's down. | `core/port_manager` (optional fast path)            | optional  |
+
+If a listener is down, only `worker` and `gateway` degrade real features
+(sidecar metadata stops being written; Unity control loses its proxy hop).
+The other three are accelerators or spare capacity — the app is designed to
+run fine without them, which is why the health page does not count them
+against overall status.
+
+## Routes (per listener)
+
+- **dashboard**: `GET /api/health`, `GET /version`, `POST /publish`, `GET /events`
+- **media**: `GET /api/health`, `GET /version`, `POST /process`, `GET /jobs`, `GET|DELETE /jobs/{id}`, `GET /events`
+- **worker**: `GET /health`, `GET /version`, `POST /jobs`, `GET /jobs/{id}`, `POST /jobs/{id}/sidecar?filename=`
+- **gateway**: `GET /health` (per-bridge status + latency), `ANY /proxy/{bridge}/{path}`, `GET /bridges`, `GET /version`
+- **ports**: `GET /api/health`, `GET /version`, `GET /check/{port}`, `GET /scan?ports=8000,5173`
+
+## Configuration
+
+Per-listener port overrides: `GO_DASHBOARD_PORT`, `GO_MEDIA_PORT`,
+`GO_WORKER_PORT`, `GO_GATEWAY_PORT`, `GO_PORTS_PORT`.
+
+- `PROJECT_ROOT` — worker writes sidecars under `<root>/output` (default `.`)
+- `MCP_BRIDGE_ENDPOINTS` — gateway bridge table, `name=url` comma-separated
+- `MCP_BRIDGE_HEALTH_PATHS` — per-bridge health probe paths, `name=path`
+
+## Layout
+
+- `main.go` — listener table, graceful shutdown, build info
+- `shared.go` — CORS, JSON helpers, health/version payloads, job IDs
+- `dashboard.go` / `media.go` / `worker.go` / `gateway.go` / `ports.go` —
+  one file per listener; each opens with a doc comment describing its
+  contract and wiring status
+- `main_test.go` — Go unit tests (`go test ./...`)

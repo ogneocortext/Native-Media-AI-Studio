@@ -3,19 +3,80 @@ import { Card } from "../../components/common";
 import { CheckCircle, XCircle, RefreshCw } from "lucide-react";
 import { getApiBase } from "../../services/api/core";
 
+type ServiceTier = "in-use" | "optional" | "reserved";
+
 interface GoService {
+  /** Backend sidecars-map key (go-worker, go-gateway, ...). */
+  key: string;
   name: string;
   role: string;
+  /** Plain-language: what this listener does inside this app. */
+  detail: string;
+  tier: ServiceTier;
   fallbackPort: number;
 }
 
+// Roles/tier mirror the audit in docs/plans/tasks/platform-and-workflow.md
+// (T-PLT-16) and tools/go-studio/README.md — keep the three in sync.
 const GO_SERVICES: GoService[] = [
-  { name: "Go Dashboard", fallbackPort: 3847, role: "SSE + service health" },
-  { name: "Go Media", fallbackPort: 3848, role: "FFmpeg media processing" },
-  { name: "Go Worker", fallbackPort: 3849, role: "Async job + sidecar I/O" },
-  { name: "Go Gateway", fallbackPort: 3850, role: "MCP bridge proxy" },
-  { name: "Go Ports", fallbackPort: 3851, role: "Port availability checks" },
+  {
+    key: "go-dashboard",
+    name: "Go Dashboard",
+    role: "SSE event mirror",
+    detail:
+      "Republishes backend events on its own stream for external subscribers. The app reads events from the backend directly — nothing in the UI consumes this.",
+    tier: "optional",
+    fallbackPort: 3847,
+  },
+  {
+    key: "go-media",
+    name: "Go Media",
+    role: "FFmpeg job runner",
+    detail:
+      "Reserved async FFmpeg runner with progress events. No callers yet — media processing runs inside the backend today.",
+    tier: "reserved",
+    fallbackPort: 3848,
+  },
+  {
+    key: "go-worker",
+    name: "Go Worker",
+    role: "Media sidecar writer",
+    detail:
+      "Writes .json metadata sidecars (prompt, seed, model) next to generated media, off the Python event loop. This is what lets the Media Library show generation details.",
+    tier: "in-use",
+    fallbackPort: 3849,
+  },
+  {
+    key: "go-gateway",
+    name: "Go Gateway",
+    role: "MCP bridge proxy",
+    detail:
+      "One hop to the Unity/Blender/ComfyUI/Ollama bridges. Powers Unity Control; the other bridges are spare capacity.",
+    tier: "in-use",
+    fallbackPort: 3850,
+  },
+  {
+    key: "go-ports",
+    name: "Go Ports",
+    role: "Port-in-use checker",
+    detail:
+      "Fast TCP check for 'is this port busy' at startup. The backend falls back to its own probe if this is down.",
+    tier: "optional",
+    fallbackPort: 3851,
+  },
 ];
+
+const TIER_LABEL: Record<ServiceTier, string> = {
+  "in-use": "In use",
+  optional: "Optional",
+  reserved: "Reserved",
+};
+
+const TIER_CLASS: Record<ServiceTier, string> = {
+  "in-use": "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+  optional: "bg-white/5 text-muted border-white/10",
+  reserved: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+};
 
 interface ServiceStatus {
   name: string;
@@ -25,6 +86,8 @@ interface ServiceStatus {
   error?: string;
   role?: string;
   latency_ms?: number;
+  detail: string;
+  tier: ServiceTier;
 }
 
 export function GoServicesCard() {
@@ -51,16 +114,17 @@ export function GoServicesCard() {
 
       const payload = (await response.json()) as { sidecars?: Record<string, SidecarResponse> };
       return GO_SERVICES.map((svc) => {
-        const key = svc.name.toLowerCase().replaceAll(" ", "-");
-        const result = payload.sidecars?.[key];
+        const result = payload.sidecars?.[svc.key];
         return {
           name: svc.name,
           running: result?.status === "online",
           port: result?.port ?? svc.fallbackPort,
           url: result?.url ?? undefined,
           error: result?.error,
-          role: result?.role ?? svc.role,
+          role: svc.role,
           latency_ms: result?.latency_ms,
+          detail: svc.detail,
+          tier: svc.tier,
         };
       });
     } catch (error) {
@@ -70,6 +134,8 @@ export function GoServicesCard() {
         port: svc.fallbackPort,
         role: svc.role,
         error: error instanceof Error ? error.message : "Health check failed",
+        detail: svc.detail,
+        tier: svc.tier,
       }));
     }
   }, []);
@@ -132,7 +198,7 @@ export function GoServicesCard() {
       {loading ? (
         <p className="text-xs text-muted">Checking Go services...</p>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div className="space-y-2">
           {services.map((svc) => (
             <div
               key={svc.name}
@@ -142,19 +208,27 @@ export function GoServicesCard() {
                   : "border-red-500/20 bg-red-500/5"
               }`}
             >
-              <div className="flex items-center gap-2 mb-1">
+              <div className="flex items-center gap-2 flex-wrap">
                 {svc.running ? (
-                  <CheckCircle size={14} className="text-green-400" />
+                  <CheckCircle size={14} className="text-green-400 shrink-0" />
                 ) : (
-                  <XCircle size={14} className="text-red-400" />
+                  <XCircle size={14} className="text-red-400 shrink-0" />
                 )}
-                <span className="text-xs font-medium text-white truncate">{svc.name}</span>
+                <span className="text-xs font-medium text-white">{svc.name}</span>
+                <span className="text-[10px] text-muted font-mono">:{svc.port}</span>
+                <span
+                  className={`text-[10px] px-1.5 py-0.5 rounded border ${TIER_CLASS[svc.tier]}`}
+                >
+                  {TIER_LABEL[svc.tier]}
+                </span>
+                <span className="text-[10px] text-muted/80 ml-auto">
+                  {svc.role}
+                  {svc.running && svc.latency_ms != null && (
+                    <span className="text-emerald-300/80"> · {svc.latency_ms} ms</span>
+                  )}
+                </span>
               </div>
-              <p className="text-[11px] text-muted font-mono">:{svc.port}</p>
-              <p className="text-[10px] text-muted/70 mt-1">{svc.role}</p>
-              {svc.running && svc.latency_ms != null && (
-                <p className="text-[10px] text-emerald-300/80 mt-1">{svc.latency_ms} ms response</p>
-              )}
+              <p className="text-[11px] text-muted/80 mt-1.5 leading-snug">{svc.detail}</p>
               {!svc.running && (
                 <p className="text-[11px] text-red-300 mt-1" title={svc.error}>
                   {svc.error ? "Unavailable" : "Offline"}
@@ -164,9 +238,10 @@ export function GoServicesCard() {
           ))}
         </div>
       )}
-      <p className="text-[11px] text-muted mt-3">
-        Go sidecars provide high-concurrency infrastructure (SSE, media workers, MCP gateway, port
-        checks).
+      <p className="text-[11px] text-muted mt-3 leading-snug">
+        All five listeners run inside one <code className="text-muted/80">go-studio</code> process —
+        only Worker and Gateway are required for full features; the rest are accelerators or spare
+        capacity, so they never degrade overall health.
       </p>
     </Card>
   );

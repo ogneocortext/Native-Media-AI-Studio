@@ -21,12 +21,15 @@ from ..diagnostics.health import health_monitor
 from ..diagnostics.resources import resource_monitor
 from ..services.subprocess_runner import run_subprocess_thread
 
+# Short role labels surfaced to the health UI. The authoritative
+# plain-language descriptions live in tools/go-studio/README.md and the
+# GoServicesCard tier/detail data — keep the three in sync (T-PLT-16 audit).
 _GO_SIDECAR_ROLES = {
-    "go-dashboard": "SSE + service health",
-    "go-media": "FFmpeg media processing",
-    "go-worker": "Async job + sidecar I/O",
-    "go-gateway": "MCP bridge proxy",
-    "go-ports": "Port availability checks",
+    "go-dashboard": "SSE event mirror",
+    "go-media": "FFmpeg job runner (reserved)",
+    "go-worker": "Media sidecar writer",
+    "go-gateway": "MCP bridge proxy (Unity)",
+    "go-ports": "Port-in-use checker",
 }
 
 _GO_SIDECARS = {
