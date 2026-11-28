@@ -183,7 +183,7 @@ catalogs:
       specifier: 3.2.2
       version: 3.2.2
     '@rolldown/plugin-babel':
-      specifier: 0.3.1
+      specifier: ^0.3.1
       version: 0.3.1
     '@tailwindcss/vite':
       specifier: ^4.3.5
@@ -195,7 +195,7 @@ catalogs:
       specifier: npm:typescript@^7.0.2
       version: 7.0.2
     babel-plugin-react-compiler:
-      specifier: 1.0.0
+      specifier: ^1.0.0
       version: 1.0.0
     comfyui-mcp:
       specifier: 0.52.206
