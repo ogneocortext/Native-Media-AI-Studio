@@ -77,7 +77,7 @@ export function NetworkMetricsCard({
         <div className="flex items-center justify-between">
           <span className="text-xs text-gray-400">Avg Latency</span>
           <span className={`text-sm tabular-nums ${getLatencyColor(averageLatency)}`}>
-            {averageLatency.toFixed(0)} ms
+            {averageLatency > 0 ? `${averageLatency.toFixed(0)} ms` : "n/a"}
           </span>
         </div>
         <div className="flex items-center justify-between">
