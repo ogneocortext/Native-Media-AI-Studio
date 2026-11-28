@@ -54,7 +54,7 @@ test.describe("App Shell", () => {
     const footer = page.locator("footer.layout-footer");
     await expect(footer).toBeVisible();
     await expect(footer).toContainText(`V${APP_VERSION}`);
-    await expect(footer).toContainText("2026");
+    await expect(footer).toContainText("Diamond Star Enterprises LLC");
   });
 
   test("unknown route shows NotFound or redirects", async ({ page }) => {

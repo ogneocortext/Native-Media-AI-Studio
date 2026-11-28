@@ -91,7 +91,6 @@ scripts/*.md
 scripts/*.yaml
 scripts/archive/
 !scripts/start.bat
-!scripts/start-dev.ps1
 !scripts/start-tunnel.ps1
 !scripts/stop-tunnel.ps1
 !scripts/check-tunnel.ps1

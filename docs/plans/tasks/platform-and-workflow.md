@@ -476,8 +476,8 @@ Rules: `docs/plans/tasks/README.md`
     `utility/monitor-bandwidth.ps1`; they are now tracked.
 - **Classification:** canonical = `manage-servers.ps1` (all lifecycle
   flows through it); `start-studio.ps1` = primary launcher;
-  `start-dev.ps1`/`start-services.ps1` = documented compatibility
-  wrappers (kept — distinct param surfaces); tunnel trio = one
+  `start-services.ps1` = documented compatibility
+  wrapper (kept — distinct param surface); tunnel trio = one
   concern split three ways (kept); `shared-utils.ps1` = single source
   of truth; `check-env-health.ps1`/comfyui pair/bandwidth monitor =
   ops tools now tracked; test scripts stay under `dev/`/`utility/tests/`.

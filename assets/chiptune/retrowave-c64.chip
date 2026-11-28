@@ -1,0 +1,52 @@
+# retrowave-c64 - SID Synthwave on C64 (MOS 6581/8580 SID)
+# Hardware: 3x Mixed Oscillators (Pulse/Saw/Triangle/Noise) + Ring Mod + Filter
+# Core: residfp (cycle-accurate) | 6581: 2.2nF caps, 8580: 6.8nF caps
+# Filter: 12dB/oct multimode (LP/BP/HP/Notch) | Resonance: 4.0
+# Ring Mod: Voice 3 modulates Voice 1 | Sync: Voice 3 syncs Voice 1
+# ADSR: 16-step rates (Attack: 2-8000ms, Decay/Release: 6-24000ms)
+# PWM: Via Voice 1 pulse width register | Bandlimit: ~9 kHz
+# Key: C# Minor (Phrygian dominant feel) - Dark, aggressive synthwave
+# Tempo: 128 BPM (driving) | Swing: 0.56
+
+system c64
+tempo 128
+swing 0.56
+vibrato lead 0.1 5.0
+filter 1800 3.5
+ringmod voice1 2.0
+
+# Channel mapping for C64 SID:
+# voice1: Pulse + Ring Mod + Sync (lead)
+# voice2: Sawtooth (pad/harmony)
+# voice3: Triangle + Filter + Noise (bass/fx)
+# noise: Voice 3 noise mode
+
+order A B C D C A
+
+# === PATTERN A: INTRO - Filter sweep intro, atmospheric ===
+pattern A:
+voice1: . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | C#5 - - - - - - - - - - - - - - - | C#5 - - - - - - - - - - - - - - - | A-4 - - - - - - - - - - - - - - - | A-4 - - - - - - - - - - - - - - - | F#4 - - - - - - - - - - - - - - - | F#4 - - - - - - - - - - - - - - -
+voice2: . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | C#4 - - - - - - - - - - - - - - - | C#4 - - - - - - - - - - - - - - - | A-3 - - - - - - - - - - - - - - - | A-3 - - - - - - - - - - - - - - - | F#3 - - - - - - - - - - - - - - - | F#3 - - - - - - - - - - - - - - -
+voice3: C#2 - - - - - - - - - - - - - - - | A-1 - - - - - - - - - - - - - - - | F#1 - - - - - - - - - - - - - - - | E-1 - - - - - - - - - - - - - - - | C#2 - - - - - - - - - - - - - - - | A-1 - - - - - - - - - - - - - - - | F#1 - - - - - - - - - - - - - - - | E-1 - - - - - - - - - - - - - - -
+noise: x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . .
+
+# === PATTERN B: VERSE - Driving pulse lead, saw pad, triangle bass ===
+pattern B:
+voice1: C#5 . E-5 . G-5 . E-5 . C#5 . B-4 . | A-4 . . . . . . . C#5 . E-5 . G-5 . E-5 . C#5 . B-4 . | C#5 . E-5 . G-5 . E-5 . C#5 . B-4 . | A-4 . . . . . . . G#4 . . . . . . . | C#5 . E-5 . G-5 . E-5 . C#5 . B-4 . | A-4 . . . . . . . C#5 . E-5 . G-5 . E-5 . C#5 . B-4 . | C#5 . E-5 . G-5 . E-5 . C#5 . B-4 . | A-4 . . . . . . . >G#4 . . . >C#5 - - - - - -
+voice2: C#4 . . . E-4 . . . G-4 . . . | E-4 . . . C#4 . . . B-3 . . . | C#4 . . . E-4 . . . G-4 . . . | E-4 . . . C#4 . . . B-3 . . . | C#4 . . . E-4 . . . G-4 . . . | E-4 . . . C#4 . . . B-3 . . . | C#4 . . . E-4 . . . G-4 . . . | E-4 . . . C#4 . . . B-3 . . .
+voice3: C#1 . . . C#1 . . . C#1 . . . C#1 . . . | A-0 . . . A-0 . . . A-0 . . . A-0 . . . | F#1 . . . F#1 . . . F#1 . . . F#1 . . . | E-1 . . . E-1 . . . E-1 . . . E-1 . . . | C#1 . . . C#1 . . . C#1 . . . C#1 . . . | A-0 . . . A-0 . . . A-0 . . . A-0 . . . | F#1 . . . F#1 . . . F#1 . . . F#1 . . . | E-1 . . . E-1 . . . E-1 . . . E-1 . . .
+noise: x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x x . x x . x x x x x x x x x x
+
+# === PATTERN C: CHORUS - Full SID power, ring mod, filter resonance ===
+pattern C:
+voice1: C#5 . E-5 . G-5 . E-5 . C#5 . B-4 . | A-4 . . . G#4 . . . F#4 . . . E-4 . . . | C#5 . E-5 . G-5 . E-5 . C#5 . B-4 . | A-4 . . . G#4 . . . F#4 . . . E-4 . . . | C#5 . E-5 . G-5 . E-5 . C#5 . B-4 . | A-4 . . . G#4 . . . F#4 . . . E-4 . . . | C#5 . E-5 . G-5 . E-5 . C#5 . B-4 . | >C#5 . >E-5 . >G-5 . >E-5 - - - - - - -
+voice2: C#4 . . . E-4 . . . G-4 . . . | E-4 . . . C#4 . . . B-3 . . . | C#4 . . . E-4 . . . G-4 . . . | E-4 . . . C#4 . . . B-3 . . . | C#4 . . . E-4 . . . G-4 . . . | E-4 . . . C#4 . . . B-3 . . . | C#4 . . . E-4 . . . G-4 . . . | E-4 . . . C#4 . . . B-3 . . .
+voice3: C#1 - - - - - - - - - - - - - - - | A-0 - - - - - - - - - - - - - - - | F#1 - - - - - - - - - - - - - - - | E-1 - - - - - - - - - - - - - - - | C#1 - - - - - - - - - - - - - - - | A-0 - - - - - - - - - - - - - - - | F#1 - - - - - - - - - - - - - - - | E-1 - - - - - - - - - - - - - - -
+noise: x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x x . x x . x x x x x x x x x x
+
+# === PATTERN D: BRIDGE - Ring mod solo, PWM feel, noise riser ===
+pattern D:
+voice1: . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | C#5 . . . E-5 . . . G-5 . . . | E-5 . . . C#5 . . . B-4 . . . | C#5 . . . E-5 . . . G-5 . . . | E-5 . . . C#5 . . . B-4 . . . | C#5 . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . .
+voice2: . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | C#4 . . . E-4 . . . G-4 . . . | E-4 . . . C#4 . . . B-3 . . . | C#4 . . . E-4 . . . G-4 . . . | E-4 . . . C#4 . . . B-3 . . . | C#4 . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . .
+voice3: C#1 . . . . . . . C#1 . . . . . . | C#1 . . . . . . . C#1 . . . . . . | F#1 . . . . . . . F#1 . . . . . . | F#1 . . . . . . . F#1 . . . . . . | A-0 . . . . . . . A-0 . . . . . . | A-0 . . . . . . . A-0 . . . . . . | <C#1~12,8,4 . <C#1~12,8,4 . <C#1~12,8,4 . | <C#1~12,8,4 . <C#1~12,8,4 . <C#1~12,8,4 .
+noise: x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x x x x x x x x x x x x x x x x

@@ -1,0 +1,50 @@
+# retrowave-gameboy - Synthwave on Game Boy DMG (Sharp SM83 / LR35902 APU)
+# Hardware: 2x Pulse (CH1 sweep, CH2 no sweep) + 1x 4-bit Wavetable (32 samples) + 1x LFSR Noise
+# Core: sameboy (cycle-accurate) | Bandlimit: ~11 kHz | CPU: 4.19 MHz
+# Wave Channel: 32 4-bit samples (16 bytes) - perfect for custom "supersaw" or organ wavetables
+# Noise: 15-bit LFSR (7-bit or 15-bit mode) | Frame Sequencer: 512 Hz
+# Stereo: NR51/NR50 register control (per-channel L/R/pan)
+# Key: E Minor (classic synthwave) | Tempo: 118 BPM | Swing: 0.55
+
+system gameboy
+tempo 118
+swing 0.55
+vibrato ch1 0.08 5.2
+vibrato wave 0.12 4.8
+filter 2500 0.6
+
+# Channel mapping for Game Boy:
+# ch1: Pulse channel 1 (with sweep unit) - lead
+# ch2: Pulse channel 2 (no sweep) - harmony
+# wave: 4-bit wavetable channel 3 - "supersaw" pad/bass
+# ch4: Noise channel 4 - drums
+
+order A B C D C A
+
+# === PATTERN A: INTRO - Wave channel atmospheric pad ===
+pattern A:
+ch1: . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | E-5 - - - - - - - - - - - - - - - | E-5 - - - - - - - - - - - - - - - | D-5 - - - - - - - - - - - - - - - | D-5 - - - - - - - - - - - - - - - | C-5 - - - - - - - - - - - - - - - | C-5 - - - - - - - - - - - - - - -
+ch2: . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | G-4 - - - - - - - - - - - - - - - | G-4 - - - - - - - - - - - - - - - | F-4 - - - - - - - - - - - - - - - | F-4 - - - - - - - - - - - - - - - | D-4 - - - - - - - - - - - - - - - | D-4 - - - - - - - - - - - - - - -
+wave: E-4 - - - - - - - - - - - - - - - | C-4 - - - - - - - - - - - - - - - | A-3 - - - - - - - - - - - - - - - | G-3 - - - - - - - - - - - - - - - | E-4 - - - - - - - - - - - - - - - | C-4 - - - - - - - - - - - - - - - | A-3 - - - - - - - - - - - - - - - | G-3 - - - - - - - - - - - - - - -
+ch4: x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . .
+
+# === PATTERN B: VERSE - Classic Game Boy arpeggios ===
+pattern B:
+ch1: E-5 . G-5 . B-5 . G-5 . E-5 . D-5 . | C-5 . . . . . . . E-5 . G-5 . B-5 . G-5 . E-5 . D-5 . | E-5 . G-5 . B-5 . G-5 . E-5 . D-5 . | C-5 . . . . . . . B-4 . . . . . . . | E-5 . G-5 . B-5 . G-5 . E-5 . D-5 . | C-5 . . . . . . . E-5 . G-5 . B-5 . G-5 . E-5 . D-5 . | E-5 . G-5 . B-5 . G-5 . E-5 . D-5 . | C-5 . . . . . . . >B-4 . . . >E-5 - - - - - -
+ch2: G-4 . . . B-4 . . . D-5 . . . | D-5 . . . G-4 . . . F-4 . . . | G-4 . . . B-4 . . . D-5 . . . | D-5 . . . G-4 . . . F-4 . . . | G-4 . . . B-4 . . . D-5 . . . | D-5 . . . G-4 . . . F-4 . . . | G-4 . . . B-4 . . . D-5 . . . | D-5 . . . G-4 . . . F-4 . . .
+wave: E-3 . . . E-3 . . . E-3 . . . E-3 . . . | C-3 . . . C-3 . . . C-3 . . . C-3 . . . | A-2 . . . A-2 . . . A-2 . . . A-2 . . . | G-2 . . . G-2 . . . G-2 . . . G-2 . . . | E-3 . . . E-3 . . . E-3 . . . E-3 . . . | C-3 . . . C-3 . . . C-3 . . . C-3 . . . | A-2 . . . A-2 . . . A-2 . . . A-2 . . . | G-2 . . . G-2 . . . G-2 . . . G-2 . . .
+ch4: x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x x . x x . x x x x x x x x x x
+
+# === PATTERN C: CHORUS - Full 4-channel drive ===
+pattern C:
+ch1: E-5 . G-5 . B-5 . G-5 . E-5 . D-5 . | C-5 . . . B-4 . . . A-4 . . . G-4 . . . | E-5 . G-5 . B-5 . G-5 . E-5 . D-5 . | C-5 . . . B-4 . . . A-4 . . . G-4 . . . | E-5 . G-5 . B-5 . G-5 . E-5 . D-5 . | C-5 . . . B-4 . . . A-4 . . . G-4 . . . | E-5 . G-5 . B-5 . G-5 . E-5 . D-5 . | >E-5 . >G-5 . >B-5 . >G-5 - - - - - - -
+ch2: G-4 . . . B-4 . . . D-5 . . . | D-5 . . . G-4 . . . F-4 . . . | G-4 . . . B-4 . . . D-5 . . . | D-5 . . . G-4 . . . F-4 . . . | G-4 . . . B-4 . . . D-5 . . . | D-5 . . . G-4 . . . F-4 . . . | G-4 . . . B-4 . . . D-5 . . . | D-5 . . . G-4 . . . F-4 . . .
+wave: E-3 . G-3 . B-3 . E-4 . G-3 . B-3 . | C-3 . E-3 . G-3 . C-3 . E-3 . G-3 . | A-2 . C-3 . E-3 . A-2 . C-3 . E-3 . | G-2 . B-2 . D-3 . G-2 . B-2 . D-3 . | E-3 . G-3 . B-3 . E-4 . G-3 . B-3 . | C-3 . E-3 . G-3 . C-3 . E-3 . G-3 . | A-2 . C-3 . E-3 . A-2 . C-3 . E-3 . | G-2 . B-2 . D-3 . G-2 . B-2 . D-3 .
+ch4: x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x x . x x . x x x x x x x x x x
+
+# === PATTERN D: BRIDGE - Wave channel solo, sparse ===
+pattern D:
+ch1: . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | E-5 . . . G-5 . . . B-5 . . . | D-5 . . . C-5 . . . B-4 . . . | E-5 . . . G-5 . . . B-5 . . . | D-5 . . . C-5 . . . B-4 . . . | E-5 . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . .
+ch2: . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | G-4 . . . B-4 . . . D-5 . . . | F-4 . . . E-4 . . . D-4 . . . | G-4 . . . B-4 . . . D-5 . . . | F-4 . . . E-4 . . . D-4 . . . | G-4 . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . .
+wave: E-3 . . . . . . . E-3 . . . . . . | E-3 . . . . . . . E-3 . . . . . . | A-2 . . . . . . . A-2 . . . . . . | A-2 . . . . . . . A-2 . . . . . . | C-3 . . . . . . . C-3 . . . . . . | C-3 . . . . . . . C-3 . . . . . . | <E-3~12,8,4 . <E-3~12,8,4 . <E-3~12,8,4 . | <E-3~12,8,4 . <E-3~12,8,4 . <E-3~12,8,4 .
+ch4: x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x . . x . . x . x . . x . . x . | x x x x x x x x x x x x x x x x

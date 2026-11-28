@@ -172,3 +172,7 @@ All three, not any one:
 Until then: no custom CUDA work is a finding to be proud of, not
 a gap. The gap was that no doc said so — and that §3's seam sat
 unexamined. T-PLT-47 owns what remains of §3.
+
+## Related
+
+- [[comfyui-pascal-gpu-performance-guide-november-2026]] :see-also — ComfyUI Pascal GPU Performance Guide (November 2026)

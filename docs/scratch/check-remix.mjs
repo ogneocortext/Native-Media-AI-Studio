@@ -1,0 +1,10 @@
+﻿import { chromium } from "playwright";
+const browser = await chromium.launch();
+const page = await browser.newPage();
+await page.goto("http://127.0.0.1:5173/create/remix", { waitUntil: "networkidle", timeout: 45000 });
+await page.waitForTimeout(5000);
+const body = await page.locator("body").innerText();
+console.log("HAS_REMIX_UI:", /Remix \/ Mashup|stems ready|Preset|Slot/i.test(body));
+console.log(body.split("\n").filter(l => /remix|stem|slot|preset|wizard/i.test(l)).slice(0,10).join(" | "));
+await page.screenshot({ path: "docs/scratch/remix-page.png" });
+await browser.close();
