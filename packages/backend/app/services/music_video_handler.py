@@ -324,6 +324,64 @@ class MusicVideoHandler:
             pass
         return None
 
+    @staticmethod
+    def _file_is_gif(path: Path) -> bool:
+        """True when the file header is GIF, whatever its extension says."""
+        try:
+            with open(path, "rb") as fh:
+                return fh.read(6) in (b"GIF87a", b"GIF89a")
+        except OSError:
+            return False
+
+    @staticmethod
+    def _transcode_gif_to_mp4_sync(ffmpeg_cmd: str, src: Path, dst: Path) -> bool:
+        """Re-encode a GIF file as a real MP4 (silent, yuv420p, faststart)."""
+        import subprocess as _sp
+
+        result = _sp.run(
+            [
+                ffmpeg_cmd,
+                "-y",
+                "-i",
+                str(src),
+                "-movflags",
+                "+faststart",
+                "-pix_fmt",
+                "yuv420p",
+                "-vf",
+                "scale=trunc(iw/2)*2:trunc(ih/2)*2",
+                str(dst),
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        return result.returncode == 0 and dst.exists() and dst.stat().st_size > 0
+
+    async def _ensure_mp4_output(self, ffmpeg_cmd: str, output_path: Path) -> None:
+        """Stop a GIF wearing an .mp4 name from reaching the library.
+
+        AnimateDiff-style ComfyUI workflows hand back GIF files; the caller
+        moves whatever it gets to a .mp4 path unchecked, so the library
+        served GIF bytes as video/mp4 (measured live 2026-11-28: two of the
+        three files in output/previews are GIF89a under .mp4 names, which is
+        why they would not play and showed blank thumbnails). Transcode a
+        GIF result to a real MP4 in place; on failure raise, so the job
+        degrades to the FFmpeg path instead of shipping a mislabeled file.
+        """
+        if not output_path.exists() or not self._file_is_gif(output_path):
+            return
+        tmp_path = output_path.with_suffix(".gifsrc.mp4")
+        ok = await asyncio.to_thread(
+            self._transcode_gif_to_mp4_sync, ffmpeg_cmd, output_path, tmp_path
+        )
+        if not ok:
+            tmp_path.unlink(missing_ok=True)
+            raise RuntimeError("ComfyUI returned a GIF for an .mp4 output and transcoding it failed")
+        tmp_path.replace(output_path)
+        logger.info("Transcoded GIF result to real MP4: %s", output_path.name)
+
     async def _render_with_ffmpeg(
         self,
         job: Job,
@@ -360,6 +418,7 @@ class MusicVideoHandler:
                         job, audio_path, output_path, width, height, duration, analysis
                     )
                 fallback_info["visual_source_used"] = method
+                await self._ensure_mp4_output(ffmpeg_cmd, output_path)
                 return fallback_info
             except Exception as ai_exc:
                 # AI render failed -- degrade to deterministic FFmpeg visualization
