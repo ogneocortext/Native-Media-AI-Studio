@@ -502,3 +502,8 @@ tools/nuked-opn2/
 tools/residfp/
 tools/snes-spc/
 tools/sameboy/
+
+# Blanket-ignore all scratch artifacts (docs/scratch is local-only per D12)
+docs/scratch/*
+!docs/scratch/.gitkeep
+
