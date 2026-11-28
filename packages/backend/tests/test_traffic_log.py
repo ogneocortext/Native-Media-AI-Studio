@@ -74,3 +74,70 @@ def test_client_label_sanitizes_and_caps():
     assert traffic_log.client_label_from(req) == "agent-name"
     long_req = _Request({"X-Client-Label": "x" * 200})
     assert len(traffic_log.client_label_from(long_req)) == traffic_log.MAX_CLIENT_LABEL_LEN
+
+
+# --- Journal rotation -------------------------------------------------
+
+import pytest
+
+from app.core import logging_settings
+
+
+@pytest.fixture
+def _journal(tmp_path, monkeypatch):
+    """Point the traffic journal at a tmp dir with a tiny rotation cap."""
+    monkeypatch.setattr(traffic_log, "LOG_DIR", tmp_path)
+    monkeypatch.setattr(
+        logging_settings,
+        "traffic",
+        lambda: {
+            "enabled": True,
+            "buffer_size": 500,
+            "capture_all": True,
+            "excluded_paths": [],
+            "log_file": "traffic.log",
+        },
+    )
+    monkeypatch.setattr(
+        logging_settings, "rotation", lambda: {"max_bytes": 300, "backup_count": 2}
+    )
+    traffic_log._file_fh = None
+    traffic_log._file_path = None
+    traffic_log._file_configured = False
+    traffic_log._file_size = 0
+    yield tmp_path
+    if traffic_log._file_fh is not None:
+        traffic_log._file_fh.close()
+    traffic_log._file_fh = None
+    traffic_log._file_configured = False
+
+
+def test_journal_rotates_at_size_cap(_journal):
+    for i in range(30):
+        traffic_log.record(
+            method="GET",
+            path=f"/api/test-rotation/{i:02d}-padding-padding-padding",
+            status=200,
+            duration_ms=1.0,
+        )
+    if traffic_log._file_fh is not None:
+        traffic_log._file_fh.flush()
+    log = _journal / "traffic.log"
+    assert (_journal / "traffic.log.1").exists()
+    assert not (_journal / "traffic.log.3").exists()
+    assert log.stat().st_size <= 300
+    assert "/api/test-rotation/29" in log.read_text(encoding="utf-8")
+
+
+def test_journal_counts_preexisting_bytes(_journal):
+    """A journal that already exceeds the cap rotates on the next write."""
+    (_journal / "traffic.log").write_bytes(b"x" * 400)
+    traffic_log.record(
+        method="GET", path="/api/test-rotation/fresh", status=200, duration_ms=1.0
+    )
+    if traffic_log._file_fh is not None:
+        traffic_log._file_fh.flush()
+    assert (_journal / "traffic.log.1").stat().st_size == 400
+    assert "/api/test-rotation/fresh" in (_journal / "traffic.log").read_text(
+        encoding="utf-8"
+    )
