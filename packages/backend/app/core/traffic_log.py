@@ -56,6 +56,8 @@ _seq = 0
 _file_fh = None  # lazy-opened append handle for traffic.log
 _file_path: Path | None = None
 _file_configured = False
+_file_size = 0  # bytes currently in the journal (rotation accounting)
+_file_lock = threading.Lock()  # guards journal open / rotate / write
 
 
 def _excluded_paths() -> set[str]:
@@ -64,7 +66,7 @@ def _excluded_paths() -> set[str]:
 
 def _ensure_file() -> None:
     """Open traffic.log once (per process) if capture is enabled."""
-    global _file_fh, _file_path, _file_configured
+    global _file_fh, _file_path, _file_configured, _file_size
     if _file_configured:
         return
     _file_configured = True
@@ -74,9 +76,79 @@ def _ensure_file() -> None:
     try:
         LOG_DIR.mkdir(parents=True, exist_ok=True)
         _file_path = LOG_DIR / str(cfg.get("log_file", "traffic.log"))
+        _file_size = _file_path.stat().st_size if _file_path.exists() else 0
         _file_fh = open(_file_path, "a", encoding="utf-8")
     except Exception:  # noqa: BLE001 - logging must never crash the app
         _file_fh = None
+
+
+def _rotation_limits() -> tuple[int, int]:
+    """(max_bytes, backup_count) for the traffic journal.
+
+    Reuses the global rotation settings from config/logging.json, the same
+    values the app log handlers rotate on, so there is one place to tune.
+    A max_bytes of 0 or less disables rotation.
+    """
+    try:
+        rot = logging_settings.rotation()
+        return int(rot.get("max_bytes", 10_485_760) or 0), int(rot.get("backup_count", 5) or 0)
+    except Exception:  # noqa: BLE001 - logging must never crash the app
+        return 10_485_760, 5
+
+
+def _rotate_file() -> None:
+    """Roll the journal: traffic.log -> .1, .1 -> .2, up to backup_count.
+
+    Caller holds _file_lock. Windows note: the handle is closed before
+    renaming (an open file cannot be renamed there); if a rename still
+    fails (another process tailing the journal), fall back to truncating
+    in place, mirroring the app log rotation handler in logging_config.
+    """
+    global _file_fh, _file_size
+    if _file_path is None:
+        return
+    _, backup_count = _rotation_limits()
+    try:
+        if _file_fh is not None:
+            _file_fh.close()
+            _file_fh = None
+        if backup_count > 0:
+            for idx in range(backup_count - 1, 0, -1):
+                src = _file_path.with_name(f"{_file_path.name}.{idx}")
+                if src.exists():
+                    src.replace(_file_path.with_name(f"{_file_path.name}.{idx + 1}"))
+            if _file_path.exists():
+                _file_path.replace(_file_path.with_name(f"{_file_path.name}.1"))
+        _file_fh = open(_file_path, "a", encoding="utf-8")
+        _file_size = 0
+    except Exception:  # noqa: BLE001 - logging must never crash the app
+        try:
+            _file_fh = open(_file_path, "w", encoding="utf-8")
+            _file_size = 0
+        except Exception:  # noqa: BLE001
+            _file_fh = None
+
+
+def _write_line(line: str) -> None:
+    """Append one journal line, rotating first when the size cap is crossed."""
+    global _file_size
+    with _file_lock:
+        _ensure_file()
+        if _file_fh is None:
+            return
+        data = line + "\n"
+        nbytes = len(data.encode("utf-8"))
+        max_bytes, _ = _rotation_limits()
+        if max_bytes > 0 and _file_size > 0 and _file_size + nbytes > max_bytes:
+            _rotate_file()
+            if _file_fh is None:
+                return
+        try:
+            _file_fh.write(data)
+            _file_fh.flush()
+            _file_size += nbytes
+        except Exception:  # noqa: BLE001
+            pass
 
 
 def configure() -> None:
@@ -201,13 +273,7 @@ def record(
         line = json.dumps(record, separators=(",", ":"))
 
     if cfg.get("capture_all", True):
-        _ensure_file()
-        if _file_fh is not None:
-            try:
-                _file_fh.write(line + "\n")
-                _file_fh.flush()
-            except Exception:  # noqa: BLE001
-                pass
+        _write_line(line)
     return record
 
 
