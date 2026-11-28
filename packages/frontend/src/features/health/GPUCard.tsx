@@ -88,7 +88,7 @@ export function GPUCard() {
           {hasWorkload ? workloadLabel : "—"}
         </span>
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         <ModelPill
           label="Ollama"
           loaded={manager.ollama_loaded === true}
@@ -335,10 +335,10 @@ function ModelPill({ label, loaded, busy, hasData, onOffload, onReload }: ModelP
 
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-muted">{label}</span>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs text-muted min-w-0 truncate">{label}</span>
         <span
-          className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+          className={`text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
             hasData
               ? loaded
                 ? "bg-green-500/20 text-green-400"
