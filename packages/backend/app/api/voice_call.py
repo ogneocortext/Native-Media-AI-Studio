@@ -430,11 +430,14 @@ class CallLine:
         )
         return snap
 
-    async def answer_call(self, role: str) -> dict[str, Any]:
+    async def answer_call(self, role: str | None = None) -> dict[str, Any]:
+        """The callee picks up a ringing call. ``role=None`` (the HTTP
+        control plane) acts as the callee."""
         async with self._lock:
             if self.state != RINGING:
                 raise CallControlError(f"cannot answer while {self.state}")
-            if role != self.callee:
+            actor = self.callee if role is None else role
+            if actor != self.callee:
                 raise CallControlError("only the callee can answer the call", status=403)
             snap = self._apply(CONNECTED)
         await self._broadcast({"type": "state", **snap})
@@ -559,8 +562,9 @@ class CallSpeakRequest(BaseModel):
     voice: str = _DEFAULT_VOICE
 
 
-class CallDeclineRequest(BaseModel):
-    """Optional actor; omitted means "decline as whoever was called"."""
+class CallRoleRequest(BaseModel):
+    """Optional actor for callee-only controls; omitted means "act as
+    whoever was called" (the callee)."""
 
     role: str | None = Field(default=None, pattern="^(maya|nate)$")
 
@@ -583,8 +587,18 @@ async def end_call_http() -> dict[str, Any]:
         raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
 
 
+@router.post("/api/voice/call/answer")
+async def answer_call_http(req: CallRoleRequest) -> dict[str, Any]:
+    """Answer the ringing call as its callee (or ``role`` if given).
+    409 when not ringing, 403 when ``role`` is not the callee."""
+    try:
+        return await call_line.answer_call(req.role)
+    except CallControlError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+
+
 @router.post("/api/voice/call/decline")
-async def decline_call_http(req: CallDeclineRequest) -> dict[str, Any]:
+async def decline_call_http(req: CallRoleRequest) -> dict[str, Any]:
     """Decline the ringing call as its callee (or ``role`` if given).
     409 when not ringing, 403 when ``role`` is not the callee."""
     try:
