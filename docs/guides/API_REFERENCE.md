@@ -597,7 +597,7 @@ GET  /api/health/ffmpeg                → FFmpeg 8.1 probe
 GET  /api/3d/models             → list Hunyuan3D/Wan 2.2 model availability
 POST /api/3d/generate-image     → image-to-3D variant
 GET  /api/health/diagnostics           → full diagnostics
-GET  /api/health/diagnostics/services  → service status including Go sidecars (go-dashboard, go-gateway, go-worker, go-media, go-ports, go-watcher)
+GET  /api/health/diagnostics/services  → service status including Go sidecars (go-dashboard, go-gateway, go-worker, go-media, go-ports, go-watcher, go-mcp)
 GET  /api/health/diagnostics/system    → CPU/RAM/disk + system memory breakdown
 POST /api/health/diagnostics/memory/cleanup
 GET  /api/health/context               → agent context snapshot
@@ -623,10 +623,22 @@ GET  /api/health/ping
     "go-worker":    { "status": "ok", "port": 3849 },
     "go-media":     { "status": "ok", "port": 3848 },
     "go-ports":     { "status": "ok", "port": 3851 },
-    "go-watcher":   { "status": "ok", "port": 3852 }
+    "go-watcher":   { "status": "ok", "port": 3852 },
+    "go-mcp":       { "status": "ok", "port": 3853 }
   }
 }
 ```
+
+### go-mcp native MCP endpoint (go-studio :3853)
+
+`POST /mcp` speaks MCP streamable HTTP in stateless JSON mode (official
+`modelcontextprotocol/go-sdk`). Clients must send
+`Accept: application/json, text/event-stream`. Methods: `initialize`,
+`tools/list`, `tools/call` — plus `GET /api/health`, `GET /version`,
+`GET /status` for diagnostics. Tools: `studio_status` (fleet health),
+`list_media` (library files under `output/`), `media_probe`,
+`media_waveform`, `media_loudness` (ffprobe/ffmpeg via the media listener's
+`runOp`), `port_check` (TCP probe).
 
 ---
 

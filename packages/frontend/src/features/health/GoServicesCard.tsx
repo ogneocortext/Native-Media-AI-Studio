@@ -73,6 +73,15 @@ const GO_SERVICES: GoService[] = [
     tier: "optional",
     fallbackPort: 3852,
   },
+  {
+    key: "go-mcp",
+    name: "Go MCP",
+    role: "Native MCP tool server",
+    detail:
+      "Speaks MCP directly to agent hosts (streamable HTTP, stateless): studio_status, list_media, media_probe, media_waveform, media_loudness, port_check. Point an MCP client at /mcp to use it.",
+    tier: "reserved",
+    fallbackPort: 3853,
+  },
 ];
 
 const TIER_LABEL: Record<ServiceTier, string> = {
@@ -248,9 +257,9 @@ export function GoServicesCard() {
         </div>
       )}
       <p className="text-[11px] text-muted mt-3 leading-snug">
-        All six listeners run inside one <code className="text-muted/80">go-studio</code> process --
-        only Worker and Gateway are required for full features; the rest are accelerators or spare
-        capacity, so they never degrade overall health.
+        All seven listeners run inside one <code className="text-muted/80">go-studio</code> process
+        -- only Worker and Gateway are required for full features; the rest are accelerators or
+        spare capacity, so they never degrade overall health.
       </p>
     </Card>
   );

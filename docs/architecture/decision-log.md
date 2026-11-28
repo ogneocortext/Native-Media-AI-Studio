@@ -12,7 +12,7 @@
 > **Recommendation** where one exists. **Quick index** is the navigation
 > layer for readers who should not load the whole log.
 >
-> Current scope: D1–D86 (Decided), Q1–Q6 (Open/In evaluation/Resolved).
+> Current scope: D1–D88 (Decided), Q1–Q6 (Open/In evaluation/Resolved).
 > Start at **Quick index** below: one line per entry, then open only the
 > entries you need.
 > (D69 was originally numbered D55 — a duplicate; renumbered 2026-11-05.)
@@ -113,6 +113,7 @@ line here is an incomplete decision.
 - `D85` **Ollama 0.40.18: engine-level bumps only, no surface change** (2026-11-24) — Adopt by upgrade; llama.cpp b12651 + MLX/Inkling work are off this Windows build's path, verified live with probe + 10/10 live tests.
 - `D86` **TypeScript 7 side-by-side: typescript6 API alias + @typescript/native tsc** (2026-11-26) — `typescript` catalog aliases `@typescript/typescript6` (TS6 JS API for typescript-eslint <6.1.0); `@typescript/native` is typescript@7 and owns the `tsc` binary. Same-commit dep refresh: remotion 4.0.547, vite 8.4.0, playwright 1.65.1, eslint 10.15.0.
 - `D87` **go-watcher output/ listener + ffmpeg_tools offload through go-media** (2026-11-28) — Sixth go-studio listener (:3852) watches `output/` via fsnotify and pushes settled file events to `POST /api/outputs/watch-event`, which rebroadcasts `outputs_changed` over SSE; `ffmpeg_tools.py` routes probe/loudness/waveform/thumbnail through go-media `POST /run` with in-process fallback.
+- `D88` **go-mcp: native MCP tool server as seventh go-studio listener** (2026-11-28) — `mcp.go` on :3853 serves the official `modelcontextprotocol/go-sdk` streamable HTTP endpoint (`POST /mcp`, stateless + JSONResponse) exposing `studio_status`, `list_media`, `media_probe`, `media_waveform`, `media_loudness`, `port_check` so MCP-capable agents call Go capabilities directly.
 
 **Open / in evaluation / resolved questions**
 
@@ -2676,3 +2677,45 @@ line here is an incomplete decision.
   verified: file drop -> watcher event -> backend 200 -> SSE nudge;
   non-library files filtered; `/run` probe returns ffprobe JSON;
   `probe_media` takes the Go path.
+
+### D88 — go-mcp: native MCP tool server as seventh go-studio listener (2026-11-28)
+
+- **Context:** go-studio's capabilities (ffprobe/ffmpeg ops, port checks,
+  fleet health, library listing) were only reachable through the Python
+  backend or raw HTTP. MCP-capable agent hosts (OpenCode, Kilo, Claude
+  Code, Devin) had no direct way to call them — every agent tool call
+  would have needed a bespoke bridge like the Node/Python MCP servers in
+  `tools/mcp/`. The official Go SDK (`modelcontextprotocol/go-sdk`
+  v1.8.x) now supports the 2026-07-28 spec's stateless streamable HTTP
+  transport, making a native server practical.
+- **Decision:** Seventh listener, `mcp.go` on :3853 (`GO_MCP_PORT`
+  override). `mcp.NewStreamableHTTPHandler` with `Stateless: true` and
+  `JSONResponse: true` — no session tracking, plain `application/json`
+  responses, GET/DELETE return 405. Six tools, all ASCII-clean:
+  `studio_status` (fans out to every listener's `/api/health` plus the
+  backend `/api/health/ping`), `list_media` (walks `output/` applying
+  the same filter tables as `watcher.go`/`outputs_scanner.py`),
+  `media_probe` / `media_waveform` / `media_loudness` (reuse `runOp` —
+  the same ffmpeg path `ffmpeg_tools.py` offloads to), `port_check`
+  (TCP dial via `isPortInUse`). Paths accept absolute or
+  output-relative. No auth — loopback bind only, consistent with the
+  other six listeners. Client configs added for the hosts in use:
+  Devin (`%APPDATA%\devin\mcp_config.json`, `"url"` entry), Kilo
+  (`.kilo/kilo.jsonc`, `"type": "remote"`), Cline (`~/.cline/mcp.json`,
+  `"type": "streamableHttp"`) — all pointing at
+  `http://127.0.0.1:3853/mcp`. Other hosts need the equivalent remote
+  entry.
+- **Files:** tools/go-studio/{mcp.go (new), main.go, go.mod, go.sum,
+  README.md}, packages/backend/app/core/config.py (`go_mcp_url`),
+  config/ports.json, packages/backend/app/api/health.py,
+  packages/frontend/src/features/health/GoServicesCard.tsx,
+  packages/frontend/src/services/{portConfig.ts, api/types.ts},
+  shared/types.ts.
+  Client configs (outside the repo): %APPDATA%\devin\mcp_config.json,
+  .kilo/kilo.jsonc (gitignored), ~/.cline/mcp.json.
+- **Consequences:** Seven listeners on one process; go-mcp is
+  "reserved" tier — functional but with no mandatory callers, and it
+  degrades nothing when down. MCP clients MUST send
+  `Accept: application/json, text/event-stream` (400 otherwise).
+  Verified live: initialize -> tools/list (6 tools) -> tools/call for
+  port_check, studio_status, list_media, media_probe, media_loudness.

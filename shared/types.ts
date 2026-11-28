@@ -264,11 +264,15 @@ export interface PortConfig {
   go_worker_port?: number;
   go_gateway_port?: number;
   go_ports_port?: number;
+  go_watcher_port?: number;
+  go_mcp_port?: number;
   go_dashboard_url?: string;
   go_media_url?: string;
   go_worker_url?: string;
   go_gateway_url?: string;
   go_ports_url?: string;
+  go_watcher_url?: string;
+  go_mcp_url?: string;
 }
 
 // ============================================================================

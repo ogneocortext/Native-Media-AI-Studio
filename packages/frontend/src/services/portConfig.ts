@@ -103,11 +103,15 @@ function normalizePortConfig(raw: Record<string, unknown>): PortConfig {
     go_worker_port: (raw.go_worker_port as number) || portFromUrl(raw.go_worker_url, 3849),
     go_gateway_port: (raw.go_gateway_port as number) || portFromUrl(raw.go_gateway_url, 3850),
     go_ports_port: (raw.go_ports_port as number) || portFromUrl(raw.go_ports_url, 3851),
+    go_watcher_port: (raw.go_watcher_port as number) || portFromUrl(raw.go_watcher_url, 3852),
+    go_mcp_port: (raw.go_mcp_port as number) || portFromUrl(raw.go_mcp_url, 3853),
     go_dashboard_url: (raw.go_dashboard_url as string) || undefined,
     go_media_url: (raw.go_media_url as string) || undefined,
     go_worker_url: (raw.go_worker_url as string) || undefined,
     go_gateway_url: (raw.go_gateway_url as string) || undefined,
     go_ports_url: (raw.go_ports_url as string) || undefined,
+    go_watcher_url: (raw.go_watcher_url as string) || undefined,
+    go_mcp_url: (raw.go_mcp_url as string) || undefined,
   };
 }
 

@@ -15,7 +15,7 @@
 | Unity MCP Bridge | 7800 (REST) | `POST http://127.0.0.1:7800/api/exec {command:"editor_status"}` | `tools/mcp/unity-mcp-bridge.mjs` |
 | Blender MCP | 9876 (TCP) | Blender addon sidebar “Start MCP Server” | `uvx blender-mcp`, executable `C:\Program Files\Blender Foundation\Blender 5.2\blender.exe` |
 | Ollama | 11434 | `GET http://127.0.0.1:11434/api/tags` | `gemma4:e2b-it-qat`, `qwen3-vl:4b` |
-All six Go listeners are hosted by the single `go-studio` binary (D70, watcher added D87);
+All seven Go listeners are hosted by the single `go-studio` binary (D70, watcher added D87, MCP server added D88);
 the rows below are its ports/routes, not separate processes.
 
 | listener | port | health probe | purpose |
@@ -26,6 +26,7 @@ the rows below are its ports/routes, not separate processes.
 | go-media | 3848 | `GET http://127.0.0.1:3848/api/health` | FFmpeg offload (`POST /run` probe/loudness/waveform/thumbnail) + async job runner |
 | go-ports | 3851 | `GET http://127.0.0.1:3851/api/health` | Port availability checker |
 | go-watcher | 3852 | `GET http://127.0.0.1:3852/api/health` | output/ dir watcher -> `/api/outputs/watch-event` -> `outputs_changed` SSE |
+| go-mcp | 3853 | `GET http://127.0.0.1:3853/api/health` | Native MCP server (`POST /mcp`, stateless streamable HTTP): studio_status, list_media, media_probe, media_waveform, media_loudness, port_check |
 
 ### Python Environments
 
