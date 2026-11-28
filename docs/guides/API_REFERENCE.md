@@ -319,7 +319,14 @@ POST /api/voice/call/place        {"caller": "maya"}        // or "nate"
 → 200 line snapshot (state=ringing)   // 409 while a call is active, 422 bad caller
 ```
 
-Either side may call; the callee answers or declines — over the WebSocket (`{"type":"answer"}` / `{"type":"decline"}`) or, for HTTP-only agents, via `POST /decline` below.
+Either side may call; the callee answers or declines — over the WebSocket (`{"type":"answer"}` / `{"type":"decline"}`) or, for HTTP-only agents, via `POST /answer` and `POST /decline` below.
+
+### Answer a ringing call
+
+```
+POST /api/voice/call/answer        {"role": "maya"}      // optional; omit to act as callee
+→ 200 line snapshot (state=connected)   // 409 when not ringing, 403 when role is not the callee
+```
 
 ### Decline a ringing call
 

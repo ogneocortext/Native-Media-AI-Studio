@@ -244,6 +244,19 @@ export async function endCallHttp(): Promise<CallSnapshot> {
   return (await resp.json()) as CallSnapshot;
 }
 
+/** POST /api/voice/call/answer -- pick up the ringing call as its callee. */
+export async function answerCallHttp(role?: "maya" | "nate"): Promise<CallSnapshot> {
+  const resp = await fetch("/api/voice/call/answer", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ role: role ?? null }),
+  });
+  if (!resp.ok) {
+    throw new Error(await callErrorMessage(resp, "answer call failed"));
+  }
+  return (await resp.json()) as CallSnapshot;
+}
+
 /** POST /api/voice/call/decline -- reject the ringing call as its callee. */
 export async function declineCallHttp(role?: "maya" | "nate"): Promise<CallSnapshot> {
   const resp = await fetch("/api/voice/call/decline", {

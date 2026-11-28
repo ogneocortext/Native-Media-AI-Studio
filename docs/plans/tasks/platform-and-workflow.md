@@ -2117,7 +2117,9 @@ Rules: `docs/plans/tasks/README.md`
   (`placeCallHttp`/`declineCallHttp`/`endCallHttp`/`speakCallHttp`/`getCallTranscripts`).
   Follow-up: `POST /decline` was missing from the first cut (WS decline only);
   added with optional `role` (omitted = act as callee), `decline_call` now
-  takes `role: str | None`, 4 new tests (13 total).
+  takes `role: str | None`. Second follow-up: same gap for `POST /answer` —
+  `answer_call` got the identical `role: str | None` treatment; both models
+  share `CallRoleRequest`. 8 new tests (17 total).
 - **Files:** packages/backend/app/api/voice_call.py,
   packages/backend/tests/test_voice_call.py (new, 9 tests),
   packages/frontend/src/features/voice-call/CallPanel.tsx,
