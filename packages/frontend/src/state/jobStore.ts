@@ -19,6 +19,7 @@ import {
 } from "../services/api";
 import { JobStatus, type JobType } from "@shared/types";
 import { sseService } from "../services/sseService";
+import { describeNotification } from "./notificationFormat";
 
 const AUTO_REFRESH_INTERVAL_MS = 5000;
 
@@ -316,20 +317,23 @@ function handleSSEMessage(
   // Route to toast based on priority
   const shouldToast = priority === "urgent" || priority === "high";
   if (shouldToast) {
-    const jobStatusRaw: unknown = nestedJob?.status ?? data.status ?? eventName;
-    const jobStatus = typeof jobStatusRaw === "string" ? jobStatusRaw : String(jobStatusRaw);
-    const toastType = priority === "urgent" ? "error" : "success";
-    const toastMessage =
-      typeof nestedJob?.message === "string"
-        ? nestedJob.message
-        : typeof data.message === "string"
-          ? data.message
-          : `Job ${jobId}: ${jobStatus}`;
+    const described = describeNotification({
+      type: eventName === "job.progress" ? "job_progress" : "job_update",
+      data,
+    });
+    const toastType =
+      priority === "urgent" || described.tone === "error"
+        ? "error"
+        : described.tone === "warning"
+          ? "warning"
+          : described.tone === "success"
+            ? "success"
+            : "info";
     void import("../utils/toast").then(({ showToast }) => {
-      showToast(toastMessage, {
+      showToast(described.title, {
         type: toastType,
         priority: priority,
-        detail: jobId,
+        detail: described.detail ?? jobId,
         key: `job-${jobId}`,
       });
     });

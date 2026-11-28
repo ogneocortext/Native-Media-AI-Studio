@@ -3,6 +3,10 @@ import { fetchWithTimeout } from "../fetchWithTimeout";
 
 export interface NotificationItem {
   id: string;
+  /** Numeric SSE sequence number — the canonical ordering/dedupe key shared
+   * with /api/events/since. Present on live events; history items may only
+   * have the numeric string in `id`. */
+  seq?: number;
   type: string | null;
   data: Record<string, unknown> | null;
   timestamp: string | null;
@@ -27,7 +31,8 @@ export function getNotificationPreferences(): NotificationPreferences {
   }
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return { ...defaultPreferences(), ...(JSON.parse(raw) as Partial<NotificationPreferences>) };
+    if (raw)
+      return { ...defaultPreferences(), ...(JSON.parse(raw) as Partial<NotificationPreferences>) };
   } catch {
     // ignore corrupt storage
   }
@@ -61,16 +66,14 @@ export async function fetchNotifications(limit = 50): Promise<NotificationItem[]
   return res.json() as Promise<NotificationItem[]>;
 }
 
-export async function fetchEventsSince(
-  lastId: number,
-): Promise<{ id: string; data: Record<string, unknown> | null }[]> {
+export async function fetchEventsSince(lastId: number): Promise<{ id: string; data: unknown }[]> {
   const base = getApiBase();
   const res = await fetchWithTimeout(
     `${base}/api/events/since?last_id=${encodeURIComponent(String(lastId))}`,
     { timeout: 15000 },
   );
   if (!res.ok) throw new Error("Failed to fetch events");
-  return res.json() as Promise<{ id: string; data: Record<string, unknown> | null }[]>;
+  return res.json() as Promise<{ id: string; data: unknown }[]>;
 }
 
 export async function subscribePush(

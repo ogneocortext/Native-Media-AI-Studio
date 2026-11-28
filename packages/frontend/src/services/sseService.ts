@@ -238,9 +238,12 @@ class SSEService {
         } catch {
           return; // ignore non-JSON messages
         }
-        // Capture Last-Event-ID for replay
+        // Capture Last-Event-ID for replay, and stamp it on the message so
+        // consumers (notification store catch-up, dedupe) can correlate live
+        // events with the numeric ids /api/notifications returns.
         if (event.lastEventId) {
           this.lastEventId = event.lastEventId;
+          message.__sseId = event.lastEventId;
         }
         this._dispatchToListeners(message);
         this._broadcastToSyncChannel(message);
