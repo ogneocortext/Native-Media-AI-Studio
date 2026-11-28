@@ -1,17 +1,20 @@
 /**
  * AnimationStudio — animation timeline and playback control.
  *
- * Purpose: the animation studio. Lets the user build, preview, and export
- * animations (keyframes, camera moves, Ken Burns, GSAP/CSS/WAAPI-driven
- * motion) synced to an audio track. The timeline is the source of truth for
- * clip timing and track layout.
+ * Purpose: build, preview, and export keyframe animations over five
+ * tracks (position X/Y, scale, rotation, opacity) on a fixed 4-second
+ * timeline. The animated subject is the built-in gradient tile; the
+ * timeline is the source of truth for keyframe timing.
  *
- * Audio sync: animations are driven by the track's analysis (beats, downbeats,
- * energy curve). When reading the track list this page uses useAudioLibrary()
- * only — not listAudioFiles() (AGENTS.md D16).
+ * Theatre.js is the value bus, not the timing source: core 0.7.2 has no
+ * public keyframe-write API, so keyframes live in React state, are
+ * interpolated locally, and each frame is mirrored into the Theatre
+ * sequence position. The pure pieces (tracks, presets, interpolation,
+ * frame drawing, project IO, persistence) live in animationCore.ts.
  *
- * Export path: finished animations can be exported as video frames and fed
- * into the Remotion composite step of the music-video pipeline.
+ * Export path: project JSON (re-importable from the same card), a
+ * single-frame PNG, or a WebM video rendered frame-by-frame from the
+ * same interpolation the preview uses.
  */
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {
@@ -23,144 +26,28 @@ import {
   Plus,
   Trash2,
   Download,
+  Upload,
+  Clapperboard,
   SkipBack,
   SkipForward,
 } from "lucide-react";
 import { getProject, type ISheet } from "@theatre/core";
 import { Card } from "../../components/common";
 import { showToast } from "../../utils/toast";
-
-interface TrackDef {
-  id: string;
-  label: string;
-  color: string;
-  min: number;
-  max: number;
-  default: number;
-  unit?: string;
-}
-
-interface Keyframe {
-  id: string;
-  trackId: string;
-  time: number;
-  value: number;
-}
-
-interface Preset {
-  name: string;
-  icon: string;
-  keyframes: { trackId: string; time: number; value: number }[];
-}
-
-const TRACKS: TrackDef[] = [
-  { id: "posX", label: "Position X", color: "#6366f1", min: -3, max: 3, default: 0 },
-  { id: "posY", label: "Position Y", color: "#22c55e", min: -2, max: 2, default: 0.5 },
-  { id: "scale", label: "Scale", color: "#f59e0b", min: 0.2, max: 3, default: 1 },
-  {
-    id: "rotation",
-    label: "Rotation",
-    color: "#ec4899",
-    min: 0,
-    max: 360,
-    default: 0,
-    unit: "deg",
-  },
-  { id: "opacity", label: "Opacity", color: "#06b6d4", min: 0, max: 1, default: 1 },
-];
-
-const DURATION = 4;
-const FPS = 30;
-
-const PRESETS: Preset[] = [
-  {
-    name: "Bounce In",
-    icon: "bounce",
-    keyframes: [
-      { trackId: "posY", time: 0, value: -1.5 },
-      { trackId: "posY", time: 0.5, value: 0 },
-      { trackId: "posY", time: 0.7, value: -0.5 },
-      { trackId: "posY", time: 0.9, value: 0 },
-      { trackId: "scale", time: 0, value: 0.3 },
-      { trackId: "scale", time: 0.5, value: 1.1 },
-      { trackId: "scale", time: 0.7, value: 0.95 },
-      { trackId: "scale", time: 0.9, value: 1 },
-      { trackId: "opacity", time: 0, value: 0 },
-      { trackId: "opacity", time: 0.3, value: 1 },
-    ],
-  },
-  {
-    name: "Spin & Scale",
-    icon: "spin",
-    keyframes: [
-      { trackId: "rotation", time: 0, value: 0 },
-      { trackId: "rotation", time: 1, value: 360 },
-      { trackId: "scale", time: 0, value: 0.5 },
-      { trackId: "scale", time: 0.5, value: 1.5 },
-      { trackId: "scale", time: 1, value: 0.5 },
-      { trackId: "scale", time: 1.5, value: 1.5 },
-      { trackId: "scale", time: 2, value: 1 },
-    ],
-  },
-  {
-    name: "Slide Across",
-    icon: "slide",
-    keyframes: [
-      { trackId: "posX", time: 0, value: -2.5 },
-      { trackId: "posX", time: 1, value: 2.5 },
-      { trackId: "posY", time: 0, value: 0 },
-      { trackId: "posY", time: 0.5, value: -0.5 },
-      { trackId: "posY", time: 1, value: 0 },
-      { trackId: "opacity", time: 0, value: 0 },
-      { trackId: "opacity", time: 0.2, value: 1 },
-      { trackId: "opacity", time: 0.8, value: 1 },
-      { trackId: "opacity", time: 1, value: 0 },
-    ],
-  },
-  {
-    name: "Pulse",
-    icon: "pulse",
-    keyframes: [
-      { trackId: "scale", time: 0, value: 1 },
-      { trackId: "scale", time: 0.25, value: 1.3 },
-      { trackId: "scale", time: 0.5, value: 1 },
-      { trackId: "scale", time: 0.75, value: 1.3 },
-      { trackId: "scale", time: 1, value: 1 },
-      { trackId: "opacity", time: 0, value: 0.7 },
-      { trackId: "opacity", time: 0.25, value: 1 },
-      { trackId: "opacity", time: 0.5, value: 0.7 },
-      { trackId: "opacity", time: 0.75, value: 1 },
-      { trackId: "opacity", time: 1, value: 0.7 },
-    ],
-  },
-];
-
-function interpolateValue(
-  keyframes: Keyframe[],
-  trackId: string,
-  time: number,
-  defaultValue: number,
-): number {
-  const trackFrames = keyframes
-    .filter((k) => k.trackId === trackId)
-    .sort((a, b) => a.time - b.time);
-
-  if (trackFrames.length === 0) return defaultValue;
-  if (time <= trackFrames[0].time) return trackFrames[0].value;
-  if (time >= trackFrames[trackFrames.length - 1].time)
-    return trackFrames[trackFrames.length - 1].value;
-
-  for (let i = 0; i < trackFrames.length - 1; i++) {
-    const a = trackFrames[i];
-    const b = trackFrames[i + 1];
-    if (time >= a.time && time <= b.time) {
-      const t = (time - a.time) / (b.time - a.time);
-      const eased = t * t * (3 - 2 * t);
-      return a.value + (b.value - a.value) * eased;
-    }
-  }
-  return defaultValue;
-}
+import {
+  TRACKS,
+  PRESETS,
+  DURATION,
+  FPS,
+  drawFrame,
+  frameValuesAt,
+  serializeProject,
+  parseProject,
+  storeKeyframes,
+  loadStoredKeyframes,
+  type Keyframe,
+  type Preset,
+} from "./animationCore";
 
 export function AnimationStudio() {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -168,6 +55,9 @@ export function AnimationStudio() {
   const [keyframes, setKeyframes] = useState<Keyframe[]>([]);
   const [selectedTrack, setSelectedTrack] = useState<string | null>(null);
   const [theatreReady, setTheatreReady] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const hydratedRef = useRef(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const keyframeIdRef = useRef(0);
   const sheetRef = useRef<ISheet | null>(null);
@@ -185,6 +75,25 @@ export function AnimationStudio() {
     }
     return v;
   });
+
+  // Persistence: restore the working keyframes once on mount, then
+  // save on every change. The hydration flag keeps the save effect
+  // from overwriting storage with the initial empty state before the
+  // load effect has run.
+  useEffect(() => {
+    const loaded = loadStoredKeyframes(() => `kf-${keyframeIdRef.current++}`);
+    if (loaded && loaded.length > 0) {
+      keyframesRef.current = loaded;
+      setKeyframes(loaded);
+      setValues(frameValuesAt(loaded, 0));
+    }
+    hydratedRef.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    storeKeyframes(keyframes);
+  }, [keyframes]);
 
   // Create the Theatre project/sheet/object. core 0.7.2 sheet objects
   // are NOT app-writable (measured: `value` is getter-only, no setter
@@ -255,46 +164,7 @@ export function AnimationStudio() {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-
-    const w = canvas.width;
-    const h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
-
-    ctx.save();
-    ctx.translate(w / 2 + values.posX * 50, h / 2 + values.posY * 50);
-    ctx.rotate((values.rotation * Math.PI) / 180);
-    ctx.scale(values.scale, values.scale);
-    ctx.globalAlpha = values.opacity;
-
-    const gradient = ctx.createLinearGradient(-40, -40, 40, 40);
-    gradient.addColorStop(0, "#6366f1");
-    gradient.addColorStop(1, "#ec4899");
-    ctx.fillStyle = gradient;
-    ctx.beginPath();
-    ctx.roundRect(-40, -40, 80, 80, 12);
-    ctx.fill();
-
-    ctx.fillStyle = "rgba(255,255,255,0.15)";
-    ctx.beginPath();
-    ctx.roundRect(-30, -30, 60, 20, 6);
-    ctx.fill();
-
-    ctx.restore();
-
-    ctx.strokeStyle = "rgba(255,255,255,0.05)";
-    ctx.lineWidth = 1;
-    for (let x = 0; x < w; x += 40) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, h);
-      ctx.stroke();
-    }
-    for (let y = 0; y < h; y += 40) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
-      ctx.stroke();
-    }
+    drawFrame(ctx, canvas.width, canvas.height, values);
   }, [values]);
 
   useEffect(() => {
@@ -305,14 +175,10 @@ export function AnimationStudio() {
    * Interpolate every track at `time` from the React keyframes.
    * core 0.7.2 exposes no public keyframe-write API (only the
    * read-only `sequence.__experimental_getKeyframes`), so keyframes
-   * stay in React state and this function is the resolver.
+   * stay in React state and animationCore's resolver does the math.
    */
   const frameAt = useCallback((time: number): Record<string, number> => {
-    const f: Record<string, number> = {};
-    for (const track of TRACKS) {
-      f[track.id] = interpolateValue(keyframesRef.current, track.id, time, track.default);
-    }
-    return f;
+    return frameValuesAt(keyframesRef.current, time);
   }, []);
 
   /**
@@ -410,20 +276,7 @@ export function AnimationStudio() {
   };
 
   const handleExportJSON = () => {
-    const data = {
-      duration: DURATION,
-      fps: FPS,
-      tracks: TRACKS.map((t) => ({
-        id: t.id,
-        label: t.label,
-        min: t.min,
-        max: t.max,
-        keyframes: keyframes
-          .filter((k) => k.trackId === t.id)
-          .sort((a, b) => a.time - b.time)
-          .map((k) => ({ time: k.time, value: k.value })),
-      })),
-    };
+    const data = serializeProject(keyframes);
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -449,6 +302,92 @@ export function AnimationStudio() {
     });
   };
 
+  const handleImportFile = async (file: File) => {
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      const imported = parseProject(parsed, () => `kf-${keyframeIdRef.current++}`);
+      if (!imported) {
+        showToast("That file is not an Animation Studio project", "warning");
+        return;
+      }
+      keyframesRef.current = imported;
+      setKeyframes(imported);
+      setIsPlaying(false);
+      // Jump to t=0 of the imported project so the preview shows its
+      // start frame immediately (frameAt reads the ref updated above).
+      applyFrame(0);
+      showToast(`Project imported (${imported.length} keyframes)`, "success");
+    } catch {
+      showToast("Could not read that project file", "error");
+    }
+  };
+
+  /**
+   * Render the timeline to a WebM: step an offscreen canvas through
+   * every frame of the same interpolation the preview uses and let a
+   * MediaRecorder capture the stream. Deterministic (no realtime
+   * playback pass), at the cost of about one real second per second
+   * of timeline while the stepped frames pace themselves to FPS.
+   */
+  const handleExportVideo = async () => {
+    if (isExporting) return;
+    if (typeof MediaRecorder === "undefined") {
+      showToast("Video export is not supported in this browser", "warning");
+      return;
+    }
+    setIsPlaying(false);
+    setIsExporting(true);
+    try {
+      const width = 640;
+      const height = 360;
+      const offscreen = document.createElement("canvas");
+      offscreen.width = width;
+      offscreen.height = height;
+      const ctx = offscreen.getContext("2d");
+      if (!ctx) throw new Error("no 2d context");
+      const stream = offscreen.captureStream(FPS);
+      const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(
+        (m) => MediaRecorder.isTypeSupported(m),
+      );
+      const recorder = new MediaRecorder(
+        stream,
+        mimeType ? { mimeType, videoBitsPerSecond: 5_000_000 } : undefined,
+      );
+      const chunks: Blob[] = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunks.push(e.data);
+      };
+      const stopped = new Promise<void>((resolve) => {
+        recorder.onstop = () => resolve();
+      });
+      recorder.start();
+      const track = stream.getVideoTracks()[0] as unknown as {
+        requestFrame?: () => void;
+      };
+      const totalFrames = Math.round(DURATION * FPS);
+      for (let i = 0; i <= totalFrames; i++) {
+        const time = Math.min(DURATION, i / FPS);
+        drawFrame(ctx, width, height, frameValuesAt(keyframesRef.current, time));
+        track.requestFrame?.();
+        await new Promise((r) => setTimeout(r, 1000 / FPS));
+      }
+      recorder.stop();
+      await stopped;
+      const blob = new Blob(chunks, { type: "video/webm" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "animation.webm";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Video exported (WebM)", "success");
+    } catch {
+      showToast("Video export failed in this browser", "error");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const handleTimelineClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
@@ -466,8 +405,8 @@ export function AnimationStudio() {
       <div>
         <h1 className="text-2xl font-bold text-foreground">Animation Studio</h1>
         <p className="text-muted mt-1">
-          Keyframe-based animation powered by Theatre.js. Set keyframes, scrub the timeline, and
-          export your project.
+          Keyframe animation over position, scale, rotation, and opacity. Set keyframes, scrub
+          the timeline, and export JSON, a frame, or a WebM video.
         </p>
       </div>
 
@@ -546,7 +485,8 @@ export function AnimationStudio() {
                       title={`${track?.label}: ${kf.value.toFixed(2)} @ ${kf.time.toFixed(2)}s`}
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleDeleteKeyframe(kf.id);
+                        setSelectedTrack(kf.trackId);
+                        applyFrame(kf.time);
                       }}
                     />
                   );
@@ -641,7 +581,8 @@ export function AnimationStudio() {
                 >
                   <Sparkles size={14} className="text-violet-400 mb-1" />
                   <p className="text-sm font-medium text-foreground">{preset.name}</p>
-                  <p className="text-[11px] text-muted">{preset.keyframes.length} keyframes</p>
+                  <p className="text-[11px] text-muted leading-snug">{preset.description}</p>
+                  <p className="text-[11px] text-muted mt-1">{preset.keyframes.length} keyframes</p>
                 </button>
               ))}
             </div>
@@ -712,8 +653,33 @@ export function AnimationStudio() {
               <button onClick={handleExportJSON} className="btn btn-secondary w-full">
                 <Download size={16} /> Export Project (JSON)
               </button>
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                className="btn btn-secondary w-full"
+              >
+                <Upload size={16} /> Import Project (JSON)
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void handleImportFile(file);
+                }}
+              />
               <button onClick={handleExportFrame} className="btn btn-secondary w-full">
                 <Film size={16} /> Export Frame (PNG)
+              </button>
+              <button
+                onClick={() => void handleExportVideo()}
+                className="btn btn-secondary w-full"
+                disabled={isExporting}
+              >
+                <Clapperboard size={16} />
+                {isExporting ? "Rendering video..." : "Export Video (WebM)"}
               </button>
             </div>
           </Card>
