@@ -9,10 +9,12 @@ record shape unchanged), and client_label_from() sanitizes the
 self-reported X-Client-Label header.
 """
 
+from collections import UserDict
+
 from app.core import traffic_log
 
 
-class _Headers(dict):
+class _Headers(UserDict):
     def get(self, key, default=None):
         return super().get(key.lower(), default)
 

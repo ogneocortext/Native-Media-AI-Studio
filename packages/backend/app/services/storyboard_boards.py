@@ -25,11 +25,13 @@ from __future__ import annotations
 import json
 import os
 import re
-from datetime import datetime, timezone
-from pathlib import Path
-from typing import Any
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 from ..core.config import PROJECT_ROOT
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 BOARDS_DIR = PROJECT_ROOT / "storage" / "storyboards"
 SEED_DIR = PROJECT_ROOT / "docs" / "visual-storytelling"
@@ -300,7 +302,7 @@ def save_board(slug: str, board: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("; ".join(errors))
     stored = dict(board)
     stored["slug"] = slug
-    stored["updated_at"] = datetime.now(timezone.utc).isoformat()
+    stored["updated_at"] = datetime.now(UTC).isoformat()
     BOARDS_DIR.mkdir(parents=True, exist_ok=True)
     path = _board_path(slug)
     tmp = path.with_suffix(".json.tmp")
