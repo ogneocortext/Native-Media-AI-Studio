@@ -788,3 +788,13 @@ until the storyboard gate (T-VID-03) lands. Local-platform work only.
 - **Verification:** sandbox: eslint clean on Preview.tsx; tsc -b shows only the known sandbox-only missing-module errors (RoomCanvas postprocessing deps, vite.config rolldown plugin) and nothing in Preview.tsx — same posture as T-VID-36/37/38. Not verified from the sandbox: first-frame rendering in a real browser — that is the click-through owed after the owner pulls (open Preview, cards show first frames, no "0 frames" anywhere).
 - **Acceptance:** code + scoped gate evidence in this commit; live click-through post-pull.
 - **Last session:** Orion (Maya), 2026-11-28 overnight sweep — implemented directly by Maya under the owner's overnight authorization.
+
+### T-VID-41 — Library scanner: cover detection for the previews folder
+
+- **Status:** done
+- **Goal:** Blank video thumbnails, measured live in this sweep: every one of the 13 videos in the live library reports has_cover=false / cover_image=null, including previews/0aa9c72d_preview.mp4 and previews/35336de6_preview.mp4, which have same-stem .jpg sidecars sitting next to them on disk. The scanner's cover detection (_find_cover_cached) only ran for the audio/ and video/ top-level folders, so a preview's existing thumbnail was never matched — and the sidecar JPG was instead listed as a separate image.
+- **What changed:** outputs_scanner.py only, three one-line sites: "previews" joins ("audio", "video") in the _find_cover_cached eligibility gate, in its docstring, and in _scan_file's cover-sidecar skip, so a preview sidecar is treated exactly like an audio/video sidecar (used as the cover, not double-listed).
+- **Files:** packages/backend/app/api/outputs_scanner.py, docs/plans/tasks/video-pipeline-and-storyboard.md (this entry)
+- **Verification:** sandbox: py_compile clean; CRLF endings preserved (3 insertions / 3 deletions). _find_cover_cached extracted and exercised standalone against a temp tree mirroring the live layout: previews file with sidecar -> cover found; previews file without sidecar (the 0a6bbfd6 case) -> None; video/ regression -> cover still found; images/ file -> not eligible. Live evidence for the defect: tailnet GET /api/outputs and /api/outputs/video (GET only, X-Client-Label: maya) showing all 13 videos coverless. The sandbox cannot run the backend pytest suite or the rig's gates (same posture as T-VID-36/37/38); after the owner pulls, the two previews with sidecars should report has_cover=true.
+- **Acceptance:** code + standalone exercise + live defect evidence in this commit; live post-pull check as above.
+- **Last session:** Orion (Maya), 2026-11-28 overnight sweep — implemented directly by Maya under the owner's overnight authorization.

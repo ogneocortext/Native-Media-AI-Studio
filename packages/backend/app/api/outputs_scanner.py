@@ -356,7 +356,7 @@ def _scan_file(
         return None
     # Skip cover/thumbnail sidecars in audio/video folders (they share
     # a stem with a sibling media file). Standalone artwork is kept.
-    if top_name in ("audio", "video") and _is_cover_sidecar(
+    if top_name in ("audio", "video", "previews") and _is_cover_sidecar(
         file_path, media_stems.get(file_path.parent)
     ):
         return None
@@ -541,11 +541,11 @@ def _invalidate_cache() -> None:
 def _find_cover_cached(file_path: Path, subdir: str, output_base: Path) -> str | None:
     """Find an existing cover/thumbnail sidecar image path.
 
-    Only top-level audio/video files get cover detection here (see
+    Only top-level audio/video/previews files get cover detection here (see
     ``scan_output_directory``). Returns the relative path from output_base
     if a sidecar exists, else None.
     """
-    if subdir not in ("audio", "video"):
+    if subdir not in ("audio", "video", "previews"):
         return None
     try:
         if file_path.parent.name != subdir:
