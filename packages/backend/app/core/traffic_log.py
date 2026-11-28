@@ -125,6 +125,35 @@ def client_ip_from(request: Any) -> str:
     return "-"
 
 
+CLIENT_LABEL_HEADER = "x-client-label"
+MAX_CLIENT_LABEL_LEN = 64
+
+
+def client_label_from(request: Any) -> str:
+    """Best-effort self-reported client label for the Live Traffic panel.
+
+    A caller may name itself with the ``X-Client-Label`` header (for example
+    an agent driving the API over the tailnet, whose requests otherwise all
+    arrive as loopback and are indistinguishable from the operator's own).
+    The label is recorded verbatim (printable ASCII, length-capped) so the
+    traffic record can say who knocked, not just from where.
+
+    Trust note: this is a label, not authentication -- any caller can claim
+    any label. That is proportionate here for the same reason X-Forwarded-For
+    is trusted in client_ip_from: every backend request arrives over loopback
+    in this deployment, so the callers are the operator's own tools. If the
+    backend is ever exposed beyond loopback, treat the label as decoration.
+    """
+    try:
+        raw = request.headers.get(CLIENT_LABEL_HEADER)
+        if not raw:
+            return ""
+        label = "".join(ch for ch in str(raw).strip() if 32 <= ord(ch) <= 126)
+        return label[:MAX_CLIENT_LABEL_LEN]
+    except Exception:  # noqa: BLE001 - never let label resolution break logging
+        return ""
+
+
 def record(
     *,
     method: str,
@@ -134,6 +163,9 @@ def record(
     client_ip: str = "-",
     request_id: str = "-",
     query: str = "",
+    client_label: str = "",
+    bytes_in: int | None = None,
+    bytes_out: int | None = None,
 ) -> dict[str, Any] | None:
     """Append one request record. Returns the stored record, or None if skipped."""
     global _seq
@@ -159,6 +191,12 @@ def record(
         }
         if query:
             record["query"] = query[:200]
+        if client_label:
+            record["client_label"] = client_label
+        if bytes_in is not None:
+            record["bytes_in"] = int(bytes_in)
+        if bytes_out is not None:
+            record["bytes_out"] = int(bytes_out)
         _records.append(record)
         line = json.dumps(record, separators=(",", ":"))
 
