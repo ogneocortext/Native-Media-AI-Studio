@@ -29,7 +29,7 @@
  * backend app/api/audio_analysis.py); treat results below the current schema
  * as stale.
  */
-import { useRef, useEffect, useCallback, useMemo, useState, type ComponentProps } from "react";
+import { useRef, useEffect, useCallback, useMemo, type ComponentProps } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   setPendingTrack as handoffPendingTrack,
@@ -63,7 +63,7 @@ import { VizFooter } from "./components/VizFooter";
 import { VizEmptyState } from "./components/VizEmptyState";
 import { VizTopbar } from "./components/VizTopbar";
 import { VizToolbar } from "./components/VizToolbar";
-import { VizInspector, type VizInspectorTab } from "./components/VizInspector";
+import { VizInspector } from "./components/VizInspector";
 import { useVisualizerTrackEffects } from "./useVisualizerTrackEffects";
 import { VizAudioBar } from "./components/VizAudioBar";
 import { VizMixerTab } from "./components/VizMixerTab";
@@ -90,6 +90,7 @@ import { useTrackSelection } from "./useTrackSelection";
 import { useVisualizerPlayback } from "./useVisualizerPlayback";
 import { useVisualPresets } from "./useVisualPresets";
 import { useVisualizerLifecycle } from "./useVisualizerLifecycle";
+import { useVisualizerPanels } from "./useVisualizerPanels";
 import { RenderStatsProbe, RenderStatsBadge, QualityGovernorProbe } from "./components/RenderStats";
 import {
   CANVAS_2D_MODES,
@@ -276,42 +277,23 @@ export function Visualizer() {
   }, [loopRegion]);
 
   const prevModeRef = useRef(vizMode);
-  // --- Stage chrome auto-hide ---
-  // During playback the stage overlays (preset bar, latency card, style
-  // picker, spectrum footer) fade out after a short idle so the visuals get
-  // the full frame. Any pointer movement over the canvas reveals them again;
-  // the pin button in the toolbar keeps them visible permanently.
-  const [chromePinned, setChromePinned] = useState(false);
-  const [chromeVisible, setChromeVisible] = useState(true);
-  const chromeIdleTimer = useRef<number | undefined>(undefined);
-  // --- Tabbed inspector drawer ---
-  // Replaces the old always-on settings aside, AI prompt panel and the
-  // bottom-bar mixer/EQ/remix stack: one docked drawer, one tab at a time.
-  const [inspectorOpen, setInspectorOpen] = useState(false);
-  const [inspectorTab, setInspectorTab] = useState<VizInspectorTab>("scene");
-  // T-VIZ-18 — governor-driven quality: DPR ladder + postfx gate.
-  const [postfxEnabled, setPostfxEnabled] = useState(true);
-
-  // Stage-chrome auto-hide: arm the idle timer whenever playback state or
-  // the pin changes; pointer movement over the canvas re-arms it via
-  // revealStageChrome below.
-  useEffect(() => {
-    window.clearTimeout(chromeIdleTimer.current);
-    if (!isPlaying || chromePinned) {
-      setChromeVisible(true);
-      return;
-    }
-    chromeIdleTimer.current = window.setTimeout(() => setChromeVisible(false), 2600);
-    return () => window.clearTimeout(chromeIdleTimer.current);
-  }, [isPlaying, chromePinned]);
-
-  const revealStageChrome = useCallback(() => {
-    setChromeVisible(true);
-    window.clearTimeout(chromeIdleTimer.current);
-    if (isPlaying && !chromePinned) {
-      chromeIdleTimer.current = window.setTimeout(() => setChromeVisible(false), 2600);
-    }
-  }, [isPlaying, chromePinned]);
+  // Panel chrome: stage auto-hide, inspector drawer, overlay state
+  // (useVisualizerPanels — T-VIZ-60 slice 1).
+  const {
+    chromePinned,
+    setChromePinned,
+    chromeVisible,
+    revealStageChrome,
+    inspectorOpen,
+    setInspectorOpen,
+    inspectorTab,
+    setInspectorTab,
+    postfxEnabled,
+    setPostfxEnabled,
+    toggleOverlay,
+    showShortcuts,
+    showMoreMenu,
+  } = useVisualizerPanels({ isPlaying, openOverlay, setOpenOverlay });
 
   const navigate = useNavigate();
   // Mashup building lives on /create/remix — the visualizer only previews.
@@ -327,44 +309,6 @@ export function Visualizer() {
   // inline 12-member union that had already drifted from the picker's list (it
   // was missing `aurora`), which is how an implemented, budgeted mode ended up
   // unreachable from the UI.
-  // Plan 1.3 — one floating overlay at a time. The shortcuts popover, the
-  // More-controls menu and the FX panel are mutually exclusive: opening one
-  // closes the others, a scrim dims the canvas, and Esc dismisses. The 3D
-  // preset column hides while an overlay is open (Visualizer.tsx render).
-  const showShortcuts = openOverlay === "shortcuts";
-  const showMoreMenu = openOverlay === "more";
-  const toggleOverlay = useCallback((id: "shortcuts" | "more" | "fx") => {
-    setOpenOverlay((o) => (o === id ? null : id));
-  }, []);
-
-  // Plan 1.3 — click-away dismissal: tapping the scrim or anywhere outside an
-  // open overlay closes it. Without this the more menu stays open and its
-  // z-200 layer intercepts clicks on panel controls (the Playwright
-  // interception failure). The menu container itself is excluded so clicking
-  // a menu item doesn't immediately re-close the overlay.
-  useEffect(() => {
-    const onDocumentClick = (e: MouseEvent) => {
-      if (openOverlay === null) return;
-      const target = e.target as HTMLElement;
-      // Clicking the scrim itself always dismisses.
-      if (target.closest(".viz-overlay-scrim")) {
-        setOpenOverlay(null);
-        return;
-      }
-      // If we're inside any overlay container, leave it open.
-      if (
-        target.closest(".viz-more-menu") ||
-        target.closest(".viz-shortcuts-menu") ||
-        target.closest(".viz-fx-panel") ||
-        target.closest("[data-viz-overlay-toggle]")
-      ) {
-        return;
-      }
-      setOpenOverlay(null);
-    };
-    document.addEventListener("mousedown", onDocumentClick);
-    return () => document.removeEventListener("mousedown", onDocumentClick);
-  }, [openOverlay]);
   // Single source of truth for which visual preset is currently active (fixes
   // Plan 2.3 — genre reactivity presets. The active chip highlight;
   // the guard ref mirrors the visual-preset lock: a preset the user
@@ -478,20 +422,22 @@ export function Visualizer() {
     ({ gl }: { gl: WebGLRenderer & { isWebGPURenderer?: boolean } }) => {
       gl.toneMappingExposure = 0.8;
       if (gl.isWebGPURenderer) {
-      // WebGPU renderer (Three.js r185) handles tone mapping via TSL node materials;
-      // ACESFilmicToneMapping is supported on both backends.
-      try {
+        // WebGPU renderer (Three.js r185) handles tone mapping via TSL node materials;
+        // ACESFilmicToneMapping is supported on both backends.
+        try {
+          gl.toneMapping = ACESFilmicToneMapping;
+        } catch {
+          /* WebGPU tone mapping handled by TSL pipeline */
+        }
+        setRendererBackend("WebGPU");
+      } else {
         gl.toneMapping = ACESFilmicToneMapping;
-      } catch {
-        /* WebGPU tone mapping handled by TSL pipeline */
+        setRendererBackend("WebGL2");
       }
-      setRendererBackend("WebGPU");
-    } else {
-      gl.toneMapping = ACESFilmicToneMapping;
-      setRendererBackend("WebGL2");
-    }
-    setRendererReady(true);
-  }, []);
+      setRendererReady(true);
+    },
+    [],
+  );
   // Interpolated, latency-compensated audio clock lives in useAudioGraph.
   const containerRef = useRef<HTMLDivElement | null>(null);
   const objectUrlRef = useRef<string | null>(null);
@@ -1031,9 +977,7 @@ export function Visualizer() {
             camera={{ position: [0, 0, 7], fov: 55 }}
             dpr={adaptiveDpr}
             frameloop="always"
-            gl={
-              createVisualizerRenderer as unknown as ComponentProps<typeof Canvas>["gl"]
-            }
+            gl={createVisualizerRenderer as unknown as ComponentProps<typeof Canvas>["gl"]}
             onCreated={handleCanvasCreated}
           >
             <QualityGovernorProbe
@@ -1213,13 +1157,13 @@ export function Visualizer() {
               re-score finding). */}
           {vizMode !== "3d" &&
             !(vizMode === "2d" && canvas2DMode === "stacked-frequency-bands") && (
-            <BuilderFigure
-              audioData={liveAudioDataRef}
-              storyBeat={storyState.beat}
-              visible={characterVisible}
-              calm={prefersReducedMotion}
-            />
-          )}
+              <BuilderFigure
+                audioData={liveAudioDataRef}
+                storyBeat={storyState.beat}
+                visible={characterVisible}
+                calm={prefersReducedMotion}
+              />
+            )}
 
           {/* 1-Click Interactive Quick Preset & Vibe Bar — hidden in
               shader mode: ShaderHud already carries the full preset
@@ -1274,24 +1218,24 @@ export function Visualizer() {
               <>
                 <StylePicker active={visualizationStyle} onChange={setVisualizationStyle} />
                 <SettingsPanel
-                params={vizParams}
-                onChange={setVizParams}
-                bgColor={bgColor}
-                meshColor={meshColor}
-                onBgChange={setBgColor}
-                onMeshChange={setMeshColor}
-                demoEnabled={demoEnabled}
-                onDemoToggle={setDemoEnabled}
-                kineticPreset={kineticPreset}
-                onKineticPresetChange={setKineticPreset}
-                visualizationStyle={visualizationStyle}
-                onVisualizationStyleChange={setVisualizationStyle}
-                vizMode={vizMode}
-                onVizModeChange={setVizMode}
-                activeVisualPresetId={activeVisualPresetId}
-                onVisualPresetSelect={handleVisualPresetSelect}
-                perceptualScale={perceptualScale}
-                onPerceptualScaleChange={setPerceptualScale}
+                  params={vizParams}
+                  onChange={setVizParams}
+                  bgColor={bgColor}
+                  meshColor={meshColor}
+                  onBgChange={setBgColor}
+                  onMeshChange={setMeshColor}
+                  demoEnabled={demoEnabled}
+                  onDemoToggle={setDemoEnabled}
+                  kineticPreset={kineticPreset}
+                  onKineticPresetChange={setKineticPreset}
+                  visualizationStyle={visualizationStyle}
+                  onVisualizationStyleChange={setVisualizationStyle}
+                  vizMode={vizMode}
+                  onVizModeChange={setVizMode}
+                  activeVisualPresetId={activeVisualPresetId}
+                  onVisualPresetSelect={handleVisualPresetSelect}
+                  perceptualScale={perceptualScale}
+                  onPerceptualScaleChange={setPerceptualScale}
                 />
               </>
             ),
@@ -1299,17 +1243,17 @@ export function Visualizer() {
               <>
                 <AudioLatencyCard audioCtxRef={audioCtxRef} />
                 <ReactivityHUD
-                audioData={liveAudioData}
-                isPlaying={isPlaying}
-                gain={reactivityGain}
-                onGainChange={setReactivityGain}
-                frequencyFocus={frequencyFocus}
-                onFrequencyFocusChange={setFrequencyFocus}
-                triad={reactivityTriad}
-                onTriadChange={setReactivityTriad}
-                activeGenrePresetId={activeGenrePresetId}
-                onGenrePresetSelect={handleGenrePresetSelect}
-                vizMode={vizMode}
+                  audioData={liveAudioData}
+                  isPlaying={isPlaying}
+                  gain={reactivityGain}
+                  onGainChange={setReactivityGain}
+                  frequencyFocus={frequencyFocus}
+                  onFrequencyFocusChange={setFrequencyFocus}
+                  triad={reactivityTriad}
+                  onTriadChange={setReactivityTriad}
+                  activeGenrePresetId={activeGenrePresetId}
+                  onGenrePresetSelect={handleGenrePresetSelect}
+                  vizMode={vizMode}
                 />
               </>
             ),
