@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import os
+from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
@@ -532,6 +533,8 @@ class SettingsUpdateRequest(BaseModel):
     output_node_id: str | None = None
     default_model: str | None = None
     show_nsfw: bool | None = None
+    blender_exe: str | None = None
+    comfyui_output_dir: str | None = None
 
 
 @router.get("/config/settings")
@@ -557,6 +560,12 @@ async def get_settings() -> dict:
         # Read-only display value for the Settings page (repo-relative when
         # possible, matching how save_config persists it).
         "output_dir": _display_output_dir(),
+        # Empty string means "unset" — the UI shows a blank field and the
+        # backend falls back to auto-discovery (Blender) or <ComfyUI>/output.
+        "blender_exe": str(config.blender_exe) if config.blender_exe else "",
+        "comfyui_output_dir": (
+            str(config.comfyui_output_dir) if config.comfyui_output_dir else ""
+        ),
     }
 
 
@@ -565,6 +574,40 @@ def _display_output_dir() -> str:
         return str(config.output_dir.relative_to(PROJECT_ROOT))
     except ValueError:
         return str(config.output_dir)
+
+
+def _set_blender_exe(raw: str) -> None:
+    """Apply a blender_exe override. Empty clears it (auto-discovery resumes)."""
+    candidate = raw.strip()
+    if not candidate:
+        config.blender_exe = None
+        return
+    exe = Path(candidate)
+    if not exe.is_absolute():
+        exe = PROJECT_ROOT / exe
+    if not exe.exists():
+        raise HTTPException(
+            status_code=422,
+            detail=f"Blender executable not found: {candidate}",
+        )
+    config.blender_exe = exe
+
+
+def _set_comfyui_output_dir(raw: str) -> None:
+    """Apply a comfyui_output_dir override. Empty clears it.
+
+    Unlike blender_exe the directory may not exist until ComfyUI runs, so only
+    the shape is validated, not existence. Relative paths resolve against the
+    repo root, matching how save_config persists output_dir.
+    """
+    candidate = raw.strip()
+    if not candidate:
+        config.comfyui_output_dir = None
+        return
+    out_dir = Path(candidate)
+    config.comfyui_output_dir = (
+        out_dir if out_dir.is_absolute() else PROJECT_ROOT / out_dir
+    )
 
 
 def _propagate_runtime_settings(req: "SettingsUpdateRequest") -> None:
@@ -647,6 +690,14 @@ async def update_settings(req: SettingsUpdateRequest) -> dict:
         # takes effect without a restart and without touching any file.
         config.show_nsfw = req.show_nsfw
         updates["show_nsfw"] = req.show_nsfw
+    if req.blender_exe is not None:
+        _set_blender_exe(req.blender_exe)
+        updates["blender_exe"] = str(config.blender_exe) if config.blender_exe else None
+    if req.comfyui_output_dir is not None:
+        _set_comfyui_output_dir(req.comfyui_output_dir)
+        updates["comfyui_output_dir"] = (
+            str(config.comfyui_output_dir) if config.comfyui_output_dir else None
+        )
 
     _propagate_runtime_settings(req)
     save_config(config)
