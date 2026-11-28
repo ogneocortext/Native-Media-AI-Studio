@@ -991,6 +991,17 @@ async def request_size_limit(request: Request, call_next):
     return await call_next(request)
 
 
+def _content_length(raw: str | None) -> int | None:
+    """Parse a Content-Length header value; None when absent or malformed."""
+    if raw is None:
+        return None
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return None
+    return value if value >= 0 else None
+
+
 class RequestIDMiddleware(BaseHTTPMiddleware):
     """Inject X-Request-ID and X-Response-Time into every response."""
 
@@ -1004,6 +1015,8 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
         except Exception:
             pass
         start = time.perf_counter()
+        client_label = traffic_log.client_label_from(request)
+        bytes_in = _content_length(request.headers.get("content-length"))
         try:
             response = await call_next(request)
         except Exception:
@@ -1025,6 +1038,8 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
                 client_ip=traffic_log.client_ip_from(request),
                 request_id=request_id,
                 query=str(request.url.query) if request.url.query else "",
+                client_label=client_label,
+                bytes_in=bytes_in,
             )
             raise
         duration_ms = (time.perf_counter() - start) * 1000
@@ -1033,6 +1048,7 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
         # Record EVERY request in the live traffic ring buffer (independent of
         # the console log level) so the Admin "Live Traffic" panel shows all
         # traffic as it happens -- fast requests included.
+        bytes_out = _content_length(response.headers.get("content-length"))
         traffic_log.record(
             method=request.method,
             path=request.url.path,
@@ -1041,6 +1057,9 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
             client_ip=traffic_log.client_ip_from(request),
             request_id=request_id,
             query=str(request.url.query) if request.url.query else "",
+            client_label=client_label,
+            bytes_in=bytes_in,
+            bytes_out=bytes_out,
         )
         # Access log: one line per request at INFO (slow) / DEBUG (fast) so
         # the app log shows traffic without flooding on health polls.
