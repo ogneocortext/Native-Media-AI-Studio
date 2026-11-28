@@ -348,6 +348,11 @@ const NSFW_NAV_ITEM: NavItem = {
 
 function isPathActive(current: string, target: string) {
   if (target === "/") return current === "/";
+  // "/system" is a real page (Dashboard) AND the prefix of every admin
+  // sibling (/system/admin, /system/health, ...). Prefix-matching it
+  // lights Dashboard on every admin page, so it matches exactly only;
+  // the siblings carry their own entries.
+  if (target === "/system") return current === target;
   return current === target || current.startsWith(target + "/");
 }
 
