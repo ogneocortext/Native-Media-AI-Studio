@@ -17,9 +17,6 @@ import { getOutputUrl } from "../../utils/url";
 interface PreviewClip {
   id: string;
   name: string;
-  duration: string;
-  frames: number;
-  thumbnail: string;
   videoUrl: string;
   relativePath: string;
 }
@@ -42,20 +39,15 @@ export function Preview() {
   // recently modified first). Fall back to the full list if no videos.
   const videoOutputs = outputs.filter((o) => o.file_type === "video");
 
-  const clips: PreviewClip[] = videoOutputs.map((o) => {
-    const durationSec = Math.max(0, (o.size_bytes / 1_000_000) * 0.8); // rough estimate
-    const minutes = Math.floor(durationSec / 60);
-    const seconds = Math.floor(durationSec % 60);
-    return {
-      id: o.relative_path,
-      name: o.filename,
-      duration: `${minutes}:${seconds.toString().padStart(2, "0")}`,
-      frames: 0, // backend does not expose frame count; keep placeholder
-      thumbnail: getOutputUrl(o.relative_path),
-      videoUrl: getOutputUrl(o.relative_path),
-      relativePath: o.relative_path,
-    };
-  });
+  // The backend exposes no duration or frame count for outputs, so the page
+  // shows neither: a size-derived duration estimate and a hardcoded 0 frame
+  // count were previously rendered as if they were real measurements.
+  const clips: PreviewClip[] = videoOutputs.map((o) => ({
+    id: o.relative_path,
+    name: o.filename,
+    videoUrl: getOutputUrl(o.relative_path),
+    relativePath: o.relative_path,
+  }));
 
   const [selectedClip, setSelectedClip] = useState<PreviewClip | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
@@ -281,22 +273,20 @@ export function Preview() {
               className="aspect-video relative flex items-center justify-center overflow-hidden"
               style={{ backgroundColor: "#111" }}
             >
-              <img
-                src={clip.thumbnail}
-                alt={clip.name}
+              {/* The clip itself, first frame via preload=metadata. This was
+                  an <img> pointed at the .mp4 file, which can never render,
+                  so every thumbnail was blank. */}
+              <video
+                src={clip.videoUrl}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                onError={(e) => {
-                  // Fallback to a solid color if the image fails to load
-                  (e.target as HTMLImageElement).style.display = "none";
-                }}
+                preload="metadata"
+                muted
+                playsInline
               />
               <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors flex items-center justify-center">
                 <div className="w-12 h-12 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center group-hover:scale-110 transition-transform">
                   <Play size={20} className="text-white ml-0.5" />
                 </div>
-              </div>
-              <div className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/60 rounded text-xs text-white">
-                {clip.duration}
               </div>
             </div>
 
@@ -304,7 +294,6 @@ export function Preview() {
             <div className="p-3">
               <div className="flex items-center justify-between">
                 <h3 className="font-medium text-sm">{clip.name}</h3>
-                <span className="text-xs text-muted">{clip.frames} frames</span>
               </div>
               <div className="flex items-center gap-2 mt-2">
                 <a
@@ -350,7 +339,6 @@ export function Preview() {
                 ref={videoRef}
                 src={selectedClip.videoUrl}
                 className="w-full h-full object-contain"
-                poster={selectedClip.thumbnail}
                 preload="metadata"
               />
               {!isPlaying && (
@@ -367,9 +355,6 @@ export function Preview() {
             <div className="flex flex-col items-center justify-center gap-4 mt-4">
               <div className="text-center text-white">
                 <p className="text-lg font-medium">{selectedClip.name}</p>
-                <p className="text-sm opacity-60">
-                  {selectedClip.duration} • {selectedClip.frames} frames
-                </p>
               </div>
               <div className="flex items-center justify-center gap-4">
                 <button
