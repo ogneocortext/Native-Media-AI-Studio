@@ -147,7 +147,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       rolldownBabel({
         include: /\.[jt]sx?$/,
-        babelConfig: reactCompilerPreset(),
+        presets: [reactCompilerPreset()],
       }),
       react(),
       tailwindcss(),
