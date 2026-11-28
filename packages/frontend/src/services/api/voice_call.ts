@@ -8,13 +8,19 @@
  * Protocol (see packages/backend/app/api/voice_call.py):
  *  - client -> server JSON:
  *      {type: "hello", role: "maya" | "nate"}  identify this side
- *      {type: "place"}                          maya: idle -> ringing
- *      {type: "answer"}                         nate: ringing -> connected
+ *      {type: "place"}                          either side: idle -> ringing
+ *      {type: "answer"}                         callee: ringing -> connected
+ *      {type: "decline"}                        callee: ringing -> ended -> idle
  *      {type: "end"}                            either: connected/ringing -> ended -> idle
  *      {type: "speak", text, voice}             maya: Pocket TTS -> Nate's speakers
  *  - client -> server binary: PCM16 mono 16 kHz mic audio (nate only)
- *  - server -> client JSON: state | transcript {text} | error {message}
+ *  - server -> client JSON: state | transcript {text, at} | speech {speaking}
+ *    (Nate's VAD transitions, maya side only) | error {message}
  *  - server -> client binary: PCM16 mono 24 kHz (Pocket native) Maya's voice
+ *
+ * Agents that cannot hold the WebSocket (Maya's agent) use the HTTP control
+ * endpoints instead: POST /api/voice/call/place|end|speak and
+ * GET /api/voice/call/transcripts -- see placeCallHttp et al. below.
  */
 
 export type CallState = "idle" | "ringing" | "connected" | "ended";
@@ -39,7 +45,9 @@ export interface CallEvent {
   answered_at?: number | null;
   ended_at?: number | null;
   text?: string;
+  at?: number;
   message?: string;
+  speaking?: boolean;
 }
 
 export interface CallSessionOptions {
@@ -53,6 +61,7 @@ export interface CallSession {
   hello: (role: "maya" | "nate") => void;
   place: () => void;
   answer: () => void;
+  decline: () => void;
   end: () => void;
   speak: (text: string, voice?: string) => void;
   /** PCM16 mono 16 kHz mic frame from Nate's microphone. */
@@ -178,6 +187,7 @@ export function connectCallSession(opts: CallSessionOptions): CallSession {
     },
     place: () => send(JSON.stringify({ type: "place" })),
     answer: () => send(JSON.stringify({ type: "answer" })),
+    decline: () => send(JSON.stringify({ type: "decline" })),
     end: () => send(JSON.stringify({ type: "end" })),
     speak: (text: string, voice = "maya-blend65") =>
       send(JSON.stringify({ type: "speak", text, voice })),
@@ -190,4 +200,66 @@ export function connectCallSession(opts: CallSessionOptions): CallSession {
       }
     },
   };
+}
+
+// -- HTTP control (for agents that cannot hold the call WebSocket) ----------
+
+export interface CallTranscriptEntry {
+  who: string;
+  text: string;
+  at: number;
+}
+
+/** Error bodies come in two shapes: {"detail": "..."} (plain FastAPI) and
+ *  {"error": {"message": "..."}} (the app's exception handler). */
+async function callErrorMessage(resp: Response, fallback: string): Promise<string> {
+  const body: unknown = await resp.json().catch(() => null);
+  if (body && typeof body === "object") {
+    const b = body as { detail?: unknown; error?: { message?: unknown } };
+    if (typeof b.detail === "string") return b.detail;
+    if (typeof b.error?.message === "string") return b.error.message;
+  }
+  return `${fallback} (${resp.status})`;
+}
+
+/** POST /api/voice/call/place -- ring the other side. 409 while busy. */
+export async function placeCallHttp(caller: "maya" | "nate" = "maya"): Promise<CallSnapshot> {
+  const resp = await fetch("/api/voice/call/place", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ caller }),
+  });
+  if (!resp.ok) {
+    throw new Error(await callErrorMessage(resp, "place call failed"));
+  }
+  return (await resp.json()) as CallSnapshot;
+}
+
+/** POST /api/voice/call/end -- end or cancel the current call. */
+export async function endCallHttp(): Promise<CallSnapshot> {
+  const resp = await fetch("/api/voice/call/end", { method: "POST" });
+  if (!resp.ok) {
+    throw new Error(await callErrorMessage(resp, "end call failed"));
+  }
+  return (await resp.json()) as CallSnapshot;
+}
+
+/** POST /api/voice/call/speak -- Pocket TTS line to Nate (call connected). */
+export async function speakCallHttp(text: string, voice?: string): Promise<void> {
+  const resp = await fetch("/api/voice/call/speak", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, voice }),
+  });
+  if (!resp.ok) {
+    throw new Error(await callErrorMessage(resp, "speak failed"));
+  }
+}
+
+/** GET /api/voice/call/transcripts -- recent Nate utterances, oldest first. */
+export async function getCallTranscripts(): Promise<CallTranscriptEntry[]> {
+  const resp = await fetch("/api/voice/call/transcripts");
+  if (!resp.ok) throw new Error(`call transcripts failed (${resp.status})`);
+  const data = (await resp.json()) as { entries?: CallTranscriptEntry[] };
+  return data.entries ?? [];
 }

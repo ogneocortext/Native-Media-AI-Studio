@@ -4,7 +4,9 @@ Shared line-state model (single source of truth, one backend process):
 
     idle -> ringing -> connected -> ended -> idle
 
-Maya places a call; Nate's side rings; he answers; two-way communication:
+Either side can place the call (the audio directions stay fixed: "maya"
+always speaks through Pocket TTS to Nate's rig, "nate" always sends mic
+audio for STT); the callee answers or declines; two-way communication:
 
   - Maya's voice -> Pocket TTS -> PCM16 mono 24 kHz streamed to Nate's speakers
   - Nate's mic   -> PCM16 mono 16 kHz  -> faster-whisper STT -> transcript text to Maya
@@ -14,7 +16,10 @@ the line to idle within a few seconds (disconnect grace) instead of ringing
 forever.
 
 Transport is a single WebSocket on the existing backend (no new server or port
-beyond Pocket's 8811), following the ``/api/voice/live`` pattern.
+beyond Pocket's 8811), following the ``/api/voice/live`` pattern. Agents that
+cannot hold a WebSocket (Maya's agent on the tailnet) drive the same line
+through the HTTP control endpoints: ``POST /api/voice/call/place``,
+``/end``, ``/speak``, and ``GET /api/voice/call/transcripts``.
 
 The Pocket Bearer token is server-side only (config/tts.json
 ``pocket.token_file`` or the ``POCKET_TTS_TOKEN`` env var); it is never logged
@@ -33,7 +38,8 @@ from urllib.parse import urlparse
 import httpx
 import numpy as np
 import torch
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel, Field
 
 from ..core import tts_settings
 from ..core.cors import is_origin_allowed
@@ -141,11 +147,24 @@ def _origin_allowed(origin: str) -> bool:
     return is_origin_allowed(origin) or _is_private_origin(origin)
 
 
+class CallControlError(Exception):
+    """A call-control request the line state rejected."""
+
+    def __init__(self, message: str, *, status: int = 409) -> None:
+        super().__init__(message)
+        self.status = status
+
+
 class NateStt:
     """Buffers Nate's mic PCM and emits completed utterances as transcripts."""
 
-    def __init__(self, on_transcript: Callable[[str], Any]):
+    def __init__(
+        self,
+        on_transcript: Callable[[str], Any],
+        on_speech: Callable[..., Any] | None = None,
+    ):
         self._on_transcript = on_transcript
+        self._on_speech = on_speech
         self._vad: Any = None
         self._pcm = bytearray()
         self._in_speech = False
@@ -177,6 +196,7 @@ class NateStt:
                 self._silence_ms = 0.0
                 self._speech_total_ms = 0.0
                 self._utterance.clear()
+                await self._emit_speech(speaking=True)
             self._speech_total_ms += CHUNK_MS
             self._utterance += raw
             self._silence_ms = 0.0
@@ -185,9 +205,21 @@ class NateStt:
             if self._silence_ms >= ENDPOINT_SILENCE_MS:
                 await self._finish()
 
+    async def _emit_speech(self, *, speaking: bool) -> None:
+        if self._on_speech is None:
+            return
+        try:
+            if asyncio.iscoroutinefunction(self._on_speech):
+                await self._on_speech(speaking=speaking)
+            else:
+                self._on_speech(speaking=speaking)
+        except Exception as exc:  # noqa: BLE001 - never kill the STT pump
+            logger.warning("Call speech-event delivery failed: %s", exc)
+
     async def _finish(self) -> None:
         self._in_speech = False
         self._silence_ms = 0.0
+        await self._emit_speech(speaking=False)
         pcm = bytes(self._utterance)
         self._utterance.clear()
         total_ms = self._speech_total_ms
@@ -232,6 +264,9 @@ class CallLine:
         self.ended_at: float | None = None
         self._clients: dict[str, WebSocket] = {}
         self._teardown_task: asyncio.Task[None] | None = None
+        # Nate's STT transcripts, kept so HTTP-only callers (Maya's agent)
+        # can poll what was said without holding the call WebSocket.
+        self._transcripts: list[dict[str, Any]] = []
 
     # -- snapshot -----------------------------------------------------------
 
@@ -373,48 +408,83 @@ class CallLine:
                 break
 
     # -- call control -------------------------------------------------------
+    # The *_call methods are transport-free: the WebSocket route and the
+    # HTTP endpoints share them. CallControlError carries the HTTP status a
+    # REST caller should see; WS callers turn it into an error frame.
 
-    async def place(self, role: str, ws: WebSocket) -> None:
-        if role != "maya":
-            await self._error(ws, "only maya can place a call")
-            return
+    async def place_call(self, caller: str) -> dict[str, Any]:
+        """Either side may ring the other; audio directions stay fixed
+        ("maya" always speaks through TTS to Nate's rig, "nate" always
+        sends mic audio for STT)."""
+        if caller not in ("maya", "nate"):
+            raise CallControlError(f"unknown caller role: {caller!r}", status=422)
+        callee = "nate" if caller == "maya" else "maya"
         async with self._lock:
             if self.state != IDLE:
-                await self._error(ws, f"cannot place a call while {self.state}")
-                return
-            snap = self._apply(RINGING, caller="maya", callee="nate")
+                raise CallControlError(f"cannot place a call while {self.state}")
+            self._transcripts.clear()
+            snap = self._apply(RINGING, caller=caller, callee=callee)
         await self._broadcast({"type": "state", **snap})
+        logger.info(
+            "call placed by %s -> %s (v%s)", caller, callee, self.version
+        )
+        return snap
 
-    async def answer(self, role: str, ws: WebSocket) -> None:
-        if role != "nate":
-            await self._error(ws, "only nate can answer the call")
-            return
+    async def answer_call(self, role: str) -> dict[str, Any]:
         async with self._lock:
             if self.state != RINGING:
-                await self._error(ws, f"cannot answer while {self.state}")
-                return
+                raise CallControlError(f"cannot answer while {self.state}")
+            if role != self.callee:
+                raise CallControlError("only the callee can answer the call", status=403)
             snap = self._apply(CONNECTED)
         await self._broadcast({"type": "state", **snap})
+        return snap
 
-    async def end(self, role: str, ws: WebSocket) -> None:
+    async def decline_call(self, role: str) -> dict[str, Any]:
+        """The callee rejects a ringing call; the line returns to idle."""
+        async with self._lock:
+            if self.state != RINGING:
+                raise CallControlError("cannot decline while not ringing")
+            if role != self.callee:
+                raise CallControlError("only the callee can decline the call", status=403)
+        return await self._finish_call()
+
+    async def end_call(self) -> dict[str, Any]:
         async with self._lock:
             if self.state not in (RINGING, CONNECTED):
-                await self._error(ws, f"cannot end a call while {self.state}")
-                return
+                raise CallControlError(f"cannot end a call while {self.state}")
+        return await self._finish_call()
+
+    async def _finish_call(self) -> dict[str, Any]:
+        async with self._lock:
             snap = self._apply(ENDED)
         await self._broadcast({"type": "state", **snap})
         await asyncio.sleep(0.3)
-        await self._apply_and_broadcast(IDLE)
+        return await self._apply_and_broadcast(IDLE)
 
-    # -- audio directions ---------------------------------------------------
-
-    async def speak(self, text: str, voice: str, ws: WebSocket) -> None:
+    async def speak_call(self, text: str, voice: str) -> None:
         """Maya's line: Pocket TTS -> streamed to Nate's speakers."""
         async with self._lock:
             if self.state != CONNECTED:
-                await self._error(ws, "cannot speak while not connected")
-                return
+                raise CallControlError("cannot speak while not connected")
         asyncio.create_task(self._stream_tts(text, voice))
+
+    async def push_transcript(self, text: str) -> None:
+        """Record Nate's utterance and deliver it to the Maya side."""
+        entry = {"who": "nate", "text": text, "at": time.time()}
+        async with self._lock:
+            self._transcripts.append(entry)
+            del self._transcripts[:-50]
+        await self._send_text(
+            "maya", {"type": "transcript", "text": text, "at": entry["at"]}
+        )
+
+    async def speech_event(self, *, speaking: bool) -> None:
+        """Nate's VAD speech transitions -> Maya side ("Nate is speaking...")."""
+        await self._send_text("maya", {"type": "speech", "speaking": speaking})
+
+    def recent_transcripts(self) -> list[dict[str, Any]]:
+        return list(self._transcripts)
 
     async def _stream_tts(self, text: str, voice: str) -> None:
         token = _vp._token()
@@ -445,8 +515,7 @@ class CallLine:
                 )
                 await resp.aclose()
                 return
-            async for chunk in resp.aiter_bytes():
-                await self._send_audio("nate", chunk)
+            await self._forward_tts_audio(resp)
         except httpx.HTTPError as exc:  # noqa: BLE001
             logger.warning("Call TTS to Nate failed: %s", exc)
             await self._broadcast(
@@ -454,6 +523,14 @@ class CallLine:
             )
         finally:
             await client.aclose()
+
+    async def _forward_tts_audio(self, resp: httpx.Response) -> None:
+        async for chunk in resp.aiter_bytes():
+            # Stop streaming the moment the line drops -- otherwise a
+            # speak that outlives the call keeps playing on Nate's rig.
+            if self.state != CONNECTED:
+                break
+            await self._send_audio("nate", chunk)
 
 
 call_line = CallLine()
@@ -466,6 +543,98 @@ call_line = CallLine()
 async def call_state() -> dict[str, Any]:
     """Current shared line state (single source of truth for both sides)."""
     return call_line.snapshot()
+
+
+class CallPlaceRequest(BaseModel):
+    """HTTP call control for agents that cannot hold the call WebSocket
+    (Maya's agent on the tailnet drives the line through these)."""
+
+    caller: str = Field(default="maya", pattern="^(maya|nate)$")
+
+
+class CallSpeakRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    voice: str = _DEFAULT_VOICE
+
+
+@router.post("/api/voice/call/place")
+async def place_call_http(req: CallPlaceRequest) -> dict[str, Any]:
+    """Ring the other side. Returns the new line snapshot; 409 while busy."""
+    try:
+        return await call_line.place_call(req.caller)
+    except CallControlError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+
+
+@router.post("/api/voice/call/end")
+async def end_call_http() -> dict[str, Any]:
+    """End or cancel the current call; 409 when the line is idle."""
+    try:
+        return await call_line.end_call()
+    except CallControlError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+
+
+@router.post("/api/voice/call/speak")
+async def speak_call_http(req: CallSpeakRequest) -> dict[str, bool]:
+    """Speak a line to Nate through Pocket TTS (call must be connected)."""
+    text = req.text.strip()
+    if not text:
+        raise HTTPException(status_code=422, detail="text must not be empty")
+    try:
+        await call_line.speak_call(text, req.voice or _DEFAULT_VOICE)
+    except CallControlError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+    return {"ok": True}
+
+
+@router.get("/api/voice/call/transcripts")
+async def call_transcripts() -> dict[str, Any]:
+    """Recent Nate utterances (newest last), for HTTP-only callers."""
+    return {"entries": call_line.recent_transcripts()}
+
+
+async def _feed_mic_frame(
+    role: str | None, stt: NateStt | None, data: bytes
+) -> NateStt | None:
+    """Forward one PCM16 frame to Nate's STT; returns the (possibly new) STT."""
+    if role != "nate" or call_line.state != CONNECTED:
+        return stt
+    if stt is None:
+        stt = NateStt(call_line.push_transcript, call_line.speech_event)
+    await stt.feed(data)
+    return stt
+
+
+async def _dispatch_call_control(
+    websocket: WebSocket, role: str | None, ctrl: dict[str, Any]
+) -> str | None:
+    """Handle one control frame; returns the role after a 'hello'."""
+    kind = ctrl.get("type")
+    if kind == "hello":
+        new_role = ctrl.get("role")
+        if new_role in ("maya", "nate"):
+            await call_line.register(new_role, websocket)
+        return new_role
+    try:
+        if kind == "place":
+            await call_line.place_call(role)
+        elif kind == "answer":
+            await call_line.answer_call(role)
+        elif kind == "decline":
+            await call_line.decline_call(role)
+        elif kind == "end":
+            await call_line.end_call()
+        elif kind == "speak":
+            await call_line.speak_call(
+                str(ctrl.get("text") or ""),
+                str(ctrl.get("voice") or _DEFAULT_VOICE),
+            )
+        else:
+            logger.warning("Unknown call control: %r", kind)
+    except CallControlError as exc:
+        await call_line._error(websocket, str(exc))
+    return role
 
 
 @router.websocket("/api/voice/call")
@@ -482,9 +651,6 @@ async def call_ws(websocket: WebSocket) -> None:
     role: str | None = None
     stt: NateStt | None = None
 
-    async def deliver_transcript(text: str) -> None:
-        await call_line._send_text("maya", {"type": "transcript", "text": text})
-
     try:
         while True:
             msg = await websocket.receive()
@@ -492,11 +658,7 @@ async def call_ws(websocket: WebSocket) -> None:
                 break
             data = msg.get("bytes")
             if data:
-                # PCM16 mono 16 kHz mic audio from Nate (only while connected).
-                if role == "nate" and call_line.state == CONNECTED:
-                    if stt is None:
-                        stt = NateStt(deliver_transcript)
-                    await stt.feed(data)
+                stt = await _feed_mic_frame(role, stt, data)
                 continue
             text = msg.get("text")
             if not text:
@@ -505,25 +667,7 @@ async def call_ws(websocket: WebSocket) -> None:
                 ctrl = json.loads(text)
             except json.JSONDecodeError:
                 continue
-            kind = ctrl.get("type")
-            if kind == "hello":
-                role = ctrl.get("role")
-                if role in ("maya", "nate"):
-                    await call_line.register(role, websocket)
-            elif kind == "place":
-                await call_line.place(role, websocket)
-            elif kind == "answer":
-                await call_line.answer(role, websocket)
-            elif kind == "end":
-                await call_line.end(role, websocket)
-            elif kind == "speak":
-                await call_line.speak(
-                    str(ctrl.get("text") or ""),
-                    str(ctrl.get("voice") or _DEFAULT_VOICE),
-                    websocket,
-                )
-            else:
-                logger.warning("Unknown call control: %r", kind)
+            role = await _dispatch_call_control(websocket, role, ctrl)
     except WebSocketDisconnect:
         pass
     except Exception as exc:  # noqa: BLE001

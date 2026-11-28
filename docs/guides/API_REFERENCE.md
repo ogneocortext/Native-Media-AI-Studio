@@ -299,6 +299,55 @@ Called by the go-watcher sidecar (:3852) after a file's size settles. Invalidate
 
 ---
 
+## Voice / Studio Call
+
+The Studio call is a shared Maya <-> Nate line (state machine `idle -> ringing -> connected -> ended -> idle`). Browsers use the WebSocket `WS /api/voice/call` (control JSON frames + PCM16 binary audio); agents that cannot hold a socket — Maya's agent on the tailnet — use these HTTP endpoints, which share the same line state.
+
+### Call state
+
+```
+GET /api/voice/call/state
+→ {"state": "idle|ringing|connected|ended", "caller": "maya|nate|null",
+   "callee": "maya|nate|null", "version": n,
+   "started_at": ts|null, "answered_at": ts|null, "ended_at": ts|null}
+```
+
+### Place a call (ring the other side)
+
+```
+POST /api/voice/call/place        {"caller": "maya"}        // or "nate"
+→ 200 line snapshot (state=ringing)   // 409 while a call is active, 422 bad caller
+```
+
+Either side may call; the callee answers or declines over the WebSocket (`{"type":"answer"}` / `{"type":"decline"}`).
+
+### End / cancel a call
+
+```
+POST /api/voice/call/end
+→ 200 line snapshot (state=idle)      // 409 when the line is idle
+```
+
+### Speak a line to Nate (Pocket TTS)
+
+```
+POST /api/voice/call/speak          {"text": "...", "voice": "maya-blend65"}
+→ 200 {"ok": true}                    // 409 unless connected, 422 empty text
+```
+
+Audio streams to Nate's rig as PCM16 24 kHz; it stops if the call ends mid-stream.
+
+### Recent transcripts (Nate's utterances, oldest first)
+
+```
+GET /api/voice/call/transcripts
+→ {"entries": [{"who": "nate", "text": "...", "at": ts}, ...]}   // newest 50
+```
+
+Nate's speech is buffered server-side whether or not anyone polls this; entries clear when the next call is placed.
+
+---
+
 ## Health & System
 
 ### Ping
