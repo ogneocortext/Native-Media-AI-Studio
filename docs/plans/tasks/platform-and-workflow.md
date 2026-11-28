@@ -2097,8 +2097,8 @@ Rules: `docs/plans/tasks/README.md`
   that duplicated the state pill, and missing decline/mute/timer.
 - **Changes:** Backend `app/api/voice_call.py` — call control refactored into
   transport-free `*_call` methods shared by the WS route and new HTTP
-  endpoints (`POST /place`, `/end`, `/speak`, `GET /transcripts`, plus the
-  existing `GET /state`); `place_call` now accepts either role (audio
+  endpoints (`POST /place`, `/decline`, `/end`, `/speak`, `GET /transcripts`,
+  plus the existing `GET /state`); `place_call` now accepts either role (audio
   directions stay fixed: maya always TTS->Nate's rig, nate always mic->STT);
   `answer_call`/`decline_call` validate against `callee` so both directions
   work; NateStt gained an `on_speech` VAD-transition callback broadcast to the
@@ -2114,7 +2114,10 @@ Rules: `docs/plans/tasks/README.md`
   4 s grace covers it), `speak` uses the page's selected voice via a new
   `voice` prop instead of hardcoded `maya-blend65`. `voice_call.ts` gained
   `decline()`, `speaking`/`at` event fields, and typed HTTP helpers
-  (`placeCallHttp`/`endCallHttp`/`speakCallHttp`/`getCallTranscripts`).
+  (`placeCallHttp`/`declineCallHttp`/`endCallHttp`/`speakCallHttp`/`getCallTranscripts`).
+  Follow-up: `POST /decline` was missing from the first cut (WS decline only);
+  added with optional `role` (omitted = act as callee), `decline_call` now
+  takes `role: str | None`, 4 new tests (13 total).
 - **Files:** packages/backend/app/api/voice_call.py,
   packages/backend/tests/test_voice_call.py (new, 9 tests),
   packages/frontend/src/features/voice-call/CallPanel.tsx,

@@ -440,12 +440,14 @@ class CallLine:
         await self._broadcast({"type": "state", **snap})
         return snap
 
-    async def decline_call(self, role: str) -> dict[str, Any]:
-        """The callee rejects a ringing call; the line returns to idle."""
+    async def decline_call(self, role: str | None = None) -> dict[str, Any]:
+        """The callee rejects a ringing call; the line returns to idle.
+        ``role=None`` (the HTTP control plane) acts as the callee."""
         async with self._lock:
             if self.state != RINGING:
                 raise CallControlError("cannot decline while not ringing")
-            if role != self.callee:
+            actor = self.callee if role is None else role
+            if actor != self.callee:
                 raise CallControlError("only the callee can decline the call", status=403)
         return await self._finish_call()
 
@@ -557,6 +559,12 @@ class CallSpeakRequest(BaseModel):
     voice: str = _DEFAULT_VOICE
 
 
+class CallDeclineRequest(BaseModel):
+    """Optional actor; omitted means "decline as whoever was called"."""
+
+    role: str | None = Field(default=None, pattern="^(maya|nate)$")
+
+
 @router.post("/api/voice/call/place")
 async def place_call_http(req: CallPlaceRequest) -> dict[str, Any]:
     """Ring the other side. Returns the new line snapshot; 409 while busy."""
@@ -571,6 +579,16 @@ async def end_call_http() -> dict[str, Any]:
     """End or cancel the current call; 409 when the line is idle."""
     try:
         return await call_line.end_call()
+    except CallControlError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+
+
+@router.post("/api/voice/call/decline")
+async def decline_call_http(req: CallDeclineRequest) -> dict[str, Any]:
+    """Decline the ringing call as its callee (or ``role`` if given).
+    409 when not ringing, 403 when ``role`` is not the callee."""
+    try:
+        return await call_line.decline_call(req.role)
     except CallControlError as exc:
         raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
 

@@ -76,6 +76,36 @@ async def test_end_while_idle_is_409(client: AsyncClient):
 
 
 @pytest.mark.asyncio
+async def test_decline_without_role_acts_as_callee(client: AsyncClient):
+    await client.post("/api/voice/call/place", json={"caller": "nate"})
+    resp = await client.post("/api/voice/call/decline", json={})
+    assert resp.status_code == 200
+    assert resp.json()["state"] == "idle"
+
+
+@pytest.mark.asyncio
+async def test_decline_with_callee_role(client: AsyncClient):
+    await client.post("/api/voice/call/place", json={"caller": "maya"})
+    resp = await client.post("/api/voice/call/decline", json={"role": "nate"})
+    assert resp.status_code == 200
+    assert resp.json()["state"] == "idle"
+
+
+@pytest.mark.asyncio
+async def test_decline_wrong_role_is_403(client: AsyncClient):
+    await client.post("/api/voice/call/place", json={"caller": "maya"})
+    # maya is the caller here; only the callee (nate) may decline
+    resp = await client.post("/api/voice/call/decline", json={"role": "maya"})
+    assert resp.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_decline_while_idle_is_409(client: AsyncClient):
+    resp = await client.post("/api/voice/call/decline", json={})
+    assert resp.status_code == 409
+
+
+@pytest.mark.asyncio
 async def test_speak_requires_connected(client: AsyncClient):
     resp = await client.post(
         "/api/voice/call/speak", json={"text": "hello", "voice": "maya"}
