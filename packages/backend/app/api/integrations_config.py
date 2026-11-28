@@ -554,7 +554,51 @@ async def get_settings() -> dict:
         # Visibility gate for NSFW-flagged media. False (the default) keeps
         # flagged items out of every list response.
         "show_nsfw": config.show_nsfw,
+        # Read-only display value for the Settings page (repo-relative when
+        # possible, matching how save_config persists it).
+        "output_dir": _display_output_dir(),
     }
+
+
+def _display_output_dir() -> str:
+    try:
+        return str(config.output_dir.relative_to(PROJECT_ROOT))
+    except ValueError:
+        return str(config.output_dir)
+
+
+def _propagate_runtime_settings(req: "SettingsUpdateRequest") -> None:
+    """Push live-applicable settings into already-constructed adapters.
+
+    Adapters capture ``base_url``/``_default_model`` at construction and are
+    cached in the registry, so without this a Settings change would only take
+    effect on restart. ``config.*`` reads (``urls.*`` helpers, API handlers)
+    already see the new values immediately.
+    """
+    try:
+        if req.default_model is not None:
+            for name in ("ollama", "atomic-chat"):
+                adapter = adapter_registry.get_adapter(name)
+                set_default = getattr(adapter, "set_default_model", None)
+                if adapter is not None and callable(set_default):
+                    set_default(req.default_model)
+        for field, adapter_name in (
+            ("comfyui_url", "comfyui"),
+            ("ollama_url", "ollama"),
+            ("atomic_chat_url", "atomic-chat"),
+        ):
+            value = getattr(req, field)
+            if value is None:
+                continue
+            adapter = adapter_registry.get_adapter(adapter_name)
+            # mock://internal adapters have no real endpoint to re-point.
+            if adapter is not None and getattr(adapter, "base_url", None) not in (
+                None,
+                "mock://internal",
+            ):
+                adapter.base_url = value.rstrip("/")
+    except Exception as exc:
+        logger.warning("Runtime settings propagation failed: %s", exc)
 
 
 @router.post("/config/settings")
@@ -604,10 +648,69 @@ async def update_settings(req: SettingsUpdateRequest) -> dict:
         config.show_nsfw = req.show_nsfw
         updates["show_nsfw"] = req.show_nsfw
 
+    _propagate_runtime_settings(req)
     save_config(config)
     return {
         "updated": updates,
         "message": "Settings saved. Restart may be required for some changes.",
+    }
+
+
+class TestConnectionRequest(BaseModel):
+    """Probe a user-entered service URL directly.
+
+    Unlike ``GET /{service}`` (which reports the configured adapter's
+    status), this tests the URL typed into the Settings page before it is
+    saved, so "Test Connection" means what it says.
+    """
+
+    service: str  # comfyui | ollama | atomic_chat
+    url: str
+
+
+# Cheap read-only endpoints that prove "a service answered", per adapter.
+_PROBE_PATHS = {
+    "comfyui": "/system_stats",
+    "ollama": "/api/tags",
+    "atomic_chat": "/v1/models",
+}
+
+
+@router.post("/config/test-connection")
+async def test_connection(req: TestConnectionRequest) -> dict:
+    """HTTP-probe a service URL with a short timeout.
+
+    Any HTTP response counts as reachable — a 401 from Atomic Chat still
+    proves the endpoint is up (it just wants an API key). Network-level
+    failures (refused, DNS, timeout) report unreachable.
+    """
+    import urllib.error
+    import urllib.request
+
+    path = _PROBE_PATHS.get(req.service)
+    if path is None:
+        raise HTTPException(status_code=422, detail=f"Unknown service: {req.service}")
+    url = req.url.strip().rstrip("/")
+    if not url.startswith(("http://", "https://")):
+        raise HTTPException(status_code=422, detail="url must start with http:// or https://")
+    target = f"{url}{path}"
+
+    def _probe() -> int | None:
+        try:
+            with urllib.request.urlopen(target, timeout=5) as resp:
+                return resp.status
+        except urllib.error.HTTPError as exc:
+            # The server answered — reachable, even if the status is an error.
+            return exc.code
+        except Exception:
+            return None
+
+    status = await asyncio.to_thread(_probe)
+    return {
+        "service": req.service,
+        "url": url,
+        "reachable": status is not None,
+        "status_code": status,
     }
 
 

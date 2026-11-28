@@ -134,6 +134,14 @@ Generate 3-8 scenes based on the input theme or concept."""
             "keyframes": [],
         }
 
+    def set_default_model(self, model: str) -> None:
+        """Set the default model name used when none is specified."""
+        self._default_model = model
+
+    def get_default_model(self) -> str:
+        """Get the default model name."""
+        return self._default_model
+
     def set_activity(
         self, model: str, task: str = "generate", description: str = "", timeout: float = 180
     ) -> None:

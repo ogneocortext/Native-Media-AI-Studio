@@ -15,7 +15,6 @@
  */
 import {
   Check,
-  FolderOpen,
   Link2,
   Save,
   Server,
@@ -32,13 +31,7 @@ import { Card, StatusBadge } from "../../components/common";
 import { useHealth } from "../../hooks";
 import { useTheme } from "../../utils/theme";
 import { useNsfwStore } from "../../state/nsfwStore";
-import {
-  getSettings,
-  getIntegrationStatus,
-  getAtomicChatStatus,
-  type IntegrationStatus,
-  type AtomicChatStatus,
-} from "../../services/api";
+import { getSettings, testServiceConnection } from "../../services/api";
 import { getPortConfigFromEnv } from "../../services/portConfig";
 import { useNotificationStore } from "../../state/notificationStore";
 import {
@@ -62,6 +55,7 @@ interface AppSettings {
   default_workflow?: string;
   output_node_id?: string;
   show_nsfw?: boolean;
+  output_dir?: string;
 }
 
 /**
@@ -101,9 +95,9 @@ export function Settings() {
       show_nsfw: false,
     };
   });
-  const [connectionTests, setConnectionTests] = useState<Partial<
-    Record<string, ConnectionTestResult>
-  >>({});
+  const [connectionTests, setConnectionTests] = useState<
+    Partial<Record<string, ConnectionTestResult>>
+  >({});
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   // Load current settings from backend on mount
@@ -151,9 +145,9 @@ export function Settings() {
         }),
       });
       if (!res.ok) {
-        const detail = (await res
-          .json()
-          .catch(() => ({ detail: res.statusText }))) as { detail?: string };
+        const detail = (await res.json().catch(() => ({ detail: res.statusText }))) as {
+          detail?: string;
+        };
         throw new Error(detail.detail ?? "Failed to save settings");
       }
       setSaved(true);
@@ -168,59 +162,32 @@ export function Settings() {
     }
   };
 
-  const testConnection = async (url: string, type: "comfyui" | "ollama") => {
+  /**
+   * Probe the URL actually typed into the field. The backend endpoint hits
+   * the given address directly, so the result reflects what the user sees —
+   * not the currently configured adapter.
+   */
+  const testConnection = async (url: string, type: "comfyui" | "ollama" | "atomic_chat") => {
     const key = `${type}-${url}`;
     setConnectionTests((prev) => ({
       ...prev,
       [key]: { status: "testing", message: "Testing..." },
     }));
     try {
-      const data: IntegrationStatus = await getIntegrationStatus(type);
-      setConnectionTests((prev) => ({
-        ...prev,
-        [key]: { status: "success", message: `Connected — ${data.status}` },
-      }));
-    } catch {
-      setConnectionTests((prev) => ({
-        ...prev,
-        [key]: { status: "error", message: `Not reachable at ${url}` },
-      }));
-    }
-    setTimeout(() => {
-      setConnectionTests((prev) => ({ ...prev, [key]: { status: "idle", message: "" } }));
-    }, 5000);
-  };
-
-  /**
-   * Probe the Atomic Chat endpoint specifically. Atomic Chat is an
-   * optional routing target inside the Ollama adapter, so the generic
-   * testConnection(url, "ollama") would report Ollama's status and
-   * ignore the Atomic Chat URL entirely — a false "Connected" when
-   * Atomic Chat itself is down.
-   */
-  const testAtomicChat = async () => {
-    const key = "atomic-chat";
-    setConnectionTests((prev) => ({
-      ...prev,
-      [key]: { status: "testing", message: "Testing..." },
-    }));
-    try {
-      const data: AtomicChatStatus = await getAtomicChatStatus();
+      const data = await testServiceConnection(type, url);
       setConnectionTests((prev) => ({
         ...prev,
         [key]: data.reachable
           ? {
               status: "success",
-              message: `Connected — ${data.model ?? "model"} (${data.model_count ?? 1} model${
-                (data.model_count ?? 1) === 1 ? "" : "s"
-              })`,
+              message: `Connected${data.status_code ? ` (HTTP ${data.status_code})` : ""}`,
             }
-          : { status: "error", message: data.reason ?? "Not reachable" },
+          : { status: "error", message: `Not reachable at ${url}` },
       }));
     } catch {
       setConnectionTests((prev) => ({
         ...prev,
-        [key]: { status: "error", message: "Not reachable" },
+        [key]: { status: "error", message: `Not reachable at ${url}` },
       }));
     }
     setTimeout(() => {
@@ -283,7 +250,9 @@ export function Settings() {
                   className="btn btn-secondary"
                   title="Test Connection"
                   onClick={() => void testConnection(settings.comfyui_url, "comfyui")}
-                  disabled={connectionTests[`comfyui-${settings.comfyui_url}`]?.status === "testing"}
+                  disabled={
+                    connectionTests[`comfyui-${settings.comfyui_url}`]?.status === "testing"
+                  }
                 >
                   {connectionTests[`comfyui-${settings.comfyui_url}`]?.status === "testing" ? (
                     <Loader2 size={16} className="animate-spin" />
@@ -322,39 +291,6 @@ export function Settings() {
                 </div>
               </div>
               <StatusBadge status={serviceStatus?.adapters.comfyui ?? "offline"} />
-            </div>
-
-            <div>
-              <label className="label">Default Workflow</label>
-              <select
-                className="select"
-                aria-label="Default workflow"
-                value={settings.default_workflow ?? "default"}
-                onChange={(e) => updateSetting("default_workflow", e.target.value)}
-              >
-                <option value="default">Standard Image Generation</option>
-                <option value="animate">AnimateDiff Video</option>
-                <option value="controlnet">ControlNet + Image</option>
-                <option value="ipadapter">IP-Adapter Style Transfer</option>
-              </select>
-              <p className="text-xs text-muted mt-1">
-                Default ComfyUI workflow for image generation
-              </p>
-            </div>
-
-            <div>
-              <label className="label">Output Node ID</label>
-              <input
-                type="text"
-                className="input"
-                aria-label="Output node ID"
-                value={settings.output_node_id ?? "9"}
-                onChange={(e) => updateSetting("output_node_id", e.target.value)}
-                placeholder="SaveImage node ID"
-              />
-              <p className="text-xs text-muted mt-1">
-                Node ID for saving images in ComfyUI workflow
-              </p>
             </div>
           </div>
         </Card>
@@ -454,23 +390,27 @@ export function Settings() {
                       !settings.atomic_chat_enabled ||
                       connectionTests["atomic-chat"]?.status === "testing"
                     }
-                    onClick={() => void testAtomicChat()}
+                    onClick={() => void testConnection(settings.atomic_chat_url, "atomic_chat")}
                   >
-                    {connectionTests["atomic-chat"]?.status === "testing" ? (
+                    {connectionTests[`atomic_chat-${settings.atomic_chat_url}`]?.status ===
+                    "testing" ? (
                       <Loader2 size={16} className="animate-spin" />
                     ) : (
                       <Link2 size={16} />
                     )}
                   </button>
                 </div>
-                {connectionTests["atomic-chat"]?.status === "success" && (
+                {connectionTests[`atomic_chat-${settings.atomic_chat_url}`]?.status ===
+                  "success" && (
                   <p className="text-xs text-emerald-400 mt-1 flex items-center gap-1">
-                    <CheckCircle2 size={12} /> {connectionTests["atomic-chat"].message}
+                    <CheckCircle2 size={12} />{" "}
+                    {connectionTests[`atomic_chat-${settings.atomic_chat_url}`]?.message}
                   </p>
                 )}
-                {connectionTests["atomic-chat"]?.status === "error" && (
+                {connectionTests[`atomic_chat-${settings.atomic_chat_url}`]?.status === "error" && (
                   <p className="text-xs text-red-400 mt-1 flex items-center gap-1">
-                    <AlertCircle size={12} /> {connectionTests["atomic-chat"].message}
+                    <AlertCircle size={12} />{" "}
+                    {connectionTests[`atomic_chat-${settings.atomic_chat_url}`]?.message}
                   </p>
                 )}
                 <p className="text-xs text-muted mt-1">
@@ -484,12 +424,13 @@ export function Settings() {
               <select
                 className="select"
                 aria-label="Default model"
-                value={settings.default_model ?? "qwen3.5:4b"}
+                value={settings.default_model ?? "gemma4:e2b-it-qat"}
                 onChange={(e) => updateSetting("default_model", e.target.value)}
               >
+                <option value="gemma4:e2b-it-qat">
+                  gemma4:e2b-it-qat (verified, all features)
+                </option>
                 <option value="qwen3.5:4b">qwen3.5:4b (fast, 4B)</option>
-                <option value="qwen3.5:4b">qwen3.5:4b (quality)</option>
-                <option value="gemma4:e2b-it-qat">gemma4:e2b-it-qat (vision)</option>
                 <option value="llama3.1:8b">llama3.1:8b (coding, tool use)</option>
                 <option value="llama3.2:3b">llama3.2:3b (lightweight)</option>
               </select>
@@ -505,38 +446,15 @@ export function Settings() {
           <div className="space-y-4">
             <div>
               <label className="label">Output Directory</label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  className="input flex-1"
-                  aria-label="Output directory"
-                  defaultValue="./output"
-                  readOnly
-                />
-                <button
-                  className="btn btn-secondary"
-                  aria-label="Browse output directory"
-                  title="Browse output directory"
-                >
-                  <FolderOpen size={16} />
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="label">Max Queue Workers</label>
-              <select
-                className="select"
-                aria-label="Max queue workers"
-                value={settings.max_queue_workers}
-                onChange={(e) => updateSetting("max_queue_workers", parseInt(e.target.value, 10))}
-              >
-                <option value={1}>1 (Serial)</option>
-                <option value={2}>2</option>
-                <option value={3}>3</option>
-              </select>
+              <input
+                type="text"
+                className="input"
+                aria-label="Output directory"
+                value={settings.output_dir ?? "./output"}
+                readOnly
+              />
               <p className="text-xs text-muted mt-1">
-                Serial execution recommended for limited VRAM
+                Where generated media is written (config/output_dir)
               </p>
             </div>
           </div>
@@ -569,9 +487,8 @@ export function Settings() {
               onToggle={() => updateSetting("show_nsfw", !(settings.show_nsfw ?? false))}
             />
             <p className="text-xs text-muted">
-              Items you flag NSFW are always kept out of the home feed and the library. Turn this
-              on to reveal the dedicated NSFW section; the flag itself never changes a file on
-              disk.
+              Items you flag NSFW are always kept out of the home feed and the library. Turn this on
+              to reveal the dedicated NSFW section; the flag itself never changes a file on disk.
             </p>
           </div>
         </Card>
@@ -877,7 +794,11 @@ function PushNotificationRow({
       <div>
         <p className="font-medium text-sm">Push notifications</p>
         <p className="text-xs text-muted">
-          {preferences.push.subscribed ? "Browser push enabled" : "Receive alerts when closed"}
+          {preferences.push.subscribed
+            ? "Browser push enabled"
+            : vapidKey
+              ? "Receive alerts when closed"
+              : "Not configured on this server"}
         </p>
       </div>
       <div className="flex items-center gap-2">
@@ -894,7 +815,8 @@ function PushNotificationRow({
           <button
             className="btn btn-secondary text-xs"
             onClick={() => void requestPermission()}
-            disabled={loading}
+            disabled={loading || !vapidKey}
+            title={vapidKey ? undefined : "Push requires VITE_VAPID_PUBLIC_KEY on the frontend"}
           >
             {loading ? "..." : "Enable"}
           </button>
