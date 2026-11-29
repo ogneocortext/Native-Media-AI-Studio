@@ -109,6 +109,8 @@ Consequences that matter when prompting:
 ## Related
 
 - [[animagine-xl-4-0-tag-reference-order-rating-score-and-temporal-tags-2026|animagine-xl-4-0-tag-reference-order-rating-score-and-temporal-tags-2026]] :implements
+- [[anime-checkpoint-selection-for-8gb-vram-inpainting-2026|anime-checkpoint-selection-for-8gb-vram-inpainting-2026]] :see-also — which installed checkpoint uses this vocabulary
+- [[prompt-engineering|prompt-engineering]] :see-also — cinematic/video prompt formula (different dialect; routing table there)
 - [[prompting-guide-for-local-gguf-image-models-flux-1-schnell-and-sd3-5-turbo-2026|prompting-guide-for-local-gguf-image-models-flux-1-schnell-and-sd3-5-turbo-2026]] :see-also
 - [[animatediff-evolved-2026|animatediff-evolved-2026]] :cites
 - [[comfyui-sd3-5-turbo-gguf-on-8gb-vae-triple-text-encoders-and-what-actually-broke-2026|comfyui-sd3-5-turbo-gguf-on-8gb-vae-triple-text-encoders-and-what-actually-broke-2026]] :see-also

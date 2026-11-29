@@ -278,3 +278,5 @@ left sheets on bed poses).
 - [[comfyui-workflows|comfyui-workflows]] :see-also
 - [[higgsfield-comfyui-challenge-2026|higgsfield-comfyui-challenge-2026]] :see-also
 - [[defect-analysis-for-ai-generated-images-multi-pass-vision-qa-2026|defect-analysis-for-ai-generated-images-multi-pass-vision-qa-2026]] :see-also
+- [[anime-checkpoint-selection-for-8gb-vram-inpainting-2026|anime-checkpoint-selection-for-8gb-vram-inpainting-2026]] :see-also — checkpoint choice incl. installed Illustrious XL v2.0
+- [[prompt-engineering|prompt-engineering]] :see-also — cinematic/video prompt formula (different dialect; routing table there)
