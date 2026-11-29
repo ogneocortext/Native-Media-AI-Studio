@@ -883,6 +883,15 @@ class ComfyUIAdapter(BaseAdapter):
         t5 = _resolve_model_file(_GGUF_CLIP_CANDIDATES["flux_t5"], ("text_encoders", "clip"))
         vae = _resolve_model_file(_GGUF_VAE_CANDIDATES["flux"], ("vae",))
         is_schnell = "schnell" in ckpt_name.lower()
+        if is_schnell and steps > 8:
+            # schnell is distilled for ~4 steps; extra steps just burn VRAM
+            # time on this card (verified ~10 min/step at 512^2 GGUF).
+            logger.info("flux-schnell: clamping steps %d -> 8 (distilled model)", steps)
+            steps = 8
+        logger.info(
+            "Flux GGUF workflow model=%s clip_l=%s t5=%s vae=%s steps=%d",
+            ckpt_name, clip_l, t5, vae, steps,
+        )
 
         nodes: dict[str, Any] = {
             "1": {
@@ -975,9 +984,28 @@ class ComfyUIAdapter(BaseAdapter):
         clip_g = _resolve_model_file(_GGUF_CLIP_CANDIDATES["sd3_clip_g"], ("text_encoders", "clip"))
         t5 = _resolve_model_file(_GGUF_CLIP_CANDIDATES["sd3_t5"], ("text_encoders", "clip"))
         vae = _resolve_model_file(_GGUF_VAE_CANDIDATES["sd3"], ("vae",))
+        if "turbo" in ckpt_name.lower():
+            # SD3.5 Turbo is distilled: official recipe is 4 steps at
+            # cfg ~1.2. High CFG oversaturates; extra steps just waste time.
+            if steps > 8:
+                logger.info("sd3.5 turbo: clamping steps %d -> 8 (distilled)", steps)
+                steps = 8
+            if cfg > 2.0:
+                logger.info("sd3.5 turbo: clamping cfg %.1f -> 2.0 (distilled)", cfg)
+                cfg = 2.0
+        logger.info(
+            "SD3.5 GGUF workflow model=%s clip_l=%s clip_g=%s t5=%s vae=%s steps=%d cfg=%.1f",
+            ckpt_name, clip_l, clip_g, t5, vae, steps, cfg,
+        )
 
         return {
             "prompt": {
+                # SD3/SD3.5 are flow-matching models; shift=3.0 is the value
+                # the official SD3.5 templates ship with.
+                "10": {
+                    "class_type": "ModelSamplingSD3",
+                    "inputs": {"model": ["1", 0], "shift": 3.0},
+                },
                 "1": {
                     "class_type": "UnetLoaderGGUF",
                     "inputs": {"unet_name": ckpt_name},
@@ -1015,7 +1043,7 @@ class ComfyUIAdapter(BaseAdapter):
                         "sampler_name": sampler,
                         "scheduler": _map_scheduler(scheduler),
                         "denoise": 1.0,
-                        "model": ["1", 0],
+                        "model": ["10", 0],
                         "positive": ["4", 0],
                         "negative": ["5", 0],
                         "latent_image": ["6", 0],

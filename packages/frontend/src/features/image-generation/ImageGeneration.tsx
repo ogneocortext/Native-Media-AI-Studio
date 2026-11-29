@@ -99,9 +99,11 @@ function getModelInfo(modelName: string): ModelInfo {
   }
   if (baseName.includes("sd3")) {
     return {
-      description: "Stable Diffusion 3.5 (GGUF) — high-quality image generation",
+      description: baseName.includes("turbo")
+        ? "Stable Diffusion 3.5 Turbo (GGUF) — distilled 4-step model"
+        : "Stable Diffusion 3.5 (GGUF) — high-quality image generation",
       type: "Image (SD3.5 GGUF)",
-      bestFor: "High-quality images, legible text, photographic detail",
+      bestFor: "High-quality images, legible text, photographic detail — GGUF dequant is very slow on 8 GB VRAM",
     };
   }
   if (baseName.includes("sdxl") || baseName.includes("xl")) {
@@ -120,9 +122,13 @@ function getModelInfo(modelName: string): ModelInfo {
   }
   if (baseName.includes("flux")) {
     return {
-      description: "Flux — high-quality image generation with fast inference",
-      type: "Image (Flux)",
-      bestFor: "High-quality images, creative concepts, artistic styles",
+      description: baseName.includes("schnell")
+        ? "Flux.1 schnell (GGUF) — distilled 4-step model"
+        : baseName.includes("dev")
+          ? "Flux.1 dev (GGUF) — full model, needs ~20 steps"
+          : "Flux (GGUF) — high-quality image generation",
+      type: "Image (Flux GGUF)",
+      bestFor: "High-quality images, creative concepts — GGUF dequant is very slow on 8 GB VRAM (~30+ min/image)",
     };
   }
   if (baseName.includes("wan")) {

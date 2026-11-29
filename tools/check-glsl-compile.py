@@ -4,9 +4,10 @@ GLSL compile-check gate for embedded frontend shaders.
 
 Extracts GLSL shader bodies from ``/* glsl */`` tagged template literals in
 ``.ts``/``.tsx`` files under ``packages/frontend/src``, wraps each body in the
-authoring-dialect prologue (GLSL ES 1.00 + the standard three.js
-``ShaderMaterial`` injected declarations), and compiles every body with
-glslangValidator.
+authoring-dialect prologue (three.js r168+ injects ``#version 300 es`` plus
+keyword/texture aliases into every non-raw ``ShaderMaterial``, so bodies are
+compiled as GLSL ES 3.00 with the same declarations and defines), and compiles
+every body with glslangValidator.
 
 Design notes
 ------------
@@ -86,18 +87,21 @@ COMPILER_INSTALL_SOURCE = (
 # ---------------------------------------------------------------------------
 # Authoring-dialect prologue
 # ---------------------------------------------------------------------------
-# three.js injects these into every ShaderMaterial shader before compile:
-#   uniform mat4 modelViewMatrix, projectionMatrix, modelMatrix
-#   uniform mat3 normalMatrix
-#   uniform vec3 cameraPosition
-#   attribute vec3 position, normal; attribute vec2 uv, uv2; attribute vec3 color
-# Author code is written assuming those exist, so we prepend them when the
-# body carries no #version line of its own.
+# three.js r168+ injects a GLSL 3.0 conversion prefix into every non-raw
+# ShaderMaterial (WebGLProgram.js): `#version 300 es` plus keyword/texture
+# defines, so author code is written in the GLSL1 dialect and compiled as
+# ES 3.00. The prologues below mirror that injection — including the
+# attribute/varying/texture aliases — so a body that compiles here compiles
+# in the renderer and vice versa.
 VERTEX_PROLOGUE = (
-    "#version 100\n"
+    "#version 300 es\n"
     "precision highp float;\n"
+    "#define attribute in\n"
+    "#define varying out\n"
+    "#define texture2D texture\n"
     "uniform mat4 modelViewMatrix;\n"
     "uniform mat4 projectionMatrix;\n"
+    "uniform mat4 modelMatrix;\n"
     "uniform mat3 normalMatrix;\n"
     "uniform vec3 cameraPosition;\n"
     "attribute vec3 position;\n"
@@ -108,8 +112,21 @@ VERTEX_PROLOGUE = (
 )
 
 FRAGMENT_PROLOGUE = (
-    "#version 100\n"
+    "#version 300 es\n"
     "precision highp float;\n"
+    "#define varying in\n"
+    "layout(location = 0) out highp vec4 pc_fragColor;\n"
+    "#define gl_FragColor pc_fragColor\n"
+    "#define gl_FragDepthEXT gl_FragDepth\n"
+    "#define texture2D texture\n"
+    "#define textureCube texture\n"
+    "#define texture2DProj textureProj\n"
+    "#define texture2DLodEXT textureLod\n"
+    "#define texture2DProjLodEXT textureProjLod\n"
+    "#define textureCubeLodEXT textureLod\n"
+    "#define texture2DGradEXT textureGrad\n"
+    "#define texture2DProjGradEXT textureProjGrad\n"
+    "#define textureCubeGradEXT textureGrad\n"
 )
 
 

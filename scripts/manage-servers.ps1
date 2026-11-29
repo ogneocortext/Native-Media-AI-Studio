@@ -131,7 +131,7 @@ $ServiceConfig = @{
         HealthPath = '/'
         Python = $comfyPython
         WorkingDir = 'D:\Backup of Important Data for Windows 11 Upgrade\ComfyUI'
-        Args = @('main.py', '--port', "$($Ports.comfyui_port)", '--vram-headroom', '2', '--preview-method', 'none', '--fp16-vae', '--disable-smart-memory', '--disable-pinned-memory', '--use-split-cross-attention')
+        Args = @('main.py', '--port', "$($Ports.comfyui_port)", '--vram-headroom', '2', '--preview-method', 'none', '--disable-smart-memory', '--disable-pinned-memory', '--use-split-cross-attention')
         LogFile = 'comfyui.log'
     }
     video = @{

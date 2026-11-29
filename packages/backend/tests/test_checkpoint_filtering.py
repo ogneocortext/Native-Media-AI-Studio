@@ -162,6 +162,25 @@ class TestBuildWorkflowCheckpointSelection:
         vae = next(n for n in nodes.values() if n["class_type"] == "VAELoader")
         assert vae["inputs"]["vae_name"] == "sd3_vae.safetensors"
 
+    def test_schnell_steps_clamped_for_distilled_model(self):
+        adapter = self._adapter()
+        wf = adapter._build_workflow(
+            "a cat", "", 30, 6.0, 768, 512, 42, "euler",
+            ckpt_name="flux1-schnell-Q4_0.gguf",
+        )
+        ksampler = next(n for n in wf["prompt"].values() if n["class_type"] == "KSampler")
+        assert ksampler["inputs"]["steps"] == 8
+
+    def test_sd35_turbo_cfg_and_steps_clamped(self):
+        adapter = self._adapter()
+        wf = adapter._build_workflow(
+            "a cat", "", 30, 6.0, 768, 512, 42, "euler",
+            ckpt_name="sd3.5_large_turbo-Q4_0.gguf",
+        )
+        ksampler = next(n for n in wf["prompt"].values() if n["class_type"] == "KSampler")
+        assert ksampler["inputs"]["steps"] == 8
+        assert ksampler["inputs"]["cfg"] == 2.0
+
 
 class TestAnimateDiffCheckpointValidation:
     def _adapter(self) -> ComfyUIAdapter:
