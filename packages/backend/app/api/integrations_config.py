@@ -332,6 +332,19 @@ VERIFIED_WORKING_MODELS = {
     # qwen3-vl-optimized and gemma4-vision-optimized were deleted -
     # qwen3-vl hits the Ollama #17978 reasoning-loop bug (empty content)
     # and gemma4-vision-optimized ran 95 s per audit. See BROKEN_MODELS.
+    "bonsai-2:9b": {
+        "verified": True,
+        "verified_features": ["chat", "vision"],
+        "performance": {"tokens_per_sec": 0},
+        "notes": (
+            "Prism ML ternary ~9B (3.2 GB, arch qwen35). Verified 2026-11-29: "
+            "backend /ollama/chat PONG, skill-routing eval 39/40 (97.5%, best "
+            "local), vision probe on Room screenshot, bounded scout summary "
+            "accurate. Tools advertised by Ollama but the tool-call loop is "
+            "unverified — treat tool use as best-effort. See "
+            "tools/evals/results-2026-11-29.md."
+        ),
+    },
     "llamacpp:94c2d4e5": {  # partial match for llama.cpp vision models
         "verified": True,
         "verified_features": ["chat", "vision"],
@@ -368,9 +381,12 @@ def is_model_verified(name: str) -> tuple[bool, dict]:
     # Exact match
     if name in VERIFIED_WORKING_MODELS:
         return True, VERIFIED_WORKING_MODELS[name]
-    # Partial match for llama.cpp models with hash suffixes
+    # Partial match for llama.cpp models with hash suffixes — scoped to
+    # the llamacpp key only: an unscoped prefix match let "bonsai-2:4b"
+    # inherit "bonsai-2:9b"'s verification (and would do the same for
+    # bonsai-2:27b, which does not fit this card).
     for key, info in VERIFIED_WORKING_MODELS.items():
-        if name.startswith(key.split(":")[0]) and ":" in key:
+        if key.startswith("llamacpp:") and name.startswith("llamacpp"):
             return True, info
     # Check if known broken
     if name in BROKEN_MODELS:
