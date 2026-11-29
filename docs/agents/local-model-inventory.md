@@ -21,8 +21,17 @@ loads. Trust tiers - which model may be given which work - live separately in
 | `llama3.1:8b` | 4.9 GB | Chat/Reasoning | ✅ Installed | 2026-11-08 |
 | `qwen3.5:4b` | 3.4 GB | Chat/Reasoning | ✅ Installed | 2026-11-08 |
 | `llama3.2:3b` | 2.0 GB | Chat (lightweight) | ✅ Installed | 2026-11-08 |
-| `ibm/granite4.2:3b` | 2.2 GB | Chat/Reasoning | ✅ Installed | 2026-11-08 |
 | `hf.co/lmstudio-community/Bonsai-27B-GGUF:Q1_0` | 4.7 GB | Chat/Reasoning (27B at Q1_0, extreme-quant GGUF; ~7.6 GB resident at 8K ctx) | ✅ Installed | 2026-11-21 |
+
+**Evaluated and rejected — do NOT re-pull:**
+
+- `ibm/granite4.2:3b` — removed 2026-11-29. Ran the skill-routing eval
+  (`tools/evals/run-skill-routing-evals.py`, 40 cases): 80.0% vs
+  llama3.1:8b's 87.5%. Signature: perfect negatives (8/8 NONE) but
+  under-triggers on legitimate requests (8 misses). No pipeline, config,
+  or skill references it; its only edge (tool calling) is unused. Cloud
+  agents have re-pulled experimental models before — treat this row as a
+  do-not-install flag.
 
 **Cloud/Atomic Chat Models (not local):**
 - `glm-5.3:cloud`, `muse-spark-open:cloud`, `minimax-m3.1-flash:cloud`, `beam:cloud`, `deepseek-v4.1-flash:cloud` — Atomic Chat cloud (remote, no local VRAM)
