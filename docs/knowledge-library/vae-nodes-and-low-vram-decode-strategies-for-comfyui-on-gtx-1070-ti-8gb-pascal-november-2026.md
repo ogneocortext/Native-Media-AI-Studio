@@ -78,7 +78,10 @@ Core nodes since ComfyUI v0.3.10 (added temporal tiling for video VAEs). They de
 
 | Flag | What it does | When to use on 8 GB Pascal |
 |------|--------------|---------------------------|
-| `--cpu-vae` | Runs VAE encode/decode on CPU; zero GPU VRAM for VAE | Last resort — very slow, but guarantees VAE won't OOM |
+| *(no VAE dtype flag)* | Per-model `working_dtypes` auto-pick: FLUX `ae.safetensors` → fp32, Wan/LTXV → fp16 | **Default — always prefer this** |
+| `--fp16-vae` | Forces fp16 on ALL VAEs, ignoring `working_dtypes` | **Never** — FLUX VAE decodes NaN/black ([[flux-vae-fp16-nan-black-images-pascal-2026]]) |
+| `--fp32-vae` | Forces fp32 on ALL VAEs (~2× VAE memory) | Only if a specific non-FLUX VAE needs it; upcasts Wan/LTXV video VAEs to ~2.7 GB |
+| `--cpu-vae` | Runs VAE encode/decode on CPU; zero GPU VRAM for VAE | Last resort — very slow, but guarantees VAE won't OOM (verified working fallback for the FLUX fp16 NaN bug) |
 | `--reserve-vram 1` | Holds back ~1 GB for OS/other apps | Recommended baseline on this card |
 | `--novram` | Keeps model weights in CPU RAM, only active compute on GPU | Desperate measure; 50–70% speed penalty |
 | `--lowvram` | Loads models in pieces from system RAM | **No-op on ComfyUI 0.43.0+** when DynamicVRAM is enabled (default on NVIDIA) |
@@ -104,6 +107,7 @@ VAE Decode OOMs after sampling?
 ```
 
 ## Related
+- [[comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026]] :see-also — ComfyUI dtype management on GTX 1070 Ti Pascal 8GB (November 2026)
 - [[loras-beneficial-for-current-models-on-gtx-1070-ti-8gb-pascal-november-2026]] :see-also — LoRAs beneficial for current models on GTX 1070 Ti 8GB Pascal (November 2026)
 
 - [[running-video-image-and-3d-gen-models-on-gtx-1070-ti-8gb-pascal-november-2026|Gen models on 8GB Pascal]] :see-also
