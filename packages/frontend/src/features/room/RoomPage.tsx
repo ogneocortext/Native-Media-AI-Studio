@@ -74,7 +74,7 @@ export function RoomPage() {
       <RoomCanvas bookmark={bookmark} />
 
       {/* top bar */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-4">
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-3 p-4">
         <div className="pointer-events-auto flex items-center gap-3 rounded-lg border border-white/10 bg-black/55 px-3 py-2 backdrop-blur">
           <span className="text-sm font-semibold tracking-wide text-[#F7F1E5]">
             The Room
@@ -101,7 +101,7 @@ export function RoomPage() {
           </span>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-2">
+        <div className="pointer-events-auto flex flex-wrap items-center gap-2">
           {/* lighting state — room state, persists across reloads */}
           <div className="flex overflow-hidden rounded-lg border border-white/10 bg-black/55 text-[11px] backdrop-blur">
             {(["arrival", "late"] as const).map((s) => (
