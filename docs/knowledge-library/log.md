@@ -281,3 +281,5 @@ for AI agents.
 
 - Added `docs/knowledge-library/comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026.md` → `#technical`
 
+- Added `docs/knowledge-library/custom-cuda-work-possible-on-gtx-1070-ti-pascal-8gb-november-2026.md` → `#technical`
+

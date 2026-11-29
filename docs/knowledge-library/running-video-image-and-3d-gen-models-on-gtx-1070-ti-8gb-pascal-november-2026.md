@@ -110,3 +110,4 @@ The practical rule for 8 GB Pascal: **small distilled models at quantized precis
 - [[stable-diffusion-local-models-2026|stable-diffusion-local-models-2026]] :see-also
 - [[text-to-3d-options-2026|text-to-3d-options-2026]] :see-also
 - [[hunyuan3d-setup|hunyuan3d-setup]] :see-also
+- [[custom-cuda-work-possible-on-gtx-1070-ti-pascal-8gb-november-2026]] :see-also — Custom CUDA work possible on GTX 1070 Ti Pascal 8GB (November 2026)
