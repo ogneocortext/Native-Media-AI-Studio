@@ -271,3 +271,7 @@ for AI agents.
 ## 2026-11-29 — Knowledge library additions
 - Added `docs/knowledge-library/prompt-dialects-follow-training-data-2026.md` → `#ai`
 
+- Added `docs/knowledge-library/running-video-image-and-3d-gen-models-on-gtx-1070-ti-8gb-pascal-november-2026.md` → `#performance`
+
+- Added `docs/knowledge-library/flux-vae-fp16-nan-black-images-pascal-2026.md` → `#technical`
+

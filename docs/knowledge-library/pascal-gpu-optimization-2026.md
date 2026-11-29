@@ -330,5 +330,6 @@ cmake --build build --config Release -j
 - [[hardware-verified-models]] — 8GB VRAM model compatibility matrix
 
 ## Related
+- [[running-video-image-and-3d-gen-models-on-gtx-1070-ti-8gb-pascal-november-2026]] :see-also — Running video, image and 3D gen models on GTX 1070 Ti 8GB Pascal (November 2026)
 
 - [[comfyui-pascal-gpu-performance-guide-november-2026]] :see-also — ComfyUI Pascal GPU Performance Guide (November 2026)

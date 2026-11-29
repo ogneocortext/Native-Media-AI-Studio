@@ -64,7 +64,7 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `video-intro-recipe-schema-2026-10.md`  → `#production`, `#schema`, `#documentation`
 - ✅ `organizational-consistency-2026.md`  → `#production`, `#documentation`, `#knowledge-library`
 
-### 🛠️ Technical Implementation (44/44 completed) ✅
+### 🛠️ Technical Implementation (45/45 completed) ✅
 - ✅ `three-js-interior-room-quality-2026.md`  → `#technical`
 - ✅ `kilo-code-plugin-hooks-2026.md`  → `#technical`
 - ✅ `comfyui-update-hardening-2026.md`  → `#technical`
@@ -110,6 +110,7 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `backend-gpu-compute-layer-2026.md`  → `#technical`, `#cuda`, `#hardware-pascal`, `#hardware-8gb`
 - ✅ `three-js-studio-scene-quality-2026.md`  → `#technical`, `#3d`, `#three-js`
 - ✅ `programmatic-tool-calling-2026.md`  → `#technical`, `#ai-agents`, `#tooling`
+- ✅ `flux-vae-fp16-nan-black-images-pascal-2026.md`  → `#technical`, `#hardware-pascal`, `#platform-comfyui`, `#cuda`
 
 ### 🎮 MCP & Platform Integrations (14/14 completed) ✅
 - ✅ `acp-agent-registry-2026.md`  → `#platform`
@@ -157,7 +158,8 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `three-js-render-motion-2026.md`  → `#creative`, `#3d`
 - ✅ `video-to-glsl-shader-recreation-2026.md`  → `#creative`, `#visualization`
 
-### ⚙️ Performance & Hardware (11/11 completed)
+### ⚙️ Performance & Hardware (12/12 completed)
+- ✅ `running-video-image-and-3d-gen-models-on-gtx-1070-ti-8gb-pascal-november-2026.md`  → `#performance`
 - ✅ `performance-optimization-guide-november-2026.md`  → `#performance`
 - ✅ `comfyui-pascal-gpu-performance-guide-november-2026.md`  → `#performance`
 

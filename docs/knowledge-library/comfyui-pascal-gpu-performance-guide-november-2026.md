@@ -169,3 +169,7 @@ This exceeds 8 GB, so **offloading is mandatory**. Dynamic VRAM handles this aut
 - [[pascal-gpu-optimization-2026|pascal-gpu-optimization-2026]] — General Pascal GPU optimization
 - [[hardware-verified-models|hardware-verified-models]] — 8GB VRAM model compatibility
 - [[backend-gpu-compute-layer-2026|backend-gpu-compute-layer-2026]] — Backend GPU compute layer
+
+## Related
+
+- [[running-video-image-and-3d-gen-models-on-gtx-1070-ti-8gb-pascal-november-2026]] :see-also — Running video, image and 3D gen models on GTX 1070 Ti 8GB Pascal (November 2026)
