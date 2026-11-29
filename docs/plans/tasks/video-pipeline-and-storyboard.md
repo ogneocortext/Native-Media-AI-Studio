@@ -798,3 +798,34 @@ until the storyboard gate (T-VID-03) lands. Local-platform work only.
 - **Verification:** sandbox: py_compile clean; CRLF endings preserved (3 insertions / 3 deletions). _find_cover_cached extracted and exercised standalone against a temp tree mirroring the live layout: previews file with sidecar -> cover found; previews file without sidecar (the 0a6bbfd6 case) -> None; video/ regression -> cover still found; images/ file -> not eligible. Live evidence for the defect: tailnet GET /api/outputs and /api/outputs/video (GET only, X-Client-Label: maya) showing all 13 videos coverless. The sandbox cannot run the backend pytest suite or the rig's gates (same posture as T-VID-36/37/38); after the owner pulls, the two previews with sidecars should report has_cover=true.
 - **Acceptance:** code + standalone exercise + live defect evidence in this commit; live post-pull check as above.
 - **Last session:** Orion (Maya), 2026-11-28 overnight sweep — implemented directly by Maya under the owner's overnight authorization.
+### T-VID-42 — Blockout previs: simple 3D blockout from a board before any generation
+- **Status:** todo
+- **Goal:** From the 2026-11-29 Dan Kieft workflow extraction: a text model builds a simple Three.js blockout of a scene in the browser before any expensive generation runs. One blockout yields multiple consistent camera angles (character POVs plus an overhead map), so composition and camera get checked while the scene is still free to change. Two discipline rules ride with it: the blockout geometry stays dumb (plain blocks and pillars; detailed blockouts produced worse downstream video because the generator fills detail itself), and downstream generation stays short-segment and low-res-first, with upscales reserved for keepers.
+- **Plan:** (1) A blockout view fed from a storyboard board's scene fields (subject, location, camera) that renders primitive stand-ins in Three.js. (2) Angle export: stills from at least two authored cameras per scene. (3) The dumb-geometry and short-segment rules written into the storyboard stage-2 brief (Item G) so the workflow, not just the tool, carries them.
+- **Files:** docs/plans/tasks/video-pipeline-and-storyboard.md (this entry); implementation files named when the item is picked up.
+- **Acceptance:** a sample board renders a blockout with primitive stand-ins; stills from two different authored camera angles export from the same blockout; the two discipline rules are stated in the stage-2 brief.
+- **Last session:** Orion (Maya), 2026-11-29 — entry added from the video-reads integration note at the owner's word. Awaiting owner prioritization.
+
+### T-VID-43 — Greybox performance + depth-map motion reference (local spike)
+- **Status:** todo
+- **Goal:** From the 2026-11-29 Curious Refuge tutorial extraction: shoot or render the performance plain (flat backdrop, flat light, tracking markers), stylize the starting frame with an image model using a second image as the grade reference, and feed a depth map of the footage as the motion reference; the depth version held likeness and grade control better than the no-depth version. The tutorial never explains how its depth map is made; the local answer is a depth estimator in ComfyUI. Second rule: bake the intended lighting into the plain source instead of trying to fix it in generation.
+- **Plan:** (1) One short local test: a plain source clip, a stylized start frame, a depth map from a local estimator. (2) Generate with and without the depth reference and record the likeness/grade verdict side by side. (3) Write the recipe into the video workflow notes with the measured result.
+- **Files:** docs/plans/tasks/video-pipeline-and-storyboard.md (this entry); ComfyUI workflow files named when the spike runs.
+- **Acceptance:** one local A/B clip pair exists with a recorded verdict; the depth-map creation step is documented from the local run, not from the tutorial.
+- **Last session:** Orion (Maya), 2026-11-29 — entry added from the video-reads integration note at the owner's word. Awaiting owner prioritization. Runs only when ComfyUI is started at the owner's word.
+
+### T-VID-44 — Prompt-from-inputs for video character work
+- **Status:** todo
+- **Goal:** From the 2026-11-29 MDMZ tutorial extraction: for character swap and motion transfer work, the working prompt (character plus scene, in real detail) is generated from the actual inputs — the source video and the character image fed to a vision model — instead of being hand-written blind. The tutorial's own template is Patreon-gated and does not transfer; the method does.
+- **Plan:** (1) A documented recipe: inputs in, vision model writes the detailed prompt, human edits, prompt rides with the job. (2) One worked example on a local clip when T-VID-43 or similar video work runs.
+- **Files:** docs/plans/tasks/video-pipeline-and-storyboard.md (this entry).
+- **Acceptance:** the recipe is written in the video workflow notes with one worked example attached.
+- **Last session:** Orion (Maya), 2026-11-29 — entry added from the video-reads integration note at the owner's word. Awaiting owner prioritization.
+
+### T-VID-45 — Knowledge note: cloud video per-second cost reality
+- **Status:** todo
+- **Goal:** Record the 2026-11-29 Seedance 2.5 pricing check as a knowledge-library reference for routing decisions: billed per second (about $0.21 to $0.47 per second at 720p depending on host, about $1.84 at 4K), a reference video can multiply the per-second rate, and iteration is where the real cost lands; a finished minute of iterated footage runs to tens of dollars against a local marginal cost of electricity. This is the standing evidence for the Studio's local-first video shape.
+- **Plan:** Scaffold with python tools/kb-add.py when picked up (never hand-written frontmatter); figures dated and sourced to the vendors' own pricing pages as checked 2026-11-29; refresh the figures when the note is next used for a decision.
+- **Files:** docs/knowledge-library/ (new article via kb-add.py), docs/plans/tasks/video-pipeline-and-storyboard.md (this entry).
+- **Acceptance:** the article exists, validates, and states its check date and sources.
+- **Last session:** Orion (Maya), 2026-11-29 — entry added from the video-reads integration note at the owner's word. Awaiting owner prioritization.
