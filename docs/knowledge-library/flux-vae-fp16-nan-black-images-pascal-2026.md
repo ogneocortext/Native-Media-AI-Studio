@@ -109,5 +109,6 @@ LTXV VAEs, a real OOM/slowness risk on 8 GB.
 - `comfy/model_management.py:1288` — `vae_dtype()` flag override logic
 
 ## Related
+- [[loras-beneficial-for-current-models-on-gtx-1070-ti-8gb-pascal-november-2026]] :see-also — LoRAs beneficial for current models on GTX 1070 Ti 8GB Pascal (November 2026)
 
 - [[vae-nodes-and-low-vram-decode-strategies-for-comfyui-on-gtx-1070-ti-8gb-pascal-november-2026]] :see-also — VAE nodes and low-VRAM decode strategies for ComfyUI on GTX 1070 Ti 8GB Pascal (November 2026)

@@ -96,6 +96,7 @@ The practical rule for 8 GB Pascal: **small distilled models at quantized precis
 - **3D:** Hunyuan3D-2mini/3.0 (~4–5 GB) for geometry; TripoSR (~6 GB) or TripoSG (8 GB, geometry only) for lightweight meshes. TRELLIS.2 (24 GB) and Hunyuan3D 2.1 (license-restricted) are out.
 
 ## Related
+- [[loras-beneficial-for-current-models-on-gtx-1070-ti-8gb-pascal-november-2026]] :see-also — LoRAs beneficial for current models on GTX 1070 Ti 8GB Pascal (November 2026)
 - [[vae-nodes-and-low-vram-decode-strategies-for-comfyui-on-gtx-1070-ti-8gb-pascal-november-2026]] :see-also — VAE nodes and low-VRAM decode strategies for ComfyUI on GTX 1070 Ti 8GB Pascal (November 2026)
 
 - [[3d-generation-options-2026|3d-generation-options-2026]] :see-also
