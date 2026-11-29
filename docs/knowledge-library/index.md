@@ -75,6 +75,7 @@ date: 2026-09-30
 - [[frontend-typed-api-layer-2026|Frontend Typed API Layer]] — Frontend Typed API Layer
 - [[playwright-e2e-2026|Playwright]] — Playwright E2E 2026
 - [[database-operations-2026|🗄️ Database Operations 2026]] — studio.db paths/PRAGMAs, gpu_telemetry growth+retention, admin maintenance API, VACUUM/mmap caveat (NEW 2026-11-06)
+- [[flux-vae-fp16-nan-black-images-pascal-2026|FLUX VAE fp16 NaN → black images on Pascal]] — FLUX VAE fp16 NaN black-image root cause and fix on GTX 1070 Ti sm_61 (NEW 2026-11-29)
 
 - [[technical-reference|⚙️ Technical Reference]] — System architecture, API reference, service management
 - [[comfyui-workflows|🎨 ComfyUI Workflows]] — Custom workflows for image/video generation
@@ -143,6 +144,7 @@ date: 2026-09-30
 - [[scene-layering-and-render-pass-decomposition-2026|🧱 Scene Layering & Render-Pass Decomposition]] — Decomposing generated scenes into layered passes for compositing, ordering, and per-layer control (indexed 2026-11-08)
 
 ### ⚙️ Performance & Hardware (Optimization)
+- [[running-video-image-and-3d-gen-models-on-gtx-1070-ti-8gb-pascal-november-2026|Gen models on 8GB Pascal]] — Running video, image and 3D gen models on GTX 1070 Ti 8GB Pascal (November 2026)
 - [[performance-optimization-guide-november-2026|React Vite 8 performance]] — Performance Optimization Guide November 2026
 - [[comfyui-pascal-gpu-performance-guide-november-2026|Pascal ComfyUI]] — ComfyUI Pascal GPU Performance Guide (November 2026)
 
@@ -228,10 +230,10 @@ date: 2026-09-30
 || Tag Category | Description | Documents |
 ||--------------|-------------|-----------|
 || `#production/*` | Production workflow & creative guides | 24 documents |
-|| `#technical/*` | System implementation & code | 45 documents |
+|| `#technical/*` | System implementation & code | 46 documents |
 || `#platform/*` | Platform-specific integrations | 14 documents |
 || `#creative/*` | Design, effects & visualization | 24 documents |
-|| `#performance/*` | Hardware & optimization | 11 documents |
+|| `#performance/*` | Hardware & optimization | 12 documents |
 || `#ai/*` | AI models, training & ML | 29 documents |
 || `#research/*` | Industry trends & analysis | 25 documents |
 
@@ -242,10 +244,10 @@ date: 2026-09-30
 || `#platform-youtube` | YouTube-specific content | 4 documents |
 || `#platform-unity` | Unity-specific integration | 3 documents |
 || `#platform-blender` | Blender-specific | 3 documents |
-|| `#platform-comfyui` | ComfyUI-specific | 9 documents |
+|| `#platform-comfyui` | ComfyUI-specific | 11 documents |
 || `#platform-remotion` | Remotion video compositing | 3 documents |
-|| `#hardware-8gb` | 8GB VRAM constraints | 20 documents |
-|| `#hardware-pascal` | Pascal architecture specifics | 10 documents |
+|| `#hardware-8gb` | 8GB VRAM constraints | 21 documents |
+|| `#hardware-pascal` | Pascal architecture specifics | 12 documents |
 || `#mcp` | Model Context Protocol | 1 document |
 || `#ascii-art` | ASCII art generation, rendering & tools | 1 document |
 || `#testing` | Testing & QA | 5 documents |

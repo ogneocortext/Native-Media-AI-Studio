@@ -240,5 +240,6 @@ def forward(model, image, batch):
 _Last updated: 2026-09-07 — Created after PyTorch 2.14 upgrade + 3D capability audit_
 
 ## Related
+- [[running-video-image-and-3d-gen-models-on-gtx-1070-ti-8gb-pascal-november-2026]] :see-also — Running video, image and 3D gen models on GTX 1070 Ti 8GB Pascal (November 2026)
 
 - [[musetalk-quality-and-stylized-lip-sync-options-2026]] :see-also — MuseTalk Quality and Stylized Lip-Sync Options 2026
