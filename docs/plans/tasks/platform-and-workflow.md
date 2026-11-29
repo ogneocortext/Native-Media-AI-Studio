@@ -2516,3 +2516,11 @@ Rules: `docs/plans/tasks/README.md`
 - **Verification:** edits applied with write_text_like (LF preserved, diff reviewed line by line). The sandbox cannot run the frontend build or vitest. Live post-pull check: owner reloads Log Analytics; the strip renders above the rows, bars grow with traffic, and the three readouts move with the stream.
 - **Acceptance:** code in this commit; live post-pull check as above.
 - **Last session:** Orion (Maya), 2026-11-29 — built directly by Maya at the owner's word ("Build the traffic strip graph").
+### T-PLT-77 — Live Traffic strip legend: what the bars mean, in the panel itself
+- **Status:** done
+- **Goal:** Owner's live verdict on T-PLT-76 (2026-11-29): the strip renders and moves, but he cannot tell what the bars represent. The only explanation was per-bar hover titles, the same tooltip-only failure the T-PLT-75 fix removed from the Path cell. A glanceable panel has to explain itself in visible text.
+- **What changed:** LiveTrafficPanel.tsx only. The strip gains a permanent micro-row under the bars: "each bar = 5s of requests, height = count, peak N" plus the window's start and end times on the left, and a color legend on the right (emerald = ok, amber = 4xx client error, red = 5xx server error). No behavior change; the bars, stats, and data path are untouched.
+- **Files:** packages/frontend/src/features/log-analytics/LiveTrafficPanel.tsx, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Verification:** edits applied with write_text_like (LF preserved, diff reviewed); sandbox tsc reported no errors in the touched file. Live post-pull check: owner reloads Log Analytics; the legend row is visible under the strip without hovering anything.
+- **Acceptance:** code in this commit; live post-pull check as above.
+- **Last session:** Orion (Maya), 2026-11-29 — built directly by Maya at the owner's live feedback.
