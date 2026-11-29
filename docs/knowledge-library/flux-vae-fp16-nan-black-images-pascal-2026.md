@@ -107,3 +107,7 @@ LTXV VAEs, a real OOM/slowness risk on 8 GB.
 - comfy-aimdo issue #94 — dynamic-VRAM NaN on offload (related class, not ours)
 - `comfy/sd.py:527` — default `working_dtypes = [bfloat16, float32]`
 - `comfy/model_management.py:1288` — `vae_dtype()` flag override logic
+
+## Related
+
+- [[vae-nodes-and-low-vram-decode-strategies-for-comfyui-on-gtx-1070-ti-8gb-pascal-november-2026]] :see-also — VAE nodes and low-VRAM decode strategies for ComfyUI on GTX 1070 Ti 8GB Pascal (November 2026)

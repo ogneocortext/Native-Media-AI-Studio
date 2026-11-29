@@ -64,7 +64,8 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `video-intro-recipe-schema-2026-10.md`  → `#production`, `#schema`, `#documentation`
 - ✅ `organizational-consistency-2026.md`  → `#production`, `#documentation`, `#knowledge-library`
 
-### 🛠️ Technical Implementation (45/45 completed) ✅
+### 🛠️ Technical Implementation (46/46 completed) ✅
+- ✅ `vae-nodes-and-low-vram-decode-strategies-for-comfyui-on-gtx-1070-ti-8gb-pascal-november-2026.md`  → `#technical`
 - ✅ `three-js-interior-room-quality-2026.md`  → `#technical`
 - ✅ `kilo-code-plugin-hooks-2026.md`  → `#technical`
 - ✅ `comfyui-update-hardening-2026.md`  → `#technical`
