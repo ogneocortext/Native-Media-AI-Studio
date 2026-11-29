@@ -42,6 +42,11 @@ export function RoomPage() {
   const conflict = useRoomStore((s) => s.conflict);
   const notice = useRoomStore((s) => s.notice);
   const lightingState = state?.lighting.state ?? "arrival";
+  // The diary below shows what happened since arrival; the gone feed
+  // above already carries everything older (T-PLT-74).
+  const diaryEvents = recentEvents.filter(
+    (e) => !sinceYouWereGone.some((g) => g.version === e.version),
+  );
 
   const bootstrap = useRoomStore((s) => s.bootstrap);
   const connectStream = useRoomStore((s) => s.connectStream);
@@ -181,17 +186,21 @@ export function RoomPage() {
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#B08D57]">
             Room diary
           </h3>
-          <ul className="space-y-1.5">
-            {[...recentEvents].reverse().slice(0, 30).map((e, i) => (
-              <li key={`r${i}`} className="text-xs leading-snug text-white/70">
-                <span className="text-white/35">
-                  {e.actor} · v{e.version} · {fmtTs(e.ts)}
-                </span>
-                <br />
-                {e.description}
-              </li>
-            ))}
-          </ul>
+          {diaryEvents.length === 0 ? (
+            <p className="text-xs text-white/50">Nothing since you arrived.</p>
+          ) : (
+            <ul className="space-y-1.5">
+              {[...diaryEvents].reverse().slice(0, 30).map((e, i) => (
+                <li key={`r${i}`} className="text-xs leading-snug text-white/70">
+                  <span className="text-white/35">
+                    {e.actor} · v{e.version} · {fmtTs(e.ts)}
+                  </span>
+                  <br />
+                  {e.description}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
