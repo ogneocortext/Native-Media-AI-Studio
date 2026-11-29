@@ -51,6 +51,11 @@ description: >-
 | `moondream` | ~1.8 GB | ggml | **fast vision iterate tier** | ~1.5s warm describe |
 | `nomic-embed-text:v1.5` | — | — | embeddings | — |
 
+**Do not pull:** `ibm/granite4.2:3b` — evaluated 2026-11-29 via the
+skill-routing eval (80% vs llama3.1:8b's 87.5%; under-triggers positives,
+no vision, nothing references it) and removed. See
+`docs/agents/local-model-inventory.md`.
+
 Cloud stubs (not local): `glm-5.3:cloud`, `deepseek-v4-flash:cloud`, `deepseek-v4.1:flash:cloud`.
 
 ## Vision task routing (measured 2026-11-08 on mesh-QA renders)
