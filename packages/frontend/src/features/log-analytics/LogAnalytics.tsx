@@ -61,11 +61,16 @@ const RANGES = [
   { label: "All", ms: null },
 ];
 
+// Recurring Errors shows only patterns seen inside this trailing window;
+// a pattern quiet for the whole window drops off the panel on its own.
+const ERROR_WINDOW_DAYS = 7;
+
 export function LogAnalytics() {
   const [summary, setSummary] = useState<LogAnalyticsSummary | null>(null);
   const [events, setEvents] = useState<LogAnalyticsEvent[]>([]);
   const [patterns, setPatterns] = useState<LogAnalyticsPatterns | null>(null);
   const [errorPatterns, setErrorPatterns] = useState<LogAnalyticsErrorPattern[]>([]);
+  const [errorWindowDays, setErrorWindowDays] = useState<number>(ERROR_WINDOW_DAYS);
   const [range, setRange] = useState<string>("All");
   const [loading, setLoading] = useState(true);
   const [ingesting, setIngesting] = useState(false);
@@ -80,7 +85,7 @@ export function LogAnalytics() {
       const [summaryData, patternsData, errorsData, eventsData] = await Promise.all([
         getLogAnalyticsSummary(),
         getLogAnalyticsPatterns(20),
-        getLogAnalyticsErrors(20),
+        getLogAnalyticsErrors(20, ERROR_WINDOW_DAYS),
         getLogAnalyticsEvents({
           level: eventLevelFilter === "ALL" ? undefined : eventLevelFilter,
           limit: 2000,
@@ -89,6 +94,7 @@ export function LogAnalytics() {
       setSummary(summaryData);
       setPatterns(patternsData);
       setErrorPatterns(errorsData.errors);
+      setErrorWindowDays(errorsData.window_days ?? ERROR_WINDOW_DAYS);
       setEvents(eventsData.events);
       setLastRefreshed(new Date());
     } catch (e) {
@@ -548,10 +554,14 @@ export function LogAnalytics() {
 
         {/* Top Errors */}
         <Card className="p-4">
-          <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
+          <h3 className="text-sm font-semibold mb-1 flex items-center gap-2">
             <AlertCircle size={14} className="text-accent" />
             Recurring Errors
           </h3>
+          <p className="text-[10px] text-muted mb-2">
+            Seen in the last {errorWindowDays} days. A pattern quiet for the whole window drops off
+            on its own.
+          </p>
           {topErrors.length > 0 ? (
             <div className="space-y-2 max-h-60 overflow-y-auto">
               {topErrors.map((err, idx) => (
@@ -572,7 +582,7 @@ export function LogAnalytics() {
           ) : (
             <div className="flex flex-col items-center justify-center py-8 text-muted">
               <AlertCircle size={28} className="mb-2 opacity-40" />
-              <p className="text-xs">No recurring errors detected</p>
+              <p className="text-xs">No errors in the last {errorWindowDays} days</p>
             </div>
           )}
         </Card>

@@ -83,8 +83,11 @@ export async function getLogAnalyticsSummary(): Promise<LogAnalyticsSummary> {
 /**
  * Get log analytics errors (top error patterns).
  */
-export async function getLogAnalyticsErrors(limit = 20): Promise<LogAnalyticsErrors> {
-  return getJson<LogAnalyticsErrors>(`${BASE}/analytics/errors?limit=${limit}`, { timeout: 30000 });
+export async function getLogAnalyticsErrors(limit = 20, windowDays = 7): Promise<LogAnalyticsErrors> {
+  return getJson<LogAnalyticsErrors>(
+    `${BASE}/analytics/errors?limit=${limit}&window_days=${windowDays}`,
+    { timeout: 30000 },
+  );
 }
 
 /**

@@ -762,6 +762,7 @@ export interface LogAnalyticsErrorPattern {
 
 export interface LogAnalyticsErrors {
   errors: LogAnalyticsErrorPattern[];
+  window_days?: number;
 }
 
 export interface LogAnalyticsEvent {

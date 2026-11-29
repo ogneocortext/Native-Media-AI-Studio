@@ -149,13 +149,18 @@ def get_events(
 
 
 @router.get("/errors")
-def get_errors(limit: int = Query(20, ge=1, le=100)) -> dict:
+def get_errors(
+    limit: int = Query(20, ge=1, le=100),
+    window_days: int = Query(7, ge=1, le=30),
+) -> dict:
     """Recurring ERROR/CRITICAL patterns with normalized messages.
 
     UUIDs, Windows paths, and line numbers are normalized so job-specific
-    errors collapse into countable recurring patterns.
+    errors collapse into countable recurring patterns. Only patterns seen
+    within the trailing ``window_days`` are returned, so stale one-offs
+    drop off on their own instead of lingering for the full retention.
     """
-    return get_error_patterns(limit=limit)
+    return get_error_patterns(limit=limit, window_days=window_days)
 
 
 @router.get("/summary")
