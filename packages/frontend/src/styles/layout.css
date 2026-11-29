@@ -43,6 +43,8 @@
   flex: 1;
   min-inline-size: 0;
   overflow: hidden;
+  /* Offset parent for the Room route's overlay topbar (see below). */
+  position: relative;
 }
 
 .layout-main {
@@ -244,24 +246,31 @@
 }
 
 /* ===== LAYOUT TOP BAR ===== */
+/* In flow as a header strip above every page (first child of
+   .layout-content). It used to be an absolute overlay at the viewport's
+   top-right, which slid over page headers and covered their right-aligned
+   buttons (T-PLT-79: the Log Analytics Ingest Logs / Cleanup buttons). */
 .layout-topbar {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 0;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   flex-wrap: wrap;
+  flex-shrink: 0;
   gap: 0.5rem;
   padding: 0.5rem;
   max-inline-size: 100%;
-  z-index: 20;
+  border-block-end: 1px solid var(--border-subtle);
 }
 
-/* The Room owns its top strip: global chips pass clicks through to the
-   page controls beneath; genuinely interactive chrome (the bell) keeps
-   its events. */
+/* The Room owns its top strip: the topbar keeps its old overlay form
+   there (absolute, no border, no reserved space) and global chips pass
+   clicks through to the page controls beneath; genuinely interactive
+   chrome (the bell) keeps its events. */
 .layout-root.room-route .layout-topbar {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  border-block-end: none;
   pointer-events: none;
 }
 .layout-root.room-route .layout-topbar :is(button, a, [role="button"]) {
