@@ -66,14 +66,14 @@ export function Layout({ children }: LayoutProps) {
 
   return (
     <div className={`layout-root${focusMode ? " layout-focus-mode" : ""}${roomRoute ? " room-route" : ""}`}>
-      <div className="layout-topbar">
-        <ConnectionStatusDot />
-        <Presence />
-        <NotificationBell />
-      </div>
       <NavigationMetricsTracker />
       <Sidebar />
       <div className="layout-content">
+        <div className="layout-topbar">
+          <ConnectionStatusDot />
+          <Presence />
+          <NotificationBell />
+        </div>
         <main className="layout-main">{children}</main>
         <footer className="layout-footer">
           <span className="layout-footer-version">V{APP_VERSION}</span>
