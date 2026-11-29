@@ -12,13 +12,20 @@ type: concept
 
 # 🤖 Ollama Prompting 2026 — Vision Grounding & Structured Output
 
-> Research synthesis (Sept 2026) applied to `tools/mcp/*`, `tools/vision/*`,
+> Research synthesis (Sept 2026, refreshed Nov 2026) applied to `tools/mcp/*`, `tools/vision/*`,
 > `packages/frontend/.../AISceneGenerator.tsx`,
 > `packages/backend/app/services/music_prompt_generator.py`.
 > Sources: Prompt Bench multimodal guides, CodeWorm production VLM patterns,
 > UnAC (ACL 2026 Findings), CVPR 2026 VGA hallucination study, Toolsmart VLM
 > guide, Ollama structured-outputs docs/blog, GBNF/grammar agent reports,
 > arXiv 2609.23742 (constrained decoding vs scale).
+> **Nov 2026 refresh sources:** Ollama structured-outputs/thinking docs,
+> RunItLocal structured-output guide (Oct 2026), NVIDIA VLM prompt-engineering
+> guide, arXiv 2606.10400 (textual-prior reliance / no-image ablation),
+> arXiv 2601.05201 (prompt-induced hallucination vs object count),
+> web.dev small-model prompting, llamay/addaly small-model guides,
+> CanRun thinking-mode taxonomy (Oct 2026), prompt-caching prefix-stability
+> studies (arXiv 2601.06007, Codot).
 
 ## 1. Vision prompts: locate → task → steps → output
 
@@ -46,6 +53,21 @@ Per Claude/Anthropic guidance: "If you cannot tell, say so" is the single
 highest-ROI sentence — it converts silent hallucinations into routable
 uncertainty. OCR/table/chart modes additionally run at temperature 0.
 
+**Nov 2026 evidence strengthens two rules:**
+
+- **Counting degrades with object count** (arXiv 2601.05201): models
+  resist a wrong presupposed count at 2–4 objects but conform to the
+  prompt's number as scenes get busier — prompt-induced hallucination,
+  not misreading. Enumerate-first is the mitigation, already in
+  `GROUNDING_SUFFIX`.
+- **Textual priors beat pixels under phrasing pressure** (arXiv
+  2606.10400): a no-image ablation collapses small open VLMs to 1–9%
+  accuracy, proving they do read images — but leading questions
+  ("how many X are there?" when X may be absent) invite prior-driven
+  answers. Ask open observation questions first; only then ask the
+  targeted question. This is why our prompts say "describe what is
+  visible" before "evaluate whether…".
+
 ## 3. Structured output: constrain the sampler, not just the prompt
 
 - "Return ONLY JSON" is a _request_ the model may ignore (our Blender/Unity
@@ -59,6 +81,19 @@ uncertainty. OCR/table/chart modes additionally run at temperature 0.
   prompt controls intent); temperature ≤0.2 for extraction; still validate
   semantically — constrained decoding guarantees _valid_ JSON, not _correct_
   values (arXiv 2609.23742: type errors are rescued, semantic errors are not).
+- **Nov 2026 additions** (RunItLocal/RefusalRate guides):
+  - **Allow `null`/optional for fields that might be missing** — a
+    required field the image doesn't contain gets invented to satisfy
+    the schema. `"role": {"type": ["string","null"]}` beats a required
+    string that forces hallucination.
+  - **Field names are prompts** — `invoice_total_usd` gets better
+    values than `amt`.
+  - **`think: false` for simple extraction** — thinking burns tokens
+    and context; reserve it for multi-step reasoning. (Exception:
+    our own finding below — on thinking models `format` + thinking-off
+    has dropped the constraint; verify per model.)
+  - **Ollama cloud models do NOT support structured outputs** — local
+    only, which is fine here.
 - Applied 2026-09-23: `plan_blender_script` and Unity `plan_unity_scene`
   now send `format` schemas. Backend `music_prompt_generator` already used
   `format: "json"` (upgrading it to a full schema is future work — its
@@ -73,6 +108,25 @@ The Unity planner was upgraded to the same shape 2026-09-23 (was: one-line
 system prompt, zero examples). Rule of thumb: one negative example
 ("don't do X") is worth a paragraph of rules for small (3–9B) models.
 
+**Nov 2026 small-model rules** (web.dev, llamay, addaly — convergent
+across sources, aimed at ≤8B):
+
+- **3–5 instructions per call, max.** A small model honours the first
+  few constraints and drops the middle ones. Need more? Split into two
+  focused calls — a pipeline of narrow prompts beats one comprehensive
+  prompt.
+- **Numbered ordered steps > prose.** Structure survives compression
+  better than semantics.
+- **Say what to DO, not what to avoid.** "Write flowing prose" beats
+  "do not use markdown" — a prohibition puts the forbidden thing into
+  context.
+- **Task first, context second.** Small models weight the start and
+  end of a prompt; lead with the instruction, then the material.
+- **One task per message.** Compound requests ("draft, translate,
+  suggest subjects") should be chained calls.
+- **Be literal.** Every decision left open (length, audience, angle)
+  is decided randomly — spell it out.
+
 ## 5. Latency policy (8GB VRAM reality)
 
 - `num_predict` is a CAP, not a target — short answers stop at EOS. Starting
@@ -83,6 +137,24 @@ system prompt, zero examples). Rule of thumb: one negative example
   `done_reason == "length"` only; track best-non-empty across attempts.
 - Keep-alive 30m on the vision model (`opencode.json`); warm before
   first use (`warmModel` in `vision-mcp.mjs`).
+- **Thinking-mode taxonomy** (CanRun, Oct 2026 + Ollama docs): models
+  fall into always-think (DeepSeek-R1 distills, gpt-oss — effort
+  levels only, no off), on-by-default-can-disable (Qwen3/3.5/3.6/3.8,
+  EXAONE 4.5), and off-by-default (Gemma 4). Discovery is per-model:
+  `GET /api/show` → `thinking.values` + `thinking.default`. Rules:
+  thinking OFF for classification/extraction/JSON/chat; ON (medium+)
+  for planning, multi-step agents, debugging wrong answers; thinking
+  fills `num_ctx` fast — raise context for long reasoning sessions.
+  Note our own caveat stands: on thinking models `format` +
+  thinking-off has silently dropped the constraint — verify per model.
+- **Prefix stability = free prefill reuse** (prompt-caching studies,
+  arXiv 2601.06007 + Codot): order prompt segments by volatility —
+  static system prompt + tool schemas first, append-only history
+  next, per-turn dynamic content (timestamps, retrieval results,
+  user input) last. A timestamp or volatile value early in the prompt
+  invalidates everything after it. Applies locally too: Ollama/llama.cpp
+  reuse KV state for shared prefixes on a resident model, so stable
+  prefixes shorten effective prefill on every agent-loop turn.
 
 ## 6. Task → model routing (implemented 2026-09-23, `analyze.mjs`)
 
