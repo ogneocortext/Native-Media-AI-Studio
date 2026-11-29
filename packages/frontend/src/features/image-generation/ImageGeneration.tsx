@@ -62,6 +62,7 @@ interface ComfyStatusPayload {
 
 interface CheckpointsPayload {
   checkpoints?: string[];
+  unet_models?: string[];
 }
 
 interface ProgressPollPayload {
@@ -86,12 +87,21 @@ interface ModelInfo {
 }
 
 function getModelInfo(modelName: string): ModelInfo {
-  const baseName = modelName.replace(/\.(safetensors|ckpt|pt)$/i, "").toLowerCase();
+  const baseName = modelName
+    .replace(/\.(safetensors|ckpt|pt|gguf)$/i, "")
+    .toLowerCase();
   if (baseName.includes("hunyuan3d") || baseName.includes("3d")) {
     return {
       description: "3D model generation",
       type: "3D Generation",
       bestFor: "3D model creation, mesh generation, assets",
+    };
+  }
+  if (baseName.includes("sd3")) {
+    return {
+      description: "Stable Diffusion 3.5 (GGUF) — high-quality image generation",
+      type: "Image (SD3.5 GGUF)",
+      bestFor: "High-quality images, legible text, photographic detail",
     };
   }
   if (baseName.includes("sdxl") || baseName.includes("xl")) {
@@ -390,8 +400,26 @@ export function ImageGeneration() {
               !baseName.includes("v1-5") // SD1.5 kept for AnimateDiff base only
             ); // Kandinsky/TripoSR are not SD image models
           });
+          // GGUF UNet image models (flux*, sd3*) load via UnetLoaderGGUF,
+          // not CheckpointLoaderSimple -- the backend lists them separately.
+          const unetModels = (data.unet_models ?? []).filter((name: string) => {
+            const n = name.toLowerCase();
+            return (
+              !n.includes("wan") &&
+              !n.includes("animate") &&
+              !n.includes("motion") &&
+              !n.includes("hunyuan") &&
+              !n.includes("3d") &&
+              !n.includes("ltx") &&
+              !n.includes("kandinsky") &&
+              !n.includes("triposr")
+            );
+          });
           // If no models found, show all (fallback)
-          const finalModels = imageModels.length > 0 ? imageModels : data.checkpoints;
+          const finalModels =
+            imageModels.length + unetModels.length > 0
+              ? [...imageModels, ...unetModels]
+              : data.checkpoints;
           setModels(
             finalModels.map((name: string) => ({ name, filename: name, path: "", size: 0 })),
           );

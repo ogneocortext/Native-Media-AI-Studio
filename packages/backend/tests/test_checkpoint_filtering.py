@@ -84,6 +84,84 @@ class TestIsTxt2imgCheckpoint:
     def test_rejects_non_sd(self):
         assert not is_txt2img_checkpoint("kandinsky5lite_i2v_5s.safetensors")
 
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "flux1-schnell-Q4_0.gguf",
+            "flux1-dev-Q4_0.gguf",
+            "sd3.5_large_turbo-Q4_0.gguf",
+        ],
+    )
+    def test_accepts_gguf_image_models(self, name: str):
+        # GGUF UNet image weights are valid txt2img selections; they route
+        # through UnetLoaderGGUF, not CheckpointLoaderSimple.
+        assert is_txt2img_checkpoint(name)
+
+    def test_rejects_video_gguf(self):
+        assert not is_txt2img_checkpoint("wan2.2-ti2v-5b-q4_k_m.gguf")
+
+
+class TestBuildWorkflowCheckpointSelection:
+    """The image picker sends ckpt_name; the workflow must honor it.
+
+    Regression: _build_workflow previously ignored ckpt_name entirely and
+    always used _get_available_checkpoint() (animagine-xl-4.0), so selecting
+    Illustrious-XL-v2.0 in the UI silently generated with Animagine.
+    """
+
+    def _adapter(self) -> ComfyUIAdapter:
+        return ComfyUIAdapter(mock_mode=True)
+
+    def test_safetensors_ckpt_name_reaches_checkpoint_loader(self):
+        adapter = self._adapter()
+        wf = adapter._build_workflow(
+            "a cat", "", 20, 6.0, 768, 512, 42, "euler",
+            ckpt_name="Illustrious-XL-v2.0.safetensors",
+        )
+        node4 = wf["prompt"]["4"]
+        assert node4["class_type"] == "CheckpointLoaderSimple"
+        assert node4["inputs"]["ckpt_name"] == "Illustrious-XL-v2.0.safetensors"
+
+    def test_flux_gguf_routes_to_unet_loader(self):
+        adapter = self._adapter()
+        wf = adapter._build_workflow(
+            "a cat", "", 4, 1.0, 768, 512, 42, "euler",
+            ckpt_name="flux1-schnell-Q4_0.gguf",
+        )
+        nodes = wf["prompt"]
+        unet = next(n for n in nodes.values() if n["class_type"] == "UnetLoaderGGUF")
+        assert unet["inputs"]["unet_name"] == "flux1-schnell-Q4_0.gguf"
+        clip = next(n for n in nodes.values() if n["class_type"] == "DualCLIPLoaderGGUF")
+        assert clip["inputs"]["type"] == "flux"
+        # schnell is guidance-distilled: no FluxGuidance node, cfg pinned to 1
+        assert not any(n["class_type"] == "FluxGuidance" for n in nodes.values())
+        ksampler = next(n for n in nodes.values() if n["class_type"] == "KSampler")
+        assert ksampler["inputs"]["cfg"] == 1.0
+
+    def test_flux_dev_gets_guidance_node(self):
+        adapter = self._adapter()
+        wf = adapter._build_workflow(
+            "a cat", "", 20, 1.0, 768, 512, 42, "euler",
+            ckpt_name="flux1-dev-Q4_0.gguf",
+        )
+        guidance = next(
+            n for n in wf["prompt"].values() if n["class_type"] == "FluxGuidance"
+        )
+        assert guidance["inputs"]["guidance"] == 3.5
+
+    def test_sd35_gguf_routes_to_triple_clip_loader(self):
+        adapter = self._adapter()
+        wf = adapter._build_workflow(
+            "a cat", "", 8, 4.0, 768, 512, 42, "euler",
+            ckpt_name="sd3.5_large_turbo-Q4_0.gguf",
+        )
+        nodes = wf["prompt"]
+        assert any(n["class_type"] == "UnetLoaderGGUF" for n in nodes.values())
+        clip = next(n for n in nodes.values() if n["class_type"] == "TripleCLIPLoaderGGUF")
+        assert set(clip["inputs"]) == {"clip_name1", "clip_name2", "clip_name3"}
+        vae = next(n for n in nodes.values() if n["class_type"] == "VAELoader")
+        assert vae["inputs"]["vae_name"] == "sd3_vae.safetensors"
+
 
 class TestAnimateDiffCheckpointValidation:
     def _adapter(self) -> ComfyUIAdapter:

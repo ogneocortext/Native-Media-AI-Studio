@@ -209,5 +209,6 @@ validated live with exact keys, no regex salvage.
   non-reasoning models ✓).
 
 ## Related
+- [[prompt-dialects-follow-training-data-2026]] :see-also — Prompt Dialects Follow Training Data
 
 - [[prompting-guide-for-local-gguf-image-models-flux-1-schnell-and-sd3-5-turbo-2026]] :see-also — Prompting guide for local GGUF image models — FLUX.1-schnell and SD3.5 Turbo

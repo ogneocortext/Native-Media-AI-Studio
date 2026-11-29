@@ -63,18 +63,53 @@ async def list_comfyui_checkpoints() -> dict:
     - ImageGeneration.tsx filters to image models only
     - 3D generation page needs triposr / hunyuan3d / stable-fast
     - VideoGenerationPage.tsx uses /video-models instead
+
+    ``unet_models`` lists GGUF UNet weights (models/unet*, diffusion_models)
+    that load via UnetLoaderGGUF rather than CheckpointLoaderSimple --
+    currently the flux*/sd3* still-image families; video GGUFs are excluded
+    by the same is_image_checkpoint filter.
     """
     comfyui_models_dir = _cu.resolve_models_dir()
     ckpt_dir = comfyui_models_dir / "checkpoints" if comfyui_models_dir else None
 
+    checkpoints: list[str] = []
     if ckpt_dir is not None and ckpt_dir.exists():
         checkpoints = sorted(
             f.name for f in ckpt_dir.iterdir() if f.suffix in (".safetensors", ".ckpt")
         )
-        if checkpoints:
-            return {"checkpoints": checkpoints, "directory": str(ckpt_dir)}
 
-    return {"checkpoints": [], "directory": ""}
+    return {
+        "checkpoints": checkpoints,
+        "unet_models": _scan_gguf_image_models(comfyui_models_dir),
+        "directory": str(ckpt_dir or ""),
+    }
+
+
+def _scan_gguf_image_models(models_dir) -> list[str]:
+    """GGUF UNet weights usable for still-image txt2img.
+
+    Scans unet/, unet_gguf/ and diffusion_models/ for ``.gguf`` files that
+    pass the shared ``is_image_checkpoint`` filter (drops wan/ltx/hunyuan
+    video+3D weights). Dedupes by filename across the three dirs.
+    """
+    if models_dir is None:
+        return []
+    from ..adapters.comfyui import is_image_checkpoint
+
+    found: list[str] = []
+    seen: set[str] = set()
+    for sub in ("unet", "unet_gguf", "diffusion_models"):
+        directory = models_dir / sub
+        if not directory.is_dir():
+            continue
+        for f in sorted(directory.rglob("*")):
+            if f.suffix.lower() != ".gguf" or f.name in seen:
+                continue
+            if not is_image_checkpoint(f.name):
+                continue
+            seen.add(f.name)
+            found.append(f.name)
+    return sorted(found)
 
 
 ANIMATEDIFF_DIRS = ("animatediff", "animatediff_models", "animatediff_motion_lora")
