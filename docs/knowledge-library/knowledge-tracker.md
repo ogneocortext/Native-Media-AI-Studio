@@ -64,7 +64,8 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `video-intro-recipe-schema-2026-10.md`  → `#production`, `#schema`, `#documentation`
 - ✅ `organizational-consistency-2026.md`  → `#production`, `#documentation`, `#knowledge-library`
 
-### 🛠️ Technical Implementation (49/49 completed) ✅
+### 🛠️ Technical Implementation (50/50 completed) ✅
+- ✅ `gpu-compute-avenues-for-gtx-1070-ti-pascal-8gb-scoped-to-current-stack-november-2026.md`  → `#technical`
 - ✅ `custom-cuda-work-possible-on-gtx-1070-ti-pascal-8gb-november-2026.md`  → `#technical`
 - ✅ `comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026.md`  → `#technical`
 - ✅ `loras-beneficial-for-current-models-on-gtx-1070-ti-8gb-pascal-november-2026.md`  → `#technical`
