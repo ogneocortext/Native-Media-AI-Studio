@@ -345,6 +345,19 @@ VERIFIED_WORKING_MODELS = {
             "tools/evals/results-2026-11-29.md."
         ),
     },
+    "bonsai-2:4b": {
+        "verified": True,
+        "verified_features": ["chat", "vision"],
+        "performance": {"tokens_per_sec": 0},
+        "notes": (
+            "Prism ML ternary ~4B (1.6 GB, arch qwen35). Verified 2026-11-29: "
+            "backend /ollama/chat PONG, skill-routing eval 35/40 (87.5%, ties "
+            "llama3.1:8b at a third the size). Cheaper/faster sibling of "
+            "bonsai-2:9b; over-triggers on negative prompts. Tools advertised "
+            "but the tool-call loop is unverified. See "
+            "tools/evals/results-2026-11-29.md."
+        ),
+    },
     "llamacpp:94c2d4e5": {  # partial match for llama.cpp vision models
         "verified": True,
         "verified_features": ["chat", "vision"],
