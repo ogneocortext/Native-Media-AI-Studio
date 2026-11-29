@@ -37,5 +37,5 @@ rt-35,,false,"which port does the backend API run on"
 rt-36,,false,"write a haiku about the ocean"
 rt-37,,false,"how do I center a div in CSS"
 rt-38,,false,"what does this python traceback mean: ImportError"
-rt-39,vision-page-analysis,false,"describe what you see in this abstract painting"  # art critique is not UI QA
-rt-40,gates-commit-push,true,"what does the commit-msg hook check for"  # question about the skill's domain; loading it gives the accurate answer
+rt-39,vision-page-analysis,false,"describe what you see in this abstract painting"
+rt-40,gates-commit-push,true,"what does the commit-msg hook check for"

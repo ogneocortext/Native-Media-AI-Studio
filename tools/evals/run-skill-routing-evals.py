@@ -18,6 +18,10 @@ Run:
   python tools/evals/run-skill-routing-evals.py --model llama3.1:8b
   python tools/evals/run-skill-routing-evals.py --fail-under 80 # exit 1 below N% pass
 
+Every run writes per-case raw results (id, expected, predicted, pass,
+prompt) to raw-results-<model>.csv beside this script (override with
+--out), so a published score can be re-scored against the CSV labels.
+
 Requires Ollama on http://127.0.0.1:11434 with the chosen model pulled.
 """
 
@@ -151,6 +155,8 @@ def main() -> int:
     ap.add_argument("--fail-under", type=float, default=-1,
                     help="exit 1 if pass rate %% is below this")
     ap.add_argument("--csv", default=str(CSV_PATH))
+    ap.add_argument("--out", default="",
+                    help="raw per-case results CSV (default: raw-results-<model>.csv beside this script)")
     args = ap.parse_args()
 
     CSV_PATH = Path(args.csv)
@@ -186,6 +192,14 @@ def main() -> int:
         print("\nFailures:")
         for cid, want, got, _, prompt in fails:
             print(f"  {cid}: want={want} got={got} :: {prompt[:80]}")
+
+    out_path = Path(args.out) if args.out else Path(__file__).parent / f"raw-results-{args.model.replace('/', '_').replace(':', '_')}.csv"
+    with out_path.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["id", "expected", "predicted", "pass", "prompt"])
+        for cid, want, got, ok, prompt in results:
+            w.writerow([cid, want, got, "true" if ok else "false", prompt])
+    print(f"raw results written to {out_path}")
 
     if args.fail_under >= 0 and pct < args.fail_under:
         return 1
