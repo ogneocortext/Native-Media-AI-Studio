@@ -17,6 +17,18 @@ type: concept
 > [!info] Scope
 > Effective prompts for AI music video generation.
 > Covers text-to-image, text-to-video, and 3D model generation.
+>
+> [!warning] Model routing (2026-11-29)
+> This doc's cinematic shot-language formula is for **video/storyboard
+> prompts**. For still-image checkpoint prompting, the vocabulary is
+> model-family-specific — do NOT apply this doc's syntax blindly:
+>
+> | Model family | Installed checkpoints | Prompt dialect | Authoritative doc |
+> |---|---|---|---|
+> | Anime / Danbooru-tag | `animagine-xl-4.0`, `Illustrious-XL-v2.0` | tags, not sentences; order is semantic | [[animagine-xl-4-0-tag-reference-order-rating-score-and-temporal-tags-2026]] + [[danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026]] |
+> | Natural-language distilled | FLUX.1-schnell GGUF, SD3.5 Turbo GGUF | prose sentences; **no weighting syntax, negatives dead at CFG≈1** | [[prompting-guide-for-local-gguf-image-models-flux-1-schnell-and-sd3-5-turbo-2026]] |
+> | Legacy SD 1.5 | `v1-5-pruned-emaonly` | A1111 `(word:1.3)` weighting + comma tags **do** apply here | this doc (below) |
+> | Video (Wan2.2, LTXV) | `Wan2.2-TI2V-5B`, `ltxv-2b` | natural-language motion descriptions | [[comfyui-workflows]] |
 
 ---
 
@@ -176,8 +188,13 @@ Geographic documentary style, 4k detail"
 
 ### Universal Negative Prompt
 
-> [!tip] Standard Negative
-> Use this as a baseline for all generations:
+> [!warning] SD 1.5-era baseline — verify the target model first
+> The strings below are the A1111/SD1.5 defect-negative canon. They apply
+> to `v1-5-pruned-emaonly` and partially to anime checkpoints (see the
+> Animagine doc's own negative canon). They are **dead weight on
+> FLUX/SD3.5** (CFG≈1 → no negative pass) and **wrong vocabulary on
+> anime models** (use the model doc's tag canon instead). Check the
+> routing table above before using this list.
 
 ```
 blurry, low quality, distorted, deformed, ugly, bad anatomy,
@@ -287,6 +304,11 @@ Character: "Happy Shrimp"
 
 ## See Also
 
+- [[prompting-guide-for-local-gguf-image-models-flux-1-schnell-and-sd3-5-turbo-2026]] — FLUX/SD3.5 GGUF prompting (natural language, no weighting)
+- [[animagine-xl-4-0-tag-reference-order-rating-score-and-temporal-tags-2026]] — Animagine XL 4.0 tag reference (canonical order, rating/score/temporal tags)
+- [[danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026]] — why anime models speak Danbooru tags
+- [[anime-checkpoint-selection-for-8gb-vram-inpainting-2026]] — which anime checkpoint for which job (Animagine vs Illustrious vs Pony)
+- [[media-anti-patterns-2026]] — defect vs pattern negatives canon
 - [[music-video-production]] — Full production workflow
 - [[3d-rendering]] — 3D model generation prompts
 - [[comfyui-workflows]] — ComfyUI-specific prompting

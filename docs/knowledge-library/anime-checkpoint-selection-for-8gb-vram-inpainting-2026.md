@@ -63,7 +63,14 @@ license-safe alternative with the cleanest defaults.
 
 Illustrious XL v2.0 is the fallback if Animagine's output style misses —
 bigger ecosystem, native 1536 px headroom, but confirm FAPL terms for the
-intended use.
+intended use. **Update 2026-11-29: `Illustrious-XL-v2.0.safetensors`
+(6.9 GB) is now installed** in `ComfyUI/models/checkpoints/` — it was the
+#2 candidate and is available alongside Animagine. Its prompt dialect is
+Danbooru tags (v2.0 also accepts plain English) — see
+[[danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026]] for the
+vocabulary and [[animagine-xl-4-0-tag-reference-order-rating-score-and-temporal-tags-2026]]
+for the tag-ordering conventions Illustrious shares (subject → character →
+rating → general → quality).
 
 ## Inpainting-specific notes
 
