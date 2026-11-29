@@ -2487,4 +2487,16 @@ Rules: `docs/plans/tasks/README.md`
 - **Changes:** fix 3 -- objects.tsx: the tonearm counterweight gains the stub shaft it hangs on (it floated with an air gap behind the pivot) and the headshell loses the 90-degree Z rotation that stood it up as a vertical plate; her seat becomes one RoundedBox cushion (radius 0.06) instead of two stacked flat boxes; the shelf-in-progress boards now stand nearly upright, bottom ends on the shelf's standing surface, top ends against the right upright, instead of cantilevering horizontally into the air.
 - **Changes:** fix 4 -- RoomPage.tsx: the top bar wraps (flex-wrap + gap) and the right cluster wraps internally, so the presence chips and the lighting/actor toggles stack instead of overlapping at narrower widths.
 - **Verification:** sandbox: py_compile clean on room.py; eslint clean on RoomPage.tsx, roomStore.ts, roomApi.ts, scene/objects.tsx; tsc -b shows only the known sandbox-only missing-module errors (vite.config.ts rolldown plugin, RoomCanvas postprocessing deps -- absent from the sandbox clone's node_modules, present on the rig; same posture as T-PLT-64/66). No room vitest files exist. Not verified from the sandbox: the backend pytest suite (tests/test_room.py) and the live render -- those are the rig-side pull-and-test job (Devin) plus the owner's visual pass at the bookmarks, per the 2026-11-29 division of labor. The entry stays doing until that evidence lands.
+- **Files:** packages/backend/app/api/room.py,
+  packages/frontend/src/features/room/roomApi.ts,
+  packages/frontend/src/features/room/roomStore.ts,
+  packages/frontend/src/features/room/RoomPage.tsx,
+  packages/frontend/src/features/room/scene/objects.tsx,
+  docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Acceptance:** rig-side pytest tests/test_room.py green; live
+  behavioral pass on /room -- lighting converges from page toggles AND a
+  second-client API op, diary shows each event once across both sections,
+  drag applies with no 409 and persists, top bar wraps without overlap at
+  narrow width; owner visual pass at the Player / Her vignette / Entry
+  bookmarks confirms the tonearm, cushion, and leaning boards read right.
 - **Last session:** Maya, 2026-11-29 -- all four fix commits landed (5650ac22, b8fa9bbb, caaf8474, this commit); rig verification pending.
