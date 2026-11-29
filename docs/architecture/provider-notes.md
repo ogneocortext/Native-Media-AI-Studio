@@ -178,13 +178,19 @@ not a candidate.
 
 - **Model / route:** local Ollama server on Windows 11 /
   GTX 1070 Ti (8 GB). Default and vision model
-  `gemma4:e2b-it-qat` (4.6B Q4_0) — the **only** local vision model.
-  Text models: `qwen3.5:4b`, `llama3.2:3b`, `ibm/granite4.2:3b`;
-  embeddings `nomic-embed-text:v1.5` (+ `embeddinggemma-2:270m`
-  fallback). **Correction (2026-11-05):** the previously listed
-  `qwen3-vl:2b`/`minicpm-v:8b` vision fallbacks and `qwen3.5:9b` text
-  model were pruned 2026-10-22 (decision-log D37/D46/D47;
-  `vision.py` `FALLBACK_MODEL = None`). Server upgraded
+  `gemma4:e2b-it-qat` (4.6B Q4_0); vision fallback
+  `qwen3-vl:4b-instruct` (`vision.py` `FALLBACK_MODEL`,
+  re-pulled 2026-11-23). Text/chat models: `qwen3.5:4b`,
+  `llama3.2:3b`, `llama3.1:8b`, `bonsai-2:9b`, `bonsai-2:4b`,
+  `hf.co/lmstudio-community/Bonsai-27B-GGUF:Q1_0`;
+  light vision `moondream`; embeddings `nomic-embed-text:v1.5`
+  (+ `embeddinggemma-2:270m` fallback). **Correction (2026-11-29):**
+  `ibm/granite4.2:3b` was removed after the skill-routing eval
+  (80% vs llama3.1:8b's 87.5% — do-not-re-pull, see
+  `docs/agents/local-model-inventory.md`). Earlier pruned
+  2026-10-22 (decision-log D37/D46/D47): the `qwen3-vl` family
+  (except the `4b-instruct` re-pull), `minicpm-v:*`, `qwen3.5:9b`.
+  Server upgraded
   to **0.40.18** on 2026-11-24 (verified live via
   `GET /api/version` -> `{"version":"0.40.18"}`, 15 models, D85;
   probe exits 0, `test_ollama_live.py` 10/10). No API surface change since 0.40.0 — the

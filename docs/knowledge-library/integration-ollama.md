@@ -24,20 +24,28 @@ The local Ollama catalog is discovered at runtime from `GET /api/tags`; do not h
 
 | Role                  | Model                            | Capability / size                       | Use                                                |
 | --------------------- | -------------------------------- | --------------------------------------- | -------------------------------------------------- |
-| Default chat + vision | `gemma4:e2b-it-qat`              | 4.04 GB; vision, audio, tools, thinking | General local inference and vision                 |
-| Vision alternative    | `gemma4-vision-optimized:latest` | 4.04 GB; vision, tools, thinking        | High-quality visual analysis                       |
-| Fast vision fallback  | `qwen3-vl:2b`                    | 1.76 GB; vision, tools, thinking        | Low-VRAM triage and multi-image work               |
-| OCR specialist        | `minicpm-v:8b`                   | 5.1 GB; vision                          | OCR/table/chart extraction when resident           |
-| Embeddings            | `nomic-embed-text:v1.5`          | 0.26 GB; embedding                      | Embeddings only; exclude from chat model selectors |
+| Default chat + vision | `gemma4:e2b-it-qat`              | 4.3 GB; vision, audio, tools, thinking  | General local inference and vision                 |
+| Vision fallback / QA  | `qwen3-vl:4b-instruct`           | 3.3 GB; vision                          | `vision.py` `FALLBACK_MODEL`; heavyweight QA       |
+| Light vision          | `moondream:latest`               | 1.7 GB; vision                          | Fast smoke checks only (hallucinates detail)       |
+| Best local router     | `bonsai-2:9b`                    | 3.2 GB; vision, tools, thinking         | 97.5% skill-routing eval; ternary ~9B              |
+| Cheap router          | `bonsai-2:4b`                    | 1.6 GB; vision, tools, thinking         | 87.5% routing eval; section-chain slot             |
+| Text models           | `llama3.1:8b`, `qwen3.5:4b`, `llama3.2:3b`, `hf.co/lmstudio-community/Bonsai-27B-GGUF:Q1_0` | 2.0–4.9 GB | Chat/reasoning per `docs/agents/local-model-inventory.md` |
+| Embeddings            | `nomic-embed-text:v1.5`          | 0.27 GB; embedding                      | Embeddings only; exclude from chat model selectors |
+
+> [!warning] Pruned / removed models
+> `gemma4-vision-optimized`, `qwen3-vl:2b`, `minicpm-v:8b`/`:latest`,
+> `qwen3.5:9b` were pruned 2026-10-22 (decision-log D37/D46/D47);
+> `ibm/granite4.2:3b` was removed 2026-11-29 after failing the
+> skill-routing eval. Do not route to any of them — the authoritative
+> installed list is `docs/agents/local-model-inventory.md`.
 
 Model capability metadata from Ollama is authoritative. Name-based capability detection is only a fallback for older Ollama responses. VRAM estimates use Ollama's reported model byte size with a conservative runtime multiplier.
 
 ### Local-first routing policy
 
 - Default chat model: `gemma4:e2b-it-qat`.
-- Vision default: `gemma4:e2b-it-qat` (the configured `vision_model`).
-- Fast vision fallback: `qwen3-vl:2b`.
-- OCR specialist: `minicpm-v:8b`.
+- Vision default: `gemma4:e2b-it-qat` (the configured `vision_model`); fallback `qwen3-vl:4b-instruct`.
+- `bonsai-2:9b` is the best local router/reasoner (97.5% skill-routing eval); `bonsai-2:4b` is the cheap tier.
 - Keep `num_ctx <= 8192` on the 8 GB workstation.
 - Do not automatically select cloud-tagged models for local chat.
 - Exclude embedding-only models from chat/tool selectors.
@@ -416,7 +424,7 @@ parseOllamaStream(stream);
 - Converted from blocking `urllib.request` to async `aiohttp`
 - Now uses shared session from `ollama_client` for connection pooling
 - Prevents event loop blocking during vision requests
-- Added proper null checks for fallback model (currently disabled due to VRAM constraints)
+- Added proper null checks for fallback model (`qwen3-vl:4b-instruct`, re-enabled 2026-11-23)
 
 ### Tool Calling Completeness
 - Added missing tool definitions to `get_tool_definitions()`:

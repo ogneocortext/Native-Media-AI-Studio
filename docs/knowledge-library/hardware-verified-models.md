@@ -18,6 +18,16 @@ type: entity
 > **Status:** Active reference for model selection, quantization, and AnimateDiff expansion on the local workstation
 > **Hardware baseline:** GTX 1070 Ti 8 GB VRAM / Ryzen 5 5500 / 32 GB RAM / Windows 11
 > **Repo-local model inventories:** [[stable-diffusion-local-models-2026]]:see-also (4.75 GB), [[tools-checkpoints-models-2026]]:see-also (13.8 GB), [[runtime-models-2026]]:see-also (0.09 GB)
+>
+> [!warning] Model-roster correction (2026-11-29)
+> Several Ollama models audited below were since pruned or removed:
+> `qwen3.5:9b`, `ornith-1.5:9b`, `deepseek-r1:7b`, the `qwen3-vl`
+> family (except `qwen3-vl:4b-instruct`, re-pulled 2026-11-23), and
+> `minicpm-v:*` (2026-10-22, D46/D47); `ibm/granite4.2:3b` removed
+> 2026-11-29. Added since: `bonsai-2:9b`/`:4b` (Prism ML ternary —
+> a ~9B in 3.2 GB, 97.5% routing eval), `llama3.1:8b`, `moondream`.
+> The quantization findings still apply to the blobs that existed;
+> for what is installed NOW see `docs/agents/local-model-inventory.md`.
 
 ---
 
@@ -247,7 +257,7 @@ For structure/pose guidance on AnimateDiff clips:
 
 1. **Test motion LoRAs** end-to-end in the AnimateDiff-Evolved UI with `mm_sd_v15_v2.ckpt` for best compatibility.
 2. **If ControlNet is needed**, download the LoRA variants (~136 MB each) rather than full models.
-3. **If 9B LLM quality is required**, convert `qwen3.5:9b` or `ornith-1.5:9b` to GGUF Q4_K_S using llama.cpp; this is the only way to fit 9B-class models in 8 GB VRAM.
+3. **If 9B-class LLM quality is required**, `bonsai-2:9b` (Prism ML ternary, 3.2 GB, installed 2026-11-29, 97.5% routing eval) already fills this slot — no GGUF conversion needed. `qwen3.5:9b`/`ornith-1.5:9b` were pruned 2026-10-22.
 4. **Avoid FP16 video packs** — WAN 2.2 14B, LTX 2.3 22B, SDXL AnimateDiff require 12–24 GB VRAM and will not run on this hardware in FP16. **Wan 2.2 TI2V-5B GGUF** (Q4/Q5 + CPU T5 offload) is the exception: it fits 8GB and is the recommended quality upgrade path when you need realistic motion beyond AnimateDiff.
 
 ---

@@ -114,6 +114,7 @@ line here is an incomplete decision.
 - `D86` **TypeScript 7 side-by-side: typescript6 API alias + @typescript/native tsc** (2026-11-26) — `typescript` catalog aliases `@typescript/typescript6` (TS6 JS API for typescript-eslint <6.1.0); `@typescript/native` is typescript@7 and owns the `tsc` binary. Same-commit dep refresh: remotion 4.0.547, vite 8.4.0, playwright 1.65.1, eslint 10.15.0.
 - `D87` **go-watcher output/ listener + ffmpeg_tools offload through go-media** (2026-11-28) — Sixth go-studio listener (:3852) watches `output/` via fsnotify and pushes settled file events to `POST /api/outputs/watch-event`, which rebroadcasts `outputs_changed` over SSE; `ffmpeg_tools.py` routes probe/loudness/waveform/thumbnail through go-media `POST /run` with in-process fallback.
 - `D88` **go-mcp: native MCP tool server as seventh go-studio listener** (2026-11-28) — `mcp.go` on :3853 serves the official `modelcontextprotocol/go-sdk` streamable HTTP endpoint (`POST /mcp`, stateless + JSONResponse) exposing `studio_status`, `list_media`, `media_probe`, `media_waveform`, `media_loudness`, `port_check` so MCP-capable agents call Go capabilities directly.
+- `D89` **Local model roster refresh: bonsai-2 adopted, granite removed, vision fallback restored** (2026-11-29) — `bonsai-2:9b`/`:4b` (Prism ML ternary) pulled and verified; `ibm/granite4.2:3b` removed as do-not-re-pull; `qwen3-vl:4b-instruct` wired as `vision.py` fallback; all 8 chat-capable locals verified into the AI Tools picker.
 
 **Open / in evaluation / resolved questions**
 
@@ -2719,3 +2720,45 @@ line here is an incomplete decision.
   `Accept: application/json, text/event-stream` (400 otherwise).
   Verified live: initialize -> tools/list (6 tools) -> tools/call for
   port_check, studio_status, list_media, media_probe, media_loudness.
+
+### D89 — Local model roster refresh: bonsai-2 adopted, granite removed, vision fallback restored (2026-11-29)
+
+- **Context:** The local Ollama roster had drifted from what the
+  hardware can actually serve well. `ibm/granite4.2:3b` (added under
+  D45 as a lightweight text option) had no pipeline, config, or skill
+  referencing it. Prism ML's `bonsai-2` ternary family offered a
+  ~9B-class model at 3.2 GB — a size/quality point the fp16 catalog
+  never reached on this card. `vision.py` `FALLBACK_MODEL` had been
+  `None` since the 2026-10-22 minicpm-v pruning even though
+  `qwen3-vl:4b-instruct` had been re-pulled 2026-11-23 for character
+  QA.
+- **Decision:**
+  1. **Pull and verify `bonsai-2:9b` (3.2 GB) and `bonsai-2:4b`
+     (1.6 GB).** Both passed Ollama smoke tests (ternary format works
+     on Ollama 0.40.18 — the stock-build GGUF warning applied to raw
+     files, not the packaged runner). Skill-routing eval
+     (`tools/evals/run-skill-routing-evals.py`, 40 cases):
+     `bonsai-2:9b` **97.5%** — new best local, ahead of
+     llama3.1:8b and Bonsai-27B (both 87.5%); `bonsai-2:4b` 87.5% at
+     a third of llama3.1:8b's size. Vision probe PASS; bounded
+     scout job PASS (logged to `observed.jsonl`).
+  2. **Remove `ibm/granite4.2:3b`** — routing eval 80.0% (perfect
+     negatives, weak positives), no references anywhere. Recorded
+     as do-not-re-pull in `docs/agents/local-model-inventory.md` and
+     `ollama-model-ops` SKILL.md so cloud agents don't re-pull it.
+  3. **Wire `bonsai-2:4b` into the audio section-labeling chain**
+     (`audio_analysis.py::_section_models`, ahead of `qwen3.5:4b`,
+     inside the existing 12 s per-model budget) and **restore
+     `FALLBACK_MODEL = "qwen3-vl:4b-instruct"`** in `vision.py` —
+     the first vision fallback since minicpm-v's pruning.
+  4. **Verify all 8 chat-capable locals** through
+     `/api/integrations/ollama/chat` PONG smoke and add them to
+     `VERIFIED_WORKING_MODELS` so the `/analyze/ai` picker reflects
+     reality. Deliberately excluded: `moondream` (vision-only),
+     embeddings, `bonsai-2:2b` (not pulled).
+- **Consequences:** bonsai-2:9b is chat/vision-opt-in only — JSON-
+  critical paths (storyboard, music prompts, sub-agent) stay on
+  `qwen3.5:4b`/`gemma4` until bonsai-2 proves itself on structured
+  output (ternary degradation concentrates in long multi-step
+  reasoning per independent reviews). D45's granite decision is
+  effectively reversed by measurement, not preference.

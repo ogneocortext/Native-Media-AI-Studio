@@ -278,6 +278,14 @@ The `get_best_model()` function selects the winner using:
 > [!info] Latest Run
 > **Date:** 2026-08-30  
 > **Output:** `output/ollama-benchmarks.json`
+>
+> [!warning] Roster note (2026-11-29)
+> Several models in this historical run were since pruned or removed:
+> `qwen3.5:9b`, `ornith-1.5:9b`, `deepseek-r1:7b`, `qwen3-vl:*`
+> (2026-10-22, D46/D47); `ibm/granite4.2:3b` (2026-11-29). Installed
+> now: see `docs/agents/local-model-inventory.md`. For current
+> quality comparisons use `tools/evals/results-2026-11-29.md`
+> (skill-routing evals) — `bonsai-2:9b` is the current best local.
 
 | Model | Score | Latency | Status | Notes |
 |-------|-------|---------|--------|-------|

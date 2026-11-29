@@ -34,7 +34,7 @@ The configured local default is `gemma4:e2b-it-qat`. Vision/tool requests should
 POST /api/vision/ocr
 ```
 
-The default vision model is `gemma4:e2b-it-qat` — the only local vision model (`qwen3-vl:*`/`minicpm-v:*` were pruned 2026-10-22; `FALLBACK_MODEL = None` in `vision.py`). The backend caps context at 8192 for the 8 GB workstation.
+The default vision model is `gemma4:e2b-it-qat`, with `qwen3-vl:4b-instruct` as `FALLBACK_MODEL` in `vision.py` (re-pulled 2026-11-23; `minicpm-v:*` pruned 2026-10-22). `bonsai-2:9b` is a verified second vision option, opt-in via the `model` form field. The backend caps context at 8192 for the 8 GB workstation.
 
 
 ### List all jobs

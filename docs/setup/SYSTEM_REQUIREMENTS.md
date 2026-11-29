@@ -63,7 +63,7 @@ External tools and system-level dependencies that are **not** installable via `p
 
 | Service | Default URL | Notes |
 |---------|-------------|-------|
-| **Ollama** | `http://127.0.0.1:11434` | Vision / text / embedding models — current catalog: `gemma4:e2b-it-qat` (vision), `qwen3.5:4b`, `llama3.2:3b`, `ibm/granite4.2:3b` (text), `nomic-embed-text:v1.5` + `embeddinggemma-2:270m` (embeddings). The `qwen3-vl:*`, `minicpm-v:*`, and `qwen3.5:9b` models were pruned 2026-10-22 (decision-log D37/D46/D47) |
+| **Ollama** | `http://127.0.0.1:11434` | Vision / text / embedding models — current catalog (verified 2026-11-29): `gemma4:e2b-it-qat` (vision primary), `qwen3-vl:4b-instruct` (vision fallback/QA), `moondream` (light vision), `bonsai-2:9b` + `bonsai-2:4b` (ternary chat/vision), `llama3.1:8b`, `qwen3.5:4b`, `llama3.2:3b`, `hf.co/lmstudio-community/Bonsai-27B-GGUF:Q1_0` (text), `nomic-embed-text:v1.5`/`:latest` + `embeddinggemma-2:270m` (embeddings). Pruned: `qwen3.5:9b`, `minicpm-v:*` (2026-10-22, D46); `ibm/granite4.2:3b` removed 2026-11-29 — see `docs/agents/local-model-inventory.md` for the authoritative table |
 | **ComfyUI** | `http://127.0.0.1:8188` | Must start with `--enable-manager` for Manager queue API |
 | **Unity Editor** | `http://127.0.0.1:7800` | Unity 6000.x, MCP bridge via `tools/mcp/unity-mcp-bridge.mjs` |
 | **Blender MCP** | `localhost:9876` (TCP) | Blender addon sidebar → "Start MCP Server" |
