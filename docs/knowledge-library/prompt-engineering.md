@@ -21,7 +21,9 @@ type: concept
 > [!warning] Model routing (2026-11-29)
 > This doc's cinematic shot-language formula is for **video/storyboard
 > prompts**. For still-image checkpoint prompting, the vocabulary is
-> model-family-specific — do NOT apply this doc's syntax blindly:
+> model-family-specific — do NOT apply this doc's syntax blindly. The
+> governing principle (why dialect follows training data) is
+> [[prompt-dialects-follow-training-data-2026]]:
 >
 > | Model family | Installed checkpoints | Prompt dialect | Authoritative doc |
 > |---|---|---|---|
@@ -304,6 +306,7 @@ Character: "Happy Shrimp"
 
 ## See Also
 
+- [[prompt-dialects-follow-training-data-2026]] — why prompt dialect follows the checkpoint's text encoder + training captions
 - [[prompting-guide-for-local-gguf-image-models-flux-1-schnell-and-sd3-5-turbo-2026]] — FLUX/SD3.5 GGUF prompting (natural language, no weighting)
 - [[animagine-xl-4-0-tag-reference-order-rating-score-and-temporal-tags-2026]] — Animagine XL 4.0 tag reference (canonical order, rating/score/temporal tags)
 - [[danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026]] — why anime models speak Danbooru tags
