@@ -192,8 +192,8 @@ def test_get_connection_sets_durability_and_wal_bounds(tmp_path, monkeypatch):
         assert conn.execute("PRAGMA journal_mode").fetchone()[0].lower() == "wal"
         # Performance PRAGMAs for a long-running home server.
         assert conn.execute("PRAGMA temp_store").fetchone()[0] == 2  # MEMORY
-        assert conn.execute("PRAGMA cache_size").fetchone()[0] == -20000
-        assert conn.execute("PRAGMA mmap_size").fetchone()[0] == 268435456
+        assert conn.execute("PRAGMA cache_size").fetchone()[0] == -64000
+        assert conn.execute("PRAGMA mmap_size").fetchone()[0] == 536870912
         assert conn.execute("PRAGMA journal_size_limit").fetchone()[0] == 67108864
     finally:
         conn.close()

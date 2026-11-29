@@ -18,7 +18,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from . import go_media_client
+import app.services.go_media_client as go_media_client
 
 logger = logging.getLogger(__name__)
 
