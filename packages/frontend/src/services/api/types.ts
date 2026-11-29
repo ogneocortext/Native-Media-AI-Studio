@@ -783,6 +783,7 @@ export interface LogTrafficEntry {
   status: number;
   duration_ms: number;
   client_ip: string;
+  client_label?: string;
   request_id: string;
   query?: string;
 }
