@@ -23,6 +23,7 @@ loads. Trust tiers - which model may be given which work - live separately in
 | `llama3.2:3b` | 2.0 GB | Chat (lightweight) | ✅ Installed | 2026-11-08 |
 | `hf.co/lmstudio-community/Bonsai-27B-GGUF:Q1_0` | 4.7 GB | Chat/Reasoning (27B at Q1_0, extreme-quant GGUF; ~7.6 GB resident at 8K ctx) | ✅ Installed | 2026-11-21 |
 | `bonsai-2:9b` | 3.2 GB | Chat/Reasoning/Vision (Prism ML ternary ~9B, arch qwen35; tools+thinking+vision, 256K ctx) | ✅ Installed | 2026-11-29 |
+| `bonsai-2:4b` | 1.6 GB | Chat/Reasoning/Vision (Prism ML ternary ~4B; tools+thinking+vision, 256K ctx) | ✅ Installed | 2026-11-29 |
 
 **Evaluated and rejected — do NOT re-pull:**
 
