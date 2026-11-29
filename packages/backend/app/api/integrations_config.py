@@ -358,6 +358,51 @@ VERIFIED_WORKING_MODELS = {
             "tools/evals/results-2026-11-29.md."
         ),
     },
+    "llama3.1:8b": {
+        "verified": True,
+        "verified_features": ["chat"],
+        "notes": (
+            "Chat verified 2026-11-29 via backend /ollama/chat PONG. "
+            "Best general reasoner of the standard quants; skill-routing "
+            "eval 87.5%. No vision."
+        ),
+    },
+    "qwen3.5:4b": {
+        "verified": True,
+        "verified_features": ["chat", "vision"],
+        "notes": (
+            "Chat verified 2026-11-29 via backend /ollama/chat PONG. "
+            "Core pipeline model (storyboard JSON, vision fallback, "
+            "ComfyUI preferred). Routing eval 82.5%."
+        ),
+    },
+    "llama3.2:3b": {
+        "verified": True,
+        "verified_features": ["chat"],
+        "notes": (
+            "Chat verified 2026-11-29 via backend /ollama/chat PONG. "
+            "Pipeline fallback only — routing eval 65%, never a router."
+        ),
+    },
+    "qwen3-vl:4b-instruct": {
+        "verified": True,
+        "verified_features": ["chat", "vision"],
+        "notes": (
+            "Chat verified 2026-11-29 via backend /ollama/chat PONG. "
+            "Heavyweight vision QA model (owner pull for character review); "
+            "independently confirmed full-body reads where gemma4 softened."
+        ),
+    },
+    "hf.co/lmstudio-community/Bonsai-27B-GGUF:Q1_0": {
+        "verified": True,
+        "verified_features": ["chat"],
+        "notes": (
+            "Chat verified 2026-11-29 via backend /ollama/chat PONG "
+            "(99 s cold). Extreme-quant 27B: ~23 tok/s, ~7.6 GB resident — "
+            "batch/offline reasoning only, nothing else shares the card. "
+            "Routing eval 87.5%. See hardware-verified-models.md §8."
+        ),
+    },
     "llamacpp:94c2d4e5": {  # partial match for llama.cpp vision models
         "verified": True,
         "verified_features": ["chat", "vision"],
