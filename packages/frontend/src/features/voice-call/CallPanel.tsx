@@ -19,7 +19,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Mic, MicOff, Phone, PhoneOff, Send, Square, AlertTriangle, Volume2 } from "lucide-react";
+import { Mic, MicOff, Phone, PhoneOff, Send, AlertTriangle, Volume2 } from "lucide-react";
 import { Card } from "../../components/common";
 import {
   connectCallSession,
@@ -574,8 +574,8 @@ export function CallPanel({ voice }: { voice?: string }) {
           </>
         )}
         {canEnd && !canAnswer && (
-          <button type="button" className="btn btn-ghost btn-sm" onClick={endCall}>
-            <Square size={14} /> {connected ? "End call" : "Cancel"}
+          <button type="button" className="btn btn-danger btn-sm" onClick={endCall}>
+            <PhoneOff size={14} /> {connected ? "End call" : "Cancel"}
           </button>
         )}
         {connected && isNate && (

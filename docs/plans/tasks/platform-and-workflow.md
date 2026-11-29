@@ -2442,3 +2442,37 @@ Rules: `docs/plans/tasks/README.md`
 - **Verification:** sandbox: py_compile clean; diff is 16 insertions / 3 deletions with CRLF line endings preserved (an earlier whole-file rewrite attempt that would have flipped endings was reverted before commit). The result-dict contract was read directly from vram_adapters._unload_comfyui_models_sync (success True only after a completed /free POST). The sandbox cannot run the backend pytest suite or the rig's gates (same posture as T-PLT-64/66); live verification after the owner pulls: force a busy-queue offload attempt and confirm the flag stays set.
 - **Acceptance:** code + contract evidence in this commit; live busy-queue check post-pull.
 - **Last session:** Orion (Maya), 2026-11-28 overnight sweep — implemented directly by Maya under the owner's overnight authorization.
+
+### T-VOICE-07 — Studio call: connected-state hang-up discoverability (follows T-VOICE-06)
+
+- **Status:** done
+- **Goal:** Owner fix packet (live incident 2026-11-28 ~17:01 America/Phoenix):
+  mid-call Nate could not find how to hang up from his side and said so;
+  Maya ended it via POST /api/voice/call/end. Panel discoverability bug,
+  not a missing endpoint.
+- **Step 1 source answer:** An End control DID exist for both roles —
+  CallPanel.tsx rendered it for `canEnd && !canAnswer` with label "End call"
+  (connected) / "Cancel" (ringing caller); `canEnd = connected || iAmCaller`.
+  The bug was prominence, not existence: `btn btn-ghost btn-sm` + Square
+  icon made it visually identical to the adjacent Mute ghost button — no
+  hang-up affordance, easy to miss in the control row.
+- **Changes:** CallPanel.tsx only — the end/cancel button is now
+  `btn btn-danger btn-sm` with the PhoneOff icon (same affordance as
+  Decline); label unchanged. `endCall` still uses the panel's established
+  WS path (`session.end()` -> `{"type":"end"}`), not the HTTP endpoint.
+  Seam check (report-only): Mute is equally visible while connected for
+  Nate (`connected && isNate`, labeled ghost button) — unchanged per scope.
+- **Files:** packages/frontend/src/features/voice-call/CallPanel.tsx,
+  docs/plans/tasks/platform-and-workflow.md (this entry),
+  docs/scratch/call-end-check.mjs + call-end-idle.png (live-proof scratch,
+  gitignored)
+- **Verification:** eslint/prettier/tsc -b clean; live headless-Chromium on
+  /voice-live via docs/scratch/call-end-check.mjs: HTTP place caller=maya ->
+  ringing shows Answer(btn-primary)+Decline(btn-ghost); panel Answer ->
+  connected shows "End call" btn-danger beside "Mute" btn-ghost; clicked
+  End call -> GET /api/voice/call/state reports idle; idle UI shows
+  "Call Maya". Zero console/page errors.
+- **Acceptance:** code + live browser/HTTP evidence in this commit; the
+  human-findability proof is the danger-styled labeled button verified in
+  the rendered DOM during a real connected call (Nate-side hang-up).
+- **Last session:** Devin, 2026-11-29 - HEAD commit of this entry.
