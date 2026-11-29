@@ -118,6 +118,42 @@ analysis prompt for pages whose target the generic ui prompt mislabels.
   as supplementary — the per-page screenshot analyses are the reliable
   signal, and geometry sampling stays authoritative for overlaps.
 
+**Dark 3D scenes and small subjects (field notes 2026-11-29, Room T-PLT-74
+verification):** the failure mode is almost never "the model can't see" — it
+is "the crop doesn't contain the subject" or "the subject is underexposed."
+Debug in this order before concluding a visual defect:
+
+- **Crop coordinates must come from the element, not the viewport.** App
+  sidebars inset the WebGL canvas (measured on /room: canvas x=260, w=1180
+  inside a 1440x900 viewport). Crops projected in viewport space landed on
+  UI chrome and the model faithfully reported "NOT VISIBLE" for everything.
+  Get `canvas.getBoundingClientRect()` first, project into canvas space,
+  then offset. The same bug made a drag-test script miss its target ~14
+  times.
+- **Check the crop's mean luminance before trusting a verdict.** PIL:
+  `sum(Image.open(p).convert("L").getdata()) / (w*h)`. Under ~50 means the
+  subject is effectively black; no VL model will resolve it.
+- **Gamma-correct, don't brightness-boost.** `ImageEnhance.Brightness(4.0)`
+  clips highlights and shifts hues (plum upholstery read as red, warm lamps
+  as yellow blobs). A point-LUT gamma ~0.4 lifts shadows while preserving
+  color: `lut=[min(255,int((i/255)**0.42*255)) for i in range(256)]` then
+  `im.point(lut*3)`.
+- **"NOT VISIBLE" findings are a crop/ exposure symptom, not a model
+  limitation.** qwen3-vl:4b-instruct returned FINDINGS rows saying
+  "NOT VISIBLE" for every queried element when the crop missed the object;
+  gemma4:e2b-it-qat returned a literally empty body on oversized brightened
+  images. Downscale to <=~1024 px on the long side and retry before
+  switching models.
+- **Get a real close-up instead of cropping a wide shot.** For OrbitControls
+  scenes, `page.mouse.wheel(0, -240)` dollies in — but zoom moves toward the
+  orbit *target*, not the cursor, so off-axis subjects leave frame. Re-aim
+  the bookmark/orbit first, then zoom.
+- **When neither local model resolves a small dark object, verify geometry
+  in source and say so.** Read the mesh construction (`objects.tsx` etc.),
+  save the screenshots for human review, and report "source-verified,
+  vision-limited" plainly — do not let a failed VLM call become a false
+  pass or a false defect.
+
 **Default model:** `gemma4:e2b-it-qat` (override with `VISION_MODEL=...` or `--model`)
 
 **Model choice (measured 2026-11):** `qwen3.5:4b` is more accurate than

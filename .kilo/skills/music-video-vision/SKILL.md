@@ -162,6 +162,26 @@ When analyzing frames, structure feedback as:
 [How well this frame would work for beat synchronization]
 ```
 
+## Dark-scene failure modes (field notes 2026-11-29)
+
+Rendered 3D frames are the worst case for local VL models. Before reporting
+a defect or a pass:
+
+- Crop from the **canvas element's** `getBoundingClientRect()`, not the
+  viewport — sidebars/topbars inset the render and viewport-space crops
+  capture UI chrome.
+- Measure crop luminance first (PIL mean of `L` channel); under ~50 the
+  subject is black to the model. Lift shadows with a **gamma point-LUT**
+  (~0.42), not `Brightness` boosts — brightness clips highlights and shifts
+  hues.
+- "NOT VISIBLE" findings usually mean the crop missed the subject or it is
+  underexposed — re-crop/re-expose and retry before believing it. If it
+  still fails, verify the geometry in scene source and report
+  "source-verified, vision-limited" honestly.
+
+Full debugging order: [[vision-page-analysis]] §"Dark 3D scenes and small
+subjects".
+
 ## See Also
 
 - [[ollama-model-ops]] — vision model tiers (moondream smoke / gemma4 workhorse / qwen3.5 deep) and pre-warm

@@ -556,6 +556,25 @@ class VRAMManager:
                 "atomic_chat_loaded": self._atomic_chat_loaded,
             }
 
+    async def _offload_comfyui_models(
+        self, reason: str, actions: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        """Unload ComfyUI models to free VRAM for ``reason``.
+
+        The resident flag is cleared only when the unload actually
+        succeeded: ``_unload_comfyui_models`` returns success=False on a
+        busy queue or a failed /free call, and clearing the flag on an
+        attempt would skip every later offload while the models are still
+        resident. Returns the comfy result dict (also appended to
+        ``actions`` as an ``offload_comfyui`` entry).
+        """
+        logger.info("VRAM Manager: Offloading ComfyUI models for %s", reason)
+        comfy = await _unload_comfyui_models()
+        if comfy.get("success"):
+            self._comfyui_models_loaded = False
+        actions.append({"action": "offload_comfyui", **comfy})
+        return comfy
+
     async def begin_music_generation(
         self, engine: str = "ace", vram_budget_mb: int = 6144
     ) -> dict[str, Any]:
@@ -666,21 +685,7 @@ class VRAMManager:
                         vram_budget_mb,
                     )
                 else:
-                    logger.info("VRAM Manager: Offloading ComfyUI models for music generation")
-                    comfy = await _unload_comfyui_models()
-                    # Only clear the flag when the unload actually succeeded:
-                    # _unload_comfyui_models returns success=False on a busy
-                    # queue or a failed /free call, and clearing the flag on an
-                    # attempt would skip every later offload while the models
-                    # are still resident.
-                    if comfy.get("success"):
-                        self._comfyui_models_loaded = False
-                    actions.append(
-                        {
-                            "action": "offload_comfyui",
-                            **comfy,
-                        }
-                    )
+                    await self._offload_comfyui_models("music generation", actions)
                     vram = await self.get_vram_status()
                     free_mb = vram.get("free_mb", 0)
 
@@ -1191,21 +1196,7 @@ class VRAMManager:
                         budget,
                     )
                 else:
-                    logger.info("VRAM Manager: Offloading ComfyUI models for audio analysis")
-                    comfy = await _unload_comfyui_models()
-                    # Only clear the flag when the unload actually succeeded:
-                    # _unload_comfyui_models returns success=False on a busy
-                    # queue or a failed /free call, and clearing the flag on an
-                    # attempt would skip every later offload while the models
-                    # are still resident.
-                    if comfy.get("success"):
-                        self._comfyui_models_loaded = False
-                    actions.append(
-                        {
-                            "action": "offload_comfyui",
-                            **comfy,
-                        }
-                    )
+                    await self._offload_comfyui_models("audio analysis", actions)
                     vram = await self.get_vram_status()
                     free_mb = vram.get("free_mb", 0)
 
@@ -1618,11 +1609,7 @@ class VRAMManager:
                     "model load (target=%s). Load may OOM.", model
                 )
             if self._comfyui_models_loaded and not comfyui_blocked:
-                logger.info("VRAM Manager: Offloading ComfyUI models before Ollama load")
-                comfy = await _unload_comfyui_models()
-                if comfy.get("success"):
-                    self._comfyui_models_loaded = False
-                actions.append({"action": "offload_comfyui", **comfy})
+                await self._offload_comfyui_models("Ollama model load", actions)
 
             # Step 2: load the target model
             load_ok = await _load_model_for_backend(backend, model)
