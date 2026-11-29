@@ -279,6 +279,10 @@ export const useRoomStore = create<RoomStore>((set, get) => ({
     try {
       const res = await submitRoomOp(op);
       if (res.applied) {
+        // Converge on the server state from the response itself; the
+        // SSE state frame is a broadcast for other clients, not the
+        // only sync path for the actor (T-PLT-74).
+        if (res.state) get().applyServerState(res.state);
         get().applyServerEvent(res.event);
         return true;
       }

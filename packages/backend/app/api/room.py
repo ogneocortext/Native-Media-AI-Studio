@@ -513,7 +513,15 @@ async def submit_op(op: RoomOp) -> dict[str, Any]:
         _save_presence(presence)
 
         _publish({"kind": "event", "event": event, "state": state})
-        return {"applied": True, "version": state["version"], "event": event}
+        # The response carries the post-op state as well as the event:
+        # a client whose SSE state frame is delayed or lost must still
+        # converge on the server state from its own op (T-PLT-74).
+        return {
+            "applied": True,
+            "version": state["version"],
+            "event": event,
+            "state": state,
+        }
 
 
 @router.get("/stream")
