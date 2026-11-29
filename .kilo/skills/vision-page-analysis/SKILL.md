@@ -170,6 +170,59 @@ models (`muse-spark-open:cloud`, `minimax-m3.1-flash:cloud`) return 402
 Payment Required — only `beam:cloud` is usable and it has no vision
 capability.
 
+## The improvement loop (when the goal is "make it look better")
+
+Single-page analysis answers "what's wrong"; closing the loop means
+proving the fix worked. The full cycle:
+
+1. **CAPTURE** the real rendered state — drive the app to the state under
+   review first (for the visualizer use the `__VIZ_TEST__` dev hook to
+   select track + mode so the canvas is actually animating; a paused
+   canvas hides motion defects).
+2. **ANALYZE** with a task-specific prompt (scored dimensions + ranked
+   "top 3 improvements", not prose). For visual-style reviews:
+
+   ```
+   Analyze this rendered visualization for:
+   1. MOTION: Does it look dynamic or frozen/static?
+   2. COMPOSITION: Cluttered or organized? Overlapping elements?
+   3. COLOR: Cohesive palette or flat/monochrome?
+   4. DEPTH: Foreground/background layers or flat?
+   5. BEAT: Anything reading as rhythmically locked?
+   6. TOP 3 IMPROVEMENTS: ranked, concrete, implementable.
+   ```
+
+3. **RESEARCH** current best practices for the domain before inventing
+   fixes (web-search; for audio-reactive visuals the 2026 consensus:
+   beat-*quantized* snaps beat smooth band-following, attack/release
+   envelopes, energy-driven palettes, highlight rolloff
+   `1 − exp(−color·k)`, shaders never fully static, declutter first).
+4. **IMPROVE** — concrete, shared, measured: extract shared primitives
+   into one module rather than copy-pasting math per style; prefer
+   `dt`-scaled frame-rate-independent math; cut element counts before
+   adding effects; state evidence as a command, measured value, or
+   `file:line`.
+5. **VERIFY** — re-capture the weakest cases and confirm each named
+   defect is actually closed in the after-image. If a fix didn't change
+   the render, the fix is wrong — not the screenshot. No success claim
+   without the after-image.
+6. **COMMIT** via [[gates-commit-push]] (scoped gates + trailer + push).
+
+> [!warning] Measure before you name a defect. Read the code to form a
+> hypothesis, then run something that could disprove it. A claim from
+> reading alone is not a finding; a clean measurement is worth as much as
+> a confirming one. For canvas/SVG content too small for the vision
+> model, export the element's own pixels (`canvas.toDataURL`) and upscale
+> before analysis — and when the model's verdict and your eyes disagree,
+> sample `getImageData` pixel values: the model has a resolution floor.
+
+**Worked example:** the 15 Three.js 3D visualizer styles were improved
+with exactly this loop — captured all 15 mid-track, vision-analyzed all
+15, researched 2026 Three.js audio-viz patterns, built a shared
+`vizMotion.ts` (attackRelease / beatSnap / energyHue / rolloff), applied
+it across all 15, then re-captured and vision-verified the six weakest.
+Committed as `5d6ac8b`.
+
 **VRAM management:** The vision script automatically unloads any other currently running Ollama models before loading the vision model, preventing OAM errors on GPUs with limited VRAM. The backend VRAM manager has been refactored to use proper async patterns with `asyncio.to_thread()` for GPU operations.
 
 **Model tiers:** pick per task — `moondream` (~1.5s, smoke checks only; hallucinate detail), `gemma4:e2b-it-qat` (~7s warm, workhorse default), `qwen3.5:4b` (~27s, deep audits; returns text not schema JSON). Routing table and pre-warm: [[ollama-model-ops]]. For rendered music-video/3D frames prefer [[music-video-vision]] prompts; for multi-mode visualizer scoring use [[visualizer-mode-qa]].
@@ -177,6 +230,6 @@ capability.
 ## See Also
 
 - [[ollama-model-ops]] — model tiers, pre-warm, VRAM budgets
-- [[visual-qa-loop]] — the full capture→analyze→fix→re-verify loop
 - [[music-video-vision]] — production-specific frame prompts
 - [[visualizer-mode-qa]] — scored multi-mode visualizer audits
+- [[gates-commit-push]] — the commit/push protocol that closes the loop

@@ -10,7 +10,7 @@ description: >-
 
 # Skill: layout-structures
 
-> **Scope:** imported reference guidance, not studio workflow. For studio surfaces the visual style system and visual-hierarchy win on any conflict. Mobile-first and responsive material here targets public-web surfaces, not studio chrome.
+> **Scope:** imported reference guidance, not studio workflow. For studio surfaces the visual style system and the stage-chrome rules in `desktop-layout-patterns` win on any conflict. Responsive material here targets public-web surfaces, not studio chrome.
 
 # Layout Structures
 

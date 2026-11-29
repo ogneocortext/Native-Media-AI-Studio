@@ -142,5 +142,5 @@ the file.
 
 ## See Also
 
-- [[visual-qa-loop]] — the improvement loop that ends with a commit
+- [[vision-page-analysis]] — the improvement loop that ends with a commit
 - [[ollama-model-ops]] — model ops that often precede a commit

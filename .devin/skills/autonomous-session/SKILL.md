@@ -13,7 +13,7 @@ description: >-
 
 The goal: a session that can run **30+ minutes unsupervised** without
 repeating a mistake that was already guarded against. This skill is the
-router + the guardrail layer. Domain skills (`visual-qa-loop`,
+router + the guardrail layer. Domain skills (`vision-page-analysis`,
 `test-measure-improve`, `vendor-drift`, `storage-sweep`, …) do the work;
 this skill decides which ones chain and what is never allowed to happen
 while nobody is watching.
@@ -48,13 +48,13 @@ earlier ones ran.
 
 | Task shape | Chain |
 |---|---|
-| New/changed rendered output (UI, visualizer, 3D) | `visual-qa-loop` → `vision-page-analysis` (capture half) → fix → `gates-commit-push` |
-| Visualizer mode audit/redesign | `visualizer-mode-qa` → knowledge-library rubric → `visual-qa-loop` on weakest → `gates-commit-push` |
+| New/changed rendered output (UI, visualizer, 3D) | `vision-page-analysis` (capture + analyze + verify loop) → fix → `gates-commit-push` |
+| Visualizer mode audit/redesign | `visualizer-mode-qa` → knowledge-library rubric → `vision-page-analysis` on weakest → `gates-commit-push` |
 | Backend/frontend feature or bugfix | `test-measure-improve` (implement→measure→verify) → `line-by-line-review` if >~300 lines or high-risk → `gates-commit-push` |
-| "Review / audit / double-check" request | `line-by-line-review` (it already chains to `visual-qa-loop` for rendered output) |
+| "Review / audit / double-check" request | `line-by-line-review` (it already chains to `vision-page-analysis` for rendered output) |
 | Fresh vendor pull / dep upgrade / "it worked before" | `vendor-drift` → smoke probes → `gates-commit-push` |
 | Generated media "missing from library" | `media-output-contract` (diagnose path) → fix producer → verify via `GET /api/outputs?refresh=true` |
-| Blender scene/asset work | `blender-mcp` (interactive) **or** headless `blender --background --python` (batch) → render → `music-video-vision`/`visual-qa-loop` for QA → `media-output-contract` if it ships |
+| Blender scene/asset work | `blender-mcp` (interactive) **or** headless `blender --background --python` (batch) → render → `music-video-vision`/`vision-page-analysis` for QA → `media-output-contract` if it ships |
 | Local model/vision work or timeout | `ollama-model-ops` first (model tier + pre-warm) → then the analysis skill |
 | Dependency additions/upgrades | `dependency-management` → `vendor-drift` if it touches bridged packages |
 | Periodic hygiene / "storage is messy" | `storage-sweep` |

@@ -114,6 +114,6 @@ load just needs patience within the 300s budget.
 
 ## See Also
 
-- [[visual-qa-loop]] — the loop that depends on vision analysis
+- [[vision-page-analysis]] — the loop that depends on vision analysis
 - [[vision-page-analysis]] — the capture + analyze commands
 - [[gates-commit-push]] — commit protocol

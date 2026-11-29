@@ -73,7 +73,7 @@
 > Format and rules: `docs/plans/tasks/README.md`.
 >
 > **Project skills** live in `.claude/skills/` — the tracked canonical set
-> (52 skills). Every agent host reads its own directory, so canonical is
+> (48 skills). Every agent host reads its own directory, so canonical is
 > mirrored to `.kilo/`, `.devin/` and `.agents/` (Kilo, Devin, Cline and
 > friends), and `packages/frontend/{.claude,.agents,agent}/skills` carry a
 > deliberate subset — the Remotion skills — so an agent launched inside the
@@ -93,11 +93,11 @@
 > is a docs-gate failure (`tools/check-skill-mirrors.py` for repo mirrors,
 > `tools/sync-user-skills.py --check` for home hosts). Key ones:
 > `autonomous-session` (unattended-operation protocol + skill-chaining
-> router — load for multi-step work), `visual-qa-loop` (screenshot →
-> vision-analyze → research → improve → re-verify), `gates-commit-push`
+> router — load for multi-step work), `vision-page-analysis` (screenshot →
+> vision-analyze → research → improve → re-verify loop), `gates-commit-push`
 > (commit/push protocol with the Co-authored-by trailer),
 > `ollama-model-ops` (model selection, vision pre-warm, VRAM/timeout
-> budgets), `vision-page-analysis`, `music-video-vision`, `blender-mcp`,
+> budgets), `music-video-vision`, `blender-mcp`,
 > `comfyui-mcp`, `unity-mcp`, `storage-sweep` (storage/ + repo-debris
 > hygiene), `vendor-drift`, `media-output-contract`, `test-measure-improve`,
 > `line-by-line-review`, plus the `*-design` UI-pattern skills. Load one

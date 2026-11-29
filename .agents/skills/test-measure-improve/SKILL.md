@@ -152,7 +152,7 @@ re-measure → correct until within `LOUDNESS_TOLERANCE_LU` (0.5 LU) or
 
 ## See Also
 
-- [[visual-qa-loop]] — the visual variant (screenshot → vision-analyze →
+- [[vision-page-analysis]] — the visual variant (screenshot → vision-analyze →
   improve → re-verify) for rendered output
 - [[vision-page-analysis]] — single-page screenshot analysis
 - [[gates-commit-push]] — the commit/push protocol that closes the loop
