@@ -506,6 +506,15 @@ export function useGeneration3D(navigate: ReturnType<typeof useNavigate>): UseGe
       available: healthAvailable("hunyuan3d_2mini_turbo", false),
     },
     {
+      id: "hunyuan3d_2mv",
+      name: "Hunyuan3D-2mv",
+      vram: "6GB",
+      time: "4-6 min",
+      desc: "Multi-view geometry • native ComfyUI",
+      color: "text-emerald-400",
+      available: healthAvailable("hunyuan3d_2mv", false),
+    },
+    {
       id: "triposr",
       name: "TripoSR",
       vram: "6GB",

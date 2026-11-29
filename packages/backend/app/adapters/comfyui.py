@@ -147,6 +147,77 @@ def is_txt2img_checkpoint(name: str) -> bool:
     )
 
 
+# GGUF UNet image models live in models/unet/ (and unet_gguf/, diffusion_models/)
+# and load through ComfyUI-GGUF's UnetLoaderGGUF -- not CheckpointLoaderSimple.
+# Only image families are routed here; video GGUFs (wan, ltxv) go through the
+# video workflows and are rejected by is_image_checkpoint upstream anyway.
+GGUF_IMAGE_FAMILIES = ("flux", "sd3")
+
+
+def is_gguf_image_model(name: str) -> bool:
+    """True if a model name is a GGUF UNet for still-image generation."""
+    n = str(name).lower()
+    return (
+        n.endswith(".gguf")
+        and is_image_checkpoint(n)
+        and any(fam in n for fam in GGUF_IMAGE_FAMILIES)
+    )
+
+
+def _gguf_image_family(name: str) -> str:
+    """Return 'flux' or 'sd3' for a GGUF image model name."""
+    n = str(name).lower()
+    if "flux" in n:
+        return "flux"
+    if "sd3" in n:
+        return "sd3"
+    raise ValueError(f"Unsupported GGUF image model '{name}' (expected flux* or sd3*)")
+
+
+# Text-encoder / VAE assets each GGUF family needs, in preference order.
+# Resolved against models/text_encoders, models/clip, and models/vae on disk;
+# the first existing candidate wins so a missing fp8 T5 falls back to the
+# Q4_K_M GGUF already in models/clip/.
+_GGUF_CLIP_CANDIDATES = {
+    "flux_clip_l": ["clip_l.safetensors"],
+    "flux_t5": [
+        "t5-v1_1-xxl-encoder-Q4_K_M.gguf",
+        "t5-xxl-fp8.safetensors",
+        "t5xxl_fp8_e4m3fn.safetensors",
+    ],
+    "sd3_clip_l": ["clip_l.safetensors"],
+    "sd3_clip_g": ["clip_g.safetensors"],
+    "sd3_t5": [
+        "t5-v1_1-xxl-encoder-Q4_K_M.gguf",
+        "t5-xxl-fp8.safetensors",
+        "t5xxl_fp8_e4m3fn.safetensors",
+    ],
+}
+_GGUF_VAE_CANDIDATES = {
+    "flux": ["ae.safetensors"],
+    "sd3": ["sd3_vae.safetensors"],
+}
+
+
+def _resolve_model_file(candidates: list[str], subdirs: tuple[str, ...]) -> str:
+    """Pick the first candidate that exists under ComfyUI's models dir.
+
+    Candidates are preferred over subdirs: the first *candidate* found in
+    any subdir wins, so a GGUF T5 in models/clip beats an fp8 safetensors
+    in models/text_encoders. Returns the bare filename (ComfyUI resolves
+    it across its registered folder paths); falls back to the first
+    candidate so a genuinely missing asset surfaces as a ComfyUI
+    validation error naming the file.
+    """
+    models_dir = resolve_models_dir()
+    if models_dir is not None:
+        for cand in candidates:
+            for sub in subdirs:
+                if (models_dir / sub / cand).exists():
+                    return cand
+    return candidates[0]
+
+
 MAX_SEED = 2**32 - 1
 
 
@@ -397,6 +468,7 @@ class ComfyUIAdapter(BaseAdapter):
             actual_seed,
             comfy_sampler,
             scheduler=scheduler,
+            ckpt_name=params.get("ckpt_name", ""),
         )
 
         logger.debug("workflow built: %s", json.dumps(workflow)[:200])
@@ -437,6 +509,7 @@ class ComfyUIAdapter(BaseAdapter):
             actual_seed,
             comfy_sampler,
             scheduler=scheduler,
+            ckpt_name=params.get("ckpt_name", ""),
         )
 
         # Submit workflow to ComfyUI
@@ -675,13 +748,28 @@ class ComfyUIAdapter(BaseAdapter):
         seed: int,
         sampler: str,
         scheduler: str = "normal",
+        ckpt_name: str = "",
     ) -> dict[str, Any]:
         """
         Build a minimal ComfyUI workflow for text-to-image.
 
-        Uses the simpler prompt API if available, otherwise builds
-        a basic workflow JSON.
+        GGUF UNet models (flux*, sd3*) get a UNETLoader+multi-CLIP graph;
+        safetensors checkpoints keep the CheckpointLoaderSimple graph.
         """
+        if ckpt_name and is_gguf_image_model(ckpt_name):
+            return self._build_gguf_image_workflow(
+                prompt,
+                negative_prompt,
+                steps,
+                cfg,
+                width,
+                height,
+                seed,
+                sampler,
+                scheduler,
+                ckpt_name,
+            )
+        checkpoint = ckpt_name or self._get_available_checkpoint()
         # Use ComfyUI's simpler prompt endpoint
         return {
             "prompt": {
@@ -702,7 +790,7 @@ class ComfyUIAdapter(BaseAdapter):
                 },
                 "4": {
                     "class_type": "CheckpointLoaderSimple",
-                    "inputs": {"ckpt_name": self._get_available_checkpoint()},
+                    "inputs": {"ckpt_name": checkpoint},
                 },
                 "5": {
                     "class_type": "EmptyLatentImage",
@@ -719,6 +807,223 @@ class ComfyUIAdapter(BaseAdapter):
                 "8": {
                     "class_type": "VAEDecode",
                     "inputs": {"samples": ["3", 0], "vae": ["4", 2]},
+                },
+                "9": {
+                    "class_type": "SaveImage",
+                    "inputs": {"filename_prefix": "NativeMediaAI", "images": ["8", 0]},
+                },
+            }
+        }
+
+    def _build_gguf_image_workflow(
+        self,
+        prompt: str,
+        negative_prompt: str,
+        steps: int,
+        cfg: float,
+        width: int,
+        height: int,
+        seed: int,
+        sampler: str,
+        scheduler: str,
+        ckpt_name: str,
+    ) -> dict[str, Any]:
+        """Dispatch a GGUF UNet image model to its family workflow."""
+        family = _gguf_image_family(ckpt_name)
+        if family == "flux":
+            return self._build_flux_gguf_workflow(
+                prompt,
+                negative_prompt,
+                steps,
+                cfg,
+                width,
+                height,
+                seed,
+                sampler,
+                scheduler,
+                ckpt_name,
+            )
+        return self._build_sd35_gguf_workflow(
+            prompt,
+            negative_prompt,
+            steps,
+            cfg,
+            width,
+            height,
+            seed,
+            sampler,
+            scheduler,
+            ckpt_name,
+        )
+
+    def _build_flux_gguf_workflow(
+        self,
+        prompt: str,
+        negative_prompt: str,
+        steps: int,
+        cfg: float,
+        width: int,
+        height: int,
+        seed: int,
+        sampler: str,
+        scheduler: str,
+        ckpt_name: str,
+    ) -> dict[str, Any]:
+        """FLUX.1 GGUF txt2img: UnetLoaderGGUF + DualCLIPLoaderGGUF(clip_l+t5)
+        + ae.safetensors VAE.
+
+        FLUX conditions through a guidance embedding, not classic CFG --
+        schnell is guidance-distilled (no FluxGuidance node, cfg=1, ~4
+        steps); dev gets FluxGuidance(3.5) and also runs cfg=1. The passed
+        cfg is ignored for both.
+        """
+        clip_l = _resolve_model_file(
+            _GGUF_CLIP_CANDIDATES["flux_clip_l"], ("text_encoders", "clip")
+        )
+        t5 = _resolve_model_file(_GGUF_CLIP_CANDIDATES["flux_t5"], ("text_encoders", "clip"))
+        vae = _resolve_model_file(_GGUF_VAE_CANDIDATES["flux"], ("vae",))
+        is_schnell = "schnell" in ckpt_name.lower()
+
+        nodes: dict[str, Any] = {
+            "1": {
+                "class_type": "UnetLoaderGGUF",
+                "inputs": {"unet_name": ckpt_name},
+            },
+            "2": {
+                "class_type": "DualCLIPLoaderGGUF",
+                "inputs": {
+                    "clip_name1": clip_l,
+                    "clip_name2": t5,
+                    "type": "flux",
+                },
+            },
+            "3": {
+                "class_type": "VAELoader",
+                "inputs": {"vae_name": vae},
+            },
+            "4": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {"clip": ["2", 0], "text": prompt},
+            },
+            "5": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {"clip": ["2", 0], "text": negative_prompt},
+            },
+            "6": {
+                "class_type": "EmptyLatentImage",
+                "inputs": {"batch_size": 1, "height": height, "width": width},
+            },
+        }
+        positive_ref = ["4", 0]
+        if not is_schnell:
+            # FLUX.1 dev: guidance embedding replaces CFG (official 3.5).
+            nodes["10"] = {
+                "class_type": "FluxGuidance",
+                "inputs": {"conditioning": ["4", 0], "guidance": 3.5},
+            }
+            positive_ref = ["10", 0]
+        nodes.update(
+            {
+                "7": {
+                    "class_type": "KSampler",
+                    "inputs": {
+                        "seed": seed,
+                        "steps": steps,
+                        "cfg": 1.0,
+                        "sampler_name": sampler,
+                        "scheduler": _map_scheduler(scheduler),
+                        "denoise": 1.0,
+                        "model": ["1", 0],
+                        "positive": positive_ref,
+                        "negative": ["5", 0],
+                        "latent_image": ["6", 0],
+                    },
+                },
+                "8": {
+                    "class_type": "VAEDecode",
+                    "inputs": {"samples": ["7", 0], "vae": ["3", 0]},
+                },
+                "9": {
+                    "class_type": "SaveImage",
+                    "inputs": {"filename_prefix": "NativeMediaAI", "images": ["8", 0]},
+                },
+            }
+        )
+        return {"prompt": nodes}
+
+    def _build_sd35_gguf_workflow(
+        self,
+        prompt: str,
+        negative_prompt: str,
+        steps: int,
+        cfg: float,
+        width: int,
+        height: int,
+        seed: int,
+        sampler: str,
+        scheduler: str,
+        ckpt_name: str,
+    ) -> dict[str, Any]:
+        """SD3.5 GGUF txt2img: UnetLoaderGGUF + TripleCLIPLoaderGGUF
+        (clip_l + clip_g + t5) + sd3_vae.safetensors.
+
+        TripleCLIPLoaderGGUF defaults to clip type "sd3" (its INPUT_TYPES
+        declares no type input), so none is sent. cfg is honored -- SD3.5
+        is not guidance-distilled the way FLUX is.
+        """
+        clip_l = _resolve_model_file(_GGUF_CLIP_CANDIDATES["sd3_clip_l"], ("text_encoders", "clip"))
+        clip_g = _resolve_model_file(_GGUF_CLIP_CANDIDATES["sd3_clip_g"], ("text_encoders", "clip"))
+        t5 = _resolve_model_file(_GGUF_CLIP_CANDIDATES["sd3_t5"], ("text_encoders", "clip"))
+        vae = _resolve_model_file(_GGUF_VAE_CANDIDATES["sd3"], ("vae",))
+
+        return {
+            "prompt": {
+                "1": {
+                    "class_type": "UnetLoaderGGUF",
+                    "inputs": {"unet_name": ckpt_name},
+                },
+                "2": {
+                    "class_type": "TripleCLIPLoaderGGUF",
+                    "inputs": {
+                        "clip_name1": clip_l,
+                        "clip_name2": clip_g,
+                        "clip_name3": t5,
+                    },
+                },
+                "3": {
+                    "class_type": "VAELoader",
+                    "inputs": {"vae_name": vae},
+                },
+                "4": {
+                    "class_type": "CLIPTextEncode",
+                    "inputs": {"clip": ["2", 0], "text": prompt},
+                },
+                "5": {
+                    "class_type": "CLIPTextEncode",
+                    "inputs": {"clip": ["2", 0], "text": negative_prompt},
+                },
+                "6": {
+                    "class_type": "EmptyLatentImage",
+                    "inputs": {"batch_size": 1, "height": height, "width": width},
+                },
+                "7": {
+                    "class_type": "KSampler",
+                    "inputs": {
+                        "seed": seed,
+                        "steps": steps,
+                        "cfg": cfg,
+                        "sampler_name": sampler,
+                        "scheduler": _map_scheduler(scheduler),
+                        "denoise": 1.0,
+                        "model": ["1", 0],
+                        "positive": ["4", 0],
+                        "negative": ["5", 0],
+                        "latent_image": ["6", 0],
+                    },
+                },
+                "8": {
+                    "class_type": "VAEDecode",
+                    "inputs": {"samples": ["7", 0], "vae": ["3", 0]},
                 },
                 "9": {
                     "class_type": "SaveImage",

@@ -107,6 +107,7 @@ Consequences that matter when prompting:
 - Tag checklist conventions — donmai.moe/wiki_pages/howto:tag_checklist
 
 ## Related
+- [[prompt-dialects-follow-training-data-2026]] :see-also — Prompt Dialects Follow Training Data
 
 - [[animagine-xl-4-0-tag-reference-order-rating-score-and-temporal-tags-2026|animagine-xl-4-0-tag-reference-order-rating-score-and-temporal-tags-2026]] :implements
 - [[anime-checkpoint-selection-for-8gb-vram-inpainting-2026|anime-checkpoint-selection-for-8gb-vram-inpainting-2026]] :see-also — which installed checkpoint uses this vocabulary
