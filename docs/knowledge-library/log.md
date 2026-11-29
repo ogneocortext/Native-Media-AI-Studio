@@ -277,3 +277,5 @@ for AI agents.
 
 - Added `docs/knowledge-library/vae-nodes-and-low-vram-decode-strategies-for-comfyui-on-gtx-1070-ti-8gb-pascal-november-2026.md` → `#technical`
 
+- Added `docs/knowledge-library/loras-beneficial-for-current-models-on-gtx-1070-ti-8gb-pascal-november-2026.md` → `#technical`
+
