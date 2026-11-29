@@ -488,3 +488,10 @@ Code: `packages/backend/app/agents/`
   line-endings gate caught a CRLF flip in my own patch (repaired with --fix), and
   check-doc-facts caught the model table having moved without the gate following
   it - both fixed before commit.
+
+### T-AGT-17 — Close the 2026-11-29 skills-round grade residue
+- **Status:** doing
+- **Goal:** Fix the three defects from Maya's grade of the Devin skills round (graded 2026-11-29, PASS WITH NOTES): (1) .kilo/orchestration.yaml routes three Cline rules plus a workflow step to visual-qa-loop, deleted in the 52-to-48 consolidation (d7793b14) and absorbed into vision-page-analysis; (2) MusicPromptGenerator.tsx still offers ibm/granite4.2:3b, removed as do-not-pull in 75992b44, whose zero-repo-references claim the diff does not support; (3) the skill-routing eval harness writes no raw per-case results, its results doc records a stale 32/8 label split against the committed CSV's 33/7, and the rt-39/rt-40 prompts leak label rationale into the model input.
+- **Files:** .kilo/orchestration.yaml, packages/frontend/src/features/music-prompts/MusicPromptGenerator.tsx, tools/evals/run-skill-routing-evals.py, tools/evals/skills-routing.prompts.csv, tools/evals/results-2026-11-29.md
+- **Acceptance:** no visual-qa-loop reference remains in .kilo/orchestration.yaml; no granite4.2 reference remains in the frontend source; the harness writes a raw per-case results file on every run; the results doc's split figures are reconciled with the committed CSV; rt-39/rt-40 prompts carry no label rationale.
+- **Last session:** Orion (Maya), 2026-11-29 — fix 1 of 3: orchestration.yaml repointed (6 references: 3 use_skill values, 2 rule comments, 1 workflow task name). Fixes 2 and 3 follow in their own commits.

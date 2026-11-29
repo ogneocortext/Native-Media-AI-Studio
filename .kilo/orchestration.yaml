@@ -198,7 +198,7 @@ auto_triggers:
   - pattern: ["visual", "ui", "playwright", "motion", "remotion", "three.js", "frontend", "component", "create component", "build page", "implement ui", "create react", "build react"]
     agent: "cline"
     config:
-      use_skill: "visual-qa-loop"
+      use_skill: "vision-page-analysis"
       timebox: "600"
       tier_requirement: "B"
   
@@ -231,11 +231,11 @@ auto_triggers:
       timebox: "300"
       tier_requirement: "C"
   
-  # Visual / UI Verification → Cline with visual-qa-loop (Tier B)
+  # Visual / UI Verification → Cline with vision-page-analysis (Tier B)
   - pattern: ["verify ui", "visual regression", "screenshot", "looks correct", "visual qa", "visual.qa", "ui verification", "visual verification"]
     agent: "cline"
     config:
-      use_skill: "visual-qa-loop"
+      use_skill: "vision-page-analysis"
       timebox: "300"
       tier_requirement: "B"
   
@@ -272,11 +272,11 @@ auto_triggers:
       timebox: "600"
       tier_requirement: "A"
   
-  # Visualizer / Shader / Three.js Specific → Cline with visual-qa-loop (Tier B)
+  # Visualizer / Shader / Three.js Specific → Cline with vision-page-analysis (Tier B)
   - pattern: ["visualizer", "shader", "three.js", "webgl", "unity", "blender"]
     agent: "cline"
     config:
-      use_skill: "visual-qa-loop"
+      use_skill: "vision-page-analysis"
       context: "Unity/Three.js visualizer in unity-visualizer/ and packages/frontend/src/features/visualizer/"
       timebox: "600"
       tier_requirement: "B"
@@ -305,7 +305,7 @@ composite_triggers:
       - agent: "cline"
         task: "implement"
       - agent: "ling"
-        task: "visual-qa-loop verification"
+        task: "vision-page-analysis verification"
     timebox: "1800"
     required_tiers: ["A", "B", "A"]
   
