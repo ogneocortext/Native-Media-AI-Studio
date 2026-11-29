@@ -95,10 +95,12 @@ export function LiveTrafficPanel() {
   };
 
   // Newest first for display, optionally narrowed to one client (from ?client=).
-  const rows = [...entries].reverse().filter((e) => !clientFilter || e.client_ip === clientFilter);
+  const rows = [...entries]
+    .reverse()
+    .filter((e) => !clientFilter || e.client_label === clientFilter || e.client_ip === clientFilter);
 
   return (
-    <Card className="mb-4 flex flex-col">
+    <Card className="mb-4 flex flex-col shrink-0">
       <div className="flex items-center justify-between px-3 py-2 border-b border-border">
         <div className="flex items-center gap-2">
           <Radio size={14} className={connected ? "text-emerald-400" : "text-muted"} />
@@ -150,7 +152,11 @@ export function LiveTrafficPanel() {
         </div>
       )}
 
-      <div className="overflow-auto" style={{ maxHeight: 320 }}>
+      {/* shrink-0 is load-bearing: the Log Analytics page root is an h-full
+          flex column, and an overflow child is the one element flex layout
+          may crush to 0px. Measured 2026-11-29 (T-PLT-75): rows were in
+          the DOM and none were visible until this was pinned. */}
+      <div className="overflow-auto shrink-0" style={{ maxHeight: 320 }}>
         <table className="w-full text-[11px] tabular-nums">
           <thead className="sticky top-0 bg-background/80 backdrop-blur">
             <tr className="text-muted text-left">
@@ -178,13 +184,13 @@ export function LiveTrafficPanel() {
                 <td className={`px-2 py-0.5 font-semibold ${methodClass(e.method)}`}>
                   {e.method}
                 </td>
-                <td className="px-2 py-0.5 max-w-[380px] truncate" title={e.query ? `${e.path}?${e.query}` : e.path}>
+                <td className="px-2 py-0.5 break-all" title={e.query ? `${e.path}?${e.query}` : e.path}>
                   {e.path}
                   {e.query ? <span className="text-muted">?{e.query}</span> : null}
                 </td>
                 <td className={`px-2 py-0.5 font-semibold ${statusClass(e.status)}`}>{e.status}</td>
                 <td className="px-2 py-0.5 text-right text-muted">{e.duration_ms.toFixed(0)}</td>
-                <td className="px-3 py-0.5 text-muted font-mono text-[10px]">{e.client_ip}</td>
+                <td className="px-3 py-0.5 text-muted font-mono text-[10px]">{e.client_label || e.client_ip}</td>
               </tr>
             ))}
           </tbody>
