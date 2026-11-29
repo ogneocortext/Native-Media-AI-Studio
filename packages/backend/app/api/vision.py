@@ -123,7 +123,7 @@ async def vision_ocr(
     model: str = Form(DEFAULT_MODEL),
     relative_path: str = Form(""),
 ):
-    """OCR / chart / table extraction via local vision model (default minicpm-v:8b). Persists to DB for history/search."""
+    """OCR / chart / table extraction via local vision model (default gemma4:e2b-it-qat). Persists to DB for history/search."""
     if file.content_type and not file.content_type.startswith("image/"):
         if file.content_type not in ("image/png", "image/jpeg", "image/webp", "image/jpg"):
             pass

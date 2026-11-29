@@ -21,6 +21,31 @@ type: tracker
 
 ---
 
+## 2026-11-29 — Model-roster stale-doc sweep (bonsai-2 / granite / vision fallback)
+
+Current-state docs still presented pruned or removed Ollama models as
+live; corrected in place after the 2026-11-29 roster refresh (D89):
+
+- `ollama-utilization-2026.md` — §2.1 inventory rewritten to the
+  2026-11-29 registry (10 local models); granite rows removed from
+  §3.2 routing; vision fallbacks updated to `qwen3-vl:4b-instruct`;
+  §3.5 cold-start rule re-pointed at `bonsai-2:9b`/`Bonsai-27B`;
+  quick-reference examples no longer use pruned `qwen3.5:9b`.
+- `vision-model-reliability-2026.md` — banner, surviving-models list,
+  and routing table updated (`minicpm-v:8b` fallback →
+  `qwen3-vl:4b-instruct`).
+- `integration-ollama.md` — model table + routing policy rewritten;
+  pruned/removed models named in a warning block.
+- `API_REFERENCE.md`, `SYSTEM_REQUIREMENTS.md`, `provider-notes.md` —
+  vision-fallback and catalog claims corrected.
+- `visualization-vision-prompts.md`, `nemotron-3-5-bolt-e4b-2026.md`,
+  `mcp-contracts-2026.md`, `index.md`,
+  `ollama-thinking-structured-outputs.md`, `hardware-verified-models.md`,
+  `ollama-benchmarks.md` — stale model references annotated or
+  replaced; historical benchmark/audit data kept with dated notes.
+- `packages/backend/app/api/vision.py` — stale `minicpm-v:8b`
+  docstring corrected.
+
 ## 2026-11-06 — Agent chat doc + index gap repair
 
 - Added `docs/knowledge-library/database-operations-2026.md` → `#technical` —

@@ -227,7 +227,8 @@ Return JSON: {differences: [{location, change, impact, depth_impact}], overall_v
 |-------|---------|----------|-------|
 | `gemma4:e2b-it-qat` | Ollama (11434) | General analysis, text understanding, fast audits | Default vision model; native JSON output |
 | `qwen3.5:4b` | Atomic Chat (1337) | Complex reasoning, spatial analysis, compare/regression | Hybrid thinking; structured text output |
-| `minicpm-v:8b` | Ollama (11434) | OCR, detailed description | Better for text-heavy frames |
+| `qwen3-vl:4b-instruct` | Ollama (11434) | Vision fallback / heavyweight QA | `vision.py` `FALLBACK_MODEL` since 2026-11-23 (`minicpm-v:8b` pruned) |
+| `bonsai-2:9b` | Ollama (11434) | Opt-in second vision + best local router | Ternary ~9B, 3.2 GB; verified vision read 2026-11-29 |
 
 ---
 

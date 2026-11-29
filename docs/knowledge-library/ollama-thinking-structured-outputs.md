@@ -225,6 +225,12 @@ accepts `think` or `format`. Test with your target model.
 
 ## Model Behavior Matrix (Tested 2026-09-18)
 
+> [!note] 2026-11-29 update
+> `qwen3.5:9b` was pruned 2026-10-22 (too big for the 8 GB card). The
+> behavior pattern applies to the installed `qwen3.5:4b` and the
+> `bonsai-2` family (same `qwen35` arch, thinking-capable) — verify
+> per model via `/api/show` before relying on `think`/`format`.
+
 | Model             | Endpoint                    | Thinking Disabled | JSON in Response | Notes                                  |
 | ----------------- | --------------------------- | ----------------- | ---------------- | -------------------------------------- |
 | qwen3.5:9b        | `/api/generate`             | No                | No               | Outputs to `thinking` field            |

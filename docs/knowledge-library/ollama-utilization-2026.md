@@ -32,8 +32,18 @@ type: entity
 > and `openbmb/minicpm-v4.6:q4_K_M`. The qwen3-vl family suffered
 > a degenerate reasoning loop (empty `content`, Ollama #17978) —
 > see [[vision-model-reliability-2026]]. Every vision mode now
-> routes to `gemma4:e2b-it-qat`; `minicpm-v:8b` is the only other
-> surviving vision model. Sections below are corrected in place.
+> routes to `gemma4:e2b-it-qat`; `minicpm-v:8b` was later pruned
+> 2026-10-22 and `qwen3-vl:4b-instruct` re-pulled 2026-11-23 is the
+> `vision.py` fallback. Sections below are corrected in place.
+>
+> [!warning] Live status correction (2026-11-29)
+> `ibm/granite4.2:3b` was removed after scoring 80% on the
+> skill-routing eval (vs llama3.1:8b's 87.5%) — do-not-re-pull, see
+> `docs/agents/local-model-inventory.md`. `bonsai-2:9b` (3.2 GB
+> ternary, 97.5% routing eval — best local) and `bonsai-2:4b`
+> (1.6 GB, 87.5%) were added; all 8 chat-capable locals are verified
+> in the studio chat picker. `qwen3-vl:4b-instruct` is installed as
+> the vision fallback. Sections below are corrected in place.
 >
 > [!warning] Live status correction (2026-09-24)
 > The gap list below is a historical snapshot. `mcp_validator.py` is now used by the MCP command-discovery validation path, and the browser AI Tools path now exposes an SSE tool-call loop plus a guarded fallback for explicit single-tool requests. Re-verify live behavior before treating a gap as current.
@@ -56,7 +66,7 @@ Ollama is the **central LLM layer** for Native Media AI Studio. It is used for:
 | Use Case                                 | Entry Point                                                           | Model(s)                      | Status    |
 | ---------------------------------------- | --------------------------------------------------------------------- | ----------------------------- | --------- |
 | Storyboard generation                    | `POST /api/storyboard/generate` → `StoryboardGeneratorHandler`        | `gemma4:e2b-it-qat` (default) | ✅ Active |
-| Three.js scene generation (agent loop)   | `packages/backend/app/adapters/ollama.py` built-in tools + MCP bridge | `qwen3.5:9b` (planner)        | ✅ Active |
+| Three.js scene generation (agent loop)   | `packages/backend/app/adapters/ollama.py` built-in tools + MCP bridge | `qwen3.5:4b` (planner; `qwen3.5:9b` pruned) | ✅ Active |
 | Vision analysis (screenshots, UI audits) | `tools/vision/analyze.mjs` → model-specific routing (gemma4 for fast audits, qwen3.5 via Atomic Chat for complex reasoning) | `gemma4:e2b-it-qat` / `qwen3.5:4b` | ✅ Active |
 | Audio analysis section labeling          | `POST /api/audio/analysis/:filename`                                  | `gemma4:e2b-it-qat`           | ✅ Active |
 | Embeddings                               | `POST /api/embed`                                                     | `nomic-embed-text:v1.5`       | ✅ Active |
@@ -77,16 +87,26 @@ Ollama is the **central LLM layer** for Native Media AI Studio. It is used for:
 
 ## 2. Installed Model Inventory
 
-### 2.1 Live Ollama Registry (as of 2026-10-22; 6 models, 8.36 GB)
+### 2.1 Live Ollama Registry (as of 2026-11-29; 10 local models, ~29 GB)
 
-| Model                            | Size    | VRAM Est. | Quant  | Capabilities                        | Notes                                               |
-| -------------------------------- | ------- | --------- | ------ | ----------------------------------- | --------------------------------------------------- |
-| `gemma4:e2b-it-qat`              | 4.14 GB | ~6 GB     | Q4_0   | completion, **vision**, audio, **tools**, **thinking** | Default model; 8GB-safe; **vision primary**         |
-| `qwen3.5:4b`                     | 3.24 GB | ~4.8 GB   | Q4_K_M | completion, **vision**, **tools**, **thinking**        | Best speed/quality balance                          |
-| `ibm/granite4.2:3b`              | 2.14 GB | ~2.8 GB   | Q4     | completion, **tools**               | Lightweight text-only; no thinking mode; fast direct output |
-| `llama3.2:3b`                    | 1.93 GB | ~2.8 GB   | Q4_K_M | completion, **tools**               | Lightweight tool caller                             |
-| `nomic-embed-text:v1.5`          | 0.27 GB | ~0.4 GB   | F16    | embedding                           | Embedding model; always resident                    |
-| `embeddinggemma-2:270m`          | 0.29 GB | ~0.5 GB   | Q4_0   | embedding                           | Lightweight embedding alternative                   |
+Authoritative table: `docs/agents/local-model-inventory.md` (gate-checked
+against `ollama list`). Summary:
+
+| Model | Size | Role |
+| ----- | ---- | ---- |
+| `gemma4:e2b-it-qat` | 4.3 GB | Default chat + vision primary; tools/thinking |
+| `llama3.1:8b` | 4.9 GB | Best standard chat/reasoner (87.5% routing eval) |
+| `hf.co/lmstudio-community/Bonsai-27B-GGUF:Q1_0` | 4.7 GB | 27B extreme-quant (87.5% routing eval; batch only) |
+| `qwen3-vl:4b-instruct` | 3.3 GB | Vision fallback (`vision.py` `FALLBACK_MODEL`) + heavyweight QA |
+| `qwen3.5:4b` | 3.4 GB | Pipeline workhorse: storyboard/JSON/code/planning |
+| `bonsai-2:9b` | 3.2 GB | **Best local router** (97.5% eval); ternary ~9B, vision+tools+thinking |
+| `llama3.2:3b` | 2.0 GB | Lightweight fallback / section-chain |
+| `bonsai-2:4b` | 1.6 GB | Cheap router (87.5%); section-chain slot |
+| `moondream:latest` | 1.7 GB | Fast vision smoke checks only (hallucinates detail) |
+| `nomic-embed-text:v1.5` (+ `:latest` alias) | 0.27 GB | Embeddings primary |
+| `embeddinggemma-2:270m` | 0.29 GB | Embeddings fallback |
+
+Cloud stubs (not local): `glm-5.3:cloud`.
 
 **Pruned 2026-10-22 (too big for 8 GB VRAM or cloud-only, no paid key):**
 
@@ -108,7 +128,13 @@ Ollama is the **central LLM layer** for Native Media AI Studio. It is used for:
 `openbmb/minicpm-v4.6:q4_K_M` (1.64 GB). The qwen3-vl family
 returned empty `content` via a degenerate reasoning loop
 ([[vision-model-reliability-2026]]); the rest were unused or
-duplicate-capability.
+duplicate-capability. Exception: `qwen3-vl:4b-instruct` was
+re-pulled 2026-11-23 for heavyweight character QA and now serves
+as the `vision.py` fallback.
+
+**Removed 2026-11-29:** `ibm/granite4.2:3b` — skill-routing eval
+80.0% vs llama3.1:8b's 87.5%; under-triggers positives, nothing
+references it. Do-not-re-pull: `docs/agents/local-model-inventory.md`.
 
 ### 2.2 VRAM Budget on 8 GB Card
 
@@ -146,9 +172,9 @@ capabilities the resident lacks.
 
 | Task                                             | Primary Model           | Fallback            | Why                                         |
 | ------------------------------------------------ | ----------------------- | ------------------- | ------------------------------------------- |
-| **Vision analysis (UI, responsive, regression)** | `gemma4:e2b-it-qat`     | —                   | Only surviving local vision model (`minicpm-v:8b`/`qwen3-vl:*` pruned 2026-10-22) |
-| **OCR / table / chart**                          | `gemma4:e2b-it-qat`     | —                   | Gemma detailed; no second local vision model remains |
-| **Compare / multicomp images**                   | `gemma4:e2b-it-qat`     | —                   | Handles multi-image sets at num_ctx 8192     |
+| **Vision analysis (UI, responsive, regression)** | `gemma4:e2b-it-qat`     | `qwen3-vl:4b-instruct` | Primary + `vision.py` fallback (`minicpm-v:8b` pruned 2026-10-22) |
+| **OCR / table / chart**                          | `gemma4:e2b-it-qat`     | `qwen3-vl:4b-instruct` | Gemma detailed; qwen3-vl fallback since 2026-11-23 |
+| **Compare / multicomp images**                   | `gemma4:e2b-it-qat`     | `qwen3-vl:4b-instruct` | Handles multi-image sets at num_ctx 8192     |
 | **Storyboard generation**                        | `qwen3.5:4b`            | `llama3.2:3b`       | `qwen3.5:9b` pruned 2026-10-22; 4b is the JSON workhorse |
 | **Three.js scene planning**                      | `qwen3.5:4b`            | `llama3.2:3b`       | Strong tool calling + reasoning             |
 | **Blender script planning**                      | `qwen3.5:4b`            | `llama3.2:3b`        | Same as above                               |
@@ -157,8 +183,8 @@ capabilities the resident lacks.
 | **Music prompt generation**                      | `qwen3.5:4b`            | `gemma4:e2b-it-qat` | Fast multi-platform prompt generation       |
 | **Embedding / semantic search**                  | `nomic-embed-text:v1.5` | —                   | Always resident; lightweight                |
 | **Audio analysis (text tasks)**                  | `gemma4:e2b-it-qat`     | `qwen3.5:4b`        | Default; 4b if VRAM needed elsewhere        |
-| **System health / quick status**                 | `ibm/granite4.2:3b`     | `llama3.2:3b`       | Lightest capable model; no thinking overhead |
-| **Simple text completion / chat**                | `ibm/granite4.2:3b`     | `gemma4:e2b-it-qat` | Direct output without thinking-mode trace   |
+| **System health / quick status**                 | `llama3.2:3b`           | `bonsai-2:4b`       | Lightest capable models (`granite4.2:3b` removed 2026-11-29) |
+| **Simple text completion / chat**                | `bonsai-2:4b`           | `llama3.2:3b`       | 87.5% routing eval; cheap direct output |
 
 ### 3.3 Vision Mode Routing (Implemented in `tools/vision/analyze.mjs`)
 
@@ -210,7 +236,7 @@ Primary (9B/7B) → CPU offload → 4B fallback → 3B fallback → mock
 - `generate_with_fallback()` in `base.py` raises on service unavailability (no silent mock)
 - `vram_manager.py` offloads Ollama during GPU-heavy jobs (ComfyUI, 3D)
 
-### 3.5 Cold-Start Reliability Rule (owner finding, 2026-10-24)
+### 3.5 Cold-Start Reliability Rule (owner finding, 2026-10-24; updated 2026-11-29)
 
 Measured on this machine: the 4B class (`qwen3.5:4b`) is the most
 reliable local model in agent pipelines — not on output quality, but
@@ -219,6 +245,15 @@ load (6.6 GB off SATA into 8 GB VRAM) runs long enough that cloud
 models calling it through the vision scripts time out and record it
 as broken. **In an agent pipeline, reliability is end-to-end latency
 including the load, not benchmark quality.**
+
+> [!note] 2026-11-29 update
+> `qwen3.5:9b` (the fp16 9B this rule was measured on) was pruned
+> 2026-10-22. The current heavy locals are `bonsai-2:9b` (3.2 GB
+> ternary — loads far faster than the old fp16 9B but still pays a
+> cold-load cost) and `Bonsai-27B-GGUF:Q1_0` (~7.6 GB resident at 8K
+> ctx — strictly warm-only/batch). Apply the same rule to them:
+> synchronous callers get the 4B class or smaller; the big models
+> are warm-only, batch, or pre-warmed with `keep_alive`.
 
 The rule:
 
@@ -546,7 +581,7 @@ the same prompt against N models and returns a ranked comparison.
 | ------------------------------------------------------- | ------------------------------------------------ | ------ |
 | Add `ollama-model` selector to frontend settings        | Currently hardcoded in `config/settings.json`    | 4h     |
 | Build benchmark dashboard                               | Benchmark data stored but never aggregated in UI | 4–8h   |
-| ~~Evaluate `minicpm-v:8b` for tool calling~~ | **Obsolete** — `minicpm-v:8b` pruned 2026-10-22; gemma4 is the only local vision model | — |
+| ~~Evaluate `minicpm-v:8b` for tool calling~~ | **Obsolete** — `minicpm-v:8b` pruned 2026-10-22; gemma4 is vision primary, `qwen3-vl:4b-instruct` fallback | — |
 | ~~Test `qwen3.5:9b` GGUF Q4_K_M conversion~~ | **Obsolete** — model pruned 2026-10-22 | — |
 
 ---
@@ -580,7 +615,7 @@ ollama pull qwen3.5:4b
 ollama chat gemma4:e2b-it-qat --format json
 
 # Run with thinking
-ollama chat qwen3.5:9b --think high
+ollama chat bonsai-2:9b --think high
 
 # Check VRAM usage
 nvidia-smi
@@ -612,7 +647,7 @@ response = await adapter.chat(
 # Tool calling
 response = await adapter.chat(
     messages=messages,
-    model="qwen3.5:9b",
+    model="qwen3.5:4b",
     tools=tool_definitions,
     think="medium",
 )

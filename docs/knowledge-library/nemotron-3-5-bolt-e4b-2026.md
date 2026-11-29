@@ -249,7 +249,8 @@ idiom 1). The Python outputs were also executed and pass.
 - **Not a reasoning powerhouse.** It is an instruction-following /
   tool-use model, not a deep-reasoning one. For planning and diagnosis
   that needs extended thinking, prefer a larger cloud model (Super VL
-  via Kilo, or qwen3.5:9b via Ollama) and use Nemotron for execution.
+  via Kilo, or `bonsai-2:9b` via Ollama — best local router at 3.2 GB;
+  `qwen3.5:9b` was pruned 2026-10-22) and use Nemotron for execution.
 - **English-only post-training.** NVIDIA post-trained in English only;
   multilingual capability (35 languages) is retained from the Gemma base
   but unmeasured here. Route non-English work to a multilingual model.

@@ -615,7 +615,7 @@ per layer.
   "recipe": { "name": "...", "target_bpm": 143.6, "overwrite": false, "slots": [...] },
   "explanation": "one sentence per slot",
   "warnings": ["..."],
-  "model_used": "qwen3.5:9b",
+  "model_used": "qwen3.5:4b",
   "source": "ollama" | "heuristic"
 }
 ```

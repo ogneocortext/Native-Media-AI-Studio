@@ -22,9 +22,11 @@ type: comparison
 > model pruning that removed the affected family from this machine.
 >
 > **Rule of thumb:** on this workstation, `gemma4:e2b-it-qat` is the
-> vision primary for every analysis mode. qwen3-vl models are gone;
-> `minicpm-v:8b` is the only other surviving vision model and stays
-> the OCR fallback.
+> vision primary for every analysis mode. qwen3-vl models were gone
+> after the 2026-10-10 prune — `minicpm-v:8b` was then pruned too
+> (2026-10-22, D46), and `qwen3-vl:4b-instruct` was re-pulled
+> 2026-11-23 as the `vision.py` `FALLBACK_MODEL` (plus heavyweight
+> QA). `bonsai-2:9b` is a verified opt-in second vision option.
 
 ## 1. The bug (measured, not inferred)
 
@@ -101,11 +103,14 @@ returns 404 on this build — use the CLI). **25.81 GB freed**
 | `gemma4-vision-optimized:latest` | 4.34 GB | duplicate capability of gemma4:e2b-it-qat |
 | `openbmb/minicpm-v4.6:q4_K_M` | 1.64 GB | superseded by `minicpm-v:8b` |
 
-**Surviving (10 models, 27.58 GB):** `qwen3.5:9b` (6.60 GB, planner),
-`minicpm-v:8b` (5.47 GB, OCR workhorse), `minicpm-v:latest` (alias
-tag, same blob, 0 GB), `gemma4:e2b-it-qat` (4.34 GB, vision
-primary), `qwen3.5:4b` (3.40 GB), `llama3.2:3b` (2.02 GB),
-`nomic-embed-text:v1.5` (0.27 GB), plus three 0 GB cloud models.
+**Surviving at that time (10 models, 27.58 GB):** `qwen3.5:9b`,
+`minicpm-v:8b`, `minicpm-v:latest` (alias tag), `gemma4:e2b-it-qat`,
+`qwen3.5:4b`, `llama3.2:3b`, `nomic-embed-text:v1.5`, plus three
+0 GB cloud models. **Superseded 2026-10-22/29:** `qwen3.5:9b` and
+both `minicpm-v` tags were pruned (D46); `qwen3-vl:4b-instruct` was
+re-pulled 2026-11-23; `ibm/granite4.2:3b` was removed 2026-11-29;
+`bonsai-2:9b`/`:4b` were added. Current inventory:
+`docs/agents/local-model-inventory.md`.
 
 **Code swept so nothing defaults to a deleted model** (13 edits,
 11 files): `vision-common.mjs` (`DEFAULT_VISION_MODEL`),
@@ -122,12 +127,12 @@ the only other surviving vision model), `integrations_config.py`
 
 | Task | Primary | Fallback |
 | ---- | ------- | -------- |
-| Vision analysis (all modes) | `gemma4:e2b-it-qat` | `minicpm-v:8b` |
-| OCR / table / chart | `gemma4:e2b-it-qat` (temp 0) | `minicpm-v:8b` |
-| Multi-image compare | `gemma4:e2b-it-qat` | `minicpm-v:8b` |
+| Vision analysis (all modes) | `gemma4:e2b-it-qat` | `qwen3-vl:4b-instruct` (`vision.py` `FALLBACK_MODEL`, since 2026-11-23) |
+| OCR / table / chart | `gemma4:e2b-it-qat` (temp 0) | `qwen3-vl:4b-instruct` |
+| Multi-image compare | `gemma4:e2b-it-qat` | `qwen3-vl:4b-instruct` |
 
 See [[ollama-utilization-2026]] §3 for the full task → model map and
-[[minicpm-v-best-practices]] for the OCR specialist's behavior.
+`docs/agents/local-model-inventory.md` for the current model roster.
 
 ## 6. Cross-References
 
