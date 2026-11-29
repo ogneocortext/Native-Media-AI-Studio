@@ -142,7 +142,10 @@ export const useRoomStore = create<RoomStore>((set, get) => ({
       state: mergeSnapshot(s.state, snap, s.dirty),
       presence: presence?.actors ?? s.presence,
       sinceYouWereGone: feed,
-      recentEvents: [...s.recentEvents, ...feed].slice(-FEED_LIMIT),
+      recentEvents: [
+        ...s.recentEvents,
+        ...feed.filter((e) => !s.recentEvents.some((r) => r.version === e.version)),
+      ].slice(-FEED_LIMIT),
     }));
   },
 
@@ -193,7 +196,12 @@ export const useRoomStore = create<RoomStore>((set, get) => ({
 
   applyServerEvent: (event) =>
     set((s) => ({
-      recentEvents: [...s.recentEvents, event].slice(-FEED_LIMIT),
+      // An op's event reaches this client twice by design: once in the
+      // op response, once over SSE. One diary entry per version
+      // (T-PLT-74).
+      recentEvents: s.recentEvents.some((e) => e.version === event.version)
+        ? s.recentEvents
+        : [...s.recentEvents, event].slice(-FEED_LIMIT),
     })),
 
   beginDrag: (id) =>
