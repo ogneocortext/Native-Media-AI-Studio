@@ -6,7 +6,7 @@ pulled or pruned, so it is checked against `ollama list` by
 loads. Trust tiers - which model may be given which work - live separately in
 `tools/model-reliability/roster.md`.
 
-**Last verified: 2026-11-08** — Run `ollama list` before any model operation.
+**Last verified: 2026-11-29** — Run `ollama list` before any model operation.
 
 ### Currently Installed Local Models (Ollama)
 
@@ -22,6 +22,7 @@ loads. Trust tiers - which model may be given which work - live separately in
 | `qwen3.5:4b` | 3.4 GB | Chat/Reasoning | ✅ Installed | 2026-11-08 |
 | `llama3.2:3b` | 2.0 GB | Chat (lightweight) | ✅ Installed | 2026-11-08 |
 | `hf.co/lmstudio-community/Bonsai-27B-GGUF:Q1_0` | 4.7 GB | Chat/Reasoning (27B at Q1_0, extreme-quant GGUF; ~7.6 GB resident at 8K ctx) | ✅ Installed | 2026-11-21 |
+| `bonsai-2:9b` | 3.2 GB | Chat/Reasoning/Vision (Prism ML ternary ~9B, arch qwen35; tools+thinking+vision, 256K ctx) | ✅ Installed | 2026-11-29 |
 
 **Evaluated and rejected — do NOT re-pull:**
 
@@ -58,6 +59,7 @@ loads. Trust tiers - which model may be given which work - live separately in
 | **Embedding (primary)** | `nomic-embed-text:v1.5` (274 MB) | `embeddinggemma-2:270m` | Local/Ollama | ~0.5 GB |
 | **Chat/Reasoning (heavy)** | `llama3.1:8b` (4.9 GB) | `qwen3.5:4b` (3.4 GB) | Local/Ollama | ~5 GB |
 | **Chat/Reasoning (light)** | `qwen3.5:4b` (3.4 GB) | `llama3.2:3b` (2.0 GB) | Local/Ollama | ~3.5 GB |
+| **Chat/Reasoning (router/best local)** | `bonsai-2:9b` (3.2 GB) | `llama3.1:8b` (4.9 GB) | Local/Ollama | ~4 GB |
 | **Embedding (fallback)** | `embeddinggemma-2:270m` (303 MB) | `nomic-embed-text:latest` | Local/Ollama | ~0.5 GB |
 | **Vision (lightweight/alt)** | `moondream:latest` (1.7 GB) — opt-in only, never auto-routed | — | Local/Ollama | ~2 GB |
 | **Chat (Atomic Chat)** | `unsloth/Qwen3_5-4B-GGUF` | — | Atomic Chat (port 1337) | CPU/GPU |
@@ -146,6 +148,7 @@ When a new agent/model joins:
 | Chat/Reasoning (fast) | `ollama run qwen3.5:4b` |
 | Embeddings (fallback) | `ollama run embeddinggemma-2:270m` |
 | Quick chat (low VRAM) | `ollama run llama3.2:3b` |
+| Best local router/reasoner | `ollama run bonsai-2:9b` |
 | Atomic Chat | `atomic-chat` (port 1337) |
 
 ### Services
