@@ -99,8 +99,17 @@ On Pascal leave UNET/Text Encoder at `auto` (probes correctly report no bf16). S
 | FLUX.1 schnell GGUF Q4_K_S | Q4 + `--fp32-vae` | Apache 2.0, 4-step drafts |
 | SDXL base FP16 | FP16 UNET + `--bf16-vae` or `--fp32-vae` | SDXL VAE overflows at fp16; UNET fp16 is fine |
 | SD 1.5 | FP16 throughout | SD 1.5 VAE tolerates fp16 fine |
-| Wan 2.2 TI2V-5B Q8_0 | Q8_0 + `--fp32-vae` | Video VAE NaN → black frames; SageAttention + fp16 accumulation is a common Wan black-frame cause |
-| LTX-Video 2B Q4 | Q4 + `--fp32-vae` | Fits at floor; avoid fp16 VAE |
+| Wan 2.2 TI2V-5B Q8_0 | Q8_0, **no VAE flag** (auto → fp16) | Video VAE NaN → black frames; SageAttention + fp16 accumulation is a common Wan black-frame cause. Verified 2026-11-29: blanket `--fp32-vae` upcasts Wan/LTXV VAEs to ~2.7 GB — only use it if black frames actually appear |
+| LTX-Video 2B Q4 | Q4, **no VAE flag** (auto → fp16) | Fits at floor; avoid fp16 VAE *flag* — auto dtype already picks correctly per model |
+
+> [!note] Installed-model check (2026-11-29)
+> FLUX.2 Klein, Krea 2 Turbo, SDXL base, and Pony rows below are *candidate*
+> models — not installed here. Installed image GGUFs are flux1-schnell/dev
+> Q4_0 and sd3.5_large_turbo Q4_0; checkpoints are animagine-xl-4.0 and
+> Illustrious-XL-v2.0. Actual launch config (`scripts/manage-servers.ps1`):
+> `--vram-headroom 2 --preview-method none --disable-smart-memory
+> --disable-pinned-memory --use-split-cross-attention`, **no VAE dtype flag**
+> (auto per-model dtype — the verified fix for the FLUX fp16 black-image bug).
 
 ## Model management files to inspect when Devin steps through
 
