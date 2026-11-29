@@ -52,8 +52,8 @@ uncertainty. OCR/table/chart modes additionally run at temperature 0.
   planners needed regex salvage for exactly this).
 - Ollama `format: <JSON-schema>` compiles to a GBNF grammar that _masks_
   invalid tokens — the model physically cannot emit malformed JSON
-  (Ollama ≥0.5; our server is 0.34 ✓; `OllamaAdapter` already passes
-  `format` through — see `adapters/ollama.py:445,545`).
+  (our server is 0.40.x ✓; `OllamaAdapter` already passes
+  `format` through — see `adapters/ollama.py`).
 - Rules: keep schemas FLAT (deep nesting degrades output); keep the
   "return JSON" instruction in the prompt anyway (grammar controls shape,
   prompt controls intent); temperature ≤0.2 for extraction; still validate
@@ -92,13 +92,15 @@ One prompt skeleton serves all models; per-model differences live in
 
 | Task                | Model             | Why (measured)                                  |
 | ------------------- | ----------------- | ----------------------------------------------- |
-| ocr / table / chart | gemma4:e2b-it-qat | Only surviving local vision model — `minicpm-v:8b`/`qwen3-vl:*` pruned 2026-10-22 (corrected 2026-11-05) |
+| ocr / table / chart | gemma4:e2b-it-qat | Vision primary; temp 0. Fallback `qwen3-vl:4b-instruct` (`vision.py`, re-pulled 2026-11-23). `minicpm-v:8b`/`qwen3-vl:*` pruned 2026-10-22 |
 | compare / multicomp | gemma4:e2b-it-qat | Routed via Atomic Chat `unsloth/Qwen3_5-4B-…` in current `MODE_MODEL` |
 | everything else     | gemma4:e2b-it-qat | best detailed audits                            |
+| opt-in second opinion | `bonsai-2:9b`   | Ternary ~9B, 3.2 GB; verified vision read 2026-11-29 — pass via `--model`, never auto-routed |
 
 Resolution rule: `min(computed, profile.maxDim)` — bigger is NOT better
-past a model's native patches (qwen capped 1280, minicpm allowed 1792
-for its 1.8MP OCR). Override any routing with `--model <name>`.
+past a model's native patches (qwen capped 1280; `minicpm-v` allowed
+1792 for its 1.8MP OCR before being pruned). Override any routing with
+`--model <name>`.
 
 Stickiness (hysteresis): only one model fits in VRAM, and a cold load
 costs 30–100s — more than any routing gain. So the mapped model loads
