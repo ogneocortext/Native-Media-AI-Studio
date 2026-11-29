@@ -31,6 +31,7 @@ Run:
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -61,7 +62,6 @@ _HOME_ONLY_SKILLS = [
     "media-use",
     "game-development",
     "frontend-design",
-    "playwright",
     "browser-automation",
 ]
 
@@ -98,6 +98,18 @@ def skill_files(skill_dir: Path) -> dict[str, Path]:
         out[rel] = p
     _skill_files_cache[key] = out
     return out
+
+
+def _is_junction(p: Path) -> bool:
+    """Windows junction check that works on Python < 3.12 (no os.path.isjunction).
+
+    A junction is a reparse point but not a symlink, so is_symlink() misses it
+    and shutil.rmtree() refuses to delete through it.
+    """
+    try:
+        return bool(os.lstat(p).st_file_attributes & 0x400)  # FILE_ATTRIBUTE_REPARSE_POINT
+    except (AttributeError, OSError):
+        return False
 
 
 def dirs_differ(a: Path, b: Path) -> bool:
@@ -179,7 +191,7 @@ def sync(*, check: bool) -> int:
         for name in names:
             src = canonical[name]
             dst = root / name
-            if dst.is_symlink():
+            if dst.is_symlink() or _is_junction(dst):
                 continue
             if not dst.is_dir() or dirs_differ(src, dst):
                 drift.append(f"{host}/skills/{name}")

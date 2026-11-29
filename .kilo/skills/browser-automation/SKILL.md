@@ -1,6 +1,6 @@
 ---
 name: browser-automation
-description: "Load a web page in a headless browser and check what actually rendered — console errors, failed network requests, the DOM, and a screenshot you look at. Use it to verify your own web work before you say it is done, instead of asking the user to look at the screen. Triggers on: check the page, does it render, verify the UI, QA the app, is it broken, console errors, did my change work."
+description: "Load a web page in a headless browser and check what actually rendered — console errors, failed network requests, the DOM, and a screenshot you look at. Use it to verify your own web work before you say it is done, run Playwright E2E/smoke checks, record test scripts, or debug browser console errors. Triggers on: check the page, does it render, verify the UI, QA the app, is it broken, console errors, did my change work, browser test, playwright, e2e, smoke test."
 allowed-tools: Bash(node *skills/browser-automation/browser.mjs:*)
 ---
 
@@ -202,6 +202,30 @@ Rules:
   call by design; without `--close` it keeps running until the machine reboots.
 - Sessions are headless and use a throwaway profile per id under
   `~/.codegpt/ab-sessions/` — never the user's real browser or cookies.
+
+## This repo: Native Media AI Studio
+
+- **Servers:** Vite frontend `http://127.0.0.1:5173`, FastAPI backend
+  `http://127.0.0.1:8004` — ports live in `config/ports.json`, check
+  `/api/health` on 8004 before blaming the page. There is **no**
+  `browser-test/run.mjs` harness in this repo (an older imported skill
+  described one from a different project — ignore it).
+- **Playwright library:** resolves from `packages/frontend/node_modules` —
+  run ad-hoc `.mjs` scripts with cwd `packages/frontend` (or
+  `node ../../docs/scratch/<script>.mjs`), not from the repo root.
+- **Scratch scripts:** `docs/scratch/*.mjs` is gitignored — the established
+  pattern for one-off browser checks (see `call-e2e.py`, `room-r2-*.mjs`).
+  Screenshots for agent review go to `packages/frontend/tests/browser/out/`
+  or `docs/scratch/`.
+- **WebGL/canvas pages** (the Room, visualizer): launch with
+  `chromium.launch({ args: ["--use-gl=angle", "--enable-unsafe-swiftshader"] })`
+  or the canvas renders black.
+- **Recording new tests:** `npx playwright codegen http://127.0.0.1:5173/`
+  from `packages/frontend` opens a recorder and emits scriptable Playwright
+  code — save the output as a scratch `.mjs` and iterate on it.
+- **Canvas offset trap:** when the page has sidebars/topbars, the WebGL
+  `<canvas>` is inset — measure `canvas.getBoundingClientRect()` before
+  projecting world→screen coordinates or cropping screenshots.
 
 ## Notes
 

@@ -1,17 +1,18 @@
 ---
 name: responsive-design-patterns
 description: >-
-  Battle-tested responsive patterns for Tailwind v4 breakpoints
-  (sm/md/lg/xl/2xl): fluid grids, container queries, logical properties,
-  breakpoint-specific behavior, overflow prevention. Use when building
-  cross-device components, fixing breakpoint-specific layout breaks, or
-  auditing responsive behavior — for mobile-first philosophy see
-  mobile-first-design.
+  Responsive design for Tailwind v4: mobile-first methodology (design from
+  320px upward, touch targets, thumb zone, progressive disclosure, safe
+  areas, dvh) plus breakpoint mechanics (sm/md/lg/xl/2xl), fluid grids,
+  container queries, logical properties, overflow prevention. Use when
+  designing new pages from scratch, building cross-device components,
+  fixing breakpoint-specific layout breaks, refactoring desktop-first
+  pages that break on mobile, or auditing responsive/mobile UX.
 ---
 
 # Skill: responsive-design-patterns
 
-> **Scope:** imported reference guidance, not studio workflow. For studio surfaces the visual style system and visual-hierarchy win on any conflict. Mobile-first and responsive material here targets public-web surfaces, not studio chrome.
+> **Scope:** imported reference guidance, not studio workflow. For studio surfaces the visual style system and the stage-chrome rules in `desktop-layout-patterns` win on any conflict. This material targets public-web surfaces, not studio chrome.
 
 # Responsive Design Patterns
 
@@ -159,6 +160,68 @@ description: >-
 }
 ```
 
+## Mobile-First Methodology
+
+Mobile-first isn't "make it work on phone" — it's designing FROM the
+constraints upward. Start at 320px, then enhance with `sm:`/`md:`/`lg:`.
+
+- **Content priority = visual hierarchy.** On 320px every pixel earns its
+  keep: cut, condense, stack. Most important first, details behind
+  accordions or drawers.
+- **Touch-first.** 44×44px minimum tap targets (WCAG AA), no hover-only
+  actions, swipe gestures for carousels/drawers/tabs.
+  `<button className="min-h-[44px] min-w-[44px] ...">`; range inputs get
+  `h-8`+ for fat fingers.
+- **Thumb zone.** Primary actions bottom-center: fixed bottom bar on
+  mobile (`fixed bottom-0 inset-x-0 p-4 ... sm:static sm:p-0`), not
+  top-reach corners.
+- **Progressive disclosure.** Mobile shows summary → tap to expand;
+  desktop shows all. `<details className="group">` + rotating chevron is
+  the zero-JS version.
+- **Forms.** Single column always; native input types (`email`, `tel`,
+  `date`) for correct keyboards; `autoComplete`; inline validation, never
+  modal alerts; submit button `w-full` on mobile.
+- **Navigation.** 3–5 items → bottom tab bar
+  (`fixed bottom-0 inset-x-0 flex sm:hidden`, `flex-1` items); many items
+  → hamburger + slide-out drawer (`fixed right-0 top-0 h-full w-72 z-50`
+  over a `bg-black/50` scrim).
+- **Data density.** Table 8 cols → card list 1 col; dense dashboard →
+  stacked stat cards; side-by-side panels → accordions; hover tooltips →
+  tap-to-expand. Render both and toggle with `hidden sm:block` /
+  `sm:hidden`.
+- **Performance.** Lazy-load below-fold images, skeleton loaders not
+  spinners, keep the bundle 3G-friendly.
+- **Safe areas + dynamic viewport.** Notched devices need
+  `pt-safe`/`pb-safe` (or `env(safe-area-inset-*)`) on top/bottom chrome.
+  Use `h-[100dvh]`/`min-h-[100dvh]`, never `h-screen`/`100vh` — vh
+  includes mobile browser chrome and causes layout jump.
+- **Touch action.** `touch-pan-x`/`touch-pan-y`/`touch-none` on
+  draggables and canvases so the browser doesn't hijack gestures.
+- **Virtual keyboard.** Keep inputs in a `sticky bottom-0` footer or
+  `100dvh` flex column so the keyboard doesn't shift layout; listen for
+  `focusin` if you need explicit state.
+
+### Mobile testing checklist
+
+320px no horizontal scroll · tap targets ≥44px · thumb reaches primary
+actions · correct input keyboards · no hover-only interactions · text
+≥16px (iOS zoom guard) · safe-area padding · skeleton not spinner ·
+loads <3s on 3G · gestures work · `dvh` not `vh` · `touch-action` set ·
+keyboard doesn't shift layout.
+
+### Mobile-first anti-patterns
+
+| Desktop-first | Mobile-first |
+|---|---|
+| "Hide on mobile" | "Show on desktop" (`hidden sm:block`) |
+| Hover tooltips | Tap expand / bottom sheet |
+| Fixed `w-[400px]` | `w-full max-w-[400px]` |
+| Dense tables | Card lists / accordions |
+| Sidebars always visible | Drawer / bottom sheet |
+| Modal dialogs | Inline expansion / sheets |
+| `100vh` | `100dvh` |
+| `touch-auto` on draggables | `touch-pan-x` / `touch-none` |
+
 ## Anti-Patterns to Avoid
 
 | ❌ Don't | ✅ Do |
@@ -189,4 +252,4 @@ description: >-
 
 ## Usage in This Repo
 
-Apply directly as Tailwind classes per patterns above. See `mobile-first-design` and `desktop-layout-patterns` for complementary patterns.
+Apply directly as Tailwind classes per patterns above. See `desktop-layout-patterns` for dense multi-panel desktop chrome.

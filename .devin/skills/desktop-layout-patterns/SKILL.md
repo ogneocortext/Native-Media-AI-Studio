@@ -3,9 +3,12 @@ name: desktop-layout-patterns
 description: >-
   Desktop-specific layout patterns for dense, multi-panel, power-user UIs:
   IDE/DAW-style docks, dashboards, resizable panels, window persistence,
-  keyboard-driven workflows. Use when building or refactoring desktop web
-  app chrome — pair with layout-structures for primitives and
-  mobile-first-design for the small-viewport story.
+  keyboard-driven workflows — plus stage-chrome ownership rules (zone
+  ownership, glanceable-vs-docked-inspector split, z-index ladders,
+  cover-swap-reveal transitions). Use when building or refactoring desktop
+  web app chrome, or when a dense screen "feels cluttered" — pair with
+  layout-structures for primitives and responsive-design-patterns for the
+  small-viewport story.
 ---
 
 # Skill: desktop-layout-patterns
@@ -374,6 +377,100 @@ import { FixedSizeList as List } from 'react-window';
 | Toolbar height | 40–48px |
 | Modal width | 480–720px |
 
+## Stage Chrome & Visual Hierarchy
+
+> "Looks cluttered" is almost never a spacing problem — it's an ownership
+> problem. Every pixel of chrome competes for attention; the fix is
+> deciding WHO owns each zone, not shrinking everything. Proven on this
+> repo's visualizer (T-VIZ-42/43/45/46).
+
+### Zone ownership model
+
+Assign every region exactly ONE owner. When two elements want the same
+zone, one moves — you don't shrink both.
+
+| Zone | Owner | Rule |
+|------|-------|------|
+| Content center | The content itself (canvas, document, data) | Nothing else paints here by default |
+| Edge chrome | At most ONE glanceable element per edge/corner | Highest-frequency control wins; rest goes to the dock |
+| Detail surface | One docked panel (inspector/sidebar) with tabs | ALL detailed/rarely-used controls, one tab at a time |
+| Passive telemetry | overlay, `pointer-events: none` | Never intercepts clicks |
+
+- **Glanceable (stage):** controls used every few seconds — play, mode,
+  preset picker, primary toggle. If a user needs more than ~5 on stage,
+  the stage is wrong.
+- **Detailed (inspector):** everything else — tuning, per-band controls,
+  style pickers. One tabbed dock, not floating columns.
+- **Duplicate surfaces are bugs waiting to happen.** If a control exists
+  in both places, pick the canonical home and delete the other — two
+  copies drift.
+- **Passive overlays must not eat clicks.** Verify with
+  `document.elementFromPoint(x, y)` in a real browser — a painted element
+  can still be a click-eater.
+
+### The ghost-layer trap
+
+An overlay "open" state that only demotes z-index leaves chrome **painted
+but unclickable** — clicks land on the scrim. Fix by intent: should be
+invisible → `display: none`/`visibility: hidden` (not opacity or
+z-index); should stay painted but inert → keep under the scrim and
+confirm `elementFromPoint` returns it. Cascade trap: Tailwind
+`@layer(utilities)` beats `@layer(components)` regardless of specificity
+— when a display override "doesn't work," check which layer each rule
+lives in first.
+
+### Z-index: document the ladder
+
+Scattered z-indexes with no map is a regression factory. Write the ladder
+as a comment at the top of the stylesheet and keep it truthful (named
+bands, not arbitrary numbers; anything above the scrim must be
+*intentionally* interactive; passive telemetry stays lowest AND
+pointer-events-none).
+
+### Cover → swap → reveal for identity swaps
+
+When a selection/preset/mode change replaces the whole visual identity,
+the transition must be: cover to opaque → apply new state while covered →
+reveal. The anti-pattern: apply the swap AND start a fade in the same
+frame — the fade is still ramping when the new scene mounts, so every
+change is a hard cut disguised as a transition. Re-check "is this still
+the latest request" inside EACH timeout, not just before. Conditional
+layers that mount/unmount (`visible && <Canvas>`) need a one-shot
+entrance animation or they pop. `prefers-reduced-motion` is a
+first-class mode: decorative/beat-driven layers accept a `calm` prop —
+pose may ease between states but idle sway/pulse/drift go to zero.
+
+### Hierarchy verification loop
+
+Hierarchy claims are visual claims — verify rendered:
+
+1. Screenshot each mode/state at a real viewport (dev hooks or real
+   clicks, not static HTML).
+2. Measure, don't guess: `getBoundingClientRect()` on every chrome
+   element, assert zero intersections; `elementFromPoint` on every
+   interactive control to prove it's clickable.
+3. For canvas/SVG too small for the vision model, export the element's
+   own pixels (`canvas.toDataURL`) and upscale before analysis.
+4. When the vision model's verdict and your eyes disagree, sample
+   `getImageData` pixel values — the model has a resolution floor.
+
+### Hierarchy anti-patterns
+
+| ❌ | ✅ |
+|---|-----------|
+| Shrink everything to fit | Assign zone ownership, move the loser to the dock |
+| Same control in stage + panel | One canonical home; delete the duplicate |
+| Passive card intercepts clicks | `pointer-events: none` |
+| Painted-but-buried chrome | `display:none` when it should be gone |
+| Fade that starts as the swap lands | Cover → swap → reveal |
+| Instant mount for conditional layers | One-shot entrance animation |
+| z-index by vibes | Documented ladder in the stylesheet header |
+| Decorative motion ignores reduced-motion | `calm` prop zeroes accents, keeps pose easing |
+
+**Repo anchors:** `packages/frontend/src/styles/visualizer.css`
+(z-ladder header comment), `visualizer-chrome.css`,
+`features/visualizer/` — canonical example (T-VIZ-42/43/45/46).
+
 ## Anti-Patterns
 
 | ❌ Mobile Pattern on Desktop | ✅ Desktop Native |
@@ -411,7 +508,6 @@ Pages using desktop patterns:
 - `/library` — toolbar + data grid + detail panel
 
 For canvas-centric surfaces (visualizer, editors), the stage-chrome
-hierarchy model — zone ownership, glanceable vs docked-inspector split,
-z-ladder, cover-transition choreography — lives in the `visual-hierarchy`
-skill. The three-panel archetype above is the skeleton; that skill is
-the interior decoration rules.
+hierarchy model above is the interior decoration rules for the
+three-panel archetype — zone ownership, glanceable vs docked-inspector
+split, z-ladder, cover-transition choreography.
