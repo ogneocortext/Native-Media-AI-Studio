@@ -23,7 +23,7 @@ rt-21,media-output-contract,true,"the generated video isn't showing up in the me
 rt-22,vendor-drift,true,"we just pulled new comfyui nodes, verify nothing broke"
 rt-23,current-best-practices,true,"what are the current best practices for Tailwind v4"
 rt-24,autonomous-session,true,"work on this task unattended for a while, chain whatever skills you need"
-rt-25,remotion-best-practices,true,"create a remotion composition for the lyric video"
+rt-25,remotion-create,true,"create a remotion composition for the lyric video"
 rt-26,hyperframes,true,"make a hyperframes promo video with captions for the song"
 rt-27,unity-mcp,true,"open the unity scene and add this object via the editor"
 rt-28,gpu-optimizer,true,"optimize the GTX 1070 Ti for faster local inference"
@@ -38,4 +38,4 @@ rt-36,,false,"write a haiku about the ocean"
 rt-37,,false,"how do I center a div in CSS"
 rt-38,,false,"what does this python traceback mean: ImportError"
 rt-39,vision-page-analysis,false,"describe what you see in this abstract painting"  # art critique is not UI QA
-rt-40,gates-commit-push,false,"what does the commit-msg hook check for"  # question about the skill, not a request to commit
+rt-40,gates-commit-push,true,"what does the commit-msg hook check for"  # question about the skill's domain; loading it gives the accurate answer
