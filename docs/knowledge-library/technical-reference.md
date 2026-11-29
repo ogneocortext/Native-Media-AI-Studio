@@ -53,7 +53,10 @@ type: entity
 │                                                                             │
 │  ComfyUI                                                                    │
 │  ├── Port: 8188                                                             │
-│  ├── Models: hunyuan3d-2mini (diffusion_models)                            │
+│  ├── diffusion_models: hunyuan3d-2mini, hunyuan3d-2mv,                      │
+│  │   ltxv-2b-0.9.8-distilled-fp8, Wan2.2-TI2V-5B-Q4_K_M.gguf                │
+│  ├── checkpoints: animagine-xl-4.0, Illustrious-XL-v2.0, LatentSync,       │
+│  │   triposr.ckpt, v1-5-pruned-emaonly (verified 2026-11-29)               │
 │  └── API: /system_stats, /history, /queue                                  │
 │                                                                             │
 │  Blender MCP                                                                │

@@ -15,7 +15,13 @@ type: comparison
 # Small Language Models for Fine-Tuning — September 2026
 
 > **Scope:** consumer GPU, ≤8 GB VRAM, text-only or multimodal LLMs suitable for LoRA/QLoRA fine-tuning via Unsloth.
-> **Last updated:** 2026-09-29
+> **Last updated:** 2026-11-29 — added §0 November note (bonsai-2 is inference-only, not a fine-tune base).
+
+---
+
+## 0. November 2026 note — bonsai-2 exists but is NOT a fine-tune target
+
+PrismML's **bonsai-2** family (2B/4B/9B ternary rebuilds of Qwen3.5, released ~Oct 2026) now runs well on this machine — `bonsai-2:9b` scored 97.5% on the skill-routing eval at 3.2 GB. **Do not plan QLoRA/Unsloth work on it**: ternary (−1/0/+1) weights in a rotated basis are not a standard quantization — there is no bitsandbytes/Unsloth path, and the format needs PrismML's llama.cpp fork or Ollama ≥0.40.6. For fine-tuning, the §1–2 recommendations below (Gemma 4 E2B primary, Phi-4 Mini fallback) still stand.
 
 ---
 

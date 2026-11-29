@@ -47,6 +47,7 @@ gh skill install remotion-dev/skills
 | `/remotion-license` | Find Remotion license information, FAQs, terms, and where to buy a license. |
 | `/remotion-upgrade` | Upgrade Remotion, related packages, compatible Mediabunny packages, and installed Remotion Agent Skills. |
 | `/remotion-multimedia` | Guidance for browser-based multimedia handling with Mediabunny (video/audio metadata). |
+| `/remotion-elements` | Installing Element Libraries (`remotion elements add-library` / `use`) — added upstream in Remotion 4.0.547 (2026-11-24); re-run the skills install to pick it up if missing locally. |
 
 ## Migration from @remotion/mcp
 
@@ -89,7 +90,7 @@ All 12 skills have been scanned:
 npx skills list
 
 # Verify Remotion version
-pnpm list remotion  # Should show 4.0.534
+pnpm list remotion  # Should show 4.0.547 (latest as of 2026-11-29)
 ```
 
 ## References

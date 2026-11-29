@@ -14,27 +14,29 @@ type: source
 # JavaScript / TypeScript Upgrade Research — Native Media AI Studio (2026)
 
 > **Scope:** Concrete upgrade paths for the frontend JS/TS stack, ranked by impact and effort.
-> **Current baseline:** Node v26.13 (LTS Lithium), pnpm 12.17.0, React ^19.3.0, Vite 8.3.5, TypeScript ^5.9.3, Tailwind v4, ESLint 10 flat config, Remotion 4.0.539, Playwright ^1.64 (baseline refreshed 2026-11-05 from `package.json`/`pnpm-workspace.yaml`).
+> **Current baseline (refreshed 2026-11-29 from `pnpm-workspace.yaml`/`package.json`):** Node 26.13.1 (declared; ambient fnm node may be older — `devEngines.runtime` pins it), pnpm 12.22, React ^19.3.1, Vite 8.4.0, TypeScript side-by-side (`typescript` = `@typescript/typescript6@^6.0.2` for the JS API + `@typescript/native` = `typescript@^7.0.2` providing `tsc`), Tailwind ^4.3.5, ESLint ^10.15.0, Remotion 4.0.547, Playwright ^1.65.1, Three.js ^0.186.1, Zod ^4.6.7.
 > **Prerequisite:** Read [[technical-reference]] for the service map and [[go-integration-2026]] for the sidecar context.
-> **Last updated:** 2026-09-24
+> **Last updated:** 2026-11-29 — November refresh: the TypeScript 7 question this doc deferred is **resolved** (official side-by-side layout adopted); rows below marked "upgrade available" are now current. Historical audit kept for context.
 
 ---
 
 ## 1. Executive Summary
 
-The frontend is on modern foundations: React 19, Vite 8 (Rolldown), Tailwind v4, TypeScript 5.9, ESLint 10 flat config. The completed upgrade pass removed the deprecated muxer, updated WaveSurfer, removed unnecessary Autoprefixer, and added Prettier support. The remaining high-priority item is TypeScript 7, which remains blocked by the currently unavailable `@typescript/native` package in the configured registry.
+The frontend is on modern foundations: React 19.3, Vite 8.4 (Rolldown), Tailwind v4.3, TypeScript 7 (native `tsc` via `@typescript/native`, with the TS6 API package kept for typescript-eslint/ts-api-utils peer compatibility), ESLint 10 flat config, pnpm 12 with a strict catalog. The completed upgrade pass removed the deprecated muxer, updated WaveSurfer, removed unnecessary Autoprefixer, and added Prettier + Husky + lint-staged. **All three September "non-negotiable" items are now complete:** `mp4-muxer` → Mediabunny; TypeScript 7 adopted via the official side-by-side layout (see §3.2); `wavesurfer.js` now on v8.
 
-Three items are non-optional:
+~~Three items are non-optional~~ — all resolved as of 2026-11:
 
-1. Replace deprecated `mp4-muxer`
-2. Adopt TypeScript 7 (infrastructure already exists)
-3. Update `wavesurfer.js` patch
+1. ~~Replace deprecated `mp4-muxer`~~ → done (Mediabunny)
+2. ~~Adopt TypeScript 7~~ → done, side-by-side (see §3.2)
+3. ~~Update `wavesurfer.js`~~ → done, now v8
 
 Everything else is incremental improvement.
 
 ---
 
 ## 2. Current Stack Audit
+
+> Snapshot below is the September baseline; **November 2026 actuals** are in the baseline line above. Rows that moved: pnpm 11→12, React 19.2→19.3, Vite 8.3→8.4, TS 5.9→7 side-by-side, Tailwind 4.3.3→4.3.5, ESLint 10.9→10.15, Remotion 4.0.528→4.0.547, Playwright 1.63→1.65.1, Three 0.185→0.186, wavesurfer 7→8, zod added ^4.6.7, vitest ^5.1.1.
 
 | Layer                | Current  | Status               | Notes                                                      |
 | -------------------- | -------- | -------------------- | ---------------------------------------------------------- |
@@ -77,9 +79,14 @@ Everything else is incremental improvement.
 
 The replacement is browser-only and does not change the Remotion/video-editor server-side rendering path.
 
-### 3.2 Adopt TypeScript 7 (DEFERRED)
+### 3.2 Adopt TypeScript 7 (COMPLETED 2026-11)
 
-The research identified TypeScript 7 as a future upgrade, but `@typescript/native` is currently unavailable from the configured npm registry. Keep TypeScript 5.9.3 as the active compiler until the package is installable and the workspace/CI can validate a side-by-side build.
+TypeScript 7.0 shipped stable 2026-07-08 (native Go port, `tsc` command name from 7.0 RC onward; 7.1 beta Oct 2026, RC ~Dec 2026). The repo adopted Microsoft's official side-by-side layout in `pnpm-workspace.yaml`:
+
+- `typescript` → `npm:@typescript/typescript6@^6.0.2` — the stable JS-API package for typescript-eslint (<6.1.0 peer), ts-api-utils, @svgr
+- `@typescript/native` → `npm:typescript@^7.0.2` — provides the native `tsc` used by type-check/build scripts
+
+`typescript-eslint` is held at 8.72.1 via `overrides` because 8.73.0 adds an `@typescript/native` peer wanting `typescript >=7.1.0-dev`. Bump that override when 7.1 stable lands and typescript-eslint catches up. The earlier "@typescript/native returns 404" blocker is resolved — the package now exists on npm.
 
 ### 3.3 Update `wavesurfer.js` (COMPLETED)
 
@@ -156,6 +163,8 @@ Tailwind v4 bundles its own PostCSS pipeline and **does not require** autoprefix
 ## 5. Code Modernization Opportunities
 
 ### 5.1 TypeScript 7 pattern matching
+
+> **2026-11 note:** TS 7 is adopted (§3.2), but the native compiler does not yet ship `match` — that was a TS 5.x-era proposal that did not land. `satisfies` and `const` type parameters below are still valid modernizations.
 
 Current `switch` statements can be replaced with `match` when TS 7 is adopted:
 
@@ -376,11 +385,11 @@ The project runs Node v26.13. New built-ins available:
 
 | Priority | Item                                    | Effort | Risk   | Impact |
 | -------- | --------------------------------------- | ------ | ------ | ------ |
-| P0       | Replace deprecated `mp4-muxer`          | Low    | Low    | High   |
-| P0       | Adopt TypeScript 7 (side-by-side)       | Medium | Low    | High   |
-| P1       | Update `wavesurfer.js`                  | Low    | Low    | Low    |
-| P1       | Remove `autoprefixer`                   | Low    | Low    | Medium |
-| P1       | Update Playwright                       | Low    | Low    | Medium |
+| P0       | ~~Replace deprecated `mp4-muxer`~~     | —     | —     | Done   |
+| P0       | ~~Adopt TypeScript 7 (side-by-side)~~  | —     | —     | Done Nov 2026 |
+| P1       | ~~Update `wavesurfer.js`~~             | —     | —     | Done (v8) |
+| P1       | ~~Remove `autoprefixer`~~              | —     | —     | Done   |
+| P1       | ~~Update Playwright~~                  | —     | —     | Done (1.65.1) |
 | P2       | React 19 `use()` / Suspense in new code | Medium | Medium | Medium |
 | P2       | Vite 8 Rolldown manualChunks audit      | Medium | Low    | Medium |
 | P2       | Add Prettier to frontend                | Low    | Low    | Medium |
@@ -410,10 +419,10 @@ The project runs Node v26.13. New built-ins available:
 
 | Question                                                   | Answer                                                                |
 | ---------------------------------------------------------- | --------------------------------------------------------------------- |
-| Is the frontend on modern tooling?                         | Yes — React 19, Vite 8, TS 5.9, Tailwind v4, ESLint 10 flat config    |
+| Is the frontend on modern tooling?                         | Yes — React 19.3, Vite 8.4, TS 7 side-by-side, Tailwind v4.3, ESLint 10 flat config |
 | Are there deprecated packages in the active frontend path? | No — `mp4-muxer` was replaced with Mediabunny                         |
-| Is TypeScript 7 available in the configured registry?      | No — `@typescript/native` currently returns 404; keep TS 5.9.3 active |
-| What was the highest-impact completed upgrade?             | Replace `mp4-muxer`, then update WaveSurfer and remove Autoprefixer   |
+| Is TypeScript 7 available in the configured registry?      | **Yes (2026-11)** — adopted via `typescript`=TS6-API + `@typescript/native`=TS7 layout; typescript-eslint pinned 8.72.1 until it accepts the 7.x peer |
+| What was the highest-impact completed upgrade?             | TypeScript 7 side-by-side adoption (Nov 2026)                          |
 | Is frontend formatting configured?                         | Yes — Prettier is installed with a frontend configuration and script  |
 | Is HTTP contract auditing documented?                      | Yes — see the contract audit below                                    |
 

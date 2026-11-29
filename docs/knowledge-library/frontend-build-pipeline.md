@@ -98,8 +98,10 @@ type: concept
 
 ### 3.3 `vite.config.ts`
 
+> **Correction (restated 2026-11-29):** `vite-plugin-compression` was **removed** from the active plugin chain (see the 2026-09-24 audit banner above) — its Windows/Vite 8 output path handling created malformed `dist/D:/...` artifacts. The `compression(...)` lines in the illustrative block below are historical; the live plugin list is §3.4.3, which correctly omits it.
+
 ````ts
-import compression from "vite-plugin-compression";
+import compression from "vite-plugin-compression";  // historical — removed 2026-09-24
 
 ## TypeScript Check Commands
 

@@ -124,14 +124,14 @@ between tests.
 - `expectAudioPickerOpens(...)`, `expectKeyOpensPicker(...)` — shared
   expectations for the audio picker and the keyboard shortcut.
 
-## 4. The two-tsconfig split, and the 1.64 typing trap
+## 4. The two-tsconfig split, and the test() timeout trap
 
 `tsconfig.tests.json` compiles `tests/**/*.ts` with `strict: true` and
 `types: ["node"]`. The `type` gate runs it. A spec therefore has to satisfy
-`strict` mode *and* the Playwright 1.64 type surface.
+`strict` mode *and* the Playwright type surface.
 
-**The trap:** `test(title, fn, timeoutMs)` is not a typed overload in
-Playwright 1.64. The third parameter of `test()` is `TestDetails`, so
+**The trap (still present in 1.65):** `test(title, fn, timeoutMs)` is not a
+typed overload. The third parameter of `test()` is `TestDetails`, so
 TypeScript cannot match a bare number and falls through to the wrong
 overload, reporting:
 
@@ -144,7 +144,7 @@ It reads like a fixture problem; it is an overload problem. The fix is to
 set the timeout from inside the test:
 
 ```ts
-// ❌ third argument is not a timeout in the 1.64 types
+// ❌ third argument is not a timeout in the Playwright types
 test("renders the clip", async ({ page }) => { … }, 420_000);
 
 // ✅
@@ -227,10 +227,22 @@ The onboarding and music-video specs clean up `output/video/*.mp4` in
 used in several spec files should become a fixture (`test.extend`) so its
 setup and teardown live in one place.
 
-## 6. October 2026: what is new in Playwright, and what to adopt
+## 6. What is new in Playwright, and what to adopt
 
-Playwright **1.64.0** (released 2026-10-07) is the installed version. It
-bundles Chromium 156.0.8078.4, Firefox 157.0 and WebKit 27.2.
+**Installed: 1.65.1** (catalog `^1.65.1`; 1.65.0 released 2026-11-05, 1.65.1 on 2026-11-13). It bundles **Chromium 159.0.8154.6** (revision **1255**), Firefox 159.0, WebKit 27.2.
+
+### November 2026: 1.65 additions
+
+- **Bun test runner** — `bunx --bun playwright test` runs the runner under Bun (no Babel/compile cache). Caveats: no watch mode, `--only-changed` doesn't follow imports, `--tsconfig`/JSX options ignored, console output doesn't reach traces. Not adopted — the suite runs on Node 26 and uses neither feature.
+- **`failures` reporter + `onlyFailures`** — `['failures']` prints failures as they occur; `{ onlyFailures: true }` on html/json/junit reporters keeps only unexpected/flaky/interrupted tests. Useful for agent loops: `reporter: [['failures'], ['html', { onlyFailures: true }]]`.
+- **`-exclusive-` test lock (1.65)** — `test('...', { lock: '-exclusive-' }, ...)` runs the test only when no other tests are running, while everything else still parallelizes. This is the right primitive for a full GPU/render mutation if `workers` ever goes above 1.
+- **`test.skip()`/`fixme()`/`fail()`/`slow()` signature change** — they now accept only a description string (recorded as annotation). Passing a callback/condition there is a type error now.
+- **`useDefineForClassFields` honored** — class fields in test code now follow the tsconfig setting (enabled for ES2022+ targets), matching `tsc`. Can change step locations/locations in reports.
+- **`PLAYWRIGHT_TRANSFORM_CACHE_DIR`** env var to relocate the transform cache.
+
+### October 2026: 1.64 features (still current)
+
+Playwright **1.64.0** (released 2026-10-07) bundled Chromium 156.0.8078.4, Firefox 157.0 and WebKit 27.2.
 
 ### Adopt now
 
@@ -396,8 +408,10 @@ Remove-Item -Recurse -Force "$env:LOCALAPPDATA\ms-playwright\chromium-<old-revis
 Remove-Item -Recurse -Force "$env:LOCALAPPDATA\ms-playwright\chromium_headless_shell-<old-revision>"
 ```
 
-Playwright 1.64.x uses Chromium revision 1248 — keep `chromium-1248`
-and `chromium_headless_shell-1248`; delete everything older.
+Playwright 1.65.x uses Chromium revision **1255** — keep `chromium-1255`
+and `chromium_headless_shell-1255`; delete everything older (`chromium-1234`,
+`chromium-1248`, `chromium-1254` and their headless shells are stale as of
+2026-11-29). Firefox/WebKit revisions are not needed — D44 is Chromium-only.
 
 **Never** run `pnpm exec playwright uninstall --all` — that removes
 every browser and forces a full re-download.

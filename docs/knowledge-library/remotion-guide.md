@@ -15,7 +15,9 @@ type: concept
 # 🎬 Remotion Video Compositing Guide
 
 > [!info] Purpose
-> Programmatic video creation with React + Remotion **4.0** (current: 4.0.528). This guide covers the patterns used in Native Media AI Studio for music video production.
+> Programmatic video creation with React + Remotion **4.0** (current: 4.0.547, released 2026-11-24 — latest). This guide covers the patterns used in Native Media AI Studio for music video production.
+>
+> **2026-11-29 notes:** 4.0.545 added proper motion blur; 4.0.546 added `npx remotion whisper` (local Whisper → Caption JSON via `@remotion/whisper-webgpu`, no cloud API) and effects-on-any-element in Studio; 4.0.547 added `remotion elements add-library`/`use` (Element Libraries, incl. Basic Captions) and a `/remotion-elements` agent skill. `visualizeAudio()` FFT windows are now zero-padded at audio start (fixes leading-frame spectrum).
 
 ## Overview
 

@@ -216,7 +216,10 @@ oversaturated, underexposed, overexposed, grainy, noisy
 
 ### Weighted Prompts
 
-> [!note] Emphasis
+> [!warning] Checkpoint-dependent syntax (2026-11-29 note)
+> `(word:1.3)` emphasis is **A1111/SD1.5-era syntax**. It does not apply to the models this repo actually runs — SD3.5, Flux, and anime checkpoints (Animagine/Illustrious) use different mechanisms: tag ordering + rating/depth tags for Danbooru-trained models, and natural-language weighting for Flux/SD3.5. For model-specific prompting see [[prompting-guide-for-local-gguf-image-models-flux-1-schnell-and-sd3-5-turbo-2026]], [[animagine-xl-4-0-tag-reference-order-rating-score-and-temporal-tags-2026]], and [[danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026]].
+
+> [!note] Emphasis (legacy checkpoints only)
 > Use `(word:1.3)` to increase importance or `(word:0.7)` to decrease:
 
 ```
