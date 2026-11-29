@@ -41,6 +41,8 @@ export interface OpAccepted {
   applied: boolean;
   version: number;
   event: RoomEvent;
+  /** Post-op snapshot, present on applied ops (T-PLT-74). */
+  state?: RoomSnapshot;
 }
 
 /** Returns the parsed body on 2xx; throws {status, body} otherwise (409 carries current state). */
