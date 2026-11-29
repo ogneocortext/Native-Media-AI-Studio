@@ -47,7 +47,8 @@ description: >-
 | `gemma4:e2b-it-qat` | 4.3 GB | ggml | primary chat + vision | 49 tok/s, 30s load |
 | `qwen3.5:4b` / `:9b` | — | llamacpp | coding / reasoning | 36 tok/s (4b) |
 | `llama3.2:3b` | — | ggml | section-chain fallback | 17 tok/s |
-| `minicpm-v:8b` | 5.5 GB | ggml | OCR specialist | 183s cold load |
+| `bonsai-2:9b` | 3.2 GB | ggml | best local router + chat + vision | 97.5% routing eval |
+| `bonsai-2:4b` | 1.6 GB | ggml | cheap router / section-chain slot | 87.5% routing eval |
 | `moondream` | ~1.8 GB | ggml | **fast vision iterate tier** | ~1.5s warm describe |
 | `nomic-embed-text:v1.5` | — | — | embeddings | — |
 
@@ -55,6 +56,13 @@ description: >-
 skill-routing eval (80% vs llama3.1:8b's 87.5%; under-triggers positives,
 no vision, nothing references it) and removed. See
 `docs/agents/local-model-inventory.md`.
+
+**Do not pull:** `minicpm-v:8b` / `minicpm-v:latest` — deleted
+2026-10-22 (D46): ~7.7 GB VRAM est. exceeds the 8 GB card's ~6.5 GB
+safe budget; 183 s cold loads. Its OCR role is covered by gemma4
+primary + `qwen3-vl:4b-instruct` fallback (`vision.py`).
+`openbmb/minicpm-v4.6:q4_K_M` also rejected — invalid Blender API
+output.
 
 Cloud stubs (not local): `glm-5.3:cloud`, `deepseek-v4-flash:cloud`, `deepseek-v4.1:flash:cloud`.
 
