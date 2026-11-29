@@ -283,3 +283,5 @@ for AI agents.
 
 - Added `docs/knowledge-library/custom-cuda-work-possible-on-gtx-1070-ti-pascal-8gb-november-2026.md` → `#technical`
 
+- Added `docs/knowledge-library/gpu-compute-avenues-for-gtx-1070-ti-pascal-8gb-scoped-to-current-stack-november-2026.md` → `#technical`
+
