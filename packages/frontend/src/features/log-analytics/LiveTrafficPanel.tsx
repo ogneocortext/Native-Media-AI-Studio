@@ -9,6 +9,10 @@
  * same entries per 5-second bucket (stacked by status class) with req/min,
  * error share and p95 latency, so the panel answers "how is the Studio
  * doing" before a single row is read. Client-side only; no new endpoint.
+ * The strip is interactive: clicking a bar or a legend color filters the
+ * table (the graph itself never moves), a top-talkers row names the
+ * loudest paths in the window, and a header toggle hides the Studio's
+ * own routine polling so real work stands out at idle.
  */
 
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -85,12 +89,37 @@ function p95(values: number[]): number {
   return sorted[Math.min(sorted.length - 1, Math.ceil(0.95 * sorted.length) - 1)];
 }
 
+// The Studio's own housekeeping polls. At idle these are nearly all the
+// traffic there is (measured 2026-11-29: the jobs pair every 5s = 24/min,
+// the Log Analytics refresh every 15s = 16/min, the presence journal every
+// 15s = 4/min), so the panel can fold them away to let real work stand out.
+const ROUTINE_PATHS = new Set([
+  "/api/jobs",
+  "/api/jobs/stats",
+  "/api/logs/analytics/summary",
+  "/api/logs/analytics/patterns",
+  "/api/logs/analytics/errors",
+  "/api/logs/analytics/events",
+  "/api/logs/presence/journal",
+]);
+
+type StatusClassFilter = "ok" | "warn" | "err";
+
+function statusMatches(status: number, filter: StatusClassFilter): boolean {
+  if (filter === "err") return status >= 500;
+  if (filter === "warn") return status >= 400 && status < 500;
+  return status < 400;
+}
+
 export function LiveTrafficPanel() {
   const [entries, setEntries] = useState<LogTrafficEntry[]>([]);
   const [paused, setPaused] = useState(false);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [clientFilter, setClientFilter] = useState<string | null>(null);
+  const [hideRoutine, setHideRoutine] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<StatusClassFilter | null>(null);
+  const [bucketFilter, setBucketFilter] = useState<number | null>(null);
   const lastSeqRef = useRef(0);
   const inFlightRef = useRef(false);
 
@@ -145,16 +174,44 @@ export function LiveTrafficPanel() {
     .reverse()
     .filter((e) => !clientFilter || e.client_label === clientFilter || e.client_ip === clientFilter);
 
-  // Digest strip data: the same filtered rows, bucketed. Stats cover the
-  // bucketed window so the numbers and the bars always agree.
-  const buckets = bucketize(rows);
+  // The strip, stats and top talkers describe this base set (client filter,
+  // plus routine polling folded away when the toggle is on). The table can
+  // narrow further without moving the graph.
+  const baseRows = hideRoutine ? rows.filter((e) => !ROUTINE_PATHS.has(e.path)) : rows;
+
+  // Digest strip data: the base set, bucketed. Stats cover the bucketed
+  // window so the numbers and the bars always agree. The headline rate is
+  // an average over that whole window; last60Count is the literal count.
+  const buckets = bucketize(baseRows);
   const maxBucket = Math.max(1, ...buckets.map((b) => b.ok + b.warn + b.err));
-  const inWindow = buckets.length ? rows.filter((e) => e.ts_ms >= buckets[0].start) : rows;
-  const reqPerMin = buckets.length ? inWindow.length / ((buckets.length * BUCKET_MS) / 60000) : 0;
+  const inWindow = buckets.length ? baseRows.filter((e) => e.ts_ms >= buckets[0].start) : baseRows;
+  const windowMinutes = (buckets.length * BUCKET_MS) / 60000;
+  const reqPerMin = buckets.length ? inWindow.length / windowMinutes : 0;
   const errShare = inWindow.length
     ? (inWindow.filter((e) => e.status >= 400).length / inWindow.length) * 100
     : 0;
   const latencyP95 = p95(inWindow.map((e) => e.duration_ms));
+  const newestTs = baseRows.length ? Math.max(...baseRows.map((e) => e.ts_ms)) : 0;
+  const last60Count = baseRows.filter((e) => e.ts_ms >= newestTs - 60000).length;
+
+  // Top talkers over the same window: path, rate, share.
+  const talkerCounts = new Map<string, number>();
+  for (const e of inWindow) talkerCounts.set(e.path, (talkerCounts.get(e.path) ?? 0) + 1);
+  const talkers = [...talkerCounts.entries()]
+    .map(([path, count]) => ({
+      path,
+      count,
+      rate: windowMinutes ? count / windowMinutes : 0,
+      share: inWindow.length ? (count / inWindow.length) * 100 : 0,
+    }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 3);
+
+  const tableRows = baseRows.filter(
+    (e) =>
+      (!statusFilter || statusMatches(e.status, statusFilter)) &&
+      (bucketFilter === null || (e.ts_ms >= bucketFilter && e.ts_ms < bucketFilter + BUCKET_MS)),
+  );
 
   return (
     <Card className="mb-4 flex flex-col shrink-0">
@@ -191,6 +248,18 @@ export function LiveTrafficPanel() {
         </div>
         <div className="flex items-center gap-1">
           <button
+            type="button"
+            className={`btn btn-sm ${hideRoutine ? "btn-primary" : "btn-ghost"}`}
+            onClick={() => {
+              setHideRoutine((h) => !h);
+              setBucketFilter(null);
+            }}
+            title="Hide the Studio's own housekeeping polls (jobs, analytics refresh, presence journal)"
+            aria-pressed={hideRoutine}
+          >
+            <span className="text-[10px]">{hideRoutine ? "Routine hidden" : "Hide routine"}</span>
+          </button>
+          <button
             className="btn btn-sm btn-ghost"
             onClick={() => setPaused((p) => !p)}
             title={paused ? "Resume live updates" : "Pause live updates"}
@@ -209,36 +278,43 @@ export function LiveTrafficPanel() {
         </div>
       )}
 
-      {rows.length > 0 && (
+      {baseRows.length > 0 && (
         <div className="px-3 py-2 border-b border-border">
           <div className="flex items-end gap-3">
-          <div
-            className="flex-1 h-[50px] flex items-end gap-[2px]"
-            role="img"
-            aria-label="Requests per 5 seconds, stacked by status class"
-          >
+          <div className="flex-1 h-[50px] flex items-end gap-[2px]">
             {buckets.map((b) => {
               const total = b.ok + b.warn + b.err;
               const pct = (v: number) => `${(v / maxBucket) * 100}%`;
               const label = `${new Date(b.start).toLocaleTimeString()} - ${total} req (${b.ok} ok, ${b.warn} 4xx, ${b.err} 5xx)`;
+              const selected = bucketFilter === b.start;
+              const dimmed = bucketFilter !== null && !selected;
               return (
-                <div
+                <button
+                  type="button"
                   key={b.start}
-                  className="flex-1 min-w-[2px] h-full flex flex-col justify-end"
-                  title={label}
+                  onClick={() => setBucketFilter(selected ? null : b.start)}
+                  aria-pressed={selected}
+                  className={`flex-1 min-w-[2px] h-full flex flex-col justify-end bg-transparent p-0 cursor-pointer ${
+                    dimmed ? "opacity-40" : ""
+                  } ${selected ? "ring-1 ring-primary" : ""}`}
+                  title={`${label} - click to ${selected ? "clear the table filter" : "filter the table to this bar"}`}
                 >
                   {b.err > 0 && <div className="bg-error-text w-full" style={{ height: pct(b.err) }} />}
                   {b.warn > 0 && <div className="bg-amber-400 w-full" style={{ height: pct(b.warn) }} />}
                   {b.ok > 0 && <div className="bg-emerald-400 w-full" style={{ height: pct(b.ok) }} />}
                   {total === 0 && <div className="bg-white/10 w-full" style={{ height: 2 }} />}
-                </div>
+                </button>
               );
             })}
           </div>
           <div className="flex gap-3 shrink-0">
             <div>
               <div className="text-sm font-semibold tabular-nums">{reqPerMin.toFixed(0)}</div>
-              <div className="text-[9px] text-muted uppercase tracking-wide">req/min</div>
+              <div className="text-[9px] text-muted uppercase tracking-wide">avg req/min</div>
+            </div>
+            <div>
+              <div className="text-sm font-semibold tabular-nums">{last60Count}</div>
+              <div className="text-[9px] text-muted uppercase tracking-wide">last 60s</div>
             </div>
             <div>
               <div
@@ -260,19 +336,81 @@ export function LiveTrafficPanel() {
               {" \u00b7 "}
               {new Date(buckets[0].start).toLocaleTimeString()} to{" "}
               {new Date(buckets[buckets.length - 1].start + BUCKET_MS).toLocaleTimeString()}
+              {" \u00b7 "}
+              click a bar or a color to filter the table
             </span>
             <span className="flex items-center gap-2.5 shrink-0">
-              <span className="flex items-center gap-1">
-                <span className="inline-block w-2 h-2 bg-emerald-400" /> ok
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="inline-block w-2 h-2 bg-amber-400" /> 4xx client error
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="inline-block w-2 h-2 bg-error-text" /> 5xx server error
-              </span>
+              {(
+                [
+                  ["ok", "bg-emerald-400", "ok"],
+                  ["warn", "bg-amber-400", "4xx client error"],
+                  ["err", "bg-error-text", "5xx server error"],
+                ] as [StatusClassFilter, string, string][]
+              ).map(([key, swatch, label]) => (
+                <button
+                  type="button"
+                  key={key}
+                  onClick={() => setStatusFilter(statusFilter === key ? null : key)}
+                  aria-pressed={statusFilter === key}
+                  title={`Click to ${statusFilter === key ? "clear the filter" : `filter the table to ${label}`}`}
+                  className={`flex items-center gap-1 bg-transparent p-0 cursor-pointer ${
+                    statusFilter === key ? "font-semibold underline" : ""
+                  } ${statusFilter !== null && statusFilter !== key ? "opacity-50" : ""}`}
+                >
+                  <span className={`inline-block w-2 h-2 ${swatch}`} /> {label}
+                </button>
+              ))}
             </span>
           </div>
+          <div className="flex items-center gap-2 mt-1.5 text-[10px] text-muted min-w-0">
+            <span className="uppercase tracking-wide shrink-0">Top talkers</span>
+            {talkers.map((t) => (
+              <span
+                key={t.path}
+                className="truncate"
+                title={`${t.path} - ${t.count} requests in the window`}
+              >
+                {t.path}{" "}
+                <span className="tabular-nums">
+                  {t.rate.toFixed(0)}/min {"\u00b7"} {t.share.toFixed(0)}%
+                </span>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {(statusFilter || bucketFilter !== null) && (
+        <div className="flex items-center justify-between px-3 py-1.5 border-b border-border text-[10px] text-muted">
+          <span>
+            Table filtered to{" "}
+            {[
+              statusFilter === "ok"
+                ? "ok responses"
+                : statusFilter === "warn"
+                  ? "4xx client errors"
+                  : statusFilter === "err"
+                    ? "5xx server errors"
+                    : null,
+              bucketFilter !== null
+                ? `${new Date(bucketFilter).toLocaleTimeString()} to ${new Date(bucketFilter + BUCKET_MS).toLocaleTimeString()}`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(", ")}
+            {" - "}
+            {tableRows.length} row{tableRows.length === 1 ? "" : "s"}
+          </span>
+          <button
+            type="button"
+            className="btn btn-sm btn-ghost"
+            onClick={() => {
+              setStatusFilter(null);
+              setBucketFilter(null);
+            }}
+          >
+            <span className="text-[10px]">Clear filters</span>
+          </button>
         </div>
       )}
 
@@ -293,14 +431,18 @@ export function LiveTrafficPanel() {
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 && (
+            {tableRows.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-3 py-6 text-center text-muted">
-                  {paused ? "Paused." : "Waiting for requests..."}
+                  {paused
+                    ? "Paused."
+                    : statusFilter || bucketFilter !== null || hideRoutine
+                      ? "No rows match the current filters."
+                      : "Waiting for requests..."}
                 </td>
               </tr>
             )}
-            {rows.map((e) => (
+            {tableRows.map((e) => (
               <tr key={e.seq} className="border-t border-border/40 hover:bg-white/5">
                 <td className="px-3 py-0.5 text-muted whitespace-nowrap">
                   {e.ts.slice(11, 23)}
