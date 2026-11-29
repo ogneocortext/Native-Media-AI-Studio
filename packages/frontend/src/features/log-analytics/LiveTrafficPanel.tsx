@@ -210,7 +210,8 @@ export function LiveTrafficPanel() {
       )}
 
       {rows.length > 0 && (
-        <div className="flex items-end gap-3 px-3 py-2 border-b border-border">
+        <div className="px-3 py-2 border-b border-border">
+          <div className="flex items-end gap-3">
           <div
             className="flex-1 h-[50px] flex items-end gap-[2px]"
             role="img"
@@ -251,6 +252,26 @@ export function LiveTrafficPanel() {
               <div className="text-sm font-semibold tabular-nums">{latencyP95.toFixed(0)}</div>
               <div className="text-[9px] text-muted uppercase tracking-wide">p95 ms</div>
             </div>
+          </div>
+          </div>
+          <div className="flex items-center justify-between mt-1.5 text-[10px] text-muted">
+            <span>
+              each bar = 5s of requests, height = count, peak {maxBucket}
+              {" \u00b7 "}
+              {new Date(buckets[0].start).toLocaleTimeString()} to{" "}
+              {new Date(buckets[buckets.length - 1].start + BUCKET_MS).toLocaleTimeString()}
+            </span>
+            <span className="flex items-center gap-2.5 shrink-0">
+              <span className="flex items-center gap-1">
+                <span className="inline-block w-2 h-2 bg-emerald-400" /> ok
+              </span>
+              <span className="flex items-center gap-1">
+                <span className="inline-block w-2 h-2 bg-amber-400" /> 4xx client error
+              </span>
+              <span className="flex items-center gap-1">
+                <span className="inline-block w-2 h-2 bg-error-text" /> 5xx server error
+              </span>
+            </span>
           </div>
         </div>
       )}
