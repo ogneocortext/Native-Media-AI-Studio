@@ -5,7 +5,10 @@
  * renders every request the backend handled -- fast ones included, regardless
  * of the console log level. This is the "see all the requests as they happen"
  * view; health/SSE/this-polling-own-endpoint are excluded server-side so the
- * feed is signal, not noise.
+ * feed is signal, not noise. A digest strip under the header charts the
+ * same entries per 5-second bucket (stacked by status class) with req/min,
+ * error share and p95 latency, so the panel answers "how is the Studio
+ * doing" before a single row is read. Client-side only; no new endpoint.
  */
 
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -37,6 +40,49 @@ function methodClass(method: string): string {
     default:
       return "text-muted";
   }
+}
+
+const BUCKET_MS = 5000;
+const MAX_BUCKETS = 60;
+
+interface TrafficBucket {
+  start: number;
+  ok: number;
+  warn: number;
+  err: number;
+}
+
+function bucketize(list: LogTrafficEntry[]): TrafficBucket[] {
+  if (list.length === 0) return [];
+  const newest = Math.max(...list.map((e) => e.ts_ms));
+  const lastStart = Math.floor(newest / BUCKET_MS) * BUCKET_MS;
+  const firstStart = lastStart - (MAX_BUCKETS - 1) * BUCKET_MS;
+  const byStart = new Map<number, TrafficBucket>();
+  for (const e of list) {
+    const start = Math.floor(e.ts_ms / BUCKET_MS) * BUCKET_MS;
+    if (start < firstStart) continue;
+    let b = byStart.get(start);
+    if (!b) {
+      b = { start, ok: 0, warn: 0, err: 0 };
+      byStart.set(start, b);
+    }
+    if (e.status >= 500) b.err += 1;
+    else if (e.status >= 400) b.warn += 1;
+    else b.ok += 1;
+  }
+  const out: TrafficBucket[] = [];
+  for (let s = firstStart; s <= lastStart; s += BUCKET_MS) {
+    out.push(byStart.get(s) ?? { start: s, ok: 0, warn: 0, err: 0 });
+  }
+  // Trim leading empty buckets so the strip starts at the first traffic.
+  while (out.length > 1 && out[0].ok + out[0].warn + out[0].err === 0) out.shift();
+  return out;
+}
+
+function p95(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.ceil(0.95 * sorted.length) - 1)];
 }
 
 export function LiveTrafficPanel() {
@@ -99,6 +145,17 @@ export function LiveTrafficPanel() {
     .reverse()
     .filter((e) => !clientFilter || e.client_label === clientFilter || e.client_ip === clientFilter);
 
+  // Digest strip data: the same filtered rows, bucketed. Stats cover the
+  // bucketed window so the numbers and the bars always agree.
+  const buckets = bucketize(rows);
+  const maxBucket = Math.max(1, ...buckets.map((b) => b.ok + b.warn + b.err));
+  const inWindow = buckets.length ? rows.filter((e) => e.ts_ms >= buckets[0].start) : rows;
+  const reqPerMin = buckets.length ? inWindow.length / ((buckets.length * BUCKET_MS) / 60000) : 0;
+  const errShare = inWindow.length
+    ? (inWindow.filter((e) => e.status >= 400).length / inWindow.length) * 100
+    : 0;
+  const latencyP95 = p95(inWindow.map((e) => e.duration_ms));
+
   return (
     <Card className="mb-4 flex flex-col shrink-0">
       <div className="flex items-center justify-between px-3 py-2 border-b border-border">
@@ -149,6 +206,52 @@ export function LiveTrafficPanel() {
       {error && (
         <div className="px-3 py-1.5 text-[10px] text-error-text bg-error-text/10">
           {error}
+        </div>
+      )}
+
+      {rows.length > 0 && (
+        <div className="flex items-end gap-3 px-3 py-2 border-b border-border">
+          <div
+            className="flex-1 h-[50px] flex items-end gap-[2px]"
+            role="img"
+            aria-label="Requests per 5 seconds, stacked by status class"
+          >
+            {buckets.map((b) => {
+              const total = b.ok + b.warn + b.err;
+              const pct = (v: number) => `${(v / maxBucket) * 100}%`;
+              const label = `${new Date(b.start).toLocaleTimeString()} - ${total} req (${b.ok} ok, ${b.warn} 4xx, ${b.err} 5xx)`;
+              return (
+                <div
+                  key={b.start}
+                  className="flex-1 min-w-[2px] h-full flex flex-col justify-end"
+                  title={label}
+                >
+                  {b.err > 0 && <div className="bg-error-text w-full" style={{ height: pct(b.err) }} />}
+                  {b.warn > 0 && <div className="bg-amber-400 w-full" style={{ height: pct(b.warn) }} />}
+                  {b.ok > 0 && <div className="bg-emerald-400 w-full" style={{ height: pct(b.ok) }} />}
+                  {total === 0 && <div className="bg-white/10 w-full" style={{ height: 2 }} />}
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex gap-3 shrink-0">
+            <div>
+              <div className="text-sm font-semibold tabular-nums">{reqPerMin.toFixed(0)}</div>
+              <div className="text-[9px] text-muted uppercase tracking-wide">req/min</div>
+            </div>
+            <div>
+              <div
+                className={`text-sm font-semibold tabular-nums ${errShare > 0 ? "text-warning" : ""}`}
+              >
+                {errShare.toFixed(0)}%
+              </div>
+              <div className="text-[9px] text-muted uppercase tracking-wide">errors</div>
+            </div>
+            <div>
+              <div className="text-sm font-semibold tabular-nums">{latencyP95.toFixed(0)}</div>
+              <div className="text-[9px] text-muted uppercase tracking-wide">p95 ms</div>
+            </div>
+          </div>
         </div>
       )}
 
