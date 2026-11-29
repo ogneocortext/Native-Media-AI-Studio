@@ -171,7 +171,8 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `unsloth-triton-windows-fixes-2026.md`  → `#performance`, `#hardware-pascal`
 - ✅ `video-model-test-protocol-2026.md`  → `#performance`, `#hardware-8gb`, `#hardware-pascal`, `#testing`
 
-### 🤖 AI & ML (28/28 completed) ✅
+### 🤖 AI & ML (29/29 completed) ✅
+- ✅ `prompt-dialects-follow-training-data-2026.md`  → `#ai`
 - ✅ `real-time-duplex-voice-open-source-landscape-and-local-cascade-plan-2026.md`  → `#ai`
 - ✅ `agent-skill-authoring-and-maintenance-lessons-2026.md`  → `#ai`
 - ✅ `danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026.md`  → `#ai`

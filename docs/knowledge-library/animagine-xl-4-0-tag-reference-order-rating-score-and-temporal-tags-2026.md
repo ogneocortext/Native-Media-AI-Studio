@@ -270,6 +270,7 @@ left sheets on bed poses).
   rating ladder, explicit2 nude escalation)
 
 ## Related
+- [[prompt-dialects-follow-training-data-2026]] :see-also — Prompt Dialects Follow Training Data
 - [[danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026]] :see-also — Danbooru: The Tag Vocabulary Behind Anime Diffusion Models
 
 - [[prompting-guide-for-local-gguf-image-models-flux-1-schnell-and-sd3-5-turbo-2026|prompting-guide-for-local-gguf-image-models-flux-1-schnell-and-sd3-5-turbo-2026]] :see-also
@@ -280,3 +281,4 @@ left sheets on bed poses).
 - [[defect-analysis-for-ai-generated-images-multi-pass-vision-qa-2026|defect-analysis-for-ai-generated-images-multi-pass-vision-qa-2026]] :see-also
 - [[anime-checkpoint-selection-for-8gb-vram-inpainting-2026|anime-checkpoint-selection-for-8gb-vram-inpainting-2026]] :see-also — checkpoint choice incl. installed Illustrious XL v2.0
 - [[prompt-engineering|prompt-engineering]] :see-also — cinematic/video prompt formula (different dialect; routing table there)
+- [[prompt-dialects-follow-training-data-2026|prompt-dialects-follow-training-data-2026]] :see-also — why this checkpoint's dialect is tags, not sentences

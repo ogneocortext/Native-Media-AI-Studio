@@ -268,4 +268,6 @@ for AI agents.
 - Added `docs/knowledge-library/comfyui-pascal-gpu-performance-guide-november-2026.md` → `#performance`
 
 - Added `docs/knowledge-library/performance-optimization-guide-november-2026.md` → `#performance`
+## 2026-11-29 — Knowledge library additions
+- Added `docs/knowledge-library/prompt-dialects-follow-training-data-2026.md` → `#ai`
 
