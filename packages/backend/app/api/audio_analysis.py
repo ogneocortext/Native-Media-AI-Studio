@@ -657,7 +657,13 @@ def _section_models(default_model: str) -> list[str]:
     The caller (``_generate_sections_llm``) filters further at runtime by
     checking each model's capabilities via ``/api/show``.
     """
-    ordered = [default_model, "gemma4:e2b-it-qat", "llama3.2:3b", "qwen3.5:4b"]
+    ordered = [
+        default_model,
+        "gemma4:e2b-it-qat",
+        "llama3.2:3b",
+        "bonsai-2:4b",
+        "qwen3.5:4b",
+    ]
     # De-duplicate, preserving order - default_model may already be one of these.
     seen: set[str] = set()
     return [m for m in ordered if m and not (m in seen or seen.add(m))]

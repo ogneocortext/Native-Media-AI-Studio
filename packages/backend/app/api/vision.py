@@ -18,9 +18,12 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/vision", tags=["Vision"])
 
 DEFAULT_MODEL = "gemma4:e2b-it-qat"
-# minicpm-v:8b deleted 2026-10-22 (too big for 8 GB VRAM). No vision fallback
-# remains; vision requests fall back to gemma4:e2b-it-qat itself.
-FALLBACK_MODEL = None
+# minicpm-v:8b deleted 2026-10-22 (too big for 8 GB VRAM). Fallback is
+# qwen3-vl:4b-instruct (3.3 GB, re-pulled 2026-11-23 for heavyweight
+# character QA — independently confirmed full-body reads where gemma4
+# softened). bonsai-2:9b is a verified second vision option but stays
+# opt-in via the model form field.
+FALLBACK_MODEL = "qwen3-vl:4b-instruct"
 
 OLLAMA_URL = ollama_url()
 
