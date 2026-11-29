@@ -254,19 +254,26 @@ def get_log_patterns(limit: int = 20) -> dict:
     }
 
 
-def get_error_patterns(limit: int = 20) -> dict:
-    """Return recurring ERROR/CRITICAL patterns with UUID/path/line normalization."""
+def get_error_patterns(limit: int = 20, window_days: int = 7) -> dict:
+    """Return recurring ERROR/CRITICAL patterns with UUID/path/line normalization.
+
+    Only events inside the trailing ``window_days`` are counted, so a pattern
+    that stops recurring falls off the result on its own once it has been
+    quiet for the whole window (T-PLT-80). The stored rows themselves are
+    untouched here; they age out via the 30-day cleanup.
+    """
+    cutoff_ms = int(_time.time() - window_days * 86400) * 1000
     with get_db() as conn:
         rows = conn.execute(
             """
             SELECT message, COUNT(*) as cnt, MIN(ts_iso) as first_seen, MAX(ts_iso) as last_seen
             FROM log_events
-            WHERE level IN ('ERROR', 'CRITICAL')
+            WHERE level IN ('ERROR', 'CRITICAL') AND ts_ms >= ?
             GROUP BY message
             ORDER BY cnt DESC
             LIMIT ?
             """,
-            (limit * 4,),
+            (cutoff_ms, limit * 4),
         ).fetchall()
 
     aggregated: dict[str, dict] = {}
@@ -288,7 +295,7 @@ def get_error_patterns(limit: int = 20) -> dict:
                 entry["first_seen"] = r["first_seen"]
 
     results = sorted(aggregated.values(), key=operator.itemgetter("count"), reverse=True)[:limit]
-    return {"errors": results}
+    return {"errors": results, "window_days": window_days}
 
 
 LOG_ANALYTICS_LAST_CLEANUP_KEY = "log_analytics_last_cleanup_at"
