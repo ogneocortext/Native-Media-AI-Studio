@@ -8,7 +8,7 @@
 
 import { useMemo, type JSX } from "react";
 import * as THREE from "three";
-import { useTexture } from "@react-three/drei";
+import { RoundedBox, useTexture } from "@react-three/drei";
 
 import { roomMediaUrl } from "../roomApi";
 import type { RoomObject } from "../types";
@@ -96,15 +96,19 @@ function ArmchairHer() {
         </mesh>
       ))}
       <WoodBox args={[0.6, 0.06, 0.54]} position={[0, 0.2, 0]} />
-      {/* seat cushion — plush plum velvet, crowned top */}
-      <mesh position={[0, 0.44, 0.02]} castShadow receiveShadow>
-        <boxGeometry args={[0.58, 0.15, 0.52]} />
+      {/* seat cushion — ONE plush plum velvet cushion with rounded
+          edges; the old two stacked flat boxes read as plum slabs
+          (T-PLT-74) */}
+      <RoundedBox
+        args={[0.58, 0.17, 0.52]}
+        radius={0.06}
+        smoothness={4}
+        position={[0, 0.45, 0.02]}
+        castShadow
+        receiveShadow
+      >
         {velvetMat}
-      </mesh>
-      <mesh position={[0, 0.52, 0.03]} castShadow receiveShadow>
-        <boxGeometry args={[0.52, 0.05, 0.46]} />
-        {velvetMat}
-      </mesh>
+      </RoundedBox>
       {/* rolled-look arms: walnut core + velvet pad */}
       {[-1, 1].map((s) => (
         <group key={s} position={[s * 0.315, 0, 0]}>
@@ -212,6 +216,13 @@ function RecordPlayer() {
           <cylinderGeometry args={[0.006, 0.004, 0.23, 10]} />
           <BrassMat roughness={0.3} />
         </mesh>
+        {/* stub shaft behind the pivot — the counterweight hangs on
+            this; without it the weight floated with an air gap
+            (T-PLT-74) */}
+        <mesh position={[-0.024, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.005, 0.005, 0.048, 8]} />
+          <BrassMat roughness={0.3} />
+        </mesh>
         {/* counterweight behind the pivot */}
         <mesh position={[-0.045, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.016, 0.016, 0.05, 12]} />
@@ -219,7 +230,9 @@ function RecordPlayer() {
         </mesh>
         {/* headshell + stylus at the vinyl edge */}
         <group position={[0.225, -0.012, 0]}>
-          <mesh rotation={[0, 0, Math.PI / 2]}>
+          {/* headshell lies flat along the arm; a Z rotation here stood
+              it up as a vertical plate (T-PLT-74) */}
+          <mesh>
             <boxGeometry args={[0.05, 0.008, 0.018]} />
             <meshStandardMaterial color="#1a140f" roughness={0.5} />
           </mesh>
@@ -527,12 +540,16 @@ function ShelfProgress() {
           <meshStandardMaterial color={c as string} roughness={0.8} />
         </mesh>
       ))}
-      {/* stack of uninstalled boards leaning on the side — the "in progress" tell */}
+      {/* stack of uninstalled boards leaning on the side — the "in
+          progress" tell. Bottom ends rest on the floor (local y -0.325
+          is the shelf's standing surface), top ends against the right
+          upright's outer face; the old near-horizontal placement
+          cantilevered them into the air as floating shards (T-PLT-74) */}
       {[0, 1, 2].map((i) => (
         <mesh
           key={i}
-          position={[0.62 + i * 0.012, -0.18 + i * 0.045, 0.05]}
-          rotation={[0, 0, -0.22]}
+          position={[0.682 + i * 0.03, 0.0125 + i * 0.014, 0.05 - i * 0.02]}
+          rotation={[0, 0, 2.137 - i * 0.025]}
           castShadow
         >
           <boxGeometry args={[0.8, 0.022, 0.24]} />
