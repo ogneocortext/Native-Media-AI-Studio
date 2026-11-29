@@ -135,6 +135,7 @@ If you want to download a small, useful set today:
 **Download locations:** Civitai (civitai.com/models) for image LoRAs; Comfy-Org/Wan-2.2 on Hugging Face for the Wan video LoRA; ComfyUI Manager (search "LoRA") for node discovery.
 
 ## Related
+- [[custom-cuda-work-possible-on-gtx-1070-ti-pascal-8gb-november-2026]] :see-also — Custom CUDA work possible on GTX 1070 Ti Pascal 8GB (November 2026)
 - [[comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026]] :see-also — ComfyUI dtype management on GTX 1070 Ti Pascal 8GB (November 2026)
 
 - [[running-video-image-and-3d-gen-models-on-gtx-1070-ti-8gb-pascal-november-2026|Gen models on 8GB Pascal]] :see-also
