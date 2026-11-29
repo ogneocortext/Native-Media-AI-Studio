@@ -31,6 +31,14 @@ type: synthesis
 | LTX-Video 2B | GGUF Q4 | ~8 GB | Very small | ⚠️ Fits at floor; LoRA support limited |
 | Hunyuan3D-2mini/3.0 | — | ~4–5 GB | None typical for 3D | ✅ Fits; LoRAs not applicable to mesh output |
 
+> [!note] Stack table vs. installed models
+> The table above is the *candidate* research stack. Actually installed on this
+> machine (2026-11-29): `flux1-schnell-Q4_0.gguf`, `flux1-dev-Q4_0.gguf`,
+> `sd3.5_large_turbo-Q4_0.gguf` (all in `models/unet*/`), `animagine-xl-4.0`,
+> `Illustrious-XL-v2.0`, `Wan2.2-TI2V-5B-Q4_K_M`, `ltxv-2b`, `hunyuan3d-2mv`,
+> `triposr`. FLUX.2 Klein, Krea 2, SDXL base, Pony are **not installed** — treat
+> their rows as "if you download it" guidance, not current capability.
+
 **Key LoRA memory rule on 8 GB:** A single LoRA adds roughly 0.3–1.2 GB on top of the base model depending on rank. Stacking multiple LoRAs compounds quickly. On 8 GB Pascal, **load one LoRA at a time** and unload between generations; never assume several LoRAs plus a full model will coexist.
 
 ## Loading LoRAs on 8 GB Pascal — practical playbook
@@ -38,7 +46,7 @@ type: synthesis
 1. **Use NdSuperLoraLoader** (from `nd-super-nodes`, part of the FLUX-GGUF-Multi-LoRA-dAIver-v1.5 workflow) — supports tags, trigger words, and multi-LoRA stacking with a clean UI. Install via ComfyUI Manager.
 2. **Load one LoRA at a time.** Do not stack several LoRAs with a FLUX dev Q4_K_S base at Q4; peak VRAM will exceed ~6.8 GB plus LoRA headroom.
 3. **Pair with `--reserve-vram 1`** launch flag to hold back ~1 GB for the OS/WDDM.
-4. **Unload models between generations.** ComfyUI's memory manager partially unloads the UNet after each run (~3 GB freed on SDXL), which is exactly what you want on 8 GB. Do not `--disable-smart-memory`.
+4. **Unload models between generations.** ComfyUI's memory manager partially unloads the UNet after each run (~3 GB freed on SDXL). Note: this stack launches with `--disable-smart-memory` deliberately (aggressive offload on 8 GB) — the trade-off is slower reloads vs. keeping weights resident; revisit only with a measured VRAM problem.
 5. **Keep the text encoder in FP8/GGUF.** The fp16 T5 alone is ~9 GB and won't fit alongside any LoRA on 8 GB.
 6. **Trigger words matter.** Every LoRA has a specific trigger word (e.g. `score_9` for Pony, `masterpiece` for Illustrious, model-specific tags for character LoRAs). Check the Civitai model page before generating.
 

@@ -27,7 +27,7 @@ Your hardware constraints (see [[pascal-gpu-optimization-2026|Pascal GPU Optimiz
 - **~6.6 GB effective VRAM** after Windows WDDM reservation.
 - **No Tensor Cores, no BF16, no TF32, no FlashAttention.** All inference on CUDA cores at FP16/FP32.
 - **Driver ceiling 580.x**; PyTorch 2.14 is the last Pascal wheel.
-- ComfyUI 0.43.0 enables **DynamicVRAM by default**, which makes `--lowvram` a no-op on NVIDIA GPUs (it does nothing when DynamicVRAM is active). Use `--reserve-vram 1` instead to hold back ~1 GB for the OS.
+- ComfyUI 0.43.0 enables **DynamicVRAM by default**, which makes `--lowvram` a no-op on NVIDIA GPUs (it does nothing when DynamicVRAM is active). Use `--vram-headroom 2` instead to hold back ~2 GB for the OS — `--reserve-vram` predates DynamicVRAM and conflicts with it (see [[comfyui-pascal-gpu-performance-guide-november-2026]] §2).
 
 ## Built-in ComfyUI nodes (no custom node install)
 
@@ -82,14 +82,14 @@ Core nodes since ComfyUI v0.3.10 (added temporal tiling for video VAEs). They de
 | `--fp16-vae` | Forces fp16 on ALL VAEs, ignoring `working_dtypes` | **Never** — FLUX VAE decodes NaN/black ([[flux-vae-fp16-nan-black-images-pascal-2026]]) |
 | `--fp32-vae` | Forces fp32 on ALL VAEs (~2× VAE memory) | Only if a specific non-FLUX VAE needs it; upcasts Wan/LTXV video VAEs to ~2.7 GB |
 | `--cpu-vae` | Runs VAE encode/decode on CPU; zero GPU VRAM for VAE | Last resort — very slow, but guarantees VAE won't OOM (verified working fallback for the FLUX fp16 NaN bug) |
-| `--reserve-vram 1` | Holds back ~1 GB for OS/other apps | Recommended baseline on this card |
+| `--reserve-vram 1` | Holds back ~1 GB for OS/other apps | **Avoid** — conflicts with DynamicVRAM (default on NVIDIA); use `--vram-headroom 2` instead (what this stack runs) |
 | `--novram` | Keeps model weights in CPU RAM, only active compute on GPU | Desperate measure; 50–70% speed penalty |
 | `--lowvram` | Loads models in pieces from system RAM | **No-op on ComfyUI 0.43.0+** when DynamicVRAM is enabled (default on NVIDIA) |
 | `--cache-none` | Re-executes every node instead of caching | Reduces VRAM fragmentation across long graphs |
 
 ## Recommended 8 GB Pascal VAE workflow
 
-1. **Start ComfyUI with** `--reserve-vram 1` (and `--cpu-vae` only if you hit decode OOM after tiling).
+1. **Start ComfyUI with** `--vram-headroom 2` (and `--cpu-vae` only if you hit decode OOM after tiling). Do **not** use `--reserve-vram` — it conflicts with DynamicVRAM; `--vram-headroom` is the supported equivalent.
 2. **Use `VAE Decode (Tiled)`** as the default decode node; start with `tile_size=512`, `overlap=64`. Drop to `tile_size=384` if you still OOM.
 3. **For video (Wan/Hunyuan/LTX):** add `ComfyUI-TiledVaeLite` or `ComfyUI-LTXVideo` spatial+temporal tiled decode; swap in `lightvaew2_1` / `lighttaew2_1` VAE for ~50% memory reduction.
 4. **Keep text encoder in FP8** (~4–5 GB) not FP16 (~9 GB) — the encoder dwarfs the VAE and crowds it out of VRAM.
