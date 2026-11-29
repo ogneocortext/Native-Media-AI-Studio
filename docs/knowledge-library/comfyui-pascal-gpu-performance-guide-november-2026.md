@@ -44,8 +44,15 @@ python main.py --disable-dynamic-vram --lowvram
 
 **Recommended approach for 8 GB Pascal:** Stay on Dynamic VRAM and add headroom:
 ```bash
-python main.py --vram-headroom 2 --preview-method none --fp16-vae
+python main.py --vram-headroom 2 --preview-method none
 ```
+
+> [!warning] Do NOT pass `--fp16-vae` or `--force-fp16` on this card.
+> Verified 2026-11-29: forcing fp16 VAE makes the FLUX `ae.safetensors`
+> decode to solid black (its `working_dtypes` exclude fp16 by design —
+> rectified-flow VAEs overflow the fp16 ceiling). With no flag,
+> `vae_dtype()` picks per-model: FLUX → fp32, Wan/LTXV → fp16.
+> See [[flux-vae-fp16-nan-black-images-pascal-2026]].
 
 ## 2. The `--reserve-vram` Trap
 
@@ -56,14 +63,14 @@ Use `--vram-headroom N` instead (counts VRAM from other apps too).
 ## 3. Recommended Launch Command (8 GB Pascal, SDXL)
 
 ```bash
-python main.py --vram-headroom 2 --preview-method none --fp16-vae --disable-smart-memory --disable-pinned-memory --use-split-cross-attention
+python main.py --vram-headroom 2 --preview-method none --disable-smart-memory --disable-pinned-memory --use-split-cross-attention
 ```
 
 | Flag | Why |
 |------|-----|
 | `--vram-headroom 2` | Keeps 2 GB free for OS/desktop (replaces `--reserve-vram`) |
 | `--preview-method none` | Saves 0.5–1 GB VRAM (previews are a common OOM trigger) |
-| `--fp16-vae` | Decodes VAE in fp16 (faster, less VRAM) |
+| ~~`--fp16-vae`~~ | **Removed 2026-11-29** — forces fp16 on VAEs that declare fp16 unsafe (FLUX `ae.safetensors` → black NaN decode). Omit the flag; per-model `working_dtypes` picks correctly. |
 | `--disable-smart-memory` | Forces aggressive offloading to system RAM |
 | `--disable-pinned-memory` | Avoids pinned-memory issues on Pascal |
 | `--use-split-cross-attention` | Memory-efficient attention (recommended for Pascal) |
@@ -105,7 +112,7 @@ This exceeds 8 GB, so **offloading is mandatory**. Dynamic VRAM handles this aut
 ### fp16 vs fp8 on Pascal
 - On Pascal, **fp16 is often faster than fp8** for SDXL because fp8 paths may fall back to emulation. A GTX 1070 user reported fp16 outperforming fp8 after recent ComfyUI updates.
 - GGUF quantization (Q4_K_M, Q5_K_S) is the best quantization route for Pascal — it loads instantly and uses less RAM during loading than fp8/fp16.
-- `--force-fp16` forces global fp16 and can save 2–3 GB with little quality loss.
+- `--force-fp16` forces global fp16 and can save 2–3 GB — **but it also forces the VAE path toward fp16-unsafe territory on FLUX models; prefer per-model auto dtype (no VAE flag) since 2026-11-29.**
 
 ### Tiled VAE is Critical
 - The VAE decode at the end of generation is the #1 OOM trigger on 8 GB cards.
@@ -175,3 +182,4 @@ This exceeds 8 GB, so **offloading is mandatory**. Dynamic VRAM handles this aut
 - [[running-video-image-and-3d-gen-models-on-gtx-1070-ti-8gb-pascal-november-2026]] :see-also — Running video, image and 3D gen models on GTX 1070 Ti 8GB Pascal (November 2026)
 - [[vae-nodes-and-low-vram-decode-strategies-for-comfyui-on-gtx-1070-ti-8gb-pascal-november-2026]] :see-also — VAE nodes and low-VRAM decode strategies for ComfyUI on GTX 1070 Ti 8GB Pascal (November 2026)
 - [[loras-beneficial-for-current-models-on-gtx-1070-ti-8gb-pascal-november-2026]] :see-also — LoRAs beneficial for current models on GTX 1070 Ti 8GB Pascal (November 2026)
+- [[comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026]] :see-also — ComfyUI dtype management on GTX 1070 Ti Pascal 8GB (November 2026)
