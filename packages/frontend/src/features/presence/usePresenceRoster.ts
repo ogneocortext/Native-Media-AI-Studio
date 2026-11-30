@@ -75,8 +75,8 @@ export type PresenceStatus = "working" | "idle" | "unavailable";
  * Maps the backend-computed ``state`` (active / recent / away) to the
  * frontend dot status rather than re-deriving from ``seconds_since`` with
  * a hardcoded threshold that never matched the per-person windows in
- * config/logging.json (Maya uses 300s active; Kilo/ERNIE/Devin use 1800s
- * recent).
+ * config/logging.json (Maya 300s active from traffic; the builders
+ * 900s active / 7200s recent from commits).
  */
 export function presenceStatusFor(person: PresencePerson | null): PresenceStatus {
   if (!person || person.unavailable) return "unavailable";

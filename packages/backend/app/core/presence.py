@@ -8,8 +8,9 @@
   ``traffic.log`` when the ring buffer holds nothing for her (restart backfill).
 - ``source == "commits"``: state derived from the repo's git log (last 50
   commits, matched against author name / email / any Co-authored-by trailer).
-  Commit-source people are only ever ``recent`` or ``away`` -- never active, no
-  session, no toast.
+  Commit-source people are ``active`` while a matching commit is inside
+  their active window, then ``recent``, then ``away`` -- no session, and
+  the entrance toast stays traffic-only.
 
 The presence and traffic-polling endpoints are excluded from the computation for
 EVERY client so polling can never make an identity look present. The backend
@@ -515,13 +516,19 @@ def _traffic_person(person: dict[str, Any], now: float, session_gap: float) -> d
 
 
 def _commit_person(person: dict[str, Any], now: float) -> dict[str, Any]:
+    active_window = float(person.get("active_window_seconds", 900))
     recent_window = float(person.get("recent_window_seconds", 1800))
     match = str(person.get("commit_match", ""))
     hit = _match_commit(match, _git_commits_cached()) if match else None
     if hit is None:
         return _away(person, "commits")
     seconds_since = max(0.0, now - hit["ts"])
-    state = "recent" if seconds_since <= recent_window else "away"
+    if seconds_since <= active_window:
+        state = "active"
+    elif seconds_since <= recent_window:
+        state = "recent"
+    else:
+        state = "away"
     entry = _base_fields(person)
     entry.update(
         {

@@ -105,20 +105,8 @@
         "avatar": null,
         "color": "#8b5cf6",
         "commit_match": "Kilo",
-        "recent_window_seconds": 1800
-      },
-      {
-        "id": "ernie",
-        "label": "ERNIE",
-        "sublabel": "via Kilo",
-        "note": "Free tier ends Nov 30, 2026",
-        "unavailable": false,
-        "name": "ERNIE",
-        "role": "Builder",
-        "avatar": null,
-        "color": "#0C4F65",
-        "commit_match": "ERNIE",
-        "recent_window_seconds": 1800
+        "active_window_seconds": 900,
+        "recent_window_seconds": 7200
       },
       {
         "id": "devin",
@@ -131,7 +119,8 @@
         "avatar": null,
         "color": "#E8A33D",
         "commit_match": "Devin",
-        "recent_window_seconds": 1800
+        "active_window_seconds": 900,
+        "recent_window_seconds": 7200
       }
     ]
   }
