@@ -14,6 +14,7 @@ import shutil
 import tempfile
 import time
 import uuid
+from operator import itemgetter
 from pathlib import Path
 from typing import Any
 
@@ -1425,6 +1426,79 @@ async def get_analysis_by_filename(filename: str):
 
     _cache_set(normalized, data, "")
     return data
+
+
+def _fmt_chapter_time(seconds: float) -> str:
+    """YouTube chapter timestamp: ``H:MM:SS`` (or ``M:SS`` under an hour)."""
+    total = max(0, int(seconds))
+    h, rem = divmod(total, 3600)
+    m, s = divmod(rem, 60)
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
+
+
+@router.get("/chapters/{filename:path}")
+async def get_chapters(filename: str) -> dict:
+    """YouTube-ready chapter list derived from a cached audio analysis.
+
+    Sections become chapters only when they satisfy YouTube's rules: the
+    first chapter starts at 0:00, at least 3 chapters, each >= 10 s. Short
+    sections are merged forward into the previous chapter. Requires a prior
+    ``/analysis`` run -- this endpoint never triggers analysis itself.
+    """
+    analysis = await get_analysis_by_filename(filename)
+    sections = analysis.get("sections") or []
+
+    # Sections are contiguous by construction (end == next start), so there
+    # is nothing to pre-merge -- only sub-10 s sections fold forward below.
+    secs = sorted(
+        (
+            {
+                "type": s.get("type") or "section",
+                "start": float(s.get("start") or 0),
+                "end": float(s.get("end") or 0),
+            }
+            for s in sections
+            if s.get("end") is not None and float(s.get("end")) > float(s.get("start") or 0)
+        ),
+        key=itemgetter("start"),
+    )
+    chapters = []
+    for s in secs:
+        if chapters and s["end"] - s["start"] < 10:
+            chapters[-1]["end"] = s["end"]
+            continue
+        chapters.append(dict(s))
+
+    # YouTube requires the first chapter at 0:00 and >= 3 chapters total.
+    duration = float(analysis.get("duration_seconds") or 0)
+    if chapters and chapters[0]["start"] > 0.01:
+        chapters.insert(0, {"type": "intro", "start": 0.0, "end": chapters[0]["start"]})
+    if duration and chapters[-1]["end"] < duration - 0.5:
+        chapters.append({"type": "outro", "start": chapters[-1]["end"], "end": duration})
+
+    usable = [c for c in chapters if c["end"] - c["start"] >= 10]
+    result = []
+    if len(usable) >= 3:
+        for i, c in enumerate(usable):
+            label = (c["type"] or "section").replace("_", " ").title()
+            if i == 0 and c["start"] <= 0.01:
+                label = "Intro"
+            result.append(
+                {
+                    "time": _fmt_chapter_time(c["start"]),
+                    "start": round(c["start"], 2),
+                    "end": round(c["end"], 2),
+                    "label": label,
+                    "line": f"{_fmt_chapter_time(c['start'])} {label}",
+                }
+            )
+    return {
+        "filename": Path(filename).name,
+        "chapts_count": len(result),
+        "meets_youtube_rules": len(result) >= 3,
+        "chapters": result,
+        "raw_sections": len(secs),
+    }
 
 
 @router.get("/analysis/{job_id}")

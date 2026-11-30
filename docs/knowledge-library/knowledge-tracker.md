@@ -64,8 +64,9 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `video-intro-recipe-schema-2026-10.md`  → `#production`, `#schema`, `#documentation`
 - ✅ `organizational-consistency-2026.md`  → `#production`, `#documentation`, `#knowledge-library`
 
-### 🛠️ Technical Implementation (60/60 completed) ✅
+### 🛠️ Technical Implementation (61/61 completed) ✅
 - ✅ `ai-video-editing-scene-detection-december-2026.md`  → `#technical`
+- ✅ `music-video-platform-workflows-december-2026.md`  → `#technical`
 - ✅ `character-adaptation-lora-best-practices-november-2026.md`  → `#technical`
 - ✅ `model-inventory-system-for-gtx-1070-ti-8gb-pascal-november-2026.md`  → `#technical`
 - ✅ `latentsync-lip-sync-on-gtx-1070-ti-pascal-8gb-november-2026.md`  → `#technical`

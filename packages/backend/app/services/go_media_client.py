@@ -64,6 +64,8 @@ async def process(
     start: str = "00:00:01.000",
     duration: str = "00:00:05.000",
     threshold: float | None = None,
+    lufs: float | None = None,
+    tp: float | None = None,
 ) -> dict[str, Any]:
     """Submit a media job to go-media.
 
@@ -75,6 +77,8 @@ async def process(
         start: Start timestamp for thumbnail/concat.
         duration: Duration for concat/normalize.
         threshold: scene_detect scdet threshold (0-100, default 10).
+        lufs: normalize integrated-loudness target (default -16).
+        tp: normalize true-peak ceiling dBTP (default -1.5).
 
     Returns:
         JSON response with `status` and `job_id`.
@@ -91,6 +95,10 @@ async def process(
     }
     if threshold is not None:
         payload["threshold"] = threshold
+    if lufs is not None:
+        payload["lufs"] = lufs
+    if tp is not None:
+        payload["tp"] = tp
     resp = await client.post("/process", json=payload)
     resp.raise_for_status()
     return resp.json()
@@ -164,14 +172,20 @@ async def concat_clip(
 
 
 async def normalize_audio(
-    input: str, output: str, duration: str = "00:00:05.000"
+    input: str,
+    output: str,
+    duration: str = "00:00:05.000",
+    lufs: float | None = None,
+    tp: float | None = None,
 ) -> dict[str, Any]:
-    """Normalize loudness of a media file."""
+    """Normalize loudness of a media file (loudnorm I=<lufs>:TP=<tp>)."""
     return await process(
         input=input,
         output=output,
         operation="normalize",
         duration=duration,
+        lufs=lufs,
+        tp=tp,
     )
 
 
