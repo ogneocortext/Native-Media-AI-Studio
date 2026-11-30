@@ -21,6 +21,7 @@ export interface BoardScene {
   visual: string;
   description?: string;
   camera_text?: string;
+  end_state?: string;
   palette_text?: string;
   typography?: string;
   transition?: string;
@@ -34,11 +35,28 @@ export interface BoardScene {
   [key: string]: unknown;
 }
 
+/**
+ * Board-level locks (stage 2, Item A): direction decided once for the
+ * whole board and inherited by every scene. Scenes keep their own fields;
+ * where both exist, the scene wins. The locks ride the compile payload at
+ * board level as the authored record.
+ */
+export interface BoardLocks {
+  aspect_ratio?: string;
+  palette?: string;
+  camera_policy?: string;
+  lighting?: string;
+  location_ref?: string;
+  style_ref?: string;
+  [key: string]: unknown;
+}
+
 export interface StoryboardBoard {
   slug: string;
   title: string;
   track: string;
   duration: number;
+  locks?: BoardLocks;
   fps?: number | null;
   bpm?: number | null;
   key?: string | null;
@@ -95,6 +113,7 @@ export function buildBoardCompilePayload(
     };
     for (const field of [
       "camera_text",
+      "end_state",
       "palette_text",
       "typography",
       "transition",
@@ -120,6 +139,21 @@ export function buildBoardCompilePayload(
     scenes,
   };
   if (typeof board.bpm === "number") payload.bpm = board.bpm;
+  if (board.locks) {
+    const locks: BoardLocks = {};
+    for (const field of [
+      "aspect_ratio",
+      "palette",
+      "camera_policy",
+      "lighting",
+      "location_ref",
+      "style_ref",
+    ] as const) {
+      const value = board.locks[field];
+      if (typeof value === "string" && value !== "") locks[field] = value;
+    }
+    if (Object.keys(locks).length > 0) payload.locks = locks;
+  }
   return payload;
 }
 

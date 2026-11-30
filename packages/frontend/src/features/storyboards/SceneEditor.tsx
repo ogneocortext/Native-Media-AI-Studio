@@ -7,7 +7,8 @@
  * start, no overlaps) when the board is saved.
  */
 
-import type { BoardScene } from "./boardTypes";
+import type { BoardLocks, BoardScene } from "./boardTypes";
+import { lockSummary } from "./BoardLocksEditor";
 
 const inputCls =
   "w-full bg-gray-900/60 border border-gray-700/60 rounded px-2 py-1 text-[11px] text-gray-200 focus:outline-none focus:border-purple-500/60";
@@ -30,9 +31,11 @@ function Field({
 
 export function SceneEditor({
   scene,
+  locks,
   onChange,
 }: {
   scene: BoardScene;
+  locks?: BoardLocks;
   onChange: (patch: Partial<BoardScene>) => void;
 }) {
   const setNum = (field: "start" | "end") => (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -44,9 +47,24 @@ export function SceneEditor({
       onChange({ [field]: e.target.value });
     };
   const invalidTiming = !(scene.end > scene.start);
+  const inherited = lockSummary(locks);
 
   return (
     <div className="mt-2 pt-2 border-t border-gray-700/50 space-y-2" onClick={(e) => e.stopPropagation()}>
+      {inherited.length > 0 && (
+        <div className="rounded bg-gray-900/40 border border-gray-700/40 px-2 py-1.5">
+          <p className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-1">
+            Board locks (inherited)
+          </p>
+          <ul className="space-y-0.5">
+            {inherited.map(({ label, value }) => (
+              <li key={label} className="text-[10px] text-gray-400 truncate" title={value}>
+                <span className="text-gray-500">{label}:</span> {value}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="grid grid-cols-3 gap-1.5">
         <Field label="Start (s)">
           <input type="number" step="0.1" min="0" value={scene.start} onChange={setNum("start")} className={inputCls} />
@@ -76,6 +94,9 @@ export function SceneEditor({
       </Field>
       <Field label="Camera direction">
         <textarea rows={2} value={scene.camera_text ?? ""} onChange={setText("camera_text")} className={inputCls} />
+      </Field>
+      <Field label="End state (what the final frame must show)">
+        <textarea rows={2} value={scene.end_state ?? ""} onChange={setText("end_state")} className={inputCls} />
       </Field>
       <div className="grid grid-cols-2 gap-1.5">
         <Field label="Palette">

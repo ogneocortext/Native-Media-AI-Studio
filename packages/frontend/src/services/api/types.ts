@@ -1781,6 +1781,16 @@ export interface CompileStoryboardRequest {
     duration?: number;
     /** Measured BPM, when the board carries one (surfaced in the response). */
     bpm?: number;
+    /** Board-level locks (stage 2, Item A): direction decided once for the
+     * whole board; rides the payload as the authored record. */
+    locks?: {
+      aspect_ratio?: string;
+      palette?: string;
+      camera_policy?: string;
+      lighting?: string;
+      location_ref?: string;
+      style_ref?: string;
+    };
     scenes: {
       id?: string;
       title?: string;
@@ -1795,6 +1805,7 @@ export interface CompileStoryboardRequest {
       section?: string;
       lyric_lines?: string[];
       camera_text?: string;
+      end_state?: string;
       palette_text?: string;
       typography?: string;
       transition?: string;

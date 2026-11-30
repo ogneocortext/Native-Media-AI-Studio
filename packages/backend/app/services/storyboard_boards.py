@@ -92,7 +92,7 @@ def convert_sequences_board(raw: dict[str, Any], slug: str) -> dict[str, Any]:
         }
         scenes.append(scene)
     title = str(raw.get("title") or _SEED_TITLES.get(slug, slug))
-    return {
+    converted = {
         "slug": slug,
         "title": title,
         "track": _SEED_TITLES.get(slug, title),
@@ -104,6 +104,9 @@ def convert_sequences_board(raw: dict[str, Any], slug: str) -> dict[str, Any]:
         "scenes": scenes,
         "source_format": "sequences-json",
     }
+    if isinstance(raw.get("locks"), dict):
+        converted["locks"] = raw["locks"]
+    return converted
 
 
 def _parse_timecode(value: str) -> float:

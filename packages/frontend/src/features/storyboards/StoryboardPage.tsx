@@ -53,10 +53,12 @@ import {
   buildBoardCompilePayload,
   formatBoardDuration,
   formatBoardTimecode,
+  type BoardLocks,
   type BoardScene,
   type StoryboardBoard,
 } from "./boardTypes";
 import { SceneEditor } from "./SceneEditor";
+import { BoardLocksEditor } from "./BoardLocksEditor";
 import { FrameStripPanel } from "./FrameStripPanel";
 import { useStoryboardBoard } from "./useStoryboardBoard";
 import { useAudioLibrary } from "../../hooks/useAudioLibrary";
@@ -134,6 +136,7 @@ export function StoryboardPage() {
     boardError,
     boardSaved,
     handleSceneEdit,
+    handleLocksEdit,
     handleSaveBoard,
   } = useStoryboardBoard(selected?.name ?? null);
 
@@ -634,6 +637,7 @@ export function StoryboardPage() {
             scenes={displayScenes}
             board={board}
             onSceneEdit={handleSceneEdit}
+            onLocksEdit={handleLocksEdit}
             onSaveBoard={() => void handleSaveBoard()}
             savingBoard={savingBoard}
             boardDirty={boardDirty}
@@ -915,6 +919,7 @@ function StoryboardDetail({
   renderMarkdown,
   board,
   onSceneEdit,
+  onLocksEdit,
   onSaveBoard,
   savingBoard,
   boardDirty,
@@ -927,6 +932,7 @@ function StoryboardDetail({
   scenes: SceneData[];
   board: StoryboardBoard | null;
   onSceneEdit: (idx: number, patch: Partial<BoardScene>) => void;
+  onLocksEdit: (patch: Partial<BoardLocks>) => void;
   onSaveBoard: () => void;
   savingBoard: boolean;
   boardDirty: boolean;
@@ -1008,6 +1014,7 @@ function StoryboardDetail({
                   {activeBoardScene && (
                     <SceneEditor
                       scene={activeBoardScene}
+                      locks={board?.locks}
                       onChange={(patch) => onSceneEdit(idx, patch)}
                     />
                   )}
@@ -1074,6 +1081,7 @@ function StoryboardDetail({
             </button>
           </div>
         </div>
+        {board && <BoardLocksEditor locks={board.locks} onChange={onLocksEdit} />}
         {compileError && <p className="mt-3 text-xs text-red-400">{compileError}</p>}
         {compileResult && (
           <p className="mt-3 text-xs text-emerald-400">
