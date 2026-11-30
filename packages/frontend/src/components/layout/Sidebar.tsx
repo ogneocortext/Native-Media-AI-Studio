@@ -407,7 +407,11 @@ function NavEntry({
         className={className}
         onClick={onNavigate}
         onMouseEnter={() => void preloadRoute(item.path)}
-        end={item.path === "/"}
+        // NavLink appends its own "active" class using prefix matching,
+        // which would light "/system" (Dashboard) on every admin sibling
+        // page even though isPathActive exact-matches it. Keep NavLink's
+        // matcher as narrow as isPathActive for the two exact-only paths.
+        end={item.path === "/" || item.path === "/system"}
       >
         {body}
       </NavLink>
