@@ -27,6 +27,9 @@
     },
     "comfyui": {
       "enabled": true
+    },
+    "playwright-mcp": {
+      "enabled": true
     }
   },
   "provider": {

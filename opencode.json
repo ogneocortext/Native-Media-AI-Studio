@@ -95,7 +95,7 @@
       "type": "local",
       "command": [
         "npx",
-        "--no",
+        "--no-install",
         "--offline",
         "@playwright/mcp@0.0.83"
       ],
