@@ -43,7 +43,7 @@ export function PowerUsageCard() {
   accRef.current = acc;
   const [rate, setRate] = useState<number>(() => {
     const saved = Number(localStorage.getItem(RATE_KEY));
-    return Number.isFinite(saved) && saved > 0 ? saved : 0.15;
+    return Number.isFinite(saved) && saved > 0 ? saved : 0.16;
   });
   const [hours, setHours] = useState(1);
 
@@ -201,8 +201,10 @@ export function PowerUsageCard() {
           </div>
 
           <p className="text-[11px] text-muted/60">
-            GPU board power only — excludes CPU, PSU losses, and display. Session counter starts when
-            this page opens and resets on reload.
+            Default rate is the APS Surprise, AZ all-in average (~16¢/kWh). On time-of-use plans,
+            4–7 pm weekday GPU loads can cost ~2× that; overnight runs are cheaper. Board power only
+            — excludes CPU, PSU losses, and display. Session counter starts when this page opens and
+            resets on reload.
           </p>
         </div>
       )}
