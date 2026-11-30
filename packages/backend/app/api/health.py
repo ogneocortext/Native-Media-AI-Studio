@@ -464,6 +464,7 @@ async def gpu_history(
     limit: int = 2000,
     *,
     include_processes: bool = False,
+    include_models: bool = False,
 ) -> dict:
     """Trending history from DB. `range` = 5m|15m|1h|6h|12h|24h|7d, or explicit since_ms epoch."""
     import time as _time
@@ -485,7 +486,12 @@ async def gpu_history(
         if ms is not None:
             since_ms = int(_time.time() * 1000) - ms
     limit = max(1, min(limit, 10000))
-    pts = get_gpu_history(since_ms=since_ms, limit=limit, include_processes=include_processes)
+    pts = get_gpu_history(
+        since_ms=since_ms,
+        limit=limit,
+        include_processes=include_processes,
+        include_models=include_models,
+    )
     return {"points": pts, "count": len(pts), "since_ms": since_ms}
 
 

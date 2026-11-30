@@ -37,11 +37,13 @@ export async function getGPUHistory(
   range?: string,
   limit = 2000,
   includeProcesses = false,
+  includeModels = false,
 ): Promise<{ points: GPUHistoryPoint[]; count: number }> {
   const params = new URLSearchParams();
   if (range) params.set("range", range);
   params.set("limit", String(limit));
   if (includeProcesses) params.set("include_processes", "true");
+  if (includeModels) params.set("include_models", "true");
   return getJson<{ points: GPUHistoryPoint[]; count: number }>(
     `${BASE}/history?${params.toString()}`,
     { timeout: 30000 },

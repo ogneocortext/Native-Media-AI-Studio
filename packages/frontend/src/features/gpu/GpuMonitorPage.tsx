@@ -27,6 +27,7 @@ import { GpuMetricCards } from "./GpuMetricCards";
 import { GpuStrainPanel } from "./GpuStrainPanel";
 import { GpuTrendingControls } from "./GpuTrendingControls";
 import { GpuCharts } from "./GpuCharts";
+import { GpuResidencyStrip } from "./GpuResidencyStrip";
 import { GpuLongTermOverview } from "./GpuLongTermOverview";
 import { GpuProcessList } from "./GpuProcessList";
 import type { RangeId, DataPoint } from "./gpuConstants";
@@ -143,7 +144,7 @@ export function GpuMonitorPage() {
   // hydrate from DB when range changes
   const hydrateFromDB = useCallback(async (rangeId: RangeId) => {
     try {
-      const { points } = await getGPUHistory(rangeId, 4000, true);
+      const { points } = await getGPUHistory(rangeId, 4000, true, true);
       if (points.length === 0) return;
       const dbPoints: DataPoint[] = points.map((p) => ({
         time: p.ts_ms,
@@ -157,6 +158,7 @@ export function GpuMonitorPage() {
         util: p.gpu_util,
         power: p.power_draw_w ?? undefined,
         workload: dominantWorkload(p.processes),
+        models: p.models?.map((m) => m.name),
       }));
       setHistory((prev) => {
         const newestDb = dbPoints[dbPoints.length - 1]?.time ?? 0;
@@ -542,6 +544,8 @@ export function GpuMonitorPage() {
         rangeLabel={rangeLabel}
         jobSpans={jobSpans}
       />
+
+      <GpuResidencyStrip points={windowHistory} rangeLabel={rangeLabel} />
 
       <GpuLongTermOverview
         history={history}

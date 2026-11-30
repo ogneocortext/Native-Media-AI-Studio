@@ -994,6 +994,17 @@ def _migrate_v30(conn: sqlite3.Connection):
     """)
 
 
+def _migrate_v31(conn: sqlite3.Connection):
+    """GPU model residency on telemetry rows (T-PLT-96).
+
+    models_json stores the Ollama models resident at sample time
+    ([{"name": ..., "vram_mb": ...}]); rows written before this
+    migration, or by callers that do not sample residency, keep
+    NULL, which readers surface as an empty list.
+    """
+    conn.execute("ALTER TABLE gpu_telemetry ADD COLUMN models_json TEXT")
+
+
 def get_schema_version(conn: sqlite3.Connection) -> int:
     """Read the current schema version from the database."""
     row = conn.execute("PRAGMA user_version").fetchone()
@@ -1127,6 +1138,8 @@ def init_db(db_path: Path | None = None):
                         _migrate_v29(conn)
                     if current_version < 30:
                         _migrate_v30(conn)
+                    if current_version < 31:
+                        _migrate_v31(conn)
 
                     set_schema_version(conn, SCHEMA_VERSION)
                     logger.info("Database initialized at version %d", SCHEMA_VERSION)
