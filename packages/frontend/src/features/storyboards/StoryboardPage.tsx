@@ -1155,7 +1155,10 @@ function StoryboardDetail({
           character={(board.characters ?? []).find(
             (entry) => entry.name !== "" && entry.name === board.scenes[filmingIdx].character_ref,
           )}
+          beatTimes={board.beat_times}
+          bpm={board.bpm}
           onSaveCamera={(patch) => onSceneEdit(filmingIdx, patch)}
+          onSaveMotion={(patch) => onSceneEdit(filmingIdx, patch)}
           onClose={() => setFilmingIdx(null)}
         />
       )}

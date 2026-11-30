@@ -36,6 +36,7 @@ _PASSTHROUGH_SCENE_FIELDS = (
     "end_state",
     "prompt_text",
     "prompt_locked",
+    "motion",
     "character_ref",
     "accent",
     "state",

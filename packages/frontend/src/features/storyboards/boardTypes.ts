@@ -23,9 +23,27 @@ export interface BoardCameraDict {
   [key: string]: unknown;
 }
 
+/** One authored movement keyframe on a scene, from the filming room
+ * (Phase 2). t is seconds from the scene's start; x/z are floor meters
+ * from the subject's home position; pose names a stand-in preset. */
+export interface BoardMotionKeyframe {
+  t: number;
+  x: number;
+  z: number;
+  facing_deg: number;
+  pose: string;
+}
+
+/** A scene's authored motion record: keyframes the figure plays back in
+ * the filming room and the manifest carries as record. */
+export interface BoardMotion {
+  keyframes: BoardMotionKeyframe[];
+}
+
 export interface BoardScene {
   id: string;
   camera?: BoardCameraDict;
+  motion?: BoardMotion;
   section: string;
   title?: string;
   start: number;
@@ -94,6 +112,7 @@ export interface StoryboardBoard {
   characters?: BoardCharacter[];
   fps?: number | null;
   bpm?: number | null;
+  beat_times?: number[];
   key?: string | null;
   transitions?: unknown[];
   scenes: BoardScene[];
@@ -170,6 +189,9 @@ export function buildBoardCompilePayload(
     }
     if (scene.camera && typeof scene.camera === "object") {
       (out as Record<string, unknown>)["camera"] = scene.camera;
+    }
+    if (scene.motion && Array.isArray(scene.motion.keyframes) && scene.motion.keyframes.length > 0) {
+      (out as Record<string, unknown>)["motion"] = scene.motion;
     }
     return out;
   });
