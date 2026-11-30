@@ -4,7 +4,7 @@ import { Card } from "../../components/common";
 import { useHealthStore } from "../../state/healthStore";
 import { usePolling } from "../../hooks";
 import { getApiBaseUrl } from "../../services/portConfig";
-import type { GPUProcessInfo, GPUSnapshot } from "../../services/api";
+import type { GPUSnapshot } from "../../services/api";
 import { getUsageColor, getUsageTextColor } from "./utils";
 
 const WORKLOAD_LABELS: Record<string, string> = {
@@ -29,7 +29,6 @@ const WORKLOAD_COLORS: Record<string, string> = {
 
 export function GPUCard() {
   const [gpu, setGpu] = useState<GPUSnapshot | null>(null);
-  const [processes, setProcesses] = useState<GPUProcessInfo[]>([]);
   const fetchGPUData = useHealthStore((s) => s.fetchGPUData);
   const fetchVRAM = useHealthStore((s) => s.fetchVRAMStatus);
   const granular = useHealthStore((s) => s.granular);
@@ -40,10 +39,8 @@ export function GPUCard() {
 
   useEffect(() => {
     const snapshot = granular.gpu.snapshot;
-    const procData = granular.gpu.processes;
     if (snapshot) setGpu(snapshot);
-    setProcesses(procData.processes);
-  }, [granular.gpu.snapshot, granular.gpu.processes]);
+  }, [granular.gpu.snapshot]);
 
   const manager = granular.manager ?? null;
   const hasManager = manager != null && Object.keys(manager).length > 0;
@@ -290,31 +287,9 @@ export function GPUCard() {
         </div>
 
         {managerSection}
-
-        {/* GPU Processes */}
-        {processes.length > 0 && (
-          <div className="mt-3 pt-3 border-t border-white/5">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-xs text-muted">GPU Processes ({processes.length}):</p>
-            </div>
-            <div className="space-y-1">
-              {processes.slice(0, 8).map((proc, i) => (
-                <div key={i} className="flex items-center justify-between text-xs">
-                  <span className="text-muted truncate flex-1" title={`PID: ${proc.pid}`}>
-                    {proc.name}
-                  </span>
-                  <span
-                    className={`ml-2 font-mono ${proc.mem_mb >= 1024 ? "text-yellow-400" : "text-white"}`}
-                  >
-                    {proc.mem_mb >= 1024
-                      ? `${(proc.mem_mb / 1024).toFixed(1)}GB`
-                      : `${proc.mem_mb}MB`}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        {/* Per-process detail lives on the GPU Monitor page (the card
+            header links there); this card is the glanceable summary
+            (T-PLT-86). */}
       </div>
     </Card>
   );
@@ -357,27 +332,28 @@ function ModelPill({ label, loaded, busy, hasData, onOffload, onReload }: ModelP
       {!hasData && (
         <span className="text-[10px] text-muted/50 flex items-center gap-1">No data</span>
       )}
-      <div className="flex gap-1">
-        {canOffload && (
-          <button
-            onClick={onOffload}
-            className="text-[10px] px-2 py-1 rounded bg-red-500/20 text-red-400 hover:bg-red-500/40 hover:text-red-300 border border-red-500/30 disabled:opacity-50"
-            title="Offload Ollama to free VRAM"
-          >
-            Offload
-          </button>
-        )}
-        {canReload && (
-          <button
-            onClick={onReload}
-            className="text-[10px] px-2 py-1 rounded bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/40 hover:text-emerald-300 border border-emerald-500/30 disabled:opacity-50"
-            title="Reload Ollama to GPU"
-          >
-            Reload
-          </button>
-        )}
-        {!canOffload && !canReload && <span className="text-[10px] text-muted/50">—</span>}
-      </div>
+      {(canOffload || canReload) && (
+        <div className="flex gap-1">
+          {canOffload && (
+            <button
+              onClick={onOffload}
+              className="text-[10px] px-2 py-1 rounded bg-red-500/20 text-red-400 hover:bg-red-500/40 hover:text-red-300 border border-red-500/30 disabled:opacity-50"
+              title="Offload Ollama to free VRAM"
+            >
+              Offload
+            </button>
+          )}
+          {canReload && (
+            <button
+              onClick={onReload}
+              className="text-[10px] px-2 py-1 rounded bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/40 hover:text-emerald-300 border border-emerald-500/30 disabled:opacity-50"
+              title="Reload Ollama to GPU"
+            >
+              Reload
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
