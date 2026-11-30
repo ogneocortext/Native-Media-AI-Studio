@@ -22,7 +22,9 @@ are not yet journaled are appended to ``presence-journal.jsonl`` next to
 double-journals).
 
 Pure module (no FastAPI); the routes in ``app/api/logs.py`` call
-:func:`compute_presence` and :func:`read_journal`.
+:func:`compute_presence`, :func:`read_journal`, and the workshop
+check-in functions (:func:`set_workshop_checkin`,
+:func:`clear_workshop_checkin`).
 """
 
 from __future__ import annotations
@@ -44,7 +46,9 @@ logger = logging.getLogger(__name__)
 
 # Paths that must never count toward presence -- the presence probe and the live
 # traffic poll. Excluded for every client so polling cannot self-trigger presence.
-_SELF_PATHS = frozenset({"/api/logs/presence", "/api/logs/traffic"})
+_SELF_PATHS = frozenset(
+    {"/api/logs/presence", "/api/logs/traffic", "/api/logs/presence/check-in"}
+)
 
 _JOURNAL_FILE = "presence-journal.jsonl"
 _TRAFFIC_TAIL_LINES = 500
@@ -326,6 +330,83 @@ def read_journal(limit: int = 5) -> list[dict[str, Any]]:
 
 
 # --------------------------------------------------------------------------- #
+# workshop check-ins (T-PLT-97)
+# --------------------------------------------------------------------------- #
+
+_WORKSHOP_TTL_SECONDS = 600.0
+
+_workshop: dict[str, dict[str, Any]] = {}
+_workshop_lock = threading.Lock()
+
+
+def _workshop_ttl(person: dict[str, Any]) -> float:
+    try:
+        return float(person.get("workshop_window_seconds", _WORKSHOP_TTL_SECONDS))
+    except (TypeError, ValueError):
+        return _WORKSHOP_TTL_SECONDS
+
+
+def set_workshop_checkin(
+    client_ip: str,
+    activity: str | None = None,
+    model: str | None = None,
+    now: float | None = None,
+) -> dict[str, Any] | None:
+    """Record or refresh a workshop check-in for a traffic-source person.
+
+    Direct work through the Ollama door never touches this backend, so
+    traffic presence cannot see it (measured 2026-11-29: an hour of model
+    testing read as idle). The check-in is the person's own attestation:
+    only an IP that owns a configured traffic identity may set one, it
+    expires ``workshop_window_seconds`` after the last refresh, and no
+    check-in means no claim. A refresh keeps the original start time.
+    Returns the stored record, or None when the IP owns no configured
+    traffic identity.
+    """
+    if now is None:
+        now = time.time()
+    owner: dict[str, Any] | None = None
+    for person in logging_settings.presence().get("people", []):
+        if isinstance(person, dict) and str(person.get("client_ip", "")) == client_ip:
+            owner = person
+            break
+    if owner is None:
+        return None
+    with _workshop_lock:
+        existing = _workshop.get(client_ip)
+        record = {
+            "name": str(owner.get("name", "")),
+            "activity": (activity or "").strip() or None,
+            "model": (model or "").strip() or None,
+            "started_ts": float(existing["started_ts"]) if existing else now,
+            "last_ts": now,
+        }
+        _workshop[client_ip] = record
+    return record
+
+
+def clear_workshop_checkin(client_ip: str) -> bool:
+    """End a workshop check-in now instead of letting it expire."""
+    with _workshop_lock:
+        return _workshop.pop(client_ip, None) is not None
+
+
+def _live_workshop(person: dict[str, Any], now: float) -> dict[str, Any] | None:
+    """The person's unexpired workshop record, pruned when stale."""
+    client_ip = str(person.get("client_ip", ""))
+    if not client_ip:
+        return None
+    with _workshop_lock:
+        record = _workshop.get(client_ip)
+        if record is None:
+            return None
+        if now - float(record["last_ts"]) > _workshop_ttl(person):
+            del _workshop[client_ip]
+            return None
+        return dict(record)
+
+
+# --------------------------------------------------------------------------- #
 # people
 # --------------------------------------------------------------------------- #
 
@@ -469,7 +550,22 @@ def compute_presence(now: float | None = None) -> dict[str, Any]:
         if not isinstance(person, dict):
             continue
         if person.get("client_ip"):
-            people.append(_traffic_person(person, now, session_gap))
+            entry = _traffic_person(person, now, session_gap)
+            workshop = _live_workshop(person, now)
+            if workshop is not None:
+                entry["state"] = "active"
+                entry["activity"] = workshop["activity"] or "in the workshop"
+                entry["workshop"] = {
+                    "activity": workshop["activity"],
+                    "model": workshop["model"],
+                    "since_ts": _iso(float(workshop["started_ts"])),
+                    "expires_in_seconds": round(
+                        _workshop_ttl(person) - (now - float(workshop["last_ts"])), 1
+                    ),
+                }
+            else:
+                entry["workshop"] = None
+            people.append(entry)
         elif person.get("commit_match"):
             people.append(_commit_person(person, now))
         else:

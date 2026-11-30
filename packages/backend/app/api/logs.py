@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import logging
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
 from ..core import traffic_log
@@ -21,6 +21,14 @@ class FrontendLogRequest(BaseModel):
     """Request body for frontend log entries."""
 
     entries: list[dict]
+
+
+class PresenceCheckInRequest(BaseModel):
+    """Request body for the presence workshop check-in."""
+
+    activity: str | None = None
+    model: str | None = None
+    end: bool = False
 
 
 _VALID_FRONTEND_LEVELS = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
@@ -75,6 +83,46 @@ def get_presence_journal(
     from ..core.presence import read_journal
 
     return {"entries": read_journal(limit)}
+
+
+@router.post("/presence/check-in", response_model=dict)
+def presence_check_in(body: PresenceCheckInRequest, request: Request) -> dict:
+    """Workshop check-in for direct (non-backend) work, e.g. via Ollama.
+
+    Traffic presence only sees requests to this backend; work done
+    through the Ollama door is invisible to it, so the configured
+    traffic identity checks in for that work instead. The caller IP
+    must own a configured presence identity (the same client_ip the
+    traffic log records, derived the same way); the state expires
+    on its own, and POSTing with ``end=true`` clears it at once.
+    Declared before ``/{log_name}`` so the catch-all cannot shadow it.
+    """
+    from datetime import UTC, datetime
+
+    from ..core.presence import clear_workshop_checkin, set_workshop_checkin
+
+    client_ip = traffic_log.client_ip_from(request)
+    if body.end:
+        return {"ok": clear_workshop_checkin(client_ip), "workshop": None}
+    record = set_workshop_checkin(
+        client_ip,
+        activity=(body.activity or "")[:80] or None,
+        model=(body.model or "")[:80] or None,
+    )
+    if record is None:
+        raise HTTPException(
+            status_code=403,
+            detail="Caller does not own a configured presence identity.",
+        )
+    return {
+        "ok": True,
+        "workshop": {
+            "name": record["name"],
+            "activity": record["activity"],
+            "model": record["model"],
+            "since_ts": datetime.fromtimestamp(record["started_ts"], tz=UTC).isoformat(),
+        },
+    }
 
 
 @router.get("/{log_name}", response_model=dict)
