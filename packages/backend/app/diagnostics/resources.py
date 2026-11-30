@@ -6,6 +6,7 @@ Monitors VRAM, system memory, and disk usage, broadcasting warnings via SSE.
 import asyncio
 import logging
 import operator
+import re
 import time
 from dataclasses import dataclass
 from enum import StrEnum
@@ -14,9 +15,22 @@ from typing import Any, ClassVar
 import psutil
 
 from ..core.event_bus import ResourceEventData, event_bus
+from ..core.gpu import classify_workload, merge_telemetry_processes
 from ..sse.handler import sse_manager
 
 logger = logging.getLogger(__name__)
+
+_GPU_ENGINE_PID_RE = re.compile(r"pid_(\d+)")
+
+
+def _process_cmdline(pid: int | None) -> str | None:
+    """Best-effort command line for a PID via psutil; None when unreadable."""
+    if not pid:
+        return None
+    try:
+        return " ".join(psutil.Process(pid).cmdline())
+    except Exception:
+        return None
 
 
 class ResourceType(StrEnum):
@@ -476,7 +490,9 @@ class ResourceMonitor:
         """Get per-process GPU memory usage via Windows Performance Counters.
 
         Works on Windows 10/11 with WDDM (GeForce) without admin privileges.
-        Returns list of {pid, name, mem_mb} sorted by memory descending.
+        Returns list of {pid, name, mem_mb, util_pct, workload} sorted by
+        memory descending. util_pct is the busiest GPU engine's load for
+        the process (None when the engine counter could not be read).
 
         Hybrid approach:
         - Process names from CreateToolhelp32Snapshot (accurate for all processes)
@@ -498,7 +514,7 @@ class ResourceMonitor:
                     "Windows Performance Counters will be disabled"
                 )
         if self._win32pdh_available:
-            processes.extend(self._query_win32pdh_gpu_processes())
+            processes.extend(await asyncio.to_thread(self._query_win32pdh_gpu_processes))
 
         # Hybrid: Query Ollama API for actual model VRAM usage
         ollama_vram = await self._get_ollama_vram_usage()
@@ -512,27 +528,47 @@ class ResourceMonitor:
                 # Ollama process not found in counter list, add it
                 processes.append({"pid": 0, "name": "ollama (model)", "mem_mb": ollama_vram})
 
+        # Workload labels for strain attribution (T-PLT-81). The command
+        # line is what separates ComfyUI's python from the backend's, so
+        # read it best-effort; the exe name alone mislabels both as python.
+        for proc in processes:
+            proc["workload"] = classify_workload(
+                proc.get("name"), _process_cmdline(proc.get("pid"))
+            )
         processes.sort(key=operator.itemgetter("mem_mb"), reverse=True)
         return processes
 
     def _query_win32pdh_gpu_processes(self) -> list[dict]:
-        """Query GPU process memory via Windows Performance Counters.
+        """Query per-process GPU memory and engine load via Performance Counters.
 
-        Best-effort: returns empty list if pywin32 is not installed or the
-        counter query fails. Availability is cached so we don't retry (and
-        re-log) every monitoring cycle.
+        Memory is the GPU Process Memory "Dedicated Usage" gauge. Load is
+        the GPU Engine "Utilization Percentage" rate counter, so the query
+        collects twice with a short pause and reads the second sample; per
+        process the busiest engine wins, which is how Task Manager reports
+        per-process GPU load. Best-effort throughout: returns whatever
+        could be read if pywin32 is missing or a counter fails, with
+        util_pct None on entries the engine counter never reported.
         """
-        processes = []
+        processes: list[dict] = []
+        util_by_pid: dict[int, float] = {}
         try:
             import win32pdh
 
-            # Query all available counters for better accuracy
             hq = win32pdh.OpenQuery()
             try:
-                hc = win32pdh.AddCounter(hq, r"\GPU Process Memory(*)\Dedicated Usage")
+                hc_mem = win32pdh.AddCounter(hq, r"\GPU Process Memory(*)\Dedicated Usage")
+                hc_eng = None
+                try:
+                    hc_eng = win32pdh.AddCounter(hq, r"\GPU Engine(*)\Utilization Percentage")
+                except Exception:
+                    hc_eng = None
                 try:
                     win32pdh.CollectQueryData(hq)
-                    items = win32pdh.GetFormattedCounterArray(hc, win32pdh.PDH_FMT_LONG)
+                    if hc_eng is not None:
+                        # A rate counter's first sample only primes it.
+                        time.sleep(0.1)
+                        win32pdh.CollectQueryData(hq)
+                    items = win32pdh.GetFormattedCounterArray(hc_mem, win32pdh.PDH_FMT_LONG)
                     for instance, mem_bytes in items.items():
                         pid_str = instance.split("_")[1] if "_" in instance else None
                         if not pid_str:
@@ -546,13 +582,47 @@ class ResourceMonitor:
                         mem_mb = max(0, mem_bytes // (1024 * 1024))
                         name = self._get_process_name(pid)
                         processes.append({"pid": pid, "name": name, "mem_mb": mem_mb})
+                    if hc_eng is not None:
+                        try:
+                            eng_items = win32pdh.GetFormattedCounterArray(
+                                hc_eng, win32pdh.PDH_FMT_DOUBLE
+                            )
+                            for instance, pct in eng_items.items():
+                                m = _GPU_ENGINE_PID_RE.search(instance)
+                                if not m or pct is None or pct < 0:
+                                    continue
+                                pid = int(m.group(1))
+                                if pct > util_by_pid.get(pid, -1.0):
+                                    util_by_pid[pid] = float(pct)
+                        except Exception as e:
+                            logger.debug(f"GPU engine counter read failed: {e}")
                 finally:
-                    win32pdh.RemoveCounter(hc)
+                    win32pdh.RemoveCounter(hc_mem)
+                    if hc_eng is not None:
+                        win32pdh.RemoveCounter(hc_eng)
             finally:
                 win32pdh.CloseQuery(hq)
         except Exception as e:
             logger.debug(f"GPU process counter query failed: {e}")
 
+        by_pid = {p["pid"]: p for p in processes}
+        for pid, pct in util_by_pid.items():
+            entry = by_pid.get(pid)
+            if entry is not None:
+                entry["util_pct"] = round(pct, 1)
+            elif pct >= 1.0:
+                # Compute with no dedicated memory still heats the card;
+                # keep the process visible to attribution.
+                processes.append(
+                    {
+                        "pid": pid,
+                        "name": self._get_process_name(pid),
+                        "mem_mb": 0,
+                        "util_pct": round(pct, 1),
+                    }
+                )
+        for p in processes:
+            p.setdefault("util_pct", None)
         return processes
 
     async def _get_ollama_vram_usage(self) -> int:
@@ -992,7 +1062,21 @@ async def resource_monitoring_loop(interval_seconds: float = 30.0):
                 if snap.get("available"):
                     from ..core.database import cleanup_old_gpu_telemetry, log_gpu_telemetry
 
-                    await asyncio.to_thread(log_gpu_telemetry, snap)
+                    # Attribution (T-PLT-81): store the WDDM process list
+                    # (real per-process memory, engine load, workload label)
+                    # merged over the snapshot's NVML list, so a hot stretch
+                    # in the history names what caused it. Best-effort: on
+                    # any failure the snapshot's own list is stored as before.
+                    telemetry_processes = snap.get("processes")
+                    try:
+                        human = await resource_monitor.get_gpu_processes_human()
+                        if human:
+                            telemetry_processes = merge_telemetry_processes(
+                                snap.get("processes"), human
+                            )
+                    except Exception as _e:
+                        logger.debug(f"GPU process attribution skipped: {_e}")
+                    await asyncio.to_thread(log_gpu_telemetry, snap, telemetry_processes)
                     if prunes_due(next_gpu_prune):
                         await asyncio.to_thread(cleanup_old_gpu_telemetry, GPU_TELEMETRY_KEEP_DAYS)
                         next_gpu_prune = next_prune_time()

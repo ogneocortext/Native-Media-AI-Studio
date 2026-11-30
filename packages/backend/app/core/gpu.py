@@ -31,19 +31,135 @@ class GpuTelemetryRow:
     processes: list[dict]
 
 
-# History rows only need the processes that actually reported a memory
-# figure. On Windows most enumerated processes come back permission-denied
-# with used_mb=None (~99.6% of stored entries measured 2026-11-06), so the
+# History rows only need the processes that actually reported a measurement.
+# On Windows most NVML-enumerated processes come back permission-denied with
+# used_mb=None (~99.6% of stored entries measured 2026-11-06), so the
 # unfiltered list was ~3.7 KB/row of names that answer nothing the live
 # /api/health/gpu/processes endpoint doesn't already serve.
+#
+# A process also earns its row by load (T-PLT-81): the process heating the
+# card may hold little memory (a small compute kernel at 99% engine load),
+# and heat attribution is the point of storing processes at all. Ranking is
+# load first, then memory, so the cause of a hot stretch survives the cap.
 _TELEMETRY_PROCESS_LIMIT = 12
+_TELEMETRY_UTIL_KEEP_PCT = 5.0
 
 
 def _compact_processes(procs: list[dict] | None) -> list[dict]:
-    """Keep measured processes only, largest first, capped."""
-    measured = [p for p in procs or [] if p.get("used_mb") is not None]
-    measured.sort(key=lambda p: p.get("used_mb") or 0, reverse=True)
-    return measured[:_TELEMETRY_PROCESS_LIMIT]
+    """Keep measured processes only, hottest first, capped."""
+
+    def measured(p: dict) -> bool:
+        if p.get("used_mb") is not None:
+            return True
+        return (p.get("util_pct") or 0) >= _TELEMETRY_UTIL_KEEP_PCT
+
+    kept = [p for p in procs or [] if measured(p)]
+    kept.sort(
+        key=lambda p: (p.get("util_pct") or 0, p.get("used_mb") or 0),
+        reverse=True,
+    )
+    return kept[:_TELEMETRY_PROCESS_LIMIT]
+
+
+# Workload keys are stable identifiers; the frontend owns the display labels.
+_SYSTEM_PROCESS_NAMES = {
+    "csrss.exe",
+    "searchhost.exe",
+    "textinputhost.exe",
+    "applicationframehost.exe",
+    "shellexperiencehost.exe",
+    "fontdrvhost.exe",
+    "ctfmon.exe",
+    "system",
+    "registry",
+}
+
+
+def classify_workload(name: str | None, cmdline: str | None = None) -> str:
+    """Map a GPU process to a workload key for strain attribution.
+
+    Substring matching on the lowercased exe name / path. The command line,
+    when the caller could read it, breaks the tie between the many
+    python.exe processes: ComfyUI, the Studio backend, and everything else
+    python-shaped share one exe name.
+    """
+    n = (name or "").lower()
+    c = (cmdline or "").lower()
+    hay = n + " " + c
+    if "llama-server" in hay or "ollama" in hay:
+        return "ollama"
+    if "atomic chat" in hay or "atomic-chat" in hay or "atomic_chat" in hay:
+        return "atomic-chat"
+    if "comfyui" in hay or "comfy-ui" in hay:
+        return "comfyui"
+    if "devin" in n:
+        return "devin"
+    if "kilo" in n:
+        return "kilo"
+    if n.endswith("code.exe") or "visual studio code" in hay:
+        return "vscode"
+    if "uvicorn" in c or "app.main" in c or "packages\\backend" in c or "packages/backend" in c:
+        return "studio-backend"
+    if "unity" in n:
+        return "unity"
+    if "blender" in n:
+        return "blender"
+    if "ffmpeg" in n:
+        return "ffmpeg"
+    if (
+        n in _SYSTEM_PROCESS_NAMES
+        or "dwm.exe" in n
+        or "explorer.exe" in n
+        or "startmenu" in n
+        or "nvidia overlay" in n
+    ):
+        return "system"
+    if "chrome" in n or "msedge" in n or "firefox" in n or "comet" in n or "brave" in n:
+        return "browser"
+    if "python" in n:
+        return "python"
+    if "node" in n:
+        return "node"
+    return "other"
+
+
+def merge_telemetry_processes(
+    snapshot_processes: list[dict] | None,
+    human_processes: list[dict] | None,
+) -> list[dict]:
+    """Build the process list stored on a telemetry row (T-PLT-81).
+
+    The human (WDDM performance-counter) list is the attribution-grade
+    source: real per-process memory without admin, per-process GPU engine
+    load, and a workload label. Snapshot (NVML / nvidia-smi) entries for
+    PIDs the counters did not report are kept after it, classified by name,
+    so a process the counters miss still appears in the history.
+    """
+    merged: list[dict] = []
+    seen: set[int] = set()
+    for p in human_processes or []:
+        pid = p.get("pid")
+        if pid is not None:
+            seen.add(pid)
+        merged.append(
+            {
+                "pid": pid,
+                "name": p.get("name") or "unknown",
+                "used_mb": p.get("mem_mb"),
+                "util_pct": p.get("util_pct"),
+                "workload": p.get("workload") or classify_workload(p.get("name")),
+                "kind": "compute",
+            }
+        )
+    for p in snapshot_processes or []:
+        pid = p.get("pid")
+        if pid in seen:
+            continue
+        entry = dict(p)
+        entry.setdefault("util_pct", None)
+        entry.setdefault("workload", classify_workload(p.get("name")))
+        merged.append(entry)
+    return merged
 
 
 def log_gpu_telemetry(snapshot: dict, processes: list[dict] | None = None) -> int:
