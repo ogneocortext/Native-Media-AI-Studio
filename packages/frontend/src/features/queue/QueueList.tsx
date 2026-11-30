@@ -24,6 +24,7 @@ import type { Job, JobStep } from "@shared/types";
 import { JobStatus } from "@shared/types";
 import { getOutputUrl } from "../../utils/url";
 import { calculateEta, formatElapsed } from "../../utils/eta";
+import { useState } from "react";
 
 /**
  * One line of a job's step list, with its status rendered as an icon.
@@ -64,6 +65,8 @@ export const getStatusIcon = (status: string) => {
       return <AlertCircle size={18} className="text-error-text" />;
     case "cancelled":
       return <XCircle size={18} className="text-muted" />;
+    case "retrying":
+      return <RotateCcw size={18} className="text-yellow-400 animate-spin" />;
     default:
       return <Clock size={18} className="text-muted" />;
   }
@@ -213,10 +216,11 @@ function JobOutputPreview({ job }: { job: Job }) {
     : kind === "image" ? "Image"
     : kind === "audio" ? "Audio"
     : "File";
+  const [mediaError, setMediaError] = useState(false);
 
   return (
     <div className="mt-3">
-      {kind === "video" && (
+      {kind === "video" && !mediaError && (
         <video
           controls
           preload="metadata"
@@ -224,11 +228,17 @@ function JobOutputPreview({ job }: { job: Job }) {
           src={url}
           onError={(e) => {
             e.currentTarget.style.display = "none";
+            setMediaError(true);
           }}
           aria-label={`Video for job ${job.id.slice(0, 8)}`}
         />
       )}
-      {kind === "image" && (
+      {mediaError && (
+        <div className="text-center text-error-text text-sm p-4 bg-error/5 border border-error/20 rounded-lg">
+          Output video failed to load. Download below.
+        </div>
+      )}
+      {kind === "image" && !mediaError && (
         <a href={url} target="_blank" rel="noopener noreferrer" className="block">
           <img
             src={url}
@@ -237,11 +247,17 @@ function JobOutputPreview({ job }: { job: Job }) {
             className="max-h-48 w-auto max-w-full rounded-lg border border-border object-contain bg-black/30"
             onError={(e) => {
               e.currentTarget.style.display = "none";
+              setMediaError(true);
             }}
           />
         </a>
       )}
-      {kind === "audio" && (
+      {mediaError && kind === "image" && (
+        <div className="text-center text-error-text text-sm p-4 bg-error/5 border border-error/20 rounded-lg">
+          Output image failed to load. Download below.
+        </div>
+      )}
+      {kind === "audio" && !mediaError && (
         <audio
           controls
           preload="none"
@@ -249,8 +265,14 @@ function JobOutputPreview({ job }: { job: Job }) {
           className="w-full h-9"
           onError={(e) => {
             e.currentTarget.style.display = "none";
+            setMediaError(true);
           }}
         />
+      )}
+      {mediaError && kind === "audio" && (
+        <div className="text-center text-error-text text-sm p-4 bg-error/5 border border-error/20 rounded-lg">
+          Output audio failed to load. Download below.
+        </div>
       )}
       <div className="flex gap-2 mt-2">
         <a
@@ -295,7 +317,7 @@ export function JobRow({
   // Manual retries always run: the backend resets an exhausted budget, because
   // the user pressing Retry declares the fault fixed. Automatic retries stay
   // bounded by max_retries.
-  const showRetry = isFailed;
+  const showRetry = isFailed && job.can_retry;
   const showCancel = isPending;
   const showDelete = !isPending;
   const isCompleted = job.status === JobStatus.COMPLETED;
@@ -311,7 +333,13 @@ export function JobRow({
   // breakdown; a completed job shows a 100% bar; a failed job shows how many
   // attempts it has burned.
   const isRunning = job.status === JobStatus.RUNNING;
+  // Running jobs get ETA-based elapsed; completed jobs get actual elapsed from timestamps.
   const eta = isRunning ? calculateEta(job.started_at, job.progress, job.status) : null;
+  const elapsedSeconds = isCompleted
+    ? job.started_at && job.completed_at
+      ? (new Date(job.completed_at).getTime() - new Date(job.started_at).getTime()) / 1000
+      : job.duration_seconds ?? 0
+    : eta?.elapsedSeconds ?? 0;
   const steps = job.steps && job.steps.length > 0 ? job.steps : null;
   // Completed jobs show a full 100% progress bar
   const completedProgress = isCompleted ? 1 : job.progress;
@@ -369,7 +397,7 @@ export function JobRow({
                 <ProgressBar progress={completedProgress} showPercentage={false} />
               )}
               <div className="flex items-center gap-3 mt-1 text-xs text-muted">
-                <span>Elapsed {formatElapsed(eta?.elapsedSeconds ?? 0)}</span>
+                <span>Elapsed {formatElapsed(elapsedSeconds)}</span>
                 {eta?.canEstimate && eta.remainingFormatted ? (
                   <span>~{eta.remainingFormatted} remaining</span>
                 ) : (
