@@ -739,6 +739,29 @@ console: a tool-launched `pwsh -Command` reports
 Unrelated tools on PATH (Android SDK, WSL) are noise from the OS environment —
 they are not part of this project and should never be invoked for repo tasks.
 
+**ComfyUI process facts (verified 2026-11-29 — do not re-debug these):**
+
+- `D:\conda-envs\*-cuda\Scripts\python.exe` are **venv launcher stubs**, not the
+  real interpreter. Each spawns `Python311\python.exe` as a child; the **child**
+  owns the listening port (8188) and imports the **venv's** site-packages via
+  `pyvenv.cfg`. Seeing two `python.exe` processes with `main.py` on port 8188 is
+  normal — never "fix" it by killing the Python311 child.
+- `/system_stats` → `comfy_package_versions` is a **startup snapshot**, not live.
+  It reported `comfy-kitchen 0.2.41` hours after the venv had 0.2.42, purely
+  because the server predated the upgrade. Ground truth for "is the env
+  drifted": `<env>\Scripts\python.exe -m pip show <pkg>` plus a server restart.
+- ComfyUI `/prompt` **caches by input**: an identical payload returns in ~2 s.
+  Any A/B timing test must vary `seed` (or another input) per job or you are
+  measuring cache hits, not execution.
+- ComfyUI's real launch flags live in `scripts/manage-servers.ps1` (`comfyui`
+  service `Args`) — read that before concluding which flags are active.
+  Current verified set: `--vram-headroom 2 --preview-method none
+  --disable-smart-memory --disable-pinned-memory --use-split-cross-attention`,
+  **no VAE dtype flag** (auto per-model dtype; `--fp16-vae` caused the FLUX
+  black-image bug — see `docs/knowledge-library/flux-vae-fp16-nan-black-images-pascal-2026.md`).
+  `--disable-smart-memory` was A/B-verified 2026-11-29: same speed, ~1.5 GB
+  lower peak VRAM, ~4.5 GB lower idle VRAM than smart-memory ON.
+
 ### Tailnet exposure is load-bearing (this workstation)
 
 The **Muse agent reaches the frontend and backend over the tailnet** through

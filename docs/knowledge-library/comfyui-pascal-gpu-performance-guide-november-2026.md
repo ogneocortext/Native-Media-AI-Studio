@@ -62,9 +62,13 @@ Use `--vram-headroom N` instead (counts VRAM from other apps too).
 
 ## 3. Recommended Launch Command (8 GB Pascal, SDXL)
 
+**Verified on this machine 2026-11-29** — actual args in `scripts/manage-servers.ps1`:
+
 ```bash
-python main.py --vram-headroom 2 --preview-method none --disable-smart-memory --disable-pinned-memory --use-split-cross-attention
+python main.py --port 8188 --vram-headroom 2 --preview-method none --disable-smart-memory --disable-pinned-memory --use-split-cross-attention
 ```
+
+`--disable-smart-memory` was A/B-tested against smart-memory ON (4 back-to-back animagine-xl gens): identical speed (~36–46 s/gen), but smart-memory held ~4.5 GB resident between gens and peaked at 7173 MB vs 5684 MB — wrong trade on a card where no checkpoint fits resident anyway. Numbers recorded in [[loras-beneficial-for-current-models-on-gtx-1070-ti-8gb-pascal-november-2026]].
 
 | Flag | Why |
 |------|-----|
