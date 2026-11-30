@@ -35,6 +35,9 @@ export interface CameraRigHandle {
   setView: (position: [number, number, number]) => void;
 }
 
+/** drei's OrbitControls instance type, without importing three-stdlib. */
+type OrbitControlsInstance = React.ComponentRef<typeof OrbitControls>;
+
 const SUBJECT_EYE = 1.5;
 
 function framingFor(distance: number): "close" | "medium" | "wide" {
@@ -57,9 +60,11 @@ export function cameraPatchForShot(
   const side =
     Math.abs(readout.azimuthDeg) < 12
       ? "front"
-      : readout.azimuthDeg > 0
-        ? `${Math.round(Math.abs(readout.azimuthDeg))}° right`
-        : `${Math.round(Math.abs(readout.azimuthDeg))}° left`;
+      : Math.abs(readout.azimuthDeg) > 100
+        ? "back"
+        : readout.azimuthDeg > 0
+          ? `${Math.round(Math.abs(readout.azimuthDeg))}° right`
+          : `${Math.round(Math.abs(readout.azimuthDeg))}° left`;
   const level =
     readout.height > SUBJECT_EYE + 0.6
       ? "high angle"
@@ -91,7 +96,7 @@ function CameraRig({
   rigRef: React.MutableRefObject<CameraRigHandle | null>;
   readoutRef: React.MutableRefObject<CameraReadout>;
 }) {
-  const controlsRef = useRef<any>(null);
+  const controlsRef = useRef<OrbitControlsInstance | null>(null);
   const { camera } = useThree();
   const frame = useRef(0);
 
@@ -120,7 +125,23 @@ function CameraRig({
     };
   });
 
-  return <OrbitControls ref={controlsRef} makeDefault target={[0, 1, 0]} enableDamping />;
+  // Pan stays off: the shot record (azimuth/distance/height) is measured
+  // around the fixed subject, so a moved orbit target would save a lie.
+  // Polar limits keep the camera above the floor (y > 0 at maxDistance)
+  // while still allowing ground-level low angles.
+  return (
+    <OrbitControls
+      ref={controlsRef}
+      makeDefault
+      target={[0, 1, 0]}
+      enableDamping
+      enablePan={false}
+      minDistance={1.0}
+      maxDistance={14}
+      minPolarAngle={0.01}
+      maxPolarAngle={Math.PI / 2 + 0.05}
+    />
+  );
 }
 
 function StandInFigure() {
@@ -295,7 +316,7 @@ export function FilmingRoom({
           </button>
         </div>
         <p className="px-4 pb-3 text-[10px] text-gray-600">
-          Drag to orbit, wheel to zoom, right-drag to pan. Saving writes the shot onto the scene
+          Drag to orbit, wheel to zoom. Saving writes the shot onto the scene
           as its camera record (numbers the compiler honors, plus a plain-words line) through the
           board's normal save flow.
         </p>

@@ -1,0 +1,268 @@
+{
+  "title": "Still I Rise",
+  "track": "Still I Rise",
+  "duration": 234.12,
+  "scene_count": 10,
+  "scenes": [
+    {
+      "id": "S01",
+      "title": "INTRO",
+      "description": "Wide empty horizon, starfield, map on ground faint",
+      "start": 0.0,
+      "end": 18.0,
+      "palette": {},
+      "camera": {
+        "move": "static_scale",
+        "scale_from": 1,
+        "scale_to": 1,
+        "x_to_px": -3,
+        "y_to_px": -15,
+        "noise_px": 0
+      },
+      "section": "INTRO",
+      "lyric_lines": [
+        "Midnight hums in shades of blue",
+        "A map unwritten, waiting to be drawn anew"
+      ],
+      "camera_text": "Slow push 0.99→1.01, letterbox 18px; Filming room: wide, front, high angle",
+      "end_state": "Starfield resolves into the first constellations; the map's outline glows faint cyan at frame edge",
+      "prompt_text": "Slow push across a starfield horizon toward a faint glowing map outline, cinematic letterbox, nocturnal palette",
+      "prompt_locked": true,
+      "camera_treatment": {
+        "move": "static_scale",
+        "scale_from": 1.0,
+        "scale_to": 1.0,
+        "x_to_px": -3.0,
+        "y_to_px": -15.0,
+        "noise_px": 0.0
+      }
+    },
+    {
+      "id": "S02",
+      "title": "VERSE 01a",
+      "description": "Streetlight close, rain vertical streaks, sleeve fabric close",
+      "start": 18.0,
+      "end": 47.0,
+      "palette": {},
+      "camera": {},
+      "section": "VERSE 01a",
+      "lyric_lines": [
+        "I walk where the streetlight loses its name",
+        "Learning the language of a different rain",
+        "Each wrong turn leaves a mark on my sleeve",
+        "Proof of the roads I was scared to believe"
+      ],
+      "camera_text": "Handheld 8px sin(t*0.14)",
+      "camera_treatment": {
+        "move": "handheld",
+        "scale_from": 1.0,
+        "scale_to": 1.0,
+        "x_to_px": 0.0,
+        "y_to_px": 0.0,
+        "noise_px": 8.0
+      }
+    },
+    {
+      "id": "S03",
+      "title": "VERSE 01b",
+      "description": "Horizon parallax 12px, match flame emissive 11 as anchor",
+      "start": 47.0,
+      "end": 67.0,
+      "palette": {},
+      "camera": {},
+      "section": "VERSE 01b",
+      "lyric_lines": [
+        "The horizon moves, so I move with it too",
+        "Past all the rules that never came true",
+        "I wear the unknown like a second skin",
+        "Keeping one small match alive in the wind"
+      ],
+      "camera_text": "Tilt up 2°, pan right",
+      "camera_treatment": {
+        "move": "pan",
+        "scale_from": 1.0,
+        "scale_to": 1.0,
+        "x_to_px": 20.0,
+        "y_to_px": -14.0,
+        "noise_px": 0.0
+      }
+    },
+    {
+      "id": "S04",
+      "title": "CHORUS 01",
+      "description": "Hero mantra, crystal bloom mirror ground, light leak 0.16",
+      "start": 67.0,
+      "end": 97.0,
+      "palette": {},
+      "camera": {},
+      "section": "CHORUS 01",
+      "lyric_lines": [
+        "Still I rise before the fade",
+        "Still I chase the light I made",
+        "Out on the edge where tomorrow waits",
+        "I'm becoming what tomorrow makes"
+      ],
+      "camera_text": "Scale 1.02+bass*0.03, 10px pan",
+      "camera_treatment": {
+        "move": "static_scale",
+        "scale_from": 1.02,
+        "scale_to": 1.02,
+        "x_to_px": 10.0,
+        "y_to_px": 0.0,
+        "noise_px": 0.0
+      }
+    },
+    {
+      "id": "S05",
+      "title": "VERSE 02a",
+      "description": "Fog 0.55 + depth haze, steadier reduced jitter",
+      "start": 97.0,
+      "end": 115.0,
+      "palette": {},
+      "camera": {},
+      "section": "VERSE 02a",
+      "lyric_lines": [
+        "Deep in the fog, I found a steadier hand",
+        "Every river redrew where I stand",
+        "I keep small hours like coins in my coat",
+        "Warm from the crossing, enough to stay afloat"
+      ],
+      "camera_text": "Fog scale 1.02",
+      "camera_treatment": {
+        "move": "static_scale",
+        "scale_from": 1.02,
+        "scale_to": 1.02,
+        "x_to_px": 0.0,
+        "y_to_px": 0.0,
+        "noise_px": 0.0
+      }
+    },
+    {
+      "id": "S06",
+      "title": "VERSE 02b",
+      "description": "Shore flat, tide wave thicker 1.2px, glass clear",
+      "start": 115.0,
+      "end": 124.0,
+      "palette": {},
+      "camera": {},
+      "section": "VERSE 02b",
+      "lyric_lines": [
+        "They watched from the shore while I learned to swim",
+        "Now even the tide has changed its hymn",
+        "Softer than thunder, clear as the glass",
+        "I build what will stay when the old days pass"
+      ],
+      "camera_text": "Shore pan",
+      "camera_treatment": {
+        "move": "pan",
+        "scale_from": 1.0,
+        "scale_to": 1.0,
+        "x_to_px": 20.0,
+        "y_to_px": 0.0,
+        "noise_px": 0.0
+      }
+    },
+    {
+      "id": "S07",
+      "title": "CHORUS 02",
+      "description": "Second rise wider lens 1.1×, crystal 1.35",
+      "start": 124.0,
+      "end": 145.0,
+      "palette": {},
+      "camera": {},
+      "section": "CHORUS 02",
+      "lyric_lines": [
+        "Still I rise before the fade",
+        "Still I chase the light I made",
+        "Out on the edge where tomorrow waits",
+        "I'm becoming what tomorrow makes"
+      ],
+      "camera_text": "Wider 1.04",
+      "camera_treatment": {
+        "move": "static_scale",
+        "scale_from": 1.04,
+        "scale_to": 1.04,
+        "x_to_px": 0.0,
+        "y_to_px": 0.0,
+        "noise_px": 0.0
+      }
+    },
+    {
+      "id": "S08",
+      "title": "BRIDGE 01",
+      "description": "Intimate VHS desat 28°, grain 0.075, 16-dot spectrum",
+      "start": 145.0,
+      "end": 179.0,
+      "palette": {},
+      "camera": {},
+      "section": "BRIDGE 01",
+      "lyric_lines": [
+        "I thought the map had to tell me where",
+        "But dawn found my footprints already there",
+        "No finish line, no hand to hold",
+        "Just my own fire against the cold"
+      ],
+      "camera_text": "Letterbox 18px static",
+      "camera_treatment": {
+        "move": "locked_off",
+        "scale_from": 1.0,
+        "scale_to": 1.0,
+        "x_to_px": 0.0,
+        "y_to_px": 0.0,
+        "noise_px": 0.0
+      }
+    },
+    {
+      "id": "S09",
+      "title": "BRIDGE 02",
+      "description": "Reprise inverted warm↔cool",
+      "start": 179.0,
+      "end": 204.0,
+      "palette": {},
+      "camera": {},
+      "section": "BRIDGE 02",
+      "lyric_lines": [
+        "No finish line, no hand to hold",
+        "Just my own fire against the cold",
+        "I thought the map had to tell me where",
+        "But dawn found my footprints already there"
+      ],
+      "camera_text": "Mirror Bridge 01",
+      "camera_treatment": {
+        "move": "default",
+        "scale_from": 1.0,
+        "scale_to": 1.0,
+        "x_to_px": 0.0,
+        "y_to_px": 0.0,
+        "noise_px": 0.0
+      }
+    },
+    {
+      "id": "S10",
+      "title": "FINAL CHORUS",
+      "description": "Becoming loopable starfield",
+      "start": 204.0,
+      "end": 234.12,
+      "palette": {},
+      "camera": {},
+      "section": "FINAL CHORUS",
+      "lyric_lines": [
+        "Still I rise before the fade",
+        "Still I chase the light I made",
+        "Out on the edge where tomorrow waits",
+        "I'm becoming what tomorrow makes",
+        "Still I rise — still I rise"
+      ],
+      "camera_text": "Hold then fade",
+      "camera_treatment": {
+        "move": "locked_off",
+        "scale_from": 1.0,
+        "scale_to": 1.0,
+        "x_to_px": 0.0,
+        "y_to_px": 0.0,
+        "noise_px": 0.0
+      }
+    }
+  ],
+  "bpm": 99.4
+}
