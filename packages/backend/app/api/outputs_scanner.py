@@ -630,6 +630,46 @@ async def _is_video_corrupted(video_path: Path) -> bool:
         return False
 
 
+async def _go_media_thumbnail(
+    video_path: Path, cover_path: Path, relative_base: Path
+) -> str | None:
+    """Poster frame via the go-media sidecar; None when unavailable/failed."""
+    try:
+        from ..services import ffmpeg_tools, go_media_client
+
+        if not await go_media_client.media_available():
+            return None
+        probe = await ffmpeg_tools.probe_media(str(video_path))
+        try:
+            duration_sec = float((probe.get("format") or {}).get("duration") or 0)
+        except (TypeError, ValueError):
+            duration_sec = 0.0
+        seek_time = max(1.0, duration_sec * 0.1) if duration_sec > 0 else 1.0
+        await go_media_client.run(
+            "thumbnail",
+            input=str(video_path),
+            output=str(cover_path),
+            start=f"{seek_time:.3f}",
+            width=480,
+        )
+    except Exception as exc:
+        logger.debug(
+            "go-media thumbnail failed for %s, falling back: %s", video_path, exc
+        )
+        return None
+    if not (cover_path.exists() and cover_path.stat().st_size > 1024):
+        if cover_path.exists():
+            try:
+                cover_path.unlink()
+            except Exception:
+                pass
+        return None
+    try:
+        return cover_path.relative_to(relative_base).as_posix()
+    except ValueError:
+        return None
+
+
 async def extract_video_thumbnail(video_path: Path, relative_base: Path) -> str | None:
     """Extract a poster frame from a video file using FFmpeg.
 
@@ -652,12 +692,19 @@ async def extract_video_thumbnail(video_path: Path, relative_base: Path) -> str 
             except ValueError:
                 continue
 
-    # 2) Try FFmpeg frame extraction
+    cover_path = video_path.with_suffix(".jpg")
+
+    # 2) Prefer the go-media sidecar (same ffmpeg underneath, keeps the
+    # work off this process's subprocess pool); fall back to direct
+    # ffmpeg below when it is unavailable or fails.
+    go_result = await _go_media_thumbnail(video_path, cover_path, relative_base)
+    if go_result is not None:
+        return go_result
+
+    # 3) Try FFmpeg frame extraction
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         return None
-
-    cover_path = video_path.with_suffix(".jpg")
 
     try:
         # Probe duration first to pick a good frame time

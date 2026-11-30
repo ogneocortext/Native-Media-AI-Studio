@@ -7,9 +7,11 @@ package main
 // /events SSE stream as job.progress events. Job state lives in memory only —
 // completed jobs are removed from the store.
 //
-// Wiring status: services/go_media_client.py can call this, but no backend
-// code path invokes it yet — FFmpeg work runs in-process via ffmpeg_tools.py.
-// The endpoints are reserved capacity; treat them as the offload seam.
+// Wiring status: services/go_media_client.py calls this listener. The
+// synchronous POST /run ops (probe, loudness, waveform, thumbnail) are live —
+// ffmpeg_tools.py routes through them with a Python-subprocess fallback, and
+// outputs_scanner.py uses them for library poster frames. The async POST
+// /process job API is still reserved capacity.
 //
 // Operations (async /process): thumbnail, normalize (loudnorm I=-16),
 // concat (segment cut), extract_audio (PCM 16-bit 44.1kHz stereo WAV).
