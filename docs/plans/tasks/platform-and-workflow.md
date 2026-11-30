@@ -2805,7 +2805,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Last session:** Maya, 2026-11-30 — owner-observed, mapped and built by Maya the same night at his "go". Closed 2026-11-30: the owner pulled the rebuilt page and worked it live (his scroll-freeze report under T-PLT-103 came from this build), confirming the cards, tiles, and overview chart read as intended.
 
 ### T-PLT-103—GPU Monitor: stop the poll cycle from repainting the whole page
-- **Status:** doing
+- **Status:** done
 - **Owner:** Maya
 - **Priority:** P3
 - **Estimate:** S
@@ -2815,4 +2815,4 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/frontend/src/features/gpu/GpuCharts.tsx, packages/frontend/src/features/gpu/GpuStrainPanel.tsx, packages/frontend/src/features/gpu/GpuResidencyStrip.tsx, packages/frontend/src/features/gpu/GpuProcessList.tsx, packages/frontend/src/features/gpu/GpuLongTermOverview.tsx, packages/frontend/src/features/gpu/GpuMonitorPage.tsx, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Verification:** frontend tsc in Maya's sandbox shows zero errors in the gpu feature (only the two known sandbox-only RoomCanvas module absences elsewhere in the run). The memo precondition was verified from source, not assumed: every memoized child's props are useMemo/useCallback-stable between polls (grep over GpuMonitorPage derivations). The freeze itself is a browser-side feel and cannot be measured from the sandbox; the acceptance check is the owner's scroll test.
 - **Acceptance:** flips to done on the owner's live pass after the pull: rapid scrolling on the GPU Monitor stays smooth through at least two poll cycles (10+ seconds), where before it hitched on the 5 s drumbeat.
-- **Last session:** Maya, 2026-11-30 — owner-reported, diagnosed from source and built by Maya the same night at his "build it".
+- **Last session:** Maya, 2026-11-30 — owner-reported, diagnosed from source and built by Maya the same night at his "build it". Closed 2026-11-30: the owner's live scroll test after the pull reads "working better now". His side observation, that the page refreshed itself three times before data loaded, is consistent with a pull-time transient (Vite full reloads on the export-shape changes plus a backend restart in the same window -- the traffic ring buffer read empty when checked, which only a fresh backend process explains); if a plain reload with no pull ever needs three tries, that reopens as its own defect.
