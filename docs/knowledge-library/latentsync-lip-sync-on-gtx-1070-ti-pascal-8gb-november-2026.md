@@ -76,6 +76,38 @@ The `latentsync/` folder *bundled inside the wrapper* is **incomplete** — it h
 | **MuseTalk** | ✅ already documented | See [[musetalk-quality-and-stylized-lip-sync-options-2026]] — lighter lane, quality trade-offs known |
 | **LivePortraitKJ** | ⚠️ | From [[cheap-character-animation-lanes-while-musetalk-is-down-2026]] — animation lane, not true lip-sync |
 
+## Performance on this card (researched + measured 2026-11-29)
+
+Observed on the smoke test (48 frames @ 256², 10 DDIM steps, fp32): **~25+ min wall time, peak VRAM ~7.8 GB** — fits, but at the ceiling; longer clips scale with whisper-chunk count. GPU stays ~99% throughout; the cost is the fp32 U-Net3D denoise loop, not I/O.
+
+**Already-fast (nothing to do):**
+- PR [#219](https://github.com/bytedance/LatentSync/pull/219) (merged Apr 2025) moved affine-transform and face-restore onto GPU — ~10× pre/post speedup vs the original CPU path. Our clone has it.
+- The wrapper already selects **fp32 on Pascal** (`capability > 7` check) — correct choice; fp16 CUDA cores are 1/64-rate on GP104.
+- `torch.no_grad` wraps `__call__`; whisper `tiny.pt` is the smallest audio encoder.
+
+**Levers that work:**
+
+| Lever | Effect | Cost | How |
+|-------|--------|------|-----|
+| **DeepCache** | ~2× faster denoising (community reports; upstream PR #230) | slight lip-detail loss | `pip install DeepCache` (done — 0.1.1 in comfyui-cuda) then node `enable_deepcache=true`. Wrapper mirrors `scripts/inference.py` (`cache_interval=3, cache_branch_id=0`). Import is lazy inside `process()` — no restart needed after install. |
+| **Fewer steps** | ~linear in diffusion time | quality | `inference_steps` 20→10–12 for drafts (node min 5) |
+| **Shorter clips** | ~linear | — | keep ≤5 s segments; audio longer than video triggers ping-pong frame looping |
+
+**Not viable on Pascal:**
+- TensorRT-RTX path ([PR #366](https://github.com/bytedance/LatentSync/pull/366), open) — ~33% faster but needs TensorRT + targets 1.6/512²; TRT on sm_61 is a dead end.
+- audio.cpp GGUF port — different runtime entirely, 1.6-focused, not a ComfyUI path.
+- fp16/bf16 — slower on Pascal, and the wrapper's fp32 pick is already right.
+- "mem_saver"-style stage-wise VRAM release (audio.cpp session option) — concept only; our 7.8 GB peak means it's unneeded at smoke-test scale.
+
+**Practical recipe:** draft pass = `inference_steps=10` + `enable_deepcache=true`; final pass = `steps=20`, DeepCache off. Expect roughly 2–4× total speedup for drafts vs the 20-step baseline.
+
+## Bugs found and fixed on this machine (all in the cloned upstream repo — lost on re-clone)
+
+1. `latentsync/utils/face_detector.py` — hardcoded `providers=["CUDAExecutionProvider"]`; env has CPU-only onnxruntime → patched to probe `ort.get_available_providers()`, `ctx_id=-1` on CPU.
+2. `latentsync/utils/util.py::read_video` — ffmpeg shell string had **unquoted paths**; every path on this machine contains spaces (`D:\Backup of Important Data...`) → silent failure → empty frame array → `torch.stack` crash. Quoted input/output.
+3. `latentsync/pipelines/lipsync_pipeline.py:476` — same unquoted-path bug in the final audio+video **merge** ffmpeg call → `output_video.mp4` never written → wrapper "Failed to read any frames". Quoted all four paths.
+4. **Gotcha:** ComfyUI imports `latentsync.*` modules at startup — patching the cloned repo requires a ComfyUI restart before the change is live (cost us one wasted 10-min inference run).
+
 ## Status on this machine (2026-11-29, end of day)
 
 - Wrapper present, enabled; **`LatentSyncLoader` + `LatentSyncSampler` now register cleanly** (verified via `/object_info`, 1494 nodes).
@@ -84,7 +116,8 @@ The `latentsync/` folder *bundled inside the wrapper* is **incomplete** — it h
 - **Local patch applied** to `latentsync/utils/face_detector.py`: upstream hardcodes `providers=["CUDAExecutionProvider"]` but this env has CPU-only `onnxruntime` 1.32 — patched to select available providers and use `ctx_id=-1` on CPU. Will be lost if the repo is re-cloned.
 - Wrapper already picks **fp32 on Pascal** (`capability[0] > 7` check) — no NaN risk like the FLUX VAE bug.
 - Still auto-downloads on first inference: `stabilityai/sd-vae-ft-mse` (~320 MB VAE) + insightface `buffalo_l` pack (~280 MB into `checkpoints/auxiliary/`).
-- **Not yet verified:** an actual end-to-end lip-sync run. The open question is VRAM — fp32 UNet (~3.4 GB) + VAE + activations on ~6.6 GB effective. If it OOMs, options are DeepCache, shorter clips, or accepting CPU offload slowness.
+- **Pipeline verified through the merge stage:** 48-frame smoke test (face clip + audio, 256², 10 steps) ran face detection → affine transform → denoise → VAE decode → face restore → ffmpeg merge. The two spaced-path ffmpeg bugs were found and fixed (see Bugs section); the merge command was verified manually on real pipeline output (valid 50-frame MP4). Final ComfyUI job completion was still in flight at doc time — runtime is long (~30–45 min for 48 frames @ 10 steps fp32; see Performance section).
+- **Not yet characterized:** lip-sync *quality* on this footage (music video, not speech — Whisper embeddings still drive the mouth but sync accuracy is unmeasured). Speech audio + a talking-head clip would be the real quality test.
 - Wan video path re-verified same day (WanVideoWrapper re-enabled, 32-px clamp fix `80506841`); see [[comfyui-workflows]].
 
 ## Related
