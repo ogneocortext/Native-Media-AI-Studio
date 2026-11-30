@@ -64,7 +64,7 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `video-intro-recipe-schema-2026-10.md`  → `#production`, `#schema`, `#documentation`
 - ✅ `organizational-consistency-2026.md`  → `#production`, `#documentation`, `#knowledge-library`
 
-### 🛠️ Technical Implementation (61/61 completed) ✅
+### 🛠️ Technical Implementation (62/62 completed) ✅
 - ✅ `ai-video-editing-scene-detection-december-2026.md`  → `#technical`
 - ✅ `music-video-platform-workflows-december-2026.md`  → `#technical`
 - ✅ `character-adaptation-lora-best-practices-november-2026.md`  → `#technical`
@@ -127,6 +127,7 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `three-js-studio-scene-quality-2026.md`  → `#technical`, `#3d`, `#three-js`
 - ✅ `programmatic-tool-calling-2026.md`  → `#technical`, `#ai-agents`, `#tooling`
 - ✅ `flux-vae-fp16-nan-black-images-pascal-2026.md`  → `#technical`, `#hardware-pascal`, `#platform-comfyui`, `#cuda`
+- ✅ `npm-security-audit-2026.md`  → `#technical`, `#hardware-8gb`, `#platform-comfyui`, `#cuda`, `#security`
 
 ### 🎮 MCP & Platform Integrations (14/14 completed) ✅
 - ✅ `acp-agent-registry-2026.md`  → `#platform`
@@ -177,7 +178,6 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 ### ⚙️ Performance & Hardware (12/12 completed)
 - ✅ `running-video-image-and-3d-gen-models-on-gtx-1070-ti-8gb-pascal-november-2026.md`  → `#performance`
 - ✅ `performance-optimization-guide-november-2026.md`  → `#performance`
-- ✅ `npm-security-audit-2026.md`  → `#technical`, `#hardware-8gb`, `#platform-comfyui`, `#cuda`
 - ✅ `comfyui-pascal-gpu-performance-guide-november-2026.md`  → `#performance`
 
 - ✅ `pascal-gpu-optimization-2026.md`  → `#performance`, `#hardware-pascal`, `#hardware-8gb`

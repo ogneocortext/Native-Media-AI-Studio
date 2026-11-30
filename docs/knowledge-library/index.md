@@ -251,7 +251,7 @@ date: 2026-09-30
 || `#technical/*` | System implementation & code | 63 documents |
 || `#platform/*` | Platform-specific integrations | 14 documents |
 || `#creative/*` | Design, effects & visualization | 24 documents |
-|| `#performance/*` | Hardware & optimization | 11 documents |
+|| `#performance/*` | Hardware & optimization | 12 documents |
 || `#ai/*` | AI models, training & ML | 30 documents |
 || `#research/*` | Industry trends & analysis | 25 documents |
 
