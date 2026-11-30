@@ -26,10 +26,14 @@ logger = logging.getLogger(__name__)
 MODEL_DIRS: dict[str, str] = {
     "checkpoints": "checkpoint",
     "unet_gguf": "unet_gguf",
+    "unet": "unet",
     "loras": "lora",
+    "animatediff_models": "animatediff",
+    "animatediff_motion_lora": "motion_lora",
     "vae": "vae",
     "embeddings": "embedding",
     "clip": "clip",
+    "clip_vision": "clip_vision",
     "controlnet": "controlnet",
     "upscale_models": "upscale",
     "faceid": "faceid",
@@ -37,6 +41,7 @@ MODEL_DIRS: dict[str, str] = {
     "ipadapter": "ipadapter",
     "style_models": "style_model",
     "photomakeup": "photomakeup",
+    "text_encoders": "text_encoder",
 }
 
 # Known model file extensions we care about.
