@@ -503,15 +503,7 @@ export function GpuMonitorPage() {
         </div>
       )}
 
-      <GpuMetricCards
-        snapshot={snapshot}
-        history={history}
-        windowHistory={windowHistory}
-        tempStats={tempStats}
-        vramStats={vramStats}
-        utilStats={utilStats}
-        historyLength={history.length}
-      />
+      <GpuMetricCards snapshot={snapshot} historyLength={history.length} />
 
       <GpuStrainPanel
         processes={processes}

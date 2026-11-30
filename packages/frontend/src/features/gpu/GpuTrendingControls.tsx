@@ -1,21 +1,12 @@
 // ---------------------------------------------------------------------------
-// GpuTrendingControls.tsx — range selector, export/clear, inline stat tiles
+// GpuTrendingControls.tsx — range selector, export/clear, pattern hint
 // ---------------------------------------------------------------------------
 import { useCallback, useMemo } from "react";
 import { Card } from "../../components/common";
-import {
-  Download,
-  Trash2,
-  BarChart3,
-  History,
-  Thermometer,
-  MemoryStick,
-  Activity,
-} from "lucide-react";
+import { Download, Trash2, BarChart3, History } from "lucide-react";
 import type { RangeId } from "./gpuConstants";
 import { RANGE_OPTIONS } from "./gpuConstants";
 import type { calcStats } from "./gpuHelpers";
-import { trendIcon } from "./gpuHelpers";
 
 interface TrendingControlsProps {
   range: RangeId;
@@ -128,72 +119,6 @@ export function GpuTrendingControls({
           >
             <Trash2 size={12} /> {confirmClear ? "Confirm wipe?" : "Clear"}
           </button>
-        </div>
-      </div>
-      {/* inline stats — responsive: 1 col on <640px */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
-        <div className="rounded-lg bg-white/[0.03] border border-white/5 px-3 py-2">
-          <div className="flex items-center gap-1.5 text-[11px] text-muted">
-            <Thermometer size={11} className="text-rose-400" /> Temp
-            <span className="ml-auto flex items-center gap-1">
-              {trendIcon(tempStats.trend)} <span className="text-[10px]">{tempStats.trend}</span>
-            </span>
-          </div>
-          <p className="text-sm font-semibold text-white mt-1">
-            {tempStats.cur.toFixed(0)}°C{" "}
-            <span className="text-[11px] font-normal text-muted">
-              avg {tempStats.avg.toFixed(0)}° • {tempStats.min.toFixed(0)}–
-              {tempStats.max.toFixed(0)}°
-            </span>
-          </p>
-          <div className="mt-1.5 h-1 rounded-full bg-white/10 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-rose-400/70 transition-all"
-              style={{ width: `${Math.min(100, (tempStats.cur / 95) * 100)}%` }}
-            />
-          </div>
-        </div>
-        <div className="rounded-lg bg-white/[0.03] border border-white/5 px-3 py-2">
-          <div className="flex items-center gap-1.5 text-[11px] text-muted">
-            <MemoryStick size={11} className="text-violet-400" /> VRAM
-            <span className="ml-auto flex items-center gap-1">
-              {trendIcon(vramStats.trend)} <span className="text-[10px]">{vramStats.trend}</span>
-            </span>
-          </div>
-          <p className="text-sm font-semibold text-white mt-1">
-            {vramStats.cur.toFixed(1)}%{" "}
-            <span className="text-[11px] font-normal text-muted">
-              avg {vramStats.avg.toFixed(1)}% • {vramStats.min.toFixed(1)}–
-              {vramStats.max.toFixed(1)}%
-            </span>
-          </p>
-          <div className="mt-1.5 h-1 rounded-full bg-white/10 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-violet-400/70 transition-all"
-              style={{ width: `${Math.min(100, vramStats.cur)}%` }}
-            />
-          </div>
-        </div>
-        <div className="rounded-lg bg-white/[0.03] border border-white/5 px-3 py-2">
-          <div className="flex items-center gap-1.5 text-[11px] text-muted">
-            <Activity size={11} className="text-emerald-400" /> Util
-            <span className="ml-auto flex items-center gap-1">
-              {trendIcon(utilStats.trend)} <span className="text-[10px]">{utilStats.trend}</span>
-            </span>
-          </div>
-          <p className="text-sm font-semibold text-white mt-1">
-            {utilStats.cur.toFixed(0)}%{" "}
-            <span className="text-[11px] font-normal text-muted">
-              avg {utilStats.avg.toFixed(0)}% • {utilStats.min.toFixed(0)}–
-              {utilStats.max.toFixed(0)}%
-            </span>
-          </p>
-          <div className="mt-1.5 h-1 rounded-full bg-white/10 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-emerald-400/70 transition-all"
-              style={{ width: `${Math.min(100, utilStats.cur)}%` }}
-            />
-          </div>
         </div>
       </div>
       {patternHint && (
