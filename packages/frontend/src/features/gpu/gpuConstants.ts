@@ -44,6 +44,57 @@ export interface DataPoint {
   temp?: number;
   vram?: number;
   util?: number;
+  /** Dominant workload key for this sample (T-PLT-82), when attributed. */
+  workload?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Workload keys (backend classifier, T-PLT-81) → display label + chart color
+// ---------------------------------------------------------------------------
+export const WORKLOAD_LABELS: Record<string, string> = {
+  ollama: "Ollama",
+  "atomic-chat": "Atomic Chat",
+  comfyui: "ComfyUI",
+  devin: "Devin",
+  kilo: "Kilo",
+  vscode: "VS Code",
+  "studio-backend": "Studio backend",
+  unity: "Unity",
+  blender: "Blender",
+  ffmpeg: "FFmpeg",
+  system: "Windows / desktop",
+  browser: "Browser",
+  python: "Python",
+  node: "Node.js",
+  other: "Other",
+};
+
+export const WORKLOAD_COLORS: Record<string, string> = {
+  ollama: "#34d399",
+  "atomic-chat": "#2dd4bf",
+  comfyui: "#a78bfa",
+  devin: "#f472b6",
+  kilo: "#fb923c",
+  vscode: "#60a5fa",
+  "studio-backend": "#38bdf8",
+  unity: "#facc15",
+  blender: "#e879f9",
+  ffmpeg: "#a3e635",
+  system: "#6b7280",
+  browser: "#818cf8",
+  python: "#22d3ee",
+  node: "#84cc16",
+  other: "#4b5563",
+};
+
+export function workloadLabel(key?: string): string {
+  if (!key) return "Unattributed";
+  return WORKLOAD_LABELS[key] ?? "Other";
+}
+
+export function workloadColor(key?: string): string {
+  if (!key) return "transparent";
+  return WORKLOAD_COLORS[key] ?? WORKLOAD_COLORS.other;
 }
 
 // ---------------------------------------------------------------------------

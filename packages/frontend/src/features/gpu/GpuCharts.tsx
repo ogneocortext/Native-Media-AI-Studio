@@ -10,15 +10,23 @@ import {
   CartesianGrid,
   Tooltip,
   ReferenceLine,
+  ReferenceArea,
   Line,
   ResponsiveContainer,
 } from "recharts";
-import { AXIS_TICK, THROTTLE_TEMP } from "./gpuConstants";
-import { ChartTooltip, makeTimeTick, niceTempTicks } from "./gpuHelpers";
+import { AXIS_TICK, THROTTLE_TEMP, workloadColor, workloadLabel } from "./gpuConstants";
+import { ChartTooltip, makeTimeTick, niceTempTicks, workloadRuns } from "./gpuHelpers";
 
 interface ChartsProps {
   rangeMs: number;
-  chartData: { time: number; label: string; temp?: number; vram?: number; util?: number }[];
+  chartData: {
+    time: number;
+    label: string;
+    temp?: number;
+    vram?: number;
+    util?: number;
+    workload?: string;
+  }[];
   tempStats: { min: number; max: number };
   vramStats: { min: number; max: number };
   utilStats: { min: number; max: number };
@@ -38,6 +46,10 @@ export function GpuCharts({
     Math.min(100, Math.ceil(Math.max(tempStats.max, THROTTLE_TEMP - 15) + 5)),
   ] as [number, number];
   const tempTicks = niceTempTicks(tempDomain[0], tempDomain[1]);
+  // Shading: stretches of the temperature line are tinted by the workload
+  // that dominated those samples (T-PLT-82), so a climb names its cause.
+  const runs = workloadRuns(chartData);
+  const presentWorkloads = [...new Set(chartData.map((d) => d.workload).filter(Boolean))] as string[];
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
@@ -110,6 +122,17 @@ export function GpuCharts({
                   content={<ChartTooltip />}
                   cursor={{ stroke: "rgba(255,255,255,0.25)", strokeWidth: 1 }}
                 />
+                {runs.map((r, i) => (
+                  <ReferenceArea
+                    key={i}
+                    x1={r.x1}
+                    x2={r.x2}
+                    fill={workloadColor(r.workload)}
+                    fillOpacity={0.08}
+                    stroke="none"
+                    ifOverflow="extendDomain"
+                  />
+                ))}
                 <ReferenceLine
                   y={THROTTLE_TEMP}
                   stroke="#f97316"
@@ -145,6 +168,20 @@ export function GpuCharts({
             ? " • zoom with the window buttons above"
             : " • zoom with the overview brush below"}
         </p>
+        {presentWorkloads.length > 0 && (
+          <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5">
+            {presentWorkloads.map((key) => (
+              <span key={key} className="flex items-center gap-1 text-[11px] text-muted">
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ background: workloadColor(key) }}
+                />
+                {workloadLabel(key)}
+              </span>
+            ))}
+            <span className="text-[11px] text-muted/50">shading = dominant workload</span>
+          </div>
+        )}
       </Card>
 
       {/* VRAM & Utilization history */}
