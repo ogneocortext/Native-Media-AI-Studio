@@ -266,6 +266,7 @@ packages/transcriptions/
 
 # Ad-hoc scratch outputs (vision analysis dumps, data files)
 temp_restart.ps1
+commit-message.txt
 vision-*.txt
 env_check.txt
 docs/scratch/*.txt
