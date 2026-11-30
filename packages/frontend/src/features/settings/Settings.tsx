@@ -294,7 +294,7 @@ export function Settings() {
                 status={
                   serviceStatus == null
                     ? "pending"
-                    : (serviceStatus.adapters.comfyui ?? "offline")
+                    : serviceStatus.adapters.comfyui
                 }
               />
             </div>
@@ -361,7 +361,7 @@ export function Settings() {
                 status={
                   serviceStatus == null
                     ? "pending"
-                    : (serviceStatus.adapters.ollama ?? "offline")
+                    : serviceStatus.adapters.ollama
                 }
               />
             </div>

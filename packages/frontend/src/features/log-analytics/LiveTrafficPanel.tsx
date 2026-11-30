@@ -380,7 +380,7 @@ export function LiveTrafficPanel() {
         </div>
       )}
 
-      {(statusFilter || bucketFilter !== null) && (
+      {(statusFilter !== null || bucketFilter !== null) && (
         <div className="flex items-center justify-between px-3 py-1.5 border-b border-border text-[10px] text-muted">
           <span>
             Table filtered to{" "}
@@ -456,7 +456,7 @@ export function LiveTrafficPanel() {
                 </td>
                 <td className={`px-2 py-0.5 font-semibold ${statusClass(e.status)}`}>{e.status}</td>
                 <td className="px-2 py-0.5 text-right text-muted">{e.duration_ms.toFixed(0)}</td>
-                <td className="px-3 py-0.5 text-muted font-mono text-[10px]">{e.client_label || e.client_ip}</td>
+                <td className="px-3 py-0.5 text-muted font-mono text-[10px]">{e.client_label ?? e.client_ip}</td>
               </tr>
             ))}
           </tbody>

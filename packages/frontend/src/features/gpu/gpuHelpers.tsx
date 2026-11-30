@@ -131,12 +131,12 @@ export function workloadRuns(data: DataPoint[]): WorkloadRun[] {
   let cur: WorkloadRun | undefined;
   for (let i = 0; i < data.length; i++) {
     const p = data[i];
-    const next = data[i + 1];
+    const next = data[i + 1] as DataPoint | undefined;
     if (!p.workload) {
       cur = undefined;
       continue;
     }
-    if (cur && cur.workload === p.workload) {
+    if (cur?.workload === p.workload) {
       cur.x2 = next ? next.time : p.time;
     } else {
       cur = { x1: p.time, x2: next ? next.time : p.time, workload: p.workload };
