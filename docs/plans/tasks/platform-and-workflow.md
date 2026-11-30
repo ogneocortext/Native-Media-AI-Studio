@@ -2702,7 +2702,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Last session:** Maya, 2026-11-29 — built at the owner's word after he flagged the unlabeled, unverified badge.
 
 ### T-PLT-95—GPU power reading falls back to nvidia-smi when NVML reports nothing
-- **Status:** doing
+- **Status:** done
 - **Owner:** Maya
 - **Priority:** P3
 - **Estimate:** S
@@ -2711,7 +2711,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/backend/app/diagnostics/resources.py, packages/backend/app/core/gpu.py, packages/backend/tests/test_gpu_power_fallback.py, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Verification:** parser exercised directly in Maya's sandbox (audio venv): 9/9 cases pass, including [N/A] pairs, partial values, a units suffix, and garbage input. Both edited backend files compile. Backend pytest is rig-side (the sandbox has no backend env); the rig run of test_gpu_power_fallback.py is owed with the pull. If nvidia-smi also reports [N/A] on this driver, values stay NULL and the page's unavailable message remains the truthful state; the live check settles which source answers.
 - **Acceptance:** flips to done on the owner's live pass: pull, reload GPU Monitor, and either the Power Draw section shows live watts and new history rows accumulate non-NULL power_draw_w, or the rig's nvidia-smi output is captured showing [N/A] for power.draw, proving the sensor genuinely does not report on this card/driver.
-- **Last session:** Maya, 2026-11-29 — built at the owner's word ("push the next set of changes") after the telemetry verdict named power the one real defect left on the page.
+- **Last session:** Maya, 2026-11-29 — built at the owner's word ("push the next set of changes") after the telemetry verdict named power the one real defect left on the page. Closed 2026-11-30: the owner fixed power draw on the rig and reported it; Maya verified live from the history endpoint the same minute -- fresh telemetry rows carry real power_draw_w values (41-43 W at ~45% util, 42 C), so the fallback chain is feeding the chart and the cost display.
 
 ### T-PLT-96—GPU telemetry records which Ollama models were resident, and the Monitor shows it
 - **Status:** doing
