@@ -64,7 +64,8 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `video-intro-recipe-schema-2026-10.md`  → `#production`, `#schema`, `#documentation`
 - ✅ `organizational-consistency-2026.md`  → `#production`, `#documentation`, `#knowledge-library`
 
-### 🛠️ Technical Implementation (52/52 completed) ✅
+### 🛠️ Technical Implementation (53/53 completed) ✅
+- ✅ `fp32-precision-and-model-sizing-for-gtx-1070-ti-pascal-8gb-november-2026.md`  → `#technical`
 - ✅ `best-utilizing-torch-2-14-cu126-on-gtx-1070-ti-pascal-8gb-november-2026.md`  → `#technical`
 - ✅ `custom-cuda-gpu-accelerated-waveform-peaks-for-audio-dsp-november-2026.md`  → `#technical`
 - ✅ `gpu-compute-avenues-for-gtx-1070-ti-pascal-8gb-scoped-to-current-stack-november-2026.md`  → `#technical`
