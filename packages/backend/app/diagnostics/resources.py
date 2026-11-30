@@ -151,6 +151,12 @@ class ResourceMonitor:
         self._last_warnings: dict[ResourceType, WarningLevel] = {}
         self._last_broadcast_time: dict[ResourceType, float] = {}
         self._broadcast_interval_seconds = 60.0
+        # Per-episode broadcast cap: a persistent non-critical warning emits
+        # at most this many notifications, then stays silent until the
+        # resource recovers and warns again. CRITICAL is exempt - it keeps
+        # the 60s repeat cadence.
+        self._broadcast_counts: dict[ResourceType, int] = {}
+        self._max_broadcasts_per_episode = 2
         # Auto-cleanup (gc, torch cache purge, Ollama model unload) runs at
         # most once per cooldown. Without it, a machine sitting at 90%+ RAM
         # evicts every Ollama model every 30s cycle - vision/chat requests
@@ -1056,22 +1062,38 @@ class ResourceMonitor:
         return warnings
 
     async def broadcast_warnings(self, warnings: list[dict[str, Any]]):
-        """Broadcast resource warnings via event bus (reaches SSE + WS), throttled to max once per 60s per resource type."""
+        """Broadcast resource warnings via event bus (reaches SSE + WS).
+
+        Throttled to at most once per 60s per resource type, and capped at
+        ``_max_broadcasts_per_episode`` notifications per warning episode for
+        non-critical levels - a persistent warning (e.g. disk sitting at 87%)
+        must not become a notification every monitor cycle. CRITICAL repeats
+        at the same 60s cadence. Episode state resets when the resource stops
+        warning, so a fresh episode notifies again.
+        """
         import time as _time
 
         now = _time.time()
+        warned_types = {w["type"] for w in warnings}
         for warning in warnings:
             resource_type = warning["type"]
             level = warning["level"]
             last_level = self._last_warnings.get(resource_type)
             last_broadcast = self._last_broadcast_time.get(resource_type, 0.0)
+            broadcast_count = self._broadcast_counts.get(resource_type, 0)
+
+            capped = (
+                level != WarningLevel.CRITICAL
+                and broadcast_count >= self._max_broadcasts_per_episode
+            )
 
             # Broadcast on level change or once the interval elapsed. A
             # persistent CRITICAL repeats at the same 60s cadence as WARNING -
             # exempting it made the docstring's "max once per 60s" a lie and
             # spammed SSE clients every 30s cycle.
-            should_broadcast = (
-                last_level != level or (now - last_broadcast) >= self._broadcast_interval_seconds
+            should_broadcast = not capped and (
+                last_level != level
+                or (now - last_broadcast) >= self._broadcast_interval_seconds
             )
 
             if should_broadcast:
@@ -1089,19 +1111,19 @@ class ResourceMonitor:
                 )
                 logger.warning(f"Resource warning broadcast: {warning['message']}")
                 self._last_broadcast_time[resource_type] = now
+                self._broadcast_counts[resource_type] = broadcast_count + 1
 
             # Track last seen level
             if last_level != level:
                 self._last_warnings[resource_type] = level
 
-            # Clear warning if resolved and not critical
-            if level != WarningLevel.CRITICAL:
-                self._last_warnings.pop(resource_type, None)
-
-            # Cleanup stale entries (resource types no longer being warned about)
-            stale_keys = [k for k in self._last_warnings if k not in [w["type"] for w in warnings]]
-            for key in stale_keys:
-                del self._last_warnings[key]
+        # Cleanup stale entries (resource types no longer being warned about)
+        stale_keys = [k for k in self._last_warnings if k not in warned_types]
+        for key in stale_keys:
+            del self._last_warnings[key]
+        stale_counts = [k for k in self._broadcast_counts if k not in warned_types]
+        for key in stale_counts:
+            del self._broadcast_counts[key]
 
     def shutdown(self) -> None:
         """Shut down NVML and release GPU handles.
@@ -1170,8 +1192,9 @@ async def resource_monitoring_loop(interval_seconds: float = 30.0):
         cycle += 1
         try:
             warnings = await resource_monitor.check_all()
-            if warnings:
-                await resource_monitor.broadcast_warnings(warnings)
+            # Called unconditionally: an empty list is what resets per-episode
+            # broadcast caps for resources that just recovered.
+            await resource_monitor.broadcast_warnings(warnings)
             # Persistent GPU trending -- log snapshot to DB every cycle for pattern mapping
             try:
                 snap = await resource_monitor.get_gpu_snapshot()
