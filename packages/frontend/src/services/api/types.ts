@@ -1791,6 +1791,15 @@ export interface CompileStoryboardRequest {
       location_ref?: string;
       style_ref?: string;
     };
+    /** Character registry (stage 2, Item B): the compiler passes it
+     * through at board level; scenes invoke entries by name. */
+    characters?: {
+      name: string;
+      asset?: string;
+      refs?: string[];
+      wardrobe?: string;
+      acting?: string;
+    }[];
     scenes: {
       id?: string;
       title?: string;

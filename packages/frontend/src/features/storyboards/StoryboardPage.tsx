@@ -53,12 +53,14 @@ import {
   buildBoardCompilePayload,
   formatBoardDuration,
   formatBoardTimecode,
+  type BoardCharacter,
   type BoardLocks,
   type BoardScene,
   type StoryboardBoard,
 } from "./boardTypes";
 import { SceneEditor } from "./SceneEditor";
 import { BoardLocksEditor } from "./BoardLocksEditor";
+import { BoardCharactersEditor } from "./BoardCharactersEditor";
 import { BoardTimelineStrip } from "./BoardTimelineStrip";
 import { FrameStripPanel } from "./FrameStripPanel";
 import { useStoryboardBoard } from "./useStoryboardBoard";
@@ -138,6 +140,7 @@ export function StoryboardPage() {
     boardSaved,
     handleSceneEdit,
     handleLocksEdit,
+    handleCharactersEdit,
     handleSaveBoard,
   } = useStoryboardBoard(selected?.name ?? null);
 
@@ -639,6 +642,7 @@ export function StoryboardPage() {
             board={board}
             onSceneEdit={handleSceneEdit}
             onLocksEdit={handleLocksEdit}
+            onCharactersEdit={handleCharactersEdit}
             onSaveBoard={() => void handleSaveBoard()}
             savingBoard={savingBoard}
             boardDirty={boardDirty}
@@ -921,6 +925,7 @@ function StoryboardDetail({
   board,
   onSceneEdit,
   onLocksEdit,
+  onCharactersEdit,
   onSaveBoard,
   savingBoard,
   boardDirty,
@@ -934,6 +939,7 @@ function StoryboardDetail({
   board: StoryboardBoard | null;
   onSceneEdit: (idx: number, patch: Partial<BoardScene>) => void;
   onLocksEdit: (patch: Partial<BoardLocks>) => void;
+  onCharactersEdit: (characters: BoardCharacter[]) => void;
   onSaveBoard: () => void;
   savingBoard: boolean;
   boardDirty: boolean;
@@ -1016,6 +1022,7 @@ function StoryboardDetail({
                     <SceneEditor
                       scene={activeBoardScene}
                       locks={board?.locks}
+                      characters={board?.characters}
                       onChange={(patch) => onSceneEdit(idx, patch)}
                     />
                   )}
@@ -1083,6 +1090,9 @@ function StoryboardDetail({
           </div>
         </div>
         {board && <BoardLocksEditor locks={board.locks} onChange={onLocksEdit} />}
+        {board && (
+          <BoardCharactersEditor characters={board.characters} onChange={onCharactersEdit} />
+        )}
         {board && (
           <BoardTimelineStrip board={board} activeScene={activeScene} onSelectScene={onSelectScene} />
         )}

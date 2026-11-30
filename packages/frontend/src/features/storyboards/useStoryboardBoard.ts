@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getStoryboardBoard, saveStoryboardBoard } from "../../services/api/storyboards";
-import type { BoardLocks, BoardScene, StoryboardBoard } from "./boardTypes";
+import type { BoardCharacter, BoardLocks, BoardScene, StoryboardBoard } from "./boardTypes";
 
 export function useStoryboardBoard(slug: string | null) {
   const [board, setBoard] = useState<StoryboardBoard | null>(null);
@@ -62,6 +62,15 @@ export function useStoryboardBoard(slug: string | null) {
     setBoardSaved(false);
   }, []);
 
+  const handleCharactersEdit = useCallback((characters: BoardCharacter[]) => {
+    setBoard((prev) => {
+      if (!prev) return prev;
+      return { ...prev, characters };
+    });
+    setBoardDirty(true);
+    setBoardSaved(false);
+  }, []);
+
   const handleSaveBoard = useCallback(async () => {
     if (!slug || !board) return;
     setSavingBoard(true);
@@ -86,6 +95,7 @@ export function useStoryboardBoard(slug: string | null) {
     boardSaved,
     handleSceneEdit,
     handleLocksEdit,
+    handleCharactersEdit,
     handleSaveBoard,
   };
 }

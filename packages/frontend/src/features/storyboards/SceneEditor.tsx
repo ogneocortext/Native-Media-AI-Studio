@@ -7,7 +7,8 @@
  * start, no overlaps) when the board is saved.
  */
 
-import type { BoardLocks, BoardScene } from "./boardTypes";
+import { useId } from "react";
+import type { BoardCharacter, BoardLocks, BoardScene } from "./boardTypes";
 import { lockSummary } from "./BoardLocksEditor";
 
 const inputCls =
@@ -32,12 +33,18 @@ function Field({
 export function SceneEditor({
   scene,
   locks,
+  characters,
   onChange,
 }: {
   scene: BoardScene;
   locks?: BoardLocks;
+  characters?: BoardCharacter[];
   onChange: (patch: Partial<BoardScene>) => void;
 }) {
+  const characterListId = useId();
+  const matchedCharacter = (characters ?? []).find(
+    (entry) => entry.name !== "" && entry.name === scene.character_ref,
+  );
   const setNum = (field: "start" | "end") => (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = parseFloat(e.target.value);
     onChange({ [field]: Number.isFinite(value) ? value : 0 });
@@ -98,6 +105,27 @@ export function SceneEditor({
       <Field label="End state (what the final frame must show)">
         <textarea rows={2} value={scene.end_state ?? ""} onChange={setText("end_state")} className={inputCls} />
       </Field>
+      <Field label="Character (registry name, or free text)">
+        <input
+          type="text"
+          list={characterListId}
+          value={scene.character_ref ?? ""}
+          onChange={setText("character_ref")}
+          className={inputCls}
+        />
+        <datalist id={characterListId}>
+          {(characters ?? [])
+            .filter((entry) => entry.name !== "")
+            .map((entry) => (
+              <option key={entry.name} value={entry.name} />
+            ))}
+        </datalist>
+      </Field>
+      {matchedCharacter?.acting && (
+        <p className="text-[10px] text-gray-500 -mt-1">
+          Acting ({matchedCharacter.name}): {matchedCharacter.acting}
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-1.5">
         <Field label="Palette">
           <input type="text" value={scene.palette_text ?? ""} onChange={setText("palette_text")} className={inputCls} />

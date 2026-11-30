@@ -106,6 +106,8 @@ def convert_sequences_board(raw: dict[str, Any], slug: str) -> dict[str, Any]:
     }
     if isinstance(raw.get("locks"), dict):
         converted["locks"] = raw["locks"]
+    if isinstance(raw.get("characters"), list):
+        converted["characters"] = raw["characters"]
     return converted
 
 

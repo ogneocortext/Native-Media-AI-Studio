@@ -209,3 +209,53 @@ def test_sequences_conversion_carries_seed_locks(board_storage):
         {"title": "Plain", "duration": 2, "sequences": raw["sequences"]}, "plain"
     )
     assert "locks" not in no_locks
+
+
+def test_characters_survive_save_round_trip(board_storage):
+    board = {
+        "slug": "cast-demo",
+        "title": "Cast Demo",
+        "track": "Cast Demo",
+        "duration": 4,
+        "characters": [
+            {
+                "name": "Maya",
+                "asset": "storage/room-media/maya-ref.webp",
+                "refs": ["storage/room-media/maya-ref-2.webp"],
+                "wardrobe": "black jacket, violet collar",
+                "acting": "still, direct gaze; moves only on the beat",
+            }
+        ],
+        "scenes": [
+            {
+                "id": "s1",
+                "section": "Verse",
+                "start": 0,
+                "end": 4,
+                "lyric_lines": [],
+                "visual": "A room",
+                "character_ref": "Maya",
+            }
+        ],
+    }
+    board_storage.save_board("cast-demo", board)
+    loaded = board_storage.load_board("cast-demo")
+    assert loaded is not None
+    entry = loaded["characters"][0]
+    assert entry["name"] == "Maya"
+    assert entry["wardrobe"] == "black jacket, violet collar"
+    assert entry["acting"].startswith("still, direct gaze")
+    assert loaded["scenes"][0]["character_ref"] == "Maya"
+
+
+def test_sequences_conversion_carries_seed_characters(board_storage):
+    raw = {
+        "title": "Seed Cast",
+        "duration": 2,
+        "characters": [{"name": "Singer", "asset": "refs/singer.webp"}],
+        "sequences": [
+            {"id": "S01", "section": "Intro", "start": 0, "end": 2, "camera": "Hold"}
+        ],
+    }
+    converted = board_storage.convert_sequences_board(raw, "seed-cast")
+    assert converted["characters"] == [{"name": "Singer", "asset": "refs/singer.webp"}]

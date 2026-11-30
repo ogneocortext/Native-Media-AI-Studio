@@ -51,12 +51,32 @@ export interface BoardLocks {
   [key: string]: unknown;
 }
 
+/**
+ * Character registry entry (stage 2, Item B). The core shape matches the
+ * storyboard generator's character entries (name + asset, where the name
+ * is the tag scenes invoke); wardrobe and acting are the registry's own
+ * direction notes. Reference paths are local files on the owner's machine
+ * or in private runtime storage — boards are runtime state, and seed
+ * files in the repo carry names and notes only, never personal imagery.
+ */
+export interface BoardCharacter {
+  name: string;
+  asset?: string;
+  refs?: string[];
+  wardrobe?: string;
+  acting?: string;
+  identity_checklist?: string[];
+  off_axis?: boolean;
+  [key: string]: unknown;
+}
+
 export interface StoryboardBoard {
   slug: string;
   title: string;
   track: string;
   duration: number;
   locks?: BoardLocks;
+  characters?: BoardCharacter[];
   fps?: number | null;
   bpm?: number | null;
   key?: string | null;
@@ -139,6 +159,11 @@ export function buildBoardCompilePayload(
     scenes,
   };
   if (typeof board.bpm === "number") payload.bpm = board.bpm;
+  if (board.characters && board.characters.length > 0) {
+    payload.characters = board.characters.filter(
+      (entry) => typeof entry.name === "string" && entry.name !== "",
+    );
+  }
   if (board.locks) {
     const locks: BoardLocks = {};
     for (const field of [
