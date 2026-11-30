@@ -512,7 +512,7 @@ both channels (see its docstring for the rule).
 
 | Agent | Trailer |
 |---|---|
-| Orion (research/handoff agent) | `Co-authored-by: Orion <orion@hatch.local>` |
+| Maya (research/handoff agent; credited as Orion before 2026-11-29) | `Co-authored-by: Maya <maya@hatch.local>` |
 | Ling 3.1 Flash (local coding agent, Kilo Desktop; by InclusionAI) | `Co-authored-by: Ling 3.1 Flash` |
 | Kilo (local coding agent) | `Co-authored-by: Kilo <kilo@native-media-ai.studio>` |
 | Cline (local coding agent) | `Co-authored-by: Cline <cline@cline.bot>` |

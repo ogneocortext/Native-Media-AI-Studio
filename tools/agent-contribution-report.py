@@ -29,7 +29,10 @@ Orion exists in both channels with different counts (88 by author vs
 work carrying no trailer at all. This tool reconciles: a commit with
 no trailer whose author is Orion <orion@hatch.local> counts as
 Orion's -- safe for that one identity only, because the push scripts
-hardcode it and nobody else commits under it. No fallback exists for
+hardcode it and nobody else commits under it. From 2026-11-29 the same
+agent is credited as Maya <maya@hatch.local> (owner's ruling: the name
+caught up with who she became); the push scripts hardcode that identity
+now, so the same fallback covers it. No fallback exists for
 ogneocortext (shared by the owner and every local agent). Check mode
 deliberately does NOT reconcile: going forward, the trailer is the
 only accepted signal.
@@ -86,6 +89,7 @@ CONVENTION_START = "2026-09-29"
 # Trailer name (lowercased, email stripped) -> canonical agent name.
 ALIASES = {
     "orion": "Orion",
+    "maya": "Maya",
     "kilo": "Kilo",
     "cline": "Cline",
     "ling 3.1 flash": "Ling 3.1 Flash",
@@ -196,6 +200,8 @@ def collect(scope_args):
             "author_agent": (
                 "Orion"
                 if author == "Orion <orion@hatch.local>" and not agents
+                else "Maya"
+                if author == "Maya <maya@hatch.local>" and not agents
                 else None
             ),
             "date": date,
@@ -359,8 +365,8 @@ def report_md(commits, args):
     fallback = sum(1 for c in commits if c["author_agent"])
     if fallback:
         lines += ["", f"Reconciled: {fallback} trailer-less commit(s) are "
-                      "attributed to Orion by author identity alone "
-                      "(pre-convention work; see this tool's docstring)."]
+                      "attributed by author identity alone "
+                      "(the push-script identities; see this tool's docstring)."]
     tally = unknown_tally(commits)
     if tally:
         lines += ["", "Warnings (trailer names outside the known roster):"]
