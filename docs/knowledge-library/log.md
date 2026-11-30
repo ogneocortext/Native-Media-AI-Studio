@@ -295,3 +295,5 @@ for AI agents.
 
 - Added `docs/knowledge-library/bonsai-2-model-family-on-gtx-1070-ti-8gb-pascal-november-2026.md` → `#technical`
 
+
+- Added `docs/knowledge-library/latentsync-lip-sync-on-gtx-1070-ti-pascal-8gb-november-2026.md` ? `#technical`
