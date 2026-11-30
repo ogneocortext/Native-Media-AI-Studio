@@ -32,6 +32,7 @@ _PASSTHROUGH_SCENE_FIELDS = (
     "end_sec",
     "framing",
     "source_aspect",
+    "camera_text",
     "character_ref",
     "accent",
     "state",
@@ -83,6 +84,122 @@ def _legacy_scene_times(raw: dict[str, Any], previous_end: float, index: int) ->
     if isinstance(timing, list) and len(timing) == 2:
         return float(timing[0]), float(timing[1])
     raise ValueError(f"scene {index} has no start/end or duration_seconds")
+
+
+_CAMERA_RANGE_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:\u2192|->)\s*(\d+(?:\.\d+)?)")
+_CAMERA_PX_RE = re.compile(r"(\d+(?:\.\d+)?)\s*px")
+_CAMERA_PAN_PX_RE = re.compile(
+    r"(\d+(?:\.\d+)?)\s*px\s*pan|pan\s*(?:of\s*)?(\d+(?:\.\d+)?)\s*px"
+)
+_CAMERA_SCALE_RE = re.compile(r"(?:scale|wider)\s*(?:of\s*)?(\d+(?:\.\d+)?)")
+
+
+def _camera_treatment(
+    camera_text: Any, camera_dict: Any
+) -> dict[str, Any] | None:
+    """Derive the composition's camera parameters from authored direction.
+
+    The authored record is the directive string (``camera_text``, e.g.
+    "Slow push 0.99->1.01" or "Handheld 8px") plus the optional ``camera``
+    dict. Until this pass existed the compiler normalized the dict into the
+    manifest and never rendered it, and the string never reached the
+    compiler at all: direction went in and silently went nowhere.
+
+    The mapping is deliberately small and explicit. Scale moves (push /
+    pull / a held scale), a pan, a tilt, and handheld noise are consumed by
+    the composition; anything else in the string (letterbox, fog, audio
+    reactive terms) stays authored record only. Explicit numbers in the
+    dict win over numbers parsed from the string. Returns None when the
+    scene carries no camera direction at all, so legacy boards compile
+    exactly as before.
+    """
+    text = str(camera_text or "").strip()
+    dict_cam = camera_dict if isinstance(camera_dict, dict) else {}
+    if not text and not dict_cam:
+        return None
+    low = text.lower()
+    scale_from = 1.0
+    scale_to = 1.0
+    x_to = 0.0
+    y_to = 0.0
+    noise = 0.0
+    move = "default"
+    if any(
+        key in low
+        for key in ("locked-off", "locked off", "locked camera", "no movement")
+    ):
+        move = "locked_off"
+    else:
+        range_match = _CAMERA_RANGE_RE.search(text)
+        if "push" in low:
+            move = "push_in"
+            if range_match:
+                scale_from = float(range_match.group(1))
+                scale_to = float(range_match.group(2))
+            else:
+                scale_from, scale_to = 1.0, 1.06
+        elif "pull" in low:
+            move = "pull_out"
+            if range_match:
+                scale_from = float(range_match.group(1))
+                scale_to = float(range_match.group(2))
+            else:
+                scale_from, scale_to = 1.06, 1.0
+        else:
+            scale_match = _CAMERA_SCALE_RE.search(low)
+            if scale_match:
+                move = "static_scale"
+                scale_from = scale_to = float(scale_match.group(1))
+        if "handheld" in low:
+            px_match = _CAMERA_PX_RE.search(low)
+            noise = float(px_match.group(1)) if px_match else 6.0
+            if move == "default":
+                move = "handheld"
+        if "pan" in low:
+            amount = 20.0
+            pan_match = _CAMERA_PAN_PX_RE.search(low)
+            if pan_match:
+                amount = float(pan_match.group(1) or pan_match.group(2))
+            x_to = -amount if "pan left" in low else amount
+            if move == "default":
+                move = "pan"
+        if "tilt up" in low:
+            y_to = -14.0
+            if move == "default":
+                move = "tilt"
+        elif "tilt down" in low:
+            y_to = 14.0
+            if move == "default":
+                move = "tilt"
+    if move == "default" and ("static" in low or "hold" in low):
+        # A bare "static" or "hold" with no scale/pan/tilt/handheld
+        # content is a locked frame (e.g. "Letterbox 18px static",
+        # "Hold then fade"); the fade-out already lives in the timeline.
+        move = "locked_off"
+    for key in ("scale_from", "scale_to", "x_to_px", "y_to_px", "noise_px"):
+        value = dict_cam.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            if key == "scale_from":
+                scale_from = float(value)
+            elif key == "scale_to":
+                scale_to = float(value)
+            elif key == "x_to_px":
+                x_to = float(value)
+            elif key == "y_to_px":
+                y_to = float(value)
+            else:
+                noise = float(value)
+    dict_move = dict_cam.get("move")
+    if isinstance(dict_move, str) and dict_move:
+        move = dict_move
+    return {
+        "move": move,
+        "scale_from": round(scale_from, 4),
+        "scale_to": round(scale_to, 4),
+        "x_to_px": round(x_to, 2),
+        "y_to_px": round(y_to, 2),
+        "noise_px": round(noise, 2),
+    }
 
 
 def _scenes(data: dict[str, Any]) -> list[dict[str, Any]]:
@@ -145,6 +262,12 @@ def _scenes(data: dict[str, Any]) -> list[dict[str, Any]]:
         for field in _PASSTHROUGH_SCENE_FIELDS:
             if field in raw:
                 scene[field] = raw[field]
+        # Item E: authored camera direction becomes composition parameters.
+        # Absent direction emits no key, so a legacy board's manifest is
+        # unchanged.
+        treatment = _camera_treatment(raw.get("camera_text"), raw.get("camera"))
+        if treatment is not None:
+            scene["camera_treatment"] = treatment
         scenes.append(scene)
         grid_timed.append(used_grid)
 
@@ -255,7 +378,7 @@ def _composition_html(
 <style>*{{box-sizing:border-box}}html,body{{margin:0;width:1920px;height:1080px;overflow:hidden;background:#050510;color:#fff;font-family:Inter,Arial,sans-serif}}#root{{position:relative;width:1920px;height:1080px;overflow:hidden;background:#050510}} .scene{{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 14%;opacity:0;background:radial-gradient(circle at 72% 45%,var(--primary) 0%,transparent 46%),linear-gradient(135deg,var(--base),#03040a 78%)}} .scene:before{{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.62),transparent 62%,rgba(0,0,0,.28));pointer-events:none}} .eyebrow{{position:relative;font-size:20px;letter-spacing:.28em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:24px}} .title{{position:relative;font-size:44px;font-weight:600;letter-spacing:.04em;max-width:920px;margin:0 0 34px;color:rgba(255,255,255,.9)}} .description{{position:relative;font-size:64px;font-weight:800;line-height:1.08;letter-spacing:-.025em;max-width:1240px;text-wrap:balance;text-shadow:0 8px 35px rgba(0,0,0,.5)}} .motif{{position:absolute;right:12%;top:23%;width:420px;height:420px;border:1px solid var(--accent);border-radius:50%;opacity:.55;box-shadow:0 0 80px var(--primary),inset 0 0 60px var(--primary)}} .motif:before,.motif:after{{content:"";position:absolute;inset:44px;border:1px solid var(--accent);border-radius:50%}} .motif:after{{inset:130px}} .scene-number{{position:absolute;right:11%;bottom:15%;font-size:140px;font-weight:800;line-height:1;color:rgba(255,255,255,.055)}} .progress{{position:absolute;left:7%;right:7%;bottom:7%;height:3px;background:rgba(255,255,255,.14);z-index:5}} .progress span{{display:block;height:100%;width:0;background:#fff}}</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script></head><body>
 <div id="root" data-hf-id="hf-storyboard-root" data-composition-id="storyboard" data-start="0" data-duration="{duration:.3f}" data-width="1920" data-height="1080">{audio_tag}<div class="progress"><span id="progress"></span></div></div>
-<script>const AUDIO_DATA={audio_json};const STORYBOARD={_json_script(scenes)};const duration={duration:.3f};const root=document.getElementById('root');const progress=document.getElementById('progress');for(const [i,scene] of STORYBOARD.entries()){{const el=document.createElement('section');el.className='scene';el.id='storyboard-scene-'+i;el.style.setProperty('--base',scene.palette.base||'#050510');el.style.setProperty('--primary',scene.palette.primary||'#263238');el.style.setProperty('--accent',scene.palette.accent||'#a5b4fc');el.innerHTML='<div class="eyebrow">'+scene.id.replace(/^lyric-/,'LYRIC ')+'</div><div class="title">'+scene.title+'</div><div class="description">'+scene.description+'</div><div class="motif"></div><div class="scene-number">'+String(i+1).padStart(2,'0')+'</div>';root.appendChild(el)}}const elements=[...document.querySelectorAll('.scene')];const tl=gsap.timeline({{paused:true}});STORYBOARD.forEach((scene,i)=>{{const at=Math.max(0,scene.start);const end=Math.max(at+0.8,scene.end);tl.fromTo(elements[i],{{autoAlpha:0,scale:1.035}},{{autoAlpha:1,scale:1,duration:.75,ease:'power2.out'}},at);tl.to(elements[i],{{autoAlpha:0,duration:.55,ease:'power1.inOut'}},Math.max(at,end-.55));tl.to(elements[i].querySelector('.motif'),{{rotation:i%2?360:-360,scale:1.08,duration:Math.max(.8,end-at),ease:'none'}},at);}});tl.to(progress,{{width:'100%',duration:{duration:.3f},ease:'none'}},0);if(AUDIO_DATA&&AUDIO_DATA.frames){{for(let f=0;f<AUDIO_DATA.totalFrames;f++){{const frame=AUDIO_DATA.frames[f];const energy=frame.energy||0;const bass=(frame.bands&&frame.bands[0])||0;tl.to('.motif',{{scale:1+energy*.12+(frame.isBeat?.10:0),opacity:.45+energy*.55,boxShadow:'0 0 '+(40+bass*80)+'px var(--primary)'}},f/AUDIO_DATA.fps,0);}}}}window.__timelines=window.__timelines||{{}};window.__timelines.storyboard=tl;tl.progress(0);</script></body></html>'''
+<script>const AUDIO_DATA={audio_json};const STORYBOARD={_json_script(scenes)};const duration={duration:.3f};const root=document.getElementById('root');const progress=document.getElementById('progress');for(const [i,scene] of STORYBOARD.entries()){{const el=document.createElement('section');el.className='scene';el.id='storyboard-scene-'+i;el.style.setProperty('--base',scene.palette.base||'#050510');el.style.setProperty('--primary',scene.palette.primary||'#263238');el.style.setProperty('--accent',scene.palette.accent||'#a5b4fc');el.innerHTML='<div class="eyebrow">'+scene.id.replace(/^lyric-/,'LYRIC ')+'</div><div class="title">'+scene.title+'</div><div class="description">'+scene.description+'</div><div class="motif"></div><div class="scene-number">'+String(i+1).padStart(2,'0')+'</div>';root.appendChild(el)}}const elements=[...document.querySelectorAll('.scene')];const tl=gsap.timeline({{paused:true}});STORYBOARD.forEach((scene,i)=>{{const el=elements[i];const at=Math.max(0,scene.start);const end=Math.max(at+0.8,scene.end);const dur=Math.max(.8,end-at);const cam=scene.camera_treatment||null;tl.fromTo(el,{{autoAlpha:0}},{{autoAlpha:1,duration:.75,ease:'power2.out'}},at);if(cam){{tl.fromTo(el,{{scale:cam.scale_from}},{{scale:cam.scale_to,duration:dur,ease:'none'}},at);if(cam.noise_px>0){{const steps=Math.min(14,Math.max(2,Math.round(dur/.45)));for(let k=0;k<=steps;k++){{const h1=Math.sin((i+1)*12.9898+k*78.233)*43758.5453;const h2=Math.sin((i+1)*26.651+k*39.425)*28001.8384;const dx=(h1-Math.floor(h1)-.5)*2*cam.noise_px;const dy=(h2-Math.floor(h2)-.5)*2*cam.noise_px;tl.to(el,{{x:cam.x_to_px*(k/steps)+dx,y:cam.y_to_px*(k/steps)+dy,duration:dur/steps,ease:'sine.inOut'}},at+k*(dur/steps));}}}}else if(cam.x_to_px||cam.y_to_px){{tl.fromTo(el,{{x:0,y:0}},{{x:cam.x_to_px,y:cam.y_to_px,duration:dur,ease:'none'}},at);}}}}else{{tl.fromTo(el,{{scale:1.035}},{{scale:1,duration:.75,ease:'power2.out'}},at);}}tl.to(el,{{autoAlpha:0,duration:.55,ease:'power1.inOut'}},Math.max(at,end-.55));tl.to(el.querySelector('.motif'),{{rotation:i%2?360:-360,scale:1.08,duration:dur,ease:'none'}},at);}});tl.to(progress,{{width:'100%',duration:{duration:.3f},ease:'none'}},0);if(AUDIO_DATA&&AUDIO_DATA.frames){{for(let f=0;f<AUDIO_DATA.totalFrames;f++){{const frame=AUDIO_DATA.frames[f];const energy=frame.energy||0;const bass=(frame.bands&&frame.bands[0])||0;tl.to('.motif',{{scale:1+energy*.12+(frame.isBeat?.10:0),opacity:.45+energy*.55,boxShadow:'0 0 '+(40+bass*80)+'px var(--primary)'}},f/AUDIO_DATA.fps,0);}}}}window.__timelines=window.__timelines||{{}};window.__timelines.storyboard=tl;tl.progress(0);</script></body></html>'''
 
 
 def compile_storyboard(
