@@ -44,6 +44,8 @@ export interface DataPoint {
   temp?: number;
   vram?: number;
   util?: number;
+  /** Board power draw in watts (NVML), when the sensor reports it. */
+  power?: number;
   /** Dominant workload key for this sample (T-PLT-82), when attributed. */
   workload?: string;
 }

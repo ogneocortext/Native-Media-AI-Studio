@@ -31,6 +31,7 @@ interface ChartsProps {
     temp?: number;
     vram?: number;
     util?: number;
+    power?: number;
     workload?: string;
   }[];
   tempStats: { min: number; max: number };
@@ -64,6 +65,11 @@ export function GpuCharts({
     chartData.length >= 2 ? chartData[chartData.length - 1].time - chartData[0].time : 0;
   const fmtSpanTime = (ms: number) =>
     new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const powerVals = chartData.map((d) => d.power).filter((v): v is number => v != null);
+  const powerMin = powerVals.length ? Math.floor(Math.min(...powerVals) / 10) * 10 : 0;
+  const powerMax = powerVals.length
+    ? Math.ceil(Math.max(...powerVals) / 10) * 10 + 10
+    : 200;
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
@@ -349,6 +355,98 @@ export function GpuCharts({
         <p className="text-[11px] text-muted/60 mt-2 tabular-nums">
           VRAM {vramStats.min.toFixed(0)}–{vramStats.max.toFixed(0)}% • GPU{" "}
           {utilStats.min.toFixed(0)}–{utilStats.max.toFixed(0)}% in view
+        </p>
+      </Card>
+
+      {/* Power draw history */}
+      <Card
+        title={`Power Draw — ${rangeLabel}`}
+        className="!p-4"
+        headerActions={
+          <span className="flex items-center gap-1.5 text-[11px] text-muted">
+            <span className="w-2 h-2 rounded-full bg-[#fbbf24]" />
+            Board W
+          </span>
+        }
+      >
+        {chartData.length < 2 || powerVals.length === 0 ? (
+          <div className="h-48 flex items-center justify-center text-xs text-muted">
+            {powerVals.length === 0
+              ? "Power sensor unavailable on this GPU/driver"
+              : `Collecting data… ${chartData.length}/2 points`}
+          </div>
+        ) : (
+          <div
+            className="h-64"
+            role="img"
+            aria-label={`GPU board power draw over ${rangeLabel}`}
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart
+                data={chartData}
+                margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+                syncId="gpu"
+              >
+                <defs>
+                  <linearGradient id="powerGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#fbbf24" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="#fbbf24" stopOpacity={0.02} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="rgba(255,255,255,0.08)"
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="time"
+                  type="number"
+                  scale="time"
+                  domain={["dataMin", "dataMax"]}
+                  tickFormatter={makeTimeTick(rangeMs)}
+                  tick={AXIS_TICK}
+                  tickCount={5}
+                  tickMargin={8}
+                  stroke="rgba(255,255,255,0.15)"
+                />
+                <YAxis
+                  domain={[powerMin, powerMax]}
+                  tick={AXIS_TICK}
+                  tickCount={6}
+                  width={44}
+                  stroke="rgba(255,255,255,0.15)"
+                  label={{
+                    value: "W",
+                    angle: -90,
+                    position: "insideLeft",
+                    fill: "#a8b0bd",
+                    fontSize: 11,
+                  }}
+                />
+                <Tooltip
+                  content={<ChartTooltip />}
+                  cursor={{ stroke: "rgba(255,255,255,0.25)", strokeWidth: 1 }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="power"
+                  stroke="#fbbf24"
+                  strokeWidth={2.5}
+                  fill="url(#powerGrad)"
+                  name="Power"
+                  unit="W"
+                  dot={false}
+                  activeDot={{ r: 4, strokeWidth: 1, stroke: "#fff" }}
+                  isAnimationActive={false}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+        <p className="text-[11px] text-muted/60 mt-2 tabular-nums">
+          {powerVals.length > 0
+            ? `${powerVals.length} samples • ${Math.min(...powerVals).toFixed(0)}–${Math.max(...powerVals).toFixed(0)} W in view • NVML board power`
+            : "No power readings in view"}
         </p>
       </Card>
     </div>

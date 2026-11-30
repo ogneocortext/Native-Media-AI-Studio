@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Zap, PlugZap, RotateCcw, RefreshCw } from "lucide-react";
 import { Card } from "../../components/common";
 import { useHealthStore } from "../../state/healthStore";
+import { getGPUHistory } from "../../services/api";
 
 const RATE_KEY = "nmas-gpu-power-rate-kwh";
 const HOUR_PRESETS = [0.5, 1, 4, 8, 24];
@@ -35,6 +36,36 @@ function formatCost(usd: number): string {
   return `$${usd.toFixed(4)}`;
 }
 
+interface WindowEnergy {
+  wh1h: number | null;
+  wh24h: number | null;
+}
+
+/** Trapezoid-integrate recorded power samples into Wh per lookback window. */
+function energyFromHistory(
+  points: { ts_ms: number; power_draw_w?: number | null }[],
+  nowMs: number,
+): WindowEnergy {
+  const sorted = [...points].sort((a, b) => a.ts_ms - b.ts_ms);
+  let wh1h = 0;
+  let wh24h = 0;
+  let seen = false;
+  for (let i = 1; i < sorted.length; i++) {
+    const prev = sorted[i - 1];
+    const cur = sorted[i];
+    if (prev.power_draw_w == null || cur.power_draw_w == null) continue;
+    const dtH = (cur.ts_ms - prev.ts_ms) / 3_600_000;
+    if (dtH <= 0 || dtH > 0.25) continue; // skip gaps (monitor restarts, sleeps)
+    const wh = ((prev.power_draw_w + cur.power_draw_w) / 2) * dtH;
+    wh24h += wh;
+    if (cur.ts_ms >= nowMs - 3_600_000) {
+      wh1h += wh;
+      seen = true;
+    }
+  }
+  return { wh1h: seen ? wh1h : null, wh24h: wh24h > 0 ? wh24h : null };
+}
+
 export function PowerUsageCard() {
   const snapshot = useHealthStore((s) => s.granular.gpu.snapshot);
   const fetchGPUData = useHealthStore((s) => s.fetchGPUData);
@@ -46,10 +77,33 @@ export function PowerUsageCard() {
     return Number.isFinite(saved) && saved > 0 ? saved : 0.16;
   });
   const [hours, setHours] = useState(1);
+  const [windowEnergy, setWindowEnergy] = useState<WindowEnergy>({
+    wh1h: null,
+    wh24h: null,
+  });
 
   useEffect(() => {
     void fetchGPUData();
   }, [fetchGPUData]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = () => {
+      getGPUHistory("24h", 5000)
+        .then((res) => {
+          if (!cancelled) setWindowEnergy(energyFromHistory(res.points, Date.now()));
+        })
+        .catch(() => {
+          /* history endpoint optional */
+        });
+    };
+    load();
+    const timer = setInterval(load, 60_000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, []);
 
   const watts = snapshot?.power_draw_w ?? null;
 
@@ -199,6 +253,14 @@ export function PowerUsageCard() {
               <span className="text-muted">/kWh</span>
             </div>
           </div>
+
+          {(windowEnergy.wh1h != null || windowEnergy.wh24h != null) && (
+            <p className="text-[11px] text-muted/80 tabular-nums">
+              Recorded (telemetry):
+              {windowEnergy.wh1h != null ? ` last 1h ${formatEnergy(windowEnergy.wh1h)}` : ""}
+              {windowEnergy.wh24h != null ? ` • last 24h ${formatEnergy(windowEnergy.wh24h)}` : ""}
+            </p>
+          )}
 
           <p className="text-[11px] text-muted/60">
             Default rate is the APS Surprise, AZ all-in average (~16¢/kWh). On time-of-use plans,
