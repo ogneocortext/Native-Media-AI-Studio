@@ -15,9 +15,12 @@ package main
 // GET /bridges, GET /version.
 // Config: MCP_BRIDGE_ENDPOINTS and MCP_BRIDGE_HEALTH_PATHS
 // (name=url / name=path, comma-separated overrides of the defaults).
+// Optional: GO_GATEWAY_TOKEN requires `Authorization: Bearer <token>` on
+// /proxy/* when set (health/bridges/version stay open for local monitoring).
 
 import (
 	"context"
+	"crypto/subtle"
 	"io"
 	"net/http"
 	"net/url"
@@ -51,9 +54,14 @@ var (
 	gatewayHealthTimeout  = 2 * time.Second
 	gatewayHealthClient   = &http.Client{Timeout: gatewayHealthTimeout}
 	gatewayProxyClient    = &http.Client{Timeout: gatewayRequestTimeout}
+	// gatewayToken, when non-empty, gates /proxy/* behind a bearer check.
+	// Unset by default: the listener is loopback-only, so the token is for
+	// deployments that also expose the port (e.g. tailscale serve).
+	gatewayToken string
 )
 
 func init() {
+	gatewayToken = os.Getenv("GO_GATEWAY_TOKEN")
 	if extra := os.Getenv("MCP_BRIDGE_ENDPOINTS"); extra != "" {
 		for _, pair := range strings.Split(extra, ",") {
 			kv := strings.SplitN(pair, "=", 2)
@@ -141,6 +149,13 @@ func gatewayMux() *http.ServeMux {
 	}))
 
 	mux.HandleFunc("/proxy/{bridge}/{path...}", cors(func(w http.ResponseWriter, r *http.Request) {
+		if gatewayToken != "" {
+			want := "Bearer " + gatewayToken
+			if subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte(want)) != 1 {
+				writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "missing or invalid bearer token"})
+				return
+			}
+		}
 		bridge := r.PathValue("bridge")
 		target, ok := bridgeEndpoints[bridge]
 		if !ok {
