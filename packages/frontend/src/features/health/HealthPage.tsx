@@ -52,6 +52,7 @@ import {
   ComfyUICard,
   ResourceCard,
   GPUCard,
+  PowerUsageCard,
   ActionLog,
   PerformanceHistoryCard,
   ServiceChecksCard,
@@ -647,6 +648,7 @@ export function HealthPage() {
               subtext={`${health?.disk.free_gb?.toFixed(1)}GB free`}
             />
             <GPUCard />
+            <PowerUsageCard />
           </div>
         </div>
         </div>
