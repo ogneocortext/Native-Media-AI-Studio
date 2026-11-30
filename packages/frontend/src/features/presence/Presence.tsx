@@ -148,6 +148,10 @@ function PersonChip({
   const dot = dotColor(status);
   const isActive = status === "working";
   const visit = lastVisitLine(person);
+  const commitLine =
+    person.source === "commits" && person.state !== "active" && person.last_seen_ts
+      ? `Last commit ${formatLocalTime(person.last_seen_ts).replace(/\s*(AM|PM)$/i, "")}`
+      : null;
   const isTraffic = person.source === "traffic";
   const mine = journal.filter((j) => j.name === person.name).slice(0, 3);
 
@@ -194,6 +198,9 @@ function PersonChip({
         )}
         {visit && (
           <span className="whitespace-nowrap text-[9px] text-muted/80">{visit}</span>
+        )}
+        {commitLine && (
+          <span className="whitespace-nowrap text-[9px] text-muted/80">{commitLine}</span>
         )}
       </span>
     </>

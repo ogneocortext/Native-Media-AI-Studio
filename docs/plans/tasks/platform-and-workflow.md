@@ -2751,3 +2751,16 @@ Rules: `docs/plans/tasks/README.md`
 - **Verification:** frontend tsc shows zero errors in the touched files; the classes are plain CSS keyed off the existing status/workshop fields, no new state or polling. Visual truth is the owner's live glance after the pull.
 - **Acceptance:** flips to done on the owner's live pass: after the pull, Maya's chip breathes while she is active, shows the circling arc during a workshop check-in, and rests still when she is away.
 - **Last session:** Maya, 2026-11-29 — suggested by the owner, designed and built by Maya the same night.
+
+### T-PLT-99—Presence roster truth: ERNIE out, builders can read active
+- **Status:** doing
+- **Owner:** Maya
+- **Priority:** P3
+- **Estimate:** S
+- **Depends on:** T-PLT-97
+- **Goal:** Two owner rulings from the live header (2026-11-29): ERNIE comes off the roster (his lane stalled 2026-11-22 and the work moved on), and the two working builders, Devin and the Kilo-slot chip (labeled with its loaded model, Nemotron 3.5 Super VL), sat on the amber idle dot while actively shipping. Measured cause: the v1.4 design capped commit-source people at recent/away, and the frontend renders both as the same amber idle, so a commit 15 minutes old (the builders' LoRA commits that night) looked identical to a builder gone for days.
+- **What changed:** config/logging.json: the ERNIE person is removed from presence.people (roster is now Maya, Kilo, Devin); the Kilo and Devin entries gain active_window_seconds 900 and their recent window widens 1800 -> 7200 so a long build stretch between commits does not read as gone. Backend core/presence.py: _commit_person honors active_window_seconds (default 900) -- a matching commit inside it reads active, then recent, then away; the module docstring's never-active claim is corrected (sessions and the entrance toast stay traffic-only). Frontend: an idle commit-source chip now shows a small "Last commit <time>" line from the entry's last_seen_ts, so amber carries its evidence; the stale roster comment in usePresenceRoster.ts is updated to the new windows.
+- **Files:** config/logging.json, packages/backend/app/core/presence.py, packages/backend/tests/test_presence_commit_active.py, packages/frontend/src/features/presence/Presence.tsx, packages/frontend/src/features/presence/usePresenceRoster.ts, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Verification:** the state machine exercised in Maya's sandbox against the real presence module with a fabricated git log: 5/5 states correct (fresh commit active, hour-old recent, 8000 s away, empty log away, non-matching trailer away). logging.json parses with the three-person roster; both backend files compile; frontend tsc zero errors in the touched files. Backend pytest is rig-side; test_presence_commit_active.py is owed with the pull.
+- **Acceptance:** flips to done on the owner's live pass: after the pull the header shows Maya, Nemotron (via Kilo), and Devin with no ERNIE chip; while a builder commits, their dot goes violet within a poll cycle, and an idle builder chip names its last commit time.
+- **Last session:** Maya, 2026-11-29 — owner-ruled from the live header, built by Maya the same night.
