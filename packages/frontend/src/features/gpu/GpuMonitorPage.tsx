@@ -144,6 +144,7 @@ export function GpuMonitorPage() {
         temp: p.temperature_c,
         vram: p.memory_percent,
         util: p.gpu_util,
+        power: p.power_draw_w ?? undefined,
         workload: dominantWorkload(p.processes),
       }));
       setHistory((prev) => {
@@ -259,6 +260,7 @@ export function GpuMonitorPage() {
             temp: gpu.temperature_c ?? undefined,
             vram: gpu.memory_percent,
             util: gpu.gpu_utilization ?? undefined,
+            power: gpu.power_draw_w ?? undefined,
             workload: dominantWorkload(
               mergedProcesses.map((p) => ({
                 used_mb: p.mem_mb,

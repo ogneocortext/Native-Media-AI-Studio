@@ -1070,6 +1070,8 @@ export interface GPUHistoryPoint {
   gpu_util?: number;
   mem_controller_util?: number;
   temperature_c?: number;
+  power_draw_w?: number | null;
+  power_limit_w?: number | null;
   /** Stored per-process attribution, when requested (T-PLT-81). */
   processes?: GPUHistoryProcess[];
 }

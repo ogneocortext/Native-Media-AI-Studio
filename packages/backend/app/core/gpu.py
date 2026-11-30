@@ -197,8 +197,9 @@ def log_gpu_telemetry(snapshot: dict, processes: list[dict] | None = None) -> in
             """
             INSERT INTO gpu_telemetry
             (ts_ms, ts_iso, gpu_name, memory_total, memory_used, memory_free,
-             memory_percent, gpu_util, mem_controller_util, temperature_c, processes_json)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             memory_percent, gpu_util, mem_controller_util, temperature_c,
+             power_draw_w, power_limit_w, processes_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 ts_ms,
@@ -211,6 +212,8 @@ def log_gpu_telemetry(snapshot: dict, processes: list[dict] | None = None) -> in
                 snapshot.get("gpu_utilization"),
                 snapshot.get("memory_controller_utilization"),
                 snapshot.get("temperature_c"),
+                snapshot.get("power_draw_w"),
+                snapshot.get("power_limit_w"),
                 json.dumps(_compact_processes(procs)),
             ),
         )
@@ -243,6 +246,8 @@ def get_gpu_history(
                 "gpu_util": r["gpu_util"],
                 "mem_controller_util": r["mem_controller_util"],
                 "temperature_c": r["temperature_c"],
+                "power_draw_w": r["power_draw_w"],
+                "power_limit_w": r["power_limit_w"],
             }
             if include_processes:
                 d["processes"] = _safe_json_loads(r["processes_json"], [])
@@ -270,7 +275,11 @@ def get_gpu_stats(since_ms: int | None = None) -> dict:
                 AVG(gpu_util) AS gpu_util_avg,
                 MIN(gpu_util) AS gpu_util_min,
                 MAX(gpu_util) AS gpu_util_max,
-                MAX(CASE WHEN gpu_util IS NOT NULL THEN gpu_util END) AS gpu_util_cur
+                MAX(CASE WHEN gpu_util IS NOT NULL THEN gpu_util END) AS gpu_util_cur,
+                AVG(power_draw_w) AS power_draw_w_avg,
+                MIN(power_draw_w) AS power_draw_w_min,
+                MAX(power_draw_w) AS power_draw_w_max,
+                MAX(CASE WHEN power_draw_w IS NOT NULL THEN power_draw_w END) AS power_draw_w_cur
             FROM gpu_telemetry
             WHERE (? IS NULL OR ts_ms >= ?)
             """,
@@ -312,6 +321,7 @@ def get_gpu_stats(since_ms: int | None = None) -> dict:
             "temperature_c": _stats("temperature_c"),
             "memory_percent": _stats("memory_percent"),
             "gpu_util": _stats("gpu_util"),
+            "power_draw_w": _stats("power_draw_w"),
         }
 
 
