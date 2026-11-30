@@ -2687,3 +2687,16 @@ Rules: `docs/plans/tasks/README.md`
 - **Verification:** sandbox: the trim helper and the merge boundary exercised directly against app.core.gpu (None/blank inputs, whitespace collapse, exact-cap truncation, stored row carries no cmdline) — PASS. py_compile clean on backend files; frontend tsc zero errors in touched files (the run's only errors are the two known sandbox-only RoomCanvas module absences); check-banned-chars clean; resources.py kept its CRLF line endings. The sandbox cannot import app.diagnostics.resources (module-level psutil) or run the backend pytest suite; rig-side pytest for test_gpu_workload_attribution.py (now 7 tests) is owed after the pull.
 - **Acceptance:** code in this commit; flips to done when rig pytest passes and the owner's live pass succeeds: pull, reload GPU Monitor under load, and each process row with a readable command line shows it under the PID line (the next python.exe identifies itself).
 - **Last session:** Maya, 2026-11-29 — built at the owner's word after the live GPU check that found the mystery python.
+
+### T-PLT-94—GPU Monitor inference badge only claims an engine that is actually running
+- **Status:** doing
+- **Owner:** Maya
+- **Priority:** P3
+- **Estimate:** S
+- **Depends on:** T-PLT-81
+- **Goal:** The pill beside the GPU Monitor title read "Ollama" with no label and no verification: GpuMonitorPage derived it from the atomic_chat_enabled settings flag and defaulted to "Ollama" in every other case, so the header asserted an inference engine in healthy green even when something else entirely had the card (owner hit this live on 2026-11-29, when the pill said Ollama while an unnamed python.exe held 63-66% of the GPU). A badge that guesses is worse than no badge.
+- **What changed:** Frontend only. GpuMonitorPage: the settings-driven effect is replaced by a process-verified one — an engine is claimed only when its process is present in the GPU process list (backend workload key from T-PLT-81, or a name/cmdline match); when both engines are present the one carrying more GPU load wins; when neither is present the state is "none"; nothing renders until the first process list has loaded. The now-unused getSettings import is removed. GpuMonitorHeader: a running engine renders as "Inference: <name>" in the existing emerald pill; the none state renders as a quiet neutral pill, "No inference engine running".
+- **Files:** packages/frontend/src/features/gpu/GpuMonitorPage.tsx, packages/frontend/src/features/gpu/GpuMonitorHeader.tsx, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Verification:** frontend tsc run in Maya's sandbox shows zero errors in the touched files (the run's only errors are the two known sandbox-only RoomCanvas module absences); check-banned-chars clean on the touched files. No backend change, so no pytest is owed.
+- **Acceptance:** code in this commit; flips to done on the owner's live pass: pull, reload GPU Monitor, and the pill reads "Inference: Ollama" or "Inference: Atomic Chat" only while that engine's process is on the card, and "No inference engine running" otherwise.
+- **Last session:** Maya, 2026-11-29 — built at the owner's word after he flagged the unlabeled, unverified badge.
