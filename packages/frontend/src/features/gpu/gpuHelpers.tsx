@@ -85,6 +85,68 @@ export function formatMBPair(used?: number | null, total?: number | null): strin
 }
 
 // ---------------------------------------------------------------------------
+// Workload attribution (T-PLT-82): which workload dominated a sample
+// ---------------------------------------------------------------------------
+export interface StoredProcess {
+  pid?: number;
+  name?: string;
+  used_mb?: number | null;
+  util_pct?: number | null;
+  workload?: string;
+}
+
+/**
+ * The workload responsible for a stored sample: the process with the
+ * highest engine load. When no process reports load (older rows), fall
+ * back to the largest memory holder, but only when it holds enough VRAM
+ * to plausibly be the cause (>= 512 MB) — desktop processes holding a
+ * few MB are not what heats a card.
+ */
+export function dominantWorkload(processes?: StoredProcess[] | null): string | undefined {
+  if (!processes || processes.length === 0) return undefined;
+  let bestUtil: StoredProcess | undefined;
+  for (const p of processes) {
+    if (p.util_pct == null) continue;
+    if (!bestUtil || (p.util_pct ?? 0) > (bestUtil.util_pct ?? 0)) bestUtil = p;
+  }
+  if (bestUtil && (bestUtil.util_pct ?? 0) >= 1) return bestUtil.workload;
+  let bestMem: StoredProcess | undefined;
+  for (const p of processes) {
+    if (p.used_mb == null) continue;
+    if (!bestMem || (p.used_mb ?? 0) > (bestMem.used_mb ?? 0)) bestMem = p;
+  }
+  if (bestMem && (bestMem.used_mb ?? 0) >= 512) return bestMem.workload;
+  return undefined;
+}
+
+export interface WorkloadRun {
+  x1: number;
+  x2: number;
+  workload: string;
+}
+
+/** Contiguous same-workload runs over chart data, for chart shading. */
+export function workloadRuns(data: DataPoint[]): WorkloadRun[] {
+  const runs: WorkloadRun[] = [];
+  let cur: WorkloadRun | undefined;
+  for (let i = 0; i < data.length; i++) {
+    const p = data[i];
+    const next = data[i + 1];
+    if (!p.workload) {
+      cur = undefined;
+      continue;
+    }
+    if (cur && cur.workload === p.workload) {
+      cur.x2 = next ? next.time : p.time;
+    } else {
+      cur = { x1: p.time, x2: next ? next.time : p.time, workload: p.workload };
+      runs.push(cur);
+    }
+  }
+  return runs.filter((r) => r.x2 > r.x1);
+}
+
+// ---------------------------------------------------------------------------
 // History storage + downsampling
 // ---------------------------------------------------------------------------
 export function loadHistory(): DataPoint[] {
@@ -110,12 +172,19 @@ export function downsample(data: DataPoint[], maxPoints: number): DataPoint[] {
       const vals = bucket.map((d) => d[key] as number).filter((v) => typeof v === "number");
       return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : undefined;
     };
+    // The bucket speaks for its hottest moment: the workload of the
+    // highest-util point is the one that was straining the card.
+    let hottest = bucket[0];
+    for (const d of bucket) {
+      if ((d.util ?? 0) > (hottest.util ?? 0)) hottest = d;
+    }
     out.push({
       time: bucket[Math.floor(bucket.length / 2)].time,
       label: bucket[Math.floor(bucket.length / 2)].label,
       temp: avg("temp"),
       vram: avg("vram"),
       util: avg("util"),
+      workload: hottest.workload,
     });
   }
   return out;

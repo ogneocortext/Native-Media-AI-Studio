@@ -1038,6 +1038,19 @@ export interface GPUProcessInfo {
   pid: number;
   name: string;
   mem_mb: number;
+  /** Busiest GPU engine load for the process, percent (T-PLT-81). */
+  util_pct?: number | null;
+  /** Workload key from the backend classifier (T-PLT-81). */
+  workload?: string;
+}
+
+export interface GPUHistoryProcess {
+  pid?: number;
+  name?: string;
+  used_mb?: number | null;
+  util_pct?: number | null;
+  workload?: string;
+  kind?: string;
 }
 
 export interface GPUHistoryPoint {
@@ -1051,6 +1064,8 @@ export interface GPUHistoryPoint {
   gpu_util?: number;
   mem_controller_util?: number;
   temperature_c?: number;
+  /** Stored per-process attribution, when requested (T-PLT-81). */
+  processes?: GPUHistoryProcess[];
 }
 
 export interface GPUStats {

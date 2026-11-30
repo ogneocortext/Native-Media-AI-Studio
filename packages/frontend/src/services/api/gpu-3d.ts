@@ -36,10 +36,12 @@ export async function getGPUProcesses(): Promise<{ processes: GPUProcessInfo[]; 
 export async function getGPUHistory(
   range?: string,
   limit = 2000,
+  includeProcesses = false,
 ): Promise<{ points: GPUHistoryPoint[]; count: number }> {
   const params = new URLSearchParams();
   if (range) params.set("range", range);
   params.set("limit", String(limit));
+  if (includeProcesses) params.set("include_processes", "true");
   return getJson<{ points: GPUHistoryPoint[]; count: number }>(
     `${BASE}/history?${params.toString()}`,
     { timeout: 30000 },

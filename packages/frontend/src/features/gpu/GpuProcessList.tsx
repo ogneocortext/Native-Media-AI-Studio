@@ -4,11 +4,14 @@
 import { Card } from "../../components/common";
 import { Search, Eye, EyeOff, Filter } from "lucide-react";
 import { formatMB, labelForProcess, iconForProcess, getUsageColor } from "./gpuHelpers";
+import { workloadLabel } from "./gpuConstants";
 
 interface ProcessRow {
   pid: number;
   name: string;
   mem_mb: number;
+  util_pct?: number | null;
+  workload?: string;
 }
 
 interface GpuProcessListProps {
@@ -204,6 +207,7 @@ export function GpuProcessList({
                   <p className="text-sm font-medium text-white truncate">{label}</p>
                   <p className="text-[11px] text-muted truncate tabular-nums">
                     PID {proc.pid} • {proc.name} • {share.toFixed(1)}% of VRAM
+                    {proc.workload ? ` • ${workloadLabel(proc.workload)}` : ""}
                   </p>
                   <div className="mt-1 h-1 rounded-full bg-white/10 overflow-hidden max-w-[220px]">
                     <div
@@ -215,11 +219,22 @@ export function GpuProcessList({
                     />
                   </div>
                 </div>
-                <span
-                  className={`font-mono text-xs shrink-0 tabular-nums ${isLarge ? "text-amber-300" : "text-gray-300"}`}
-                >
-                  {formatMB(mem)}
-                </span>
+                <div className="shrink-0 text-right">
+                  <span
+                    className={`font-mono text-xs tabular-nums ${isLarge ? "text-amber-300" : "text-gray-300"}`}
+                  >
+                    {formatMB(mem)}
+                  </span>
+                  {proc.util_pct != null && (
+                    <p
+                      className="font-mono text-[11px] tabular-nums"
+                      style={{ color: getUsageColor(proc.util_pct) }}
+                      title="GPU engine load for this process"
+                    >
+                      GPU {proc.util_pct.toFixed(0)}%
+                    </p>
+                  )}
+                </div>
               </div>
             );
           })}

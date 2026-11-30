@@ -13,9 +13,17 @@ import {
 } from "../../services/api";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { usePolling } from "../../hooks";
-import { downsample, calcStats, loadHistory, trendIcon, labelForProcess } from "./gpuHelpers";
+import {
+  downsample,
+  calcStats,
+  loadHistory,
+  trendIcon,
+  labelForProcess,
+  dominantWorkload,
+} from "./gpuHelpers";
 import { GpuMonitorHeader } from "./GpuMonitorHeader";
 import { GpuMetricCards } from "./GpuMetricCards";
+import { GpuStrainPanel } from "./GpuStrainPanel";
 import { GpuTrendingControls } from "./GpuTrendingControls";
 import { GpuCharts } from "./GpuCharts";
 import { GpuLongTermOverview } from "./GpuLongTermOverview";
@@ -121,7 +129,7 @@ export function GpuMonitorPage() {
   // hydrate from DB when range changes
   const hydrateFromDB = useCallback(async (rangeId: RangeId) => {
     try {
-      const { points } = await getGPUHistory(rangeId, 4000);
+      const { points } = await getGPUHistory(rangeId, 4000, true);
       if (points.length === 0) return;
       const dbPoints: DataPoint[] = points.map((p) => ({
         time: p.ts_ms,
@@ -133,6 +141,7 @@ export function GpuMonitorPage() {
         temp: p.temperature_c,
         vram: p.memory_percent,
         util: p.gpu_util,
+        workload: dominantWorkload(p.processes),
       }));
       setHistory((prev) => {
         const newestDb = dbPoints[dbPoints.length - 1]?.time ?? 0;
@@ -172,13 +181,35 @@ export function GpuMonitorPage() {
         getGPUProcesses().catch(() => ({ processes: [] as GPUProcessInfo[], count: 0 })),
       ]);
       setSnapshot(gpu);
-      const snapshotProcs = (gpu.processes ?? []).map((p) => ({
-        pid: p.pid,
-        name: p.name,
-        mem_mb: p.used_mb ?? 0,
-      }));
-      const hasSnapshotMemory = snapshotProcs.some((p) => p.mem_mb > 0);
-      setProcesses(hasSnapshotMemory ? snapshotProcs : procs.processes);
+      // Merge both process sources by PID (T-PLT-82): the WDDM list
+      // carries per-process load + workload labels, the snapshot list is
+      // the NVML view; either can see a process the other missed.
+      const byPid = new Map<number, GPUProcessInfo>();
+      for (const p of procs.processes) {
+        byPid.set(p.pid, {
+          pid: p.pid,
+          name: p.name,
+          mem_mb: p.mem_mb,
+          util_pct: p.util_pct ?? null,
+          workload: p.workload,
+        });
+      }
+      for (const p of gpu.processes ?? []) {
+        const existing = byPid.get(p.pid);
+        if (existing) {
+          existing.mem_mb = Math.max(existing.mem_mb || 0, p.used_mb ?? 0);
+        } else {
+          byPid.set(p.pid, {
+            pid: p.pid,
+            name: p.name,
+            mem_mb: p.used_mb ?? 0,
+            util_pct: null,
+            workload: undefined,
+          });
+        }
+      }
+      const mergedProcesses = [...byPid.values()];
+      setProcesses(mergedProcesses);
       setLastUpdated(Date.now());
       setNowTick(Date.now());
       setConsecutiveErrors(0);
@@ -197,6 +228,13 @@ export function GpuMonitorPage() {
             temp: gpu.temperature_c ?? undefined,
             vram: gpu.memory_percent,
             util: gpu.gpu_utilization ?? undefined,
+            workload: dominantWorkload(
+              mergedProcesses.map((p) => ({
+                used_mb: p.mem_mb,
+                util_pct: p.util_pct,
+                workload: p.workload,
+              })),
+            ),
           };
           return [...prev, point].slice(-MAX_HISTORY);
         });
@@ -240,7 +278,10 @@ export function GpuMonitorPage() {
 
   const filtered = useMemo(() => {
     let list = processes;
-    if (!showIdle && snapshot?.memory_available) list = list.filter((p) => p.mem_mb > 1);
+    // A process under real GPU load is never "idle", however little
+    // memory it holds (T-PLT-82).
+    if (!showIdle && snapshot?.memory_available)
+      list = list.filter((p) => p.mem_mb > 1 || (p.util_pct ?? 0) >= 1);
     if (query.trim()) {
       const q = query.toLowerCase();
       list = list.filter(
@@ -253,7 +294,9 @@ export function GpuMonitorPage() {
     return [...list].sort((a, b) => (b.mem_mb || 0) - (a.mem_mb || 0));
   }, [processes, showIdle, query, snapshot?.memory_available]);
 
-  const hiddenIdleCount = processes.length - processes.filter((p) => p.mem_mb > 1).length;
+  const hiddenIdleCount =
+    processes.length -
+    processes.filter((p) => p.mem_mb > 1 || (p.util_pct ?? 0) >= 1).length;
   const totalAccounted = processes.reduce((a, p) => a + (p.mem_mb || 0), 0);
   const vramTotal = snapshot?.memory_total_mb ?? 0;
   const unaccountedMb = Math.max(0, (snapshot?.memory_used_mb ?? 0) - totalAccounted);
@@ -397,6 +440,14 @@ export function GpuMonitorPage() {
         vramStats={vramStats}
         utilStats={utilStats}
         historyLength={history.length}
+      />
+
+      <GpuStrainPanel
+        processes={processes}
+        temp={snapshot.temperature_c}
+        gpuUtil={snapshot.gpu_utilization}
+        windowHistory={windowHistory}
+        rangeLabel={rangeLabel}
       />
 
       <GpuTrendingControls
