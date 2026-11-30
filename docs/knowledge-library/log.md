@@ -289,3 +289,5 @@ for AI agents.
 
 - Added `docs/knowledge-library/best-utilizing-torch-2-14-cu126-on-gtx-1070-ti-pascal-8gb-november-2026.md` → `#technical`
 
+- Added `docs/knowledge-library/fp32-precision-and-model-sizing-for-gtx-1070-ti-pascal-8gb-november-2026.md` → `#technical`
+
