@@ -32,6 +32,9 @@ from .vram_adapters import (
     _unload_ollama_models,
 )
 from .vram_config import (
+    KV_CACHE_DEFAULT_QUANT,
+    KV_CACHE_HEADROOM_MB,
+    KV_CACHE_MODEL_SPECS,
     MAX_SYSTEM_RAM_PERCENT,
     MIN_SYSTEM_RAM_FOR_OFFLOAD,
     MIN_VRAM_FOR_3D,
@@ -214,6 +217,45 @@ class VRAMManager:
             if not getattr(self, "_gpustat_available", False):
                 logger.warning("VRAM Manager: GPU monitoring not available: %s", e)
 
+    def estimate_kv_cache_mb(
+        self,
+        model_name: str,
+        context_tokens: int,
+        quant: str | None = None,
+    ) -> int:
+        """Estimate KV cache VRAM (MB) for a model at a given context length.
+
+        Uses the model's KV cache spec from ``KV_CACHE_MODEL_SPECS``:
+          bytes_per_token = 2 × cached_layers × kv_heads × head_dim × bytes_per_element
+          total_bytes     = bytes_per_token × min(context_tokens, swa_window or context)
+
+        Sliding-window models (gemma4) cap at ``swa_window``; full-attention models
+        grow linearly with context.
+
+        Args:
+            model_name: Ollama model name (e.g. ``"qwen3.5:4b"``).
+            context_tokens: Expected context length in tokens.
+            quant: ``"q8_0"`` (default, halves size) or ``"fp16"`` (full precision).
+
+        Returns:
+            Estimated KV cache size in MB, or 0 if the model spec is unknown.
+        """
+        spec = KV_CACHE_MODEL_SPECS.get(model_name)
+        if spec is None or context_tokens <= 0:
+            return 0
+
+        cached_layers, kv_heads, head_dim, swa_window = spec
+        # For sliding-window models, the KV cache is capped at the window size.
+        effective_context = (
+            min(context_tokens, swa_window) if swa_window is not None else context_tokens
+        )
+
+        elements_per_token = 2 * cached_layers * kv_heads * head_dim  # K + V
+        bytes_per_element = 1 if (quant or KV_CACHE_DEFAULT_QUANT) == "q8_0" else 2
+        bytes_per_token = elements_per_token * bytes_per_element
+
+        return int((bytes_per_token * effective_context) // (1024 * 1024))
+
     @property
     def current_workload(self) -> GPUWorkload:
         """Get current GPU workload type."""
@@ -236,7 +278,11 @@ class VRAMManager:
             nvml_available=self._nvml_available,
         )
 
-    async def preflight_check(self, required_mb: int = 4096) -> dict[str, Any]:
+    async def preflight_check(
+        self,
+        required_mb: int = 4096,
+        context_tokens: int | None = None,
+    ) -> dict[str, Any]:
         """Advisory, read-only VRAM availability check.
 
         Unlike :meth:`begin_3d_generation` this never marks ComfyUI busy and
@@ -244,14 +290,19 @@ class VRAMManager:
         warn the user before enqueuing work can call it without a matching
         :meth:`end_3d_generation` (or :meth:`end_music_generation`) cleanup call.
 
-        When free VRAM is below ``required_mb`` the Ollama models are offloaded
-        as a courtesy and ``_ollama_loaded`` is updated so a later
-        :meth:`end_3d_generation` (or the next 3D render / music generation)
+        When ``context_tokens`` is given, the estimate also reserves headroom
+        for KV cache growth during generation (based on the resident model's
+        KV cache spec from :data:`vram_config.KV_CACHE_MODEL_SPECS`), so a
+        long-context request doesn't OOM mid-generation after starting fine.
+
+        When free VRAM is below ``required_mb`` (+ estimated KV cache) the
+        Ollama models are offloaded as a courtesy and ``_ollama_loaded`` is
+        updated so a later :meth:`end_3d_generation` (or :meth:`end_music_generation`)
         restores them.
 
         Returns:
             Dict with ``available``, ``free_mb``, ``total_mb``, ``required_mb``,
-            ``offloaded`` and ``message``.
+            ``kv_cache_mb``, ``offloaded`` and ``message``.
         """
         status = await self.get_vram_status()
         if not status.get("available"):
@@ -260,22 +311,34 @@ class VRAMManager:
                 "free_mb": 0,
                 "total_mb": 0,
                 "required_mb": required_mb,
+                "kv_cache_mb": 0,
                 "offloaded": False,
                 "message": "VRAM monitoring unavailable -- proceeding",
             }
 
         free_mb = status.get("free_mb", status.get("memory_free_mb", 0))
         total_mb = status.get("total_mb", status.get("memory_total_mb", 0))
+
+        # Estimate KV cache growth for the resident model if context is known.
+        kv_cache_mb = 0
+        resident_model = self._ollama_model_name or self._atomic_chat_model_name
+        if context_tokens and resident_model:
+            kv_cache_mb = self.estimate_kv_cache_mb(resident_model, context_tokens)
+
+        # Total requirement = workload budget + KV cache headroom.
+        total_required = required_mb + kv_cache_mb + KV_CACHE_HEADROOM_MB
+
         result: dict[str, Any] = {
             "available": True,
             "free_mb": free_mb,
             "total_mb": total_mb,
             "required_mb": required_mb,
+            "kv_cache_mb": kv_cache_mb,
             "offloaded": False,
             "message": f"VRAM OK: {free_mb}MB free of {total_mb}MB",
         }
 
-        if free_mb >= required_mb:
+        if free_mb >= total_required:
             return result
 
         # Not enough VRAM -- offload backend models as a courtesy before reporting failure.
@@ -301,13 +364,14 @@ class VRAMManager:
             result["free_mb"] = recheck.get(
                 "free_mb", recheck.get("memory_free_mb", result["free_mb"])
             )
-            if result["free_mb"] >= required_mb:
+            if result["free_mb"] >= total_required:
                 result["message"] = "Offloaded backend models to free VRAM"
                 return result
 
         result["available"] = False
         result["message"] = (
-            f"Insufficient VRAM: {result['free_mb']}MB free, {required_mb}MB required"
+            f"Insufficient VRAM: {result['free_mb']}MB free, {total_required}MB required "
+            f"(workload {required_mb}MB + KV cache {kv_cache_mb}MB + headroom {KV_CACHE_HEADROOM_MB}MB)"
         )
         return result
 
@@ -1358,11 +1422,19 @@ class VRAMManager:
 
         return None
 
-    async def preflight_lookahead(self, required_mb: int = 4096) -> dict[str, Any]:
+    async def preflight_lookahead(
+        self, required_mb: int = 4096, context_tokens: int | None = None
+    ) -> dict[str, Any]:
         """Look-ahead VRAM reservation: sum queued job requirements + requested.
 
+        When ``context_tokens`` is given, the estimate also reserves headroom
+        for KV cache growth during generation (based on the resident model's
+        KV cache spec from :data:`vram_config.KV_CACHE_MODEL_SPECS`), so a
+        long-context request doesn't OOM mid-generation after starting fine.
+
         Returns a dict with ``available``, ``free_mb``, ``required_mb``,
-        ``queued_reservation_mb``, ``total_required_mb``, and ``message``.
+        ``queued_reservation_mb``, ``total_required_mb``, ``kv_cache_mb``,
+        and ``message``.
         """
         status = await self.get_vram_status()
         if not status.get("available"):
@@ -1373,11 +1445,18 @@ class VRAMManager:
                 "required_mb": required_mb,
                 "queued_reservation_mb": 0,
                 "total_required_mb": required_mb,
+                "kv_cache_mb": 0,
                 "message": "VRAM monitoring unavailable -- proceeding",
             }
 
         free_mb = status.get("free_mb", status.get("memory_free_mb", 0))
         total_mb = status.get("total_mb", status.get("memory_total_mb", 0))
+
+        # Estimate KV cache growth for the resident model if context is known.
+        kv_cache_mb = 0
+        resident_model = self._ollama_model_name or self._atomic_chat_model_name
+        if context_tokens and resident_model:
+            kv_cache_mb = self.estimate_kv_cache_mb(resident_model, context_tokens)
 
         # Sum VRAM requirements of queued jobs (lightweight heuristic by job type).
         #
@@ -1411,7 +1490,8 @@ class VRAMManager:
             # provider is visible instead of silent.
             logger.warning("VRAM reservation from queue unavailable: %s", exc)
 
-        total_required = required_mb + queued_reservation
+        # Total = workload + queued jobs + KV cache + headroom.
+        total_required = required_mb + queued_reservation + kv_cache_mb + KV_CACHE_HEADROOM_MB
         result: dict[str, Any] = {
             "available": True,
             "free_mb": free_mb,
@@ -1419,7 +1499,11 @@ class VRAMManager:
             "required_mb": required_mb,
             "queued_reservation_mb": queued_reservation,
             "total_required_mb": total_required,
-            "message": f"VRAM OK: {free_mb}MB free of {total_mb}MB (queued reservations: {queued_reservation}MB)",
+            "kv_cache_mb": kv_cache_mb,
+            "message": (
+                f"VRAM OK: {free_mb}MB free of {total_mb}MB "
+                f"(queued reservations: {queued_reservation}MB, KV cache: {kv_cache_mb}MB)"
+            ),
         }
 
         if free_mb >= total_required:
@@ -1453,7 +1537,7 @@ class VRAMManager:
         result["available"] = False
         result["message"] = (
             f"Insufficient VRAM: {result['free_mb']}MB free, {total_required}MB required "
-            f"({required_mb}MB now + {queued_reservation}MB queued)"
+            f"(workload {required_mb}MB + queued {queued_reservation}MB + KV cache {kv_cache_mb}MB + headroom {KV_CACHE_HEADROOM_MB}MB)"
         )
         return result
 
@@ -1487,6 +1571,19 @@ class VRAMManager:
 
     def get_status(self) -> dict[str, Any]:
         """Get VRAM manager status."""
+        resident_model = self._ollama_model_name or self._atomic_chat_model_name
+        kv_cache_info = {
+            "model_specs": KV_CACHE_MODEL_SPECS,
+            "default_quant": KV_CACHE_DEFAULT_QUANT,
+            "headroom_mb": KV_CACHE_HEADROOM_MB,
+        }
+        if resident_model:
+            kv_cache_info["resident_model"] = resident_model
+            kv_cache_info["kv_cache_per_1k_tokens_mb"] = {
+                "q8_0": self.estimate_kv_cache_mb(resident_model, 1024, "q8_0"),
+                "fp16": self.estimate_kv_cache_mb(resident_model, 1024, "fp16"),
+            }
+
         return {
             "current_workload": self._current_workload.value,
             "work_lane": self.work_lane_status,
@@ -1500,12 +1597,15 @@ class VRAMManager:
             "thresholds": self.thresholds,
             "min_vram_for_3d_mb": self.MIN_VRAM_FOR_3D,
             "min_vram_for_music_mb": self.MIN_VRAM_FOR_MUSIC,
+            "kv_cache": kv_cache_info,
             "safety_thresholds": {
                 "min_system_ram_for_offload_mb": self.MIN_SYSTEM_RAM_FOR_OFFLOAD,
             },
         }
 
-    async def switch_backend_model(self, backend: str, model: str) -> dict[str, Any]:
+    async def switch_backend_model(
+        self, backend: str, model: str, context_tokens: int | None = None
+    ) -> dict[str, Any]:
         """Coordinated model switch across Ollama and Atomic Chat backends.
 
         On an 8 GB card, only one model can be resident at a time. When the
@@ -1514,14 +1614,21 @@ class VRAMManager:
 
         1. Unloads whatever model is currently resident (from either backend)
         2. Loads the target model for the target backend
-        3. Updates `_ollama_loaded` / `_atomic_chat_loaded` accordingly
+        3. Updates ``_ollama_loaded`` / ``_atomic_chat_loaded`` accordingly
 
         This prevents both models being resident simultaneously, which would
         OOM an 8 GB GTX 1070 Ti (gemma4 ~6 GB + qwen3.5 ~4.8 GB = ~10.8 GB).
 
+        When ``context_tokens`` is given, the estimate also reserves headroom
+        for KV cache growth during generation (based on the target model's KV
+        cache spec from :data:`vram_config.KV_CACHE_MODEL_SPECS`), so switching
+        to a model that will be used with a long context doesn't OOM
+        mid-generation.
+
         Args:
             backend: "ollama" or "atomic_chat"
             model: model name to load for the given backend
+            context_tokens: expected context length for KV cache headroom
 
         Returns:
             Dict with status, actions taken, and the newly resident model.
@@ -1606,10 +1713,17 @@ class VRAMManager:
             if comfyui_blocked:
                 logger.warning(
                     "VRAM Manager: ComfyUI is busy; cannot offload for Ollama "
-                    "model load (target=%s). Load may OOM.", model
+                    "model load (target=%s). Load may OOM.",
+                    model,
                 )
             if self._comfyui_models_loaded and not comfyui_blocked:
                 await self._offload_comfyui_models("Ollama model load", actions)
+
+            # Step 1c: estimate KV cache headroom for the target model and warn
+            # if loading it with the expected context would leave little room.
+            kv_cache_mb = await self._estimate_and_log_kv_cache_headroom(
+                model, context_tokens, actions
+            )
 
             # Step 2: load the target model
             load_ok = await _load_model_for_backend(backend, model)
@@ -1627,7 +1741,44 @@ class VRAMManager:
                 "actions": actions,
                 "ollama_loaded": self._ollama_loaded,
                 "atomic_chat_loaded": self._atomic_chat_loaded,
+                "kv_cache_mb": kv_cache_mb,
             }
+
+    async def _estimate_and_log_kv_cache_headroom(
+        self, model: str, context_tokens: int | None, actions: list[dict[str, Any]]
+    ) -> int:
+        """Estimate KV cache VRAM for ``model`` at ``context_tokens`` and warn if tight.
+
+        Appends a ``kv_cache_estimate`` action entry to ``actions``.
+        Returns the estimated KV cache size in MB (0 if ``context_tokens`` is
+        None or the model spec is unknown).
+        """
+        kv_cache_mb = 0
+        if not context_tokens:
+            return kv_cache_mb
+
+        kv_cache_mb = self.estimate_kv_cache_mb(model, context_tokens)
+        vram = await self.get_vram_status()
+        free_mb = vram.get("free_mb", 0)
+        needed = kv_cache_mb + KV_CACHE_HEADROOM_MB
+        if free_mb < needed:
+            logger.warning(
+                "VRAM Manager: Target model %s needs ~%dMB KV cache at %d tokens "
+                "but only %dMB free after offload; may OOM mid-generation.",
+                model,
+                kv_cache_mb,
+                context_tokens,
+                free_mb,
+            )
+        actions.append(
+            {
+                "action": "kv_cache_estimate",
+                "model": model,
+                "context_tokens": context_tokens,
+                "kv_cache_mb": kv_cache_mb,
+            }
+        )
+        return kv_cache_mb
 
     async def shutdown(self) -> None:
         """Shut down NVML and release GPU handles.
