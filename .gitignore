@@ -508,3 +508,4 @@ tools/sameboy/
 docs/scratch/*
 !docs/scratch/.gitkeep
 
+packages/Framework/

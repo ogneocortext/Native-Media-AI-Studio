@@ -77,9 +77,7 @@ def _nvml_power_watts(handle: Any) -> tuple[float | None, float | None]:
     power_w = power_limit_w = None
     try:
         power_w = round(pynvml.nvmlDeviceGetPowerUsage(handle) / 1000.0, 1)
-        power_limit_w = round(
-            pynvml.nvmlDeviceGetPowerManagementLimit(handle) / 1000.0, 1
-        )
+        power_limit_w = round(pynvml.nvmlDeviceGetPowerManagementLimit(handle) / 1000.0, 1)
     except pynvml.NVMLError:
         pass
     if power_w is None:
@@ -1072,21 +1070,23 @@ class ResourceMonitor:
             # persistent CRITICAL repeats at the same 60s cadence as WARNING -
             # exempting it made the docstring's "max once per 60s" a lie and
             # spammed SSE clients every 30s cycle.
-            should_broadcast = last_level != level or (
-                now - last_broadcast
-            ) >= self._broadcast_interval_seconds
+            should_broadcast = (
+                last_level != level or (now - last_broadcast) >= self._broadcast_interval_seconds
+            )
 
             if should_broadcast:
                 # Broadcast via event bus (reaches SSE + WS + any subscribers)
-                await event_bus.emit_resource_warning(ResourceEventData(
-                    resource_type=warning["type"],
-                    level=warning["level"],
-                    message=warning["message"],
-                    current_value=warning["current_value"],
-                    threshold=warning["threshold"],
-                    unit=warning.get("unit", "percent"),
-                    details=warning.get("details"),
-                ))
+                await event_bus.emit_resource_warning(
+                    ResourceEventData(
+                        resource_type=warning["type"],
+                        level=warning["level"],
+                        message=warning["message"],
+                        current_value=warning["current_value"],
+                        threshold=warning["threshold"],
+                        unit=warning.get("unit", "percent"),
+                        details=warning.get("details"),
+                    )
+                )
                 logger.warning(f"Resource warning broadcast: {warning['message']}")
                 self._last_broadcast_time[resource_type] = now
 
@@ -1198,9 +1198,7 @@ async def resource_monitoring_loop(interval_seconds: float = 30.0):
                     # the process. Best-effort like attribution above.
                     telemetry_models = None
                     try:
-                        telemetry_models = (
-                            await resource_monitor._get_ollama_resident_models()
-                        )
+                        telemetry_models = await resource_monitor._get_ollama_resident_models()
                     except Exception as _e:
                         logger.debug(f"GPU model residency skipped: {_e}")
                     await asyncio.to_thread(

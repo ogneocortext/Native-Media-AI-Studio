@@ -11,6 +11,7 @@ for Pydantic schemas.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from datetime import datetime
 from pathlib import Path
@@ -39,6 +40,7 @@ from .outputs_scanner import (
     _sidecar_candidates,
     _sidecar_rename_pairs,
     extract_video_thumbnail,
+    load_sidecar_metadata,
     visible_outputs,
 )
 
@@ -489,18 +491,25 @@ async def watch_event(payload: WatchEventRequest) -> dict:
         priority="low",
     )
 
-    # Eager poster frame: a newly created video gets its library thumbnail
-    # generated up front (go-media path inside extract_video_thumbnail)
-    # instead of waiting for the first listing scan to need it.
-    if event == "created" and get_file_type(payload.path) == "video":
-        output_base = Path(config.output_dir).resolve()
-        try:
-            video_path = resolve_within(output_base, payload.path)
-        except ValueError:
-            video_path = None
-        if video_path is not None and video_path.is_file():
-            asyncio.create_task(_warm_video_thumbnail(video_path, output_base))
+    # Eager media warm: settled video/audio writes get their poster frame
+    # and probe/loudness/waveform sidecar fields generated up front
+    # (go-media ops inside the helpers) instead of waiting for the first
+    # listing scan or card render to need them. ``resolved`` is already
+    # verified inside output_dir above.
+    file_kind = get_file_type(payload.path)
+    if event == "created" and file_kind in ("video", "audio") and resolved.is_file():
+        asyncio.create_task(_warm_media_assets(resolved, file_kind))
     return {"ok": True}
+
+
+async def _warm_media_assets(media_path: Path, file_kind: str) -> None:
+    """Background thumbnail + metadata warm for watcher-reported media."""
+    tasks = [_warm_media_metadata(media_path)]
+    if file_kind == "video":
+        tasks.append(
+            _warm_video_thumbnail(media_path, Path(config.output_dir).resolve())
+        )
+    await asyncio.gather(*tasks, return_exceptions=True)
 
 
 async def _warm_video_thumbnail(video_path: Path, base: Path) -> None:
@@ -509,3 +518,73 @@ async def _warm_video_thumbnail(video_path: Path, base: Path) -> None:
         await extract_video_thumbnail(video_path, base)
     except Exception:
         logger.debug("watch-event thumbnail warm failed for %s", video_path, exc_info=True)
+
+
+def _probe_duration(probe: dict) -> float | None:
+    """Container duration in seconds from an ffprobe JSON dict."""
+    try:
+        duration = float((probe.get("format") or {}).get("duration") or 0)
+    except (TypeError, ValueError):
+        return None
+    return round(duration, 2) if duration > 0 else None
+
+
+def _analysis_sidecar_path(media_path: Path) -> Path:
+    """Existing sidecar candidate if any, else the conventional <stem>.json."""
+    for cand in (
+        media_path.with_suffix(".json"),
+        media_path.with_suffix(media_path.suffix + ".json"),
+    ):
+        if cand.exists():
+            return cand
+    return media_path.with_suffix(".json")
+
+
+def _write_analysis_sidecar(media_path: Path, data: dict) -> None:
+    """Atomically merge-write the analysis fields next to the media file."""
+    path = _analysis_sidecar_path(media_path)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    tmp.replace(path)
+
+
+async def _warm_media_metadata(media_path: Path) -> None:
+    """Probe duration + loudness + waveform into the file's JSON sidecar.
+
+    Merges into any existing sidecar (ComfyUI prompt/seed data must
+    survive) and stamps ``analyzed_mtime`` so a rewrite re-triggers the
+    analysis while repeat watcher events for an unchanged file are free.
+    The scanner's ``_extract_audio_fields`` picks these keys up on the
+    next listing; video files get them too so cards can show duration.
+    """
+    from ..services import ffmpeg_tools
+
+    try:
+        existing = load_sidecar_metadata(media_path) or {}
+        mtime = media_path.stat().st_mtime
+        if existing.get("analyzed_mtime") == mtime and existing.get("duration_seconds"):
+            return
+        probe = await ffmpeg_tools.probe_media(str(media_path))
+        merged = dict(existing)
+        duration = _probe_duration(probe)
+        if duration:
+            merged["duration_seconds"] = duration
+        has_audio = any(
+            s.get("codec_type") == "audio" for s in probe.get("streams") or []
+        )
+        if has_audio:
+            loudness = await ffmpeg_tools.compute_loudness(str(media_path))
+            lufs = loudness.get("integrated_lufs")
+            if lufs is not None:
+                merged["loudness_lufs"] = lufs
+            waveform = await ffmpeg_tools.extract_waveform(str(media_path))
+            peaks = waveform.get("peaks") or []
+            if peaks:
+                merged["waveform"] = {"amplitude_envelope": peaks}
+        merged["analyzed_mtime"] = mtime
+        await asyncio.to_thread(_write_analysis_sidecar, media_path, merged)
+        _invalidate_cache()
+    except Exception:
+        logger.debug(
+            "watch-event metadata warm failed for %s", media_path, exc_info=True
+        )

@@ -65,6 +65,25 @@ async def create_job(job_type: str, payload: dict[str, Any]) -> dict[str, Any] |
         return None
 
 
+async def put_job(job_id: str, job: dict[str, Any]) -> dict[str, Any] | None:
+    """Upsert a registry entry via ``PUT /jobs/{id}``.
+
+    Used by the queue mirror: safe to call on every lifecycle transition
+    because the worker replaces mutable fields instead of 409ing on an
+    existing ID (unlike ``POST /jobs``).
+    """
+    client = _get_client()
+    if client is None:
+        return None
+    try:
+        resp = await client.put(f"/jobs/{job_id}", json=job)
+        resp.raise_for_status()
+        return resp.json()
+    except Exception as exc:
+        logger.debug("go-worker put_job %s failed: %s", job_id, exc)
+        return None
+
+
 async def get_job(job_id: str) -> dict[str, Any] | None:
     client = _get_client()
     if client is None:
