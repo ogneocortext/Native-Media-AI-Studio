@@ -76,11 +76,16 @@ The `latentsync/` folder *bundled inside the wrapper* is **incomplete** — it h
 | **MuseTalk** | ✅ already documented | See [[musetalk-quality-and-stylized-lip-sync-options-2026]] — lighter lane, quality trade-offs known |
 | **LivePortraitKJ** | ⚠️ | From [[cheap-character-animation-lanes-while-musetalk-is-down-2026]] — animation lane, not true lip-sync |
 
-## Status on this machine (2026-11-29)
+## Status on this machine (2026-11-29, end of day)
 
-- Wrapper present, enabled, **import-fails** (no upstream repo).
-- No LatentSync checkpoints on disk.
-- Wan video path re-verified same day (WanVideoWrapper re-enabled); see [[comfyui-workflows]].
+- Wrapper present, enabled; **`LatentSyncLoader` + `LatentSyncSampler` now register cleanly** (verified via `/object_info`, 1494 nodes).
+- Upstream `bytedance/LatentSync` cloned to `D:\Backup of Important Data for Windows 11 Upgrade\LatentSync` — the exact path `nodes.py` probes.
+- Checkpoints installed: `checkpoints/latentsync_unet.pt` (3.24 GB, **1.5/256-res weights** from `bytedance/LatentSync`, not the 1.6 repo) + `checkpoints/whisper/tiny.pt` (74 MB). `ByteDance/LatentSync-1.6` was evaluated and rejected — ~18 GB VRAM floor.
+- **Local patch applied** to `latentsync/utils/face_detector.py`: upstream hardcodes `providers=["CUDAExecutionProvider"]` but this env has CPU-only `onnxruntime` 1.32 — patched to select available providers and use `ctx_id=-1` on CPU. Will be lost if the repo is re-cloned.
+- Wrapper already picks **fp32 on Pascal** (`capability[0] > 7` check) — no NaN risk like the FLUX VAE bug.
+- Still auto-downloads on first inference: `stabilityai/sd-vae-ft-mse` (~320 MB VAE) + insightface `buffalo_l` pack (~280 MB into `checkpoints/auxiliary/`).
+- **Not yet verified:** an actual end-to-end lip-sync run. The open question is VRAM — fp32 UNet (~3.4 GB) + VAE + activations on ~6.6 GB effective. If it OOMs, options are DeepCache, shorter clips, or accepting CPU offload slowness.
+- Wan video path re-verified same day (WanVideoWrapper re-enabled, 32-px clamp fix `80506841`); see [[comfyui-workflows]].
 
 ## Related
 
