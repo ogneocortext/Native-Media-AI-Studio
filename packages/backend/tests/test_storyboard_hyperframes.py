@@ -498,3 +498,31 @@ def test_prompt_preview_fields_ride_the_manifest(tmp_path: Path) -> None:
     scene = manifest["scenes"][0]
     assert scene["prompt_text"] == "singer at a window, violet light, 35mm"
     assert scene["prompt_locked"] is True
+
+
+def test_motion_record_rides_the_manifest(tmp_path: Path) -> None:
+    motion = {
+        "keyframes": [
+            {"t": 0.0, "x": 0.0, "z": 0.0, "facing_deg": 0, "pose": "stand"},
+            {"t": 2.0, "x": 1.5, "z": -0.5, "facing_deg": 90, "pose": "step"},
+        ]
+    }
+    result = compile_storyboard(
+        {
+            "track": "Motion Demo",
+            "duration": 4,
+            "scenes": [
+                {
+                    "id": "a",
+                    "start": 0,
+                    "end": 4,
+                    "title": "A",
+                    "motion": motion,
+                }
+            ],
+        },
+        tmp_path,
+        name="motion-demo",
+    )
+    manifest = json.loads(result.manifest_path.read_text(encoding="utf-8"))
+    assert manifest["scenes"][0]["motion"] == motion

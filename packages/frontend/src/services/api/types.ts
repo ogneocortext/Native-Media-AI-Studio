@@ -1860,6 +1860,9 @@ export interface CompileStoryboardRequest {
         y_to_px?: number;
         noise_px?: number;
       };
+      motion?: {
+        keyframes: { t: number; x: number; z: number; facing_deg: number; pose: string }[];
+      };
       end_state?: string;
       prompt_text?: string;
       prompt_locked?: boolean;
