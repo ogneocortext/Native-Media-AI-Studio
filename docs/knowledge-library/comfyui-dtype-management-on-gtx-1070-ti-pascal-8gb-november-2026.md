@@ -153,6 +153,7 @@ Change one flag at a time, same seed, so you know which change fixed it.
 ```
 
 ## Related
+- [[kv-cache-management-for-gtx-1070-ti-pascal-8gb-november-2026]] :see-also — KV cache management for GTX 1070 Ti Pascal 8GB (November 2026)
 - [[fp32-precision-and-model-sizing-for-gtx-1070-ti-pascal-8gb-november-2026]] :see-also — FP32 precision and model sizing for GTX 1070 Ti Pascal 8GB (November 2026)
 - [[best-utilizing-torch-2-14-cu126-on-gtx-1070-ti-pascal-8gb-november-2026]] :see-also — Best-utilizing torch 2.14+cu126 on GTX 1070 Ti Pascal 8GB (November 2026)
 - [[custom-cuda-gpu-accelerated-waveform-peaks-for-audio-dsp-november-2026]] :see-also — Custom CUDA GPU-accelerated waveform peaks for audio DSP (November 2026)
@@ -166,3 +167,4 @@ Change one flag at a time, same seed, so you know which change fixed it.
 - [[comfyui-pascal-gpu-performance-guide-november-2026|Pascal ComfyUI]] :extends
 - [[pascal-gpu-optimization-2026|Pascal GPU Optimization 2026]] :extends
 - [[best-utilizing-torch-2-14-cu126-on-gtx-1070-ti-pascal-8gb-november-2026]] :see-also — Best-utilizing torch 2.14+cu126 on GTX 1070 Ti Pascal 8GB (November 2026)
+- [[kv-cache-management-for-gtx-1070-ti-pascal-8gb-november-2026]] :see-also — KV cache management for GTX 1070 Ti Pascal 8GB (November 2026)
