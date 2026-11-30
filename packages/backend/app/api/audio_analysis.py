@@ -800,3 +800,65 @@ async def _apply_llm_sections(analysis_result: dict, result, rms_energy: list[fl
         # Best-effort: keep the fallback sections on any failure, but surface
         # the reason so silent LLM degradations remain debuggable.
         logger.debug("LLM section refinement failed, using fallback sections: %s", e, exc_info=True)
+
+
+def _fmt_chapter_time(seconds: float) -> str:
+    """YouTube chapter timestamp: ``H:MM:SS`` (or ``M:SS`` under an hour)."""
+    total = max(0, int(seconds))
+    h, rem = divmod(total, 3600)
+    m, s = divmod(rem, 60)
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
+
+
+def _sections_to_chapters(
+    sections: list[dict], duration: float | None
+) -> tuple[list[dict], int]:
+    """Fold analysis sections into YouTube-rule chapters.
+
+    Returns ``(chapters, raw_section_count)`` where each chapter is
+    ``{time, start, end, label, line}``. Chapters need >= 10 s each; the
+    first must sit at 0:00 and there must be >= 3 for YouTube to render
+    them -- callers check ``meets_youtube_rules`` on the count.
+    """
+    secs = sorted(
+        (
+            {
+                "type": s.get("type") or "section",
+                "start": float(s.get("start") or 0),
+                "end": float(s.get("end") or 0),
+            }
+            for s in sections
+            if s.get("end") is not None and float(s.get("end")) > float(s.get("start") or 0)
+        ),
+        key=operator.itemgetter("start"),
+    )
+    chapters = []
+    for s in secs:
+        if chapters and s["end"] - s["start"] < 10:
+            chapters[-1]["end"] = s["end"]
+            continue
+        chapters.append(dict(s))
+
+    # YouTube requires the first chapter at 0:00 and >= 3 chapters total.
+    if chapters and chapters[0]["start"] > 0.01:
+        chapters.insert(0, {"type": "intro", "start": 0.0, "end": chapters[0]["start"]})
+    if duration and chapters[-1]["end"] < duration - 0.5:
+        chapters.append({"type": "outro", "start": chapters[-1]["end"], "end": duration})
+
+    usable = [c for c in chapters if c["end"] - c["start"] >= 10]
+    result = []
+    if len(usable) >= 3:
+        for i, c in enumerate(usable):
+            label = (c["type"] or "section").replace("_", " ").title()
+            if i == 0 and c["start"] <= 0.01:
+                label = "Intro"
+            result.append(
+                {
+                    "time": _fmt_chapter_time(c["start"]),
+                    "start": round(c["start"], 2),
+                    "end": round(c["end"], 2),
+                    "label": label,
+                    "line": f"{_fmt_chapter_time(c['start'])} {label}",
+                }
+            )
+    return result, len(secs)

@@ -13,6 +13,9 @@ import type {
   EditAnalysisResponse,
   RoughCutRequest,
   RoughCutResponse,
+  ReframeRequest,
+  ReframeResponse,
+  VideoChaptersResponse,
 } from "./types";
 
 const BASE = "/api/media";
@@ -98,6 +101,26 @@ export async function getEditAnalysis(
  */
 export async function renderRoughCut(body: RoughCutRequest): Promise<RoughCutResponse> {
   return postJson<RoughCutResponse>(`${BASE}/rough-cut`, body, { timeout: 900000 });
+}
+
+/**
+ * Extract a video's audio, run the DSP analysis, and return YouTube-rule
+ * chapters. Analysis takes tens of seconds on long tracks.
+ */
+export async function getVideoChapters(path: string): Promise<VideoChaptersResponse> {
+  return postJson<VideoChaptersResponse>(
+    `${BASE}/video-chapters`,
+    { path },
+    { timeout: 600000 },
+  );
+}
+
+/**
+ * Subject-tracked reframe to a target aspect (default vertical 9:16).
+ * Renders `<stem>_reframe_<aspect>.mp4` beside the source.
+ */
+export async function reframeVideo(body: ReframeRequest): Promise<ReframeResponse> {
+  return postJson<ReframeResponse>(`${BASE}/reframe`, body, { timeout: 900000 });
 }
 
 export type * from "./types";
