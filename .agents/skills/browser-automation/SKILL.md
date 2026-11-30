@@ -9,6 +9,15 @@ allowed-tools: Bash(node *skills/browser-automation/browser.mjs:*)
 Closes the edit → run → **look at it** → fix loop that otherwise requires the
 user to describe what is on their screen.
 
+## Tooling preference
+
+If the `playwright-mcp` MCP server is connected in this session, prefer its
+`browser_*` tools (`browser_navigate`, `browser_find`, `browser_evaluate`,
+`browser_click`, `browser_snapshot`) — same capabilities without session-id
+bookkeeping, plus dialogs, file upload, viewport resize and a live console
+stream. This CLI is the fallback when the MCP server is unavailable or the
+task needs a scripted one-shot run.
+
 ## Usage
 
 ```bash
