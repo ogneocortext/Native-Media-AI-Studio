@@ -1815,6 +1815,8 @@ export interface CompileStoryboardRequest {
       lyric_lines?: string[];
       camera_text?: string;
       end_state?: string;
+      prompt_text?: string;
+      prompt_locked?: boolean;
       palette_text?: string;
       typography?: string;
       transition?: string;

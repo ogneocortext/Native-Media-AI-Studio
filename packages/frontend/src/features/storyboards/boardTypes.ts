@@ -22,6 +22,8 @@ export interface BoardScene {
   description?: string;
   camera_text?: string;
   end_state?: string;
+  prompt_text?: string;
+  prompt_locked?: boolean;
   palette_text?: string;
   typography?: string;
   transition?: string;
@@ -134,6 +136,7 @@ export function buildBoardCompilePayload(
     for (const field of [
       "camera_text",
       "end_state",
+      "prompt_text",
       "palette_text",
       "typography",
       "transition",
@@ -148,6 +151,9 @@ export function buildBoardCompilePayload(
       if (scene[field] !== undefined && scene[field] !== "") {
         (out as Record<string, unknown>)[field] = scene[field];
       }
+    }
+    if (scene.prompt_locked) {
+      (out as Record<string, unknown>)["prompt_locked"] = true;
     }
     return out;
   });
