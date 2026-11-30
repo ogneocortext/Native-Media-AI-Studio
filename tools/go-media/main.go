@@ -5,10 +5,12 @@
 // job tracking (GET /jobs, GET|DELETE /jobs/:id) and an SSE progress stream
 // on /events. Concurrency is capped at 4 simultaneous ffmpeg processes.
 //
-// Current wiring status: the backend's services/go_media_client.py can call
-// this server, but no backend code path invokes it yet — FFmpeg work
-// currently runs in-process via app/services/ffmpeg_tools.py. Treat the
-// server endpoints as reserved capacity; the CLI mode is usable today.
+// Wiring status: the backend's services/go_media_client.py calls this server.
+// The synchronous POST /run ops (probe, loudness, waveform, thumbnail) are live
+// — ffmpeg_tools.py routes through them with a Python-subprocess fallback, and
+// outputs_scanner.py uses them for library poster frames. The async POST
+// /process job API (thumbnail/normalize/concat/extract_audio) is still
+// reserved capacity with no backend caller yet.
 //
 // Endpoints (server mode): GET /api/health (includes resolved ffmpeg path),
 // GET /version, POST /process {input,output,operation,start,duration},

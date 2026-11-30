@@ -23,7 +23,7 @@ Six modules under `tools/`; **`go-studio` is the consolidated binary** (decision
 | Port | Role | Live surface | Status |
 |------|------|--------------|--------|
 | 3847 | go-dashboard | SSE fan-out mirror (`POST /publish` → `GET /events`) | Live but optional — frontend uses backend `/api/events` |
-| 3848 | go-media | FFmpeg job runner: CLI + `POST /process`, `/jobs`, SSE `/events`, 4-way concurrency cap | **Reserved — no backend caller yet** |
+| 3848 | go-media | FFmpeg job runner: CLI + `POST /process`, `/jobs`, SSE `/events`, 4-way concurrency cap; **`POST /run` sync ops live** | `/run` ops live (probe/loudness/waveform/thumbnail via `ffmpeg_tools.py` + `outputs_scanner.py` posters, Python fallback); async `/process` job API still reserved |
 | 3849 | go-worker | Job registry + `<name>.json` sidecar writer | Sidecar writes live (comfyui_workflow_handler, export_matrix, image_generator, storyboard_generator); job registry unused |
 | 3850 | go-gateway | CORS-uniform `/proxy/{bridge}/*` to Unity/Blender/ComfyUI/Ollama | Only `unity` bridge used today |
 | 3851 | go-ports | TCP port probe (`/check`, `/scan`) | Live fast path for `core/port_manager` |
@@ -41,7 +41,7 @@ Legacy single-purpose binaries (`go-dashboard`, `go-gateway`, `go-media`, `go-po
 
 ## Ranked expansion opportunities
 
-1. **Wire `go-media_client.py` into real call sites** — zero new Go code. Candidates: thumbnail/preview generation for the media library, waveform peaks (we already have `cuda_kernels.py` CPU/GPU peaks — Go ffmpeg `showwavespic` is an alternative), proxy transcodes for video playback, `silencedetect`/`scdet` for the music-video pipeline. Removes ffmpeg subprocess management from the Python event loop.
+1. ~~**Wire `go-media_client.py` into real call sites**~~ — **done for `/run` ops** (probe, loudness, waveform, thumbnail were already routed through `ffmpeg_tools.py`; `outputs_scanner.extract_video_thumbnail` now uses probe+thumbnail for library posters too). Remaining: the async `/process` job API (normalize/concat/extract_audio) still has no caller — candidates: proxy transcodes for video playback, `silencedetect`/`scdet` for the music-video pipeline.
 2. **Watcher → go-media auto-pipeline** — on new `output/**` video: generate thumbnail + waveform + probe metadata, POST results back. Turns the watcher from reporter into pipeline trigger.
 3. **GPU telemetry sidecar** — Go NVML (spike Windows support) or `nvidia-smi` polling at 1–5 s cadence, feeding the same `gpu_telemetry` table or a lighter channel. Would give finer power/temp resolution than the current 30 s Python loop — useful now that power cost metering exists.
 4. **go-worker job registry activation** — it already persists job snapshots to `output/.go-worker-jobs.json`; wiring `create_job`/`get_job` gives async pipelines a durable status surface surviving backend restarts.
