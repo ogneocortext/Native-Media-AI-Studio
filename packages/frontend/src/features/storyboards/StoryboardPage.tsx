@@ -59,6 +59,7 @@ import {
 } from "./boardTypes";
 import { SceneEditor } from "./SceneEditor";
 import { BoardLocksEditor } from "./BoardLocksEditor";
+import { BoardTimelineStrip } from "./BoardTimelineStrip";
 import { FrameStripPanel } from "./FrameStripPanel";
 import { useStoryboardBoard } from "./useStoryboardBoard";
 import { useAudioLibrary } from "../../hooks/useAudioLibrary";
@@ -1082,6 +1083,9 @@ function StoryboardDetail({
           </div>
         </div>
         {board && <BoardLocksEditor locks={board.locks} onChange={onLocksEdit} />}
+        {board && (
+          <BoardTimelineStrip board={board} activeScene={activeScene} onSelectScene={onSelectScene} />
+        )}
         {compileError && <p className="mt-3 text-xs text-red-400">{compileError}</p>}
         {compileResult && (
           <p className="mt-3 text-xs text-emerald-400">
