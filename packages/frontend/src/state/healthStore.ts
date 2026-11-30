@@ -58,6 +58,13 @@ interface HealthState {
   comfyuiAction: string | null;
   ffmpegBinary: FFmpegBinaryStatus | null;
   ffprobeBinary: FFmpegBinaryStatus | null;
+  /**
+   * Compact Go-sidecar summary published by GoServicesCard (T-PLT-84) so
+   * the Health banner can roll sidecar state up without owning the
+   * card's fetch. Null until the card's first check lands.
+   */
+  goServiceSummary: { inUseDown: string[]; optionalDown: number } | null;
+  setGoServiceSummary: (summary: { inUseDown: string[]; optionalDown: number }) => void;
 
   // Actions
   setHealth: (health: AggregateHealth) => void;
@@ -143,6 +150,20 @@ export const useHealthStore = create<HealthState>((set, get) => ({
   comfyuiAction: null,
   ffmpegBinary: null,
   ffprobeBinary: null,
+  goServiceSummary: null,
+
+  setGoServiceSummary: (summary) => {
+    const current = get().goServiceSummary;
+    if (
+      current &&
+      current.optionalDown === summary.optionalDown &&
+      current.inUseDown.length === summary.inUseDown.length &&
+      current.inUseDown.every((name, i) => name === summary.inUseDown[i])
+    ) {
+      return; // unchanged — don't churn subscribers every poll
+    }
+    set({ goServiceSummary: summary });
+  },
 
   setHealth: (health: AggregateHealth) => {
     set({
