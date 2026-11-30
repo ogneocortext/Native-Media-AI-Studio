@@ -316,3 +316,136 @@ def test_all_rejected_board_raises_the_named_error(tmp_path: Path) -> None:
             tmp_path,
             name="all-rejected",
         )
+
+
+def test_camera_treatment_parses_authored_directives() -> None:
+    from app.services.storyboard_hyperframes import _camera_treatment
+
+    push = _camera_treatment("Slow push 0.99\u21921.01, letterbox 18px", None)
+    assert push is not None
+    assert push["move"] == "push_in"
+    assert push["scale_from"] == 0.99
+    assert push["scale_to"] == 1.01
+    assert push["noise_px"] == 0.0
+
+    handheld = _camera_treatment("Handheld 8px sin(t*0.14)", None)
+    assert handheld is not None
+    assert handheld["move"] == "handheld"
+    assert handheld["noise_px"] == 8.0
+
+    tilt_pan = _camera_treatment("Tilt up 2\u00b0, pan right", None)
+    assert tilt_pan is not None
+    assert tilt_pan["x_to_px"] == 20.0
+    assert tilt_pan["y_to_px"] == -14.0
+
+    reactive = _camera_treatment("Scale 1.02+bass*0.03, 10px pan", None)
+    assert reactive is not None
+    assert reactive["move"] == "static_scale"
+    assert reactive["scale_from"] == reactive["scale_to"] == 1.02
+    assert reactive["x_to_px"] == 10.0
+
+    locked = _camera_treatment("Locked-off, no movement", None)
+    assert locked is not None
+    assert locked["move"] == "locked_off"
+    assert locked["scale_from"] == locked["scale_to"] == 1.0
+    assert locked["noise_px"] == 0.0
+
+    assert _camera_treatment("", None) is None
+    assert _camera_treatment(None, None) is None
+    assert _camera_treatment(None, {}) is None
+
+
+def test_camera_dict_numbers_win_over_text() -> None:
+    from app.services.storyboard_hyperframes import _camera_treatment
+
+    treatment = _camera_treatment("push", {"scale_to": 1.2, "noise_px": 3})
+    assert treatment is not None
+    assert treatment["move"] == "push_in"
+    assert treatment["scale_from"] == 1.0
+    assert treatment["scale_to"] == 1.2
+    assert treatment["noise_px"] == 3.0
+
+
+def _board_with_camera(camera_text: str) -> dict:
+    return {
+        "track": "Camera Demo",
+        "duration": 4,
+        "scenes": [
+            {
+                "id": "only",
+                "start": 0,
+                "end": 4,
+                "title": "Only scene",
+                "camera_text": camera_text,
+            }
+        ],
+    }
+
+
+def test_camera_acceptance_push_vs_locked_off(tmp_path: Path) -> None:
+    # Item E acceptance, per the stage 2 skeleton: compile the same board
+    # with a stated slow push and with locked-off, and the composition's
+    # camera parameters must differ. Push board: {"move": "push_in",
+    # "scale_from": 0.99, "scale_to": 1.01}. Locked board: {"move":
+    # "locked_off", "scale_from": 1.0, "scale_to": 1.0}.
+    push_dir = tmp_path / "push"
+    locked_dir = tmp_path / "locked"
+    push_result = compile_storyboard(
+        _board_with_camera("Slow push 0.99\u21921.01"), push_dir, name="push"
+    )
+    locked_result = compile_storyboard(
+        _board_with_camera("Locked-off"), locked_dir, name="locked"
+    )
+    push_manifest = json.loads(push_result.manifest_path.read_text(encoding="utf-8"))
+    locked_manifest = json.loads(
+        locked_result.manifest_path.read_text(encoding="utf-8")
+    )
+    push_cam = push_manifest["scenes"][0]["camera_treatment"]
+    locked_cam = locked_manifest["scenes"][0]["camera_treatment"]
+    assert push_cam["move"] == "push_in"
+    assert (push_cam["scale_from"], push_cam["scale_to"]) == (0.99, 1.01)
+    assert locked_cam["move"] == "locked_off"
+    assert (locked_cam["scale_from"], locked_cam["scale_to"]) == (1.0, 1.0)
+    assert push_cam != locked_cam
+    # The authored string itself rides into the manifest now.
+    assert push_manifest["scenes"][0]["camera_text"] == "Slow push 0.99\u21921.01"
+    # And the composition script consumes the treatment.
+    html_text = push_result.composition_path.read_text(encoding="utf-8")
+    assert "camera_treatment" in html_text
+    assert "noise_px" in html_text
+
+
+def test_camera_legacy_board_gains_no_treatment(tmp_path: Path) -> None:
+    result = compile_storyboard(
+        {
+            "track": "Legacy",
+            "duration": 2,
+            "scenes": [{"id": "a", "start": 0, "end": 2, "title": "A"}],
+        },
+        tmp_path,
+        name="legacy",
+    )
+    manifest = json.loads(result.manifest_path.read_text(encoding="utf-8"))
+    assert "camera_treatment" not in manifest["scenes"][0]
+    assert "camera_text" not in manifest["scenes"][0]
+
+
+def test_camera_treatment_seed_board_vocabulary() -> None:
+    from app.services.storyboard_hyperframes import _camera_treatment
+
+    wider = _camera_treatment("Wider 1.04", None)
+    assert wider is not None
+    assert wider["move"] == "static_scale"
+    assert wider["scale_from"] == wider["scale_to"] == 1.04
+
+    letterbox = _camera_treatment("Letterbox 18px static", None)
+    assert letterbox is not None
+    assert letterbox["move"] == "locked_off"
+
+    hold = _camera_treatment("Hold then fade", None)
+    assert hold is not None
+    assert hold["move"] == "locked_off"
+
+    named = _camera_treatment("Mirror Bridge 01", None)
+    assert named is not None
+    assert named["move"] == "default"
