@@ -388,8 +388,12 @@ def _scan_file(
     rel_path = file_path.relative_to(output_base).as_posix()
     cover_rel = _find_cover_cached(file_path, top_name, output_base)
 
-    # Extract audio analysis fields from sidecar metadata
-    audio_fields = _extract_audio_fields(metadata) if file_type == "audio" else {}
+    # Extract audio analysis fields from sidecar metadata. Videos count
+    # too: their audio track yields duration/loudness/waveform, and the
+    # watcher warm writes those keys for any file with an audio stream.
+    audio_fields = (
+        _extract_audio_fields(metadata) if file_type in ("audio", "video") else {}
+    )
 
     return OutputFile(
         filename=file_path.name,

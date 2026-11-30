@@ -6,14 +6,15 @@ package main
 // services/go_worker_client.py calls it from comfyui_workflow_handler,
 // export_matrix, image_generator, and storyboard_generator to write
 // <PROJECT_ROOT>/output/<name>.json sidecars off the Python event loop.
-// The /jobs registry (create/get + snapshot persistence) is maintained but
-// currently has no backend callers.
+// The /jobs registry is live too: the backend mirrors queue-job lifecycle
+// (enqueue + status transitions) via PUT /jobs/{id} upsert, giving a
+// Go-native, disk-persisted job journal that survives backend restarts.
 //
 // Sidecar filenames are validated by safeNamePattern plus a path-containment
 // check, so callers cannot write outside the output directory.
 //
-// Routes: GET /health, GET /version, POST /jobs, GET /jobs/{id},
-// POST /jobs/{id}/sidecar?filename=.
+// Routes: GET /health, GET /version, POST /jobs, PUT /jobs/{id} (upsert),
+// GET /jobs/{id}, POST /jobs/{id}/sidecar?filename=.
 // Config: PROJECT_ROOT (default ".") — output dir is <root>/output, snapshot
 // is output/.go-worker-jobs.json.
 
@@ -55,6 +56,7 @@ type WorkerJob struct {
 	Result    string         `json:"result_path,omitempty"`
 	Error     string         `json:"error,omitempty"`
 	CreatedAt time.Time      `json:"created_at"`
+	UpdatedAt time.Time      `json:"updated_at,omitempty"`
 }
 
 func sidecarPath(filename string) (string, error) {
@@ -166,6 +168,40 @@ func workerMux() *http.ServeMux {
 		}
 		logger.Info("job created", "jobID", job.ID, "type", job.Type)
 		writeJSON(w, http.StatusAccepted, job)
+	}))
+
+	// PUT /jobs/{id} upserts a registry entry — the backend's queue mirror
+	// uses it for both creation (enqueue) and lifecycle transitions, so a
+	// repeated PUT must not 409 like POST /jobs does.
+	mux.HandleFunc("PUT /jobs/{id}", cors(func(w http.ResponseWriter, r *http.Request) {
+		var job WorkerJob
+		if err := json.NewDecoder(r.Body).Decode(&job); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		job.ID = r.PathValue("id")
+		if job.Type == "" {
+			job.Type = "unknown"
+		}
+		if job.Status == "" {
+			job.Status = "pending"
+		}
+		workerMu.Lock()
+		if existing, ok := workerJobs[job.ID]; ok && job.CreatedAt.IsZero() {
+			job.CreatedAt = existing.CreatedAt
+		}
+		if job.CreatedAt.IsZero() {
+			job.CreatedAt = time.Now().UTC()
+		}
+		job.UpdatedAt = time.Now().UTC()
+		workerJobs[job.ID] = &job
+		workerMu.Unlock()
+		if err := persistWorkerJobs(); err != nil {
+			logger.Error("failed to persist job", "jobID", job.ID, "error", err)
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "job accepted but could not be persisted"})
+			return
+		}
+		writeJSON(w, http.StatusOK, job)
 	}))
 
 	mux.HandleFunc("GET /jobs/{id}", cors(func(w http.ResponseWriter, r *http.Request) {
