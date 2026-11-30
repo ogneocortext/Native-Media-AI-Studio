@@ -7,7 +7,6 @@ import {
   getGPUProcesses,
   getGPUHistory,
   clearGPUHistory,
-  getSettings,
   fetchJobs,
   type GPUSnapshot,
   type GPUProcessInfo,
@@ -68,21 +67,33 @@ export function GpuMonitorPage() {
   const inFlightRef = useRef(false);
   const prevCategoriesRef = useRef<Record<string, number>>({});
 
-  // Load active inference engine setting
+  // Inference badge (T-PLT-94): claim an engine only when its process is
+  // actually in the GPU process list, via the backend workload key or the
+  // process name/cmdline. The previous version read a settings flag and
+  // defaulted to "Ollama", so the header asserted an engine even when
+  // something else entirely had the card. "none" is the honest state
+  // when neither engine's process is present.
   useEffect(() => {
-    let cancelled = false;
-    getSettings()
-      .then((s) => {
-        if (cancelled) return;
-        const hasOllama = processes.some((p) => /ollama|llama-server/i.test(p.name));
-        setInferenceEngine(s.atomic_chat_enabled && !hasOllama ? "Atomic Chat" : "Ollama");
-      })
-      .catch(() => {
-        void 0;
-      });
-    return () => {
-      cancelled = true;
-    };
+    if (!hasLoadedRef.current) return;
+    const isOllama = (p: GPUProcessInfo) =>
+      p.workload === "ollama" || /ollama|llama-server/i.test(p.name);
+    const isAtomicChat = (p: GPUProcessInfo) =>
+      p.workload === "atomic-chat" ||
+      /atomic[ -_]?chat/i.test(p.name) ||
+      /atomic[ -_]?chat/i.test(p.cmdline ?? "");
+    const load = (pred: (p: GPUProcessInfo) => boolean) =>
+      processes.filter(pred).reduce((sum, p) => sum + (p.util_pct ?? 0), 0);
+    const hasOllama = processes.some(isOllama);
+    const hasAtomicChat = processes.some(isAtomicChat);
+    if (hasOllama && hasAtomicChat) {
+      setInferenceEngine(load(isAtomicChat) > load(isOllama) ? "Atomic Chat" : "Ollama");
+    } else if (hasOllama) {
+      setInferenceEngine("Ollama");
+    } else if (hasAtomicChat) {
+      setInferenceEngine("Atomic Chat");
+    } else {
+      setInferenceEngine("none");
+    }
   }, [processes]);
 
   // persist interval + range

@@ -49,11 +49,15 @@ export function GpuMonitorHeader({
               Paused
             </span>
           )}
-          {inferenceEngine && (
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/20">
-              {inferenceEngine}
+          {inferenceEngine === "none" ? (
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-muted border border-white/10">
+              No inference engine running
             </span>
-          )}
+          ) : inferenceEngine ? (
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/20">
+              Inference: {inferenceEngine}
+            </span>
+          ) : null}
         </h1>
         <p className="text-xs text-muted mt-1">
           Real-time telemetry for {snapshotName ?? "your GPU"} — temperature, VRAM, utilization, and
