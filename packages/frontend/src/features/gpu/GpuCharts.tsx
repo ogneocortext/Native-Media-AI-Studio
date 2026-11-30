@@ -17,6 +17,12 @@ import {
 import { AXIS_TICK, THROTTLE_TEMP, workloadColor, workloadLabel } from "./gpuConstants";
 import { ChartTooltip, makeTimeTick, niceTempTicks, workloadRuns } from "./gpuHelpers";
 
+export interface JobSpan {
+  x1: number;
+  x2: number;
+  label: string;
+}
+
 interface ChartsProps {
   rangeMs: number;
   chartData: {
@@ -31,6 +37,7 @@ interface ChartsProps {
   vramStats: { min: number; max: number };
   utilStats: { min: number; max: number };
   rangeLabel: string;
+  jobSpans?: JobSpan[];
 }
 
 export function GpuCharts({
@@ -40,6 +47,7 @@ export function GpuCharts({
   vramStats,
   utilStats,
   rangeLabel,
+  jobSpans = [],
 }: ChartsProps) {
   const tempDomain = [
     Math.max(0, Math.floor(tempStats.min - 5)),
@@ -50,6 +58,12 @@ export function GpuCharts({
   // that dominated those samples (T-PLT-82), so a climb names its cause.
   const runs = workloadRuns(chartData);
   const presentWorkloads = [...new Set(chartData.map((d) => d.workload).filter(Boolean))] as string[];
+  // Job spans (T-PLT-83): a span only earns an in-chart label when it is
+  // wide enough to read; the footer line below names all of them.
+  const chartSpanMs =
+    chartData.length >= 2 ? chartData[chartData.length - 1].time - chartData[0].time : 0;
+  const fmtSpanTime = (ms: number) =>
+    new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
@@ -133,6 +147,28 @@ export function GpuCharts({
                     ifOverflow="extendDomain"
                   />
                 ))}
+                {jobSpans.map((s, i) => (
+                  <ReferenceArea
+                    key={`job-${i}`}
+                    x1={s.x1}
+                    x2={s.x2}
+                    fill="#ffffff"
+                    fillOpacity={0.05}
+                    stroke="rgba(255,255,255,0.3)"
+                    strokeDasharray="3 3"
+                    ifOverflow="extendDomain"
+                    label={
+                      chartSpanMs > 0 && (s.x2 - s.x1) / chartSpanMs > 0.05
+                        ? {
+                            value: s.label,
+                            position: "insideTopLeft",
+                            fill: "#e5e7eb",
+                            fontSize: 9,
+                          }
+                        : undefined
+                    }
+                  />
+                ))}
                 <ReferenceLine
                   y={THROTTLE_TEMP}
                   stroke="#f97316"
@@ -181,6 +217,16 @@ export function GpuCharts({
             ))}
             <span className="text-[11px] text-muted/50">shading = dominant workload</span>
           </div>
+        )}
+        {jobSpans.length > 0 && (
+          <p className="text-[11px] text-muted/60 mt-1.5 tabular-nums">
+            Studio jobs in view (dashed spans):{" "}
+            {jobSpans
+              .slice(0, 4)
+              .map((s) => `${s.label} ${fmtSpanTime(s.x1)}–${fmtSpanTime(s.x2)}`)
+              .join(" • ")}
+            {jobSpans.length > 4 ? ` • +${jobSpans.length - 4} more` : ""}
+          </p>
         )}
       </Card>
 

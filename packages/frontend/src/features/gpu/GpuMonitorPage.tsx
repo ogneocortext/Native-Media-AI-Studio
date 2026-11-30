@@ -8,9 +8,11 @@ import {
   getGPUHistory,
   clearGPUHistory,
   getSettings,
+  fetchJobs,
   type GPUSnapshot,
   type GPUProcessInfo,
 } from "../../services/api";
+import type { Job } from "@shared/types";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { usePolling } from "../../hooks";
 import {
@@ -56,6 +58,7 @@ export function GpuMonitorPage() {
     const v = Number(localStorage.getItem("gpu:pollInterval"));
     return POLL_OPTIONS.includes(v as (typeof POLL_OPTIONS)[number]) ? v : 5;
   });
+  const [jobs, setJobs] = useState<Job[]>([]);
   const [lastUpdated, setLastUpdated] = useState<number | null>(null);
   const [inferenceEngine, setInferenceEngine] = useState<string | null>(null);
   const [dbSynced, setDbSynced] = useState(false);
@@ -168,6 +171,33 @@ export function GpuMonitorPage() {
     void hydrateFromDB(range);
   }, [hydrateFromDB, range]);
 
+  // Studio jobs for the temperature chart's span overlay (T-PLT-83).
+  // Refetched on range change and every minute; jobs are historical
+  // records, so this never needs the 5s GPU loop.
+  useEffect(() => {
+    let cancelled = false;
+    fetchJobs()
+      .then((js) => {
+        if (!cancelled) setJobs(js);
+      })
+      .catch(() => {
+        void 0;
+      });
+    const id = setInterval(() => {
+      fetchJobs()
+        .then((js) => {
+          if (!cancelled) setJobs(js);
+        })
+        .catch(() => {
+          void 0;
+        });
+    }, 60000);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [range]);
+
   const fetchAll = useCallback(async (isManual = false) => {
     if (isHiddenRef.current && !isManual) return;
     if (inFlightRef.current) return;
@@ -268,6 +298,30 @@ export function GpuMonitorPage() {
     return win.length >= 2 ? win : history.slice(-20);
   }, [history, rangeMs, nowTick]);
   const chartData = useMemo(() => downsample(windowHistory, 300), [windowHistory]);
+  // Job spans overlapping the visible window, most recent 12 (T-PLT-83):
+  // drawn on the temperature chart so a hot stretch can be read against
+  // the Studio work that was running at the time.
+  const jobSpans = useMemo(() => {
+    const cutoff = nowTick - rangeMs;
+    return jobs
+      .map((j) => {
+        const start = new Date(j.started_at ?? j.created_at).getTime();
+        const end = j.completed_at
+          ? new Date(j.completed_at).getTime()
+          : j.is_active
+            ? nowTick
+            : start;
+        return {
+          x1: start,
+          x2: Math.max(end, start + 1000),
+          label: String(j.job_type).replace(/_/g, " "),
+        };
+      })
+      .filter((s) => Number.isFinite(s.x1) && s.x2 >= cutoff && s.x1 <= nowTick)
+      .sort((a, b) => b.x1 - a.x1)
+      .slice(0, 12)
+      .sort((a, b) => a.x1 - b.x1);
+  }, [jobs, rangeMs, nowTick]);
   const tempStats = useMemo(() => calcStats(windowHistory.map((d) => d.temp)), [windowHistory]);
   const vramStats = useMemo(() => calcStats(windowHistory.map((d) => d.vram)), [windowHistory]);
   const utilStats = useMemo(() => calcStats(windowHistory.map((d) => d.util)), [windowHistory]);
@@ -472,6 +526,7 @@ export function GpuMonitorPage() {
         vramStats={vramStats}
         utilStats={utilStats}
         rangeLabel={rangeLabel}
+        jobSpans={jobSpans}
       />
 
       <GpuLongTermOverview
