@@ -4,7 +4,11 @@ See D42 (docs/architecture/decision-log.md). MuseTalk v1.5 is MIT-licensed,
 needs ~4 GB VRAM in fp32 (~2 GB in fp16), and runs on the GTX 1070 Ti.
 
 November 2026 best practices applied (see web research):
-  * fp16 (`--use_float16`) roughly halves VRAM -- default on for the 8 GB card.
+  * fp16 (`--use_float16`) roughly halves VRAM, but only pays off on
+    tensor-core parts (sm_80+). On Pascal (sm_61) fp16 CUDA runs at
+    1/64 rate and diffusion VAEs can overflow to NaN (same failure class
+    as the ComfyUI FLUX ae bug) -- the default is capability-gated to
+    sm_80+ and fp32 is the norm on this card.
   * Model is trained at 25 fps; mismatched frame rate drifts the lip track.
     Probe the input and warn (auto-resample is out of scope: the caller owns
     the source video).
@@ -98,6 +102,24 @@ def _read_bool(raw: dict[str, Any], key: str, *, default: bool) -> bool:
     return bool(val)
 
 
+def _default_use_float16() -> bool:
+    """fp16 only where tensor cores make it faster *and* safer.
+
+    sm_80+ (Ampere and newer) has fast fp16 tensor cores; Pascal (sm_61)
+    runs fp16 CUDA at 1/64 rate and fp16 diffusion VAEs can NaN. Same
+    convention as upstream LatentSync (`capability[0] > 7`). Any probe
+    failure -> False.
+    """
+    try:
+        import torch
+
+        if not torch.cuda.is_available():
+            return False
+        return torch.cuda.get_device_capability()[0] > 7
+    except Exception:
+        return False
+
+
 def _split_command(cmd_str: str) -> list[str]:
     """Split an inference command template into argv (Windows semantics).
 
@@ -149,7 +171,7 @@ class MuseTalkConfig:
     inference_timeout_s: int = 300
     audio_sample_rate: int = 16000
     audio_normalization_timeout_s: int = 600
-    use_float16: bool = True
+    use_float16: bool = False
     target_fps: int = DEFAULT_FPS
     batch_size: int = 1
     #: Directory for prepared face latents (avatar cache). Defaults to
@@ -207,7 +229,7 @@ class MuseTalkConfig:
             inference_timeout_s=int(inference.get("timeout_seconds", 3600)),
             audio_sample_rate=int(audio.get("sample_rate", 16000)),
             audio_normalization_timeout_s=int(audio.get("normalization_timeout_seconds", 600)),
-            use_float16=_read_bool(raw, "use_float16", default=True),
+            use_float16=_read_bool(raw, "use_float16", default=_default_use_float16()),
             target_fps=int(raw.get("target_fps", DEFAULT_FPS)),
             batch_size=int(inference.get("batch_size", 1)),
             preparation_dir=preparation_dir,
