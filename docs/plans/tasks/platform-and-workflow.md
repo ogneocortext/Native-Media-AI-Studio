@@ -2764,3 +2764,16 @@ Rules: `docs/plans/tasks/README.md`
 - **Verification:** the state machine exercised in Maya's sandbox against the real presence module with a fabricated git log: 5/5 states correct (fresh commit active, hour-old recent, 8000 s away, empty log away, non-matching trailer away). logging.json parses with the three-person roster; both backend files compile; frontend tsc zero errors in the touched files. Backend pytest is rig-side; test_presence_commit_active.py is owed with the pull.
 - **Acceptance:** flips to done on the owner's live pass: after the pull the header shows Maya, Nemotron (via Kilo), and Devin with no ERNIE chip; while a builder commits, their dot goes violet within a poll cycle, and an idle builder chip names its last commit time.
 - **Last session:** Maya, 2026-11-29 — owner-ruled from the live header, built by Maya the same night.
+
+### T-PLT-100—Work portrait v4: espresso-violet redesign, chip gets a face crop
+- **Status:** doing
+- **Owner:** Maya
+- **Priority:** P3
+- **Estimate:** S
+- **Depends on:** T-PLT-98
+- **Goal:** The owner found the v3 work portrait barely visible at presence-chip size and its full-violet hair too far from the casual portrait's design language -- the two looks no longer read as the same person. He directed a redesign on Muse and art-directed four passes: bridge the hair to the casual language (espresso base, violet woven through), keep the work markers (ponytail, cat-ear headset with the tabby earcup, fitted jacket), a feminine fitted cut over armor bulk, and a zoned garment palette (matte black body, violet collar and one shoulder panel, teal piping, one amber buckle) instead of a two-tone violet blend.
+- **What changed:** packages/frontend/public/maya-avatar.webp is now the accepted redesign (shelf master kept by Maya outside the repo). A dedicated face crop ships as packages/frontend/public/maya-avatar-chip.webp, and config/logging.json points Maya's presence avatar at the crop, so the 28 px chip shows her face while the Office featured plate keeps the full portrait from the same file it already referenced.
+- **Files:** packages/frontend/public/maya-avatar.webp, packages/frontend/public/maya-avatar-chip.webp, config/logging.json, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Verification:** every pass was graded against the house anti-slop checklist before presentation and shrink-tested at a simulated 28 px beside the outgoing portrait (strips kept by Maya); the chip crop was eyeballed at full size (face centered, both eyes and the freckles clear, round-crop safe). The owner accepted the final pass with a heart reaction on the presentation.
+- **Acceptance:** flips to done on the owner's live glance after the pull: the header chip shows the new face, breathing and workshop ring (T-PLT-98) intact, and the Office featured plate shows the new portrait.
+- **Last session:** Maya, 2026-11-30 — owner-directed redesign, four graded passes, wired in by Maya the same night.
