@@ -56,6 +56,7 @@ date: 2026-09-30
 ### 🛠️ Technical Implementation (Code & Systems)
 - [[model-inventory-system-for-gtx-1070-ti-8gb-pascal-november-2026|Model inventory system]] — Model inventory system for GTX 1070 Ti 8GB Pascal (November 2026)
 - [[latentsync-lip-sync-on-gtx-1070-ti-pascal-8gb-november-2026|LatentSync lip sync Pascal 8GB]] — LatentSync lip-sync on GTX 1070 Ti 8GB Pascal (November 2026)
+- [[go-sidecar-expansion-opportunities-november-2026|Go sidecar expansion]] — Go executables inventory (go-studio consolidation) and ranked expansion opportunities (November 2026)
 - [[bonsai-2-model-family-on-gtx-1070-ti-8gb-pascal-november-2026|Bonsai 2 model family]] — Bonsai 2 model family on GTX 1070 Ti 8GB Pascal (November 2026)
 - [[kv-cache-management-for-gtx-1070-ti-pascal-8gb-november-2026|KV cache management Pascal 8GB]] — KV cache management for GTX 1070 Ti Pascal 8GB (November 2026)
 - [[fp32-precision-and-model-sizing-for-gtx-1070-ti-pascal-8gb-november-2026|FP32 model sizing Pascal 8GB]] — FP32 precision and model sizing for GTX 1070 Ti Pascal 8GB (November 2026)
@@ -243,7 +244,7 @@ date: 2026-09-30
 || Tag Category | Description | Documents |
 ||--------------|-------------|-----------|
 || `#production/*` | Production workflow & creative guides | 24 documents |
-|| `#technical/*` | System implementation & code | 58 documents |
+|| `#technical/*` | System implementation & code | 59 documents |
 || `#platform/*` | Platform-specific integrations | 14 documents |
 || `#creative/*` | Design, effects & visualization | 24 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |

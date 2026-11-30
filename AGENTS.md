@@ -112,7 +112,7 @@
 > `tools/model-reliability/observed.jsonl` -- that observed layer is tracked and
 > is the only handoff state a new agent cannot rebuild for itself.
 >
-> **Finding documentation:** the tree is ~290 markdown files across ~27
+> **Finding documentation:** the tree is ~320 markdown files across ~25
 > directories, so searching blind returns the wrong document. (Deliberately
 > approximate: a hardcoded count here read 197/13 while the real values were
 > 293/27, which points an agent at the wrong number of places. Recount with
