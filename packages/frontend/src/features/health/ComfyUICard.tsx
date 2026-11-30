@@ -109,7 +109,7 @@ export function ComfyUICard({ status, loading, action, vramStatus, onAction }: C
       </div>
 
       {(
-        <div className="flex items-center justify-between text-xs text-muted pt-3 border-t border-border">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted pt-3 border-t border-border">
           <div className="flex items-center gap-4">
             {status.version.behind_remote !== undefined && status.version.behind_remote > 0 && (
               <span className="text-yellow-400 flex items-center gap-1">

@@ -59,7 +59,7 @@ const ApiPerformanceCardComponent = () => {
 
   return (
     <Card title="API Performance" icon={<Activity size={16} className="text-violet-400" />}>
-      <div className="space-y-2 max-h-64 overflow-y-auto">
+      <div className="space-y-2">
         {sortedEndpoints.slice(0, 10).map(([endpoint, stats]) => (
           <div
             key={endpoint}
