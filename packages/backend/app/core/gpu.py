@@ -213,8 +213,35 @@ def merge_telemetry_processes(
     return merged
 
 
-def log_gpu_telemetry(snapshot: dict, processes: list[dict] | None = None) -> int:
-    """Persist a GPU snapshot for trending. Returns row id. No-op if unavailable."""
+def _compact_models(models: list[dict] | None) -> list[dict]:
+    """Reduce resident-model entries to the stored shape (T-PLT-96).
+
+    Only the name and VRAM footprint are kept: residency history answers
+    "which model was on the card, and how much of it did it hold", and
+    anything richer belongs to the live Ollama view, not to a telemetry
+    row sampled every 30 seconds and kept for days.
+    """
+    out: list[dict] = []
+    for m in models or []:
+        name = m.get("name")
+        if not name:
+            continue
+        out.append({"name": name, "vram_mb": int(m.get("vram_mb") or 0)})
+    return out
+
+
+def log_gpu_telemetry(
+    snapshot: dict,
+    processes: list[dict] | None = None,
+    models: list[dict] | None = None,
+) -> int:
+    """Persist a GPU snapshot for trending. Returns row id. No-op if unavailable.
+
+    `models` is the resident-model list sampled alongside the snapshot
+    (T-PLT-96); None means residency was not sampled for this row and is
+    stored as NULL (unknown), distinct from an empty list (sampled, and
+    the card held no model).
+    """
     if not snapshot.get("available"):
         return 0
     ts_ms = int(_time.time() * 1000)
@@ -226,8 +253,8 @@ def log_gpu_telemetry(snapshot: dict, processes: list[dict] | None = None) -> in
             INSERT INTO gpu_telemetry
             (ts_ms, ts_iso, gpu_name, memory_total, memory_used, memory_free,
              memory_percent, gpu_util, mem_controller_util, temperature_c,
-             power_draw_w, power_limit_w, processes_json)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             power_draw_w, power_limit_w, processes_json, models_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 ts_ms,
@@ -243,13 +270,18 @@ def log_gpu_telemetry(snapshot: dict, processes: list[dict] | None = None) -> in
                 snapshot.get("power_draw_w"),
                 snapshot.get("power_limit_w"),
                 json.dumps(_compact_processes(procs)),
+                json.dumps(_compact_models(models)) if models is not None else None,
             ),
         )
         return cur.lastrowid or 0
 
 
 def get_gpu_history(
-    since_ms: int | None = None, limit: int = 2000, *, include_processes: bool = False
+    since_ms: int | None = None,
+    limit: int = 2000,
+    *,
+    include_processes: bool = False,
+    include_models: bool = False,
 ) -> list[dict]:
     """Fetch GPU telemetry points. since_ms filters ts_ms >= value. Ordered asc for charting."""
     q = "SELECT * FROM gpu_telemetry"
@@ -279,6 +311,8 @@ def get_gpu_history(
             }
             if include_processes:
                 d["processes"] = _safe_json_loads(r["processes_json"], [])
+            if include_models:
+                d["models"] = _safe_json_loads(r["models_json"], [])
             out.append(d)
         return out
 

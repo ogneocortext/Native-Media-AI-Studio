@@ -48,6 +48,10 @@ export interface DataPoint {
   power?: number;
   /** Dominant workload key for this sample (T-PLT-82), when attributed. */
   workload?: string;
+  /** Resident Ollama model names at this sample (T-PLT-96), when the DB
+   * row carries them. Undefined means the row predates residency
+   * sampling (unknown), distinct from an empty list (sampled, none). */
+  models?: string[];
 }
 
 // ---------------------------------------------------------------------------

@@ -1059,6 +1059,12 @@ export interface GPUHistoryProcess {
   kind?: string;
 }
 
+/** An Ollama model resident at a telemetry sample (T-PLT-96). */
+export interface GPUResidencyModel {
+  name: string;
+  vram_mb: number;
+}
+
 export interface GPUHistoryPoint {
   ts_ms: number;
   ts_iso: string;
@@ -1074,6 +1080,8 @@ export interface GPUHistoryPoint {
   power_limit_w?: number | null;
   /** Stored per-process attribution, when requested (T-PLT-81). */
   processes?: GPUHistoryProcess[];
+  /** Resident Ollama models at this sample, when requested (T-PLT-96). */
+  models?: GPUResidencyModel[];
 }
 
 export interface GPUStats {

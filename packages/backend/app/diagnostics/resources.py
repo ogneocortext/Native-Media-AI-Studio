@@ -673,6 +673,42 @@ class ResourceMonitor:
             p.setdefault("util_pct", None)
         return processes
 
+    async def _get_ollama_resident_models(self) -> list[dict[str, Any]] | None:
+        """Ollama models currently resident, from /api/ps (T-PLT-96).
+
+        Returns [{name, vram_mb}] for every loaded model. An empty
+        list means the API answered and nothing is loaded; None
+        means the API could not be reached, which callers store as
+        unknown rather than as an empty card.
+        """
+
+        def _sync_fetch() -> list[dict[str, Any]] | None:
+            try:
+                import json
+                import urllib.request
+
+                from ..core.urls import ollama_url
+
+                req = urllib.request.Request(ollama_url("/api/ps"))
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    data = json.loads(resp.read())
+                out: list[dict[str, Any]] = []
+                for m in data.get("models", []):
+                    name = m.get("name")
+                    if not name:
+                        continue
+                    out.append(
+                        {
+                            "name": name,
+                            "vram_mb": int((m.get("size_vram") or 0) // (1024 * 1024)),
+                        }
+                    )
+                return out
+            except Exception:
+                return None
+
+        return await asyncio.to_thread(_sync_fetch)
+
     async def _get_ollama_vram_usage(self) -> int:
         """Query Ollama API for loaded model size in MB. Returns 0 if unavailable."""
 
@@ -1150,7 +1186,20 @@ async def resource_monitoring_loop(interval_seconds: float = 30.0):
                             )
                     except Exception as _e:
                         logger.debug(f"GPU process attribution skipped: {_e}")
-                    await asyncio.to_thread(log_gpu_telemetry, snap, telemetry_processes)
+                    # Residency (T-PLT-96): which Ollama models were
+                    # resident at sample time, so the history can name
+                    # the model behind a hot or busy stretch, not just
+                    # the process. Best-effort like attribution above.
+                    telemetry_models = None
+                    try:
+                        telemetry_models = (
+                            await resource_monitor._get_ollama_resident_models()
+                        )
+                    except Exception as _e:
+                        logger.debug(f"GPU model residency skipped: {_e}")
+                    await asyncio.to_thread(
+                        log_gpu_telemetry, snap, telemetry_processes, telemetry_models
+                    )
                     if prunes_due(next_gpu_prune):
                         await asyncio.to_thread(cleanup_old_gpu_telemetry, GPU_TELEMETRY_KEEP_DAYS)
                         next_gpu_prune = next_prune_time()
