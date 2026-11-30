@@ -122,3 +122,37 @@ export function buildBoardCompilePayload(
   if (typeof board.bpm === "number") payload.bpm = board.bpm;
   return payload;
 }
+
+/**
+ * Frame strip shapes, mirroring the backend strip store
+ * (services/storyboard_strips.py). A strip is one saved record: an
+ * ordered list of frame references plus a tray of frames that exist but
+ * are not in the order. The image files live server-side in the strip's
+ * own frames directory and are never copied or merged by arranging
+ * them; consumers read the record's order at run time.
+ */
+export interface StripFrame {
+  file: string;
+  label: string;
+  hold: number;
+}
+
+export interface StoryboardStrip {
+  id: string;
+  title: string;
+  board_slug: string | null;
+  frames: StripFrame[];
+  tray: StripFrame[];
+  revision: number;
+  updated_at: string | null;
+}
+
+export interface StoryboardStripSummary {
+  id: string;
+  title: string;
+  board_slug: string | null;
+  frame_count: number;
+  tray_count: number;
+  revision: number;
+  updated_at: string | null;
+}
