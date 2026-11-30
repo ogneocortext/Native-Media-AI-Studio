@@ -59,6 +59,7 @@ date: 2026-09-30
 - [[latentsync-lip-sync-on-gtx-1070-ti-pascal-8gb-november-2026|LatentSync lip sync Pascal 8GB]] — LatentSync lip-sync on GTX 1070 Ti 8GB Pascal (November 2026)
 - [[go-sidecar-expansion-opportunities-november-2026|Go sidecar expansion]] — Go executables inventory (go-studio consolidation) and ranked expansion opportunities (November 2026)
 - [[ai-video-editing-scene-detection-december-2026|AI video editing scene detection]] — Scene-cut/silence detection + rough-cut best practices and the go-media scene_detect implementation (December 2026)
+- [[music-video-platform-workflows-december-2026|Music video platform workflows]] — Platform delivery specs (LUFS/TP/resolution), YouTube chapters, and beat-snapped cut points (December 2026)
 - [[bonsai-2-model-family-on-gtx-1070-ti-8gb-pascal-november-2026|Bonsai 2 model family]] — Bonsai 2 model family on GTX 1070 Ti 8GB Pascal (November 2026)
 - [[kv-cache-management-for-gtx-1070-ti-pascal-8gb-november-2026|KV cache management Pascal 8GB]] — KV cache management for GTX 1070 Ti Pascal 8GB (November 2026)
 - [[fp32-precision-and-model-sizing-for-gtx-1070-ti-pascal-8gb-november-2026|FP32 model sizing Pascal 8GB]] — FP32 precision and model sizing for GTX 1070 Ti Pascal 8GB (November 2026)
@@ -246,7 +247,7 @@ date: 2026-09-30
 || Tag Category | Description | Documents |
 ||--------------|-------------|-----------|
 || `#production/*` | Production workflow & creative guides | 24 documents |
-|| `#technical/*` | System implementation & code | 61 documents |
+|| `#technical/*` | System implementation & code | 62 documents |
 || `#platform/*` | Platform-specific integrations | 14 documents |
 || `#creative/*` | Design, effects & visualization | 24 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
@@ -268,7 +269,7 @@ date: 2026-09-30
 || `#ascii-art` | ASCII art generation, rendering & tools | 1 document |
 || `#testing` | Testing & QA | 5 documents |
 || `#design` | Design systems & UX | 8 documents |
-|| `#audio` | Audio analysis & processing | 27 documents |
+|| `#audio` | Audio analysis & processing | 28 documents |
 || `#visualization` | Visualization techniques | 19 documents |
 || `#3d` | 3D generation & rendering | 21 documents |
 || `#webgpu` | WebGPU/TSL/compute shaders | 3 documents |

@@ -56,7 +56,7 @@ import (
 
 const (
 	mediaService = "go-media"
-	mediaVersion = "0.4"
+	mediaVersion = "0.5"
 )
 
 var (
@@ -76,6 +76,8 @@ type MediaJob struct {
 	Start     string  `json:"start,omitempty"`
 	Duration  string  `json:"duration,omitempty"`
 	Threshold float64 `json:"threshold,omitempty"` // scene_detect: scdet threshold (default 10)
+	LUFS      float64 `json:"lufs,omitempty"`      // normalize: integrated loudness target (default -16)
+	TP        float64 `json:"tp,omitempty"`        // normalize: true-peak ceiling dBTP (default -1.5)
 }
 
 func lookFFmpeg() (string, error) {
@@ -128,9 +130,17 @@ func runMediaJob(ctx context.Context, job MediaJob) error {
 			job.Output,
 		}
 	case "normalize":
+		lufs := job.LUFS
+		if lufs == 0 {
+			lufs = -16
+		}
+		tp := job.TP
+		if tp == 0 {
+			tp = -1.5
+		}
 		args = []string{
 			"-i", job.Input,
-			"-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+			"-af", fmt.Sprintf("loudnorm=I=%.1f:TP=%.1f:LRA=11", lufs, tp),
 			"-ar", "48000",
 			"-c:v", "copy",
 			job.Output,

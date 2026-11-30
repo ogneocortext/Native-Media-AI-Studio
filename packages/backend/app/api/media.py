@@ -19,6 +19,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from ..core.config import PROJECT_ROOT, config
+from ..services import ffmpeg_tools
 from ..services.ffmpeg_tools import (
     compute_loudness,
     extract_thumbnail_at_time,
@@ -268,6 +269,11 @@ class EditAnalysisRequest(BaseModel):
         default=False,
         description="Re-run detection even when a cached analysis exists",
     )
+    beat_times: list[float] | None = Field(
+        default=None,
+        description="Optional beat grid (seconds) from audio analysis; scene "
+        "cut points are snapped to the nearest beat for the response",
+    )
 
 
 class EditAnalysisResponse(BaseModel):
@@ -338,6 +344,8 @@ async def edit_analysis(body: EditAnalysisRequest) -> EditAnalysisResponse:
     if not body.refresh:
         cached = _read_cached_edit_analysis(target, body.threshold)
         if cached is not None:
+            if body.beat_times:
+                cached = ea.snap_cut_points(cached, body.beat_times)
             return EditAnalysisResponse(
                 path=str(target), cached=True, analysis=cached
             )
@@ -347,6 +355,10 @@ async def edit_analysis(body: EditAnalysisRequest) -> EditAnalysisResponse:
     except Exception as exc:
         logger.exception("edit analysis failed for %s", target)
         return EditAnalysisResponse(path=str(target), error=str(exc))
+
+    analysis: dict | None = None
+    if body.beat_times:
+        analysis = ea.snap_cut_points(analysis, body.beat_times)
 
     await asyncio.to_thread(
         _write_cached_edit_analysis, target, body.threshold, analysis
@@ -433,4 +445,201 @@ async def rough_cut(body: RoughCutRequest) -> RoughCutResponse:
         relative_path=rel,
         segments=result["segments"],
         kept_seconds=result["kept_seconds"],
+    )
+
+
+# =============================================================================
+# Platform delivery specs + loudness normalization
+# =============================================================================
+
+
+@router.get("/platform-specs")
+async def platform_specs() -> dict:
+    """Return the platform delivery-spec table (loudness, resolution, notes)."""
+    from ..services import platform_specs as ps
+
+    return {"platforms": ps.list_specs(), "default": ps.DEFAULT_PLATFORM}
+
+
+class LoudnessCheckRequest(BaseModel):
+    path: str = Field(description="Absolute or relative path under output/")
+    platform: str = Field(
+        default="youtube",
+        description="Platform key from /platform-specs (youtube, tiktok, "
+        "instagram_reels, broadcast_us, ...)",
+    )
+
+
+class LoudnessCheckResponse(BaseModel):
+    path: str
+    platform: str
+    target_lufs: float | None = None
+    target_tp: float | None = None
+    measured_lufs: float | None = None
+    measured_tp: float | None = None
+    delta_lu: float | None = None
+    passed: bool | None = None
+    notes: str | None = None
+    error: str | None = None
+
+
+@router.post("/loudness-check", response_model=LoudnessCheckResponse)
+async def loudness_check(body: LoudnessCheckRequest) -> LoudnessCheckResponse:
+    """Measure a file's loudness and grade it against a platform spec.
+
+    Streaming platforms normalize toward -14 LUFS and only attenuate, so a
+    file already hotter than target loses punch; broadcast targets (-23/-24)
+    are a different master entirely. ``passed`` is True when integrated
+    loudness is within 1 LU of target and true peak is under the ceiling.
+    """
+    from ..services import platform_specs as ps
+
+    target, err = _resolve_safe_path(body.path)
+    if err:
+        raise HTTPException(status_code=404 if "not found" in err else 400, detail=err)
+
+    spec = ps.get_spec(body.platform)
+    if spec is None:
+        raise HTTPException(
+            status_code=400,
+            detail=f"unknown platform '{body.platform}' -- see /platform-specs",
+        )
+
+    loud = await compute_loudness(target)
+    lufs = loud.get("integrated_lufs")
+    tp = loud.get("true_peak")
+    target_lufs = spec.get("lufs")
+    target_tp = spec.get("tp")
+
+    passed = None
+    delta = None
+    if lufs is not None and target_lufs is not None:
+        delta = round(lufs - target_lufs, 2)
+        peak_ok = tp is None or target_tp is None or tp <= target_tp + 0.3
+        passed = abs(delta) <= 1.0 and peak_ok
+
+    return LoudnessCheckResponse(
+        path=str(target),
+        platform=body.platform,
+        target_lufs=target_lufs,
+        target_tp=target_tp,
+        measured_lufs=lufs,
+        measured_tp=tp,
+        delta_lu=delta,
+        passed=passed,
+        notes=spec.get("notes"),
+    )
+
+
+class NormalizeRequest(BaseModel):
+    path: str = Field(description="Absolute or relative path under output/")
+    platform: str = Field(
+        default="youtube",
+        description="Platform key; its lufs/tp become the loudnorm target",
+    )
+    lufs: float | None = Field(
+        default=None, description="Override integrated LUFS target"
+    )
+    tp: float | None = Field(default=None, description="Override true-peak dBTP")
+
+
+class NormalizeResponse(BaseModel):
+    success: bool
+    output_path: str | None = None
+    relative_path: str | None = None
+    target_lufs: float | None = None
+    error: str | None = None
+
+
+async def _normalize_local(
+    src: Path, dst: Path, lufs: float, tp: float, timeout: float = 900.0
+) -> None:
+    """Local ffmpeg loudnorm fallback (video stream copied, audio filtered)."""
+    ffmpeg = ffmpeg_tools._find_binary("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("ffmpeg not found")
+    proc = await asyncio.create_subprocess_exec(
+        ffmpeg, "-y", "-hide_banner", "-nostats",
+        "-i", str(src),
+        "-af", f"loudnorm=I={lufs}:TP={tp}:LRA=11",
+        "-ar", "48000",
+        "-c:v", "copy",
+        "-c:a", "aac", "-b:a", "192k",
+        "-movflags", "+faststart",
+        str(dst),
+        stdout=asyncio.subprocess.DEVNULL,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    try:
+        _, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+    except TimeoutError:
+        proc.kill()
+        raise
+    if proc.returncode != 0 or not dst.exists():
+        tail = (stderr or b"").decode("utf-8", errors="replace")[-400:]
+        raise RuntimeError(f"normalize failed: {tail}")
+
+
+@router.post("/normalize", response_model=NormalizeResponse)
+async def normalize(body: NormalizeRequest) -> NormalizeResponse:
+    """Render a platform-targeted loudness-normalized copy of a media file.
+
+    Uses the go-media ``normalize`` job when the sidecar is up (async,
+    output appears at completion), else a local ffmpeg loudnorm pass.
+    Output lands beside the source as ``<stem>_<platform>_norm.<ext>``.
+    """
+    from ..services import go_media_client
+    from ..services import platform_specs as ps
+
+    target, err = _resolve_safe_path(body.path)
+    if err:
+        raise HTTPException(status_code=404 if "not found" in err else 400, detail=err)
+
+    spec = ps.get_spec(body.platform)
+    if spec is None:
+        raise HTTPException(
+            status_code=400,
+            detail=f"unknown platform '{body.platform}' -- see /platform-specs",
+        )
+    lufs = body.lufs if body.lufs is not None else spec.get("lufs")
+    tp = body.tp if body.tp is not None else spec.get("tp")
+    if lufs is None:
+        return NormalizeResponse(
+            success=False,
+            error=f"platform '{body.platform}' has no loudness target "
+            "(visual-only spec) -- pass explicit lufs/tp",
+        )
+    tp = tp if tp is not None else -1.0
+
+    out_path = target.with_name(f"{target.stem}_{body.platform}_norm{target.suffix}")
+
+    done = False
+    if await go_media_client.media_available():
+        try:
+            resp = await go_media_client.normalize_audio(
+                str(target), str(out_path), lufs=float(lufs), tp=float(tp)
+            )
+            job_id = resp.get("job_id")
+            if job_id:
+                deadline = asyncio.get_event_loop().time() + 900
+                while asyncio.get_event_loop().time() < deadline:
+                    if out_path.exists() and out_path.stat().st_size > 1024:
+                        done = True
+                        break
+                    await asyncio.sleep(2)
+        except Exception as exc:
+            logger.info("go-media normalize failed, using local ffmpeg: %s", exc)
+
+    if not done:
+        await _normalize_local(target, out_path, float(lufs), float(tp))
+
+    try:
+        rel = out_path.relative_to(OUTPUT_BASE.resolve()).as_posix()
+    except ValueError:
+        rel = None
+    return NormalizeResponse(
+        success=True,
+        output_path=str(out_path),
+        relative_path=rel,
+        target_lufs=float(lufs),
     )
