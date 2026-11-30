@@ -2509,8 +2509,10 @@ Rules: `docs/plans/tasks/README.md`
   (CPU route, zero VRAM); `maya-blend65` still 200 through the same
   endpoint; `/api/health/health/agent` reports `zonos3-speak` online;
   `manage-servers -Action start/stop -Services zonos3` works and reaps the
-  engine child on stop. ruff clean; tsc -b + eslint clean on touched
-  frontend files.
+  engine child on stop. ComfyUI-concurrent check: SD1.5 txt2img on :8188
+  while a ZONOS line synthesized — VRAM 4444→5885→4502 MiB, all
+  ComfyUI-attributable, voice delta 0. ruff clean; tsc -b + eslint clean
+  on touched frontend files; 59 voice pytest pass; commit f8f721c0.
 - **Files:** config/tts.json, config/ports.json,
   packages/backend/app/core/tts_settings.py,
   packages/backend/app/core/config.py,
