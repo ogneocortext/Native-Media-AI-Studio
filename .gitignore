@@ -399,6 +399,7 @@ tools/model-reliability/snapshots/
 /modernlogo_model.json
 /vector_model.json
 packages/backend/studio-data/
+packages/backend/studio.db
 
 
 # Cline local skills junction -> .kilo/skills (machine-local, not for commit)
