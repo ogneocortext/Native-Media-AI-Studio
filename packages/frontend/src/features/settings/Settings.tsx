@@ -32,6 +32,7 @@ import { useHealth } from "../../hooks";
 import { useTheme } from "../../utils/theme";
 import { useNsfwStore } from "../../state/nsfwStore";
 import { getSettings, testServiceConnection } from "../../services/api";
+import { isHealthyAdapterStatus } from "../health/utils";
 import { getPortConfigFromEnv } from "../../services/portConfig";
 import { useNotificationStore } from "../../state/notificationStore";
 import {
@@ -58,15 +59,6 @@ interface AppSettings {
   output_dir?: string;
   blender_exe?: string;
   comfyui_output_dir?: string;
-}
-
-/**
- * Adapter status values that mean "up". The backend reports raw
- * AdapterStatus values ("connected"), while /api/render/health maps them
- * to "online" — accept both so the text never contradicts the badge.
- */
-function isAdapterUp(status: string | undefined): boolean {
-  return status === "connected" || status === "online" || status === "healthy";
 }
 
 interface ConnectionTestResult {
@@ -290,7 +282,7 @@ export function Settings() {
                 <div>
                   <p className="font-medium">ComfyUI Status</p>
                   <p className="text-xs text-muted">
-                    {isAdapterUp(serviceStatus?.adapters.comfyui)
+                    {isHealthyAdapterStatus(serviceStatus?.adapters.comfyui)
                       ? "Connected and ready"
                       : "Not connected"}
                   </p>
@@ -349,7 +341,7 @@ export function Settings() {
                 <div>
                   <p className="font-medium">Ollama Status</p>
                   <p className="text-xs text-muted">
-                    {isAdapterUp(serviceStatus?.adapters.ollama)
+                    {isHealthyAdapterStatus(serviceStatus?.adapters.ollama)
                       ? "Connected and ready"
                       : "Not connected"}
                   </p>

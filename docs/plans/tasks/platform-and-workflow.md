@@ -2612,3 +2612,15 @@ Rules: `docs/plans/tasks/README.md`
 - **Verification:** sandbox tsc --noEmit over the frontend: no errors in the touched files. All four changes are presentation-only; the Clean RAM handler and the API metrics computation are byte-identical in behavior.
 - **Acceptance:** code in this commit; live post-pull check: at memory >= 80% the Clean RAM button sits under the Memory card instead of overlapping its edge; API Performance shows its rows without a scrollbar; the page column is visibly wider. This completes the four-slice Health redesign (T-PLT-84 through T-PLT-87).
 - **Last session:** Orion (Maya), 2026-11-29 — built directly by Maya at the owner's word ("build it"); slice 4 of 4, completing the Health redesign.
+
+### T-PLT-88: Settings status truth + sidebar active-state fix
+- **Status:** done
+- **Owner:** Orion (Maya)
+- **Priority:** P2
+- **Estimate:** S
+- **Depends on:** T-PLT-84 (the shared healthy-status vocabulary)
+- **What changed:** (1) Settings carried a private isAdapterUp helper that accepted "connected" / "online" / "healthy" but not "available", so with Ollama reporting "available" the page's own status line read "Not connected" in the same row where the StatusBadge printed "available" in green. The private helper is deleted; both status lines (ComfyUI, Ollama) now use the shared isHealthyAdapterStatus from features/health/utils, the same predicate the Health page uses, so the text and the badge cannot disagree. (2) The sidebar's Dashboard item lit up on every /system/* page alongside the actual page's item: NavLink appends its own "active" class using prefix matching, and NavEntry only passed end for "/". NavLink now also gets end for "/system", matching the exact-only rule isPathActive already applied to the computed class.
+- **Files:** packages/frontend/src/features/settings/Settings.tsx, packages/frontend/src/components/layout/Sidebar.tsx, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Verification:** sandbox tsc --noEmit over the frontend: no errors in the touched files. Mechanism for (2) verified from source and the served module: sidebar.css styles .nav-item.active regardless of which mechanism added the class, and the served Sidebar already contained the isPathActive exact-match guard, which is why the computed class was correct while the painted result was not.
+- **Acceptance:** code in this commit; live post-pull check: on Settings, the Ollama row reads "Connected and ready" with the green "available" badge (one answer, stated twice in agreement); in the sidebar only the current page's item is lit on Settings and Health.
+- **Last session:** Orion (Maya), 2026-11-29 — diagnosed from a live read-only inspection of the Settings page at the owner's report ("now this page is buggy") and fixed at his word.
