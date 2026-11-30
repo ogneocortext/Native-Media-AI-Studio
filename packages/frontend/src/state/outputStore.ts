@@ -152,7 +152,7 @@ export const useOutputStore = create<OutputState>()((set, get) => ({
           images: response.images_count,
           videos: response.videos_count,
           audio: response.audio_count,
-          models_3d: response.models_3d_count ?? 0,
+          models_3d: response.models_3d_count,
         },
         error: null,
       });
