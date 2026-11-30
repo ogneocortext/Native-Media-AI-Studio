@@ -158,10 +158,24 @@ export function DataManagementPage() {
 
   const toggleFavorite = async (id: string) => {
     try {
-      const result = await togglePromptFavorite(id);
-      if (!result) {
-        reloadTab("prompts");
-      }
+      // The endpoint returns the NEW favorite state; apply it to the
+      // loaded rows so the star flips in place. The previous shape only
+      // reloaded when the result was false, so favoriting a prompt (the
+      // true result) never changed anything on screen (T-PLT-92).
+      const isFavorite = await togglePromptFavorite(id);
+      setTabStates((prev) => {
+        const current = prev.prompts.data;
+        if (!Array.isArray(current)) return prev;
+        return {
+          ...prev,
+          prompts: {
+            ...prev.prompts,
+            data: (current as StoredPrompt[]).map((p) =>
+              p.id === id ? { ...p, is_favorite: isFavorite } : p,
+            ),
+          },
+        };
+      });
     } catch {
       reloadTab("prompts");
     }
@@ -448,7 +462,7 @@ export function DataManagementPage() {
                       </td>
                       <td className="px-3 py-2 border-b border-border/40 align-top">{s.actual_time_seconds || s.estimated_time_seconds}s</td>
                       <td className="px-3 py-2 border-b border-border/40 align-top">{formatDate(s.created_at)}</td>
-                      <td className="px-3 py-2 border-b border-border/40 align-top">{formatDate(s.completed_at ?? "")}</td>
+                      <td className="px-3 py-2 border-b border-border/40 align-top">{s.completed_at ? formatDate(s.completed_at) : "-"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -679,7 +693,14 @@ export function DataManagementPage() {
         <ConfirmDialog
           title={`Delete "${deleteConfirm.label}"?`}
           description="This action cannot be undone."
-          onConfirm={deleteConfirm.onConfirm}
+          onConfirm={() => {
+            // ConfirmDialog does not close itself, and the stored
+            // onConfirm only runs the delete: clear the dialog here or
+            // it stays open over the refreshed table and a second click
+            // fires the delete again (T-PLT-92).
+            deleteConfirm.onConfirm();
+            setDeleteConfirm(null);
+          }}
           onCancel={() => setDeleteConfirm(null)}
           confirmLabel="Delete"
           confirmVariant="destructive"
