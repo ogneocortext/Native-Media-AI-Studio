@@ -282,13 +282,21 @@ export function Settings() {
                 <div>
                   <p className="font-medium">ComfyUI Status</p>
                   <p className="text-xs text-muted">
-                    {isHealthyAdapterStatus(serviceStatus?.adapters.comfyui)
-                      ? "Connected and ready"
-                      : "Not connected"}
+                    {serviceStatus == null
+                      ? "Checking..."
+                      : isHealthyAdapterStatus(serviceStatus.adapters.comfyui)
+                        ? "Connected and ready"
+                        : "Not connected"}
                   </p>
                 </div>
               </div>
-              <StatusBadge status={serviceStatus?.adapters.comfyui ?? "offline"} />
+              <StatusBadge
+                status={
+                  serviceStatus == null
+                    ? "pending"
+                    : (serviceStatus.adapters.comfyui ?? "offline")
+                }
+              />
             </div>
           </div>
         </Card>
@@ -341,13 +349,21 @@ export function Settings() {
                 <div>
                   <p className="font-medium">Ollama Status</p>
                   <p className="text-xs text-muted">
-                    {isHealthyAdapterStatus(serviceStatus?.adapters.ollama)
-                      ? "Connected and ready"
-                      : "Not connected"}
+                    {serviceStatus == null
+                      ? "Checking..."
+                      : isHealthyAdapterStatus(serviceStatus.adapters.ollama)
+                        ? "Connected and ready"
+                        : "Not connected"}
                   </p>
                 </div>
               </div>
-              <StatusBadge status={serviceStatus?.adapters.ollama ?? "offline"} />
+              <StatusBadge
+                status={
+                  serviceStatus == null
+                    ? "pending"
+                    : (serviceStatus.adapters.ollama ?? "offline")
+                }
+              />
             </div>
 
             <div className="border-t border-border pt-4">

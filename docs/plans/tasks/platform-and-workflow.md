@@ -2624,3 +2624,15 @@ Rules: `docs/plans/tasks/README.md`
 - **Verification:** sandbox tsc --noEmit over the frontend: no errors in the touched files. Mechanism for (2) verified from source and the served module: sidebar.css styles .nav-item.active regardless of which mechanism added the class, and the served Sidebar already contained the isPathActive exact-match guard, which is why the computed class was correct while the painted result was not.
 - **Acceptance:** code in this commit; live post-pull check: on Settings, the Ollama row reads "Connected and ready" with the green "available" badge (one answer, stated twice in agreement); in the sidebar only the current page's item is lit on Settings and Health.
 - **Last session:** Orion (Maya), 2026-11-29 — diagnosed from a live read-only inspection of the Settings page at the owner's report ("now this page is buggy") and fixed at his word.
+
+### T-PLT-89: Settings status rows - honest pending state before the first health fetch
+- **Status:** done
+- **Owner:** Orion (Maya)
+- **Priority:** P3
+- **Estimate:** S
+- **Depends on:** T-PLT-88
+- **What changed:** The ComfyUI and Ollama status rows translated a null serviceStatus (the health store holds null until its first successful fetch) into a factual claim: the line read "Not connected" and the badge defaulted to "offline". Both rows now render "Checking..." with a "pending" badge while serviceStatus is null, and only state connected / not connected once a real status exists. Measured context from the same session: the settings endpoint itself answers in 0.33-0.63s (pure config read, no probes), and two timed reloads showed the page's spinner at roughly 1-3s and 3-6s; the flash this entry guards against was NOT visibly reproduced in those reloads (the store is normally warm from the app's global health polling by the time Settings opens), so this is a latent false claim removed, not a visible flicker fixed.
+- **Files:** packages/frontend/src/features/settings/Settings.tsx, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Verification:** sandbox tsc --noEmit over the frontend: no errors in the touched file.
+- **Acceptance:** code in this commit; the pending state is reachable only on a cold store (first page load straight to Settings before any health fetch lands), where the rows now say "Checking..." instead of "Not connected".
+- **Last session:** Orion (Maya), 2026-11-29 — follow-up pair to T-PLT-88, run down at the owner's word ("the word").
