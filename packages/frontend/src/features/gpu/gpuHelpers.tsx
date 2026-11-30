@@ -184,6 +184,7 @@ export function downsample(data: DataPoint[], maxPoints: number): DataPoint[] {
       temp: avg("temp"),
       vram: avg("vram"),
       util: avg("util"),
+      power: avg("power"),
       workload: hottest.workload,
     });
   }

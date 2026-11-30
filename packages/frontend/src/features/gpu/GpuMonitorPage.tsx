@@ -401,7 +401,7 @@ export function GpuMonitorPage() {
   }, [categoryBreakdown]);
 
   const handleExport = useCallback(() => {
-    const rows = [["time", "iso", "temp_c", "vram_pct", "gpu_pct"]];
+    const rows = [["time", "iso", "temp_c", "vram_pct", "gpu_pct", "power_w"]];
     for (const p of windowHistory)
       rows.push([
         String(p.time),
@@ -409,6 +409,7 @@ export function GpuMonitorPage() {
         String(p.temp ?? ""),
         String(p.vram ?? ""),
         String(p.util ?? ""),
+        String(p.power ?? ""),
       ]);
     const csv = rows.map((r) => r.join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
