@@ -78,6 +78,15 @@ function JobDetailModal({ job, onClose }: { job: Job; onClose: () => void }) {
   const steps = job.steps && job.steps.length > 0 ? job.steps : null;
   const statusLabel = (s: string) => s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
+  // Close modal on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
@@ -223,6 +232,15 @@ export function Queue() {
 
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
+
+  // Close confirm dialog on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setConfirmDialog(null);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [metrics, setMetrics] = useState<QueueMetrics | null>(null);
   // Search/filter state
@@ -235,10 +253,14 @@ export function Queue() {
   // Fetch jobs on mount so the queue page reflects the latest state
   // (SSE is managed centrally by Layout.tsx).
   useEffect(() => {
-    void fetchJobs();
+    void fetchJobs().catch((e) => {
+      console.error("Failed to fetch jobs:", e);
+      showToast("Failed to load jobs", "error");
+    });
     fetchQueueMetrics()
       .then(setMetrics)
-      .catch(() => {
+      .catch((e) => {
+        console.error("Failed to fetch queue metrics:", e);
         void 0;
       });
   }, [fetchJobs]);
@@ -253,13 +275,13 @@ export function Queue() {
       return;
     }
     refreshIntervalRef.current = setInterval(() => {
-      fetchJobs().catch(() => {
-        void 0;
+      fetchJobs().catch((e) => {
+        console.error("Failed to fetch jobs:", e);
       });
       fetchQueueMetrics()
         .then(setMetrics)
-        .catch(() => {
-          void 0;
+        .catch((e) => {
+          console.error("Failed to fetch queue metrics:", e);
         });
     }, 5000);
     return () => {
@@ -472,6 +494,7 @@ export function Queue() {
               <option value="running">Running</option>
               <option value="queued">Queued</option>
               <option value="pending">Pending</option>
+              <option value="retrying">Retrying</option>
               <option value="completed">Completed</option>
               <option value="failed">Failed</option>
               <option value="cancelled">Cancelled</option>
@@ -531,7 +554,7 @@ export function Queue() {
           <p className="text-sm text-muted">Total</p>
         </Card>
         <Card className="text-center">
-          <p className="text-2xl font-bold text-warning">
+          <p className="text-2xl font-bold text-yellow-400">
             {(stats?.pending ?? 0) + (stats?.queued ?? 0)}
           </p>
           <p className="text-sm text-muted">Pending</p>
