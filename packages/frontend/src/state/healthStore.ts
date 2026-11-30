@@ -155,8 +155,7 @@ export const useHealthStore = create<HealthState>((set, get) => ({
   setGoServiceSummary: (summary) => {
     const current = get().goServiceSummary;
     if (
-      current &&
-      current.optionalDown === summary.optionalDown &&
+      current?.optionalDown === summary.optionalDown &&
       current.inUseDown.length === summary.inUseDown.length &&
       current.inUseDown.every((name, i) => name === summary.inUseDown[i])
     ) {

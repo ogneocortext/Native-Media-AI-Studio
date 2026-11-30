@@ -57,7 +57,7 @@ export function FrameStripPanel({
       editStrip({ frames });
     } else {
       const [entry] = tray.splice(drag.index, 1);
-      const insertAt = targetIndex === null ? frames.length : targetIndex;
+      const insertAt = targetIndex ?? frames.length;
       frames.splice(insertAt, 0, entry);
       editStrip({ frames, tray });
     }
