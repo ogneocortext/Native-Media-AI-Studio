@@ -9,12 +9,24 @@ import { fetchWithTimeout } from "../fetchWithTimeout";
 
 const BASE = "/api/voice/pocket";
 
+export interface PocketZonosHealth {
+  configured?: boolean;
+  reachable?: boolean;
+  status?: string | null;
+  model?: string | null;
+  engine?: string | null;
+  busy?: boolean;
+  sample_rate?: number | null;
+  rss_mb?: number | null;
+}
+
 export interface PocketHealth {
   model?: string | null;
   sample_rate?: number | null;
   voices_cached?: string[];
   preset_voices?: string[];
   busy?: boolean;
+  zonos?: PocketZonosHealth | null;
 }
 
 export interface PocketVoice {

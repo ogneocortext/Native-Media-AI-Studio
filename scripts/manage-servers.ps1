@@ -22,7 +22,7 @@ param(
     [ValidateSet('start', 'stop', 'restart', 'status', 'health', 'update-comfyui')]
     [string]$Action,
 
-    [ValidateSet('all', 'backend', 'frontend', 'comfyui', 'video', 'go-studio', 'go-dashboard', 'go-media', 'go-worker', 'go-gateway', 'go-ports', 'atomic-chat', 'pocket')]
+    [ValidateSet('all', 'backend', 'frontend', 'comfyui', 'video', 'go-studio', 'go-dashboard', 'go-media', 'go-worker', 'go-gateway', 'go-ports', 'atomic-chat', 'pocket', 'zonos3')]
     [string[]]$Services = @('all'),
 
     [switch]$NoOrphanScan,
@@ -224,6 +224,28 @@ $ServiceConfig = @{
         LogFile = 'pocket.log'
         # Launched via pwsh start-pocket.ps1 (handled inline in
         # Start-StudioService, not via LocalCmd).
+    }
+    # zonos3-speak: Python sidecar wrapping the ggml ZONOS3-Mini CPU engine.
+    # Permanent home is D:\Tools\zonos3-mini (weights + maya-emb.npy live
+    # there, never in the repo). The sidecar binds 127.0.0.1:$zonos3_port,
+    # spawns zonos3-server.exe on 127.0.0.1:1919 itself, and serves the
+    # Pocket-compatible /speech contract for the "Maya (ZONOS)" voice.
+    zonos3 = @{
+        Name = 'ZONOS3-Mini TTS'
+        Port = $Ports.zonos3_port
+        HealthPath = '/health'
+        Python = $studioPython
+        WorkingDir = 'D:\Tools\zonos3-mini'
+        Args = @('zonos3_speak.py')
+        LogFile = 'zonos3.log'
+        Environment = @{
+            'ZONOS_SPEAK_PORT' = "$($Ports.zonos3_port)"
+            'ZONOS_ENGINE_PORT' = '1919'
+            'ZONOS_HEADROOM_DB' = '4'
+        }
+        # /health answers as soon as uvicorn binds (engine reports
+        # "starting" until the ~1.1 GB weights finish loading on CPU).
+        MaxWaitSeconds = 30
     }
 }
 
@@ -632,7 +654,7 @@ function Start-StudioService {
 # whose API only comes up when the user launches Atomic-Chat.exe themselves,
 # and Start-Process on the exe blocks the whole run. It stays in the
 # ValidateSet so '-Services atomic-chat' still works for status/stop.
-$allServices = @('backend', 'frontend', 'comfyui', 'video', 'go-studio', 'pocket')
+$allServices = @('backend', 'frontend', 'comfyui', 'video', 'go-studio', 'pocket', 'zonos3')
 $serviceList = if ($Services -contains 'all') { $allServices } else { $Services }
 
 # Only dispatch the action when invoked directly. When dot-sourced (e.g. by

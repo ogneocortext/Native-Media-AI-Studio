@@ -49,5 +49,7 @@
   "go_watcher_url": "http://127.0.0.1:3852",
   "go_mcp_url": "http://127.0.0.1:3853",
   "go_gpu_url": "http://127.0.0.1:3854",
+  "zonos3_port": 8820,
+  "zonos3_url": "http://127.0.0.1:8820",
   "backend_events_url": "http://127.0.0.1:8004/api/events"
 }

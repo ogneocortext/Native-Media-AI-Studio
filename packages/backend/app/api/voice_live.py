@@ -305,25 +305,25 @@ class LiveVoiceSession:
                 await self.set_state("listening")
 
     async def _speak(self, text: str) -> None:
-        token = _vp._token()
-        if token is None:
-            await self.emit(
-                "error",
-                message=_vp._NOT_CONFIGURED.format(env=_vp._token_env_name()),
-            )
+        voice_name = self.voice or str(_vp._cfg().get("default_voice") or "")
+        try:
+            url, headers, timeout = _vp.speech_target(voice_name)
+        except _vp.VoiceEngineError as exc:
+            await self.emit("error", message=str(exc))
             await self.set_state("listening")
             return
+        is_zonos = _vp.is_zonos_voice(voice_name)
+        engine_label = "ZONOS3-Mini TTS" if is_zonos else "Pocket TTS"
 
         self._tts_cancel.clear()
-        base = _vp._base_url()
-        client = httpx.AsyncClient(timeout=_vp._timeout())
+        client = httpx.AsyncClient(timeout=timeout)
         self._tts_client = client
         try:
             req = client.build_request(
                 "POST",
-                f"{base}/speech",
-                json={"text": text, "voice": self.voice or _vp._cfg().get("default_voice")},
-                headers=_vp._auth_headers(token),
+                url,
+                json={"text": text, "voice": voice_name},
+                headers=headers,
             )
             resp = await client.send(req, stream=True)
             self._tts_resp = resp
@@ -331,7 +331,7 @@ class LiveVoiceSession:
                 await resp.aclose()
                 await self.emit(
                     "error",
-                    message=f"Pocket TTS speak failed (upstream {resp.status_code})",
+                    message=f"{engine_label} speak failed (upstream {resp.status_code})",
                 )
                 await self.set_state("listening")
                 return
@@ -343,7 +343,7 @@ class LiveVoiceSession:
         except httpx.HTTPError as exc:
             if not self._tts_cancel.is_set():
                 logger.warning("Live TTS stream failed: %s", exc)
-                await self.emit("error", message="Pocket TTS is unreachable.")
+                await self.emit("error", message=f"{engine_label} is unreachable.")
         finally:
             if self._tts_resp is not None:
                 await self._tts_resp.aclose()

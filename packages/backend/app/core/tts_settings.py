@@ -35,6 +35,11 @@ _DEFAULTS: dict[str, Any] = {
         "default_voice": "maya-blend65",
         "timeout_s": 30,
     },
+    "zonos": {
+        "base_url": "http://127.0.0.1:8820",
+        "voice": "Maya (ZONOS)",
+        "timeout_s": 120,
+    },
     "live": {
         "stt_model": "base",
         "stt_device": "cuda",
@@ -94,6 +99,10 @@ def load(*, force: bool = False) -> dict[str, Any]:
 
 def pocket() -> dict[str, Any]:
     return load().get("pocket", {})
+
+
+def zonos() -> dict[str, Any]:
+    return load().get("zonos", {})
 
 
 def live() -> dict[str, Any]:

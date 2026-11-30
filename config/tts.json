@@ -15,12 +15,15 @@
       "live.stt_compute_type": "int8|float16 for faster-whisper on cuda.",
       "live.llm_model": "Ollama model for replies; empty string uses config.default_model.",
       "live.voice": "Pocket voice used for spoken replies.",
+      "zonos.base_url": "zonos3-speak sidecar base URL (loopback-only, no auth). Serves the 'Maya (ZONOS)' voice cloned from Maya's reference render; CPU route, zero VRAM.",
+      "zonos.voice": "Voice name the sidecar is registered under in the voice list.",
+      "zonos.timeout_s": "Upstream request timeout in seconds (CPU synthesis is slower than Pocket).",
       "live.sample_rate_in": "Mic PCM rate expected from the browser (Hz).",
       "live.endpoint_silence_ms": "Silence after speech that ends an utterance.",
       "live.barge_speech_ms": "Continuous speech during TTS playback that triggers barge-in.",
       "live.max_utterance_s": "Hard cap on buffered user speech per turn."
     },
-    "last_updated": "2026-11-20"
+    "last_updated": "2026-11-30"
   },
   "pocket": {
     "base_url": "http://100.95.60.73:8811",
@@ -28,6 +31,11 @@
     "token_file": "D:\\Tools\\streaming-tts\\pocket\\pocket-token.txt",
     "default_voice": "maya-blend65",
     "timeout_s": 30
+  },
+  "zonos": {
+    "base_url": "http://127.0.0.1:8820",
+    "voice": "Maya (ZONOS)",
+    "timeout_s": 120
   },
   "live": {
     "stt_model": "base",
