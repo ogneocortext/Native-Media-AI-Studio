@@ -67,6 +67,20 @@ import { showToast } from "../../utils/toast";
 import { isHealthyAdapterStatus, isWarningAdapterStatus, isOptionalAdapter } from "./utils";
 import { sseService } from "../../services/sseService";
 
+/**
+ * Section divider for the page's card groups (T-PLT-86): the step
+ * between the page title and the card titles, so a group of cards reads
+ * as one section instead of more of the same list.
+ */
+function SectionHeader({ children }: { children: string }) {
+  return (
+    <div className="flex items-center gap-3 mb-4">
+      <h2 className="text-[13px] font-semibold uppercase tracking-wider text-muted">{children}</h2>
+      <div className="flex-1 h-px bg-white/5" />
+    </div>
+  );
+}
+
 export function HealthPage() {
   const { health, serviceStatus, loading, error } = useHealth();
   const [comfyui, setComfyui] = useState<ComfyUIStatus | null>(null);
@@ -565,7 +579,9 @@ export function HealthPage() {
       <FFmpegStatus />
 
       {/* ComfyUI + Resources - 2 column layout */}
-      <div id="resources" className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6 scroll-mt-6">
+      <div id="resources" className="mb-6 scroll-mt-6">
+        <SectionHeader>Resources</SectionHeader>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* ComfyUI Management - sidebar */}
         <ComfyUICard
           status={comfyui}
@@ -631,19 +647,25 @@ export function HealthPage() {
             <GPUCard />
           </div>
         </div>
+        </div>
       </div>
 
       {/* Action Log */}
       <ActionLog logs={actionLog} onClear={clearLogs} />
 
       {/* Performance History & Service Checks */}
-      <div id="checks" className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6 scroll-mt-6">
-        <PerformanceHistoryCard />
-        <ServiceChecksCard />
+      <div id="checks" className="mb-6 scroll-mt-6">
+        <SectionHeader>Checks</SectionHeader>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <PerformanceHistoryCard />
+          <ServiceChecksCard />
+        </div>
       </div>
 
       {/* Frontend & Network Metrics */}
-      <div id="metrics" className="grid grid-cols-1 lg:grid-cols-4 gap-4 mb-6 scroll-mt-6">
+      <div id="metrics" className="mb-6 scroll-mt-6">
+        <SectionHeader>Metrics</SectionHeader>
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
         <ApiPerformanceCard />
         <NavPerformanceCard />
         <MemoryMetricsCard />
@@ -656,11 +678,13 @@ export function HealthPage() {
           messageDropRate={networkMetricsData.messageDropRate}
           connected={networkMetricsData.connected}
         />
+        </div>
       </div>
 
       {/* Services Status */}
       <div id="services" className="scroll-mt-6">
-        <Card title="Services">
+        <SectionHeader>Services</SectionHeader>
+        <Card>
           {serviceStatus?.adapters && Object.keys(serviceStatus.adapters).length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {Object.entries(serviceStatus.adapters).map(([name, status]) => {

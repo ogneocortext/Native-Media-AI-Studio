@@ -33,12 +33,12 @@ export function OllamaModelsCard() {
       icon={<Cpu size={16} className="text-violet-400" />}
     >
       {models.length === 0 ? (
-        <div className="text-center py-6">
-          <Cpu size={28} className="mx-auto mb-3 opacity-30 text-violet-400" />
-          <p className="text-sm text-muted">No model currently loaded in VRAM</p>
-          <p className="text-xs text-muted mt-1">
-            A model loads on first request and may persist for a while
-          </p>
+        <div className="flex items-center gap-2.5 text-sm text-muted">
+          <Cpu size={14} className="text-violet-400/60 shrink-0" />
+          <span>
+            No model currently loaded in VRAM. A model loads on first request and may persist for
+            a while.
+          </span>
         </div>
       ) : (
         <div className="space-y-2">
