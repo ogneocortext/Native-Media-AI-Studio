@@ -246,7 +246,7 @@ date: 2026-09-30
 || Tag Category | Description | Documents |
 ||--------------|-------------|-----------|
 || `#production/*` | Production workflow & creative guides | 24 documents |
-|| `#technical/*` | System implementation & code | 60 documents |
+|| `#technical/*` | System implementation & code | 61 documents |
 || `#platform/*` | Platform-specific integrations | 14 documents |
 || `#creative/*` | Design, effects & visualization | 24 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |

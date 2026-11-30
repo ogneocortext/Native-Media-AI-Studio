@@ -7,6 +7,8 @@ tags:
   - editing
 aliases:
   - AI video editing scene detection
+cssclasses:
+  - technical-guide
 date: 2026-12-19
 type: synthesis
 ---
