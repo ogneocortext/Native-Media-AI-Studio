@@ -37,8 +37,8 @@ export function GpuResidencyStrip({
     const out: ResidencySpan[] = [];
     for (const p of known) {
       const label = p.models.length > 0 ? p.models.join(" + ") : "No model resident";
-      const last = out[out.length - 1];
-      if (last && last.label === label) {
+      const last = out.at(-1);
+      if (last?.label === label) {
         last.end = p.time;
       } else {
         out.push({ label, start: p.time, end: p.time, current: false });

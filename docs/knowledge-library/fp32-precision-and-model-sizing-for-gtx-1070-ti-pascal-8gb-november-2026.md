@@ -176,6 +176,7 @@ If `total_GB > 6.6` (effective VRAM on 8 GB card after WDDM reservation), reduce
 ---
 
 ## Related
+- [[model-inventory-system-for-gtx-1070-ti-8gb-pascal-november-2026]] :see-also — Model inventory system for GTX 1070 Ti 8GB Pascal (November 2026)
 - [[bonsai-2-model-family-on-gtx-1070-ti-8gb-pascal-november-2026]] :see-also — Bonsai 2 model family on GTX 1070 Ti 8GB Pascal (November 2026)
 
 - [[best-utilizing-torch-2-14-cu126-on-gtx-1070-ti-pascal-8gb-november-2026|torch 2.14+cu126 best practices]] :see-also — torch version pinning and dtype rules

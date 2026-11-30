@@ -132,6 +132,8 @@ ollama chat bonsai-2:9b --think false --image <path>
 | Use `/api/generate` with `think: false` for Qwen3.5 family | Does not reliably emit JSON — use `/api/chat` |
 
 ## Related
+- [[character-adaptation-lora-best-practices-november-2026]] :see-also — Character adaptation LoRA best practices (November 2026)
+- [[model-inventory-system-for-gtx-1070-ti-8gb-pascal-november-2026]] :see-also — Model inventory system for GTX 1070 Ti 8GB Pascal (November 2026)
 
 - [[kv-cache-management-for-gtx-1070-ti-pascal-8gb-november-2026|KV cache management]] — per-model KV cache budgets
 - [[comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026|ComfyUI dtype management]] — Pascal dtype constraints

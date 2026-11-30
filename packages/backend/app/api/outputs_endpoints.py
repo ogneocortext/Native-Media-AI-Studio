@@ -10,6 +10,7 @@ for Pydantic schemas.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import datetime
 from pathlib import Path
@@ -28,6 +29,7 @@ from .outputs_models import (
     OutputsResponse,
     RenameRequest,
     WatchEventRequest,
+    get_file_type,
 )
 from .outputs_scanner import (
     _invalidate_cache,
@@ -486,4 +488,24 @@ async def watch_event(payload: WatchEventRequest) -> dict:
         {"path": payload.path, "event": event},
         priority="low",
     )
+
+    # Eager poster frame: a newly created video gets its library thumbnail
+    # generated up front (go-media path inside extract_video_thumbnail)
+    # instead of waiting for the first listing scan to need it.
+    if event == "created" and get_file_type(payload.path) == "video":
+        output_base = Path(config.output_dir).resolve()
+        try:
+            video_path = resolve_within(output_base, payload.path)
+        except ValueError:
+            video_path = None
+        if video_path is not None and video_path.is_file():
+            asyncio.create_task(_warm_video_thumbnail(video_path, output_base))
     return {"ok": True}
+
+
+async def _warm_video_thumbnail(video_path: Path, base: Path) -> None:
+    """Background poster-frame generation for watcher-reported videos."""
+    try:
+        await extract_video_thumbnail(video_path, base)
+    except Exception:
+        logger.debug("watch-event thumbnail warm failed for %s", video_path, exc_info=True)
