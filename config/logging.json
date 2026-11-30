@@ -105,7 +105,7 @@
         "avatar": null,
         "color": "#8b5cf6",
         "commit_match": "Kilo",
-        "active_window_seconds": 900,
+        "active_window_seconds": 300,
         "recent_window_seconds": 7200
       },
       {
@@ -119,7 +119,7 @@
         "avatar": null,
         "color": "#E8A33D",
         "commit_match": "Devin",
-        "active_window_seconds": 900,
+        "active_window_seconds": 300,
         "recent_window_seconds": 7200
       }
     ]
