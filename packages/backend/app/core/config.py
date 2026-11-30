@@ -57,6 +57,10 @@ class AppConfig(BaseModel):
     # Persisted with the rest of the config so the controls round-trip.
     default_workflow: str = "default"
     output_node_id: str = "9"
+    # Enable optional CUDA-accelerated audio DSP (waveform peaks, etc.).
+    # Falls back to CPU when numba/CUDA/GPU is unavailable regardless of this
+    # flag; set false to force CPU even on CUDA-capable machines.
+    cuda_enabled: bool = True
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
 

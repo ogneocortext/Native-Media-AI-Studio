@@ -55,6 +55,7 @@ The 1070 Ti is shared by everything in this studio, so "GPU compute" here is not
 Before adding GPU work, answer in order: which lane does it join, what does it evict, and what is its CPU fallback's result shape? If the third answer is "a degraded version of the GPU result," the design is wrong; this stack already paid for that defect once, in the audio analysis fallback, and merged it away.
 
 ## Related
+- [[custom-cuda-gpu-accelerated-waveform-peaks-for-audio-dsp-november-2026]] :see-also — Custom CUDA GPU-accelerated waveform peaks for audio DSP (November 2026)
 
 - [[comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026|comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026]] :see-also
 - [[vae-nodes-and-low-vram-decode-strategies-for-comfyui-on-gtx-1070-ti-8gb-pascal-november-2026|vae-nodes-and-low-vram-decode-strategies-for-comfyui-on-gtx-1070-ti-8gb-pascal-november-2026]] :see-also
