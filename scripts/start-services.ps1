@@ -27,7 +27,7 @@ $ProjectRoot = Split-Path -Parent $PSScriptRoot
 # atomic-chat is not auto-started: it is a desktop GUI app the owner launches
 # manually; its API on :1337 comes up with the app. manage-servers still
 # accepts '-Services atomic-chat' for status/stop.
-$services = @('pocket', 'backend', 'frontend', 'go-studio')
+$services = @('pocket', 'zonos3', 'backend', 'frontend', 'go-studio')
 if ($ComfyUI) { $services += 'comfyui' }
 if ($VideoEditor) { $services += 'video' }
 $services = $services | Select-Object -Unique

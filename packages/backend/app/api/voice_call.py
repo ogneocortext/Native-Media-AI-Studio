@@ -492,30 +492,28 @@ class CallLine:
         return list(self._transcripts)
 
     async def _stream_tts(self, text: str, voice: str) -> None:
-        token = _vp._token()
-        if token is None:
-            await self._broadcast(
-                {
-                    "type": "error",
-                    "message": "Pocket TTS is not configured -- is the token set?",
-                }
-            )
+        voice_name = voice or _DEFAULT_VOICE
+        try:
+            url, headers, timeout = _vp.speech_target(voice_name)
+        except _vp.VoiceEngineError as exc:
+            await self._broadcast({"type": "error", "message": str(exc)})
             return
-        base = _vp._base_url()
-        client = httpx.AsyncClient(timeout=_vp._timeout())
+        is_zonos = _vp.is_zonos_voice(voice_name)
+        engine_label = "ZONOS3-Mini TTS" if is_zonos else "Pocket TTS"
+        client = httpx.AsyncClient(timeout=timeout)
         try:
             req = client.build_request(
                 "POST",
-                f"{base}/speech",
-                json={"text": text, "voice": voice or _DEFAULT_VOICE},
-                headers=_vp._auth_headers(token),
+                url,
+                json={"text": text, "voice": voice_name},
+                headers=headers,
             )
             resp = await client.send(req, stream=True)
             if resp.status_code != 200:
                 await self._broadcast(
                     {
                         "type": "error",
-                        "message": f"Pocket TTS speak failed (upstream {resp.status_code})",
+                        "message": f"{engine_label} speak failed (upstream {resp.status_code})",
                     }
                 )
                 await resp.aclose()
@@ -524,7 +522,7 @@ class CallLine:
         except httpx.HTTPError as exc:  # noqa: BLE001
             logger.warning("Call TTS to Nate failed: %s", exc)
             await self._broadcast(
-                {"type": "error", "message": "Pocket TTS is unreachable."}
+                {"type": "error", "message": f"{engine_label} is unreachable."}
             )
         finally:
             await client.aclose()

@@ -1044,8 +1044,15 @@ export function VoiceLivePage() {
                 <span className="text-xs text-muted">{engineLabel}</span>
               </div>
               {engine === "pocket" && health && (
-                <div className="text-xs text-muted tabular-nums">
-                  {health.model ?? "unknown model"} · {health.sample_rate ?? "?"} Hz
+                <div className="text-xs text-muted tabular-nums text-right">
+                  <div>
+                    {health.model ?? "unknown model"} · {health.sample_rate ?? "?"} Hz
+                  </div>
+                  {health.zonos?.configured && (
+                    <div className={health.zonos.reachable ? "" : "text-warning"}>
+                      ZONOS3 {health.zonos.reachable ? (health.zonos.engine ?? "up") : "offline"}
+                    </div>
+                  )}
                 </div>
               )}
               {engine === "f5" && f5Status?.installed && (

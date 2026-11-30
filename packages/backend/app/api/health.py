@@ -33,6 +33,9 @@ _GO_SIDECAR_ROLES = {
     "go-watcher": "output/ dir watcher",
     "go-mcp": "Native MCP tool server",
     "go-gpu": "GPU telemetry poller",
+    # Not a Go service, but the same probe shape: the zonos3-speak Python
+    # sidecar (ZONOS3-Mini TTS on CPU) reports through /health identically.
+    "zonos3-speak": "ZONOS3-Mini TTS sidecar (CPU)",
 }
 
 _GO_SIDECARS = {
@@ -44,6 +47,7 @@ _GO_SIDECARS = {
     "go-watcher": ("go_watcher_url", "/api/health"),
     "go-mcp": ("go_mcp_url", "/api/health"),
     "go-gpu": ("go_gpu_url", "/api/health"),
+    "zonos3-speak": ("zonos3_url", "/health"),
 }
 
 logger = logging.getLogger(__name__)

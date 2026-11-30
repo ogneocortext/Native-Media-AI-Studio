@@ -148,6 +148,97 @@ def _auth_headers(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
+# ---------------------------------------------------------------------------
+# Engine routing -- one /speech contract, two engines.
+#
+# "Maya (ZONOS)" (config/tts.json -> zonos.voice) is served by the
+# zonos3-speak sidecar on loopback with NO auth; every other voice goes to
+# Pocket exactly as before. All three speak paths (this proxy's /speak,
+# voice_live._speak, voice_call._stream_tts) resolve their upstream through
+# speech_target() so the contract stays single-sourced.
+# ---------------------------------------------------------------------------
+
+
+class VoiceEngineError(RuntimeError):
+    """The engine a voice routes to is not configured (missing token/URL)."""
+
+
+def _zonos_cfg() -> dict[str, Any]:
+    return tts_settings.zonos()
+
+
+def _zonos_base_url() -> str:
+    return str(_zonos_cfg().get("base_url") or "").rstrip("/")
+
+
+def _zonos_timeout() -> float:
+    try:
+        return float(_zonos_cfg().get("timeout_s") or 120)
+    except (TypeError, ValueError):
+        return 120.0
+
+
+def zonos_voice_name() -> str:
+    return str(_zonos_cfg().get("voice") or "Maya (ZONOS)")
+
+
+def is_zonos_voice(voice: str | None) -> bool:
+    """True when the voice name routes to the ZONOS3 sidecar."""
+    name = (voice or "").strip().casefold()
+    if not name:
+        return False
+    if name in {"zonos", "maya-zonos", "maya (zonos)"}:
+        return True
+    return name == zonos_voice_name().strip().casefold()
+
+
+def speech_target(voice: str | None) -> tuple[str, dict[str, str], float]:
+    """Resolve a voice name to its ``POST /speech`` upstream.
+
+    Returns ``(url, headers, timeout_s)``. Raises VoiceEngineError
+    when the routed engine is not configured -- callers map that to their
+    own error surface (HTTP 503 here, WS error events in live/call).
+    Reachability is NOT probed; streaming errors surface as today.
+    """
+    if is_zonos_voice(voice):
+        base = _zonos_base_url()
+        if not base:
+            raise VoiceEngineError(
+                "ZONOS3-Mini TTS is not configured -- see config/tts.json (zonos.base_url)"
+            )
+        return f"{base}/speech", {}, _zonos_timeout()
+    token = _token()
+    if token is None:
+        raise VoiceEngineError(_NOT_CONFIGURED.format(env=_token_env_name()))
+    return f"{_base_url()}/speech", _auth_headers(token), _timeout()
+
+
+async def _fetch_zonos_health() -> dict[str, Any] | None:
+    """Best-effort probe of the zonos3-speak sidecar; None when unconfigured
+    or unreachable. Short timeout -- this rides along on /health."""
+    base = _zonos_base_url()
+    if not base:
+        return {"configured": False}
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(2.0, connect=1.0)) as client:
+            resp = await client.get(f"{base}/health")
+        if resp.status_code != 200:
+            return {"configured": True, "reachable": False}
+        data = resp.json()
+        return {
+            "configured": True,
+            "reachable": True,
+            "status": data.get("status"),
+            "model": data.get("model"),
+            "engine": data.get("engine"),
+            "busy": bool(data.get("busy")),
+            "sample_rate": data.get("sample_rate"),
+            "rss_mb": data.get("rss_mb"),
+        }
+    except Exception:  # noqa: BLE001 - a sidecar probe must never break /health
+        return {"configured": True, "reachable": False}
+
+
 async def _fetch_health(token: str) -> dict[str, Any]:
     """GET Pocket /health. 503 when unreachable, 502 on upstream errors.
 
@@ -204,12 +295,14 @@ async def pocket_health() -> dict[str, Any]:
     """Proxy Pocket GET /health with only the fields the UI needs."""
     token = _require_token()
     data = await _fetch_health(token)
+    zonos = await _fetch_zonos_health()
     return {
         "model": data.get("model"),
         "sample_rate": data.get("sample_rate"),
         "voices_cached": data.get("voices_cached") or [],
         "preset_voices": data.get("preset_voices") or [],
         "busy": bool(data.get("busy")),
+        "zonos": zonos,
     }
 
 
@@ -261,6 +354,13 @@ async def pocket_voices() -> dict[str, Any]:
         voices.insert(0, {"name": bare_default, "kind": "custom"})
         seen.add(bare_default)
 
+    # ZONOS3-Mini sidecar voice -- independent engine, listed whenever it is
+    # configured in tts.json (reachability shows on /health -> zonos).
+    zname = zonos_voice_name()
+    if _zonos_base_url() and zname not in seen:
+        voices.append({"name": zname, "kind": "custom"})
+        seen.add(zname)
+
     return {
         "voices": voices,
         "default_voice": bare_default or default_voice,
@@ -285,32 +385,44 @@ async def pocket_speak(req: SpeakRequest) -> StreamingResponse:
     exactly once before streaming begins if the token changed. A second 401
     (or any other non-200) surfaces as 502.
     """
-    token = _require_token()
-    base = _base_url()
+    is_zonos = is_zonos_voice(req.voice)
+    engine_label = "ZONOS3-Mini TTS" if is_zonos else "Pocket TTS"
+    unreachable = f"{engine_label} is unreachable -- is the server running?"
+    try:
+        url, headers, timeout = speech_target(req.voice)
+    except VoiceEngineError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    used_auth = headers.get("Authorization", "")
 
-    async def _send(tok: str):
-        client = httpx.AsyncClient(timeout=_timeout())
+    async def _send() -> tuple[httpx.AsyncClient, httpx.Response]:
+        client = httpx.AsyncClient(timeout=timeout)
         try:
             upstream_req = client.build_request(
                 "POST",
-                f"{base}/speech",
+                url,
                 json={"text": req.text, "voice": req.voice},
-                headers=_auth_headers(tok),
+                headers=headers,
             )
             resp = await client.send(upstream_req, stream=True)
         except httpx.HTTPError as exc:
             await client.aclose()
-            logger.warning("Pocket TTS speak unreachable: %s", exc)
-            raise HTTPException(status_code=503, detail=_UNREACHABLE) from exc
+            logger.warning("%s speak unreachable (voice=%s): %s", engine_label, req.voice, exc)
+            raise HTTPException(status_code=503, detail=unreachable) from exc
         return client, resp
 
-    client, resp = await _send(token)
+    client, resp = await _send()
 
-    if resp.status_code == 401:
+    # Pocket-only: a stale Bearer token gets exactly one refresh+retry.
+    # zonos3-speak is loopback with no auth, so it can never 401. The
+    # comparison reads the Authorization header actually sent, so no
+    # extra _token() call disturbs the refresh sequence.
+    if not is_zonos and resp.status_code == 401:
         refreshed = _token(force_refresh=True)
-        if refreshed is not None and refreshed != token:
+        if refreshed is not None and f"Bearer {refreshed}" != used_auth:
             await client.aclose()
-            client, resp = await _send(refreshed)
+            url, headers, timeout = speech_target(req.voice)
+            used_auth = headers.get("Authorization", "")
+            client, resp = await _send()
 
     if resp.status_code != 200:
         await resp.aclose()
@@ -318,7 +430,7 @@ async def pocket_speak(req: SpeakRequest) -> StreamingResponse:
         # Plain 502 carrying the upstream status -- no plumbing details.
         raise HTTPException(
             status_code=502,
-            detail=f"Pocket TTS speak failed (upstream {resp.status_code})",
+            detail=f"{engine_label} speak failed (upstream {resp.status_code})",
         )
 
     content_type = (resp.headers.get("content-type") or "application/octet-stream").split(";")[0].strip()

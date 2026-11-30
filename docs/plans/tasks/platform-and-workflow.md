@@ -2477,6 +2477,62 @@ Rules: `docs/plans/tasks/README.md`
   the rendered DOM during a real connected call (Nate-side hang-up).
 - **Last session:** Devin, 2026-11-29 - HEAD commit of this entry.
 
+### T-VOICE-08 — ZONOS3-Mini sidecar: "Maya (ZONOS)" voice beside Kokoro (follows T-VOICE-07)
+
+- **Status:** doing
+- **Goal:** Owner packet (2026-11-30): wire the spike-crowned ZONOS3-Mini
+  CPU clone in as a selectable voice next to `maya-blend65` — nothing
+  replaced, Kokoro stays the fallback. Sidecar `zonos3-speak` on
+  127.0.0.1:8820 wraps the ggml CPU engine (resident, `maya-emb.npy`
+  loaded at startup) and serves the identical `/speech` contract:
+  headerless raw PCM, int16 mono, 24 kHz (44.1 kHz native resampled
+  internally). Permanent home `D:\Tools\zonos3-mini` — weights and the
+  embedding never enter the repo.
+- **Changes:** `voice_pocket.py` gains `speech_target(voice)` — the single
+  resolver all three speak paths (`/speak`, `voice_live._speak`,
+  `voice_call._stream_tts`) now use; "Maya (ZONOS)" routes to the sidecar
+  (no auth, loopback), everything else to Pocket byte-identical. `/voices`
+  lists it under custom voices; `/health` gains a `zonos` probe block.
+  `tts.json`/`tts_settings.py` gain the `zonos` section; `config.py` +
+  `ports.json` gain `zonos3_url`/`zonos3_port`; `health.py` registers
+  `zonos3-speak` in the sidecar probe map; `manage-servers.ps1` /
+  `start-services.ps1` / `shared-utils.ps1` give it lifecycle parity with
+  the other services. VoiceLivePage shows the ZONOS engine state in the
+  status card. Sidecar itself (outside repo): `headroom_db=4` fixes the
+  spike's L3 peak flaw, a `PeakLimiter` (ceiling 0.88) is the deterministic
+  backstop, and an engine watchdog respawns a dead engine.
+- **Verification so far:** `/voices` returns "Maya (ZONOS)" (24 voices,
+  default still maya-blend65); L1+L3 through `POST /api/voice/pocket/speak`
+  return valid 24 kHz PCM — L3 peak **0.4732** (<=0.89 required); Voice
+  Live WS call-path TTFA **1.34 s warm** (8.7 s cold incl. LLM) via the
+  `text` inject path; nvidia-smi flat at ~4516 MiB during active synthesis
+  (CPU route, zero VRAM); `maya-blend65` still 200 through the same
+  endpoint; `/api/health/health/agent` reports `zonos3-speak` online;
+  `manage-servers -Action start/stop -Services zonos3` works and reaps the
+  engine child on stop. ruff clean; tsc -b + eslint clean on touched
+  frontend files.
+- **Files:** config/tts.json, config/ports.json,
+  packages/backend/app/core/tts_settings.py,
+  packages/backend/app/core/config.py,
+  packages/backend/app/api/voice_pocket.py,
+  packages/backend/app/api/voice_live.py,
+  packages/backend/app/api/voice_call.py,
+  packages/backend/app/api/health.py,
+  packages/frontend/src/services/api/voice_pocket.ts,
+  packages/frontend/src/features/voice-live/VoiceLivePage.tsx,
+  scripts/shared-utils.ps1, scripts/manage-servers.ps1,
+  scripts/start-services.ps1, docs/plans/tasks/platform-and-workflow.md
+  (this entry), docs/scratch/voice-live-ttfa.py (measurement script)
+- **Acceptance:** owner places a real Voice Live call with "Maya
+  (ZONOS)" selected and confirms she is heard in the new voice; ComfyUI
+  workload concurrent with a call (VRAM delta expected zero — CPU route);
+  owner's ear on whether ZONOS earns the Voice Live default (packet's
+  baked-in recommendation: default after acceptance, Kokoro one click
+  away — flipping `live.voice`/`default_voice` in tts.json is the whole
+  change). Automated evidence so far is listed under Verification.
+- **Last session:** Devin, 2026-11-30 — implementation + automated
+  verification complete; awaiting owner call test.
+
 ### T-PLT-74 — The Room: Visual Fixes Round 2 (follows T-PLT-61)
 
 - **Status:** doing
