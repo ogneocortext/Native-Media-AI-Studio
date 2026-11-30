@@ -215,3 +215,17 @@ async def test_ltx_frames_snap_to_4n_plus_1(
     for f in frame_values:
         assert f <= 30
         assert (f - 1) % 4 == 0  # 4n+1
+
+
+def test_wan_resolution_is_32_aligned() -> None:
+    """Wan 5B builds latents at pixel//16 then patchifies 2x2 — pixel dims
+    must be divisible by 32 or WanVideoSampler dies on an odd latent dim
+    (verified live 2026-11-29: 960x528 -> 'tensor a (33) vs b (32)')."""
+    from app.adapters.comfyui import _clamp_wan_resolution
+
+    for w, h in [(1920, 1080), (1080, 1920), (1280, 720), (720, 1280), (960, 540), (640, 480)]:
+        cw, ch = _clamp_wan_resolution(w, h)
+        assert cw % 32 == 0 and ch % 32 == 0, f"{w}x{h} -> {cw}x{ch} not 32-aligned"
+        assert cw <= 960 and ch <= 540
+    # The old fallback itself was invalid (540 % 32 != 0).
+    assert _clamp_wan_resolution(0, 0) == (960, 512)
