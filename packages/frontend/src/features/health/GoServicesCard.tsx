@@ -234,20 +234,30 @@ export function GoServicesCard() {
         <p className="text-xs text-muted">Checking Go services...</p>
       ) : (
         <div className="space-y-2">
-          {services.map((svc) => (
+          {services.map((svc) => {
+            // Signal discipline (T-PLT-85): red is reserved for an in-use
+            // sidecar being down. Optional/reserved sidecars offline are
+            // the normal state of spare capacity, so they render quiet.
+            const alarm = !svc.running && svc.tier === "in-use";
+            return (
             <div
               key={svc.name}
               className={`p-3 rounded-lg border ${
                 svc.running
                   ? "border-green-500/20 bg-green-500/5"
-                  : "border-red-500/20 bg-red-500/5"
-              }`}
+                  : alarm
+                    ? "border-red-500/20 bg-red-500/5"
+                    : "border-white/10 bg-white/[0.02]"
+              } ${!svc.running && svc.tier === "reserved" ? "opacity-70" : ""}`}
             >
               <div className="flex items-center gap-2 flex-wrap">
                 {svc.running ? (
                   <CheckCircle size={14} className="text-green-400 shrink-0" />
                 ) : (
-                  <XCircle size={14} className="text-red-400 shrink-0" />
+                  <XCircle
+                    size={14}
+                    className={`${alarm ? "text-red-400" : "text-muted/50"} shrink-0`}
+                  />
                 )}
                 <span className="text-xs font-medium text-white">{svc.name}</span>
                 <span className="text-[10px] text-muted font-mono">:{svc.port}</span>
@@ -265,12 +275,16 @@ export function GoServicesCard() {
               </div>
               <p className="text-[11px] text-muted/80 mt-1.5 leading-snug">{svc.detail}</p>
               {!svc.running && (
-                <p className="text-[11px] text-red-300 mt-1" title={svc.error}>
+                <p
+                  className={`text-[11px] mt-1 ${alarm ? "text-red-300" : "text-muted/60"}`}
+                  title={svc.error}
+                >
                   {svc.error ? "Unavailable" : "Offline"}
                 </p>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
       <p className="text-[11px] text-muted mt-3 leading-snug">

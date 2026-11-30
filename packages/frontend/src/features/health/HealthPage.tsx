@@ -709,7 +709,6 @@ export function HealthPage() {
                               </span>
                             )}
                           </p>
-                          <p className="text-xs text-muted capitalize">{status}</p>
                         </div>
                       </div>
                       <StatusBadge status={status} />
