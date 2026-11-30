@@ -441,6 +441,26 @@ comfyui_get_system_stats(action="stats")
 > NOTE: `comfyui-cuda` env ships CPU-only torch — ComfyUI must run under
 > `nma-studio-cuda` (cu126) until that env is repaired; manager start refuses meanwhile.
 
+> [!warning] Wan 2.2-5B resolution must be divisible by 32 (fixed 2026-11-29)
+> `WanVideoWrapper` builds the TI2V-5B latent at `pixel//16` then patchifies 2×2,
+> so pixel dims not divisible by **32** produce an odd latent dim and
+> `WanVideoSampler` dies with `tensor a (33) vs b (32)` (verified live with
+> 960×528 and 960×540 submissions). `adapters/comfyui.py::_clamp_wan_resolution`
+> now aligns to 32 and the invalid `(960,540)` fallback returns `(960,512)`
+> (commit `80506841`). Regression coverage in
+> `packages/backend/tests/test_comfyui_adapter_video.py`.
+>
+> **Custom-node `.disabled` convention:** packs in `ComfyUI/custom_nodes/` are
+> disabled by renaming the dir to `<name>.disabled` — ComfyUI skips them at
+> import. Current state (2026-11-29): `ComfyUI-WanVideoWrapper` **re-enabled**
+> and verified loading (111 WanVideo nodes); `ComfyUI-AnimateDiff-Evolved`
+> still disabled (motion LoRAs live inside it); `ComfyUI-LTX-Video` disabled
+> but unneeded (LTXV runs on core nodes); `ComfyUI-Hunyuan3DWrapper` disabled
+> (deliberate minimal set — triposr + core `Hunyuan3Dv2` cover 3D);
+> `custom_nodes/kandinsky.disabled` has a `DISABLED.txt` explaining itself —
+> the others never got one, which is why the Wan/AnimateDiff disables were
+> undocumented until now.
+
 ### Debug Commands
 
 ```bash
