@@ -101,6 +101,21 @@ Observed on the smoke test (48 frames @ 256², 10 DDIM steps, fp32): **~25+ min 
 
 **Practical recipe:** draft pass = `inference_steps=10` + `enable_deepcache=true`; final pass = `steps=20`, DeepCache off. Expect roughly 2–4× total speedup for drafts vs the 20-step baseline.
 
+## Working ComfyUI graph (verified node wiring, 2026-11-29)
+
+```
+VHS_LoadVideo ──IMAGE──┐
+      ├──INT (frame_count)──┤
+      ├──AUDIO──────────────┼──> LatentSyncSampler ──IMAGE──> VHS_VideoCombine (video/h264-mp4)
+      └──VHS_VIDEOINFO──────┘         ▲
+LatentSyncLoader ──LATENTSYNC_PIPE────┘
+   unet_config=stage2.yaml, checkpoint=latentsync_unet.pt, whisper_model=tiny.pt
+```
+
+Sampler settings used for the smoke test: `seed=1247, guidance_scale=1.5, inference_steps=10, resolution="256", enable_deepcache=false`. Inputs: `frame_load_cap=48` on the loader trimmed the clip to ~2 s.
+
+Test media: `ComfyUI/input/latentsync_test.mp4` — 4 s / 100 frames @ 25 fps cut from `output/video/created by muse/Unproductive-Valley-Phonk-v3-dance.mp4` (9.5 s offset, face present in 9/10 sampled frames per insightface). The 16-byte `tmp*.mp4`/`tmp*.wav` stubs in `input/` are dead placeholders, not usable media.
+
 ## Bugs found and fixed on this machine (all in the cloned upstream repo — lost on re-clone)
 
 1. `latentsync/utils/face_detector.py` — hardcoded `providers=["CUDAExecutionProvider"]`; env has CPU-only onnxruntime → patched to probe `ort.get_available_providers()`, `ctx_id=-1` on CPU.
@@ -118,7 +133,7 @@ Observed on the smoke test (48 frames @ 256², 10 DDIM steps, fp32): **~25+ min 
 - Still auto-downloads on first inference: `stabilityai/sd-vae-ft-mse` (~320 MB VAE) + insightface `buffalo_l` pack (~280 MB into `checkpoints/auxiliary/`).
 - **Pipeline verified through the merge stage:** 48-frame smoke test (face clip + audio, 256², 10 steps) ran face detection → affine transform → denoise → VAE decode → face restore → ffmpeg merge. The two spaced-path ffmpeg bugs were found and fixed (see Bugs section); the merge command was verified manually on real pipeline output (valid 50-frame MP4). Final ComfyUI job completion was still in flight at doc time — runtime is long (~30–45 min for 48 frames @ 10 steps fp32; see Performance section).
 - **Not yet characterized:** lip-sync *quality* on this footage (music video, not speech — Whisper embeddings still drive the mouth but sync accuracy is unmeasured). Speech audio + a talking-head clip would be the real quality test.
-- Wan video path re-verified same day (WanVideoWrapper re-enabled, 32-px clamp fix `80506841`); see [[comfyui-workflows]].
+- Wan video path: WanVideoWrapper re-enabled and loads cleanly; 32-px resolution clamp fixed (`80506841`). Final Wan MP4 render still unverified — see [[comfyui-workflows]].
 
 ## Related
 
