@@ -969,6 +969,31 @@ def _migrate_v28(conn: sqlite3.Connection):
     """)
 
 
+def _migrate_v29(conn: sqlite3.Connection):
+    """GPU power telemetry — board draw and limit on gpu_telemetry rows.
+
+    NVML exposes power on most NVIDIA cards; rows written before this
+    migration (or on hosts without the sensor) keep NULL.
+    """
+    conn.execute("ALTER TABLE gpu_telemetry ADD COLUMN power_draw_w REAL")
+    conn.execute("ALTER TABLE gpu_telemetry ADD COLUMN power_limit_w REAL")
+
+
+def _migrate_v30(conn: sqlite3.Connection):
+    """Add purpose, description, and tags to local_models.
+
+    These fields let the frontend show *what a model is for* at a glance:
+    purpose (e.g. "portrait generation", "anime style", "video synthesis"),
+    description (human-readable summary), and tags (array of keyword tags
+    like "portrait", "anime", "video", "upscale", "character").
+    """
+    conn.executescript("""
+        ALTER TABLE local_models ADD COLUMN purpose TEXT;
+        ALTER TABLE local_models ADD COLUMN description TEXT;
+        ALTER TABLE local_models ADD COLUMN tags TEXT DEFAULT '[]';
+    """)
+
+
 def get_schema_version(conn: sqlite3.Connection) -> int:
     """Read the current schema version from the database."""
     row = conn.execute("PRAGMA user_version").fetchone()
@@ -1098,6 +1123,10 @@ def init_db(db_path: Path | None = None):
                         _migrate_v27(conn)
                     if current_version < 28:
                         _migrate_v28(conn)
+                    if current_version < 29:
+                        _migrate_v29(conn)
+                    if current_version < 30:
+                        _migrate_v30(conn)
 
                     set_schema_version(conn, SCHEMA_VERSION)
                     logger.info("Database initialized at version %d", SCHEMA_VERSION)

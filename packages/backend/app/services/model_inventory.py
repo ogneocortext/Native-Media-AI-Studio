@@ -87,6 +87,74 @@ def _guess_base_model(filename: str, category: str) -> str:
     return "unknown"
 
 
+def _guess_purpose(filename: str, category: str) -> str:
+    """Heuristically guess the purpose of a model from filename and category."""
+    name_lower = filename.lower()
+    cat_lower = category.lower()
+
+    if cat_lower == "checkpoint":
+        if "wan" in name_lower:
+            return "video generation"
+        if "sd15" in name_lower or "v1-5" in name_lower:
+            return "image generation (SD 1.5)"
+        if "flux" in name_lower:
+            return "image generation (FLUX)"
+        return "image generation"
+    if cat_lower == "lora":
+        return "style / character adaptation"
+    if cat_lower == "vae":
+        return "image decoding"
+    if cat_lower == "controlnet":
+        return "conditional control"
+    if cat_lower == "text_encoder":
+        return "text encoding"
+    if cat_lower == "unet":
+        return "diffusion model"
+    if cat_lower == "unet_gguf":
+        return "diffusion model (GGUF)"
+    if cat_lower == "motion_lora":
+        return "motion adaptation"
+    if cat_lower == "upscale":
+        return "image upscaling"
+    if cat_lower == "text_encoder":
+        return "text encoding"
+    if cat_lower == "embedding":
+        return "textual embedding"
+    if cat_lower == "animatediff":
+        return "animatediff"
+    return "generation"
+
+
+def _guess_tags(filename: str, category: str) -> list[str]:
+    """Heuristically guess tags from filename and category."""
+    name_lower = filename.lower()
+    cat_lower = category.lower()
+
+    tags = [cat_lower]
+
+    # Add purpose-based tags
+    if "portrait" in name_lower:
+        tags.append("portrait")
+    if "anime" in name_lower:
+        tags.append("anime")
+    if "realistic" in name_lower or "photo" in name_lower:
+        tags.append("realistic")
+    if "video" in name_lower or "wan" in name_lower or "ltx" in name_lower:
+        tags.append("video")
+    if "character" in name_lower:
+        tags.append("character")
+    if "style" in name_lower:
+        tags.append("style")
+    if "upscale" in name_lower:
+        tags.append("upscale")
+    if "controlnet" in cat_lower or "controlnet" in name_lower:
+        tags.append("controlnet")
+    if "vae" in cat_lower:
+        tags.append("vae")
+
+    return tags
+
+
 def scan_comfyui_models(comfyui_dir: Path | None = None) -> dict[str, int]:
     """Scan ComfyUI model directories and upsert records into local_models.
 
@@ -125,6 +193,8 @@ def scan_comfyui_models(comfyui_dir: Path | None = None) -> dict[str, int]:
                 size_bytes = model_file.stat().st_size
                 trigger_words = _read_trigger_words(model_file)
                 base_model = _guess_base_model(model_file.name, category)
+                purpose = _guess_purpose(model_file.name, category)
+                tags = _guess_tags(model_file.name, category)
 
                 model_id = f"{category}:{rel_path}"
 
@@ -133,8 +203,8 @@ def scan_comfyui_models(comfyui_dir: Path | None = None) -> dict[str, int]:
                     INSERT OR REPLACE INTO local_models
                         (id, category, name, filename, relative_path,
                          size_bytes, format, base_model, trigger_words,
-                         is_active, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, datetime('now'))
+                         purpose, tags, is_active, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, datetime('now'))
                     """,
                     (
                         model_id,
@@ -146,6 +216,8 @@ def scan_comfyui_models(comfyui_dir: Path | None = None) -> dict[str, int]:
                         model_file.suffix.lower().lstrip("."),
                         base_model,
                         ",".join(trigger_words),
+                        purpose,
+                        ",".join(tags),
                     ),
                 )
                 count += 1
@@ -166,7 +238,7 @@ def list_local_models(category: str | None = None) -> list[dict[str, Any]]:
                 """
                 SELECT id, category, name, filename, relative_path,
                        size_bytes, format, base_model, trigger_words,
-                       is_active, created_at, updated_at
+                       purpose, tags, is_active, created_at, updated_at
                 FROM local_models
                 WHERE category = ? AND is_active = 1
                 ORDER BY category, name
@@ -178,7 +250,7 @@ def list_local_models(category: str | None = None) -> list[dict[str, Any]]:
                 """
                 SELECT id, category, name, filename, relative_path,
                        size_bytes, format, base_model, trigger_words,
-                       is_active, created_at, updated_at
+                       purpose, tags, is_active, created_at, updated_at
                 FROM local_models
                 WHERE is_active = 1
                 ORDER BY category, name
@@ -196,9 +268,11 @@ def list_local_models(category: str | None = None) -> list[dict[str, Any]]:
             "format": row[6],
             "base_model": row[7],
             "trigger_words": row[8].split(",") if row[8] else [],
-            "is_active": bool(row[9]),
-            "created_at": row[10],
-            "updated_at": row[11],
+            "purpose": row[9] or "",
+            "tags": row[10].split(",") if row[10] else [],
+            "is_active": bool(row[11]),
+            "created_at": row[12],
+            "updated_at": row[13],
         }
         for row in rows
     ]
