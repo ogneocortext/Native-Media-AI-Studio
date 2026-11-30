@@ -47,7 +47,7 @@ export function PlaybackModal({ isOpen, onClose, file }: PlaybackModalProps) {
       .then((res) => {
         if (!cancelled && res.analysis) setAnalysis(res.analysis);
       })
-      .catch(() => {});
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -188,7 +188,7 @@ export function PlaybackModal({ isOpen, onClose, file }: PlaybackModalProps) {
               </div>
               {!analysis && !analyzing ? (
                 <button
-                  onClick={runAnalysis}
+                  onClick={() => void runAnalysis()}
                   className="px-3 py-1.5 text-xs bg-primary/20 text-primary rounded hover:bg-primary/30"
                 >
                   Analyze edit points
@@ -215,13 +215,13 @@ export function PlaybackModal({ isOpen, onClose, file }: PlaybackModalProps) {
                   </p>
                   <div className="flex items-center gap-2 pt-1">
                     <button
-                      onClick={runAnalysis}
+                      onClick={() => void runAnalysis()}
                       className="px-3 py-1 text-xs bg-white/10 text-white rounded hover:bg-white/20"
                     >
                       Re-analyze
                     </button>
                     <button
-                      onClick={runRoughCut}
+                      onClick={() => void runRoughCut()}
                       disabled={cutting}
                       className="px-3 py-1 text-xs bg-primary/20 text-primary rounded hover:bg-primary/30 disabled:opacity-50 flex items-center gap-1"
                     >
