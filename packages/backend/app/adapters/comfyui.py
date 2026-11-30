@@ -243,23 +243,29 @@ def _sanitize_filename(filename: str) -> str:
 
 
 def _clamp_wan_resolution(width: int, height: int) -> tuple[int, int]:
-    """Clamp a resolution into the 960x540 (540p) 8GB box, 16-aligned.
+    """Clamp a resolution into the 960x540 (540p) 8GB box, 32-aligned.
 
     Updated 2026-10-28: Increased from 832x480 to 960x540 for better quality.
     Best practice for wan2.2-ti2v-5B is 1280×704, but that requires 24GB VRAM.
     960x540 is a reasonable quality compromise for 8GB Pascal GPUs.
     Peak VRAM scales with frame pixels; Pascal pays extra (SDPA-math, no flash-attn).
     Preserves aspect ratio; never upscales.
+
+    32-alignment is required, not 16: WanVideoWrapper builds the 5B latent at
+    pixel//16 and the DiT patchifies 2x2, so pixel dims not divisible by 32
+    yield an odd latent dim and WanVideoSampler dies with
+    "size of tensor a (33) must match the size of tensor b (32)" (verified
+    live 2026-11-29: 960x528 -> latent H 33 -> RuntimeError).
     """
     try:
         w, h = int(width), int(height)
     except (TypeError, ValueError):
-        return 960, 540
+        return 960, 512
     if w <= 0 or h <= 0:
-        return 960, 540
+        return 960, 512
     scale = min(1.0, 960 / w, 540 / h)
-    w = max(16, int(w * scale) // 16 * 16)
-    h = max(16, int(h * scale) // 16 * 16)
+    w = max(32, int(w * scale) // 32 * 32)
+    h = max(32, int(h * scale) // 32 * 32)
     return w, h
 
 
