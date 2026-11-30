@@ -57,6 +57,7 @@ import {
   type StoryboardBoard,
 } from "./boardTypes";
 import { SceneEditor } from "./SceneEditor";
+import { FrameStripPanel } from "./FrameStripPanel";
 import { useStoryboardBoard } from "./useStoryboardBoard";
 import { useAudioLibrary } from "../../hooks/useAudioLibrary";
 import { EmptySection } from "../../components/common";
@@ -1106,6 +1107,9 @@ function StoryboardDetail({
           <div className="bg-[#0d0d15] rounded-2xl border border-gray-800/60 p-6 shadow-xl shadow-black/20">
             {renderMarkdown(content)}
           </div>
+        </div>
+        <div className="px-6 pb-6 max-w-4xl">
+          <FrameStripPanel boardSlug={board?.slug ?? null} boardTitle={storyboard.title} />
         </div>
       </div>
     </div>
