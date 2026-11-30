@@ -33,6 +33,7 @@ _PASSTHROUGH_SCENE_FIELDS = (
     "framing",
     "source_aspect",
     "camera_text",
+    "end_state",
     "character_ref",
     "accent",
     "state",
@@ -49,6 +50,7 @@ _PASSTHROUGH_BOARD_FIELDS = (
     "sections",
     "sections_not_sung",
     "characters",
+    "locks",
     "place_theme",
     "enrichment_report",
 )

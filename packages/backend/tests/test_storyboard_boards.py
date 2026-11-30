@@ -157,3 +157,55 @@ def test_api_get_put_and_404(client, board_storage):
         "/api/storyboards/still-i-rise", json={"board": {"scenes": []}}
     )
     assert bad.status_code == 400
+
+
+def test_locks_and_end_state_survive_save_round_trip(board_storage):
+    board = {
+        "slug": "locks-demo",
+        "title": "Locks Demo",
+        "track": "Locks Demo",
+        "duration": 4,
+        "locks": {
+            "aspect_ratio": "16:9",
+            "palette": "violet, teal, amber",
+            "camera_policy": "locked-off and slow pushes only",
+            "lighting": "single warm practical, frame left",
+            "location_ref": "the room",
+            "style_ref": "35mm, gentle grain",
+        },
+        "scenes": [
+            {
+                "id": "s1",
+                "section": "Verse",
+                "start": 0,
+                "end": 4,
+                "lyric_lines": [],
+                "visual": "A room",
+                "camera_text": "Slow push",
+                "end_state": "Subject seated, facing camera, lights low",
+            }
+        ],
+    }
+    saved = board_storage.save_board("locks-demo", board)
+    assert saved["locks"]["camera_policy"] == "locked-off and slow pushes only"
+    loaded = board_storage.load_board("locks-demo")
+    assert loaded is not None
+    assert loaded["locks"]["palette"] == "violet, teal, amber"
+    assert loaded["scenes"][0]["end_state"] == "Subject seated, facing camera, lights low"
+
+
+def test_sequences_conversion_carries_seed_locks(board_storage):
+    raw = {
+        "title": "Seed Locks",
+        "duration": 2,
+        "locks": {"camera_policy": "handheld only"},
+        "sequences": [
+            {"id": "S01", "section": "Intro", "start": 0, "end": 2, "camera": "Handheld"}
+        ],
+    }
+    converted = board_storage.convert_sequences_board(raw, "seed-locks")
+    assert converted["locks"] == {"camera_policy": "handheld only"}
+    no_locks = board_storage.convert_sequences_board(
+        {"title": "Plain", "duration": 2, "sequences": raw["sequences"]}, "plain"
+    )
+    assert "locks" not in no_locks

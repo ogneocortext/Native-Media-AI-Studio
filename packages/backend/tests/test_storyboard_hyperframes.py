@@ -449,3 +449,27 @@ def test_camera_treatment_seed_board_vocabulary() -> None:
     named = _camera_treatment("Mirror Bridge 01", None)
     assert named is not None
     assert named["move"] == "default"
+
+
+def test_locks_and_end_state_ride_the_manifest(tmp_path: Path) -> None:
+    result = compile_storyboard(
+        {
+            "track": "Locks Compile",
+            "duration": 4,
+            "locks": {"camera_policy": "locked-off and slow pushes only"},
+            "scenes": [
+                {
+                    "id": "a",
+                    "start": 0,
+                    "end": 4,
+                    "title": "A",
+                    "end_state": "Subject seated, facing camera",
+                }
+            ],
+        },
+        tmp_path,
+        name="locks-compile",
+    )
+    manifest = json.loads(result.manifest_path.read_text(encoding="utf-8"))
+    assert manifest["locks"] == {"camera_policy": "locked-off and slow pushes only"}
+    assert manifest["scenes"][0]["end_state"] == "Subject seated, facing camera"
