@@ -15,7 +15,7 @@ from typing import Any, ClassVar
 import psutil
 
 from ..core.event_bus import ResourceEventData, event_bus
-from ..core.gpu import classify_workload, merge_telemetry_processes
+from ..core.gpu import classify_workload, merge_telemetry_processes, trim_cmdline_for_display
 from ..sse.handler import sse_manager
 
 logger = logging.getLogger(__name__)
@@ -490,8 +490,10 @@ class ResourceMonitor:
         """Get per-process GPU memory usage via Windows Performance Counters.
 
         Works on Windows 10/11 with WDDM (GeForce) without admin privileges.
-        Returns list of {pid, name, mem_mb, util_pct, workload} sorted by
-        memory descending. util_pct is the busiest GPU engine's load for
+        Returns list of {pid, name, mem_mb, util_pct, workload, cmdline}
+        sorted by memory descending. cmdline is a trimmed display copy of
+        the process command line, present only when it could be read.
+        util_pct is the busiest GPU engine's load for
         the process (None when the engine counter could not be read).
 
         Hybrid approach:
@@ -531,10 +533,15 @@ class ResourceMonitor:
         # Workload labels for strain attribution (T-PLT-81). The command
         # line is what separates ComfyUI's python from the backend's, so
         # read it best-effort; the exe name alone mislabels both as python.
+        # The live list also carries a trimmed copy for display (T-PLT-93)
+        # so a plain "python" row can say which python it is; the stored
+        # telemetry rows never see it (merge picks its fields explicitly).
         for proc in processes:
-            proc["workload"] = classify_workload(
-                proc.get("name"), _process_cmdline(proc.get("pid"))
-            )
+            cmdline = _process_cmdline(proc.get("pid"))
+            proc["workload"] = classify_workload(proc.get("name"), cmdline)
+            trimmed = trim_cmdline_for_display(cmdline)
+            if trimmed:
+                proc["cmdline"] = trimmed
         processes.sort(key=operator.itemgetter("mem_mb"), reverse=True)
         return processes
 

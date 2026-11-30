@@ -222,6 +222,7 @@ export function GpuMonitorPage() {
           mem_mb: p.mem_mb,
           util_pct: p.util_pct ?? null,
           workload: p.workload,
+          cmdline: p.cmdline,
         });
       }
       for (const p of gpu.processes ?? []) {
