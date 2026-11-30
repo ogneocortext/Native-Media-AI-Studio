@@ -4,7 +4,6 @@
 import { Card } from "../../components/common";
 import type { ReactNode } from "react";
 import { Thermometer, MemoryStick, Activity, Zap } from "lucide-react";
-import { AreaChart, Area, ResponsiveContainer } from "recharts";
 import { getTempColor, getUsageColor, formatMB } from "./gpuHelpers";
 import { THROTTLE_TEMP } from "./gpuConstants";
 
@@ -20,15 +19,10 @@ interface MetricCardsProps {
     available: boolean;
     name?: string;
   };
-  history: { time: number; temp?: number; vram?: number; util?: number }[];
-  windowHistory: { time: number; temp?: number; vram?: number; util?: number }[];
-  tempStats: { cur: number };
-  vramStats: { cur: number };
-  utilStats: { cur: number };
   historyLength: number;
 }
 
-export function GpuMetricCards({ snapshot, windowHistory, historyLength }: MetricCardsProps) {
+export function GpuMetricCards({ snapshot, historyLength }: MetricCardsProps) {
   const temp = snapshot.temperature_c;
   const memPct = snapshot.memory_percent;
   const util = snapshot.gpu_utilization;
@@ -67,24 +61,6 @@ export function GpuMetricCards({ snapshot, windowHistory, historyLength }: Metri
           {thermalStatus.icon}
           {thermalStatus.text}
         </p>
-        <div className="h-[36px] mt-2 -mx-1 opacity-90">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart
-              data={windowHistory.slice(-30)}
-              margin={{ top: 2, right: 0, left: 0, bottom: 0 }}
-            >
-              <Area
-                type="monotone"
-                dataKey="temp"
-                stroke={tempColor}
-                strokeWidth={1.5}
-                fill={tempColor + "33"}
-                dot={false}
-                isAnimationActive={false}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
       </Card>
 
       {/* VRAM */}
@@ -138,24 +114,6 @@ export function GpuMetricCards({ snapshot, windowHistory, historyLength }: Metri
         <p className="text-[11px] text-muted mt-1.5 flex items-center gap-1">
           <Zap size={11} className="text-violet-400" /> {formatMB(snapshot.memory_free_mb)} free
         </p>
-        <div className="h-[28px] mt-1 -mx-1 opacity-90">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart
-              data={windowHistory.slice(-30)}
-              margin={{ top: 2, right: 0, left: 0, bottom: 0 }}
-            >
-              <Area
-                type="monotone"
-                dataKey="vram"
-                stroke={getUsageColor(memPct)}
-                strokeWidth={2.5}
-                fill={`${getUsageColor(memPct)}33`}
-                dot={false}
-                isAnimationActive={false}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
       </Card>
 
       {/* GPU Utilization */}
@@ -179,24 +137,6 @@ export function GpuMetricCards({ snapshot, windowHistory, historyLength }: Metri
             ? "n/a"
             : `${snapshot.memory_controller_utilization}%`}
         </p>
-        <div className="h-[36px] mt-2 -mx-1 opacity-90">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart
-              data={windowHistory.slice(-30)}
-              margin={{ top: 2, right: 0, left: 0, bottom: 0 }}
-            >
-              <Area
-                type="monotone"
-                dataKey="util"
-                stroke={utilColor}
-                strokeWidth={2.5}
-                fill={`${utilColor}33`}
-                dot={false}
-                isAnimationActive={false}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
       </Card>
 
       {/* Thermal headroom */}

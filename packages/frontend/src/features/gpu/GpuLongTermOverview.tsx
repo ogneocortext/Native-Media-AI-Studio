@@ -1,18 +1,8 @@
 // ---------------------------------------------------------------------------
-// GpuLongTermOverview.tsx — collapsible long-term overview with brush + categories
+// GpuLongTermOverview.tsx — collapsible VRAM-by-category breakdown over all stored history
 // ---------------------------------------------------------------------------
 import React, { useMemo } from "react";
 import { Card } from "../../components/common";
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Brush,
-  ResponsiveContainer,
-} from "recharts";
 import { formatMB } from "./gpuHelpers";
 
 interface CategoryRow {
@@ -44,7 +34,7 @@ export function GpuLongTermOverview({
 
   return (
     <Card
-      title="Long-term overview (all stored)"
+      title="VRAM by category (all stored)"
       className="!p-4"
       headerActions={
         <div className="flex items-center gap-2">
@@ -63,71 +53,10 @@ export function GpuLongTermOverview({
     >
       {showOverview ? (
         <>
-          <div
-            className="h-36"
-            role="img"
-            aria-label="Long-term overview of all stored GPU history, drag brush to zoom"
-          >
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={history} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
-                <XAxis
-                  dataKey="label"
-                  tick={{ fontSize: 9, fill: "#6b7280" }}
-                  interval="preserveStartEnd"
-                  minTickGap={60}
-                />
-                <YAxis domain={[0, 100]} tick={{ fontSize: 9, fill: "#6b7280" }} />
-                <Tooltip
-                  contentStyle={{
-                    background: "rgba(15,15,20,0.95)",
-                    border: "1px solid rgba(255,255,255,0.08)",
-                    borderRadius: 8,
-                    fontSize: 11,
-                  }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="vram"
-                  stroke="#a855f7"
-                  strokeWidth={1.5}
-                  dot={false}
-                  name="VRAM %"
-                />
-                <Line
-                  type="monotone"
-                  dataKey="util"
-                  stroke="#22c55e"
-                  strokeWidth={1.5}
-                  dot={false}
-                  name="GPU %"
-                />
-                <Line
-                  type="monotone"
-                  dataKey="temp"
-                  stroke="#ef4444"
-                  strokeWidth={1}
-                  dot={false}
-                  name="Temp °C"
-                />
-                <Brush
-                  dataKey="label"
-                  height={16}
-                  stroke="#6366f1"
-                  fill="rgba(255,255,255,0.02)"
-                  tickFormatter={() => ""}
-                  aria-label="Brush to zoom long-term overview"
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-
           {/* Category breakdown with trends */}
           {categoryTrends.length > 0 && (
-            <div className="mt-4 pt-3 border-t border-white/5">
-              <p className="text-[11px] text-muted mb-2 font-medium uppercase tracking-wider">
-                VRAM by category
-              </p>
+            <div>
+              <p className="sr-only">VRAM by category</p>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
                 {categoryTrends.map((cat) => {
                   const total = categoryTrends.reduce((a, c) => a + c.vram, 0);
