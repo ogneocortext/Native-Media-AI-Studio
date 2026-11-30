@@ -102,11 +102,40 @@ into a metronome"). Section-aware density: ballads 4–8 beats/shot, verses
 - `edit-analysis` + beat grid: cuts 47.917/79.875/... snapped to
   48.0/80.0/112.0/... on a 0.5 s grid.
 
+## Follow-up: both deferred items shipped (same day)
+
+- **Auto chapters for videos** — `POST /api/media/video-chapters` extracts
+  the audio track to a temp `.m4a` (`video_import.extract_audio`), runs the
+  full `AudioAnalyzer` + `_build_analysis_result` DSP chain on it, then folds
+  sections through `_sections_to_chapters` (moved into `audio_analysis.py`
+  so both the audio and media APIs share it — no api→api import). Verified:
+  239 s phonk video → 7 sections → 3 valid YouTube chapters.
+- **Subject-tracked reframe** — `services/face_reframe.py` +
+  `POST /api/media/reframe`. Scene boundaries come from `edit_analysis`
+  (uniform 5 s windows as fallback), one midpoint frame per segment goes
+  through insightface `buffalo_l` (SCRDF detector, CPUExecutionProvider,
+  reusing the LatentSync model pack at
+  `LatentSync/checkpoints/auxiliary` — insightface wants `root` such that
+  `root/models/buffalo_l` exists), the largest face sets a smoothed crop-x
+  (EMA α=0.6, hold-last when no face), and one ffmpeg `filter_complex`
+  pass does trim+crop+scale+concat per segment with the source audio
+  mapped. Aspects: `vertical` 9:16, `portrait4x5`, `square`, `widescreen`;
+  output long side fixed at 1920 px. `dry_run=true` returns the plan
+  (segment count, face coverage) without encoding. Verified: 1080p →
+  1920×1920 square with audio, ~10 s render on a 10 s clip.
+
+Honest limits, documented in the module docstring: framing is scene-level
+(one crop position per scene segment, sampled at the midpoint) — faces
+entering mid-scene are not tracked. Dense per-frame tracking is a separate
+CV pass, not an ffmpeg filter graph.
+
+New dependency: `insightface` in the `nma-studio-cuda` backend env (was
+only in user-site Python). buffalo_l weights already on disk — no download.
+
 ## Deliberately not built
 
-- Subject-tracked auto-reframe (needs MediaPipe/YOLO — documented above).
-- Broadcast QC package ( captions, MXF, loudness *range* metering) —
+- Broadcast QC package (captions, MXF, loudness *range* metering) —
   specs are in the table; the render path is a separate deliverable.
-- Auto chapter *generation* for videos — chapters need an audio analysis
-  of the track; wiring video→audio extraction→analysis is a queue job,
-  natural next step.
+- Dense per-frame subject tracking — the reframe above is scene-level;
+  per-frame would need a tracked-crop filter or per-frame crop decisions
+  rendered segment-by-segment.

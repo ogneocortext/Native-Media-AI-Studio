@@ -643,3 +643,165 @@ async def normalize(body: NormalizeRequest) -> NormalizeResponse:
         relative_path=rel,
         target_lufs=float(lufs),
     )
+
+
+# =============================================================================
+# Video chapters
+# =============================================================================
+
+
+class VideoChaptersRequest(BaseModel):
+    path: str = Field(..., description="Video path under output/")
+
+
+class VideoChaptersResponse(BaseModel):
+    success: bool
+    filename: str | None = None
+    chapters: list[dict] = []
+    chapters_count: int = 0
+    meets_youtube_rules: bool = False
+    raw_sections: int = 0
+    error: str | None = None
+
+
+@router.post("/video-chapters", response_model=VideoChaptersResponse)
+async def video_chapters(body: VideoChaptersRequest) -> VideoChaptersResponse:
+    """Extract a video's audio track, run the full DSP analysis, and fold the
+    sections into YouTube-rule chapters.
+
+    This is the video counterpart of ``GET /api/audio/chapters/{filename}``:
+    it works on any video under ``output/`` without requiring the track to be
+    uploaded to the audio library first. Analysis runs on the extracted .m4a
+    in a temp dir -- nothing is written back to the library.
+    """
+    import tempfile
+    import uuid
+
+    from ..services.audio_analyzer import LIBROSA_AVAILABLE, AudioAnalyzer
+    from ..services.video_import import extract_audio
+    from .audio_analysis import _build_analysis_result, _sections_to_chapters
+
+    target, err = _resolve_safe_path(body.path)
+    if err:
+        raise HTTPException(status_code=404 if "not found" in err else 400, detail=err)
+    if target.suffix.lower() not in (".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi"):
+        return VideoChaptersResponse(
+            success=False, error=f"not a video file: {target.name}"
+        )
+    if not LIBROSA_AVAILABLE:
+        return VideoChaptersResponse(success=False, error="librosa not installed")
+
+    try:
+        with tempfile.TemporaryDirectory(prefix="vidchap_") as td:
+            audio_path = Path(td) / "track.m4a"
+            extraction = await asyncio.to_thread(extract_audio, target, audio_path)
+            if not extraction.ok:
+                return VideoChaptersResponse(
+                    success=False, error=f"audio extraction failed: {extraction.detail}"
+                )
+
+            analyzer = AudioAnalyzer()
+            unique_id = str(uuid.uuid4())[:8]
+            result = await asyncio.to_thread(
+                analyzer.analyze_file, str(audio_path), job_id=unique_id, backend="librosa"
+            )
+            analysis_result = _build_analysis_result(
+                result, unique_id, audio_path, analyzer
+            )
+    except Exception as exc:
+        logger.error("video-chapters failed for %s: %s", target.name, exc)
+        return VideoChaptersResponse(success=False, error=str(exc))
+
+    duration = float(analysis_result.get("duration_seconds") or 0)
+    chapters, raw_count = _sections_to_chapters(
+        analysis_result.get("sections") or [], duration
+    )
+    return VideoChaptersResponse(
+        success=True,
+        filename=target.name,
+        chapters=chapters,
+        chapters_count=len(chapters),
+        meets_youtube_rules=len(chapters) >= 3,
+        raw_sections=raw_count,
+    )
+
+
+class ReframeRequest(BaseModel):
+    path: str = Field(..., description="Video path under output/")
+    aspect: str = Field(default="vertical", description="vertical|square|widescreen|portrait4x5")
+    dry_run: bool = Field(default=False, description="Return the crop plan without rendering")
+
+
+class ReframeResponse(BaseModel):
+    success: bool
+    output_path: str | None = None
+    relative_path: str | None = None
+    aspect: str | None = None
+    out_w: int | None = None
+    out_h: int | None = None
+    segments: int | None = None
+    faces_found: int | None = None
+    cuts_source: str | None = None
+    plan: dict | None = None
+    error: str | None = None
+
+
+@router.get("/reframe/aspects")
+async def reframe_aspects() -> dict:
+    """Supported reframe target aspects."""
+    from ..services.face_reframe import ASPECTS
+
+    return {"aspects": {k: f"{w}:{h}" for k, (w, h) in ASPECTS.items()}}
+
+
+@router.post("/reframe", response_model=ReframeResponse)
+async def reframe(body: ReframeRequest) -> ReframeResponse:
+    """Subject-tracked reframe: detect faces on scene midpoints, then render a
+    per-segment crop+scale pass to the target aspect (default 9:16 vertical).
+
+    ``dry_run=true`` returns the crop plan (segment count, face coverage,
+    output dimensions) without encoding. The render lands beside the source
+    as ``<stem>_reframe_<aspect>.mp4``.
+    """
+    from ..services import face_reframe
+
+    target, err = _resolve_safe_path(body.path)
+    if err:
+        raise HTTPException(status_code=404 if "not found" in err else 400, detail=err)
+    if target.suffix.lower() not in (".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi"):
+        return ReframeResponse(success=False, error=f"not a video file: {target.name}")
+
+    try:
+        plan = await face_reframe.plan_reframe(target, aspect=body.aspect)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.error("reframe plan failed for %s: %s", target.name, exc)
+        return ReframeResponse(success=False, error=str(exc))
+
+    base = {
+        "success": True,
+        "aspect": plan["aspect"],
+        "out_w": plan["out_w"],
+        "out_h": plan["out_h"],
+        "segments": len(plan["segments"]),
+        "faces_found": plan["faces_found"],
+        "cuts_source": plan["cuts_source"],
+    }
+    if body.dry_run:
+        return ReframeResponse(**base, plan=plan)
+
+    out_path = target.with_name(f"{target.stem}_reframe_{body.aspect}{target.suffix}")
+    try:
+        await face_reframe.render_reframe(target, plan, out_path)
+    except Exception as exc:
+        logger.error("reframe render failed for %s: %s", target.name, exc)
+        return ReframeResponse(**base, error=f"render failed: {exc}")
+
+    try:
+        rel = out_path.relative_to(OUTPUT_BASE.resolve()).as_posix()
+    except ValueError:
+        rel = None
+    return ReframeResponse(
+        **base, output_path=str(out_path), relative_path=rel
+    )

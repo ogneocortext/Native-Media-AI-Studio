@@ -8,14 +8,21 @@
  * All media is served via `getOutputUrl(relative_path)`.
  */
 import { useCallback, useEffect, useState } from "react";
-import { X, Music, Scissors, Loader2, Download } from "lucide-react";
+import { X, Music, Scissors, Loader2, Download, Captions, RectangleVertical } from "lucide-react";
 import { getOutputUrl } from "../../../utils/url";
 import {
   analyzeEditPoints,
   getEditAnalysis,
+  getVideoChapters,
   renderRoughCut,
+  reframeVideo,
 } from "../../../services/api/media";
-import type { EditAnalysis, RoughCutResponse } from "../../../services/api/types";
+import type {
+  EditAnalysis,
+  ReframeResponse,
+  RoughCutResponse,
+  VideoChaptersResponse,
+} from "../../../services/api/types";
 
 interface PlaybackModalProps {
   isOpen: boolean;
@@ -35,6 +42,11 @@ export function PlaybackModal({ isOpen, onClose, file }: PlaybackModalProps) {
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
   const [roughCut, setRoughCut] = useState<RoughCutResponse | null>(null);
   const [cutting, setCutting] = useState(false);
+  const [chapters, setChapters] = useState<VideoChaptersResponse | null>(null);
+  const [chaptersLoading, setChaptersLoading] = useState(false);
+  const [reframe, setReframe] = useState<ReframeResponse | null>(null);
+  const [reframing, setReframing] = useState(false);
+  const [aspect, setAspect] = useState("vertical");
 
   // Load any cached edit analysis when the modal opens on a video.
   useEffect(() => {
@@ -42,6 +54,8 @@ export function PlaybackModal({ isOpen, onClose, file }: PlaybackModalProps) {
     setAnalysis(null);
     setAnalyzeError(null);
     setRoughCut(null);
+    setChapters(null);
+    setReframe(null);
     let cancelled = false;
     getEditAnalysis(file.relative_path)
       .then((res) => {
@@ -82,6 +96,34 @@ export function PlaybackModal({ isOpen, onClose, file }: PlaybackModalProps) {
       setCutting(false);
     }
   }, [file.relative_path]);
+
+  const runChapters = useCallback(async () => {
+    setChaptersLoading(true);
+    try {
+      setChapters(await getVideoChapters(file.relative_path));
+    } catch (e) {
+      setChapters({
+        success: false,
+        error: e instanceof Error ? e.message : "chapter analysis failed",
+      });
+    } finally {
+      setChaptersLoading(false);
+    }
+  }, [file.relative_path]);
+
+  const runReframe = useCallback(async () => {
+    setReframing(true);
+    try {
+      setReframe(await reframeVideo({ path: file.relative_path, aspect }));
+    } catch (e) {
+      setReframe({
+        success: false,
+        error: e instanceof Error ? e.message : "reframe failed",
+      });
+    } finally {
+      setReframing(false);
+    }
+  }, [file.relative_path, aspect]);
 
   if (!isOpen) return null;
 
@@ -256,6 +298,105 @@ export function PlaybackModal({ isOpen, onClose, file }: PlaybackModalProps) {
                   ) : null}
                 </div>
               ) : null}
+
+              <div className="border-t border-white/10 mt-3 pt-3 space-y-2">
+                <div className="flex items-center gap-2">
+                  <Captions size={14} className="text-primary" />
+                  <span className="text-xs font-medium text-white">Chapters</span>
+                </div>
+                <button
+                  onClick={() => void runChapters()}
+                  disabled={chaptersLoading}
+                  className="px-3 py-1 text-xs bg-white/10 text-white rounded hover:bg-white/20 disabled:opacity-50 flex items-center gap-1"
+                >
+                  {chaptersLoading ? (
+                    <Loader2 size={11} className="animate-spin" />
+                  ) : null}
+                  Generate YouTube chapters
+                </button>
+                {chapters ? (
+                  chapters.success && chapters.chapters?.length ? (
+                    <div className="text-xs text-muted space-y-0.5">
+                      <p>
+                        {chapters.chapters_count} chapters
+                        {chapters.meets_youtube_rules
+                          ? " · meets YouTube rules"
+                          : " · below YouTube minimum"}
+                      </p>
+                      {chapters.chapters.map((c) => (
+                        <p key={c.time} className="font-mono">
+                          {c.line}
+                        </p>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-red-400">
+                      {chapters.error ?? "no chapters generated"}
+                    </p>
+                  )
+                ) : null}
+              </div>
+
+              <div className="border-t border-white/10 mt-3 pt-3 space-y-2">
+                <div className="flex items-center gap-2">
+                  <RectangleVertical size={14} className="text-primary" />
+                  <span className="text-xs font-medium text-white">
+                    Reframe for vertical
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={aspect}
+                    onChange={(e) => setAspect(e.target.value)}
+                    className="text-xs bg-gray-900 border border-white/10 rounded px-2 py-1 text-white"
+                    aria-label="Reframe aspect ratio"
+                  >
+                    <option value="vertical">9:16 vertical</option>
+                    <option value="portrait4x5">4:5 portrait</option>
+                    <option value="square">1:1 square</option>
+                    <option value="widescreen">16:9</option>
+                  </select>
+                  <button
+                    onClick={() => void runReframe()}
+                    disabled={reframing}
+                    className="px-3 py-1 text-xs bg-primary/20 text-primary rounded hover:bg-primary/30 disabled:opacity-50 flex items-center gap-1"
+                  >
+                    {reframing ? (
+                      <Loader2 size={11} className="animate-spin" />
+                    ) : (
+                      <Download size={11} />
+                    )}
+                    Reframe
+                  </button>
+                </div>
+                {reframe ? (
+                  reframe.success && reframe.relative_path ? (
+                    <p className="text-xs text-muted">
+                      Reframe ready:{" "}
+                      <a
+                        href={getOutputUrl(reframe.relative_path)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-primary hover:underline"
+                      >
+                        {reframe.relative_path}
+                      </a>{" "}
+                      ({reframe.out_w}×{reframe.out_h}
+                      {reframe.faces_found != null
+                        ? ` · ${reframe.faces_found} face hits`
+                        : ""}
+                      {reframe.segments != null
+                        ? ` · ${reframe.segments} segments`
+                        : ""}
+                      )
+                    </p>
+                  ) : (
+                    <p className="text-xs text-red-400">
+                      {reframe.error ?? "reframe failed"}
+                    </p>
+                  )
+                ) : null}
+              </div>
             </div>
           </div>
         ) : null}

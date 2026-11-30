@@ -1251,6 +1251,44 @@ export interface RoughCutResponse {
   error?: string | null;
 }
 
+export interface VideoChapter {
+  time: string;
+  start: number;
+  end: number;
+  label: string;
+  line: string;
+}
+
+export interface VideoChaptersResponse {
+  success: boolean;
+  filename?: string | null;
+  chapters?: VideoChapter[];
+  chapters_count?: number;
+  meets_youtube_rules?: boolean;
+  raw_sections?: number;
+  error?: string | null;
+}
+
+export interface ReframeRequest {
+  path: string;
+  aspect?: string;
+  dry_run?: boolean;
+}
+
+export interface ReframeResponse {
+  success: boolean;
+  output_path?: string | null;
+  relative_path?: string | null;
+  aspect?: string | null;
+  out_w?: number | null;
+  out_h?: number | null;
+  segments?: number | null;
+  faces_found?: number | null;
+  cuts_source?: string | null;
+  plan?: Record<string, unknown> | null;
+  error?: string | null;
+}
+
 // ============================================================================
 // Media Library Types
 // ============================================================================
