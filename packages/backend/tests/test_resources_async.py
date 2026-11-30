@@ -370,3 +370,76 @@ async def test_ram_critical_cleanup_respects_cooldown():
         await monitor.check_all()
 
     assert calls == 1
+
+
+@pytest.mark.asyncio
+async def test_persistent_warning_broadcasts_at_most_twice_per_episode():
+    """A persistent WARNING must not notify on every monitor cycle.
+
+    Regression: the disk-space alert fired every 30s cycle indefinitely.
+    `_last_warnings` was popped for every non-critical warning, so the
+    level-change check never saw a match and the 60s throttle was dead code.
+    Now a warning episode emits at most `_max_broadcasts_per_episode`
+    notifications, then stays silent until the resource recovers.
+    """
+    from app.diagnostics import resources as resources_mod
+
+    monitor = ResourceMonitor()
+    # Zero the throttle so every cycle is eligible - isolates the cap.
+    monitor._broadcast_interval_seconds = 0.0
+
+    warning = {
+        "type": "disk",
+        "level": "warning",
+        "message": "Disk space low: 87.0% used",
+        "current_value": 87.0,
+        "threshold": 85.0,
+        "unit": "percent",
+    }
+
+    emitted = []
+
+    async def fake_emit(data):
+        emitted.append(data)
+
+    with patch.object(resources_mod.event_bus, "emit_resource_warning", new=fake_emit):
+        for _ in range(5):
+            await monitor.broadcast_warnings([warning])
+        # Warning resolves - an empty cycle must reset the episode cap.
+        await monitor.broadcast_warnings([])
+        for _ in range(5):
+            await monitor.broadcast_warnings([warning])
+
+    assert len(emitted) == 4, (
+        f"expected 2 broadcasts per episode x 2 episodes, got {len(emitted)}"
+    )
+
+
+@pytest.mark.asyncio
+async def test_critical_warning_is_not_capped():
+    """CRITICAL keeps its 60s repeat cadence - the episode cap is for
+    non-critical noise only."""
+    from app.diagnostics import resources as resources_mod
+
+    monitor = ResourceMonitor()
+    monitor._broadcast_interval_seconds = 0.0
+
+    warning = {
+        "type": "memory",
+        "level": "critical",
+        "message": "System memory critical: 95.0% used",
+        "current_value": 95.0,
+        "threshold": 90.0,
+        "unit": "percent",
+    }
+
+    emitted = []
+
+    async def fake_emit(data):
+        emitted.append(data)
+
+    with patch.object(resources_mod.event_bus, "emit_resource_warning", new=fake_emit):
+        for _ in range(4):
+            await monitor.broadcast_warnings([warning])
+
+    assert len(emitted) == 4
