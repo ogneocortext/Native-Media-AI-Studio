@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Card } from "../../components/common";
 import { CheckCircle, XCircle, RefreshCw } from "lucide-react";
 import { getApiBase } from "../../services/api/core";
+import { useHealthStore } from "../../state/healthStore";
 
 type ServiceTier = "in-use" | "optional" | "reserved";
 
@@ -112,6 +113,19 @@ export function GoServicesCard() {
   const [services, setServices] = useState<ServiceStatus[]>([]);
   const [loading, setLoading] = useState(true);
   const [lastChecked, setLastChecked] = useState<number | null>(null);
+  const setGoServiceSummary = useHealthStore((s) => s.setGoServiceSummary);
+
+  // Publish the compact summary the Health banner rolls up (T-PLT-84):
+  // which in-use sidecars are down, and how many optional/reserved ones.
+  const publishSummary = useCallback(
+    (list: ServiceStatus[]) => {
+      setGoServiceSummary({
+        inUseDown: list.filter((s) => !s.running && s.tier === "in-use").map((s) => s.name),
+        optionalDown: list.filter((s) => !s.running && s.tier !== "in-use").length,
+      });
+    },
+    [setGoServiceSummary],
+  );
 
   const check = useCallback(async (signal?: AbortSignal) => {
     const base = getApiBase();
@@ -165,6 +179,7 @@ export function GoServicesCard() {
       const list = await check(controller.signal);
       if (!cancelled) {
         setServices(list);
+        publishSummary(list);
         setLoading(false);
         setLastChecked(Date.now());
       }
@@ -178,7 +193,7 @@ export function GoServicesCard() {
       controller.abort();
       clearInterval(interval);
     };
-  }, [check]);
+  }, [check, publishSummary]);
 
   const online = services.filter((s) => s.running).length;
   const total = GO_SERVICES.length;
@@ -186,7 +201,9 @@ export function GoServicesCard() {
 
   const handleRefresh = async () => {
     setLoading(true);
-    setServices(await check());
+    const list = await check();
+    setServices(list);
+    publishSummary(list);
     setLoading(false);
     setLastChecked(Date.now());
   };

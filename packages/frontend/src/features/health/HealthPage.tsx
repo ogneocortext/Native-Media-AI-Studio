@@ -93,6 +93,9 @@ export function HealthPage() {
   const granular = useHealthStore((s) => s.granular);
   const lastUpdated = useHealthStore((s) => s.lastUpdated);
   const refreshAll = useHealthStore((s) => s.refreshAll);
+  const ffmpegBinary = useHealthStore((s) => s.ffmpegBinary);
+  const ffprobeBinary = useHealthStore((s) => s.ffprobeBinary);
+  const goServiceSummary = useHealthStore((s) => s.goServiceSummary);
 
   // Add a log message
   const addLog = useCallback((message: string, type = "info") => {
@@ -388,16 +391,45 @@ export function HealthPage() {
     )
     .map(([name]) => name.replace(/_/g, " "));
   const hostStatus = health?.status ?? "unknown";
+  // The banner rolls up everything the page shows (T-PLT-84), not just
+  // the adapters. A missing FFmpeg binary disables probe, loudness and
+  // mastering; an in-use Go sidecar down removes a feature the sidecar
+  // card itself calls required; memory/disk at the resource cards' own
+  // "High" cutoff (>= 75%, getUsageLabel) are capacity cautions.
+  // Optional adapters and optional/reserved sidecars never degrade it.
+  const ffmpegChecked = ffmpegBinary !== null || ffprobeBinary !== null;
+  const ffmpegMissing =
+    ffmpegChecked && !(ffmpegBinary?.found ?? false) && !(ffprobeBinary?.found ?? false);
+  const hardDown = [
+    ...unreachableAdapters,
+    ...(ffmpegMissing ? ["FFmpeg"] : []),
+    ...(goServiceSummary?.inUseDown ?? []),
+  ];
+  const cautions = [
+    ...degradedAdapters.map((name) => `${name} degraded`),
+    ...(memUsage >= 75 ? [`Memory high at ${memUsage.toFixed(0)}%`] : []),
+    ...(diskUsage >= 75 ? [`Disk high at ${diskUsage.toFixed(0)}%`] : []),
+  ];
   const overallHealth =
-    unreachableAdapters.length > 0 || degradedAdapters.length > 0 ? "degraded" : hostStatus;
+    hardDown.length > 0 || cautions.length > 0
+      ? hostStatus === "critical"
+        ? hostStatus
+        : "degraded"
+      : hostStatus;
+  const optionalNotes = [
+    ...(optionalOffline.length > 0 ? [`${optionalOffline.join(", ")} offline (optional)`] : []),
+    ...(goServiceSummary && goServiceSummary.optionalDown > 0
+      ? [`${goServiceSummary.optionalDown} optional Go sidecars offline`]
+      : []),
+  ];
   const overallDetail =
-    unreachableAdapters.length > 0
-      ? `${unreachableAdapters.join(", ")} ${unreachableAdapters.length === 1 ? "is" : "are"} unreachable`
-      : degradedAdapters.length > 0
-        ? `${degradedAdapters.join(", ")} ${degradedAdapters.length === 1 ? "is" : "are"} degraded`
+    hardDown.length > 0
+      ? `${hardDown.join(", ")} ${hardDown.length === 1 ? "is" : "are"} down${cautions.length > 0 ? ` — also: ${cautions.join(", ")}` : ""}`
+      : cautions.length > 0
+        ? cautions.join(", ")
         : hostStatus === "healthy"
-          ? optionalOffline.length > 0
-            ? `All systems operational — ${optionalOffline.join(", ")} offline (optional)`
+          ? optionalNotes.length > 0
+            ? `All systems operational — ${optionalNotes.join("; ")}`
             : "All systems operational"
           : hostStatus === "degraded"
             ? "Some services experiencing issues"
