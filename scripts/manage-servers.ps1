@@ -628,7 +628,11 @@ function Start-StudioService {
 # Determine which services to manage
 # $Services is a string array: a single -Services all, a comma list, or
 # the array start-services.ps1 passes all bind correctly.
-$allServices = @('backend', 'frontend', 'comfyui', 'video', 'go-studio', 'atomic-chat', 'pocket')
+# atomic-chat is deliberately absent from 'all': it is a desktop GUI app
+# whose API only comes up when the user launches Atomic-Chat.exe themselves,
+# and Start-Process on the exe blocks the whole run. It stays in the
+# ValidateSet so '-Services atomic-chat' still works for status/stop.
+$allServices = @('backend', 'frontend', 'comfyui', 'video', 'go-studio', 'pocket')
 $serviceList = if ($Services -contains 'all') { $allServices } else { $Services }
 
 # Only dispatch the action when invoked directly. When dot-sourced (e.g. by
