@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------------
 // GpuCharts.tsx — Temperature history + VRAM/GPU utilization history charts
 // ---------------------------------------------------------------------------
+import { memo } from "react";
 import { Card } from "../../components/common";
 import {
   AreaChart,
@@ -41,7 +42,7 @@ interface ChartsProps {
   jobSpans?: JobSpan[];
 }
 
-export function GpuCharts({
+export const GpuCharts = memo(function GpuCharts({
   rangeMs,
   chartData,
   tempStats,
@@ -451,4 +452,4 @@ export function GpuCharts({
       </Card>
     </div>
   );
-}
+});

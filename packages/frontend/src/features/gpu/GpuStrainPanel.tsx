@@ -2,7 +2,7 @@
 // GpuStrainPanel.tsx — "What's heating the card": live workload ranking +
 // which workloads dominated the visible window (T-PLT-82)
 // ---------------------------------------------------------------------------
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { Card } from "../../components/common";
 import { Flame } from "lucide-react";
 import type { GPUProcessInfo } from "../../services/api";
@@ -26,7 +26,7 @@ interface WorkloadLoad {
   topUtil: number;
 }
 
-export function GpuStrainPanel({
+export const GpuStrainPanel = memo(function GpuStrainPanel({
   processes,
   temp,
   gpuUtil,
@@ -147,4 +147,4 @@ export function GpuStrainPanel({
       )}
     </Card>
   );
-}
+});

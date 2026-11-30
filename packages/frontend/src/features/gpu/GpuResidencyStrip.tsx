@@ -7,7 +7,7 @@
 // and never break a span; an explicitly empty set is a real span of an
 // empty card.
 // ---------------------------------------------------------------------------
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { Card } from "../../components/common";
 import type { DataPoint } from "./gpuConstants";
 
@@ -22,7 +22,7 @@ function fmtTime(ms: number): string {
   return new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-export function GpuResidencyStrip({
+export const GpuResidencyStrip = memo(function GpuResidencyStrip({
   points,
   rangeLabel,
 }: {
@@ -73,4 +73,4 @@ export function GpuResidencyStrip({
       </p>
     </Card>
   );
-}
+});

@@ -44,11 +44,13 @@ export function GpuMonitorPage() {
   const [consecutiveErrors, setConsecutiveErrors] = useState(0);
   const [history, setHistory] = useState<DataPoint[]>(() => loadHistory());
   const [showIdle, setShowIdle] = useState(false);
+  const toggleShowIdle = useCallback(() => setShowIdle((v) => !v), []);
   const [query, setQuery] = useState("");
   const [paused, setPaused] = useState(false);
   const [tabHidden, setTabHidden] = useState(false);
   const [nowTick, setNowTick] = useState(() => Date.now());
   const [showOverview, setShowOverview] = useState(false);
+  const toggleOverview = useCallback(() => setShowOverview((v) => !v), []);
   const [confirmClear, setConfirmClear] = useState(false);
   const [range, setRange] = useState<RangeId>(() => {
     const v = localStorage.getItem("gpu:range");
@@ -105,22 +107,40 @@ export function GpuMonitorPage() {
     localStorage.setItem("gpu:range", range);
   }, [range]);
 
-  // persist history (throttled)
+  // persist history (throttled, and deferred off the render path: the
+  // stringify of up to MAX_HISTORY points is a long main-thread task, so it
+  // runs when the browser is idle instead of inside the poll commit)
   const persistAtRef = useRef(0);
   useEffect(() => {
     if (history.length === 0) return;
     const now = Date.now();
     if (now - persistAtRef.current < 15000) return;
     persistAtRef.current = now;
-    try {
-      localStorage.setItem("gpu:history:v2", JSON.stringify(history.slice(-MAX_HISTORY)));
-    } catch {
+    const snapshotToPersist = history.slice(-MAX_HISTORY);
+    const write = () => {
       try {
-        localStorage.setItem("gpu:history:v2", JSON.stringify(history.slice(-4320)));
+        localStorage.setItem("gpu:history:v2", JSON.stringify(snapshotToPersist));
       } catch {
-        /* ignore */
+        try {
+          localStorage.setItem(
+            "gpu:history:v2",
+            JSON.stringify(snapshotToPersist.slice(-4320)),
+          );
+        } catch {
+          /* ignore */
+        }
       }
+    };
+    const w = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === "function") {
+      const id = w.requestIdleCallback(write, { timeout: 5000 });
+      return () => w.cancelIdleCallback?.(id);
     }
+    const t = setTimeout(write, 0);
+    return () => clearTimeout(t);
   }, [history]);
 
   // visibility pause
@@ -544,7 +564,7 @@ export function GpuMonitorPage() {
         history={history}
         categoryTrends={categoryTrends}
         showOverview={showOverview}
-        onToggleOverview={() => setShowOverview((v) => !v)}
+        onToggleOverview={toggleOverview}
         trendIcon={trendIcon}
       />
 
@@ -560,7 +580,7 @@ export function GpuMonitorPage() {
         unaccountedMb={unaccountedMb}
         unaccountedShare={unaccountedShare}
         onSetQuery={setQuery}
-        onToggleShowIdle={() => setShowIdle((v) => !v)}
+        onToggleShowIdle={toggleShowIdle}
       />
     </div>
   );
