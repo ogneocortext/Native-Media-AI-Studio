@@ -64,6 +64,32 @@ def _power_from_nvidia_smi() -> tuple[float | None, float | None]:
         return None, None
 
 
+def _nvml_power_watts(handle: Any) -> tuple[float | None, float | None]:
+    """(draw, limit) watts for an NVML device handle.
+
+    Reads NVML first; when NVML reports no power figure (WDDM consumer
+    drivers reject nvmlDeviceGetPowerUsage), falls back to nvidia-smi
+    for whichever field is still unknown (T-PLT-95). Returns
+    (None, None) when neither source has data.
+    """
+    import pynvml
+
+    power_w = power_limit_w = None
+    try:
+        power_w = round(pynvml.nvmlDeviceGetPowerUsage(handle) / 1000.0, 1)
+        power_limit_w = round(
+            pynvml.nvmlDeviceGetPowerManagementLimit(handle) / 1000.0, 1
+        )
+    except pynvml.NVMLError:
+        pass
+    if power_w is None:
+        smi_draw, smi_limit = _power_from_nvidia_smi()
+        power_w = smi_draw
+        if power_limit_w is None:
+            power_limit_w = smi_limit
+    return power_w, power_limit_w
+
+
 def _process_cmdline(pid: int | None) -> str | None:
     """Best-effort command line for a PID via psutil; None when unreadable."""
     if not pid:
@@ -804,27 +830,7 @@ class ResourceMonitor:
 
                     processes, memory_available = self._get_gpu_processes_sync()
                     processes = self._enrich_process_names_sync(processes)
-                    power_w = power_limit_w = None
-                    try:
-                        power_w = round(
-                            pynvml.nvmlDeviceGetPowerUsage(handle) / 1000.0, 1
-                        )
-                        power_limit_w = round(
-                            pynvml.nvmlDeviceGetPowerManagementLimit(handle)
-                            / 1000.0,
-                            1,
-                        )
-                    except pynvml.NVMLError:
-                        pass
-                    if power_w is None:
-                        # NVML reported no power figure on this host;
-                        # nvidia-smi may still know the draw (T-PLT-95).
-                        # The fallback fills only the fields NVML left
-                        # unknown, never overwriting a real NVML value.
-                        smi_draw, smi_limit = _power_from_nvidia_smi()
-                        power_w = smi_draw
-                        if power_limit_w is None:
-                            power_limit_w = smi_limit
+                    power_w, power_limit_w = _nvml_power_watts(handle)
                     return {
                         "available": True,
                         "name": pynvml.nvmlDeviceGetName(handle),
