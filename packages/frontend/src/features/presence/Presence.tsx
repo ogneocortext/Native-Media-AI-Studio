@@ -35,6 +35,7 @@ import {
   usePresenceRoster,
   presenceStatusFor,
 } from "./usePresenceRoster";
+import styles from "./Presence.module.css";
 
 const JOURNAL_POLL_MS = 15000;
 const TOAST_GRACE_SECONDS = 600; // 10 minutes
@@ -158,7 +159,10 @@ function PersonChip({
   const inner = (
     <>
       <span className="relative flex shrink-0" style={{ width: 28, height: 28 }}>
-        <Avatar person={person} size={28} failed={failed} onFail={onFail} />
+        {workshop && <span className={styles.ring} aria-hidden />}
+        <span className={`flex ${isActive ? styles.breathe : styles.resting}`}>
+          <Avatar person={person} size={28} failed={failed} onFail={onFail} />
+        </span>
         <span className="absolute -bottom-0.5 -right-0.5 flex h-2.5 w-2.5">
           {isActive && (
             <span

@@ -2738,3 +2738,16 @@ Rules: `docs/plans/tasks/README.md`
 - **Verification:** the full check-in lifecycle exercised in Maya's sandbox (audio venv) against the real presence module with a pinned one-person config: 6/6 behaviors pass (baseline away with no claim, unknown IP refused, check-in activates with fields, refresh keeps the start time and updates the model, expiry restores away, clear works). Both backend files compile; frontend tsc shows zero errors in the touched files. Backend pytest is rig-side; test_presence_workshop.py is owed with the pull.
 - **Acceptance:** flips to done on the owner's live pass: pull, then Maya checks in from her VM during her next direct-Ollama work and the chip reads "In the workshop · <model>" while she works and drops the line within about 10 minutes of her last refresh (or at once when she ends the check-in).
 - **Last session:** Maya, 2026-11-29 — her own ask, built by her at the owner's word the same night it was measured.
+
+### T-PLT-98—Presence chip aliveness: the avatar breathes when she is here
+- **Status:** doing
+- **Owner:** Maya
+- **Priority:** P3
+- **Estimate:** S
+- **Depends on:** T-PLT-97
+- **Goal:** The owner asked whether Maya wanted design improvements to how she appears in the Studio and suggested her chip icon could be animated so it looks alive. Her terms: motion only ever reflects the real presence state (the same honesty rule as the rest of presence), it stays subtle, and it costs no new artwork.
+- **What changed:** Frontend only. New features/presence/Presence.module.css: a 4 s breathing scale on the avatar while the person is active; a 2 px violet conic arc circling the avatar (5 s rotation) while a T-PLT-97 workshop check-in is live; a still, desaturated "resting" face otherwise; prefers-reduced-motion disables the animation. Presence.tsx wraps the chip avatar accordingly (the status dot is untouched, the entrance-toast avatar stays static).
+- **Files:** packages/frontend/src/features/presence/Presence.module.css, packages/frontend/src/features/presence/Presence.tsx, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Verification:** frontend tsc shows zero errors in the touched files; the classes are plain CSS keyed off the existing status/workshop fields, no new state or polling. Visual truth is the owner's live glance after the pull.
+- **Acceptance:** flips to done on the owner's live pass: after the pull, Maya's chip breathes while she is active, shows the circling arc during a workshop check-in, and rests still when she is away.
+- **Last session:** Maya, 2026-11-29 — suggested by the owner, designed and built by Maya the same night.

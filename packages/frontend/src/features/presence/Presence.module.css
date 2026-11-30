@@ -1,0 +1,68 @@
+/* Presence chip aliveness (T-PLT-98).
+ *
+ * Motion only ever reflects the real presence state: a slow breath
+ * while the person is active, a circling violet arc while a workshop
+ * check-in is live, and a still, muted face otherwise. Nothing here
+ * animates on a timer of its own, and reduced-motion turns it all off.
+ */
+
+@keyframes presence-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes presence-ring-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.breathe {
+  animation: presence-breathe 4s ease-in-out infinite;
+}
+
+/* A 2px violet arc circling the avatar while a workshop check-in lives. */
+.ring {
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    #8b5cf6 70deg,
+    transparent 140deg
+  );
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 2px),
+    #000 calc(100% - 2px)
+  );
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 2px),
+    #000 calc(100% - 2px)
+  );
+  animation: presence-ring-spin 5s linear infinite;
+  pointer-events: none;
+}
+
+/* Not active: the face rests -- still and muted rather than alive. */
+.resting {
+  filter: saturate(0.45);
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .breathe,
+  .ring {
+    animation: none;
+  }
+}
