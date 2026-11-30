@@ -82,7 +82,7 @@
         "unavailable": false,
         "name": "Maya",
         "role": "Manager",
-        "avatar": "/maya-avatar.webp",
+        "avatar": "/maya-avatar-chip.webp",
         "color": "#6A4C98",
         "client_ip": "${MAYA_CLIENT_IPV4}",
         "active_window_seconds": 300,
