@@ -464,7 +464,7 @@ export function HealthPage() {
     lastUpdated != null ? Math.max(0, Math.round((nowTick - lastUpdated.getTime()) / 1000)) : null;
 
   return (
-    <div className="p-6 max-w-[1200px] mx-auto pb-24">
+    <div className="p-6 max-w-[1440px] mx-auto pb-24">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">System Health</h1>
@@ -603,7 +603,7 @@ export function HealthPage() {
               cores={health?.cpu.count}
               usage={cpuUsage}
             />
-            <div className="relative">
+            <div>
               <ResourceCard
                 icon={HardDrive}
                 iconColor="purple"
@@ -613,27 +613,29 @@ export function HealthPage() {
                 subtext={`${health?.memory.used_gb.toFixed(1)}GB / ${health?.memory.total_gb.toFixed(1)}GB`}
               />
               {memUsage >= 80 && (
-                <button
-                  onClick={() => {
-                    void (async () => {
-                      addLog("Cleaning system memory...", "info");
-                      try {
-                        const res = await cleanupSystemMemory();
-                        addLog(
-                          `Cleaned: ${res.actions.join(", ") || "no actions"} — ${res.before_percent}% → ${res.after_percent}% (freed ${res.freed_percent}%)`,
-                          "success",
-                        );
-                      } catch (e: unknown) {
-                        const msg = e instanceof Error ? e.message : String(e);
-                        addLog(`Cleanup failed: ${msg}`, "error");
-                      }
-                    })();
-                  }}
-                  className="absolute -top-2 -right-2 text-xs px-2 py-1 bg-amber-700 hover:bg-amber-600 text-white rounded-full shadow"
-                  title="Free RAM: GC + torch cache + old files + Ollama offload if needed"
-                >
-                  Clean RAM
-                </button>
+                <div className="mt-2 flex justify-end">
+                  <button
+                    onClick={() => {
+                      void (async () => {
+                        addLog("Cleaning system memory...", "info");
+                        try {
+                          const res = await cleanupSystemMemory();
+                          addLog(
+                            `Cleaned: ${res.actions.join(", ") || "no actions"} — ${res.before_percent}% → ${res.after_percent}% (freed ${res.freed_percent}%)`,
+                            "success",
+                          );
+                        } catch (e: unknown) {
+                          const msg = e instanceof Error ? e.message : String(e);
+                          addLog(`Cleanup failed: ${msg}`, "error");
+                        }
+                      })();
+                    }}
+                    className="text-xs px-2.5 py-1 bg-amber-700 hover:bg-amber-600 text-white rounded-full shadow"
+                    title="Free RAM: GC + torch cache + old files + Ollama offload if needed"
+                  >
+                    Clean RAM
+                  </button>
+                </div>
               )}
             </div>
             <ResourceCard
