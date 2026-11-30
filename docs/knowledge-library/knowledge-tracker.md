@@ -132,7 +132,7 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `blender-mcp.md`  → `#platform`, `#platform-blender`, `#3d`
 - ✅ `integration-ollama.md`  → `#platform`
 - ✅ `go-integration-2026.md`  → `#platform`
-- ✅ `hunyuan3d-setup.md`  → `#platform`, `#platform-comfyui`, `#3d`
+- ✅ `hunyuan3d-setup.md`  → `#platform`, `#platform-comfyui`, `#3d` (redirects to 3d-generation-on-gtx-1070-ti-8gb-pascal-november-2026.md)
 - ✅ `three-js-studio.md`  → `#platform`, `#3d`
 - ✅ `go-benefits-deep-dive-2026.md`  → `#platform`
 - ✅ `kilo-code-subagent-orchestration.md`  → `#platform`
@@ -184,7 +184,7 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `unsloth-triton-windows-fixes-2026.md`  → `#performance`, `#hardware-pascal`
 - ✅ `video-model-test-protocol-2026.md`  → `#performance`, `#hardware-8gb`, `#hardware-pascal`, `#testing`
 
-### 🤖 AI & ML (29/29 completed) ✅
+### 🤖 AI & ML (30/30 completed) ✅
 - ✅ `prompt-dialects-follow-training-data-2026.md`  → `#ai`
 - ✅ `real-time-duplex-voice-open-source-landscape-and-local-cascade-plan-2026.md`  → `#ai`
 - ✅ `agent-skill-authoring-and-maintenance-lessons-2026.md`  → `#ai`
@@ -199,7 +199,8 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `local-model-operating-brief-2026.md`  → `#ai`, `#ai-agents`
 - ✅ `vision-model-reliability-2026.md`  → `#ai`, `#hardware-8gb`
 - ✅ `finetuning-best-practices-2026.md`  → `#ai`, `#hardware-8gb`
-- ✅ `3d-generation-options-2026.md`  → `#ai`, `#hardware-pascal`, `#hardware-8gb`, `#platform-comfyui`
+- ✅ `3d-generation-on-gtx-1070-ti-8gb-pascal-november-2026.md`  → `#ai`, `#hardware-pascal`, `#hardware-8gb`, `#platform-comfyui`
+- ✅ `3d-generation-options-2026.md`  → `#ai`, `#hardware-pascal`, `#hardware-8gb`, `#platform-comfyui` (redirects to 3d-generation-on-gtx-1070-ti-8gb-pascal-november-2026.md)
 - ✅ `ollama-prompting-2026.md`  → `#ai`
 - ✅ `nemotron-3-5-super-vl-prompting-2026.md`  → `#ai`, `#ai-agents`
 - ✅ `ollama-thinking-structured-outputs.md`  → `#ai`
@@ -207,8 +208,8 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `minicpm-v-best-practices.md`  → `#ai`, `#hardware-8gb`
 - ✅ `gemma4-comfyui-mcp-2026.md`  → `#ai`, `#hardware-8gb`, `#platform-comfyui`
 - ✅ `small-llm-landscape-2026.md`  → `#ai`, `#hardware-8gb`
-- ✅ `text-to-3d-options-2026.md`  → `#ai`, `#hardware-pascal`, `#hardware-8gb`
-- ✅ `3d-generation-2026-updates.md`  → `#ai`, `#hardware-8gb`
+- ✅ `text-to-3d-options-2026.md`  → `#ai`, `#hardware-pascal`, `#hardware-8gb` (redirects to 3d-generation-on-gtx-1070-ti-8gb-pascal-november-2026.md)
+- ✅ `3d-generation-2026-updates.md`  → `#ai`, `#hardware-8gb` (redirects to 3d-generation-on-gtx-1070-ti-8gb-pascal-november-2026.md)
 - ✅ `video-generation-vram-2026.md`  → `#ai`, `#hardware-8gb`
 - ✅ `synced-technical-scan-sample-2026-10.md`  → `#ai`
 - ✅ `custom-agent-design.md`  → `#ai`, `#technical`, `#documentation`
