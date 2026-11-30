@@ -1020,6 +1020,10 @@ export interface GPUSnapshot {
   gpu_utilization: number | null;
   memory_controller_utilization?: number | null;
   temperature_c: number | null;
+  /** Board power draw in watts (NVML); null when unsupported. */
+  power_draw_w?: number | null;
+  /** Board power limit in watts (NVML); null when unsupported. */
+  power_limit_w?: number | null;
   processes?: {
     pid: number;
     name: string;

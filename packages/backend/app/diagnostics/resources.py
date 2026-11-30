@@ -727,6 +727,18 @@ class ResourceMonitor:
 
                     processes, memory_available = self._get_gpu_processes_sync()
                     processes = self._enrich_process_names_sync(processes)
+                    power_w = power_limit_w = None
+                    try:
+                        power_w = round(
+                            pynvml.nvmlDeviceGetPowerUsage(handle) / 1000.0, 1
+                        )
+                        power_limit_w = round(
+                            pynvml.nvmlDeviceGetPowerManagementLimit(handle)
+                            / 1000.0,
+                            1,
+                        )
+                    except pynvml.NVMLError:
+                        pass
                     return {
                         "available": True,
                         "name": pynvml.nvmlDeviceGetName(handle),
@@ -739,6 +751,8 @@ class ResourceMonitor:
                         "gpu_utilization": util.gpu,
                         "memory_controller_utilization": util.memory,
                         "temperature_c": temp,
+                        "power_draw_w": power_w,
+                        "power_limit_w": power_limit_w,
                         "processes": processes,
                         "memory_available": memory_available,
                     }
