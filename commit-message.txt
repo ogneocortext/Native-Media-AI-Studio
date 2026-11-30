@@ -1,16 +1,14 @@
 docs(kb): add npm security audit cookbook (Nov 2026)
 
 Adds docs/knowledge-library/npm-security-audit-2026.md — a comprehensive
-audit of the npm/pnpm package ecosystem for the GTX 1070 Ti / 8 GB Pascal
-stack. Covers dependency declarations, package manager configuration,
-supply-chain risks (caret-range dependencies, preinstall scripts,
-compromised packages), and hardening measures.
+audit of the npm/pnpm package ecosystem for GTX 1070 Ti / 8 GB / Pascal:
+per-model VRAM table, package-manager configuration, supply-chain risks
+(caret-range deps, preinstall scripts, compromised packages), and
+hardening measures (ignore-scripts, audit=true, exact pinning).
 
 Changes:
-- .npmrc: add ignore-scripts=true and audit=true to prevent malicious
-  preinstall/postinstall scripts from running and fail on high-severity
-  vulnerabilities
-- packages/frontend/.npmrc: new frontend .npmrc with same security
-  settings
+- .npmrc: add ignore-scripts=true and audit=true
+- packages/frontend/.npmrc: new frontend .npmrc with same settings
+- docs/knowledge-library/npm-security-audit-2026.md: security audit doc
 
 Co-authored-by: Kilo <kilo@native-media-ai.studio>
