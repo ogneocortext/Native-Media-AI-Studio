@@ -146,6 +146,34 @@ def trim_cmdline_for_display(cmdline: str | None) -> str | None:
     return text[: CMDLINE_DISPLAY_LIMIT - 3].rstrip() + "..."
 
 
+def parse_smi_power(text: str) -> tuple[float | None, float | None]:
+    """Parse one row of nvidia-smi power output into (draw_w, limit_w).
+
+    Input shape: the single CSV row printed by
+    ``nvidia-smi --query-gpu=power.draw,power.limit --format=csv,noheader,nounits``.
+    nvidia-smi prints "[N/A]" for a field the driver cannot report; each
+    field degrades to None independently, so a readable value is never
+    discarded because the other is missing. Empty or garbled output
+    yields (None, None). Pure function (T-PLT-95): the caller owns the
+    subprocess, this owns the reading of its output.
+    """
+    if not text or not text.strip():
+        return None, None
+    parts = [p.strip() for p in text.strip().splitlines()[0].split(",")]
+
+    def _num(raw: str | None) -> float | None:
+        if not raw or raw.upper().startswith("[N/A"):
+            return None
+        try:
+            return round(float(raw.removesuffix("W").strip()), 1)
+        except ValueError:
+            return None
+
+    draw = _num(parts[0]) if len(parts) > 0 else None
+    limit = _num(parts[1]) if len(parts) > 1 else None
+    return draw, limit
+
+
 def merge_telemetry_processes(
     snapshot_processes: list[dict] | None,
     human_processes: list[dict] | None,

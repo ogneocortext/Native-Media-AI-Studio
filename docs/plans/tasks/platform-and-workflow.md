@@ -2700,3 +2700,15 @@ Rules: `docs/plans/tasks/README.md`
 - **Verification:** frontend tsc run in Maya's sandbox shows zero errors in the touched files (the run's only errors are the two known sandbox-only RoomCanvas module absences); check-banned-chars clean on the touched files. No backend change, so no pytest is owed.
 - **Acceptance:** code in this commit; flips to done on the owner's live pass: pull, reload GPU Monitor, and the pill reads "Inference: Ollama" or "Inference: Atomic Chat" only while that engine's process is on the card, and "No inference engine running" otherwise.
 - **Last session:** Maya, 2026-11-29 — built at the owner's word after he flagged the unlabeled, unverified badge.
+
+### T-PLT-95—GPU power reading falls back to nvidia-smi when NVML reports nothing
+- **Status:** doing
+- **Owner:** Maya
+- **Priority:** P3
+- **Estimate:** S
+- **Goal:** The GPU Monitor power section has read "Power sensor unavailable on this GPU/driver" since the power telemetry landed (96989371): NVML power reads return nothing on this host (GTX 1070 Ti, WDDM driver 582.78), so every telemetry row stores NULL power and the chart, the window stats, and the dollar-cost display have no data to show. The metering was built and never fed — an unmeasured claim in reverse.
+- **What changed:** Backend only. diagnostics/resources.py: when the NVML snapshot comes back without a power figure, a new _power_from_nvidia_smi() helper asks nvidia-smi for power.draw/power.limit (5 s timeout, invoked only on the no-NVML-value path) and fills only the fields NVML left unknown; the torch.cuda fallback snapshot now carries the same two fields from the same helper. core/gpu.py: parse_smi_power(), a pure parser for the nvidia-smi CSV row, where an "[N/A]" field degrades to None independently of the other. New tests pin the parser's readings.
+- **Files:** packages/backend/app/diagnostics/resources.py, packages/backend/app/core/gpu.py, packages/backend/tests/test_gpu_power_fallback.py, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Verification:** parser exercised directly in Maya's sandbox (audio venv): 9/9 cases pass, including [N/A] pairs, partial values, a units suffix, and garbage input. Both edited backend files compile. Backend pytest is rig-side (the sandbox has no backend env); the rig run of test_gpu_power_fallback.py is owed with the pull. If nvidia-smi also reports [N/A] on this driver, values stay NULL and the page's unavailable message remains the truthful state; the live check settles which source answers.
+- **Acceptance:** flips to done on the owner's live pass: pull, reload GPU Monitor, and either the Power Draw section shows live watts and new history rows accumulate non-NULL power_draw_w, or the rig's nvidia-smi output is captured showing [N/A] for power.draw, proving the sensor genuinely does not report on this card/driver.
+- **Last session:** Maya, 2026-11-29 — built at the owner's word ("push the next set of changes") after the telemetry verdict named power the one real defect left on the page.

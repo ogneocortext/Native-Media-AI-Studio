@@ -15,12 +15,53 @@ from typing import Any, ClassVar
 import psutil
 
 from ..core.event_bus import ResourceEventData, event_bus
-from ..core.gpu import classify_workload, merge_telemetry_processes, trim_cmdline_for_display
+from ..core.gpu import (
+    classify_workload,
+    merge_telemetry_processes,
+    parse_smi_power,
+    trim_cmdline_for_display,
+)
 from ..sse.handler import sse_manager
 
 logger = logging.getLogger(__name__)
 
 _GPU_ENGINE_PID_RE = re.compile(r"pid_(\d+)")
+
+
+def _power_from_nvidia_smi() -> tuple[float | None, float | None]:
+    """Board power (draw, limit) in watts via nvidia-smi.
+
+    Fallback for hosts where NVML power reads fail (T-PLT-95): WDDM
+    consumer drivers commonly reject nvmlDeviceGetPowerUsage while
+    nvidia-smi still reports the draw. Returns (None, None) when the
+    tool is missing, errors, or reports [N/A]. One short-timeout
+    subprocess per call; callers invoke it only when the primary
+    source came back without a power figure, never on a hot path.
+    """
+    try:
+        import shutil
+        import subprocess
+
+        exe = shutil.which("nvidia-smi")
+        if not exe:
+            return None, None
+        out = subprocess.run(
+            [
+                exe,
+                "--query-gpu=power.draw,power.limit",
+                "--format=csv,noheader,nounits",
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=5,
+        )
+        if out.returncode != 0:
+            return None, None
+        return parse_smi_power(out.stdout)
+    except Exception:
+        return None, None
 
 
 def _process_cmdline(pid: int | None) -> str | None:
@@ -739,6 +780,15 @@ class ResourceMonitor:
                         )
                     except pynvml.NVMLError:
                         pass
+                    if power_w is None:
+                        # NVML reported no power figure on this host;
+                        # nvidia-smi may still know the draw (T-PLT-95).
+                        # The fallback fills only the fields NVML left
+                        # unknown, never overwriting a real NVML value.
+                        smi_draw, smi_limit = _power_from_nvidia_smi()
+                        power_w = smi_draw
+                        if power_limit_w is None:
+                            power_limit_w = smi_limit
                     return {
                         "available": True,
                         "name": pynvml.nvmlDeviceGetName(handle),
@@ -814,6 +864,7 @@ class ResourceMonitor:
             props = torch.cuda.get_device_properties(0)
             free, total = torch.cuda.mem_get_info(0)
             used = total - free
+            smi_draw, smi_limit = _power_from_nvidia_smi()
             return {
                 "available": True,
                 "name": props.name,
@@ -827,6 +878,8 @@ class ResourceMonitor:
                 "gpu_utilization": None,
                 "memory_controller_utilization": None,
                 "temperature_c": None,
+                "power_draw_w": smi_draw,
+                "power_limit_w": smi_limit,
                 "processes": [],
                 "memory_available": True,
                 "fallback": "torch.cuda",
