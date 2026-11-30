@@ -153,6 +153,7 @@ function PersonChip({
   const label = person.label ?? person.name;
   const sublabel = person.sublabel ?? person.role;
   const note = person.note;
+  const workshop = person.workshop ?? null;
 
   const inner = (
     <>
@@ -176,6 +177,14 @@ function PersonChip({
       >
         <span className="truncate text-xs font-semibold text-foreground">{label}</span>
         <span className="whitespace-nowrap text-[10px] text-muted">{sublabel}</span>
+        {workshop && (
+          <span
+            className="whitespace-nowrap text-[9px] font-medium"
+            style={{ color: VIOLET }}
+          >
+            In the workshop{workshop.model ? ` · ${workshop.model}` : ""}
+          </span>
+        )}
         {note && (
           <span className="whitespace-nowrap text-[9px] text-muted/70">{note}</span>
         )}

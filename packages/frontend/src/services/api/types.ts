@@ -789,6 +789,15 @@ export interface LogTrafficEntry {
   query?: string;
 }
 
+/** A live workshop check-in on a presence entry (T-PLT-97): direct
+ * (non-backend) work the person attested to, e.g. via the Ollama door. */
+export interface PresenceWorkshop {
+  activity: string | null;
+  model: string | null;
+  since_ts: string;
+  expires_in_seconds: number;
+}
+
 /** One person in the presence roster (Admin > Log Analytics / app-shell chip). */
 export interface PresencePerson {
   id?: string;
@@ -808,6 +817,8 @@ export interface PresencePerson {
   activity: string | null;
   client_ip?: string;
   commit_hash?: string | null;
+  /** Live workshop check-in, when one is unexpired (T-PLT-97). */
+  workshop?: PresenceWorkshop | null;
 }
 
 /** Presence roster (version + ordered people). */
