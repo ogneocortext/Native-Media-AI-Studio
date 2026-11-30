@@ -11,5 +11,6 @@
   "vision_model": "gemma4:e2b-it-qat",
   "embedding_model": "nomic-embed-text:v1.5",
   "default_workflow": "default",
-  "output_node_id": "9"
+  "output_node_id": "9",
+  "cuda_enabled": true
 }

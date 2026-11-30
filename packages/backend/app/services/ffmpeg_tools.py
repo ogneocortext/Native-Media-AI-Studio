@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 import app.services.go_media_client as go_media_client
+from .cuda_kernels import waveform_peaks_cuda
 
 logger = logging.getLogger(__name__)
 
@@ -257,6 +258,15 @@ async def extract_waveform(
 
         sample_size = 4  # float32 = 4 bytes
         channels = 2
+
+        # GPU-accelerated peak envelope when CUDA is available and enabled;
+        # falls through to the CPU struct.unpack loop below otherwise.
+        if config.cuda_enabled:
+            cuda_result = waveform_peaks_cuda(raw, channels, max_points)
+            if cuda_result is not None:
+                peaks, count = cuda_result
+                return {"peaks": peaks, "count": count}
+
         total_samples = len(raw) // (sample_size * channels)
         if total_samples == 0:
             return {"peaks": [], "count": 0}
