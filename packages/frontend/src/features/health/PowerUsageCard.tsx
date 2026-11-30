@@ -257,8 +257,12 @@ export function PowerUsageCard() {
           {(windowEnergy.wh1h != null || windowEnergy.wh24h != null) && (
             <p className="text-[11px] text-muted/80 tabular-nums">
               Recorded (telemetry):
-              {windowEnergy.wh1h != null ? ` last 1h ${formatEnergy(windowEnergy.wh1h)}` : ""}
-              {windowEnergy.wh24h != null ? ` • last 24h ${formatEnergy(windowEnergy.wh24h)}` : ""}
+              {windowEnergy.wh1h != null
+                ? ` last 1h ${formatEnergy(windowEnergy.wh1h)} ≈ ${formatCost((windowEnergy.wh1h / 1000) * rate)}`
+                : ""}
+              {windowEnergy.wh24h != null
+                ? ` • last 24h ${formatEnergy(windowEnergy.wh24h)} ≈ ${formatCost((windowEnergy.wh24h / 1000) * rate)}`
+                : ""}
             </p>
           )}
 
