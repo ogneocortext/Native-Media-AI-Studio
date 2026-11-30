@@ -23,11 +23,13 @@
 //	ports     :3851  TCP port-in-use checker (optional accelerator)
 //	watcher   :3852  output/ dir watcher -> /api/outputs/watch-event
 //	mcp       :3853  native MCP server (streamable HTTP, stateless)
+//	gpu       :3854  nvidia-smi telemetry poller (read-only mirror)
 //
 // Config: per-listener port env vars (GO_DASHBOARD_PORT, GO_MEDIA_PORT,
-// GO_WORKER_PORT, GO_GATEWAY_PORT, GO_PORTS_PORT) override the defaults;
-// PROJECT_ROOT locates the worker's output dir; MCP_BRIDGE_* override the
-// gateway's bridge table.
+// GO_WORKER_PORT, GO_GATEWAY_PORT, GO_PORTS_PORT, GO_WATCHER_PORT,
+// GO_MCP_PORT, GO_GPU_PORT) override the defaults; PROJECT_ROOT locates
+// the worker's output dir; MCP_BRIDGE_* override the gateway's bridge
+// table; GPU_POLL_MS / GPU_HISTORY_CAP tune the gpu poller.
 package main
 
 import (
@@ -88,6 +90,12 @@ func listeners() []listener {
 			port: envPort("GO_MCP_PORT", "3853"),
 			mux:  mcpMux,
 		},
+		{
+			name:    "gpu",
+			port:    envPort("GO_GPU_PORT", "3854"),
+			mux:     gpuMux,
+			onStart: func() { go gpuRun() },
+		},
 	}
 }
 
@@ -97,7 +105,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	servers := make([]*http.Server, 0, 7)
+	servers := make([]*http.Server, 0, 8)
 	for _, l := range listeners() {
 		srv := &http.Server{
 			// Loopback-only: every consumer is on this machine. The old

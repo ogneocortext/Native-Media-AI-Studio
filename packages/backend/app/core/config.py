@@ -42,6 +42,7 @@ class AppConfig(BaseModel):
     go_ports_url: str = "http://127.0.0.1:3851"
     go_watcher_url: str = "http://127.0.0.1:3852"
     go_mcp_url: str = "http://127.0.0.1:3853"
+    go_gpu_url: str = "http://127.0.0.1:3854"
     blender_exe: str | None = None  # Path to Blender executable; auto-discovered if unset
     max_queue_workers: int = 1
     output_dir: Path = OUTPUT_DIR
@@ -101,6 +102,7 @@ class AppConfig(BaseModel):
         "go_ports_url",
         "go_watcher_url",
         "go_mcp_url",
+        "go_gpu_url",
     )
     @classmethod
     def validate_url(cls, v: str) -> str:
@@ -213,6 +215,7 @@ def load_config() -> AppConfig:
         data["go_ports_url"] = ports_data.get("go_ports_url", "http://127.0.0.1:3851")
         data["go_watcher_url"] = ports_data.get("go_watcher_url", "http://127.0.0.1:3852")
         data["go_mcp_url"] = ports_data.get("go_mcp_url", "http://127.0.0.1:3853")
+        data["go_gpu_url"] = ports_data.get("go_gpu_url", "http://127.0.0.1:3854")
 
     # Re-apply settings.json service-URL overrides captured above.
     data.update(user_urls)
@@ -255,6 +258,7 @@ def save_config(config: AppConfig) -> None:
                 "go_ports_url",
                 "go_watcher_url",
                 "go_mcp_url",
+                "go_gpu_url",
             }
         )
         # Keep output_dir portable: store it relative to the repo root when
@@ -368,6 +372,7 @@ def reload_config() -> AppConfig:
                     "go_watcher_url", "http://127.0.0.1:3852"
                 )
                 data["go_mcp_url"] = ports_data.get("go_mcp_url", "http://127.0.0.1:3853")
+                data["go_gpu_url"] = ports_data.get("go_gpu_url", "http://127.0.0.1:3854")
         except Exception as e:
             logger.warning(f"Could not load port defaults from {ports_file}: {e}")
 
