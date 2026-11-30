@@ -24,11 +24,12 @@ Six modules under `tools/`; **`go-studio` is the consolidated binary** (decision
 |------|------|--------------|--------|
 | 3847 | go-dashboard | SSE fan-out mirror (`POST /publish` → `GET /events`) | Live but optional — frontend uses backend `/api/events` |
 | 3848 | go-media | FFmpeg job runner: CLI + `POST /process`, `/jobs`, SSE `/events`, 4-way concurrency cap; **`POST /run` sync ops live** | `/run` ops live (probe/loudness/waveform/thumbnail via `ffmpeg_tools.py` + `outputs_scanner.py` posters, Python fallback); async `/process` job API still reserved |
-| 3849 | go-worker | Job registry + `<name>.json` sidecar writer | Sidecar writes live (comfyui_workflow_handler, export_matrix, image_generator, storyboard_generator); job registry unused |
-| 3850 | go-gateway | CORS-uniform `/proxy/{bridge}/*` to Unity/Blender/ComfyUI/Ollama | Only `unity` bridge used today |
+| 3849 | go-worker | Job registry + `<name>.json` sidecar writer | Sidecar writes live; **job registry live** — backend queue mirrors every job upsert via `PUT /jobs/{id}` (`queue/manager.py::_post_job_mirror`, fire-and-forget, SQLite stays source of truth) |
+| 3850 | go-gateway | CORS-uniform `/proxy/{bridge}/*` to Unity/Blender/ComfyUI/Ollama | All four bridges in table; `/proxy/*` optionally gated by `GO_GATEWAY_TOKEN` bearer; verified `/proxy/ollama/api/tags` → 200 |
 | 3851 | go-ports | TCP port probe (`/check`, `/scan`) | Live fast path for `core/port_manager` |
-| 3852 | go-watcher (in go-studio) | fsnotify watcher on `output/` → reports new files to backend | Live |
+| 3852 | go-watcher (in go-studio) | fsnotify watcher on `output/` → reports new files to backend | Live; settled video/audio writes trigger thumbnail + probe/loudness/waveform sidecar warm |
 | 3853 | go-mcp (in go-studio) | MCP bridge surface | Live |
+| 3854 | go-gpu (in go-studio) | `nvidia-smi --query-gpu` poller, 2 s cadence, 8192-sample ring | Live — `/api/health`, `/latest`, `/samples`; verified on GTX 1070 Ti (42 °C, ~40 W). Read-only mirror; backend `gpu_telemetry` table remains the persisted history |
 
 Legacy single-purpose binaries (`go-dashboard`, `go-gateway`, `go-media`, `go-ports`, `go-worker`) still exist as modules but the running service is `go-studio`.
 
@@ -42,10 +43,10 @@ Legacy single-purpose binaries (`go-dashboard`, `go-gateway`, `go-media`, `go-po
 ## Ranked expansion opportunities
 
 1. ~~**Wire `go-media_client.py` into real call sites**~~ — **done for `/run` ops** (probe, loudness, waveform, thumbnail were already routed through `ffmpeg_tools.py`; `outputs_scanner.extract_video_thumbnail` now uses probe+thumbnail for library posters too). Remaining: the async `/process` job API (normalize/concat/extract_audio) still has no caller — candidates: proxy transcodes for video playback, `silencedetect`/`scdet` for the music-video pipeline.
-2. ~~**Watcher → go-media auto-pipeline**~~ — **partially done**: `POST /api/outputs/watch-event` now warms the poster frame for every settled video write (path contained to `output/`, background task, go-media thumbnail with ffmpeg fallback). Remaining: waveform peaks and probe metadata on the same trigger.
-3. **GPU telemetry sidecar** — Go NVML (spike Windows support) or `nvidia-smi` polling at 1–5 s cadence, feeding the same `gpu_telemetry` table or a lighter channel. Would give finer power/temp resolution than the current 30 s Python loop — useful now that power cost metering exists.
-4. **go-worker job registry activation** — it already persists job snapshots to `output/.go-worker-jobs.json`; wiring `create_job`/`get_job` gives async pipelines a durable status surface surviving backend restarts.
-5. **go-gateway bridge expansion** — add authenticated proxy paths for ComfyUI (:8188) and Ollama (:11434) so external tools get one CORS-uniform, optionally-token-gated hop instead of hitting services directly.
+2. ~~**Watcher → go-media auto-pipeline**~~ — **done**: `POST /api/outputs/watch-event` warms, for every settled video/audio write inside `output/`: poster frame (video only) plus probe duration, LUFS loudness, and waveform peaks merged into the file's `<stem>.json` sidecar (`analyzed_mtime` stamp makes repeat events free). All ops route through go-media `/run` with ffmpeg fallback; scanner picks the sidecar fields up on next listing.
+3. ~~**GPU telemetry sidecar**~~ — **done via `nvidia-smi` polling** (the zero-dependency fallback; no NVML spike needed): `tools/go-studio/gpu.go` polls every `GPU_POLL_MS` (default 2000) into an 8192-sample ring, served at `:3854` (`/api/health`, `/api/gpu/latest`, `/api/gpu/history`). Backend `go_gpu_url` config added and health fan-in reports it as the "GPU telemetry poller" sidecar. Persisted history still lives in `gpu_telemetry` (30 s Python loop); go-gpu is the high-resolution live channel.
+4. ~~**go-worker job registry activation**~~ — **done**: `PUT /jobs/{id}` upsert on :3849; `queue/manager.py` mirrors create/update/dead-letter/retry/delete transitions fire-and-forget via `go_worker_client.put_job`. Verified live: a failing `image_generation` job shows `dead` in both SQLite-backed API and the Go registry. `GET /jobs/{id}` / `GET /jobs` on the sidecar survive backend restarts.
+5. ~~**go-gateway bridge expansion**~~ — **done**: bridge table covers unity/blender/comfyui/ollama; optional `GO_GATEWAY_TOKEN` bearer gates `/proxy/*` (health/bridges stay open). CORS `PUT` added for the worker upsert path.
 
 ## Non-goals / cautions
 

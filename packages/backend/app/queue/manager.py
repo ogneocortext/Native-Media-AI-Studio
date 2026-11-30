@@ -62,17 +62,22 @@ MAX_AGED_PRIORITY_BOOST = 10
 RATE_LIMIT_BY_TYPE: dict[JobType, int] = {}
 
 
-async def _post_job_mirror(job: Job) -> None:
+async def _post_job_mirror(job: Job, status_override: str | None = None) -> None:
     """Best-effort mirror of a queue job into the go-worker registry (:3849).
 
     The SQLite jobs table stays the source of truth; this is a Go-native,
     disk-persisted journal that survives backend restarts and is queryable
     via ``GET /jobs/{id}`` on the sidecar. Never raises and never blocks
     the queue -- callers schedule it with ``_schedule_job_mirror``.
+    ``status_override`` covers lifecycle states JobStatus cannot express
+    (e.g. "deleted").
     """
     try:
         from ..services import go_worker_client
 
+        status = status_override or (
+            job.status.value if hasattr(job.status, "value") else str(job.status)
+        )
         await go_worker_client.put_job(
             job.id,
             {
@@ -81,11 +86,7 @@ async def _post_job_mirror(job: Job) -> None:
                     if hasattr(job.job_type, "value")
                     else str(job.job_type)
                 ),
-                "status": (
-                    job.status.value
-                    if hasattr(job.status, "value")
-                    else str(job.status)
-                ),
+                "status": status,
                 "payload": job.params,
                 "progress": job.progress,
                 "result_path": job.output_path,
@@ -96,10 +97,12 @@ async def _post_job_mirror(job: Job) -> None:
         logger.debug("go-worker job mirror failed for %s", job.id, exc_info=True)
 
 
-def _schedule_job_mirror(job: Job) -> None:
+def _schedule_job_mirror(job: Job, status_override: str | None = None) -> None:
     """Fire-and-forget ``_post_job_mirror`` on the running loop."""
     try:
-        asyncio.get_running_loop().create_task(_post_job_mirror(job))
+        asyncio.get_running_loop().create_task(
+            _post_job_mirror(job, status_override=status_override)
+        )
     except RuntimeError:
         pass
 
@@ -1068,6 +1071,7 @@ class QueueManager:
                 return False
             await self._notify_subscribers(job)
         await self._broadcast_job_event("job.dead", job)
+        _schedule_job_mirror(job)
         return True
 
     async def get_dead_letter_jobs(self, limit: int = 50) -> list[Job]:
@@ -1126,6 +1130,7 @@ class QueueManager:
             self._signal_new_job()
 
         await self._broadcast_job_event("job.queued", job)
+        _schedule_job_mirror(job)
         return job
 
     async def delete_job(self, job_id: str) -> bool:
@@ -1151,6 +1156,7 @@ class QueueManager:
         # next unrelated event or a manual refresh.
         await self._notify_subscribers(job)
         await self._broadcast_job_event("job.deleted", job)
+        _schedule_job_mirror(job, status_override="deleted")
         return True
 
     async def clear_completed(self) -> int:

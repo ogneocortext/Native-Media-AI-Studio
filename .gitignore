@@ -509,3 +509,6 @@ docs/scratch/*
 !docs/scratch/.gitkeep
 
 packages/Framework/
+
+# Local go build artifacts
+tools/go-studio/*.exe

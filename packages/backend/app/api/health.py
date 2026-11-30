@@ -32,6 +32,7 @@ _GO_SIDECAR_ROLES = {
     "go-ports": "Port-in-use checker",
     "go-watcher": "output/ dir watcher",
     "go-mcp": "Native MCP tool server",
+    "go-gpu": "GPU telemetry poller",
 }
 
 _GO_SIDECARS = {
@@ -42,6 +43,7 @@ _GO_SIDECARS = {
     "go-ports": ("go_ports_url", "/api/health"),
     "go-watcher": ("go_watcher_url", "/api/health"),
     "go-mcp": ("go_mcp_url", "/api/health"),
+    "go-gpu": ("go_gpu_url", "/api/health"),
 }
 
 logger = logging.getLogger(__name__)
