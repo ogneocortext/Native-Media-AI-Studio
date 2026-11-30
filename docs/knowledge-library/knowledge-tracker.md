@@ -177,6 +177,7 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 ### ⚙️ Performance & Hardware (12/12 completed)
 - ✅ `running-video-image-and-3d-gen-models-on-gtx-1070-ti-8gb-pascal-november-2026.md`  → `#performance`
 - ✅ `performance-optimization-guide-november-2026.md`  → `#performance`
+- ✅ `npm-security-audit-2026.md`  → `#technical`, `#hardware-8gb`, `#platform-comfyui`, `#cuda`
 - ✅ `comfyui-pascal-gpu-performance-guide-november-2026.md`  → `#performance`
 
 - ✅ `pascal-gpu-optimization-2026.md`  → `#performance`, `#hardware-pascal`, `#hardware-8gb`
