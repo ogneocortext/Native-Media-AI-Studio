@@ -126,6 +126,30 @@ export function SceneEditor({
           Acting ({matchedCharacter.name}): {matchedCharacter.acting}
         </p>
       )}
+      <Field label="Prompt (draft cheap, approve, then lock)">
+        <textarea
+          rows={2}
+          value={scene.prompt_text ?? ""}
+          onChange={setText("prompt_text")}
+          className={inputCls}
+        />
+      </Field>
+      <label className="flex items-start gap-2 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={scene.prompt_locked ?? false}
+          onChange={(e) => onChange({ prompt_locked: e.target.checked })}
+          className="mt-0.5 accent-purple-500"
+        />
+        <span className="text-[10px] text-gray-400">
+          Prompt locked
+          <span className="block text-gray-500">
+            The Preview rule: the prompt is drafted cheap, approved, then locked on the scene
+            before any full render. The lock is your decision recorded on the board, not a
+            gate. Nothing generates from this page.
+          </span>
+        </span>
+      </label>
       <div className="grid grid-cols-2 gap-1.5">
         <Field label="Palette">
           <input type="text" value={scene.palette_text ?? ""} onChange={setText("palette_text")} className={inputCls} />

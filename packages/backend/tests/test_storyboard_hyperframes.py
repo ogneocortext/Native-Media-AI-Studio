@@ -473,3 +473,28 @@ def test_locks_and_end_state_ride_the_manifest(tmp_path: Path) -> None:
     manifest = json.loads(result.manifest_path.read_text(encoding="utf-8"))
     assert manifest["locks"] == {"camera_policy": "locked-off and slow pushes only"}
     assert manifest["scenes"][0]["end_state"] == "Subject seated, facing camera"
+
+
+def test_prompt_preview_fields_ride_the_manifest(tmp_path: Path) -> None:
+    result = compile_storyboard(
+        {
+            "track": "Preview Demo",
+            "duration": 4,
+            "scenes": [
+                {
+                    "id": "a",
+                    "start": 0,
+                    "end": 4,
+                    "title": "A",
+                    "prompt_text": "singer at a window, violet light, 35mm",
+                    "prompt_locked": True,
+                }
+            ],
+        },
+        tmp_path,
+        name="preview-demo",
+    )
+    manifest = json.loads(result.manifest_path.read_text(encoding="utf-8"))
+    scene = manifest["scenes"][0]
+    assert scene["prompt_text"] == "singer at a window, violet light, 35mm"
+    assert scene["prompt_locked"] is True

@@ -34,6 +34,8 @@ _PASSTHROUGH_SCENE_FIELDS = (
     "source_aspect",
     "camera_text",
     "end_state",
+    "prompt_text",
+    "prompt_locked",
     "character_ref",
     "accent",
     "state",
