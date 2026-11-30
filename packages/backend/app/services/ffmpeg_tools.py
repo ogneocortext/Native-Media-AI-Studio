@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 import app.services.go_media_client as go_media_client
+
 from .cuda_kernels import waveform_peaks_cuda
 
 logger = logging.getLogger(__name__)
