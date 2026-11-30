@@ -69,6 +69,11 @@
       inherits: false;
       initial-value: light-dark(oklch(97% 0 0), oklch(20% 0.012 260));
     }
+    @property --color-card {
+      syntax: "<color>";
+      inherits: false;
+      initial-value: light-dark(oklch(98.5% 0 0), oklch(23% 0.012 260));
+    }
     @property --color-background {
       syntax: "<color>";
       inherits: false;
@@ -373,6 +378,7 @@
   --color-info: oklch(70% 0.15 200);
   --color-muted: light-dark(oklch(40% 0 0), oklch(76% 0.004 260));
   --color-surface: light-dark(oklch(97% 0 0), oklch(20% 0.012 260));
+  --color-card: light-dark(oklch(98.5% 0 0), oklch(23% 0.012 260));
   --color-background: light-dark(oklch(99% 0 0), oklch(15% 0.012 260));
   --color-foreground: light-dark(oklch(15% 0 0), oklch(93% 0.004 260));
   /* Text-on-dark variants: saturated brand/error hues fail body contrast

@@ -229,7 +229,7 @@ function PersonChip({
       <Link
         to={`/system/log-analytics?client=${encodeURIComponent(person.client_ip)}`}
         className={className}
-        title={tooltip}
+        title={hoverPanel ? undefined : tooltip}
       >
         {inner}
         {hoverPanel}
