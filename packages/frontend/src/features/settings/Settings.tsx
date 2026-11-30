@@ -2,8 +2,8 @@
  * Settings — application settings page.
  *
  * Purpose: configure the studio — theme (light/dark), health-check hooks, and
- * service-related preferences. Reads health state through the useHealth hook
- * and persists theme via utils/theme.
+ * service-related preferences. Reads adapter service status through the
+ * narrow useServiceStatus selector and persists theme via utils/theme.
  *
  * This page is read-only with respect to the backend: it does not call audio
  * or video endpoints. It surfaces service status (backend, ComfyUI, Ollama,
@@ -28,7 +28,7 @@ import {
 import { useState, useEffect, useCallback } from "react";
 import { Card, StatusBadge } from "../../components/common";
 
-import { useHealth } from "../../hooks";
+import { useServiceStatus } from "../../state/healthStore";
 import { useTheme } from "../../utils/theme";
 import { useNsfwStore } from "../../state/nsfwStore";
 import { getSettings, testServiceConnection } from "../../services/api";
@@ -67,7 +67,7 @@ interface ConnectionTestResult {
 }
 
 export function Settings() {
-  const { serviceStatus } = useHealth();
+  const serviceStatus = useServiceStatus();
   const { theme, toggleTheme } = useTheme();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
