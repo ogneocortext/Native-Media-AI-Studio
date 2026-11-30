@@ -64,10 +64,11 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `video-intro-recipe-schema-2026-10.md`  → `#production`, `#schema`, `#documentation`
 - ✅ `organizational-consistency-2026.md`  → `#production`, `#documentation`, `#knowledge-library`
 
-### 🛠️ Technical Implementation (57/57 completed) ✅
+### 🛠️ Technical Implementation (58/58 completed) ✅
 - ✅ `model-inventory-system-for-gtx-1070-ti-8gb-pascal-november-2026.md`  → `#technical`
 - ✅ `latentsync-lip-sync-on-gtx-1070-ti-pascal-8gb-november-2026.md`  → `#technical`
 - ✅ `bonsai-2-model-family-on-gtx-1070-ti-8gb-pascal-november-2026.md`  → `#technical`
+- ✅ `go-sidecar-expansion-opportunities-november-2026.md`  → `#technical`
 - ✅ `kv-cache-management-for-gtx-1070-ti-pascal-8gb-november-2026.md`  → `#technical`
 - ✅ `fp32-precision-and-model-sizing-for-gtx-1070-ti-pascal-8gb-november-2026.md`  → `#technical`
 - ✅ `best-utilizing-torch-2-14-cu126-on-gtx-1070-ti-pascal-8gb-november-2026.md`  → `#technical`
