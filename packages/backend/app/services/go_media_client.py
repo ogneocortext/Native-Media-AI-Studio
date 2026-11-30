@@ -63,15 +63,18 @@ async def process(
     operation: str = "thumbnail",
     start: str = "00:00:01.000",
     duration: str = "00:00:05.000",
+    threshold: float | None = None,
 ) -> dict[str, Any]:
     """Submit a media job to go-media.
 
     Args:
         input: Absolute input path.
         output: Absolute output path.
-        operation: One of `thumbnail`, `concat`, `normalize`, `extract_audio`.
+        operation: One of `thumbnail`, `concat`, `normalize`, `extract_audio`,
+            `scene_detect`.
         start: Start timestamp for thumbnail/concat.
         duration: Duration for concat/normalize.
+        threshold: scene_detect scdet threshold (0-100, default 10).
 
     Returns:
         JSON response with `status` and `job_id`.
@@ -86,9 +89,44 @@ async def process(
         "start": start,
         "duration": duration,
     }
+    if threshold is not None:
+        payload["threshold"] = threshold
     resp = await client.post("/process", json=payload)
     resp.raise_for_status()
     return resp.json()
+
+
+async def job_status(job_id: str) -> dict[str, Any] | None:
+    """Poll a media job. Returns the job dict, or None when it is gone.
+
+    go-media removes completed/failed jobs from its in-memory store, so a
+    404 means the job finished (success or failure) -- callers confirm via
+    the operation's output artifact.
+    """
+    client = _get_client()
+    if client is None:
+        raise RuntimeError("go-media URL not configured")
+    try:
+        resp = await client.get(f"/jobs/{job_id}")
+    except Exception:
+        return None
+    if resp.status_code == 404:
+        return None
+    if resp.status_code != 200:
+        return None
+    return resp.json()
+
+
+async def scene_detect(
+    input: str, output: str, threshold: float = 10.0
+) -> dict[str, Any]:
+    """Submit a scene-cut + silence detection job (writes JSON to output)."""
+    return await process(
+        input=input,
+        output=output,
+        operation="scene_detect",
+        threshold=threshold,
+    )
 
 
 async def extract_audio(input: str, output: str) -> dict[str, Any]:

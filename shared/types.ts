@@ -15,6 +15,7 @@ export enum JobStatus {
   FAILED = "failed",
   CANCELLED = "cancelled",
   RETRYING = "retrying",
+  DEAD = "dead",
 }
 
 export enum JobType {
@@ -28,6 +29,11 @@ export enum JobType {
   STORYBOARD_GENERATION = "storyboard_generation",
   COMFYUI_WORKFLOW = "comfyui_workflow",
   AUDIO_FEATURE_EXTRACTION = "audio_feature_extraction",
+  LIPSYNC = "lip_sync",
+  VOICE_SYNTHESIS = "voice_synthesis",
+  REMIX_BUILD = "remix_build",
+  REMIX_ENHANCE = "remix_enhance",
+  REMOTION_RENDER = "remotion_render",
 }
 
 export enum AdapterStatus {
@@ -189,6 +195,10 @@ export interface OutputFile {
   created_at: string;
   modified_at?: string;
   cover_image?: string;
+  has_cover?: boolean;
+  duration_seconds?: number | null;
+  loudness_lufs?: number | null;
+  waveform?: number[] | null;
   metadata: Record<string, unknown> | null;
   job_id: string | null;
 }
@@ -199,6 +209,7 @@ export interface OutputsResponse {
   images_count: number;
   videos_count: number;
   audio_count: number;
+  models_3d_count: number;
 }
 
 // ============================================================================

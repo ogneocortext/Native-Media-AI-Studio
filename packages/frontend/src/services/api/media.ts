@@ -10,6 +10,9 @@ import type {
   ThumbnailAtTimeRequest,
   ThumbnailAtTimeResponse,
   RegenerateCoverResponse,
+  EditAnalysisResponse,
+  RoughCutRequest,
+  RoughCutResponse,
 } from "./types";
 
 const BASE = "/api/media";
@@ -59,6 +62,42 @@ export async function regenerateAudioCover(path: string): Promise<RegenerateCove
     {},
     { timeout: 30000 },
   );
+}
+
+/**
+ * Run scene-cut + silence analysis (go-media scene_detect job).
+ * Long-running for big files -- allow a generous timeout.
+ */
+export async function analyzeEditPoints(
+  path: string,
+  threshold = 10,
+  refresh = false,
+): Promise<EditAnalysisResponse> {
+  return postJson<EditAnalysisResponse>(
+    `${BASE}/edit-analysis`,
+    { path, threshold, refresh },
+    { timeout: 600000 },
+  );
+}
+
+/**
+ * Fetch the cached edit analysis for a media file.
+ */
+export async function getEditAnalysis(
+  path: string,
+  threshold = 10,
+): Promise<EditAnalysisResponse> {
+  return getJson<EditAnalysisResponse>(
+    `${BASE}/edit-analysis?path=${encodeURIComponent(path)}&threshold=${threshold}`,
+    { timeout: 15000 },
+  );
+}
+
+/**
+ * Render a rough cut from keep segments (defaults to cached analysis).
+ */
+export async function renderRoughCut(body: RoughCutRequest): Promise<RoughCutResponse> {
+  return postJson<RoughCutResponse>(`${BASE}/rough-cut`, body, { timeout: 900000 });
 }
 
 export type * from "./types";

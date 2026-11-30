@@ -10,7 +10,9 @@ Exposes previously internal-only FFmpeg capabilities to the frontend:
 
 from __future__ import annotations
 
+import asyncio
 import logging
+from datetime import datetime
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -248,4 +250,187 @@ async def cover_regenerate(
         path=str(target),
         relative_path=rel,
         cover_image=rel,
+    )
+
+
+# =============================================================================
+# Edit analysis (scene cuts + silence detection -> rough-cut suggestions)
+# =============================================================================
+
+
+class EditAnalysisRequest(BaseModel):
+    path: str = Field(description="Absolute or relative path under output/")
+    threshold: float = Field(
+        default=10.0, ge=1.0, le=100.0,
+        description="scdet sensitivity (higher = fewer, stronger cuts only)",
+    )
+    refresh: bool = Field(
+        default=False,
+        description="Re-run detection even when a cached analysis exists",
+    )
+
+
+class EditAnalysisResponse(BaseModel):
+    path: str
+    relative_path: str | None = None
+    cached: bool = False
+    analysis: dict | None = None
+    error: str | None = None
+
+
+def _edit_analysis_cache_key(threshold: float) -> str:
+    return f"edit_analysis_t{threshold:g}"
+
+
+def _read_cached_edit_analysis(target: Path, threshold: float) -> dict | None:
+    """Return the cached analysis for this file+threshold, or None."""
+    from .outputs_scanner import load_sidecar_metadata
+
+    sidecar = load_sidecar_metadata(target) or {}
+    entry = sidecar.get(_edit_analysis_cache_key(threshold))
+    if not isinstance(entry, dict):
+        return None
+    mtime = target.stat().st_mtime
+    if entry.get("mtime") != mtime:
+        return None
+    return entry.get("analysis")
+
+
+def _write_cached_edit_analysis(target: Path, threshold: float, analysis: dict) -> None:
+    """Merge-write the analysis into the media sidecar JSON."""
+    import json as _json
+
+    from .outputs_scanner import _sidecar_candidates, load_sidecar_metadata
+
+    sidecar_path = next(
+        (c for c in _sidecar_candidates(target) if c.exists()),
+        target.with_suffix(".json"),
+    )
+    existing: dict = {}
+    if sidecar_path.exists():
+        try:
+            existing = _json.loads(sidecar_path.read_text(encoding="utf-8"))
+        except Exception:
+            existing = load_sidecar_metadata(target) or {}
+    existing[_edit_analysis_cache_key(threshold)] = {
+        "mtime": target.stat().st_mtime,
+        "analyzed_at": datetime.now().isoformat(),
+        "analysis": analysis,
+    }
+    tmp = sidecar_path.with_name(sidecar_path.name + ".tmp")
+    tmp.write_text(_json.dumps(existing, indent=2), encoding="utf-8")
+    tmp.replace(sidecar_path)
+
+
+@router.post("/edit-analysis", response_model=EditAnalysisResponse)
+async def edit_analysis(body: EditAnalysisRequest) -> EditAnalysisResponse:
+    """Detect scene cuts and silences; suggest rough-cut keep segments.
+
+    Runs the go-media ``scene_detect`` job (local ffmpeg fallback) and
+    caches the result in the media sidecar keyed by file mtime + threshold.
+    """
+    from ..services import edit_analysis as ea
+
+    target, err = _resolve_safe_path(body.path)
+    if err:
+        raise HTTPException(status_code=404 if "not found" in err else 400, detail=err)
+
+    if not body.refresh:
+        cached = _read_cached_edit_analysis(target, body.threshold)
+        if cached is not None:
+            return EditAnalysisResponse(
+                path=str(target), cached=True, analysis=cached
+            )
+
+    try:
+        analysis = await ea.analyze_edit_points(target, threshold=body.threshold)
+    except Exception as exc:
+        logger.exception("edit analysis failed for %s", target)
+        return EditAnalysisResponse(path=str(target), error=str(exc))
+
+    await asyncio.to_thread(
+        _write_cached_edit_analysis, target, body.threshold, analysis
+    )
+    return EditAnalysisResponse(path=str(target), cached=False, analysis=analysis)
+
+
+@router.get("/edit-analysis", response_model=EditAnalysisResponse)
+async def get_edit_analysis(
+    request: Request,
+    path: str = Query(..., description="Absolute or relative path under output/"),
+    threshold: float = Query(default=10.0, ge=1.0, le=100.0),
+) -> EditAnalysisResponse:
+    """Return the cached edit analysis for a media file (no re-run)."""
+    target, err = _resolve_safe_path(path)
+    if err:
+        raise HTTPException(status_code=404 if "not found" in err else 400, detail=err)
+    cached = _read_cached_edit_analysis(target, threshold)
+    return EditAnalysisResponse(
+        path=str(target), cached=cached is not None, analysis=cached
+    )
+
+
+class RoughCutRequest(BaseModel):
+    path: str = Field(description="Absolute or relative path under output/")
+    keep_segments: list[list[float]] | None = Field(
+        default=None,
+        description="Explicit [start,end] ranges; defaults to the cached "
+        "analysis keep_segments (silence-removed)",
+    )
+    threshold: float = Field(default=10.0, ge=1.0, le=100.0)
+
+
+class RoughCutResponse(BaseModel):
+    success: bool
+    output_path: str | None = None
+    relative_path: str | None = None
+    segments: int | None = None
+    kept_seconds: float | None = None
+    error: str | None = None
+
+
+@router.post("/rough-cut", response_model=RoughCutResponse)
+async def rough_cut(body: RoughCutRequest) -> RoughCutResponse:
+    """Render a rough cut: re-encode approved keep-segments to MP4.
+
+    Without explicit ``keep_segments`` this uses the cached edit analysis
+    (scene cuts + silence removal). Output lands in ``output/video/``.
+    """
+    from ..services import edit_analysis as ea
+
+    target, err = _resolve_safe_path(body.path)
+    if err:
+        raise HTTPException(status_code=404 if "not found" in err else 400, detail=err)
+
+    segments = body.keep_segments
+    if segments is None:
+        cached = _read_cached_edit_analysis(target, body.threshold)
+        if cached:
+            segments = cached.get("keep_segments")
+    if not segments:
+        return RoughCutResponse(
+            success=False,
+            error="no keep segments -- run edit-analysis first or pass keep_segments",
+        )
+
+    out_dir = OUTPUT_BASE / "video"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / f"rough_cut_{target.stem}_{int(datetime.now().timestamp())}.mp4"
+
+    try:
+        result = await ea.render_rough_cut(target, segments, out_path)
+    except Exception as exc:
+        logger.exception("rough cut failed for %s", target)
+        return RoughCutResponse(success=False, error=str(exc))
+
+    try:
+        rel = Path(result["output_path"]).relative_to(OUTPUT_BASE.resolve()).as_posix()
+    except ValueError:
+        rel = None
+    return RoughCutResponse(
+        success=True,
+        output_path=result["output_path"],
+        relative_path=rel,
+        segments=result["segments"],
+        kept_seconds=result["kept_seconds"],
     )

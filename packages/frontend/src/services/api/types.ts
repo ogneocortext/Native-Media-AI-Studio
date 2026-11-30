@@ -1205,6 +1205,52 @@ export interface RegenerateCoverResponse {
   error?: string | null;
 }
 
+export interface EditScene {
+  start: number;
+  end: number | null;
+  score: number;
+}
+
+export interface EditSilence {
+  start: number;
+  end: number;
+  duration: number;
+}
+
+export interface EditAnalysis {
+  source: string;
+  threshold: number;
+  duration: number | null;
+  scene_count: number;
+  scenes: EditScene[];
+  silences: EditSilence[];
+  cut_points: number[];
+  keep_segments: [number, number][];
+}
+
+export interface EditAnalysisResponse {
+  path: string;
+  relative_path?: string | null;
+  cached?: boolean;
+  analysis?: EditAnalysis | null;
+  error?: string | null;
+}
+
+export interface RoughCutRequest {
+  path: string;
+  keep_segments?: [number, number][] | null;
+  threshold?: number;
+}
+
+export interface RoughCutResponse {
+  success: boolean;
+  output_path?: string | null;
+  relative_path?: string | null;
+  segments?: number | null;
+  kept_seconds?: number | null;
+  error?: string | null;
+}
+
 // ============================================================================
 // Media Library Types
 // ============================================================================
