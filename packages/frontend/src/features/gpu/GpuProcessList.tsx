@@ -12,6 +12,7 @@ interface ProcessRow {
   mem_mb: number;
   util_pct?: number | null;
   workload?: string;
+  cmdline?: string;
 }
 
 interface GpuProcessListProps {
@@ -209,6 +210,14 @@ export function GpuProcessList({
                     PID {proc.pid} • {proc.name} • {share.toFixed(1)}% of VRAM
                     {proc.workload ? ` • ${workloadLabel(proc.workload)}` : ""}
                   </p>
+                  {proc.cmdline && (
+                    <p
+                      className="text-[10px] text-muted/70 truncate font-mono"
+                      title={proc.cmdline}
+                    >
+                      {proc.cmdline}
+                    </p>
+                  )}
                   <div className="mt-1 h-1 rounded-full bg-white/10 overflow-hidden max-w-[220px]">
                     <div
                       className="h-full rounded-full"

@@ -123,6 +123,29 @@ def classify_workload(name: str | None, cmdline: str | None = None) -> str:
     return "other"
 
 
+CMDLINE_DISPLAY_LIMIT = 240
+
+
+def trim_cmdline_for_display(cmdline: str | None) -> str | None:
+    """Trim a command line for display in the GPU process list (T-PLT-93).
+
+    The full command line is read for workload classification; the live
+    list carries a whitespace-collapsed, capped copy so one long
+    invocation cannot stretch the row, and a mystery python.exe can
+    introduce itself. Returns None when there is nothing to show. The
+    stored telemetry rows never carry this field: merge_telemetry_processes
+    picks its fields explicitly.
+    """
+    if not cmdline:
+        return None
+    text = " ".join(cmdline.split())
+    if not text:
+        return None
+    if len(text) <= CMDLINE_DISPLAY_LIMIT:
+        return text
+    return text[: CMDLINE_DISPLAY_LIMIT - 3].rstrip() + "..."
+
+
 def merge_telemetry_processes(
     snapshot_processes: list[dict] | None,
     human_processes: list[dict] | None,

@@ -1042,6 +1042,8 @@ export interface GPUProcessInfo {
   util_pct?: number | null;
   /** Workload key from the backend classifier (T-PLT-81). */
   workload?: string;
+  /** Trimmed command line for display, when the backend could read it (T-PLT-93). */
+  cmdline?: string;
 }
 
 export interface GPUHistoryProcess {

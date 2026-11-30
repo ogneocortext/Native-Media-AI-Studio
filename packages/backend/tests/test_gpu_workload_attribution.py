@@ -134,3 +134,41 @@ def test_compaction_keeps_hot_low_memory_process(tmp_path, monkeypatch):
     # Hot process first (load-ranked), then the big-memory one; the stub
     # and the barely-warm unmeasured process are dropped.
     assert [p["pid"] for p in stored] == [2, 4]
+
+
+def test_trim_cmdline_for_display():
+    gpu = _gpu_module()
+
+    assert gpu.trim_cmdline_for_display(None) is None
+    assert gpu.trim_cmdline_for_display("") is None
+    assert gpu.trim_cmdline_for_display("   ") is None
+    # Whitespace runs collapse so the row shows one clean line.
+    assert gpu.trim_cmdline_for_display("python.exe   -m  app.main") == "python.exe -m app.main"
+    # Over the cap: truncated with an ellipsis at exactly the limit.
+    long = "python.exe " + "x" * 400
+    trimmed = gpu.trim_cmdline_for_display(long)
+    assert trimmed is not None
+    assert len(trimmed) == gpu.CMDLINE_DISPLAY_LIMIT
+    assert trimmed.endswith("...")
+
+
+def test_merge_telemetry_processes_never_stores_cmdline():
+    """The live process list carries a display cmdline (T-PLT-93); the
+    stored telemetry rows must not: history keeps attribution fields
+    only, so command lines are never persisted to the database."""
+    gpu = _gpu_module()
+
+    human = [
+        {
+            "pid": 10,
+            "name": "python.exe",
+            "mem_mb": 2047,
+            "util_pct": 66.0,
+            "workload": "python",
+            "cmdline": "python.exe tools/run_eval.py --model latentsync",
+        },
+    ]
+    merged = gpu.merge_telemetry_processes([], human)
+    assert len(merged) == 1
+    assert "cmdline" not in merged[0]
+    assert merged[0]["workload"] == "python"
