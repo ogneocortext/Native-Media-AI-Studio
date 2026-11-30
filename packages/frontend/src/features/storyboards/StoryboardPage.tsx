@@ -33,6 +33,7 @@ import {
   Palette,
   Crown,
   Film,
+  Clapperboard,
   Drum,
   Video,
   Headphones,
@@ -62,6 +63,7 @@ import { SceneEditor } from "./SceneEditor";
 import { BoardLocksEditor } from "./BoardLocksEditor";
 import { BoardCharactersEditor } from "./BoardCharactersEditor";
 import { BoardTimelineStrip } from "./BoardTimelineStrip";
+import { FilmingRoom } from "./FilmingRoom";
 import { FrameStripPanel } from "./FrameStripPanel";
 import { useStoryboardBoard } from "./useStoryboardBoard";
 import { useAudioLibrary } from "../../hooks/useAudioLibrary";
@@ -956,6 +958,7 @@ function StoryboardDetail({
   compileError: string | null;
   renderMarkdown: (md: string) => React.ReactElement[];
 }) {
+  const [filmingIdx, setFilmingIdx] = useState<number | null>(null);
   const visualPreview = (visual: string) =>
     visual.length <= 60 ? visual : visual.slice(0, 57) + "...";
 
@@ -1017,6 +1020,17 @@ function StoryboardDetail({
                     >
                       <Box size={9} /> 3D
                     </button>
+                    {board && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setFilmingIdx(idx);
+                        }}
+                        className="flex-1 px-2 py-1 bg-indigo-900/30 hover:bg-indigo-900/50 text-indigo-300 rounded text-[10px] font-medium flex items-center justify-center gap-1"
+                      >
+                        <Clapperboard size={9} /> Film
+                      </button>
+                    )}
                   </div>
                   {activeBoardScene && (
                     <SceneEditor
@@ -1134,6 +1148,17 @@ function StoryboardDetail({
           <FrameStripPanel boardSlug={board?.slug ?? null} boardTitle={storyboard.title} />
         </div>
       </div>
+      {board && filmingIdx !== null && board.scenes[filmingIdx] && (
+        <FilmingRoom
+          scene={board.scenes[filmingIdx]}
+          locks={board.locks}
+          character={(board.characters ?? []).find(
+            (entry) => entry.name !== "" && entry.name === board.scenes[filmingIdx].character_ref,
+          )}
+          onSaveCamera={(patch) => onSceneEdit(filmingIdx, patch)}
+          onClose={() => setFilmingIdx(null)}
+        />
+      )}
     </div>
   );
 }
