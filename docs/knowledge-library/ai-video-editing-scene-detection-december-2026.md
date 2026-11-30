@@ -1,8 +1,14 @@
 ---
-title: "AI-Driven Video Editing: Scene Detection & Rough-Cut Best Practices (December 2026)"
+tags:
+  - technical
+  - video
+  - ffmpeg
+  - go-media
+  - editing
+aliases:
+  - AI video editing scene detection
 date: 2026-12-19
-tags: [technical, video, ffmpeg, go-media, editing]
-status: active
+type: synthesis
 ---
 
 # AI-Driven Video Editing: Scene Detection & Rough-Cut Best Practices
