@@ -1,0 +1,245 @@
+"""Local model inventory service for ComfyUI model directories.
+
+Scans ComfyUI model directories (checkpoints, LoRAs, VAEs, embeddings,
+unet_gguf, etc.) and persists per-file metadata to the ``local_models``
+table so the frontend can display per-category size totals and the backend
+can reason about VRAM budget before loading a model.
+
+All paths are stored repo-relative so they survive moves of the checkout.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import TYPE_CHECKING, Any
+
+from ..core.connection import get_db
+from .cuda_kernels import waveform_peaks_cuda  # noqa: F401  (keeps CUDA import path warm)
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+logger = logging.getLogger(__name__)
+
+# ComfyUI model subdirectories we scan, mapped to our category names.
+# Order matters: more specific categories first.
+MODEL_DIRS: dict[str, str] = {
+    "checkpoints": "checkpoint",
+    "unet_gguf": "unet_gguf",
+    "loras": "lora",
+    "vae": "vae",
+    "embeddings": "embedding",
+    "clip": "clip",
+    "controlnet": "controlnet",
+    "upscale_models": "upscale",
+    "faceid": "faceid",
+    "gligen": "gligen",
+    "ipadapter": "ipadapter",
+    "style_models": "style_model",
+    "photomakeup": "photomakeup",
+}
+
+# Known model file extensions we care about.
+_MODEL_EXTENSIONS = {".safetensors", ".ckpt", ".pt", ".pth", ".gguf", ".bin"}
+
+# Common trigger word sidecar extensions.
+_TRIGGER_EXTENSIONS = {".txt"}
+
+
+def _read_trigger_words(path: Path) -> list[str]:
+    """Read trigger words from a sidecar .txt file next to a model file."""
+    for ext in _TRIGGER_EXTENSIONS:
+        sidecar = path.with_suffix(ext)
+        if sidecar.exists():
+            try:
+                text = sidecar.read_text(encoding="utf-8", errors="ignore").strip()
+                if text:
+                    return [w.strip() for w in text.split(",") if w.strip()]
+            except OSError:
+                pass
+    return []
+
+
+def _guess_base_model(filename: str, category: str) -> str:
+    """Heuristically guess the base model family from filename."""
+    name_lower = filename.lower()
+    if "flux" in name_lower:
+        return "flux"
+    if "sdxl" in name_lower or "illustrious" in name_lower or "pony" in name_lower:
+        return "sdxl"
+    if "sd 1.5" in name_lower or "v1-5" in name_lower or "v15" in name_lower:
+        return "sd15"
+    if "wan" in name_lower:
+        return "wan"
+    if "ltx" in name_lower:
+        return "ltx"
+    if "triposr" in name_lower:
+        return "triposr"
+    if "hunyuan3d" in name_lower:
+        return "hunyuan3d"
+    if "stable-diffusion" in name_lower or "stable_diffusion" in name_lower:
+        return "sdxl"
+    return "unknown"
+
+
+def scan_comfyui_models(comfyui_dir: Path | None = None) -> dict[str, int]:
+    """Scan ComfyUI model directories and upsert records into local_models.
+
+    Args:
+        comfyui_dir: ComfyUI install root. Defaults to ``comfyui_dir()``.
+
+    Returns:
+        Dict mapping category -> number of models upserted.
+    """
+    from ..core.paths import comfyui_dir as _default_comfyui_dir
+
+    if comfyui_dir is None:
+        comfyui_dir = _default_comfyui_dir()
+
+    models_root = comfyui_dir / "models"
+    if not models_root.exists():
+        logger.warning("ComfyUI models dir does not exist: %s", models_root)
+        return {}
+
+    counts: dict[str, int] = {}
+
+    with get_db() as conn:
+        for subdir, category in MODEL_DIRS.items():
+            scan_dir = models_root / subdir
+            if not scan_dir.exists():
+                continue
+
+            count = 0
+            for model_file in scan_dir.rglob("*"):
+                if not model_file.is_file():
+                    continue
+                if model_file.suffix.lower() not in _MODEL_EXTENSIONS:
+                    continue
+
+                rel_path = model_file.relative_to(models_root).as_posix()
+                size_bytes = model_file.stat().st_size
+                trigger_words = _read_trigger_words(model_file)
+                base_model = _guess_base_model(model_file.name, category)
+
+                model_id = f"{category}:{rel_path}"
+
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO local_models
+                        (id, category, name, filename, relative_path,
+                         size_bytes, format, base_model, trigger_words,
+                         is_active, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, datetime('now'))
+                    """,
+                    (
+                        model_id,
+                        category,
+                        model_file.stem,
+                        model_file.name,
+                        rel_path,
+                        size_bytes,
+                        model_file.suffix.lower().lstrip("."),
+                        base_model,
+                        ",".join(trigger_words),
+                    ),
+                )
+                count += 1
+
+            counts[category] = count
+
+        conn.commit()
+
+    logger.info("Local model scan complete: %s", counts)
+    return counts
+
+
+def list_local_models(category: str | None = None) -> list[dict[str, Any]]:
+    """Return all local models, optionally filtered by category."""
+    with get_db() as conn:
+        if category:
+            rows = conn.execute(
+                """
+                SELECT id, category, name, filename, relative_path,
+                       size_bytes, format, base_model, trigger_words,
+                       is_active, created_at, updated_at
+                FROM local_models
+                WHERE category = ? AND is_active = 1
+                ORDER BY category, name
+                """,
+                (category,),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT id, category, name, filename, relative_path,
+                       size_bytes, format, base_model, trigger_words,
+                       is_active, created_at, updated_at
+                FROM local_models
+                WHERE is_active = 1
+                ORDER BY category, name
+                """
+            ).fetchall()
+
+    return [
+        {
+            "id": row[0],
+            "category": row[1],
+            "name": row[2],
+            "filename": row[3],
+            "relative_path": row[4],
+            "size_bytes": row[5],
+            "format": row[6],
+            "base_model": row[7],
+            "trigger_words": row[8].split(",") if row[8] else [],
+            "is_active": bool(row[9]),
+            "created_at": row[10],
+            "updated_at": row[11],
+        }
+        for row in rows
+    ]
+
+
+def get_model_size_summary() -> list[dict[str, Any]]:
+    """Return per-category size totals for all active local models."""
+    with get_db() as conn:
+        rows = conn.execute(
+            """
+            SELECT category,
+                   COUNT(*) AS count,
+                   COALESCE(SUM(size_bytes), 0) AS total_bytes
+            FROM local_models
+            WHERE is_active = 1
+            GROUP BY category
+            ORDER BY total_bytes DESC
+            """
+        ).fetchall()
+
+    return [
+        {
+            "category": row[0],
+            "count": row[1],
+            "size_bytes": row[2],
+            "size_mb": round(row[2] / (1024 * 1024), 2),
+        }
+        for row in rows
+    ]
+
+
+def get_total_model_size_bytes() -> int:
+    """Return total size in bytes of all active local models."""
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT COALESCE(SUM(size_bytes), 0) FROM local_models WHERE is_active = 1"
+        ).fetchone()
+    return row[0]
+
+
+def delete_local_model(model_id: str) -> bool:
+    """Soft-delete a local model (mark inactive)."""
+    with get_db() as conn:
+        cur = conn.execute(
+            "UPDATE local_models SET is_active = 0, updated_at = datetime('now') WHERE id = ?",
+            (model_id,),
+        )
+        conn.commit()
+        return cur.rowcount > 0
