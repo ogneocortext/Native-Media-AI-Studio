@@ -2792,7 +2792,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Last session:** Maya, 2026-11-30 — owner-reported from a screenshot, root-caused and built by Maya the same night.
 
 ### T-PLT-102—GPU Monitor: one home per signal (kill the triple rendering)
-- **Status:** doing
+- **Status:** done
 - **Owner:** Maya
 - **Priority:** P3
 - **Estimate:** S
@@ -2802,7 +2802,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/frontend/src/features/gpu/GpuMetricCards.tsx, packages/frontend/src/features/gpu/GpuTrendingControls.tsx, packages/frontend/src/features/gpu/GpuLongTermOverview.tsx, packages/frontend/src/features/gpu/GpuMonitorPage.tsx, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Verification:** frontend tsc in Maya's sandbox shows zero errors in the gpu feature (only the two known sandbox-only RoomCanvas module absences elsewhere in the run). Every removed block was cut against the live source with its data keys asserted in the removed text, and unused imports/props were chased with the compiler, not by eye.
 - **Acceptance:** flips to done on the owner's live glance after the pull: the cards read as numbers at a glance with no mini-charts, the controls row has no stat tiles, the trend charts carry the trends alone, and the bottom card shows VRAM by category with no line chart above it.
-- **Last session:** Maya, 2026-11-30 — owner-observed, mapped and built by Maya the same night at his "go".
+- **Last session:** Maya, 2026-11-30 — owner-observed, mapped and built by Maya the same night at his "go". Closed 2026-11-30: the owner pulled the rebuilt page and worked it live (his scroll-freeze report under T-PLT-103 came from this build), confirming the cards, tiles, and overview chart read as intended.
 
 ### T-PLT-103—GPU Monitor: stop the poll cycle from repainting the whole page
 - **Status:** doing
