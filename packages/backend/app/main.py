@@ -44,6 +44,7 @@ from .api.integrations_ollama import router as integrations_ollama_router
 from .api.integrations_upscale import router as integrations_upscale_router
 from .api.integrations_visualizer import router as integrations_visualizer_router
 from .api.integrations_vram import router as integrations_vram_router
+from .api.local_models import router as local_models_router
 from .api.sub_agent import router as sub_agent_router
 from .api.test_analytics import router as test_analytics_router
 from .api.vst import router as vst_router
@@ -397,7 +398,9 @@ async def health_broadcast_loop():
             health_status = await health_monitor.get_aggregate_health()
             # Guard against None return
             if health_status is None:
-                logger.warning("health_monitor.get_aggregate_health() returned None, skipping broadcast")
+                logger.warning(
+                    "health_monitor.get_aggregate_health() returned None, skipping broadcast"
+                )
                 await asyncio.sleep(current_interval)
                 continue
 
@@ -432,12 +435,14 @@ async def health_broadcast_loop():
                 last_health_status = broadcast_status
 
             # Broadcast via event bus (reaches SSE + WS + any other subscribers)
-            await event_bus.emit_health_change(HealthEventData(
-                status=broadcast_status.get("status", "unknown"),
-                overall=broadcast_status.get("overall", "unknown"),
-                backend=broadcast_status.get("backend", "offline"),
-                adapters=broadcast_status.get("adapters", {}),
-            ))
+            await event_bus.emit_health_change(
+                HealthEventData(
+                    status=broadcast_status.get("status", "unknown"),
+                    overall=broadcast_status.get("overall", "unknown"),
+                    backend=broadcast_status.get("backend", "offline"),
+                    adapters=broadcast_status.get("adapters", {}),
+                )
+            )
 
             consecutive_errors = 0  # Reset on success
             await asyncio.sleep(current_interval)
@@ -495,9 +500,7 @@ class SupervisedTaskManager:
         self._running = True
 
         for _name, _config in self._task_configs.items():
-            self._tasks[_name] = asyncio.create_task(
-                self._run_supervised(_name, _config)
-            )
+            self._tasks[_name] = asyncio.create_task(self._run_supervised(_name, _config))
             logger.info(f"Supervised task started: {_name}")
 
         # Start supervisor
@@ -527,7 +530,9 @@ class SupervisedTaskManager:
                 logger.info(f"Task {name} cancelled")
                 break
             except Exception as e:
-                structured_logger.error("task.crashed", task=name, error=str(e), restart_count=restart_count)
+                structured_logger.error(
+                    "task.crashed", task=name, error=str(e), restart_count=restart_count
+                )
 
                 if not restart_on_failure:
                     logger.error(f"Task {name} not configured for restart, stopping")
@@ -555,7 +560,9 @@ class SupervisedTaskManager:
                             if exc and not isinstance(exc, asyncio.CancelledError):
                                 config = self._task_configs.get(name, {})
                                 if config.get("restart_on_failure", True):
-                                    logger.warning(f"Task {name} finished unexpectedly, will be restarted by supervisor")
+                                    logger.warning(
+                                        f"Task {name} finished unexpectedly, will be restarted by supervisor"
+                                    )
                                     # Task will be restarted by its own loop
                         except asyncio.CancelledError:
                             pass
@@ -651,6 +658,20 @@ async def lifespan(app: FastAPI):
         set_last_atomic_chat_model_provider(_get_atomic_chat_model)
 
         logger.info("Database initialized")
+
+        # Scan ComfyUI model directories and populate local_models table
+        try:
+            from ..services.model_inventory import scan_comfyui_models
+
+            scan_counts = scan_comfyui_models()
+            total = sum(scan_counts.values())
+            logger.info(
+                "Local model scan complete: %d models across %d categories",
+                total,
+                len(scan_counts),
+            )
+        except Exception as e:
+            structured_logger.warning("local_model_scan_failed", error=str(e))
     except Exception as e:
         structured_logger.error("database.initialization_failed", error=str(e))
         raise
@@ -713,7 +734,7 @@ async def lifespan(app: FastAPI):
     # Verify ACE-Step bridge integrity on startup.
     _verify_ace_bridge_startup()
 
-# Start background tasks via supervised manager
+    # Start background tasks via supervised manager
     _task_manager.add_task(
         name="health_broadcast",
         coro_factory=health_broadcast_loop,
@@ -1270,6 +1291,7 @@ app.include_router(animationstudio.router)
 app.include_router(ai.router)
 app.include_router(ascii_router.router)
 app.include_router(test_analytics_router)
+app.include_router(local_models_router)
 
 
 # Additional root-level routes

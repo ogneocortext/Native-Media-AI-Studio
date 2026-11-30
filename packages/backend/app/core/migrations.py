@@ -804,10 +804,7 @@ def _migrate_v24(conn: sqlite3.Connection):
     try:
         for idx in conn.execute("PRAGMA index_list(version_checkpoints)").fetchall():
             if idx[2] == 1 and idx[3] == "u":
-                cols = [
-                    r[2]
-                    for r in conn.execute(f'PRAGMA index_info("{idx[1]}")').fetchall()
-                ]
+                cols = [r[2] for r in conn.execute(f'PRAGMA index_info("{idx[1]}")').fetchall()]
                 if "version" in cols:
                     has_unique_version = True
                     break
@@ -940,6 +937,38 @@ def _migrate_v27(conn: sqlite3.Connection):
     """)
 
 
+def _migrate_v28(conn: sqlite3.Connection):
+    """Local model inventory — ComfyUI checkpoints, LoRAs, VAEs, embeddings.
+
+    Tracks every model file on disk under ComfyUI's model directories so the
+    frontend can display per-category size totals and the backend can reason
+    about VRAM budget before loading a model. Paths are stored repo-relative
+    so they survive moves of the checkout.
+    """
+    conn.executescript("""
+        CREATE TABLE IF NOT EXISTS local_models (
+            id TEXT PRIMARY KEY,
+            category TEXT NOT NULL,
+            name TEXT NOT NULL,
+            filename TEXT NOT NULL,
+            relative_path TEXT NOT NULL,
+            size_bytes INTEGER NOT NULL DEFAULT 0,
+            format TEXT,
+            base_model TEXT,
+            trigger_words TEXT DEFAULT '[]',
+            is_active BOOLEAN DEFAULT 1,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE INDEX IF NOT EXISTS idx_local_models_category
+            ON local_models(category);
+        CREATE INDEX IF NOT EXISTS idx_local_models_active
+            ON local_models(is_active);
+        CREATE INDEX IF NOT EXISTS idx_local_models_size
+            ON local_models(size_bytes);
+    """)
+
+
 def get_schema_version(conn: sqlite3.Connection) -> int:
     """Read the current schema version from the database."""
     row = conn.execute("PRAGMA user_version").fetchone()
@@ -1067,6 +1096,8 @@ def init_db(db_path: Path | None = None):
                         _migrate_v26(conn)
                     if current_version < 27:
                         _migrate_v27(conn)
+                    if current_version < 28:
+                        _migrate_v28(conn)
 
                     set_schema_version(conn, SCHEMA_VERSION)
                     logger.info("Database initialized at version %d", SCHEMA_VERSION)

@@ -54,6 +54,7 @@ date: 2026-09-30
 - [[organizational-consistency-2026|🧭 Organizational Consistency]] — One source per organizational fact: the 2026-11-06 drift census, canonical task-block/index/frontmatter rules (R1–R6), the area↔category crosswalk, and the checker that enforces them (NEW 2026-11-06)
 
 ### 🛠️ Technical Implementation (Code & Systems)
+- [[model-inventory-system-for-gtx-1070-ti-8gb-pascal-november-2026|Model inventory system]] — Model inventory system for GTX 1070 Ti 8GB Pascal (November 2026)
 - [[latentsync-lip-sync-on-gtx-1070-ti-pascal-8gb-november-2026|LatentSync lip sync Pascal 8GB]] — LatentSync lip-sync on GTX 1070 Ti 8GB Pascal (November 2026)
 - [[bonsai-2-model-family-on-gtx-1070-ti-8gb-pascal-november-2026|Bonsai 2 model family]] — Bonsai 2 model family on GTX 1070 Ti 8GB Pascal (November 2026)
 - [[kv-cache-management-for-gtx-1070-ti-pascal-8gb-november-2026|KV cache management Pascal 8GB]] — KV cache management for GTX 1070 Ti Pascal 8GB (November 2026)
@@ -242,7 +243,7 @@ date: 2026-09-30
 || Tag Category | Description | Documents |
 ||--------------|-------------|-----------|
 || `#production/*` | Production workflow & creative guides | 24 documents |
-|| `#technical/*` | System implementation & code | 57 documents |
+|| `#technical/*` | System implementation & code | 58 documents |
 || `#platform/*` | Platform-specific integrations | 14 documents |
 || `#creative/*` | Design, effects & visualization | 24 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
@@ -256,10 +257,10 @@ date: 2026-09-30
 || `#platform-youtube` | YouTube-specific content | 4 documents |
 || `#platform-unity` | Unity-specific integration | 3 documents |
 || `#platform-blender` | Blender-specific | 3 documents |
-|| `#platform-comfyui` | ComfyUI-specific | 22 documents |
+|| `#platform-comfyui` | ComfyUI-specific | 23 documents |
 || `#platform-remotion` | Remotion video compositing | 3 documents |
-|| `#hardware-8gb` | 8GB VRAM constraints | 33 documents |
-|| `#hardware-pascal` | Pascal architecture specifics | 24 documents |
+|| `#hardware-8gb` | 8GB VRAM constraints | 34 documents |
+|| `#hardware-pascal` | Pascal architecture specifics | 25 documents |
 || `#mcp` | Model Context Protocol | 1 document |
 || `#ascii-art` | ASCII art generation, rendering & tools | 1 document |
 || `#testing` | Testing & QA | 5 documents |
