@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------------
 // GpuProcessList.tsx — GPU processes card with attribution bar, filter, list
 // ---------------------------------------------------------------------------
+import { memo } from "react";
 import { Card } from "../../components/common";
 import { Search, Eye, EyeOff, Filter } from "lucide-react";
 import { formatMB, labelForProcess, iconForProcess, getUsageColor } from "./gpuHelpers";
@@ -30,7 +31,7 @@ interface GpuProcessListProps {
   onToggleShowIdle: () => void;
 }
 
-export function GpuProcessList({
+export const GpuProcessList = memo(function GpuProcessList({
   processes,
   filtered,
   query,
@@ -257,4 +258,4 @@ export function GpuProcessList({
       )}
     </Card>
   );
-}
+});
