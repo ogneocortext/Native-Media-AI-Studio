@@ -22,6 +22,21 @@ import { sseService } from "../services/sseService";
 import { describeNotification } from "./notificationFormat";
 
 const AUTO_REFRESH_INTERVAL_MS = 5000;
+// Idle cadence for the SSE-disconnected fallback: when the queue has no
+// active jobs, a 5s poll buys nothing, so the fallback slows to 30s.
+// Active work, or a queue state never yet fetched, keeps the fast cadence.
+const IDLE_REFRESH_INTERVAL_MS = 30000;
+let lastAutoRefreshAt = 0;
+
+function hasActiveJobs(state: JobState): boolean {
+  return state.jobs.some(
+    (j) =>
+      j.status === JobStatus.PENDING ||
+      j.status === JobStatus.QUEUED ||
+      j.status === JobStatus.RUNNING ||
+      j.status === JobStatus.RETRYING,
+  );
+}
 
 // SSE subscriptions installed by connectSSE (released on disconnect).
 let sseSubscriptions: {
@@ -463,9 +478,14 @@ export function startAutoRefresh() {
     if (typeof navigator !== "undefined" && navigator.onLine === false) return;
     const state = useJobStore.getState();
     // Only refresh if not currently loading and SSE is disconnected
-    if (!state.isLoading && !state.sseConnected) {
-      state.fetchJobs().catch(console.error);
-    }
+    if (state.isLoading || state.sseConnected) return;
+    // Idle diet: stats present means the queue state has been seen at least
+    // once; with no active jobs in it, poll at the idle cadence instead.
+    const queueKnownIdle = state.stats != null && !hasActiveJobs(state);
+    const now = Date.now();
+    if (queueKnownIdle && now - lastAutoRefreshAt < IDLE_REFRESH_INTERVAL_MS) return;
+    lastAutoRefreshAt = now;
+    state.fetchJobs().catch(console.error);
   }, AUTO_REFRESH_INTERVAL_MS);
 }
 

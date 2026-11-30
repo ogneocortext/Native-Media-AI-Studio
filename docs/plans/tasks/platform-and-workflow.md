@@ -2636,3 +2636,27 @@ Rules: `docs/plans/tasks/README.md`
 - **Verification:** sandbox tsc --noEmit over the frontend: no errors in the touched file.
 - **Acceptance:** code in this commit; the pending state is reachable only on a cold store (first page load straight to Settings before any health fetch lands), where the rows now say "Checking..." instead of "Not connected".
 - **Last session:** Orion (Maya), 2026-11-29 — follow-up pair to T-PLT-88, run down at the owner's word ("the word").
+
+### T-PLT-90: Jobs auto-refresh idle diet - 30s fallback cadence when the queue is empty
+- **Status:** done
+- **Owner:** Orion (Maya)
+- **Priority:** P3
+- **Estimate:** S
+- **Depends on:** T-PLT-78 (the traffic measurements that exposed the idle baseline)
+- **What changed:** The global jobs auto-refresh already skipped its 5s fetch while SSE was connected, but in the SSE-disconnected fallback it fetched /api/jobs + /api/jobs/stats every 5 seconds forever, regardless of whether anything was in the queue (measured 2026-11-29: 22 + 22 requests in ~105s of idle browsing, the bulk of the ~44/min idle self-polling baseline). The tick now tracks the last auto fetch: when the queue state has been seen (stats present) and holds no active jobs (pending / queued / running / retrying), the fallback cadence slows to 30s. Active work, an unfetched queue state, a loading fetch, a hidden tab, offline, or a live SSE connection all keep their existing behavior, and page-scoped fetches (Queue, GPU Monitor) are untouched.
+- **Files:** packages/frontend/src/state/jobStore.ts, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Verification:** sandbox tsc --noEmit over the frontend: no errors in the touched file. Effect is arithmetic from the measured baseline: in the fallback + idle state the jobs pair drops from 24 requests/min to 4 requests/min; live confirmation is the Live Traffic strip after the pull, same as T-PLT-78's checks.
+- **Acceptance:** code in this commit; live post-pull check: idle on any page with SSE down, the Live Traffic strip's top talkers show /api/jobs and /api/jobs/stats at roughly 2/min combined instead of 24/min; queue a job and the refresh returns to 5s while it runs.
+- **Last session:** Orion (Maya), 2026-11-29 — the polling diet proposed during the T-PLT-78 traffic work and held for the owner's word; built when he said "make any performance optimizations that came to mind".
+
+### T-PLT-91: Settings subscribes to service status only, not the whole health store
+- **Status:** done
+- **Owner:** Orion (Maya)
+- **Priority:** P3
+- **Estimate:** S
+- **Depends on:** T-PLT-88, T-PLT-89
+- **What changed:** Settings read its one health value through useHealth(), which subscribes to system health, service status, loading, and error together, so every system-health tick (CPU / memory updates) re-rendered the whole settings form even though the page only ever reads serviceStatus. It now uses the narrow useServiceStatus() selector from the health store, the same fine-grained pattern the job store documents for its own selectors. Safe because health fetching is app-level: Layout connects the health SSE on mount and the Sidebar fetches health for its own indicators, so the status data arrives whether or not Settings asks. The page header comment is updated to name the new source.
+- **Files:** packages/frontend/src/features/settings/Settings.tsx, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Verification:** sandbox tsc --noEmit over the frontend: no errors in the touched file. Grep confirms serviceStatus was the only value Settings took from useHealth.
+- **Acceptance:** code in this commit; live post-pull check: Settings renders as before, statuses live, and the form no longer re-renders on unrelated health ticks (observable in React devtools, not user-visible; the user-visible contract is that nothing changes).
+- **Last session:** Orion (Maya), 2026-11-29 — spotted while fixing the Settings status rows (T-PLT-88/89); built under the same "performance optimizations that came to mind" word.
