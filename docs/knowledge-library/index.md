@@ -72,7 +72,8 @@ date: 2026-09-30
 - [[vae-nodes-and-low-vram-decode-strategies-for-comfyui-on-gtx-1070-ti-8gb-pascal-november-2026|VAE nodes 8GB Pascal]] — VAE nodes and low-VRAM decode strategies for ComfyUI on GTX 1070 Ti 8GB Pascal (November 2026)
 - [[three-js-interior-room-quality-2026|Three.js Interior Room Quality 2026]] — Three.js Interior Room Quality 2026
 - [[kilo-code-plugin-hooks-2026|kilo hooks]] — Kilo Code Plugin Hooks
-- [[comfyui-update-hardening-2026|ComfyUI Update Hardening]] — ComfyUI Update Hardening
+- [[comfyui-update-hardening-2026|ComfyUI Update Hardening]]
+- [[npm-security-audit-2026|🛡️ npm Security Audit 2026]] — Package security audit for GTX 1070 Ti / 8 GB / Pascal: supply-chain risks, dependency management best practices, and container-level hardening — ComfyUI Update Hardening
 - [[stylized-character-modeling-blender-mcp-workflow-best-practices-nov-2026|character modeling best practices]] — Stylized Character Modeling + Blender MCP Workflow Best Practices (Nov 2026)
 - [[prompting-guide-for-local-gguf-image-models-flux-1-schnell-and-sd3-5-turbo-2026|FLUX schnell prompting]] — Prompting guide for local GGUF image models — FLUX.1-schnell and SD3.5 Turbo
 - [[voice-synthesis-api-2026|Voice API]] — Voice Synthesis API
@@ -247,10 +248,10 @@ date: 2026-09-30
 || Tag Category | Description | Documents |
 ||--------------|-------------|-----------|
 || `#production/*` | Production workflow & creative guides | 24 documents |
-|| `#technical/*` | System implementation & code | 62 documents |
+|| `#technical/*` | System implementation & code | 63 documents |
 || `#platform/*` | Platform-specific integrations | 14 documents |
 || `#creative/*` | Design, effects & visualization | 24 documents |
-|| `#performance/*` | Hardware & optimization | 12 documents |
+|| `#performance/*` | Hardware & optimization | 11 documents |
 || `#ai/*` | AI models, training & ML | 30 documents |
 || `#research/*` | Industry trends & analysis | 25 documents |
 
@@ -261,9 +262,9 @@ date: 2026-09-30
 || `#platform-youtube` | YouTube-specific content | 4 documents |
 || `#platform-unity` | Unity-specific integration | 3 documents |
 || `#platform-blender` | Blender-specific | 3 documents |
-|| `#platform-comfyui` | ComfyUI-specific | 24 documents |
+|| `#platform-comfyui` | ComfyUI-specific | 25 documents |
 || `#platform-remotion` | Remotion video compositing | 3 documents |
-|| `#hardware-8gb` | 8GB VRAM constraints | 35 documents |
+|| `#hardware-8gb` | 8GB VRAM constraints | 36 documents |
 || `#hardware-pascal` | Pascal architecture specifics | 26 documents |
 || `#mcp` | Model Context Protocol | 1 document |
 || `#ascii-art` | ASCII art generation, rendering & tools | 1 document |
