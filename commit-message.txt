@@ -1,0 +1,12 @@
+fix(frontend): fix GPU power draw chart and VAE metric cards
+
+Fixes found by code review of GPU monitoring page:
+
+- GPU power draw chart showed "No power readings in view" on downsampled
+  data (any range > ~5 min at default 5s polling). The downsample() helper
+  dropped the `power` field, so all downsampled points had undefined power.
+  Now preserves power through downsampling via `power: avg("power")`.
+- CSV export omitted the power column. Now includes `power_w` column.
+- VRAM card showed "free" memory twice (duplicate line). Removed duplicate.
+
+Co-authored-by: Kilo <kilo@native-media-ai.studio>

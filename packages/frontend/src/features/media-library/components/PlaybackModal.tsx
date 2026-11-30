@@ -7,9 +7,15 @@
  *
  * All media is served via `getOutputUrl(relative_path)`.
  */
-import { useCallback } from "react";
-import { X, Music } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { X, Music, Scissors, Loader2, Download } from "lucide-react";
 import { getOutputUrl } from "../../../utils/url";
+import {
+  analyzeEditPoints,
+  getEditAnalysis,
+  renderRoughCut,
+} from "../../../services/api/media";
+import type { EditAnalysis, RoughCutResponse } from "../../../services/api/types";
 
 interface PlaybackModalProps {
   isOpen: boolean;
@@ -24,12 +30,69 @@ interface PlaybackModalProps {
 }
 
 export function PlaybackModal({ isOpen, onClose, file }: PlaybackModalProps) {
+  const [analysis, setAnalysis] = useState<EditAnalysis | null>(null);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analyzeError, setAnalyzeError] = useState<string | null>(null);
+  const [roughCut, setRoughCut] = useState<RoughCutResponse | null>(null);
+  const [cutting, setCutting] = useState(false);
+
+  // Load any cached edit analysis when the modal opens on a video.
+  useEffect(() => {
+    if (!isOpen || file.file_type !== "video") return;
+    setAnalysis(null);
+    setAnalyzeError(null);
+    setRoughCut(null);
+    let cancelled = false;
+    getEditAnalysis(file.relative_path)
+      .then((res) => {
+        if (!cancelled && res.analysis) setAnalysis(res.analysis);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, file.file_type, file.relative_path]);
+
+  const runAnalysis = useCallback(async () => {
+    setAnalyzing(true);
+    setAnalyzeError(null);
+    setRoughCut(null);
+    try {
+      const res = await analyzeEditPoints(file.relative_path, 10, true);
+      if (res.analysis) setAnalysis(res.analysis);
+      else setAnalyzeError(res.error ?? "analysis failed");
+    } catch (e) {
+      setAnalyzeError(e instanceof Error ? e.message : "analysis failed");
+    } finally {
+      setAnalyzing(false);
+    }
+  }, [file.relative_path]);
+
+  const runRoughCut = useCallback(async () => {
+    setCutting(true);
+    try {
+      const res = await renderRoughCut({ path: file.relative_path });
+      setRoughCut(res);
+    } catch (e) {
+      setRoughCut({
+        success: false,
+        error: e instanceof Error ? e.message : "rough cut failed",
+      });
+    } finally {
+      setCutting(false);
+    }
+  }, [file.relative_path]);
+
   if (!isOpen) return null;
 
   const isAudio = file.file_type === "audio";
   const isVideo = file.file_type === "video";
   const src = getOutputUrl(file.relative_path);
   const coverUrl = file.cover_image ? getOutputUrl(file.cover_image) : null;
+  const roughCutUrl =
+    roughCut?.success && roughCut.relative_path
+      ? getOutputUrl(roughCut.relative_path)
+      : null;
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -115,6 +178,87 @@ export function PlaybackModal({ isOpen, onClose, file }: PlaybackModalProps) {
           <span>{file.file_type}</span>
           {src && <span className="ml-2">· {file.relative_path}</span>}
         </div>
+
+        {isVideo ? (
+          <div className="w-full px-4 pb-2">
+            <div className="border border-white/10 rounded-lg p-3 bg-gray-900/40">
+              <div className="flex items-center gap-2 mb-2">
+                <Scissors size={14} className="text-primary" />
+                <span className="text-sm font-medium text-white">Edit tools</span>
+              </div>
+              {!analysis && !analyzing ? (
+                <button
+                  onClick={runAnalysis}
+                  className="px-3 py-1.5 text-xs bg-primary/20 text-primary rounded hover:bg-primary/30"
+                >
+                  Analyze edit points
+                </button>
+              ) : null}
+              {analyzing ? (
+                <div className="flex items-center gap-2 text-xs text-muted">
+                  <Loader2 size={12} className="animate-spin" />
+                  Detecting scene cuts &amp; silences…
+                </div>
+              ) : null}
+              {analyzeError ? (
+                <p className="text-xs text-red-400">{analyzeError}</p>
+              ) : null}
+              {analysis ? (
+                <div className="text-xs text-muted space-y-1">
+                  <p>
+                    {analysis.scene_count} scenes · {analysis.silences.length}{" "}
+                    silences · {analysis.keep_segments.length} keep segments
+                    {analysis.duration
+                      ? ` · ${Math.round(analysis.duration)}s`
+                      : ""}
+                    {analysis.source ? ` · via ${analysis.source}` : ""}
+                  </p>
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      onClick={runAnalysis}
+                      className="px-3 py-1 text-xs bg-white/10 text-white rounded hover:bg-white/20"
+                    >
+                      Re-analyze
+                    </button>
+                    <button
+                      onClick={runRoughCut}
+                      disabled={cutting}
+                      className="px-3 py-1 text-xs bg-primary/20 text-primary rounded hover:bg-primary/30 disabled:opacity-50 flex items-center gap-1"
+                    >
+                      {cutting ? (
+                        <Loader2 size={11} className="animate-spin" />
+                      ) : (
+                        <Download size={11} />
+                      )}
+                      Export rough cut
+                    </button>
+                  </div>
+                  {roughCut ? (
+                    roughCut.success && roughCutUrl ? (
+                      <p className="pt-1">
+                        Rough cut ready:{" "}
+                        <a
+                          href={roughCutUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-primary hover:underline"
+                        >
+                          {roughCut.relative_path}
+                        </a>{" "}
+                        ({roughCut.segments} segments,{" "}
+                        {Math.round(roughCut.kept_seconds ?? 0)}s kept)
+                      </p>
+                    ) : (
+                      <p className="text-red-400 pt-1">
+                        {roughCut.error ?? "rough cut failed"}
+                      </p>
+                    )
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
 
         <button
           onClick={onClose}

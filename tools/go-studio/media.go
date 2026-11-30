@@ -11,10 +11,12 @@ package main
 // synchronous POST /run ops (probe, loudness, waveform, thumbnail) are live —
 // ffmpeg_tools.py routes through them with a Python-subprocess fallback, and
 // outputs_scanner.py uses them for library poster frames. The async POST
-// /process job API is still reserved capacity.
+// /process job API is live for scene_detect (edit-analysis cut/silence
+// detection); thumbnail/normalize/concat/extract_audio remain available.
 //
 // Operations (async /process): thumbnail, normalize (loudnorm I=-16),
-// concat (segment cut), extract_audio (PCM 16-bit 44.1kHz stereo WAV).
+// concat (segment cut), extract_audio (PCM 16-bit 44.1kHz stereo WAV),
+// scene_detect (scdet + silencedetect -> JSON at output).
 //
 // Synchronous ops (POST /run) mirror the backend's ffmpeg_tools.py calls so
 // probe/loudness/waveform/thumbnail work runs here (4-way concurrency,
@@ -42,6 +44,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -50,7 +56,7 @@ import (
 
 const (
 	mediaService = "go-media"
-	mediaVersion = "0.3"
+	mediaVersion = "0.4"
 )
 
 var (
@@ -66,9 +72,10 @@ type MediaJob struct {
 	JobID     string `json:"job_id,omitempty"`
 	Input     string `json:"input"`
 	Output    string `json:"output"`
-	Operation string `json:"operation"` // "thumbnail", "concat", "normalize", "extract_audio"
-	Start     string `json:"start,omitempty"`
-	Duration  string `json:"duration,omitempty"`
+	Operation string  `json:"operation"` // "thumbnail", "concat", "normalize", "extract_audio", "scene_detect"
+	Start     string  `json:"start,omitempty"`
+	Duration  string  `json:"duration,omitempty"`
+	Threshold float64 `json:"threshold,omitempty"` // scene_detect: scdet threshold (default 10)
 }
 
 func lookFFmpeg() (string, error) {
@@ -145,6 +152,8 @@ func runMediaJob(ctx context.Context, job MediaJob) error {
 			"-ac", "2",
 			job.Output,
 		}
+	case "scene_detect":
+		return runSceneDetect(ctx, job)
 	default:
 		return fmt.Errorf("unknown operation: %s", job.Operation)
 	}
@@ -153,6 +162,124 @@ func runMediaJob(ctx context.Context, job MediaJob) error {
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	return cmd.Run()
+}
+
+// ---------------------------------------------------------------------------
+// scene_detect -- one ffmpeg pass running scdet (visual cuts) + silencedetect
+// (dead air), parsed from stderr into a JSON result file at job.Output.
+// ---------------------------------------------------------------------------
+
+var (
+	scdLineRe  = regexp.MustCompile(`lavfi\.scd\.score:\s*([0-9.]+),\s*lavfi\.scd\.time:\s*([0-9.]+)`)
+	silStartRe = regexp.MustCompile(`silence_start:\s*(-?[0-9.]+)`)
+	silEndRe   = regexp.MustCompile(`silence_end:\s*(-?[0-9.]+)`)
+)
+
+type sceneHit struct {
+	Time  float64 `json:"time"`
+	Score float64 `json:"score"`
+}
+
+type silenceSpan struct {
+	Start float64 `json:"start"`
+	End   float64 `json:"end"`
+}
+
+func runSceneDetect(ctx context.Context, job MediaJob) error {
+	ffmpeg, err := lookFFmpeg()
+	if err != nil {
+		return err
+	}
+	threshold := job.Threshold
+	if threshold <= 0 {
+		threshold = 10
+	}
+
+	baseArgs := []string{
+		"-hide_banner", "-nostats",
+		"-i", job.Input,
+		"-vf", fmt.Sprintf("scdet=threshold=%s", strconv.FormatFloat(threshold, 'f', -1, 64)),
+	}
+	// silencedetect needs an audio stream; inputs without one make -af fail,
+	// so retry video-only when the combined pass errors out.
+	args := append(append([]string{}, baseArgs...),
+		"-af", "silencedetect=n=-50dB:d=0.5",
+		"-f", "null", "-")
+
+	var stderr bytes.Buffer
+	cmd := exec.CommandContext(ctx, ffmpeg, args...)
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = &stderr
+	runErr := cmd.Run()
+	if runErr != nil && !strings.Contains(stderr.String(), "silence") {
+		videoOnly := append(append([]string{}, baseArgs...), "-f", "null", "-")
+		cmd = exec.CommandContext(ctx, ffmpeg, videoOnly...)
+		cmd.Stdout = os.Stdout
+		stderr.Reset()
+		cmd.Stderr = &stderr
+		runErr = cmd.Run()
+	}
+	if runErr != nil {
+		return fmt.Errorf("scene_detect ffmpeg failed: %v", runErr)
+	}
+
+	scenes, silences := parseDetectLog(stderr.String(), threshold)
+	result := map[string]any{
+		"input":      job.Input,
+		"threshold":  threshold,
+		"scenes":     scenes,
+		"silences":   silences,
+		"scene_count": len(scenes),
+		"silence_count": len(silences),
+	}
+	data, err := json.MarshalIndent(result, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(job.Output, data, 0o644)
+}
+
+// parseDetectLog extracts scdet scene hits and silencedetect spans from
+// ffmpeg stderr. Scene hits closer than 0.5 s are merged (a cut often fires
+// twice, one frame apart) keeping the higher score.
+func parseDetectLog(logText string, threshold float64) ([]sceneHit, []silenceSpan) {
+	var raw []sceneHit
+	var pendingSilenceStart *float64
+	var silences []silenceSpan
+
+	for _, line := range strings.Split(logText, "\n") {
+		if m := scdLineRe.FindStringSubmatch(line); m != nil {
+			score, _ := strconv.ParseFloat(m[1], 64)
+			t, _ := strconv.ParseFloat(m[2], 64)
+			raw = append(raw, sceneHit{Time: t, Score: score})
+			continue
+		}
+		if m := silStartRe.FindStringSubmatch(line); m != nil {
+			v, _ := strconv.ParseFloat(m[1], 64)
+			pendingSilenceStart = &v
+			continue
+		}
+		if m := silEndRe.FindStringSubmatch(line); m != nil && pendingSilenceStart != nil {
+			end, _ := strconv.ParseFloat(m[1], 64)
+			if end > *pendingSilenceStart {
+				silences = append(silences, silenceSpan{Start: *pendingSilenceStart, End: end})
+			}
+			pendingSilenceStart = nil
+		}
+	}
+
+	sort.Slice(raw, func(i, j int) bool { return raw[i].Time < raw[j].Time })
+	scenes := make([]sceneHit, 0, len(raw))
+	for _, h := range raw {
+		if n := len(scenes); n > 0 && h.Time-scenes[n-1].Time < 0.5 {
+			if h.Score > scenes[n-1].Score {
+				scenes[n-1] = h
+			}
+			continue
+		}
+		scenes = append(scenes, h)
+	}
+	return scenes, silences
 }
 
 // ---------------------------------------------------------------------------

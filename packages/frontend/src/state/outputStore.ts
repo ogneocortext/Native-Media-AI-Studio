@@ -14,7 +14,7 @@ interface OutputsAPIResponse {
   images_count: number;
   videos_count: number;
   audio_count: number;
-  models_3d_count?: number;
+  models_3d_count: number;
 }
 
 interface OutputState {

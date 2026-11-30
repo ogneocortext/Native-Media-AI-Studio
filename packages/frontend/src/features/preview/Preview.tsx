@@ -19,6 +19,10 @@ interface PreviewClip {
   name: string;
   videoUrl: string;
   relativePath: string;
+  duration_seconds?: number | null;
+  loudness_lufs?: number | null;
+  waveform?: number[] | null;
+  has_cover?: boolean;
 }
 
 export function Preview() {
@@ -36,18 +40,20 @@ export function Preview() {
   }, [fetchOutputs]);
 
   // Video outputs only, sorted newest first (backend already returns most
-  // recently modified first). Fall back to the full list if no videos.
-  const videoOutputs = outputs.filter((o) => o.file_type === "video");
-
-  // The backend exposes no duration or frame count for outputs, so the page
-  // shows neither: a size-derived duration estimate and a hardcoded 0 frame
-  // count were previously rendered as if they were real measurements.
-  const clips: PreviewClip[] = videoOutputs.map((o) => ({
-    id: o.relative_path,
-    name: o.filename,
-    videoUrl: getOutputUrl(o.relative_path),
-    relativePath: o.relative_path,
-  }));
+  // recently modified first). Duration and loudness now come from the backend
+  // scan; waveform data is available for waveform previews.
+  const clips: PreviewClip[] = outputs
+    .filter((o) => o.file_type === "video")
+    .map((o) => ({
+      id: o.relative_path,
+      name: o.filename,
+      videoUrl: getOutputUrl(o.relative_path),
+      relativePath: o.relative_path,
+      duration_seconds: o.duration_seconds ?? null,
+      loudness_lufs: o.loudness_lufs ?? null,
+      waveform: o.waveform ?? null,
+      has_cover: o.has_cover,
+    }));
 
   const [selectedClip, setSelectedClip] = useState<PreviewClip | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
@@ -295,6 +301,35 @@ export function Preview() {
               <div className="flex items-center justify-between">
                 <h3 className="font-medium text-sm">{clip.name}</h3>
               </div>
+              {/* Duration + loudness info */}
+              {clip.duration_seconds != null || clip.loudness_lufs != null ? (
+                <div className="flex flex-col gap-1 mt-2">
+                  {clip.duration_seconds != null && (
+                    <div className="flex items-center gap-2 text-xs text-muted">
+                      <span className="font-mono text-sm">{clip.duration_seconds.toFixed(1)}s</span>
+                    </div>
+                  )}
+                  {clip.loudness_lufs != null && (
+                    <div className="flex items-center gap-2 text-xs text-muted">
+                      <span className="font-mono text-sm">{clip.loudness_lufs.toFixed(1)} LUFS</span>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-2 text-xs text-muted">No metadata</div>
+              )}
+              {/* Waveform mini-visualizer */}
+              {clip.waveform && clip.waveform.length > 0 ? (
+                <div className="mt-3 h-4 w-48 rounded bg-muted/30">
+                  {clip.waveform.map((v, i) => (
+                    <div
+                      key={i}
+                      className="h-full w-[1px] bg-primary/60"
+                      style={{ height: Math.max(Math.abs(v) * 100, 10), bottom: v >= 0 ? "0" : "100%" }}
+                    />
+                  ))}
+                </div>
+              ) : null}
               <div className="flex items-center gap-2 mt-2">
                 <a
                   href={clip.videoUrl}
@@ -352,11 +387,32 @@ export function Preview() {
                 </div>
               )}
             </div>
-            <div className="flex flex-col items-center justify-center gap-4 mt-4">
-              <div className="text-center text-white">
-                <p className="text-lg font-medium">{selectedClip.name}</p>
-              </div>
-              <div className="flex items-center justify-center gap-4">
+              <div className="flex flex-col items-center justify-center gap-4 mt-4">
+                <div className="text-center text-white">
+                  <p className="text-lg font-medium">{selectedClip.name}</p>
+                  {selectedClip.duration_seconds != null || selectedClip.loudness_lufs != null ? (
+                    <div className="flex gap-4 mt-1 text-xs text-muted/70">
+                      {selectedClip.duration_seconds != null && (
+                        <span className="font-mono">{selectedClip.duration_seconds.toFixed(1)}s</span>
+                      )}
+                      {selectedClip.loudness_lufs != null && (
+                        <span className="font-mono">{selectedClip.loudness_lufs.toFixed(1)} LUFS</span>
+                      )}
+                    </div>
+                  ) : null}
+                </div>
+                {selectedClip.waveform && selectedClip.waveform.length > 0 ? (
+                  <div className="mt-3 h-8 w-96 rounded bg-black/30 overflow-hidden">
+                    {selectedClip.waveform.map((v, i) => (
+                      <div
+                        key={i}
+                        className="h-full w-[1px] bg-white/40"
+                        style={{ height: Math.max(Math.abs(v) * 100, 8), bottom: v >= 0 ? "0" : "100%" }}
+                      />
+                    ))}
+                  </div>
+                ) : null}
+                <div className="flex items-center justify-center gap-4">
                 <button
                   onClick={togglePlay}
                   className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm flex items-center gap-2 transition-colors"
