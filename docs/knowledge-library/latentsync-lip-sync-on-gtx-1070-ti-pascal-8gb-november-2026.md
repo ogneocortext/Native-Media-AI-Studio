@@ -99,6 +99,15 @@ Observed on the smoke test (48 frames @ 256², 10 DDIM steps, fp32): **~25+ min 
 - fp16/bf16 — slower on Pascal, and the wrapper's fp32 pick is already right.
 - "mem_saver"-style stage-wise VRAM release (audio.cpp session option) — concept only; our 7.8 GB peak means it's unneeded at smoke-test scale.
 
+**Math audit (2026-11-29 — upstream code verified, no changes needed):**
+
+- **Chunk math confirmed:** `feature2chunks` emits ~1 chunk per video frame (50 fps feature rate ÷ 25 fps video = 2× multiplier); `num_inferences = ceil(chunks / num_frames=16)`. Our 48-frame/1.92 s clip → ~49 chunks → **3 inferences × 10 steps × 2 (CFG, guidance 1.5 > 1.0) = ~60 fp32 U-Net3D forwards** — matches the observed ~45–55 min runtime. Runtime scales linearly with clip length.
+- **`weight_dtype` signature default is `torch.float16`** in `LipsyncPipeline.__call__`, but every real entry point (`scripts/inference.py`, the ComfyUI wrapper, gradio) passes an explicit dtype computed via the `capability > 7` check → fp32 on Pascal. Only a hand-rolled caller hitting the default would get the slow/NaN-prone fp16 path — don't do that on this card.
+- **`cross_attention_dim: 384` ↔ `whisper/tiny.pt`** — consistent pairing per `stage2.yaml`; `small.pt` (dim 768) would mismatch.
+- **Edge case in `_audio2feat`:** it calls whisper `transcribe()` and concatenates `encoder_embeddings` per returned *segment*. Music or near-silent audio can yield zero/few segments → `np.concatenate([])` crash. Our test survived (the phonk track produced segments), but speech-free clips are a risk — feed real speech for quality runs anyway.
+- **`torch.backends.cudnn.benchmark`** is not set by the pipeline; enabling it *might* speed the 3-D convs but it's a process-global torch flag (would affect Wan/AnimateDiff numerics slightly) — left alone, unverified gain.
+- Whisper `transcribe` defaults `fp16=True` internally — tiny model, negligible on Pascal; not worth patching.
+
 **Practical recipe:** draft pass = `inference_steps=10` + `enable_deepcache=true`; final pass = `steps=20`, DeepCache off. Expect roughly 2–4× total speedup for drafts vs the 20-step baseline.
 
 ## Working ComfyUI graph (verified node wiring, 2026-11-29)
