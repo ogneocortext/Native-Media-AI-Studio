@@ -11,8 +11,21 @@
 
 import type { CompileStoryboardRequest } from "../../services/api/types";
 
+/** The camera dict the compiler honors (its explicit numbers win over
+ * numbers parsed from camera_text). Written by the filming room. */
+export interface BoardCameraDict {
+  move?: string;
+  scale_from?: number;
+  scale_to?: number;
+  x_to_px?: number;
+  y_to_px?: number;
+  noise_px?: number;
+  [key: string]: unknown;
+}
+
 export interface BoardScene {
   id: string;
+  camera?: BoardCameraDict;
   section: string;
   title?: string;
   start: number;
@@ -154,6 +167,9 @@ export function buildBoardCompilePayload(
     }
     if (scene.prompt_locked) {
       (out as Record<string, unknown>)["prompt_locked"] = true;
+    }
+    if (scene.camera && typeof scene.camera === "object") {
+      (out as Record<string, unknown>)["camera"] = scene.camera;
     }
     return out;
   });

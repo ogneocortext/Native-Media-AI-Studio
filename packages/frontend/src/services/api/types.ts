@@ -1814,6 +1814,14 @@ export interface CompileStoryboardRequest {
       section?: string;
       lyric_lines?: string[];
       camera_text?: string;
+      camera?: {
+        move?: string;
+        scale_from?: number;
+        scale_to?: number;
+        x_to_px?: number;
+        y_to_px?: number;
+        noise_px?: number;
+      };
       end_state?: string;
       prompt_text?: string;
       prompt_locked?: boolean;
