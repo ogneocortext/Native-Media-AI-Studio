@@ -91,6 +91,7 @@ GPU output matches CPU output exactly (100% peak match on a 3 s test file, both 
 - **No custom `.cu` kernel:** This is PyTorch tensor ops, not hand-written CUDA. If a bespoke kernel is needed later (e.g., INT8 `__dp4a` GEMM), the `cuda_kernels.py` module is the place to add it.
 
 ## Related
+- [[best-utilizing-torch-2-14-cu126-on-gtx-1070-ti-pascal-8gb-november-2026]] :see-also — Best-utilizing torch 2.14+cu126 on GTX 1070 Ti Pascal 8GB (November 2026)
 
 - [[gpu-compute-avenues-for-gtx-1070-ti-pascal-8gb-scoped-to-current-stack-november-2026|GPU compute avenues scoped to current stack]] :see-also — broader GPU compute options for this stack
 - [[comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026|ComfyUI dtype management]] :see-also — dtype constraints on Pascal (no BF16, no FP8)

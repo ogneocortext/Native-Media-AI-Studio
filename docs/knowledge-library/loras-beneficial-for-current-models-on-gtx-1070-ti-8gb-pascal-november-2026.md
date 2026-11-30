@@ -152,4 +152,5 @@ If you want to download a small, useful set today:
 - [[flux-vae-fp16-nan-black-images-pascal-2026|FLUX VAE fp16 NaN on Pascal]] :part-of
 - [[3d-generation-options-2026|3D Generation Options 2026]] :see-also
 - [[comfyui-pascal-gpu-performance-guide-november-2026|Pascal ComfyUI]] :extends
+- [[best-utilizing-torch-2-14-cu126-on-gtx-1070-ti-pascal-8gb-november-2026]] :see-also — Best-utilizing torch 2.14+cu126 on GTX 1070 Ti Pascal 8GB (November 2026)
 - [[pascal-gpu-optimization-2026|Pascal GPU Optimization 2026]] :extends
