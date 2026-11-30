@@ -303,3 +303,6 @@ for AI agents.
 
 
 - Added `docs/knowledge-library/go-sidecar-expansion-opportunities-november-2026.md` ? `#technical`
+## 2026-11-30 — Knowledge library additions
+- Added `docs/knowledge-library/character-adaptation-lora-best-practices-november-2026.md` → `#technical`
+
