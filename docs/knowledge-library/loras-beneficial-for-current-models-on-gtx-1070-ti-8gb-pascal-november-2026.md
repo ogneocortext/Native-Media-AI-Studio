@@ -46,7 +46,7 @@ type: synthesis
 1. **Use NdSuperLoraLoader** (from `nd-super-nodes`, part of the FLUX-GGUF-Multi-LoRA-dAIver-v1.5 workflow) — supports tags, trigger words, and multi-LoRA stacking with a clean UI. Install via ComfyUI Manager.
 2. **Load one LoRA at a time.** Do not stack several LoRAs with a FLUX dev Q4_K_S base at Q4; peak VRAM will exceed ~6.8 GB plus LoRA headroom.
 3. **Pair with `--reserve-vram 1`** launch flag to hold back ~1 GB for the OS/WDDM.
-4. **Unload models between generations.** ComfyUI's memory manager partially unloads the UNet after each run (~3 GB freed on SDXL). Note: this stack launches with `--disable-smart-memory` deliberately (aggressive offload on 8 GB) — the trade-off is slower reloads vs. keeping weights resident; revisit only with a measured VRAM problem.
+4. **Unload models between generations.** Measured A/B on this stack (2026-11-29, animagine-xl 512²/20 steps, 4 back-to-back jobs): `--disable-smart-memory` (current launch flag) vs. smart-memory ON was a **wash on speed** (~36–46 s/gen both) but smart-memory held **~4.5 GB resident between gens** (idle 5991 MB vs 1464 MB) and peaked at **7173 MB vs 5684 MB**. Reason: a 6.46 GB checkpoint can't stay resident in ~6.6 GB effective VRAM anyway, so "keep in VRAM" just hoards headroom. `--disable-smart-memory` is correct here — revisit only if a model ever fits entirely in VRAM.
 5. **Keep the text encoder in FP8/GGUF.** The fp16 T5 alone is ~9 GB and won't fit alongside any LoRA on 8 GB.
 6. **Trigger words matter.** Every LoRA has a specific trigger word (e.g. `score_9` for Pony, `masterpiece` for Illustrious, model-specific tags for character LoRAs). Check the Civitai model page before generating.
 
