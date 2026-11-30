@@ -117,7 +117,7 @@ date: 2026-09-30
 - [[unity-audio-visualization-2026|🎮 Unity Audio Visualization 2026]] — Unity audio visualization reference (moved from docs/knowledge/)
 - [[blender-mcp|🧊 Blender MCP]] — Blender MCP integration for 3D scene construction
 - [[integration-ollama|🤖 Ollama Integration]] — Local LLM inference, tool calling, agent loop patterns
-- [[hunyuan3d-setup|🧊 Hunyuan3D-2mini Setup]] — ComfyUI 3D generation with Kijai wrapper
+- [[hunyuan3d-setup|🧊 Hunyuan3D-2mini Setup (redirect)]] — ComfyUI 3D generation with Kijai wrapper → see [[3d-generation-on-gtx-1070-ti-8gb-pascal-november-2026]]
 - [[three-js-studio|🌐 Three.js Studio]] — Browser-based 3D scene builder with particles & reflections
 - [[go-integration-2026|🔀 Go Integration 2026]] — Split-stack architecture: Go for dashboard/SSE, media workers, gateway; Python for AI/model layer
 - [[go-benefits-deep-dive-2026|🔀 Go Benefits Deep Dive 2026]] — Measured memory/startup/concurrency wins, code patterns, deployment model, failure-mode comparison, future expansion candidates
@@ -194,9 +194,10 @@ date: 2026-09-30
 - [[gemma4-comfyui-mcp-2026|🤖 Gemma 4 ComfyUI MCP 2026]] — QLoRA-tuned Gemma 4 for ComfyUI MCP tool-use on 8GB VRAM
 - [[finetuning-best-practices-2026|🎓 Fine-Tuning Best Practices 2026]] — LoRA/QLoRA method selection, Unsloth vs Axolotl, VRAM budgets for consumer GPUs
 - [[small-llm-landscape-2026|🧠 Small LLM Landscape 2026]] — Mid-2026 small models (Gemma 4 family et al.) suitable for LoRA/QLoRA fine-tuning on ≤8GB VRAM
-- [[3d-generation-options-2026|🧊 3D Generation Options 2026]] — Complete image-to-3D landscape for 8GB VRAM (PyTorch 2.14, Pascal capstone)
-- [[text-to-3d-options-2026|💬 Text-to-3D Options 2026]] — Open-source text-to-3D models for 8GB VRAM (Point-E, Shap-E, Hunyuan3D-2mini T2I, TRELLIS-text)
-- [[3d-generation-2026-updates|🧊 3D Generation 2026 Updates]] — Hunyuan3D 2.1 PBR breakthrough, Super 3D Pro local generation, VRAM optimization
+- [[3d-generation-on-gtx-1070-ti-8gb-pascal-november-2026|🧊 3D Generation on GTX 1070 Ti / 8 GB Pascal]] — Complete local 3D generation landscape: image-to-3D (TripoSR, Hunyuan3D-2mini/2/2mv, Stable Fast 3D, MoGe), text-to-3D (Hunyuan3D-3.0, TRELLIS-text, Point-E, Shap-E, GSGEN, Super-3D-Pro, MyMeshy), ComfyUI integration, VRAM budgets, texture strategies, PyTorch 2.14 optimizations, troubleshooting. Consolidated from 3d-generation-options-2026, text-to-3d-options-2026, 3d-generation-2026-updates, and hunyuan3d-setup (NEW 2026-11-29)
+- [[3d-generation-options-2026|🧊 3D Generation Options 2026 (redirect)]] — Redirects to [[3d-generation-on-gtx-1070-ti-8gb-pascal-november-2026]]
+- [[text-to-3d-options-2026|💬 Text-to-3D Options 2026 (redirect)]] — Redirects to [[3d-generation-on-gtx-1070-ti-8gb-pascal-november-2026]]
+- [[3d-generation-2026-updates|🧊 3D Generation 2026 Updates (redirect)]] — Redirects to [[3d-generation-on-gtx-1070-ti-8gb-pascal-november-2026]]
 - [[video-generation-vram-2026|🎬 Video Generation VRAM 2026]] — 8GB GPU video generation with quantization breakthroughs
 - [[synced-technical-scan-sample-2026-10|🛰️ Synced Technical Scan Sample 2026-10]] — first 机器之心 (Synced) engineering scan: agent resource hijacking + the ResGate deterministic-authorization pattern (verdict: adopt), SpanUQ span-level uncertainty quantification (verdict: test), the week's lane-filtered yield, and the free-surface access report (NEW 2026-10-22)
 - [[agent-llm-loop-spec-2026-10|🤖 Agent LLM Loop Spec 2026-10]] — LLM-driven decision loop on top of the deterministic NMA agent pipeline; tool-calling over NMAApiClient (NEW 2026-10-27)
@@ -245,7 +246,7 @@ date: 2026-09-30
 || `#platform/*` | Platform-specific integrations | 14 documents |
 || `#creative/*` | Design, effects & visualization | 24 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
-|| `#ai/*` | AI models, training & ML | 29 documents |
+|| `#ai/*` | AI models, training & ML | 30 documents |
 || `#research/*` | Industry trends & analysis | 25 documents |
 
 ### Cross-Cutting Tags
@@ -255,10 +256,10 @@ date: 2026-09-30
 || `#platform-youtube` | YouTube-specific content | 4 documents |
 || `#platform-unity` | Unity-specific integration | 3 documents |
 || `#platform-blender` | Blender-specific | 3 documents |
-|| `#platform-comfyui` | ComfyUI-specific | 21 documents |
+|| `#platform-comfyui` | ComfyUI-specific | 22 documents |
 || `#platform-remotion` | Remotion video compositing | 3 documents |
-|| `#hardware-8gb` | 8GB VRAM constraints | 32 documents |
-|| `#hardware-pascal` | Pascal architecture specifics | 23 documents |
+|| `#hardware-8gb` | 8GB VRAM constraints | 33 documents |
+|| `#hardware-pascal` | Pascal architecture specifics | 24 documents |
 || `#mcp` | Model Context Protocol | 1 document |
 || `#ascii-art` | ASCII art generation, rendering & tools | 1 document |
 || `#testing` | Testing & QA | 5 documents |

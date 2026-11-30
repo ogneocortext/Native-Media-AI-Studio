@@ -297,3 +297,5 @@ for AI agents.
 
 
 - Added `docs/knowledge-library/latentsync-lip-sync-on-gtx-1070-ti-pascal-8gb-november-2026.md` ? `#technical`
+
+- Consolidated `docs/knowledge-library/3d-generation-options-2026.md`, `docs/knowledge-library/text-to-3d-options-2026.md`, `docs/knowledge-library/3d-generation-2026-updates.md`, and `docs/knowledge-library/hunyuan3d-setup.md` into `docs/knowledge-library/3d-generation-on-gtx-1070-ti-8gb-pascal-november-2026.md` → `#ai`, `#hardware-pascal`, `#hardware-8gb`, `#platform-comfyui`. The four predecessor docs now redirect to the consolidated article.
