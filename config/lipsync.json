@@ -18,7 +18,8 @@
   },
   "vram_budget_mb": 4096,
   "weights_dir": "D:/MuseTalk/models",
-  "use_float16": true,
+  "_use_float16_comment": "fp16 halves VRAM but is 1/64-rate on Pascal sm_61 and can NaN in diffusion VAEs; false on the GTX 1070 Ti. Only set true on sm_80+ tensor-core GPUs.",
+  "use_float16": false,
   "target_fps": 25,
   "preparation": {
     "_comment": "Avatar preparation cache dir. NOTE: MuseTalk v1.5 has no latent-prep CLI — its reusable artifact is the face-coordinate pickle via --use_saved_coord. The latents.pt cache here is aspirational until the v1.5 command template is configured; preparation is skipped when no template is set.",
