@@ -766,8 +766,11 @@ function ModelsTab() {
                   <th className="text-left py-2 px-3 font-medium text-muted-foreground">Category</th>
                   <th className="text-left py-2 px-3 font-medium text-muted-foreground">Name</th>
                   <th className="text-left py-2 px-3 font-medium text-muted-foreground">Filename</th>
+                  <th className="text-left py-2 px-3 font-medium text-muted-foreground">LoRA Type</th>
+                  <th className="text-left py-2 px-3 font-medium text-muted-foreground">Trigger Cat.</th>
                   <th className="text-left py-2 px-3 font-medium text-muted-foreground">Purpose</th>
                   <th className="text-left py-2 px-3 font-medium text-muted-foreground">Tags</th>
+                  <th className="text-left py-2 px-3 font-medium text-muted-foreground">Trigger Words</th>
                   <th className="text-left py-2 px-3 font-medium text-muted-foreground">Size</th>
                   <th className="text-left py-2 px-3 font-medium text-muted-foreground">Format</th>
                   <th className="text-left py-2 px-3 font-medium text-muted-foreground">Base Model</th>
@@ -779,11 +782,20 @@ function ModelsTab() {
                     <td className="py-2 px-3 text-sm text-muted-foreground">{m.category}</td>
                     <td className="py-2 px-3 text-sm font-medium">{m.name}</td>
                     <td className="py-2 px-3 text-xs font-mono text-muted-foreground truncate max-w-[200px]">{m.filename}</td>
+                    <td className="py-2 px-3 text-xs font-mono text-muted-foreground">{m.lora_type}</td>
+                    <td className="py-2 px-3 text-xs font-mono text-muted-foreground">{m.trigger_category}</td>
                     <td className="py-2 px-3 text-sm">{m.purpose}</td>
                     <td className="py-2 px-3">
                       {m.tags.map((tag: string) => (
                         <span key={tag} className="px-2 py-0.5 rounded text-xs font-mono text-muted-foreground bg-muted/40 border border-muted/30">
                           {tag}
+                        </span>
+                      ))}
+                    </td>
+                    <td className="py-2 px-3 text-sm">
+                      {m.trigger_words.map((tw: string) => (
+                        <span key={tw} className="px-2 py-0.5 rounded text-xs font-mono bg-blue/40 border border-blue/30 text-blue-600">
+                          {tw}
                         </span>
                       ))}
                     </td>

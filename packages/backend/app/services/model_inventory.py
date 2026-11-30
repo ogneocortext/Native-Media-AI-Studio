@@ -87,6 +87,82 @@ def _guess_base_model(filename: str, category: str) -> str:
     return "unknown"
 
 
+def _guess_lora_type(filename: str, category: str) -> str:
+    """Heuristically classify a LoRA by its purpose.
+
+    Classification follows the common LoRA taxonomy:
+    * character — teaches a specific person/face (trigger word = character name)
+    * style     — teaches an aesthetic/palette/rendering (trigger word = style name)
+    * concept   — teaches a specific object/outfit/prop
+    * pose      — teaches a specific pose/action
+    * base_model — not a LoRA at all (checkpoint, VAE, etc.)
+    """
+    if category != "lora":
+        return "base_model"
+
+    name_lower = filename.lower()
+
+    # Character/person indicators
+    if any(
+        tok in name_lower
+        for tok in (
+            "character",
+            "char",
+            "person",
+            "girl",
+            "boy",
+            "woman",
+            "man",
+            "face",
+            "portrait",
+        )
+    ):
+        return "character"
+    # Style/aesthetic indicators
+    if any(
+        tok in name_lower
+        for tok in (
+            "style",
+            "aesthetic",
+            "render",
+            "look",
+            "color",
+            "palette",
+            "film",
+            "anime",
+            "manga",
+        )
+    ):
+        return "style"
+    # Concept/outfit/prop indicators
+    if any(
+        tok in name_lower
+        for tok in ("outfit", "clothing", "dress", "costume", "prop", "object", "item", "accessory")
+    ):
+        return "concept"
+    # Pose/action indicators
+    if any(
+        tok in name_lower
+        for tok in ("pose", "action", "pose", "dancing", "sitting", "standing", "walking")
+    ):
+        return "pose"
+    return "unknown"
+
+
+def _guess_trigger_category(filename: str, category: str) -> str:
+    """Heuristically classify the trigger word category for a LoRA.
+
+    The trigger category tells the frontend how to present the trigger word
+    and what weight range to suggest:
+    * character — trigger activates a person/face (weight 0.7–1.0)
+    * style     — trigger activates an aesthetic (weight 0.4–0.7)
+    * concept   — trigger activates an object/outfit (weight 0.4–0.6)
+    * pose      — trigger activates a pose/action (weight 0.4–0.6)
+    """
+    lora_type = _guess_lora_type(filename, category)
+    return lora_type if lora_type != "base_model" else "unknown"
+
+
 def _guess_purpose(filename: str, category: str) -> str:
     """Heuristically guess the purpose of a model from filename and category."""
     name_lower = filename.lower()
@@ -101,7 +177,16 @@ def _guess_purpose(filename: str, category: str) -> str:
             return "image generation (FLUX)"
         return "image generation"
     if cat_lower == "lora":
-        return "style / character adaptation"
+        lora_type = _guess_lora_type(filename, category)
+        if lora_type == "character":
+            return "character adaptation"
+        if lora_type == "style":
+            return "style adaptation"
+        if lora_type == "concept":
+            return "concept / outfit adaptation"
+        if lora_type == "pose":
+            return "pose adaptation"
+        return "LoRA adaptation"
     if cat_lower == "vae":
         return "image decoding"
     if cat_lower == "controlnet":
@@ -193,6 +278,8 @@ def scan_comfyui_models(comfyui_dir: Path | None = None) -> dict[str, int]:
                 size_bytes = model_file.stat().st_size
                 trigger_words = _read_trigger_words(model_file)
                 base_model = _guess_base_model(model_file.name, category)
+                lora_type = _guess_lora_type(model_file.name, category)
+                trigger_category = _guess_trigger_category(model_file.name, category)
                 purpose = _guess_purpose(model_file.name, category)
                 tags = _guess_tags(model_file.name, category)
 
@@ -203,8 +290,9 @@ def scan_comfyui_models(comfyui_dir: Path | None = None) -> dict[str, int]:
                     INSERT OR REPLACE INTO local_models
                         (id, category, name, filename, relative_path,
                          size_bytes, format, base_model, trigger_words,
-                         purpose, tags, is_active, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, datetime('now'))
+                         purpose, tags, lora_type, trigger_category,
+                         is_active, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, datetime('now'))
                     """,
                     (
                         model_id,
@@ -218,6 +306,8 @@ def scan_comfyui_models(comfyui_dir: Path | None = None) -> dict[str, int]:
                         ",".join(trigger_words),
                         purpose,
                         ",".join(tags),
+                        lora_type,
+                        trigger_category,
                     ),
                 )
                 count += 1
@@ -238,7 +328,8 @@ def list_local_models(category: str | None = None) -> list[dict[str, Any]]:
                 """
                 SELECT id, category, name, filename, relative_path,
                        size_bytes, format, base_model, trigger_words,
-                       purpose, tags, is_active, created_at, updated_at
+                       purpose, tags, lora_type, trigger_category,
+                       is_active, created_at, updated_at
                 FROM local_models
                 WHERE category = ? AND is_active = 1
                 ORDER BY category, name
@@ -250,7 +341,8 @@ def list_local_models(category: str | None = None) -> list[dict[str, Any]]:
                 """
                 SELECT id, category, name, filename, relative_path,
                        size_bytes, format, base_model, trigger_words,
-                       purpose, tags, is_active, created_at, updated_at
+                       purpose, tags, lora_type, trigger_category,
+                       is_active, created_at, updated_at
                 FROM local_models
                 WHERE is_active = 1
                 ORDER BY category, name
@@ -270,9 +362,11 @@ def list_local_models(category: str | None = None) -> list[dict[str, Any]]:
             "trigger_words": row[8].split(",") if row[8] else [],
             "purpose": row[9] or "",
             "tags": row[10].split(",") if row[10] else [],
-            "is_active": bool(row[11]),
-            "created_at": row[12],
-            "updated_at": row[13],
+            "lora_type": row[11] or "",
+            "trigger_category": row[12] or "",
+            "is_active": bool(row[13]),
+            "created_at": row[14],
+            "updated_at": row[15],
         }
         for row in rows
     ]

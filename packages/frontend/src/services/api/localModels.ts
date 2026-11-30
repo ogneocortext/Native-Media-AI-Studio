@@ -14,6 +14,8 @@ export interface LocalModel {
   trigger_words: string[];
   purpose: string;
   tags: string[];
+  lora_type: string;
+  trigger_category: string;
   is_active: boolean;
   created_at: string;
   updated_at: string;

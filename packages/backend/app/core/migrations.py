@@ -1005,6 +1005,20 @@ def _migrate_v31(conn: sqlite3.Connection):
     conn.execute("ALTER TABLE gpu_telemetry ADD COLUMN models_json TEXT")
 
 
+def _migrate_v32(conn: sqlite3.Connection):
+    """Add LoRA type and trigger category to local_models.
+
+    These fields let the frontend show *what kind of LoRA* a model is
+    (character, style, concept, pose) and *what its trigger word class* is,
+    so users can stack character + style LoRas with the right weights and
+    trigger words.
+    """
+    conn.executescript("""
+        ALTER TABLE local_models ADD COLUMN lora_type TEXT;
+        ALTER TABLE local_models ADD COLUMN trigger_category TEXT;
+    """)
+
+
 def get_schema_version(conn: sqlite3.Connection) -> int:
     """Read the current schema version from the database."""
     row = conn.execute("PRAGMA user_version").fetchone()
@@ -1140,6 +1154,8 @@ def init_db(db_path: Path | None = None):
                         _migrate_v30(conn)
                     if current_version < 31:
                         _migrate_v31(conn)
+                    if current_version < 32:
+                        _migrate_v32(conn)
 
                     set_schema_version(conn, SCHEMA_VERSION)
                     logger.info("Database initialized at version %d", SCHEMA_VERSION)
