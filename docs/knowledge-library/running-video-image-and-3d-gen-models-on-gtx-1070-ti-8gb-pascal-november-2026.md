@@ -26,7 +26,7 @@ This rig is a **GTX 1070 Ti, 8 GB GDDR5 VRAM, 256 GB/s bandwidth, Pascal sm_61**
 - **No Tensor Cores, no BF16, no TF32, no FlashAttention, no Triton.** All inference runs on CUDA cores at FP16/FP32.
 - **Driver ceiling 580.x** — 590+ drops Pascal. CUDA 12.x is both floor and ceiling.
 - **PyTorch 2.14 is the last Pascal wheel**; 2.15+ requires a source build with `TORCH_CUDA_ARCH_LIST="6.1"`.
-- ComfyUI VRAM modes: `--gpu-only | --highvram | --lowvram | --novram | --cpu`. Use `--lowvram` on this card; add `--cpu-vae` to offload VAE decode to system RAM.
+- ComfyUI VRAM modes: `--gpu-only | --highvram | --lowvram | --novram | --cpu`. This stack runs DynamicVRAM (default on ComfyUI 0.43.0+) with `--vram-headroom 2`; `--lowvram` is a no-op under DynamicVRAM. Add `--cpu-vae` to offload VAE decode to system RAM.
 
 The practical rule for 8 GB Pascal: **small distilled models at quantized precision (GGUF Q4/Q5/Q8_0, FP8) with CPU text-encoder offload and tiled VAE decoding fit; full-precision 12B+ transformers and 14B+ video MoE models do not.**
 
@@ -34,7 +34,7 @@ The practical rule for 8 GB Pascal: **small distilled models at quantized precis
 
 | Model | Variant / Precision | VRAM | Output | Timing (8 GB) | Verdict |
 |-------|---------------------|------|--------|---------------|---------|
-| Wan 2.2 | TI2V-5B Q8_0 GGUF + CPU T5 offload | ~6–8 GB | 1280×704, 121 frames (5 s @ 24 fps) | ~10 min 20 s per 5 s clip (14 steps, UniPC, simple scheduler, `--fast --disable-dynamic-vram`) | ✅ Fits — best video option |
+| Wan 2.2 | TI2V-5B Q8_0 GGUF + CPU T5 offload | ~6–8 GB | 1280×704, 121 frames (5 s @ 24 fps) | ~10 min 20 s per 5 s clip (14 steps, UniPC, simple scheduler; source report launched with `--fast --disable-dynamic-vram`, this stack runs DynamicVRAM with `--vram-headroom 2`) | ✅ Fits — best video option |
 | Wan 2.1 | T2V-1.3B fp16 | ~8.19 GB | 480p, 5 s clip | ~4 min per clip (makers' figure, RTX 4090) | ⚠️ Borderline — 8.19 GB exceeds usable VRAM; needs heavy offload |
 | LTX-Video | 2B Q4 GGUF (community 8-bit fork) | ~8 GB | 720×480, 121 frames | — | ✅ Fits via community fork; audio supported |
 | LTX | 2.3 Q4 GGUF | ~8 GB | ~960×544 with audio | seconds per frame | ✅ Fits |
@@ -42,7 +42,7 @@ The practical rule for 8 GB Pascal: **small distilled models at quantized precis
 | Wan 2.2 | T2V/I2V-A14B | 80 GB official single-GPU | 720p | — | ❌ Won't fit — data-center class |
 | Wan 2.2 | 14B GGUF Q5/Q3 | 21–25 GB | 480p/720p | — | ❌ Won't fit |
 
-**Key ComfyUI settings for Wan 2.2 TI2V-5B on 8 GB** (from measured November 2026 reports): Q8_0 model, KSampler steps 14, cfg 5, sampler `uni_pc`, scheduler `simple`, ModelSamplingSD3 shift 8, VAE Decode (Tiled) tile_size 512 / overlap 32, temporal_size 64 / temporal_overlap 8, latent 1280×704×121. Launch ComfyUI with `--fast --disable-dynamic-vram`. A lighter VAE (lighttaew2_2.safetensors from lightx2v/Autoencoders) cut time to ~86 s at the cost of blocky noise.
+**Key ComfyUI settings for Wan 2.2 TI2V-5B on 8 GB** (from measured November 2026 reports): Q8_0 model, KSampler steps 14, cfg 5, sampler `uni_pc`, scheduler `simple`, ModelSamplingSD3 shift 8, VAE Decode (Tiled) tile_size 512 / overlap 32, temporal_size 64 / temporal_overlap 8, latent 1280×704×121. This stack launches ComfyUI with `--vram-headroom 2` and DynamicVRAM left on; the measured reports behind these settings used `--fast --disable-dynamic-vram`, so timings are the source's, not a local measurement. A lighter VAE (lighttaew2_2.safetensors from lightx2v/Autoencoders) cut time to ~86 s at the cost of blocky noise.
 
 **Audio:** Wan models are silent; LTX-2.x generates synchronized audio with the picture.
 
@@ -57,7 +57,7 @@ The practical rule for 8 GB Pascal: **small distilled models at quantized precis
 | FLUX.1 | Dev FP16 | ~24 GB | — | — | ❌ Won't fit |
 | SD 3.5 | Large FP16 | — | — | — | ❌ Won't fit in any pleasant way |
 
-**Key techniques:** GGUF quantization (city96 ComfyUI-GGUF nodes), `--lowvram` + `--cpu-vae`, load one model at a time (model swapping reloads text encoder/transformer between steps), tiled VAE decoding, restart ComfyUI every 10–15 generations to clear memory fragmentation. For FLUX, Q4/Q5 weights with an FP8 T5 encoder and model swapping; Q8_0 also fits with swapping but leaves little room for LoRAs.
+**Key techniques:** GGUF quantization (city96 ComfyUI-GGUF nodes), `--vram-headroom 2` (DynamicVRAM on) + `--cpu-vae` when decode OOMs, load one model at a time (model swapping reloads text encoder/transformer between steps), tiled VAE decoding, restart ComfyUI every 10–15 generations to clear memory fragmentation. For FLUX, Q4/Q5 weights with an FP8 T5 encoder and model swapping; Q8_0 also fits with swapping but leaves little room for LoRAs.
 
 **Note on Krea 2 Turbo:** runs on GTX 1070/1070 Ti 8 GB Pascal entirely on-device, no cloud. ~2.5 minutes per 640×640 image at 20 steps. Memory bandwidth (256 GB/s GDDR5) is the bottleneck — roughly 2× slower than an RTX 3060 Ti (448 GB/s) for the same quality.
 
@@ -86,7 +86,7 @@ The practical rule for 8 GB Pascal: **small distilled models at quantized precis
 2. **Offload the text encoder.** T5-XXL / CLIP encoders run on CPU (`--t5_cpu` for Wan, `--backend "llm=cpu"` for Krea) so only the diffusion body touches VRAM.
 3. **Tiled VAE decode.** Tile size 512, overlap 32 — decodes in chunks instead of one full frame.
 4. **Model swapping.** Load one component at a time; reloads between steps cost time but save GBs.
-5. **ComfyUI flags.** `--lowvram` (sequential component processing, ~20–30% speed penalty), `--cpu-vae`, `--fast`, `--disable-dynamic-vram`.
+5. **ComfyUI flags.** `--vram-headroom 2` with DynamicVRAM on (the verified launch config), `--cpu-vae` as the decode-OOM fallback. `--lowvram` is a no-op under DynamicVRAM on 0.43.0+, and `--fast` / `--disable-dynamic-vram` appear only in outside reports, not in this stack's launch line.
 6. **Restart periodically.** ComfyUI accumulates memory fragmentation — restart every 10–15 generations.
 
 ## Bottom line by domain
