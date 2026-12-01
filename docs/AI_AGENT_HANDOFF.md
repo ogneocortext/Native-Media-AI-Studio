@@ -1,5 +1,7 @@
 # AI Agent Handoff Summary — 2026-11-07 Session
 
+> **Session snapshot, 2026-11-07.** Setup versions quoted here are historical. Current truth: `AGENTS.md`, `.node-version`, `docs/README.md`.
+
 ## Session Overview
 - **Date**: 2026-11-07
 - **Duration**: ~93.5s gate execution

@@ -1,5 +1,7 @@
 # API Reference
 
+> **Partial guide.** Last full pass 2026-09-26. The authoritative API surface is the running backend's `/openapi.json`; see the freshness note below for undocumented surfaces.
+
 > **Base URL:** `http://127.0.0.1:8004` (see `config/ports.json` for current port)
 > **Last Updated:** 2026-09-26 (worker lifecycle, Vite 8.3.1, TypeScript check command)
 > **Freshness note (2026-11-05):** this reference predates several API

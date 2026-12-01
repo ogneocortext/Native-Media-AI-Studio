@@ -7,7 +7,6 @@ tags:
 aliases:
   - Technical Reference
   - System Architecture
-  - API Reference
 cssclasses:
   - technical-guide
 date: 2026-09-29

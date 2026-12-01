@@ -2,6 +2,8 @@
 
 > **Last Updated:** 2026-11-01 — Updated Node.js to v26.13 LTS
 
+> **Version facts:** pinned versions are set in `.node-version` and `package.json` (devEngines). The version table below is a dated snapshot (2026-10-28), not the source of truth.
+
 External tools and system-level dependencies that are **not** installable via `pip` / `pnpm`.
 
 ---
