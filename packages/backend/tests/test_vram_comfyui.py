@@ -46,8 +46,11 @@ def _mgr():
     m._work_lane_holder = None
     m._work_lane_waiters = 0
     m._lock = asyncio.Lock()
+    m._ollama_model_name = None
+    m._atomic_chat_model_name = None
     m.MIN_VRAM_FOR_AUDIO = 1200
     m.MIN_VRAM_FOR_MUSIC = 6144
+    m.MIN_VRAM_FOR_3D = 4000
     m.MIN_VRAM_FOR_3D = 4000
     m.MIN_SYSTEM_RAM_FOR_OFFLOAD = 4096
     # Read by get_vram_status() -> get_status(); stubbed so these tests never

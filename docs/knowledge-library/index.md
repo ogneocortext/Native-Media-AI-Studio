@@ -129,6 +129,7 @@ date: 2026-09-30
 - [[go-benefits-deep-dive-2026|🔀 Go Benefits Deep Dive 2026]] — Measured memory/startup/concurrency wins, code patterns, deployment model, failure-mode comparison, future expansion candidates
 - [[kilo-code-subagent-orchestration|🤖 Kilo Code Subagent Orchestration]] — Subagent architecture, provider errors, optimization strategies
 - [[kilo-code-subagent-optimization|🚀 Kilo Code Subagent Optimization]] — Config implementations, concurrency limits, retry jitter, verification
+- [[kilo-desktop-mcp-configuration-november-2026|⚙️ Kilo Desktop MCP Configuration]] — Consolidated Kilo config reference: config paths, kilo.jsonc fields, MCP clients/servers, Node version, PowerShell escaping (NEW 2026-11-30)
 - [[ai-agent-navigation|🤖 AI Agent Navigation]] — Quick lookup table for agents
 
 ### 🎨 Creative & Visual (Design & Effects)
@@ -247,7 +248,7 @@ date: 2026-09-30
 || Tag Category | Description | Documents |
 ||--------------|-------------|-----------|
 || `#production/*` | Production workflow & creative guides | 24 documents |
-|| `#technical/*` | System implementation & code | 63 documents |
+|| `#technical/*` | System implementation & code | 64 documents |
 || `#platform/*` | Platform-specific integrations | 14 documents |
 || `#creative/*` | Design, effects & visualization | 24 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
@@ -261,7 +262,7 @@ date: 2026-09-30
 || `#platform-youtube` | YouTube-specific content | 4 documents |
 || `#platform-unity` | Unity-specific integration | 3 documents |
 || `#platform-blender` | Blender-specific | 3 documents |
-|| `#platform-comfyui` | ComfyUI-specific | 25 documents |
+|| `#platform-comfyui` | ComfyUI-specific | 26 documents |
 || `#platform-remotion` | Remotion video compositing | 3 documents |
 || `#hardware-8gb` | 8GB VRAM constraints | 36 documents |
 || `#hardware-pascal` | Pascal architecture specifics | 26 documents |

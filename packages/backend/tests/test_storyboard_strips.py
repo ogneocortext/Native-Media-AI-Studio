@@ -47,8 +47,9 @@ def test_create_and_upload_first_frames_land_in_strip(strip_storage):
     strip = strip_storage.create_strip("Couch Scene")
     assert strip["frames"] == []
     assert strip["revision"] == 1
-    _add_frame(strip_storage, strip["id"], "01 The Room.png", (200, 30, 30))
-    _add_frame(strip_storage, strip["id"], "02 The Look.png", (30, 30, 200))
+    first = strip_storage.store_frame(strip["id"], "01 The Room.png", _png_bytes((200, 30, 30)))
+    second = strip_storage.store_frame(strip["id"], "02 The Look.png", _png_bytes((30, 30, 200)))
+    strip_storage.register_uploaded_frames(strip["id"], [first, second])
     record = strip_storage.load_strip(strip["id"])
     assert [f["file"] for f in record["frames"]] == ["01-the-room.png", "02-the-look.png"]
     assert record["tray"] == []

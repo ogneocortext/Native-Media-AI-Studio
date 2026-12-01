@@ -285,6 +285,7 @@ for AI agents.
 - Added `docs/knowledge-library/loras-beneficial-for-current-models-on-gtx-1070-ti-8gb-pascal-november-2026.md` → `#technical`
 
 - Added `docs/knowledge-library/comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026.md` → `#technical`
+- Added `docs/knowledge-library/kilo-desktop-mcp-configuration-november-2026.md` → `#technical`, `#platform-comfyui`
 
 - Added `docs/knowledge-library/npm-security-audit-2026.md` → `#technical`
 
