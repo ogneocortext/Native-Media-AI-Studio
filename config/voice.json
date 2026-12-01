@@ -1,6 +1,6 @@
 {
   "_comment": "Local F5-TTS voice synthesis (zero-shot cloning). No network calls to third-party TTS -- reference clip + transcript only. Output WAVs land in output/audio/ and are served by GET /api/audio/file/<name>.",
-  "voices_dir": "voices",
+  "voices_dir": "storage/voices",
   "chunking": {
     "_comment": "F5-TTS generates ~30s max per pass (reference + generated share the window). Chunks are packed at sentence boundaries; callers should send Shorts-length scripts (~30s).",
     "max_chunk_chars": 380,
