@@ -232,83 +232,109 @@ Generate 3-8 scenes based on the input theme or concept."""
         ]
 
     async def health_check(self) -> bool:
-        """Check if Atomic Chat is available and can serve inference.
+        """Check if Atomic Chat is available and can serve inference
 
-        Probes /v1/models to confirm the service is up, then does a
-        /v1/chat/completions ping to confirm it can actually serve.
-        Returns True only when both succeed.
+        Retries on transient failures (network errors, timeouts) for up to
+        15 seconds total. Atomic Chat may be temporarily busy loading a
+        model, during which /v1/models or /v1/chat/completions can time out.
+        Returns True only when both /v1/models and /v1/chat/completions succeed.
+
+        HTTP 401 and "no models listed" are not retried — they indicate a
+        configuration problem, not temporary overload.
         """
         if not self.base_url or self.base_url == "mock://internal":
             self.set_status(AdapterStatus.AVAILABLE)
             return True
-        try:
-            session = await self._get_session()
-            target = f"{self.base_url.rstrip('/')}/v1/models"
-            async with session.get(
-                target, headers=self._auth_headers(), timeout=aiohttp.ClientTimeout(total=5)
-            ) as resp:
-                if resp.status == 401:
-                    reason = "HTTP 401 — set ATOMIC_CHAT_API_KEY to the key shown in Atomic Chat"
-                    if self._last_health_log != reason:
-                        self._last_health_log = reason
-                        logger.warning("Atomic Chat health check: %s", reason)
-                    self.set_status(AdapterStatus.ERROR)
-                    return False
-                if resp.status != 200:
-                    if self._last_health_log != f"HTTP {resp.status}":
-                        self._last_health_log = f"HTTP {resp.status}"
-                        logger.warning("Atomic Chat health check returned HTTP %s", resp.status)
-                    self.set_status(AdapterStatus.ERROR)
-                    return False
-                data = await resp.json()
-            models = data.get("data") or data.get("models") or []
-            if not models:
-                reason = "no models listed"
-                if self._last_health_log != reason:
-                    self._last_health_log = reason
-                    logger.warning("Atomic Chat health check: %s", reason)
-                self.set_status(AdapterStatus.ERROR)
-                return False
-            model_id = (models[0].get("id") or models[0].get("name") or "").strip()
-            if not model_id:
-                reason = "empty model id"
-                if self._last_health_log != reason:
-                    self._last_health_log = reason
-                    logger.warning("Atomic Chat health check: %s", reason)
-                self.set_status(AdapterStatus.ERROR)
-                return False
-
-            # Confirm inference actually works with a minimal chat completion.
-            chat_target = f"{self.base_url.rstrip('/')}/v1/chat/completions"
-            async with session.post(
-                chat_target,
-                json={
-                    "model": model_id,
-                    "messages": [{"role": "user", "content": "ping"}],
-                    "max_tokens": 2,
-                },
-                headers=self._auth_headers(),
-                timeout=aiohttp.ClientTimeout(total=10),
-            ) as resp:
-                if resp.status == 200:
-                    if self._status != AdapterStatus.AVAILABLE:
-                        logger.info("Atomic Chat is now online (%d models available)", len(models))
-                    self._last_health_log = None
-                    self.set_status(AdapterStatus.AVAILABLE)
+        deadline = time.monotonic() + 15.0
+        while True:
+            try:
+                result = await self._health_check_attempt()
+                if result is True:
                     return True
-                reason = f"/v1/chat/completions returned HTTP {resp.status}"
+                if result is False:
+                    return False  # 401 or no models: don't retry
+                # result is None: transient failure, retry below
+            except Exception:
+                pass  # network error or timeout, retry below
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            await asyncio.sleep(min(2.0, remaining))
+
+        self.set_status(AdapterStatus.ERROR)
+        return False
+
+    async def _health_check_attempt(self) -> bool | None:
+        """Single attempt at /v1/models + /v1/chat/completions.
+
+        Returns True on success, False on 401 or no models (don't retry),
+        None on transient failure (network error, timeout, HTTP 5xx) to
+        trigger retry.
+        """
+        session = await self._get_session()
+        target = f"{self.base_url.rstrip('/')}/v1/models"
+        async with session.get(
+            target, headers=self._auth_headers(), timeout=aiohttp.ClientTimeout(total=5)
+        ) as resp:
+            if resp.status == 401:
+                reason = "HTTP 401 — set ATOMIC_CHAT_API_KEY to the key shown in Atomic Chat"
                 if self._last_health_log != reason:
                     self._last_health_log = reason
                     logger.warning("Atomic Chat health check: %s", reason)
                 self.set_status(AdapterStatus.ERROR)
                 return False
-        except Exception as e:
-            error_msg = str(e)
-            if self._last_health_log != error_msg:
-                self._last_health_log = error_msg
-                logger.warning(f"Atomic Chat health check failed: {error_msg}")
+            if resp.status != 200:
+                # Transient server error, retry
+                if self._last_health_log != f"HTTP {resp.status}":
+                    self._last_health_log = f"HTTP {resp.status}"
+                    logger.warning("Atomic Chat health check returned HTTP %s", resp.status)
+                return None
+            data = await resp.json()
+        models = data.get("data") or data.get("models") or []
+        if not models:
+            reason = "no models listed"
+            if self._last_health_log != reason:
+                self._last_health_log = reason
+                logger.warning("Atomic Chat health check: %s", reason)
             self.set_status(AdapterStatus.ERROR)
             return False
+        model_id = (models[0].get("id") or models[0].get("name") or "").strip()
+        if not model_id:
+            reason = "empty model id"
+            if self._last_health_log != reason:
+                self._last_health_log = reason
+                logger.warning("Atomic Chat health check: %s", reason)
+            self.set_status(AdapterStatus.ERROR)
+            return False
+
+        # Confirm inference actually works with a minimal chat completion.
+        chat_target = f"{self.base_url.rstrip('/')}/v1/chat/completions"
+        async with session.post(
+            chat_target,
+            json={
+                "model": model_id,
+                "messages": [{"role": "user", "content": "ping"}],
+                "max_tokens": 2,
+            },
+            headers=self._auth_headers(),
+            timeout=aiohttp.ClientTimeout(total=10),
+        ) as resp:
+            if resp.status == 200:
+                if self._status != AdapterStatus.AVAILABLE:
+                    logger.info("Atomic Chat is now online (%d models available)", len(models))
+                self._last_health_log = None
+                self.set_status(AdapterStatus.AVAILABLE)
+                return True
+            # Non-200 on chat completions, not retryable (could be model issue)
+            reason = f"/v1/chat/completions returned HTTP {resp.status}"
+            if self._last_health_log != reason:
+                self._last_health_log = reason
+                logger.warning("Atomic Chat health check: %s", reason)
+            self.set_status(AdapterStatus.ERROR)
+            return False
+
+        self.set_status(AdapterStatus.ERROR)
+        return False
 
     async def _discover_model(self) -> str | None:
         """Return the model ID Atomic Chat has resident, or None if unavailable.

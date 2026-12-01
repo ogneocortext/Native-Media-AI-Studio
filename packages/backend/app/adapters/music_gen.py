@@ -94,22 +94,54 @@ class MusicGenAdapter(BaseAdapter):
     # ------------------------------------------------------------------
 
     async def health_check(self) -> bool:
-        """Check if the music-gen service is reachable."""
+        """Check if the music-gen service is reachable
+
+        Retries on transient failures (network errors, timeouts) for up to
+        10 seconds total. The music-gen service may be temporarily busy
+        loading a model or processing a generation, during which /health
+        can time out. Retrying avoids flaky health results under load.
+        """
         if self._mock_mode:
             return True
-        try:
-            session = await _get_shared_session()
-            async with session.get(
-                f"{self.base_url}/health", timeout=aiohttp.ClientTimeout(total=5)
-            ) as resp:
-                if resp.status == 200:
-                    data = await resp.json()
-                    self._ready = data.get("loaded", False)
+        deadline = time.monotonic() + 10.0
+        while True:
+            try:
+                result = await self._health_check_attempt()
+                if result is True:
                     return True
-        except Exception:
-            pass
+                if result is False:
+                    return False  # non-200: don't retry
+                # result is None: transient failure, retry below
+            except Exception:
+                pass  # network error or timeout, retry below
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            await asyncio.sleep(min(2.0, remaining))
+
         self._ready = False
         return False
+
+    async def _health_check_attempt(self) -> bool | None:
+        """Single /health attempt.
+
+        Returns True on success, False on non-200 (don't retry), None on
+        transient failure (network error, timeout) to trigger retry.
+        """
+        session = await _get_shared_session()
+        async with session.get(
+            f"{self.base_url}/health", timeout=aiohttp.ClientTimeout(total=5)
+        ) as resp:
+            if resp.status == 200:
+                data = await resp.json()
+                self._ready = data.get("loaded", False)
+                self._last_health_log = None
+                return True
+            # Non-200 response, not retryable
+            self._last_health_log = f"HTTP {resp.status}"
+            logger.warning("Music-gen health check returned HTTP %s", resp.status)
+            self._ready = False
+            return False
 
     @_handle_adapter_error()
     async def generate(self, params: dict[str, Any]) -> dict[str, Any]:

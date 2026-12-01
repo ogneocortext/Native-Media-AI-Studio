@@ -38,6 +38,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import time
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -188,40 +189,84 @@ Generate 3-8 scenes based on the input theme or concept."""
     # ------------------------------------------------------------------
 
     async def health_check(self) -> bool:
-        """Check if Ollama is available"""
-        try:
-            session = await self._get_session()
-            async with session.get(
-                f"{self.base_url}/api/tags", timeout=aiohttp.ClientTimeout(total=5)
-            ) as resp:
-                if resp.status == 200:
-                    try:
-                        payload = await resp.json()
-                        self._available_models = [
-                            str(item.get("name", "")).strip()
-                            for item in payload.get("models", [])
-                            if item.get("name")
-                        ]
-                    except Exception:
-                        self._available_models = []
-                    if self._status != AdapterStatus.AVAILABLE:
-                        logger.info(
-                            "Ollama is now online (%d models available)",
-                            len(self._available_models),
-                        )
-                    self._last_health_log = None
-                    self.set_status(AdapterStatus.AVAILABLE)
+        """Check if Ollama is available
+
+        Returns True on first successful /api/tags call, False otherwise.
+        Retries on transient failures (network errors, HTTP 5xx) for up to
+        8 seconds total. Ollama can briefly hiccup under load; the caller
+        should not rely on health_check to wait for Ollama to recover from a
+        cold start (~52 s); it is a point-in-time check, not a wait-for-ready.
+
+        HTTP 4xx responses are not retried — they indicate a real problem,
+        not temporary overload.
+        """
+        deadline = time.monotonic() + 8.0
+        while True:
+            try:
+                result = await self._health_check_attempt()
+                if result is True:
                     return True
-                if resp.status >= 500 and self._last_health_log != f"HTTP {resp.status}":
-                    self._last_health_log = f"HTTP {resp.status}"
-                    logger.warning("Ollama health check returned HTTP %s", resp.status)
-        except Exception as e:
-            error_msg = str(e)
-            if self._last_health_log != error_msg:
-                logger.warning(f"Ollama health check failed: {error_msg}")
-                self._last_health_log = error_msg
-            self.set_status(AdapterStatus.ERROR)
+                if result is False:
+                    return False  # 4xx: don't retry
+                # result is None: transient failure, retry below
+            except Exception:
+                pass  # network error or timeout, retry below
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            await asyncio.sleep(min(2.0, remaining))
+
+        self.set_status(AdapterStatus.ERROR)
         return False
+
+    async def _health_check_attempt(self) -> bool | None:
+        """Single /api/tags attempt.
+
+        Returns True on success, False on 4xx (don't retry), None on 5xx
+        or timeout (retry).
+        """
+        session = await self._get_session()
+        async with session.get(
+            f"{self.base_url}/api/tags",
+            timeout=aiohttp.ClientTimeout(total=5.0),
+        ) as resp:
+            if resp.status == 200:
+                try:
+                    payload = await resp.json()
+                    self._available_models = [
+                        str(item.get("name", "")).strip()
+                        for item in payload.get("models", [])
+                        if item.get("name")
+                    ]
+                except Exception:
+                    self._available_models = []
+                if self._status != AdapterStatus.AVAILABLE:
+                    logger.info(
+                        "Ollama is now online (%d models available)",
+                        len(self._available_models),
+                    )
+                self._last_health_log = None
+                self.set_status(AdapterStatus.AVAILABLE)
+                return True
+            # HTTP 5xx: server busy, retry
+            if resp.status >= 500:
+                last_error = f"HTTP {resp.status}"
+                if self._last_health_log != last_error:
+                    self._last_health_log = last_error
+                    logger.warning(
+                        "Ollama health check returned HTTP %s, retrying",
+                        resp.status,
+                    )
+                return None
+            # HTTP 4xx: not transient overload, don't retry
+            last_error = f"HTTP {resp.status}"
+            if self._last_health_log != last_error:
+                self._last_health_log = last_error
+                logger.warning(
+                    "Ollama health check returned HTTP %s", resp.status
+                )
+                self.set_status(AdapterStatus.ERROR)
+                return False
 
     # ------------------------------------------------------------------
     # Generation
