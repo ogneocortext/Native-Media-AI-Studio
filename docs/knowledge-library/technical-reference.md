@@ -21,6 +21,34 @@ type: entity
 
 ---
 
+## Quick Navigation
+
+| If you're looking for… | Go to section |
+|------------------------|---------------|
+| Service map, ports, hardware specs | [[#system-architecture\|System Architecture]] |
+| Environment paths (Python venv, ComfyUI, output dirs) | [[#environment-paths\|Environment Paths]] |
+| API endpoints: health, GPU, 3D, Blender, ComfyUI | [[#api-reference\|API Reference]] |
+| SSE events: types, priorities, replay, cross-tab sync | [[#sse-event-reference\|SSE Event Reference]] |
+| Notification system: backend, frontend, event flow | [[#notification-system-architecture\|Notification System Architecture]] |
+| 3D generation API, Blender MCP, ComfyUI integration | [[#3d-generation\|3D Generation]] |
+| Starting services, checking service health | [[#service-management\|Service Management]] |
+| Data models: Job, Audio Analysis, 3D Generation | [[#data-models\|Data Models]] |
+| GPU constraints, VRAM limits, OOM solutions, CUDA | [[#gpu-constraints--optimization—-2026-updates\|GPU Constraints & Optimization]] |
+| Blender scene builder methods and components | [[#blender-scene-builder\|Blender Scene Builder]] |
+| Audio analysis service: CUDA processor, features | [[#audio-analysis-service\|Audio Analysis Service]] |
+| Frontend components: key components, adding new page | [[#frontend-components\|Frontend Components]] |
+| Common ops: generate 3D, Blender scene, system health | [[#common-operations\|Common Operations]] |
+| Error codes: backend, ComfyUI, Blender MCP | [[#error-codes-&-troubleshooting\|Error Codes & Troubleshooting]] |
+| Dev notes: adding API endpoint, adding service, env vars | [[#development-notes\|Development Notes]] |
+| GPU per-process memory monitoring | [[#gpu-per-process-memory-monitoring\|GPU Per-Process Memory Monitoring]] |
+| System health page (`/health`) | [[#system-health-page-`-health`\|System Health Page]] |
+| Vision analysis (Ollama): models, constraints, API | [[#vision-analysis-ollama\|Vision Analysis (Ollama)]] |
+| YouTube publishing checklist | [[#youtube-publishing-checklist\|YouTube Publishing Checklist]] |
+| 3D audio visualizer: architecture, mapping, components | [[#3d-audio-visualizer\|3D Audio Visualizer]] |
+
+---
+
+
 ## System Architecture
 
 ### Service Map
