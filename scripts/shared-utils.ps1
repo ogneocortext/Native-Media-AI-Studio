@@ -800,6 +800,14 @@ function Test-StaleProcess {
     param([Parameter(Mandatory)]$Process)
     $cmd = if ($Process.CommandLine) { $Process.CommandLine } else { '' }
 
+    # Only consider launcher/interpreter processes. Host-managed helpers
+    # like uv/uvx-spawned MCP bridges must never be reaped: they hold no
+    # port, match project markers through the shared conda env path, and
+    # killing them breaks live agent sessions.
+    $procName = ($Process.Name -replace '\.exe$', '').ToLower()
+    $launcherNames = @('python', 'pythonw', 'node', 'cmd', 'pwsh', 'powershell')
+    if ($launcherNames -notcontains $procName) { return $false }
+
     # Only consider processes that reference the studio project.
     $projectMarkers = @(
         'packages\backend', 'packages\frontend', 'packages\video-editor',
@@ -837,9 +845,27 @@ function Reap-StaleProcesses {
     $allProcs = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue
     # A process that owns a listening TCP port is a live service, not an
     # orphan — age alone must not reap it (backend/ComfyUI run for days).
+    # The check must walk UP the tree too: services launch under wrappers
+    # (run-in-job.py, pwsh starters) that do not own the port themselves,
+    # and reaping the wrapper kills the whole live service with it.
     $portOwners = @{}
+    $procById = @{}
+    foreach ($p in $allProcs) {
+        $procById[[int]$p.ProcessId] = $p
+    }
     foreach ($c in (Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue)) {
-        if ($c.OwningProcess) { $portOwners[[int]$c.OwningProcess] = $true }
+        if (-not $c.OwningProcess) { continue }
+        # Mark the socket owner and every ancestor: killing any of them
+        # takes the listening service down with it.
+        $cur = [int]$c.OwningProcess
+        $guard = 0
+        while ($cur -and $guard -lt 32) {
+            $portOwners[$cur] = $true
+            $parent = $procById[$cur]
+            if (-not $parent) { break }
+            $cur = [int]$parent.ParentProcessId
+            $guard++
+        }
     }
     $stale = @()
     foreach ($p in $allProcs) {
