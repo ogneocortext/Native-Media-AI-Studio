@@ -157,19 +157,58 @@ if [ -z "$PYTHON" ]; then
     exit 0
 fi
 
-# Run every doc/repo check in one command before committing by hand.
-if [ "$need_lib" -eq 1 ] || [ "$need_map" -eq 1 ] || [ "$need_layout" -eq 1 ] \
-   || [ "$need_encoding" -eq 1 ]; then
-    if ! "$PYTHON" tools/check-all.py; then
-        echo >&2
-        echo "pre-commit: documentation checks failed (see above)." >&2
-        echo "            Run 'python tools/check-all.py' for the full report," >&2
-        echo "            or bypass once with --no-verify." >&2
-        exit 1
+# Run the doc/repo checks against the INDEX — the tree this commit will
+# create — not the working tree. With several agent sessions sharing one
+# checkout, a neighbour's uncommitted WIP must neither fail this commit's
+# gates nor let a real violation slip through. The staged tree is
+# materialized in a dedicated linked worktree (.git/nma-check-wt) so the
+# checkers' own git calls (ls-files, diff --cached, log) keep working.
+# Falls back to a plain working-tree run if the worktree cannot be
+# prepared; a lock serializes concurrent commits sharing the worktree.
+staged_list="$(mktemp "$(git rev-parse --git-dir)/staged-list.XXXXXX")"
+git diff --cached --name-only > "$staged_list"
+
+wt_dir="$(git rev-parse --git-dir)/nma-check-wt"
+wt_lock="$wt_dir.lock"
+wt_ready=0
+head_sha=$(git rev-parse HEAD 2>/dev/null || true)
+tree_sha=$(git write-tree 2>/dev/null || true)
+wt_tries=0
+if [ -n "$head_sha" ] && [ -n "$tree_sha" ]; then
+    until mkdir "$wt_lock" 2>/dev/null; do
+        wt_tries=$((wt_tries + 1))
+        if [ "$wt_tries" -gt 120 ]; then break; fi
+        sleep 1
+    done
+    if [ -d "$wt_lock" ]; then
+        if [ ! -d "$wt_dir" ]; then
+            git worktree add --detach "$wt_dir" HEAD >/dev/null 2>&1 || true
+        fi
+        if [ -d "$wt_dir" ] \
+           && git -C "$wt_dir" reset --soft "$head_sha" >/dev/null 2>&1 \
+           && git -C "$wt_dir" read-tree --reset -u "$tree_sha" >/dev/null 2>&1; then
+            wt_ready=1
+        fi
+        rmdir "$wt_lock" 2>/dev/null || true
     fi
-    run_chained_hook "$@"
-    exit 0
 fi
 
+checks_ok=0
+if [ "$wt_ready" -eq 1 ]; then
+    if (cd "$wt_dir" && "$PYTHON" tools/check-all.py --changed-from-file "$staged_list"); then
+        checks_ok=1
+    fi
+elif "$PYTHON" tools/check-all.py --changed-from-file "$staged_list"; then
+    checks_ok=1
+fi
+rm -f "$staged_list"
+
+if [ "$checks_ok" -ne 1 ]; then
+    echo >&2
+    echo "pre-commit: documentation checks failed (see above)." >&2
+    echo "            Run 'python tools/check-all.py' for the full report," >&2
+    echo "            or bypass once with --no-verify." >&2
+    exit 1
+fi
 run_chained_hook "$@"
 exit 0
