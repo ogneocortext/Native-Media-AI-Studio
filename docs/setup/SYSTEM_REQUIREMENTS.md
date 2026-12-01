@@ -12,7 +12,7 @@ External tools and system-level dependencies that are **not** installable via `p
 
 What this machine ran on 2026-10-28, kept as history. These rows are not requirements and are not kept current. Where the repo pins a tool, the row is a pointer: a restated Node version here went stale in the 26.14.0 bump and nearly sent an agent backwards.
 
-| Tool | Recommended Version | Notes |
+| Tool | Version / Source | Notes |
 |------|-------------------|-------|
 | FFmpeg | 9.0.2 | Latest stable (released Sep 18, 2026) |
 | Node.js | See `.node-version` and `package.json` devEngines | The pin is the only place this version is set; never restate it here |
