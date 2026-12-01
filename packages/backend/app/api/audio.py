@@ -1428,6 +1428,46 @@ async def get_analysis_by_filename(filename: str):
     return data
 
 
+@router.get("/duration")
+async def get_audio_duration(filename: str) -> dict:
+    """Get the duration of an audio file in seconds using ffprobe.
+
+    Query parameter:
+        filename: Audio filename (relative to output/audio/ or absolute path within project)
+
+    Returns:
+        {"filename": str, "duration_seconds": float}
+
+    Uses ffprobe to read the format duration from the file metadata.
+    """
+    import urllib.parse
+
+    filename = urllib.parse.unquote(filename)
+
+    if ".." in filename or filename.startswith("/"):
+        raise HTTPException(status_code=400, detail="Invalid filename")
+
+    # Normalize to relative POSIX path from AUDIO_DIR for subdirectory support
+    normalized = filename.replace("\\", "/")
+    if normalized.startswith(str(AUDIO_DIR).replace("\\", "/")):
+        normalized = str(Path(normalized).relative_to(AUDIO_DIR).as_posix())
+
+    audio_path = AUDIO_DIR / normalized
+    if not audio_path.exists():
+        raise HTTPException(status_code=404, detail=f"Audio file not found: {filename}")
+
+    from ..services.ffmpeg_tools import probe_media
+
+    probe = await probe_media(audio_path)
+    format_info = probe.get("format") or {}
+    duration = format_info.get("duration")
+
+    if duration is None:
+        raise HTTPException(status_code=400, detail="Could not determine duration from file")
+
+    return {"filename": filename, "duration_seconds": float(duration)}
+
+
 @router.get("/chapters/{filename:path}")
 async def get_chapters(filename: str) -> dict:
     """YouTube-ready chapter list derived from a cached audio analysis.
