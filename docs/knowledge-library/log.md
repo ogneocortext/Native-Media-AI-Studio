@@ -331,3 +331,8 @@ for AI agents.
 - Updated `docs/knowledge-library/agent-troubleshooting-2026.md` — Added section 2.5 "ComfyUI Port Conflict (8188)" (sub-agent #3 found no dedicated ComfyUI port conflict section; troubleshooting was backend-port oriented).
 - Removed orphan `packages/frontend/src/features/audio/AudioAnalysisDisplay.tsx` (created by sub-agent #2 based on incorrect doc guidance).
 
+## 2026-12-01 — Technical reference navigation
+
+- Updated `docs/knowledge-library/technical-reference.md` — Added quick-navigation table covering all 23 sections (architecture, API, SSE, notifications, 3D, service management, data models, GPU, Blender, audio analysis, frontend, common ops, errors, dev notes, memory monitoring, health page, vision, YouTube, 3D audio visualizer) so agents can jump directly to what they need instead of scanning 908 lines
+- Updated `docs/knowledge-library/index.md` — Technical Reference entry now mentions the quick-navigation table; "For AI Agents" step 1 points to it
+

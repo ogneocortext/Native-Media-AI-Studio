@@ -96,7 +96,7 @@ date: 2026-09-30
 - [[agent-code-authoring-quick-reference-2026|📝 Agent Code Authoring Quick Reference]] — Code-level patterns for agents writing backend/frontend code: API endpoints, services, layering rules, gates, KB articles, file conventions (NEW 2026-12-01)
 - [[agent-troubleshooting-2026|🔧 Agent Troubleshooting]] — Common agent issues and quick fixes: Ollama, port conflicts, Python interpreter, Node version, PowerShell, pre-commit hooks, ComfyUI queue, VRAM/OOM (NEW 2026-12-01)
 
-- [[technical-reference|⚙️ Technical Reference]] — System architecture, API reference, service management
+- [[technical-reference|⚙️ Technical Reference]] — System architecture, API reference, service management. Includes a quick-navigation table for jumping to specific sections.
 - [[comfyui-workflows|🎨 ComfyUI Workflows]] — Custom workflows for image/video generation
 - [[frontend-build-pipeline|🔧 Frontend Build Pipeline]] — Vite + React + TS build: incremental tsc, Vite 8 audit notes, strictPort, HMR overlays
 - [[backend-debugging-guide|🐛 Backend Debugging Guide]] — Debugging patterns for FastAPI/queue/VRAM
@@ -323,7 +323,7 @@ graph LR
 
 ### For AI Agents
 
-1. Read [[technical-reference]] for system capabilities
+1. Read [[technical-reference]] for system capabilities — use the quick-navigation table to jump to specific sections (architecture, API, SSE, service management, data models, GPU, debugging)
 2. Read [[agent-code-authoring-quick-reference-2026]] before writing any code — backend API patterns, service layering, gate commands, file conventions
 3. Read [[agent-troubleshooting-2026]] when something breaks — Ollama, ports, Python interpreter, Node version, PowerShell, pre-commit hooks, VRAM
 4. Follow the workflow in [[music-video-production]]
