@@ -1,0 +1,1 @@
+export { GpuMonitorPage } from "./GpuMonitorPage";
