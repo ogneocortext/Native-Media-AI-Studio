@@ -314,3 +314,10 @@ for AI agents.
 ## 2026-11-30 — Knowledge library additions
 - Added `docs/knowledge-library/character-adaptation-lora-best-practices-november-2026.md` → `#technical`
 
+## 2026-12-01 — Knowledge library additions
+
+- Added `docs/knowledge-library/agent-code-authoring-quick-reference-2026.md` → `#technical`, `#documentation`
+- Added `docs/knowledge-library/agent-troubleshooting-2026.md` → `#technical`, `#documentation`
+- Updated `docs/knowledge-library/index.md` — added both new articles to Technical Implementation section, extended "For AI Agents" quick-start, fixed stale stats (document count 115→193, Last Updated 2026-11-05→2026-12-01)
+- Updated `docs/knowledge-library/knowledge-tracker.md` — Technical Implementation count 63→65, added both articles
+
