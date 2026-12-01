@@ -18,7 +18,7 @@ When documents disagree, the higher tier wins:
 3. **Research history:** dated knowledge-library articles. Evidence and reasoning, not current instruction.
 4. **Snapshots and working material:** session handoffs, `notes/`, `scratch/`, dated plans. Context only.
 
-Generated exports (the EPUB in Key Files, registry JSONs, `codebase.json`) sit outside the tiers and never win an argument. If a doc disagrees with the tree or the live system, the tree and the live system win, and the doc gets fixed or flagged.
+Generated exports (the knowledge-library EPUB in `exports/`, registry JSONs, `codebase.json`) sit outside the tiers and never win an argument. If a doc disagrees with the tree or the live system, the tree and the live system win, and the doc gets fixed or flagged.
 
 ## Directory Map
 
@@ -41,7 +41,7 @@ Generated exports (the EPUB in Key Files, registry JSONs, `codebase.json`) sit o
 ## Key Files
 
 - `README.md` (this file) — map of the documentation tree
-- `Native-Media-AI-Studio-Knowledge-Library-2026-11-06.epub` — generated export of the knowledge library (2026-11-06); a reading copy, not a source document
+- Knowledge library EPUB: `../exports/Native-Media-AI-Studio-Knowledge-Library-2026-12-01.epub` — generated export of the knowledge library (2026-12-01); a reading copy, not a source document. Kept outside `docs/` so it is never browsed as a source
 - `agents/retrieval-cookbook.md` — worked Python/HTTP for the retrieval subsystem (moved out of AGENTS.md 2026-11-21)
 - `agents/local-model-inventory.md` — installed models, VRAM budgets, download rules (checked against `ollama list` by `tools/check-doc-facts.py`)
 - `agent-code-navigation.md` — task-to-source discovery workflow; distinguishes docs search from source search
