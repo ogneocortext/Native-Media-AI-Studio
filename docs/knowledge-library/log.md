@@ -21,6 +21,11 @@ type: tracker
 
 ---
 
+## 2026-12-01 — Structured-output docs merged
+
+- `ollama-structured-output-pattern.md` merged into `ollama-thinking-structured-outputs.md` as the "Client-side validation pattern" section, per the 2026-12-01 docs rearrangement map: the two pages overlapped on `think`/`format` behavior and agents landed on either. The thinking page is now the single canonical page for Ollama structured outputs and carries the retired page's title as an alias.
+- Index and tracker entries for the retired file removed in the same commit.
+
 ## 2026-11-29 — Model-roster stale-doc sweep (bonsai-2 / granite / vision fallback)
 
 Current-state docs still presented pruned or removed Ollama models as

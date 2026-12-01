@@ -190,7 +190,7 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `unsloth-triton-windows-fixes-2026.md`  → `#performance`, `#hardware-pascal`
 - ✅ `video-model-test-protocol-2026.md`  → `#performance`, `#hardware-8gb`, `#hardware-pascal`, `#testing`
 
-### 🤖 AI & ML (30/30 completed) ✅
+### 🤖 AI & ML (29/29 completed) ✅
 - ✅ `prompt-dialects-follow-training-data-2026.md`  → `#ai`
 - ✅ `real-time-duplex-voice-open-source-landscape-and-local-cascade-plan-2026.md`  → `#ai`
 - ✅ `agent-skill-authoring-and-maintenance-lessons-2026.md`  → `#ai`
@@ -210,7 +210,6 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `ollama-prompting-2026.md`  → `#ai`
 - ✅ `nemotron-3-5-super-vl-prompting-2026.md`  → `#ai`, `#ai-agents`
 - ✅ `ollama-thinking-structured-outputs.md`  → `#ai`
-- ✅ `ollama-structured-output-pattern.md`  → `#ai`
 - ✅ `minicpm-v-best-practices.md`  → `#ai`, `#hardware-8gb`
 - ✅ `gemma4-comfyui-mcp-2026.md`  → `#ai`, `#hardware-8gb`, `#platform-comfyui`
 - ✅ `small-llm-landscape-2026.md`  → `#ai`, `#hardware-8gb`
