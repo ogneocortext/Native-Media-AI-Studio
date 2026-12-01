@@ -89,8 +89,12 @@ def _is_backup_file(path: Path) -> bool:
 
 def main() -> int:
     if not LIVE_DB.exists():
-        print(f"[FAIL] {LIVE_DB.relative_to(ROOT)} - live database missing")
-        return 1
+        # storage/ is gitignored runtime state: absent in fresh clones and
+        # in the pre-commit staged-tree worktree, neither of which is a
+        # repo defect. Warn and pass, same as the no-backups case below.
+        print(f"[WARN] {LIVE_DB.relative_to(ROOT)} - live database missing "
+              "(runtime state, not tracked)")
+        return 0
 
     # Lightweight live DB check (connectivity only)
     err = _live_db_readable()

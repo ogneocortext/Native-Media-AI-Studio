@@ -2223,7 +2223,7 @@ line here is an incomplete decision.
 - **Decision:** (1) Patched upstream in `tools/nuked-opn2/ym3438.c`: compute
   attack increment on ANY transition to attack state, not just attack→attack;
   map AR=15 (0x0F) → rate=0x3F (max) for instant attack. (2) Built Python C
-  extension (`tools/nuked-opn2/nuked_opn2_module.c`) exposing
+  extension (`tools/chip-bindings/nuked-opn2/nuked_opn2_module.c`) exposing
   `write_register()`, `generate()`, `clock()`, `propagate()`, `read_test_pin()`.
   (3) Added `core` field to `SystemSpec` in `chiptune_hardware.py` with
   `"nuked-opn2"` as default for Genesis. (4) Created adapter pattern in

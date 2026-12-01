@@ -165,10 +165,11 @@ fi
 # checkers' own git calls (ls-files, diff --cached, log) keep working.
 # Falls back to a plain working-tree run if the worktree cannot be
 # prepared; a lock serializes concurrent commits sharing the worktree.
-staged_list="$(mktemp "$(git rev-parse --git-dir)/staged-list.XXXXXX")"
+abs_git_dir=$(git rev-parse --absolute-git-dir 2>/dev/null || git rev-parse --git-dir)
+staged_list="$(mktemp "$abs_git_dir/staged-list.XXXXXX")"
 git diff --cached --name-only > "$staged_list"
 
-wt_dir="$(git rev-parse --git-dir)/nma-check-wt"
+wt_dir="$abs_git_dir/nma-check-wt"
 wt_lock="$wt_dir.lock"
 wt_ready=0
 head_sha=$(git rev-parse HEAD 2>/dev/null || true)
@@ -184,10 +185,19 @@ if [ -n "$head_sha" ] && [ -n "$tree_sha" ]; then
         if [ ! -d "$wt_dir" ]; then
             git worktree add --detach "$wt_dir" HEAD >/dev/null 2>&1 || true
         fi
-        if [ -d "$wt_dir" ] \
-           && git -C "$wt_dir" reset --soft "$head_sha" >/dev/null 2>&1 \
-           && git -C "$wt_dir" read-tree --reset -u "$tree_sha" >/dev/null 2>&1; then
-            wt_ready=1
+        if [ -d "$wt_dir" ] && git -C "$wt_dir" reset --soft "$head_sha" >/dev/null 2>&1; then
+            # One retry: a concurrent git operation in this shared repo can
+            # hold the worktree's index.lock for a moment. write-tree on the
+            # worktree index confirms the staged tree actually materialized.
+            rd_tries=0
+            until git -C "$wt_dir" read-tree --reset -u "$tree_sha" >/dev/null 2>&1; do
+                rd_tries=$((rd_tries + 1))
+                if [ "$rd_tries" -ge 3 ]; then break; fi
+                sleep 1
+            done
+            if [ "$(git -C "$wt_dir" write-tree 2>/dev/null)" = "$tree_sha" ]; then
+                wt_ready=1
+            fi
         fi
         rmdir "$wt_lock" 2>/dev/null || true
     fi
@@ -195,11 +205,15 @@ fi
 
 checks_ok=0
 if [ "$wt_ready" -eq 1 ]; then
+    echo "pre-commit: checks run against the staged tree (nma-check-wt)" >&2
     if (cd "$wt_dir" && "$PYTHON" tools/check-all.py --changed-from-file "$staged_list"); then
         checks_ok=1
     fi
-elif "$PYTHON" tools/check-all.py --changed-from-file "$staged_list"; then
-    checks_ok=1
+else
+    echo "pre-commit: staged worktree unavailable; checking working tree" >&2
+    if "$PYTHON" tools/check-all.py --changed-from-file "$staged_list"; then
+        checks_ok=1
+    fi
 fi
 rm -f "$staged_list"
 
