@@ -93,6 +93,8 @@ date: 2026-09-30
 - [[playwright-e2e-2026|Playwright]] — Playwright E2E 2026
 - [[database-operations-2026|🗄️ Database Operations 2026]] — studio.db paths/PRAGMAs, gpu_telemetry growth+retention, admin maintenance API, VACUUM/mmap caveat (NEW 2026-11-06)
 - [[flux-vae-fp16-nan-black-images-pascal-2026|FLUX VAE fp16 NaN → black images on Pascal]] — FLUX VAE fp16 NaN black-image root cause and fix on GTX 1070 Ti sm_61 (NEW 2026-11-29)
+- [[agent-code-authoring-quick-reference-2026|📝 Agent Code Authoring Quick Reference]] — Code-level patterns for agents writing backend/frontend code: API endpoints, services, layering rules, gates, KB articles, file conventions (NEW 2026-12-01)
+- [[agent-troubleshooting-2026|🔧 Agent Troubleshooting]] — Common agent issues and quick fixes: Ollama, port conflicts, Python interpreter, Node version, PowerShell, pre-commit hooks, ComfyUI queue, VRAM/OOM (NEW 2026-12-01)
 
 - [[technical-reference|⚙️ Technical Reference]] — System architecture, API reference, service management
 - [[comfyui-workflows|🎨 ComfyUI Workflows]] — Custom workflows for image/video generation
@@ -248,7 +250,7 @@ date: 2026-09-30
 || Tag Category | Description | Documents |
 ||--------------|-------------|-----------|
 || `#production/*` | Production workflow & creative guides | 24 documents |
-|| `#technical/*` | System implementation & code | 64 documents |
+|| `#technical/*` | System implementation & code | 66 documents |
 || `#platform/*` | Platform-specific integrations | 14 documents |
 || `#creative/*` | Design, effects & visualization | 24 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
@@ -322,9 +324,11 @@ graph LR
 ### For AI Agents
 
 1. Read [[technical-reference]] for system capabilities
-2. Follow the workflow in [[music-video-production]]
-3. Use [[comfyui-workflows]], [[blender-mcp]], and [[unity-integration-2026]] for technical operations
-4. Return here to update knowledge as new techniques are discovered
+2. Read [[agent-code-authoring-quick-reference-2026]] before writing any code — backend API patterns, service layering, gate commands, file conventions
+3. Read [[agent-troubleshooting-2026]] when something breaks — Ollama, ports, Python interpreter, Node version, PowerShell, pre-commit hooks, VRAM
+4. Follow the workflow in [[music-video-production]]
+5. Use [[comfyui-workflows]], [[blender-mcp]], and [[unity-integration-2026]] for technical operations
+6. Return here to update knowledge as new techniques are discovered
 
 ### Adding New Knowledge
 
@@ -352,11 +356,11 @@ graph LR
 
 || Metric | Count |
 || --------------- | ----------------------------------------------------------------------------- |
-|| Total Documents | 115 (markdown) + 16 (JSON data files, incl. 4 under `benchmarks/`) = 131 total |
+|| Total Documents | 193 (markdown articles) + 16 (JSON data files, incl. 4 under `benchmarks/`) = 209 total |
 || Total Tags | 70 |
 || Total Links | 115+ |
-|| Last Updated | 2026-11-05 (counts reconciled against the tree) |
-|| Latest Add | 2026-11-01 (Nemotron 3.5 Bolt E4B 4GB model reference) |
+|| Last Updated | 2026-12-01 (counts reconciled against the tree) |
+|| Latest Add | 2026-12-01 (agent-code-authoring-quick-reference-2026, agent-troubleshooting-2026) |
 
 ---
 
