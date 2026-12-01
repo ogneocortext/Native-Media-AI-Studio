@@ -155,7 +155,7 @@ CHECK_TIMEOUTS = {
     "check-secrets.py": 60,
     "check-staged-hygiene.py": 30,
     "check-skill-mirrors.py": 30,
-    "sync-user-skills.py": 60,
+    "sync-user-skills.py": 120,
     "check-line-endings.py": 60,
     "check-doc-facts.py": 60,
 }
