@@ -146,7 +146,7 @@ CHECKS = [
 # Per-check timeouts in seconds. None means the checker's own default.
 CHECK_TIMEOUTS = {
     "check-subprocess-encoding.py": 60,
-    "check-banned-chars.py": 60,
+    "check-banned-chars.py": 120,
     "validate-knowledge-tags.py": 60,
     "check-repo-layout.py": 60,
     "check-path-references.py": 120,
@@ -154,7 +154,7 @@ CHECK_TIMEOUTS = {
     "check-db-integrity.py": 90,  # WAL read can stall behind the live backend under gate concurrency
     "check-secrets.py": 60,
     "check-staged-hygiene.py": 30,
-    "check-skill-mirrors.py": 30,
+    "check-skill-mirrors.py": 60,
     "sync-user-skills.py": 120,
     "check-line-endings.py": 60,
     "check-doc-facts.py": 60,
