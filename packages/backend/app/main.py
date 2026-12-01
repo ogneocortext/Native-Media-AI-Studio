@@ -1247,6 +1247,7 @@ app.include_router(audio_edit.router)
 # Same trap - an unregistered router loses every route silently, because
 # OpenAPI is built from decorators and never runs a handler body.
 app.include_router(audio_remix.router)
+app.include_router(audio_remix.health_router)
 # Mastering (/api/audio/master, /api/audio/master/measure/{filename}) is its
 # own module for the same reason as audio_stems/audio_edit: same /api/audio
 # prefix, unregistered router = silently dropped routes.

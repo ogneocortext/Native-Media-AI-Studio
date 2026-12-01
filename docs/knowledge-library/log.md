@@ -325,3 +325,9 @@ for AI agents.
 - Updated `docs/knowledge-library/comfyui-workflows.md` — Added code integration note pointing to agent-code-authoring-quick-reference and ComfyUI adapter/API route locations
 - Updated `docs/knowledge-library/agent-code-authoring-quick-reference-2026.md` — Added minimal FastAPI endpoint code example, Feature-to-Code Location Map (14 features × API/services/adapters/frontend)
 
+## 2026-12-01 — Sub-agent walkthrough fixes
+
+- Updated `docs/knowledge-library/agent-code-authoring-quick-reference-2026.md` — Fixed feature-to-code map: `src/features/audio/` → `src/features/audio-analysis/` (sub-agent #2 confirmed `audio/` doesn't exist). Fixed `pnpm type` → `pnpm type-check` (sub-agent #2 confirmed `type` is not a valid script; `type-check` is).
+- Updated `docs/knowledge-library/agent-troubleshooting-2026.md` — Added section 2.5 "ComfyUI Port Conflict (8188)" (sub-agent #3 found no dedicated ComfyUI port conflict section; troubleshooting was backend-port oriented).
+- Removed orphan `packages/frontend/src/features/audio/AudioAnalysisDisplay.tsx` (created by sub-agent #2 based on incorrect doc guidance).
+

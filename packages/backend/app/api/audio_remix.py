@@ -52,6 +52,7 @@ from ..queue.manager import queue_manager
 from ..queue.processor import processor
 from ..services.remix_analysis import probe_track
 from ..services.remix_constants import STEM_NAMES
+from ..services.remix_health import remix_health_status
 from ..services.remix_library import (
     list_remix_versions,
     list_remixes,
@@ -933,3 +934,20 @@ async def remotion_render(body: _RemotionRenderRequest) -> dict[str, Any]:
 async def remotion_availability() -> dict[str, Any]:
     """Alias for /remotion/status — kept for frontend symmetry."""
     return await remotion_status()
+
+
+# Remix system health
+#
+
+health_router = APIRouter(prefix="/api/health", tags=["Health"])
+
+
+@health_router.get("/remix")
+async def remix_health() -> dict[str, Any]:
+    """Health of the remix system.
+
+    Reports whether the remix output directory and its probe cache are
+    present. Delegates to ``services.remix_health`` so no adapter logic
+    lives in the api layer.
+    """
+    return remix_health_status()
