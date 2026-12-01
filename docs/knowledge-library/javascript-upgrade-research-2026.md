@@ -369,7 +369,7 @@ the owner asking.
 
 ## 8. Node.js 26 Opportunities
 
-The project runs Node v26.13. New built-ins available:
+The project runs Node v26.14. New built-ins available:
 
 | Feature                                  | Use case                                               | Effort                                            |
 | ---------------------------------------- | ------------------------------------------------------ | ------------------------------------------------- |
