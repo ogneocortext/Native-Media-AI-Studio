@@ -23,7 +23,7 @@ type: synthesis
 | Model | Format | Size (VRAM) | LoRA ecosystem | Verdict on 8 GB Pascal |
 |-------|--------|-------------|----------------|------------------------|
 | FLUX.2 Klein 4B | GGUF Q4_K_M / Q8_0 | ~2.6 / ~4.3 GB | Growing, newer | ✅ Best low-VRAM pick; LoRAs stack cleanly |
-| FLUX.1 dev | GGUF Q4_K_S | ~6.8 GB | Largest (thousands on Civitai) | ⚠️ Fits with --lowvram; LoRAs push VRAM tight |
+| FLUX.1 dev | GGUF Q4_K_S | ~6.8 GB | Largest (thousands on Civitai) | ⚠️ Fits under DynamicVRAM; LoRAs push VRAM tight |
 | FLUX.1 schnell | GGUF Q4_K_S | ~6.8 GB | Large | ✅ Fits; 4-step drafts, Apache 2.0 |
 | SDXL base 1.0 | FP16 | ~7 GB | Huge (finetunes + thousands of LoRAs) | ✅ Fits natively; no quantization needed |
 | Krea 2 Turbo | GGUF Q2_K | ~4.8 GB | Small / unknown | ⚠️ Fits; LoRA compatibility unconfirmed |
@@ -45,7 +45,7 @@ type: synthesis
 
 1. **Use NdSuperLoraLoader** (from `nd-super-nodes`, part of the FLUX-GGUF-Multi-LoRA-dAIver-v1.5 workflow) — supports tags, trigger words, and multi-LoRA stacking with a clean UI. Install via ComfyUI Manager.
 2. **Load one LoRA at a time.** Do not stack several LoRAs with a FLUX dev Q4_K_S base at Q4; peak VRAM will exceed ~6.8 GB plus LoRA headroom.
-3. **Pair with `--reserve-vram 1`** launch flag to hold back ~1 GB for the OS/WDDM.
+3. **Rely on `--vram-headroom 2`** in the verified launch line to hold back ~2 GB for the OS/WDDM. Do not add `--reserve-vram`: it predates DynamicVRAM and conflicts with it.
 4. **Unload models between generations.** Measured A/B on this stack (2026-11-29, animagine-xl 512²/20 steps, 4 back-to-back jobs): `--disable-smart-memory` (current launch flag) vs. smart-memory ON was a **wash on speed** (~36–46 s/gen both) but smart-memory held **~4.5 GB resident between gens** (idle 5991 MB vs 1464 MB) and peaked at **7173 MB vs 5684 MB**. Reason: a 6.46 GB checkpoint can't stay resident in ~6.6 GB effective VRAM anyway, so "keep in VRAM" just hoards headroom. `--disable-smart-memory` is correct here — revisit only if a model ever fits entirely in VRAM.
 5. **Keep the text encoder in FP8/GGUF.** The fp16 T5 alone is ~9 GB and won't fit alongside any LoRA on 8 GB.
 6. **Trigger words matter.** Every LoRA has a specific trigger word (e.g. `score_9` for Pony, `masterpiece` for Illustrious, model-specific tags for character LoRAs). Check the Civitai model page before generating.
@@ -66,7 +66,7 @@ Klein 4B at Q4_K_M (~2.6 GB) leaves ~4 GB headroom, which is enough for one LoRA
 
 ### FLUX.1 dev GGUF Q4_K_S — largest LoRA ecosystem
 
-FLUX.1 dev has the biggest LoRA library of any image model (thousands on Civitai), but at ~6.8 GB Q4_K_S it leaves almost no room on 8 GB. Use `--lowvram` and expect slow generations (~90–150 s per 1024×1024 image on RTX 3060 Ti 8 GB).
+FLUX.1 dev has the biggest LoRA library of any image model (thousands on Civitai), but at ~6.8 GB Q4_K_S it leaves almost no room on 8 GB. Expect slow generations (~90–150 s per 1024×1024 image in RTX 3060 Ti 8 GB reports, which used `--lowvram`; under this stack's DynamicVRAM the flag is a no-op).
 
 | Use case | Recommended | Notes |
 |----------|-------------|-------|
@@ -125,7 +125,7 @@ The FLUX-GGUF-Multi-LoRA-dAIver-v1.5 workflow demonstrates multi-LoRA via `NdSup
 
 - **Base model + 1 LoRA:** Fits comfortably for Klein 4B, SDXL, Wan 2.2 TI2V-5B.
 - **Base model + 2+ LoRAs:** Only viable for Klein 4B (~2.6 GB base leaves headroom) or SDXL (~7 GB base, tight).
-- **FLUX.1 dev Q4_K_S + any LoRA:** Tight; use `--lowvram`, expect slow generation, load one LoRA only.
+- **FLUX.1 dev Q4_K_S + any LoRA:** Tight; expect slow generation, load one LoRA only.
 - **ControlNet + LoRA:** ControlNet models are several GB each; on 8 GB, do not combine with a LoRA. Pick one.
 
 ## Recommended starter LoRAs for your stack
