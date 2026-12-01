@@ -23,6 +23,7 @@ import asyncio
 import json
 import os
 import sys
+import time
 import urllib.request
 
 import pytest
@@ -162,7 +163,27 @@ def _close_adapters():
 
 
 def test_health_check_true_against_live_server():
-    assert asyncio.run(_adapter().health_check()) is True
+    """Ollama must respond to /api/tags within the retry window.
+
+    Under full-suite load Ollama may be temporarily busy (cold-starting a
+    model ~52 s vs ~0.7 s warm, or processing a long generation). Retry up
+    to 30 seconds total so a transient overload doesn't fail the test.
+    """
+    deadline = time.monotonic() + 30.0
+    result = False
+    last_exc = None
+    while True:
+        try:
+            result = asyncio.run(_adapter().health_check())
+            if result is True:
+                return
+        except Exception as exc:  # adapter may raise before returning False
+            last_exc = exc
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        asyncio.run(asyncio.sleep(min(2.0, remaining)))
+    assert result is True, f"Ollama did not recover within 30 s: {last_exc}"
 
 
 def test_is_remote_detects_both_signals():

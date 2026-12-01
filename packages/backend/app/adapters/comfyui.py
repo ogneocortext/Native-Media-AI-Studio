@@ -403,36 +403,65 @@ class ComfyUIAdapter(BaseAdapter):
         return preferred_motion_modules[0]
 
     async def health_check(self) -> bool:
-        """Check if ComfyUI is available"""
-        try:
-            session = await self._get_session()
-            async with session.get(
-                f"{self.base_url}/system_stats",
-                timeout=aiohttp.ClientTimeout(total=5),
-            ) as resp:
-                if resp.status == 200:
-                    if self._status != AdapterStatus.CONNECTED:
-                        logger.info("ComfyUI is now online")
-                        # Fetch available checkpoints + motion modules when connecting
-                        self._available_checkpoints = await self._fetch_available_checkpoints()
-                        if self._available_checkpoints:
-                            logger.info(f"Available checkpoints: {self._available_checkpoints[:3]}")
-                        self._available_motion_modules = (
-                            await self._fetch_available_motion_modules()
-                        )
-                        if self._available_motion_modules:
-                            logger.info(
-                                f"Available motion modules: {self._available_motion_modules}"
-                            )
-                    self.set_status(AdapterStatus.CONNECTED)
+        """Check if ComfyUI is available
+
+        Retries on transient failures (network errors, timeouts) for up to
+        10 seconds total. ComfyUI may be temporarily busy processing a
+        large queue, during which /system_stats can time out. Retrying
+        avoids flaky health results under load.
+        """
+        deadline = time.monotonic() + 10.0
+        while True:
+            try:
+                result = await self._health_check_attempt()
+                if result is True:
                     return True
-        except Exception as e:
-            error_msg = str(e)
-            if self._last_health_log != error_msg:
-                logger.warning(f"ComfyUI health check failed: {error_msg}")
-                self._last_health_log = error_msg
-            self.set_status(AdapterStatus.ERROR)
+                if result is False:
+                    return False  # non-200: don't retry
+                # result is None: transient failure, retry below
+            except Exception:
+                pass  # network error or timeout, retry below
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            await asyncio.sleep(min(2.0, remaining))
+
+        self.set_status(AdapterStatus.ERROR)
         return False
+
+    async def _health_check_attempt(self) -> bool | None:
+        """Single /system_stats attempt.
+
+        Returns True on success, False on non-200 (don't retry), None on
+        transient failure (network error, timeout) to trigger retry.
+        """
+        session = await self._get_session()
+        async with session.get(
+            f"{self.base_url}/system_stats",
+            timeout=aiohttp.ClientTimeout(total=5),
+        ) as resp:
+            if resp.status == 200:
+                if self._status != AdapterStatus.CONNECTED:
+                    logger.info("ComfyUI is now online")
+                    # Fetch available checkpoints + motion modules when connecting
+                    self._available_checkpoints = await self._fetch_available_checkpoints()
+                    if self._available_checkpoints:
+                        logger.info(f"Available checkpoints: {self._available_checkpoints[:3]}")
+                    self._available_motion_modules = (
+                        await self._fetch_available_motion_modules()
+                    )
+                    if self._available_motion_modules:
+                        logger.info(
+                            f"Available motion modules: {self._available_motion_modules}"
+                        )
+                    self._last_health_log = None
+                self.set_status(AdapterStatus.CONNECTED)
+                return True
+            # Non-200 response, not retryable
+            self._last_health_log = f"HTTP {resp.status}"
+            logger.warning("ComfyUI health check returned HTTP %s", resp.status)
+            self.set_status(AdapterStatus.ERROR)
+            return False
 
     async def generate(self, params: dict[str, Any]) -> dict[str, Any]:
         """

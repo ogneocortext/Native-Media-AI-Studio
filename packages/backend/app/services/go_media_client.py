@@ -143,19 +143,6 @@ async def scene_detect(
     )
 
 
-async def concat_clip(
-    input: str, output: str, start: str = "00:00:01.000", duration: str = "00:00:05.000"
-) -> dict[str, Any]:
-    """Cut a segment from a video file."""
-    return await process(
-        input=input,
-        output=output,
-        operation="concat",
-        start=start,
-        duration=duration,
-    )
-
-
 async def normalize_audio(
     input: str,
     output: str,
