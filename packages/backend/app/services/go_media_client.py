@@ -7,6 +7,12 @@ Two surfaces:
 - ``run()`` -- the synchronous op API (probe/loudness/waveform/thumbnail)
   that ``ffmpeg_tools.py`` prefers over its own subprocess path. Every
   caller must keep a local fallback: this listener is optional infra.
+
+Note: ``extract_audio`` and ``generate_thumbnail`` convenience wrappers
+around ``process()`` were removed because they had no callers. Use
+``services.video_import.extract_audio`` for audio extraction and
+``services.ffmpeg_tools.extract_thumbnail_at_time`` for thumbnail
+generation instead.
 """
 
 from __future__ import annotations
@@ -134,27 +140,6 @@ async def scene_detect(
         output=output,
         operation="scene_detect",
         threshold=threshold,
-    )
-
-
-async def extract_audio(input: str, output: str) -> dict[str, Any]:
-    """Extract WAV audio from a media file."""
-    return await process(
-        input=input,
-        output=output,
-        operation="extract_audio",
-    )
-
-
-async def generate_thumbnail(
-    input: str, output: str, start: str = "00:00:01.000"
-) -> dict[str, Any]:
-    """Extract a JPEG thumbnail from a video file."""
-    return await process(
-        input=input,
-        output=output,
-        operation="thumbnail",
-        start=start,
     )
 
 
