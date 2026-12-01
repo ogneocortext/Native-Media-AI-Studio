@@ -1,10 +1,12 @@
 ---
 tags:
   - ai
+  - ollama
 aliases:
   - Ollama Thinking Mode
   - Structured Outputs
   - JSON Extraction
+  - Ollama Structured Output Pattern
 cssclasses:
   - ai-guide
 date: 2026-09-29
@@ -13,7 +15,7 @@ type: concept
 
 # Ollama Thinking Mode & Structured Outputs
 
-> **Last Updated:** 2026-11-24
+> **Last Updated:** 2026-12-01
 > **Ollama Version:** 0.40.18 (server, verified via `GET /api/version`)
 > **Relevant Models:** Qwen3.5, Qwen3, Gemma4, DeepSeek R1
 
@@ -248,6 +250,30 @@ accepts `think` or `format`. Test with your target model.
 2. **Fallback:** Use `llama3.2:3b` via `/api/chat` for simpler structured outputs
 3. **Alternative:** Use `format: "json"` or JSON schema with `/api/chat` for schema enforcement
 4. **Avoid:** `/api/generate` with `think: false` for Qwen3.5 - it does not work reliably
+
+## Client-side validation pattern
+
+Merged 2026-12-01 from `ollama-structured-output-pattern.md` (2026-10-24; pattern re-checked against Ollama 0.40.18 on 2026-11-25, `think`/`format` handling unchanged). That page is retired. This section carries its content, and this document is now the library's single page for Ollama structured outputs.
+
+**Critical finding:** `think: false` with `format: json_schema` is **silently ignored** on MLX models (gemma4:mlx, qwen3.5:mlx) and on pre-v0.21.1 gemma4 GGUF. **Always validate the response client-side**, whatever the model.
+
+### The pattern
+
+1. Call with `think: false` for deterministic output and speed, through `chat_content()` in `app.core.ollama_client` (`think` is a real parameter; measured ~65x faster on thinking-capable models, see the 2026-10-01 section above).
+2. Validate against the expected schema with `validate_ollama_json_response()` from `app.core.ollama_response_validator`. It is that module's only export.
+3. If validation fails, retry with `think: true`: the thinking content can help the model enforce the schema. Validate again.
+4. Prompt templates must carry explicit "Return ONLY JSON" instructions. The templates in `app.core.ollama_prompt_templates` do (`PROMPT_TEMPLATES`, `normalize_prompt_template()`, `validate_and_extract_json()`).
+
+**Status (verified 2026-11-05):** the validator and the prompt templates exist. The `maybe_validate_and_retry()` and `run_with_ollama_structured_output()` wrappers an earlier draft proposed were **never added**; no such function exists anywhere in the tree. Compose the pattern manually as above.
+
+### Model notes for the pattern
+
+| Model family | `think: false` + format schema | Client validation |
+|---|---|---|
+| gemma4 GGUF | Works since Ollama v0.21.1 | Yes, defense in depth |
+| gemma4 MLX | Silently ignores format | Yes, format always ignored |
+| qwen3.5 / qwen3.6 | May skip thinking on easy questions, bypassing schema enforcement | Yes, always; `think: true` is the more reliable first attempt for schema-critical calls |
+| MLX models (Apple Silicon) | Format always ignored | Yes, cannot rely on format |
 
 ## 2026-09-24 integration correction
 
