@@ -15,7 +15,7 @@ This directory groups the FastAPI backend by **responsibility domain** so agents
 | `websocket/` | Legacy WebSocket shim returning `426` — use SSE instead |
 | `queue/` | Job queue implementation (DLQ + metrics + exponential backoff retries) |
 | `diagnostics/` | Resource and health diagnostics |
-| `utils/` | Shared helpers |
+| `utils/` | Empty placeholder directory — no helpers here. Shared filesystem utilities live in `core/fs.py`; URL helpers live in `core/urls.py`. |
 
 ## Entry Point
 
