@@ -325,7 +325,7 @@ Total: 23 | Outdated: 1 | Catalog: 22 | Breaking: 1 | Deprecated: 0 | Security: 
 settings:
 
 - `engineStrict: true` — packages must satisfy `engines`.
-- `devEngines.runtime` pins Node (currently 26.13.1, `onFail:download`)
+- `devEngines.runtime` pins Node (currently 26.14.0, `onFail:download`)
   so `pnpm run`/`pnpm exec` never pick up the ambient fnm Node. The old
   `useNodeVersion` setting was removed in pnpm 12 — do not re-add it.
 - `minimumReleaseAge: 10080` (7 days) with `minimumReleaseAgeExclude`

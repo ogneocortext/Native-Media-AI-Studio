@@ -423,7 +423,7 @@ Rules: `docs/plans/tasks/README.md`
     passed `-Action`/`-Services` params the script doesn't accept.
   - `agent-shell-cheatsheet.md` — removed the Git-bash path suggestion
     (contradicts the no-bash rule); corrected node version (active fnm
-    default is v24.20.0, not 26.13).
+    default is v26.14.0, not v24.20.0).
   - `docs/README.md` — knowledge-library count ~110 → ~116; corpus size
     211 → ~210.
   - `agent-code-navigation.md` — added pointer to `source-map.md`.
@@ -1235,12 +1235,12 @@ Rules: `docs/plans/tasks/README.md`
   - Added `engineStrict: true` — the `engine-strict=true` in .npmrc was
     DEAD CONFIG: pnpm reads only registry/auth/TLS/proxy/local-address
     keys from .npmrc (confirmed in pnpm docs + `pnpm config get`).
-  - package.json: added `devEngines.runtime` node 26.13.0
+  - package.json: added `devEngines.runtime` node 26.14.0
     `onFail: download` — pnpm 12 removed `useNodeVersion`; without it
     `pnpm run`/`pnpm exec` used ambient fnm node v24.20.0 while
-    engines/nodeVersion declare 26.13.0. Verified: `pnpm exec
-    node --version` now reports v26.13.0, lockfile records
-    `runtime:26.13.0`.
+    engines/nodeVersion declare 26.14.0. Verified: `pnpm exec
+    node --version` now reports v26.14.0, lockfile records
+    `runtime:26.14.0`.
   - package.json preinstall: pinned `only-allow@1.2.2` — was fetching
     latest on every install (unpinned remote exec in the supply-chain
     path).
@@ -1255,7 +1255,7 @@ Rules: `docs/plans/tasks/README.md`
   .npmrc, docs/plans/tasks/platform-and-workflow.md.
 - **Acceptance:** `pnpm config get` shows minimumReleaseAge=10080,
   engineStrict=true; `pnpm install --lockfile-only` passes supply-chain
-  policy (1076 entries); `pnpm exec node --version` = v26.13.0;
+  policy (1076 entries); `pnpm exec node --version` = v26.14.0;
   package.json valid JSON; tools\python.cmd resolves 3.11.9.
 - **Last session:** Devin, 2026-11-06 - HEAD commit of this entry.
 

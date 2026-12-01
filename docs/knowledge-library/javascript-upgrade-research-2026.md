@@ -14,7 +14,7 @@ type: source
 # JavaScript / TypeScript Upgrade Research — Native Media AI Studio (2026)
 
 > **Scope:** Concrete upgrade paths for the frontend JS/TS stack, ranked by impact and effort.
-> **Current baseline (refreshed 2026-11-29 from `pnpm-workspace.yaml`/`package.json`):** Node 26.13.1 (declared; ambient fnm node may be older — `devEngines.runtime` pins it), pnpm 12.22, React ^19.3.1, Vite 8.4.0, TypeScript side-by-side (`typescript` = `@typescript/typescript6@^6.0.2` for the JS API + `@typescript/native` = `typescript@^7.0.2` providing `tsc`), Tailwind ^4.3.5, ESLint ^10.15.0, Remotion 4.0.547, Playwright ^1.65.1, Three.js ^0.186.1, Zod ^4.6.7.
+> **Current baseline (refreshed 2026-12-01 from `pnpm-workspace.yaml`/`package.json`):** Node 26.14.0 (declared; ambient fnm node may be older — `devEngines.runtime` pins it), pnpm 12.22, React ^19.3.1, Vite 8.4.0, TypeScript side-by-side (`typescript` = `@typescript/typescript6@^6.0.2` for the JS API + `@typescript/native` = `typescript@^7.0.2` providing `tsc`), Tailwind ^4.3.5, ESLint ^10.15.0, Remotion 4.0.547, Playwright ^1.65.1, Three.js ^0.186.1, Zod ^4.6.7.
 > **Prerequisite:** Read [[technical-reference]] for the service map and [[go-integration-2026]] for the sidecar context.
 > **Last updated:** 2026-11-29 — November refresh: the TypeScript 7 question this doc deferred is **resolved** (official side-by-side layout adopted); rows below marked "upgrade available" are now current. Historical audit kept for context.
 
@@ -40,7 +40,7 @@ Everything else is incremental improvement.
 
 | Layer                | Current  | Status               | Notes                                                      |
 | -------------------- | -------- | -------------------- | ---------------------------------------------------------- |
-| Node.js              | v26.13   | ✅ LTS            | Engines: `>=26.13.0`                                       |
+| Node.js              | v26.14   | ✅ LTS            | Engines: `>=26.14.0`                                       |
 | pnpm                 | 11.24.0  | ✅ Modern            | Monorepo with catalog + workspaces                         |
 | React                | 19.2.8   | ✅ Latest            | React 19 stable                                            |
 | React DOM            | 19.2.8   | ✅ Latest            |                                                            |

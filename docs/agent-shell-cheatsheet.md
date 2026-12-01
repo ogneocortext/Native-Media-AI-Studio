@@ -17,7 +17,7 @@ Quick reference for shells used by agents in this repo. Full detail: `AGENTS.md`
 - NOT installed: `jq`, `yq`, `wget`, `zip`/`7z`, `docker`, `kubectl`, `vim`/`nano`/`tmux`, `make`, `openssl`. Use `ConvertFrom-Json`, `Invoke-WebRequest`, `Compress-Archive`/`tar.exe`, file tools — full map in `docs/powershell-command-sheet.md` §13.
 - `grep`, `sed`, `head`, `tail` are NOT available — use `Select-String`, `rg`, or the agent `grep` tool.
 - No Unix shell at all: `bash`/`wsl` resolve to the WSL launcher and are forbidden by repo rule — use `pwsh` only.
-- `node` is an fnm alias — active default is v24.20.0 (v26.13.0 also installed); prefer `pnpm.cmd` with explicit cwd.
+- `node` is an fnm alias — active default is v26.14.0 (v24.20.0, v26.13.0, v26.13.1 also installed); prefer `pnpm.cmd` with explicit cwd.
 - Env-var prefix (`FOO=bar cmd`) and `/dev/null` redirects FAIL in pwsh — use `$env:FOO='bar'; cmd` and `2>$null`. See command-sheet §9 traps.
 - Shell self-check: `pwsh -NoProfile -File scripts/check-shell-env.ps1` (exit 1 = missing contract pieces; fix with `. scripts/agent-shell-init.ps1`).
 
