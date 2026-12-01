@@ -101,7 +101,9 @@ $ServiceConfig = @{
         HealthPath = '/api/health'
         Python = $backendPython
         WorkingDir = Join-Path $ProjectRoot 'packages\backend'
-        Args = @($jobRunner, '-m', 'watchfiles', '--filter', 'python', '--target-type', 'command', $backendTarget)
+        # --ignore-paths keeps .pyc recompiles and .pytest_cache writes from
+        # restarting uvicorn; only real source edits should trigger reloads.
+        Args = @($jobRunner, '-m', 'watchfiles', '--filter', 'python', '--ignore-paths', '__pycache__,.pytest_cache', '--target-type', 'command', $backendTarget)
         LogFile = 'backend.log'
         # CORS allowlist for Maya's cloud VM over the tailnet. The frontend
         # loads from <tailnet-hostname>:5173, so the browser sends
