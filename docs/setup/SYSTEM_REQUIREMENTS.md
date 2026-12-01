@@ -1,6 +1,6 @@
 # System Requirements — Native Media AI Studio
 
-> **Last Updated:** 2026-11-01 — Updated Node.js to v26.13 LTS
+> **Last Updated:** 2026-12-01 — version table demoted to pointers plus a dated snapshot (docs rearrangement map); the requirements prose below is unchanged.
 
 > **Version facts:** pinned versions are set in `.node-version` and `package.json` (devEngines). The version table below is a dated snapshot (2026-10-28), not the source of truth.
 
@@ -8,18 +8,20 @@ External tools and system-level dependencies that are **not** installable via `p
 
 ---
 
-## Current recommended versions (as of 2026-10-28)
+## Workstation snapshot (2026-10-28)
+
+What this machine ran on 2026-10-28, kept as history. These rows are not requirements and are not kept current. Where the repo pins a tool, the row is a pointer: a restated Node version here went stale in the 26.14.0 bump and nearly sent an agent backwards.
 
 | Tool | Recommended Version | Notes |
 |------|-------------------|-------|
 | FFmpeg | 9.0.2 | Latest stable (released Sep 18, 2026) |
-| Node.js | 26.13 LTS | Active LTS (Lithium), maintained until 2029-04-30 |
-| Python | 3.15.2 / 3.14.10 / 3.11.18 | 3.15 is latest bugfix, 3.14 is stable, 3.11 is security-only |
+| Node.js | See `.node-version` and `package.json` devEngines | The pin is the only place this version is set; never restate it here |
+| Python | See `.python-env` and `docs/setup/python-environments.md` | Interpreter choice per task and the env paths live there, not here |
 | Ollama | 0.40.18 | Latest stable (released Nov 24, 2026) - engine-level bumps only (llama.cpp b12651, MLX/Inkling); no API surface change |
 | ComfyUI | 0.43.0 | Latest stable (released Oct 27, 2026) |
 | Blender | 5.2.3 LTS | Current LTS, supported until July 2028 |
 | Unity | 6000.6.7f1 (Unity 6) | Unity 6.3 LTS, supported until December 2027 |
-| PyTorch | 2.14 | **CRITICAL FOR PASCAL GPUs:** Stay on 2.14 or earlier. PyTorch 2.15 drops CUDA 12.6 binaries, ending prebuilt support for Pascal (GTX 1070 Ti). 2.15+ requires compile-from-source or Turing+ GPU. |
+| PyTorch | 2.14 or earlier (pinned in `requirements-torch.txt`) | **CRITICAL FOR PASCAL GPUs:** Stay on 2.14 or earlier. PyTorch 2.15 drops CUDA 12.6 binaries, ending prebuilt support for Pascal (GTX 1070 Ti). 2.15+ requires compile-from-source or Turing+ GPU. |
 
 ---
 
