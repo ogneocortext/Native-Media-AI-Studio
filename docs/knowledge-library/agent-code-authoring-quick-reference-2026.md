@@ -51,6 +51,47 @@ api -> services -> adapters
 
 Services and adapters must **never** import `api`. Use deferred (function-local) imports only as a last resort — they hide cycles. Run `python tools/check-import-cycles.py` to verify.
 
+#### Example: A minimal new API endpoint
+
+```python
+# packages/backend/app/api/my_feature.py
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+
+router = APIRouter(prefix="/api/my-feature", tags=["my-feature"])
+
+
+class MyRequest(BaseModel):
+    prompt: str
+    output_name: str
+
+
+class MyResponse(BaseModel):
+    success: bool
+    result_path: str | None = None
+
+
+@router.post("/generate", response_model=MyResponse)
+async def generate(request: MyRequest) -> MyResponse:
+    """Generate something using the feature service."""
+    try:
+        # Call into services, never into adapters directly from api layer
+        from ..services.my_service import generate_feature
+
+        result = await generate_feature(request.prompt, request.output_name)
+        return MyResponse(success=True, result_path=result)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+```
+
+Then register in `packages/backend/app/main.py`:
+
+```python
+from .api.my_feature import router as my_feature_router
+# ... after other include_router calls
+app.include_router(my_feature_router)
+```
+
 ---
 
 ## 2. Backend: Adding a New Service
@@ -135,7 +176,29 @@ If a hook fails, fix the issue — do not bypass with `--no-verify` unless the f
 
 ---
 
-## 8. Quick Reference: Common "Where Is It?" Questions
+## 9. Feature-to-Code Location Map
+
+| Feature | API routes | Services | Adapters | Frontend |
+|---------|-----------|----------|----------|----------|
+| Audio upload/analysis | `app/api/audio.py` | `services/audio_analyzer.py`, `services/audio_analysis_handler.py` | — | `src/features/audio/` |
+| Stem separation | `app/api/audio_stems.py` | `services/source_separation.py`, `services/stem_analysis.py` | — | `src/features/audio/` |
+| Audio edit/trim/serve | `app/api/audio_edit.py` | `services/ffmpeg_tools.py`, `services/audio_edit.py` | — | `src/features/audio/` |
+| Remix build/enhance | `app/api/audio_remix.py` | `services/stem_remixer.py`, `services/remix_*.py` | — | `src/features/remix/` |
+| ComfyUI integration | `app/api/comfyui.py`, `app/api/integrations_comfyui.py` | `services/comfyui_bridge.py`, `services/comfyui_manager.py` | `adapters/comfyui.py` | `src/features/comfyui/` |
+| Blender MCP | `app/api/blender.py` | `services/blender_service.py` | `adapters/blender_adapter.py` | `src/features/blender/` |
+| Unity | `app/api/unity_control.py` | `services/unity_service.py` | `adapters/unity_adapter.py` | `src/features/unity/` |
+| Ollama | `app/api/integrations_ollama.py` | — | `adapters/ollama_adapter.py` | `src/features/ollama/` |
+| Queue/jobs | `app/api/jobs.py` | `services/queue/` | — | `src/features/queue/` |
+| Outputs/media library | `app/api/outputs.py` | `services/media_covers.py`, `services/asset_registry.py` | — | `src/features/media/` |
+| Video | `app/api/video.py` | `services/video_import.py`, `services/video_model_bench.py` | — | `src/features/video/` |
+| 3D generation | `app/api/gen3d.py` | `services/gen3d/` | — | `src/features/generate3d/` |
+| Storyboards | `app/api/storyboards.py` | `services/storyboard_*.py` | — | `src/features/storyboards/` |
+| Retrieval/search | `app/api/retrieval.py` | `services/retrieval_service.py` | — | `src/features/retrieval/` |
+| Local models | `app/api/local_models.py` | `services/model_inventory.py` | — | `src/features/models/` |
+
+---
+
+## 10. Quick Reference: Common "Where Is It?" Questions
 
 | Question | Answer |
 |----------|--------|

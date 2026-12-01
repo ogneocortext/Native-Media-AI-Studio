@@ -58,6 +58,11 @@ type: tracker
 | Optimize for YouTube         | [[youtube-optimization]]             |
 | Debug backend issues         | [[backend-debugging-guide]]          |
 | Use subagents                | [[kilo-code-subagent-orchestration]] |
+| Add a backend API endpoint   | [[agent-code-authoring-quick-reference-2026]] §1 |
+| Add a backend service        | [[agent-code-authoring-quick-reference-2026]] §2 |
+| Add a frontend component     | [[agent-code-authoring-quick-reference-2026]] §3 |
+| Find where feature code lives| [[agent-code-authoring-quick-reference-2026]] §8 |
+| Troubleshoot a broken build  | [[agent-troubleshooting-2026]]       |
 
 ## JSON Registries (Machine-Readable)
 
