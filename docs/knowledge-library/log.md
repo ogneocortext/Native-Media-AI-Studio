@@ -321,3 +321,7 @@ for AI agents.
 - Updated `docs/knowledge-library/index.md` — added both new articles to Technical Implementation section, extended "For AI Agents" quick-start, fixed stale stats (document count 115→193, Last Updated 2026-11-05→2026-12-01)
 - Updated `docs/knowledge-library/knowledge-tracker.md` — Technical Implementation count 63→65, added both articles
 
+- Updated `docs/knowledge-library/ai-agent-navigation.md` — Added code-authoring tasks to Quick Lookup table (add backend API endpoint, add backend service, add frontend component, find feature code, troubleshoot build)
+- Updated `docs/knowledge-library/comfyui-workflows.md` — Added code integration note pointing to agent-code-authoring-quick-reference and ComfyUI adapter/API route locations
+- Updated `docs/knowledge-library/agent-code-authoring-quick-reference-2026.md` — Added minimal FastAPI endpoint code example, Feature-to-Code Location Map (14 features × API/services/adapters/frontend)
+

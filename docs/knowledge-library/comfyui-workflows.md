@@ -22,6 +22,9 @@ type: entity
 > Custom ComfyUI workflows for music video production.
 > Covers image generation, video generation, and 3D model creation.
 
+> [!note] Code Integration
+> This document covers ComfyUI workflows (JSON definitions, models, nodes). For the **code integration** — how the backend talks to ComfyUI, the adapter, and API routes — see [[agent-code-authoring-quick-reference-2026]] §1 (backend API endpoints) and §7 (where code lives). The ComfyUI adapter lives in `packages/backend/app/adapters/comfyui.py`; API routes live in `packages/backend/app/api/comfyui.py` and `packages/backend/app/api/integrations_comfyui.py`.
+
 ---
 
 ## System Overview
