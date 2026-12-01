@@ -9,6 +9,17 @@ This directory contains project documentation, knowledge base articles, and setu
 > not the whole 190 KB log. If you are an agent, this file is the fastest way to
 > find the right document — the directories below are not interchangeable.
 
+## Precedence
+
+When documents disagree, the higher tier wins:
+
+1. **Current truth:** live pins and config (`.node-version`, `package.json`, `config/ports.json`, the running backend's `/openapi.json`), root `AGENTS.md`, `plans/tasks/`, and the decision log.
+2. **Maintained guides:** `guides/`, the shell cheatsheet and command sheet, `source-map.md`, `agents/`.
+3. **Research history:** dated knowledge-library articles. Evidence and reasoning, not current instruction.
+4. **Snapshots and working material:** session handoffs, `notes/`, `scratch/`, dated plans. Context only.
+
+Generated exports (the EPUB in Key Files, registry JSONs, `codebase.json`) sit outside the tiers and never win an argument. If a doc disagrees with the tree or the live system, the tree and the live system win, and the doc gets fixed or flagged.
+
 ## Directory Map
 
 | Directory / File       | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -30,6 +41,7 @@ This directory contains project documentation, knowledge base articles, and setu
 ## Key Files
 
 - `README.md` (this file) — map of the documentation tree
+- `Native-Media-AI-Studio-Knowledge-Library-2026-11-06.epub` — generated export of the knowledge library (2026-11-06); a reading copy, not a source document
 - `agents/retrieval-cookbook.md` — worked Python/HTTP for the retrieval subsystem (moved out of AGENTS.md 2026-11-21)
 - `agents/local-model-inventory.md` — installed models, VRAM budgets, download rules (checked against `ollama list` by `tools/check-doc-facts.py`)
 - `agent-code-navigation.md` — task-to-source discovery workflow; distinguishes docs search from source search
