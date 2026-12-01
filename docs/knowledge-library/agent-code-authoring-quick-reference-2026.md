@@ -108,7 +108,7 @@ app.include_router(my_feature_router)
 - Source: `packages/frontend/src/features/<area>/`
 - Use Tailwind v4 (`@theme/layers`, OKLCH theming)
 - Follow existing component patterns in the same feature directory
-- TypeScript strict mode — run `pnpm type` to check
+- TypeScript strict mode — run `pnpm type-check` to check
 - Run `pnpm lint` / `pnpm format` before committing
 
 ---
@@ -122,7 +122,7 @@ app.include_router(my_feature_router)
 | Backend tests | `pytest` (from `packages/backend/`) |
 | Frontend unit tests | `pnpm test:unit` |
 | Ruff (Python lint) | `ruff check` / `ruff format` |
-| TSC (TypeScript) | `pnpm type` |
+| TSC (TypeScript) | `pnpm type-check` |
 | ESLint | `pnpm lint` |
 
 **Important:** Run gates through `python tools/run-gates.py`, not by hand — it owns Windows exit-code and UTF-8 decoding problems that produce false passes/failures.
@@ -180,7 +180,7 @@ If a hook fails, fix the issue — do not bypass with `--no-verify` unless the f
 
 | Feature | API routes | Services | Adapters | Frontend |
 |---------|-----------|----------|----------|----------|
-| Audio upload/analysis | `app/api/audio.py` | `services/audio_analyzer.py`, `services/audio_analysis_handler.py` | — | `src/features/audio/` |
+| Audio upload/analysis | `app/api/audio.py` | `services/audio_analyzer.py`, `services/audio_analysis_handler.py` | — | `src/features/audio-analysis/` |
 | Stem separation | `app/api/audio_stems.py` | `services/source_separation.py`, `services/stem_analysis.py` | — | `src/features/audio/` |
 | Audio edit/trim/serve | `app/api/audio_edit.py` | `services/ffmpeg_tools.py`, `services/audio_edit.py` | — | `src/features/audio/` |
 | Remix build/enhance | `app/api/audio_remix.py` | `services/stem_remixer.py`, `services/remix_*.py` | — | `src/features/remix/` |

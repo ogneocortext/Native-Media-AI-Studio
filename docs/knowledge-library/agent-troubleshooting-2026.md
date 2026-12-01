@@ -60,6 +60,33 @@ scripts\check-ports.ps1
 
 ---
 
+## 2.5. ComfyUI Port Conflict (8188)
+
+### Symptom
+Backend health check reports ComfyUI as offline, but port 8188 is occupied by a process that isn't ComfyUI — or ComfyUI responds slowly/incorrectly.
+
+### Cause
+A stale or orphaned Python process (not the legitimate ComfyUI instance) is listening on port 8188, or the backend's ComfyUI adapter URL doesn't match the running ComfyUI port.
+
+### Fix
+```powershell
+# 1. Map listeners to processes on port 8188
+scripts\check-ports.ps1
+
+# 2. Check ComfyUI health directly
+curl -s http://127.0.0.1:8188/system_stats
+
+# 3. Check backend's ComfyUI adapter status
+curl -s http://127.0.0.1:8004/api/health
+
+# 4. If an orphaned python process owns 8188, stop that specific PID only
+# Do NOT kill the legitimate ComfyUI process (python.exe main.py --port 8188 ...)
+```
+
+> **Expected healthy state:** Port 8188 is owned by `Python311\python.exe main.py --port 8188 --vram-headroom 2 ...` and `GET /system_stats` returns valid ComfyUI data. The backend `/api/health` should report the ComfyUI adapter as `online` with a response time under ~2 s.
+
+---
+
 ## 3. Python Interpreter: `C:\Python314` Fails Tests
 
 ### Symptom
