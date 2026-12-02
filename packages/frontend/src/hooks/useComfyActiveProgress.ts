@@ -8,6 +8,7 @@ export interface ComfyActiveProgress {
   prompt_id?: string;
   step?: number;
   total_steps?: number;
+  percent?: number;
   queue_position?: number;
   error?: string;
   started_at?: number;
@@ -19,6 +20,7 @@ export function comfyStatusLabel(p: ComfyActiveProgress | null): string {
     case "pending":
       return p.queue_position ? `Queued #${p.queue_position}` : "Queued";
     case "running":
+      if (p.percent != null) return `Running · ${p.percent}%`;
       return p.total_steps
         ? `Running · step ${p.step ?? 0}/${p.total_steps}`
         : "Running on ComfyUI";

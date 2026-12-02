@@ -53,7 +53,12 @@ export function GenerateButton({ hook }: GenerateButtonProps) {
           <div className="mt-2 h-1.5 bg-gray-700 rounded-full overflow-hidden">
             <div
               className="h-full bg-violet-500 rounded-full transition-all"
-              style={{ width: `${Math.min(95, (elapsed / estimatedSec) * 100)}%` }}
+              style={{
+                width: `${Math.min(
+                  99,
+                  jobProgress?.percent ?? (elapsed / estimatedSec) * 100,
+                )}%`,
+              }}
             />
           </div>
           <p className="text-xs text-gray-500 mt-1">

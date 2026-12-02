@@ -1566,9 +1566,10 @@ class Gen3DService:
         prompt_id = result["prompt_id"]
         submit_done = time.time()
 
-        from ..comfy_jobs import register as _register_comfy_job
+        from .. import comfy_jobs
 
-        _register_comfy_job("gen3d", prompt_id)
+        comfy_jobs.register("gen3d", prompt_id)
+        comfy_jobs.spawn_watcher("gen3d", prompt_id, COMFYUI_URL)
         # First poll that sees the prompt in queue_running marks execution start;
         # history presence marks execution end. Both drive the timing breakdown.
         exec_start: float | None = None

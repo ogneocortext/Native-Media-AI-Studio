@@ -451,6 +451,11 @@ async def get_active_progress(kind: str = "gen3d") -> dict:
     for job in candidates:
         result = await get_progress(job["prompt_id"])
         last = {**result, "kind": kind, "started_at": job["started_at"]}
+        prog = job.get("progress") or {}
+        if prog.get("max"):
+            last["step"] = prog.get("value")
+            last["total_steps"] = prog.get("max")
+            last["percent"] = round(100 * (prog.get("value") or 0) / prog["max"])
         if result.get("status") in ("pending", "running"):
             return last
     return last
