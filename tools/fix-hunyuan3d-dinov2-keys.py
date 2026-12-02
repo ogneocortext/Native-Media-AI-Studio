@@ -1,17 +1,16 @@
-﻿import os, torch
-from safetensors.torch import load_file, save_file
+﻿from safetensors.torch import load_file, save_file
 
 orig = r"D:\Backup of Important Data for Windows 11 Upgrade\ComfyUI\models\diffusion_models\hunyuan3d-2mini\hunyuan3d-dit-v2-mini\model.fp16.safetensors.orig"
-dst  = orig[:-5]  # strip .orig -> model.fp16.safetensors
+dst = orig[:-5]  # strip .orig -> model.fp16.safetensors
 
 sd = load_file(orig)
 print("loaded", len(sd))
 
 ATTN = [
     (".attention.attention.query.", ".attention.q_proj."),
-    (".attention.attention.key.",   ".attention.k_proj."),
+    (".attention.attention.key.", ".attention.k_proj."),
     (".attention.attention.value.", ".attention.v_proj."),
-    (".attention.output.dense.",    ".attention.o_proj."),
+    (".attention.output.dense.", ".attention.o_proj."),
 ]
 
 out = {}
