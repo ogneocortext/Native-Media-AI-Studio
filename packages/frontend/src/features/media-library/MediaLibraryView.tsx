@@ -175,6 +175,17 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
 
   const clearSelection = useCallback(() => setSelectedPaths(new Set()), []);
 
+  const toggleSelectAll = useCallback(() => {
+    const allKeys = filesForView.map(relativeKey);
+    const allSelected =
+      allKeys.length > 0 && allKeys.every((k) => selectedPaths.has(k));
+    if (allSelected) {
+      clearSelection();
+    } else {
+      setSelectedPaths(new Set(allKeys));
+    }
+  }, [filesForView, selectedPaths, clearSelection, relativeKey]);
+
   const handleFileClick = (file: MediaFile) => {
     setSelectedFile(file);
     setRenameValue(file.filename);
@@ -510,6 +521,18 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               <List size={14} /> List
             </button>
           </div>
+          {filesForView.length > 0 && (
+            <button
+              onClick={toggleSelectAll}
+              className={`px-3 py-1 text-xs rounded-md transition-colors ${
+                selectedPaths.size > 0
+                  ? "bg-primary/20 text-primary border border-primary/30 shadow-sm"
+                  : "bg-black/30 text-muted hover:bg-black/50 border border-transparent"
+              }`}
+            >
+              {selectedPaths.size === filesForView.length ? "Select none" : `Select all (${filesForView.length})`}
+            </button>
+          )}
 
           {selectedPaths.size > 0 ? (
             <BulkBar

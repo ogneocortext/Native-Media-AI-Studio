@@ -53,6 +53,9 @@ interface VizInspectorPanelsProps {
   setKineticPreset: Setter<string>;
   vizMode: VizMode;
   setVizMode: Setter<VizMode>;
+  /** "simple" hides Mixer / EQ / AI panels. */
+  vizComplexity: "simple" | "pro";
+  setVizComplexity: Setter<"simple" | "pro">;
   activeVisualPresetId: string | null;
   handleVisualPresetSelect: (presetId: string) => void;
   perceptualScale: PerceptualScale | undefined;
@@ -89,11 +92,26 @@ interface VizInspectorPanelsProps {
 }
 
 export function VizInspectorPanels(props: VizInspectorPanelsProps) {
-  const { open, tab, onTabChange, currentFilename, currentAnalysisData, deriveTrackMeta } = props;
+  const {
+    open,
+    tab,
+    onTabChange,
+    currentFilename,
+    currentAnalysisData,
+    deriveTrackMeta,
+    vizComplexity,
+  } = props;
+  // Simple mode keeps only Scene + Tuning; hide Mixer / EQ / AI.
+  const simple = vizComplexity === "simple";
+  const availableTabs: VizInspectorTab[] = simple
+    ? ["scene", "tuning"]
+    : ["scene", "tuning", "mixer", "eq", "ai"];
+  // If the user's current tab is hidden in simple mode, fall back to Scene.
+  const activeTab = simple && !availableTabs.includes(tab) ? "scene" : tab;
   return (
     <VizInspector
       open={open}
-      tab={tab}
+      tab={activeTab}
       onTabChange={onTabChange}
       trackLoaded={!!currentFilename}
       panels={{
@@ -140,34 +158,40 @@ export function VizInspectorPanels(props: VizInspectorPanelsProps) {
             />
           </>
         ),
-        mixer: (
-          <VizMixerTab
-            useProMixer={props.useProMixer}
-            onToggleProMixer={() => props.setUseProMixer((v) => !v)}
-            proMixerStems={props.proMixerStems}
-            currentFilename={currentFilename}
-            audioCtx={props.audioCtxRef.current}
-            onMixerStateChange={props.setStemsMixerState}
-            audioElRef={props.audioElRef}
-            mainGainRef={props.mainGainRef}
-            onOpenRemixStudio={props.openRemixStudio}
-          />
-        ),
-        eq: currentFilename ? <EqualizerPanel title="Master EQ" eqRef={props.eqRef} /> : null,
-        ai: (
-          <div className="viz-inspector-ai">
-            <PresetFileUpload
-              onPresetLoaded={props.handlePresetLoaded}
-              loadedPresetName={props.loadedPreset?.name ?? null}
-              onClearPreset={props.handleClearPreset}
-            />
-            <AIVisualizerPrompt
-              onApplyPreset={props.handlePresetLoaded}
-              trackMeta={deriveTrackMeta(currentAnalysisData)}
-              trackName={currentFilename ?? undefined}
-            />
-          </div>
-        ),
+        mixer: simple
+          ? undefined
+          : (
+              <VizMixerTab
+                useProMixer={props.useProMixer}
+                onToggleProMixer={() => props.setUseProMixer((v) => !v)}
+                proMixerStems={props.proMixerStems}
+                currentFilename={currentFilename}
+                audioCtx={props.audioCtxRef.current}
+                onMixerStateChange={props.setStemsMixerState}
+                audioElRef={props.audioElRef}
+                mainGainRef={props.mainGainRef}
+                onOpenRemixStudio={props.openRemixStudio}
+              />
+            ),
+        eq: simple
+          ? undefined
+          : currentFilename ? <EqualizerPanel title="Master EQ" eqRef={props.eqRef} /> : null,
+        ai: simple
+          ? undefined
+          : (
+              <div className="viz-inspector-ai">
+                <PresetFileUpload
+                  onPresetLoaded={props.handlePresetLoaded}
+                  loadedPresetName={props.loadedPreset?.name ?? null}
+                  onClearPreset={props.handleClearPreset}
+                />
+                <AIVisualizerPrompt
+                  onApplyPreset={props.handlePresetLoaded}
+                  trackMeta={deriveTrackMeta(currentAnalysisData)}
+                  trackName={currentFilename ?? undefined}
+                />
+              </div>
+            ),
       }}
     />
   );

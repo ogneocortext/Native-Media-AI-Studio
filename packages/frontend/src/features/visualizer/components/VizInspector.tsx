@@ -45,7 +45,7 @@ export function VizInspector({ open, tab, onTabChange, panels, trackLoaded }: Vi
   return (
     <aside className="viz-inspector" aria-label="Visualizer inspector">
       <div className="viz-inspector-tabs" role="tablist" aria-label="Inspector panels">
-        {TABS.map(({ id, label, icon: Icon, needsTrack }) => {
+        {TABS.filter(({ id }) => panels[id] !== undefined).map(({ id, label, icon: Icon, needsTrack }) => {
           const disabled = !!needsTrack && !trackLoaded;
           return (
             <button
@@ -68,7 +68,7 @@ export function VizInspector({ open, tab, onTabChange, panels, trackLoaded }: Vi
         })}
       </div>
       <div className="viz-inspector-body">
-        {TABS.map(({ id, label, needsTrack }) => {
+        {TABS.filter(({ id }) => panels[id] !== undefined).map(({ id, label, needsTrack }) => {
           const disabled = !!needsTrack && !trackLoaded;
           const content = panels[id];
           return (

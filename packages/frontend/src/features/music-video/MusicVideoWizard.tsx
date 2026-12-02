@@ -2,11 +2,13 @@ import React, { useState, useCallback, useMemo, useEffect, useRef } from "react"
 import { ChevronRight, ChevronLeft, AlertCircle, Check } from "lucide-react";
 import { STEPS } from "./types";
 import type { WizardStep, AudioAnalysis, GenerationConfig } from "./types";
+import type { WizardDraft } from "../../utils/wizardDraft";
 import { UploadStep, AnalyzeStep, ConfigureStep, GenerateStep, ReviewStep } from "./steps";
 import { savePromptVersion, lipsyncClip, separateAudioFile } from "../../services/api";
 import { PromptHistoryPanel } from "./PromptHistoryPanel";
 import { consumePendingAudioFile, peekPendingAudioName } from "../../utils/pendingAudio";
-import { peekPendingTrack, clearPendingTrack } from "../../utils/pendingTrack";
+import { peekPendingTrack, clearPendingTrack, setPendingTrack } from "../../utils/pendingTrack";
+import { loadWizardDraft, saveWizardDraft, clearWizardDraft } from "../../utils/wizardDraft";
 import { isAudioFile } from "../../utils/audioProbe";
 import { MusicPromptGenerator } from "../music-prompts/MusicPromptGenerator";
 
@@ -49,6 +51,8 @@ export function MusicVideoWizard() {
   const [pendingHint, setPendingHint] = useState<string | null>(() => peekPendingAudioName());
   const [showMusicPrompt, setShowMusicPrompt] = useState(false);
   const objectUrlRef = useRef<string | null>(null);
+  /** An in-progress draft that survived a reload, offered for resume. */
+  const [resumeDraft, setResumeDraft] = useState<WizardDraft | null>(null);
 
   const currentStepIndex = STEPS.findIndex((s) => s.id === currentStep);
 
@@ -69,12 +73,23 @@ export function MusicVideoWizard() {
   // Dashboard handoff: consume a dropped track exactly once on mount.
   useEffect(() => {
     const pending = consumePendingAudioFile();
-    if (pending) handleFileUpload(pending);
-    else setPendingHint(null);
+    if (pending) {
+      handleFileUpload(pending);
+      // A fresh drop abandons any stale draft.
+      clearWizardDraft();
+    } else {
+      setPendingHint(null);
+      // No live handoff: offer to resume an in-progress draft that survived
+      // a reload (track must be re-picked, step + config are restored).
+      if (!audioFile && !peekPendingTrack()) {
+        const draft = loadWizardDraft();
+        if (draft) setResumeDraft(draft);
+      }
+    }
     return () => {
       if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     };
-  }, [handleFileUpload]);
+  }, [handleFileUpload, audioFile]);
 
   // Media Library handoff: resume with an existing output/audio file.
   useEffect(() => {
@@ -102,6 +117,14 @@ export function MusicVideoWizard() {
         const file = new File([blob], pending, { type: mime });
         clearPendingTrack();
         handleFileUpload(file);
+        // One-click resume: if a draft survived a reload, restore its step +
+        // config now that the track is loaded, then clear the draft.
+        const draft = loadWizardDraft();
+        if (draft) {
+          setCurrentStep(draft.step);
+          setConfig(draft.config);
+          clearWizardDraft();
+        }
       })
       .catch(() => {
         if (!cancelled) setError("Failed to load track from Media Library");
@@ -110,6 +133,35 @@ export function MusicVideoWizard() {
       cancelled = true;
     };
   }, [handleFileUpload]);
+
+  // Persist the in-progress draft (step + config + track name) so a reload
+  // doesn't lose Maya's work. Saved whenever the step, config, or selected
+  // file changes; cleared when a generation finishes or a fresh track is
+  // Persist the in-progress draft (step + config + track name) so a reload
+  // doesn't lose Maya's work. Saved whenever the step, config, or selected
+  // file changes; skipped while a resume draft is being applied so we don't
+  // clobber the restored values; cleared when a generation finishes or a
+  // fresh track is dropped.
+  useEffect(() => {
+    if (resumeDraft) return;
+    saveWizardDraft({
+      step: currentStep,
+      config,
+      audioName: audioFile ? audioFile.name : null,
+      updatedAt: Date.now(),
+    });
+  }, [currentStep, config, audioFile, resumeDraft]);
+
+  const applyResumeDraft = useCallback(() => {
+    if (!resumeDraft) return;
+    setCurrentStep(resumeDraft.step);
+    setConfig(resumeDraft.config);
+    setResumeDraft(null);
+    clearWizardDraft();
+    if (resumeDraft.audioName) {
+      setPendingTrack(resumeDraft.audioName);
+    }
+  }, [resumeDraft]);
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
@@ -400,6 +452,7 @@ export function MusicVideoWizard() {
     if (results.some((r) => r.startsWith("FAILED:")))
       setError((prev) => (prev ? `${prev} — some sections failed` : null));
     setGenerating(false);
+    clearWizardDraft();
     setCurrentStep("review");
   }, [config, analysis, composedPrompt, audioFile]);
 
@@ -551,9 +604,31 @@ export function MusicVideoWizard() {
           </div>
         </div>
       )}
-      {pendingHint && !audioFile && (
-        <div className="mb-4 p-3 bg-violet-500/10 border border-violet-500/30 rounded-lg text-violet-200 text-sm">
-          Last drop ("{pendingHint}") didn’t survive a reload — drop the file again to continue.
+      {resumeDraft ? (
+        <div className="mb-4 p-3 bg-violet-500/12 border border-violet-500/35 rounded-lg text-violet-200 text-sm">
+          <p className="font-semibold text-violet-100 mb-1">
+            Resume your music video "{resumeDraft.audioName ?? "untitled"}"?
+          </p>
+          <p className="text-xs text-violet-200/90 mb-3">
+            Step {STEPS.find((s) => s.id === resumeDraft.step)?.label ?? resumeDraft.step} is saved —
+            pick the track again and we'll restore your style choices.
+          </p>
+          <button
+            onClick={applyResumeDraft}
+            className="px-3 py-1.5 text-xs bg-violet-600 hover:bg-violet-500 rounded text-white font-medium"
+          >
+            Resume
+          </button>
+          <button
+            onClick={() => { setResumeDraft(null); clearWizardDraft(); }}
+            className="ml-2 px-3 py-1.5 text-xs text-violet-300 hover:text-white rounded border border-violet-500/50"
+          >
+            Start over
+          </button>
+        </div>
+      ) : pendingHint && !audioFile && (
+        <div className="mb-4 p-3 bg-amber-500/12 border border-amber-500/35 rounded-lg text-amber-200 text-sm">
+          Last drop ("{pendingHint}") didn't survive a reload — drop the file again to continue.
         </div>
       )}
 

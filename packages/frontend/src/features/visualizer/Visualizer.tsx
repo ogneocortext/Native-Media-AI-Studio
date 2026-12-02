@@ -145,6 +145,8 @@ export function Visualizer() {
     // Viz mode
     vizMode,
     setVizMode,
+    vizComplexity,
+    setVizComplexity,
     canvas2DMode,
     setCanvas2DMode,
     sceneFrozen,
@@ -739,6 +741,8 @@ export function Visualizer() {
             userPickedVizModeRef.current = true;
             setVizMode(m);
           }}
+          vizComplexity={vizComplexity}
+          setVizComplexity={setVizComplexity}
           visualsVisible={visualsVisible}
           onToggleVisuals={() => setVisualsVisible((v) => !v)}
           lyricsVisible={lyricsVisible}
@@ -926,6 +930,8 @@ export function Visualizer() {
           setKineticPreset={setKineticPreset}
           vizMode={vizMode}
           setVizMode={setVizMode}
+          vizComplexity={vizComplexity}
+          setVizComplexity={setVizComplexity}
           activeVisualPresetId={activeVisualPresetId}
           handleVisualPresetSelect={handleVisualPresetSelect}
           perceptualScale={perceptualScale}

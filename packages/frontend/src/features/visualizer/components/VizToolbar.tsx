@@ -94,6 +94,9 @@ interface VizToolbarProps {
   onCloseOverlay: () => void;
   prefersReducedMotion: boolean;
   onToggleReducedMotion: () => void;
+  /** "simple" hides EQ / mixer / post-FX / advanced reactivity panels. */
+  vizComplexity: "simple" | "pro";
+  setVizComplexity: (v: "simple" | "pro") => void;
 }
 
 const MODE_ORDER: { id: "3d" | "shader" | "2d"; label: string }[] = [
@@ -153,6 +156,8 @@ export function VizToolbar({
   onCloseOverlay,
   prefersReducedMotion,
   onToggleReducedMotion,
+  vizComplexity,
+  setVizComplexity,
 }: VizToolbarProps) {
   return (
     <div className="viz-actions" role="toolbar" aria-label="Visualizer controls">
@@ -168,6 +173,21 @@ export function VizToolbar({
             {label}
           </button>
         ))}
+      </div>
+
+      <div className="viz-btn-group viz-complexity-group" title="Editor complexity">
+        <button
+          onClick={() => setVizComplexity(vizComplexity === "simple" ? "pro" : "simple")}
+          className={`viz-icon-btn ${vizComplexity === "pro" ? "active" : ""}`}
+          aria-pressed={vizComplexity === "pro"}
+          title={
+            vizComplexity === "pro"
+              ? "Simple view — hide EQ, mixer & advanced panels"
+              : "Pro view — show EQ, mixer & advanced panels"
+          }
+        >
+          {vizComplexity === "pro" ? <span className="text-[10px] font-bold">Simple</span> : <span className="text-[10px] font-bold">Pro</span>}
+        </button>
       </div>
 
       <div className="viz-btn-group viz-layers-group" title="Layers">
