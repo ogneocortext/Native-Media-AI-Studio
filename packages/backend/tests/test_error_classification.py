@@ -31,6 +31,7 @@ from app.models.job import Job, JobStatus, JobType  # noqa: E402
 from app.queue.db_manager import JobDatabaseManager  # noqa: E402
 from app.queue.manager import QueueManager  # noqa: E402
 from app.queue.processor import (  # noqa: E402
+    CUTOFF_EXCEEDED,
     DETERMINISTIC,
     HANDLER_TIMEOUT,
     TRANSIENT_NETWORK,
@@ -38,6 +39,7 @@ from app.queue.processor import (  # noqa: E402
     UPSTREAM_BUSY,
     WORKFLOW_REJECTED,
     HandlerTimeoutError,
+    JobCutoffError,
     JobProcessor,
     _is_retryable_error,
     classify_job_error,
@@ -116,6 +118,11 @@ def test_classify_by_message(message, category, retryable, status):
         (FileNotFoundError("ltxv-2b-0.9.8-distilled-fp8.safetensors"), DETERMINISTIC, False),
         (PermissionError("denied"), DETERMINISTIC, False),
         (HandlerTimeoutError("Job abc exceeded handler timeout of 3600s"), HANDLER_TIMEOUT, False),
+        (
+            JobCutoffError("Job abc exceeded cutoff of 60s"),
+            CUTOFF_EXCEEDED,
+            False,
+        ),
         (
             WorkflowRejectedError(400, "value not in list", node_id="7", node_type="UNETLoader"),
             WORKFLOW_REJECTED,

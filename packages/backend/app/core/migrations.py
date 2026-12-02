@@ -1058,6 +1058,26 @@ def _migrate_v33(conn: sqlite3.Connection):
     """)
 
 
+def _migrate_v34(conn: sqlite3.Connection):
+    """Add a per-job generation cutoff measured from generation start.
+
+    ``cutoff_seconds`` is supplied at job creation and stored on the job. When
+    the job transitions to RUNNING (the clock start), ``cutoff_at`` is computed
+    as ``started_at + cutoff_seconds`` and persisted. The processor then
+    enforces ``cutoff_at`` as a hard deadline alongside the handler timeout, so
+    a long or unresponsive generation is aborted instead of running forever.
+
+    Idempotent: re-running against a database that already has the columns is a
+    no-op.
+    """
+    for column, decl in (("cutoff_seconds", "INTEGER"), ("cutoff_at", "TEXT")):
+        try:
+            conn.execute(f"ALTER TABLE jobs ADD COLUMN {column} {decl}")
+        except sqlite3.OperationalError:
+            # Column already exists - idempotent no-op.
+            pass
+
+
 def get_schema_version(conn: sqlite3.Connection) -> int:
     """Read the current schema version from the database."""
     row = conn.execute("PRAGMA user_version").fetchone()
@@ -1197,6 +1217,8 @@ def init_db(db_path: Path | None = None):
                         _migrate_v32(conn)
                     if current_version < 33:
                         _migrate_v33(conn)
+                    if current_version < 34:
+                        _migrate_v34(conn)
 
                     set_schema_version(conn, SCHEMA_VERSION)
                     logger.info("Database initialized at version %d", SCHEMA_VERSION)

@@ -756,6 +756,7 @@ class QueueManager:
                 max_retries=request.max_retries,
                 status=JobStatus.QUEUED,
                 priority=request.priority,
+                cutoff_seconds=request.cutoff_seconds,
             )
             self._jobs[job.id] = job
             # Signal processor that a new job is available
@@ -922,6 +923,7 @@ class QueueManager:
         output_path: str | None = None,
         started_at: datetime | None = None,
         completed_at: datetime | None = None,
+        cutoff_at: datetime | None = None,
     ) -> Job | None:
         """Update job status and progress"""
         job = self._jobs.get(job_id)
@@ -940,9 +942,15 @@ class QueueManager:
         new_output_path = output_path if output_path is not None else job.output_path
         new_started_at = started_at if started_at is not None else job.started_at
         new_completed_at = completed_at if completed_at is not None else job.completed_at
+        new_cutoff_at = cutoff_at if cutoff_at is not None else job.cutoff_at
 
         if status == JobStatus.RUNNING and not job.started_at:
             new_started_at = datetime.now()
+            # Clock starts at generation start: compute the hard deadline from
+            # the per-job cutoff (if one was requested) so the processor can
+            # enforce it alongside the handler timeout.
+            if job.cutoff_seconds is not None and not new_cutoff_at:
+                new_cutoff_at = new_started_at + timedelta(seconds=job.cutoff_seconds)
         elif status in (JobStatus.COMPLETED, JobStatus.FAILED, JobStatus.CANCELLED):
             new_completed_at = datetime.now()
 
@@ -958,6 +966,7 @@ class QueueManager:
                     result=new_result,
                     started_at=new_started_at,
                     completed_at=new_completed_at,
+                    cutoff_at=new_cutoff_at,
                     retry_count=new_retry_count,
                     output_path=new_output_path,
                 )
@@ -975,6 +984,7 @@ class QueueManager:
             job.output_path = new_output_path
             job.started_at = new_started_at
             job.completed_at = new_completed_at
+            job.cutoff_at = new_cutoff_at
 
             # Any successful touch of a running job renews its progress lease --
             # the claim itself, a progress tick, even a message-only heartbeat

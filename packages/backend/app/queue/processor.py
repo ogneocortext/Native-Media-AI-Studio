@@ -86,6 +86,7 @@ CANCELLATION_HEARTBEAT_INTERVAL = 2.0
 TRANSIENT_NETWORK = "transient_network"
 UPSTREAM_BUSY = "upstream_busy"
 HANDLER_TIMEOUT = "handler_timeout"
+CUTOFF_EXCEEDED = "cutoff_exceeded"
 WORKFLOW_REJECTED = "workflow_rejected"
 DETERMINISTIC = "deterministic"
 UNKNOWN = "unknown"
@@ -160,6 +161,16 @@ class HandlerTimeoutError(RuntimeError):
     """
 
 
+class JobCutoffError(RuntimeError):
+    """A handler exceeded its per-job cutoff deadline (``started_at + cutoff_seconds``).
+
+    The cutoff is requested at job creation and measured from generation start,
+    so it gives an operator a bounded window on a long or unresponsive job even
+    when the default handler timeout is far out. Not retryable: the same job on
+    the same hardware will hit the same wall.
+    """
+
+
 class JobCancelledError(RuntimeError):
     """Raised when a job is cancelled mid-execution.
 
@@ -209,7 +220,12 @@ def classify_job_error(exc: BaseException, message: str | None = None) -> ErrorC
     text = (message if message is not None else str(exc)).strip()
     normalized = text.lower()
 
-    # 1. Explicit handler timeout: deterministic for this job + hardware.
+    # 1. Explicit generation cutoff: the operator asked for a bounded window
+    #    from generation start; never retry, the same job hits the same wall.
+    if isinstance(exc, JobCutoffError):
+        return ErrorClassification(CUTOFF_EXCEEDED, retryable=False)
+
+    # 2. Explicit handler timeout: deterministic for this job + hardware.
     if isinstance(exc, HandlerTimeoutError):
         return ErrorClassification(HANDLER_TIMEOUT, retryable=False)
 
@@ -515,6 +531,21 @@ class JobProcessor:
             handler_timeout = HANDLER_TIMEOUT_BY_TYPE.get(
                 job.job_type, HANDLER_TIMEOUT_SECONDS
             )
+            # The per-job cutoff (started_at + cutoff_seconds) is a second,
+            # operator-requested deadline measured from generation start. Use
+            # the earlier of the two so a short cutoff wins over the default
+            # handler ceiling but can never extend it.
+            effective_timeout = handler_timeout
+            cutoff_binding = False
+            if job.cutoff_at is not None:
+                remaining = (job.cutoff_at - datetime.now()).total_seconds()
+                if remaining <= 0:
+                    raise JobCutoffError(
+                        f"Job {job.id} cutoff of {job.cutoff_seconds}s expired before the handler started"
+                    )
+                if remaining < handler_timeout:
+                    effective_timeout = remaining
+                    cutoff_binding = True
             if inspect.iscoroutinefunction(handler):
                 handler_task = asyncio.create_task(handler(job))
                 watcher_task = asyncio.create_task(
@@ -523,7 +554,7 @@ class JobProcessor:
                 try:
                     result = await asyncio.wait_for(
                         handler_task,
-                        timeout=handler_timeout,
+                        timeout=effective_timeout,
                     )
                 except TimeoutError:
                     handler_task.cancel()
@@ -531,6 +562,14 @@ class JobProcessor:
                         await handler_task
                     except asyncio.CancelledError:
                         pass
+                    # When the per-job cutoff was the binding deadline, the
+                    # wait_for fired at started_at + cutoff_seconds. Report it
+                    # as cutoff_exceeded so the UI can show "cutoff passed"
+                    # rather than a generic handler timeout.
+                    if cutoff_binding:
+                        raise JobCutoffError(
+                            f"Job {job.id} exceeded cutoff of {job.cutoff_seconds}s"
+                        ) from None
                     raise HandlerTimeoutError(
                         f"Job {job.id} exceeded handler timeout of {handler_timeout}s"
                     ) from None

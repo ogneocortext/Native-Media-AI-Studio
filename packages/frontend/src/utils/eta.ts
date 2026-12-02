@@ -120,4 +120,64 @@ export function formatElapsed(seconds: number): string {
   return formatDuration(seconds);
 }
 
-export default { calculateEta, formatDuration, formatElapsed };
+/**
+ * Result of a generation-cutoff calculation for a running job.
+ *
+ * The cutoff deadline is ``started_at + cutoff_seconds`` (computed server-side
+ * when the job transitions to running). This recomputes time-remaining against
+ * ``now`` so the UI shows a live countdown rather than a stale snapshot.
+ */
+export interface CutoffResult {
+  /** Seconds remaining until the cutoff deadline, or null when no cutoff is set. */
+  secondsUntilCutoff: number | null;
+  /** Human-readable remaining time string, or null when overdue / no cutoff. */
+  remainingFormatted: string | null;
+  /** True when the running job has passed its cutoff deadline. */
+  isOverdue: boolean;
+  /** The cutoff deadline as a Date, or null. */
+  deadline: Date | null;
+}
+
+/**
+ * Calculate time until a job's generation cutoff deadline.
+ *
+ * @param cutoffAt - ISO timestamp of the computed cutoff deadline (null if no cutoff)
+ * @param status - Current job status
+ * @param now - Optional reference time (defaults to Date.now())
+ */
+export function calculateCutoff(
+  cutoffAt: string | null,
+  status: string,
+  now: number = Date.now(),
+): CutoffResult {
+  if (!cutoffAt || status !== "running") {
+    return {
+      secondsUntilCutoff: null,
+      remainingFormatted: null,
+      isOverdue: false,
+      deadline: null,
+    };
+  }
+
+  const deadline = new Date(cutoffAt);
+  if (isNaN(deadline.getTime())) {
+    return {
+      secondsUntilCutoff: null,
+      remainingFormatted: null,
+      isOverdue: false,
+      deadline: null,
+    };
+  }
+
+  const secondsUntilCutoff = (deadline.getTime() - now) / 1000;
+  const isOverdue = secondsUntilCutoff <= 0;
+
+  return {
+    secondsUntilCutoff: Math.max(0, secondsUntilCutoff),
+    remainingFormatted: isOverdue ? null : formatDuration(Math.max(0, secondsUntilCutoff)),
+    isOverdue,
+    deadline,
+  };
+}
+
+export default { calculateEta, formatDuration, formatElapsed, calculateCutoff };

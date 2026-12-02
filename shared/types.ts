@@ -77,11 +77,15 @@ export interface Job {
   retry_count: number;
   max_retries: number;
   steps: JobStep[] | null;
+  cutoff_seconds: number | null;
+  cutoff_at: string | null;
   // Computed fields
   is_active: boolean;
   is_terminal: boolean;
   has_error: boolean;
   duration_seconds: number | null;
+  seconds_until_cutoff: number | null;
+  is_overdue: boolean;
   can_retry: boolean;
   can_cancel: boolean;
 }
@@ -90,6 +94,7 @@ export interface JobCreateRequest {
   job_type: JobType;
   params: Record<string, unknown>;
   max_retries: number;
+  cutoff_seconds?: number;
 }
 
 export interface JobUpdateRequest {

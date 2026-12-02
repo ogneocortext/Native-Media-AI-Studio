@@ -23,7 +23,7 @@ import { StatusBadge, ProgressBar } from "../../components/common";
 import type { Job, JobStep } from "@shared/types";
 import { JobStatus } from "@shared/types";
 import { getOutputUrl } from "../../utils/url";
-import { calculateEta, formatElapsed } from "../../utils/eta";
+import { calculateEta, formatElapsed, calculateCutoff } from "../../utils/eta";
 import { useState } from "react";
 
 /**
@@ -335,6 +335,9 @@ export function JobRow({
   const isRunning = job.status === JobStatus.RUNNING;
   // Running jobs get ETA-based elapsed; completed jobs get actual elapsed from timestamps.
   const eta = isRunning ? calculateEta(job.started_at, job.progress, job.status) : null;
+  // Live countdown to the generation cutoff (started_at + cutoff_seconds),
+  // recomputed against now so it doesn't go stale while a job runs.
+  const cutoff = isRunning && job.cutoff_at ? calculateCutoff(job.cutoff_at, job.status) : null;
   const elapsedSeconds = isCompleted
     ? job.started_at && job.completed_at
       ? (new Date(job.completed_at).getTime() - new Date(job.started_at).getTime()) / 1000
@@ -403,6 +406,13 @@ export function JobRow({
                 ) : (
                   <span>Calculating…</span>
                 )}
+                {cutoff ? (
+                  cutoff.isOverdue ? (
+                    <span className="text-error-text font-medium">Cutoff passed</span>
+                  ) : (
+                    <span>· Cutoff {cutoff.remainingFormatted}</span>
+                  )
+                ) : null}
                 {job.duration_seconds ? (
                   <span className="ml-auto">{job.duration_seconds.toFixed(0)}s avg</span>
                 ) : null}
