@@ -28,8 +28,8 @@ export function BoardTimelineStrip({
   const runs: { label: string; start: number; end: number }[] = [];
   for (const scene of scenes) {
     const label = scene.section || scene.id;
-    const last = runs[runs.length - 1];
-    if (last && last.label === label) {
+    const last = runs.at(-1);
+    if (last?.label === label) {
       last.end = scene.end;
     } else {
       runs.push({ label, start: scene.start, end: scene.end });
