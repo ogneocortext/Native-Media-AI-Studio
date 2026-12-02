@@ -1,6 +1,9 @@
-import React, { useEffect } from "react";
-import { Link, useLocation } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
+import { CommandPalette } from "./CommandPalette";
+import { ShortcutsCheatsheet } from "./ShortcutsCheatsheet";
+import { useGlobalShortcuts } from "../../hooks/useKeyboardShortcuts";
 import { startAutoRefresh, stopAutoRefresh } from "../../state/jobStore";
 import { useUIStore } from "../../state/uiStore";
 import { useNsfwStore } from "../../state/nsfwStore";
@@ -37,6 +40,17 @@ interface SSEServiceLike {
 }
 
 export function Layout({ children }: LayoutProps) {
+  const navigate = useNavigate();
+  const [cmdPaletteOpen, setCmdPaletteOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+
+  // Global keyboard shortcuts (Ctrl+K command palette, Ctrl+D dashboard, etc.)
+  // owned by the shell so they work from every route — previously only the
+  // Admin Dashboard registered them.
+  useGlobalShortcuts((path) => {
+    void navigate(path);
+  });
+
   useEffect(() => {
     // Expose stores + SSE service for test harnesses that read state /
     // dispatch events without React rendering.
@@ -53,13 +67,25 @@ export function Layout({ children }: LayoutProps) {
     useHealthStore.getState().connectSSE();
     useJobStore.getState().connectSSE();
     connectNotificationSSE();
+
+    // Command palette toggle (Ctrl+K dispatches this event).
+    const handler = (e: CustomEvent) => {
+      if (e.type === "cmd-palette-open") {
+        setCmdPaletteOpen(true);
+      }
+      if (e.type === "cmd-shortcuts-open") {
+        setShortcutsOpen(true);
+      }
+    };
+    window.addEventListener("cmd-palette-open", handler as EventListener);
     return () => {
       stopAutoRefresh();
       useHealthStore.getState().disconnectSSE();
       useJobStore.getState().disconnectSSE();
       disconnectNotificationSSE();
+      window.removeEventListener("cmd-palette-open", handler as EventListener);
     };
-  }, []);
+  }, [navigate]);
   const { focusMode } = useUIStore();
   const { pathname } = useLocation();
   const roomRoute = pathname === "/room" || pathname.startsWith("/room/");
@@ -82,6 +108,8 @@ export function Layout({ children }: LayoutProps) {
           </Link>
         </footer>
       </div>
+      <CommandPalette isOpen={cmdPaletteOpen} onClose={() => setCmdPaletteOpen(false)} />
+      <ShortcutsCheatsheet isOpen={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   );
 }

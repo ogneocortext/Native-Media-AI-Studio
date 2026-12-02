@@ -24,8 +24,12 @@ import { useAudioLibrary } from "../../hooks/useAudioLibrary";
 import { useJobs } from "../../hooks";
 import { useOutputStore, formatFileSize, getOutputUrl } from "../../state/outputStore";
 import { setPendingAudioFile } from "../../utils/pendingAudio";
+import { loadWizardDraft, clearWizardDraft } from "../../utils/wizardDraft";
+import { setPendingTrack } from "../../utils/pendingTrack";
 import { isAudioFile, probeAudioFile, formatDuration } from "../../utils/audioProbe";
 import { JobStatus } from "@shared/types";
+import type { WizardDraft } from "../../utils/wizardDraft";
+import { STEPS } from "../music-video/types";
 
 const AUDIO_ACCEPT = "audio/*,.mp3,.wav,.flac,.ogg,.m4a";
 const MAX_AUDIO_MB = 500;
@@ -39,6 +43,19 @@ export function Dashboard() {
   const [dropError, setDropError] = useState<string | null>(null);
   const [probing, setProbing] = useState(false);
   const [probeHint, setProbeHint] = useState<string | null>(null);
+  const [wizardDraft, setWizardDraft] = useState<WizardDraft | null>(null);
+
+  useEffect(() => {
+    const draft = loadWizardDraft();
+    if (draft) setWizardDraft(draft);
+  }, []);
+
+  const handleResumeDraft = (draft: WizardDraft) => {
+    setPendingTrack(draft.audioName ?? "");
+    clearWizardDraft();
+    setWizardDraft(null);
+    void navigate("/create/music-video");
+  };
   // Tracks thumbnail URLs that failed to load so we render the type icon
   // instead of a broken-image glyph.
   const [failedThumbs, setFailedThumbs] = useState<Set<string>>(new Set());
@@ -252,6 +269,29 @@ export function Dashboard() {
           You’ll pick style next. We handle cuts on the beat.
         </p>
       </div>
+
+      {wizardDraft && (
+        <Card title="Continue your music video" className="mt-6 border-l-4 border-violet-500 bg-violet-500/5">
+          <div className="p-4 space-y-2">
+            <p className="text-sm font-semibold text-foreground">
+              "{wizardDraft.audioName ?? "untitled"}" — step{" "}
+              <span className="text-violet-300">
+                {STEPS.find((s) => s.id === wizardDraft.step)?.label ?? wizardDraft.step}
+              </span>
+              saved
+            </p>
+            <p className="text-xs text-muted">
+              Your style choices are waiting. Pick the track again and we'll resume where you left off.
+            </p>
+            <button
+              onClick={() => void handleResumeDraft(wizardDraft)}
+              className="px-4 py-2 bg-violet-600 hover:bg-violet-500 text-white rounded-lg text-sm font-medium"
+            >
+              Resume
+            </button>
+          </div>
+        </Card>
+      )}
 
       {/* 3 steps — not 4, not 6 */}
       <div className="grid grid-cols-3 gap-3 mt-6">

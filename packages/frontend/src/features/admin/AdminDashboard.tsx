@@ -28,9 +28,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { Card } from "../../components/common";
-import { NavLink, useLocation, useSearchParams, useNavigate } from "react-router-dom";
-import { CommandPalette } from "./CommandPalette";
-import { useGlobalShortcuts } from "../../hooks/useKeyboardShortcuts";
+import { NavLink, useLocation, useSearchParams } from "react-router-dom";
 import { fetchPortConfig, type PortConfig } from "../../services/portConfig";
 import {
   fetchLocalModels,
@@ -1367,9 +1365,7 @@ export function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
   const [filter, setFilter] = useState("");
   const [searchParams, setSearchParams] = useSearchParams();
-  const [cmdPaletteOpen, setCmdPaletteOpen] = useState(false);
   const [portConfig, setPortConfig] = useState<PortConfig | null>(null);
-  const navigate = useNavigate();
 
   // Load the resolved ports from config/ports.json (via the backend) so the
   // Services and Config tabs never show stale hardcoded values.
@@ -1379,22 +1375,6 @@ export function AdminDashboard() {
       .then((cfg) => { if (!cancelled) setPortConfig(cfg); })
       .catch(() => { /* keep null; tabs fall back to static defaults */ });
     return () => { cancelled = true; };
-  }, []);
-
-  // Keyboard shortcuts
-  useGlobalShortcuts((path) => {
-    void navigate(path);
-  });
-
-  // Command palette toggle
-  useEffect(() => {
-    const handler = (e: CustomEvent) => {
-      if (e.type === "cmd-palette-open") {
-        setCmdPaletteOpen(true);
-      }
-    };
-    window.addEventListener("cmd-palette-open", handler as EventListener);
-    return () => window.removeEventListener("cmd-palette-open", handler as EventListener);
   }, []);
 
   // Sync activeTab with query param
@@ -1420,9 +1400,6 @@ export function AdminDashboard() {
 
   return (
     <div className="h-full flex flex-col min-w-0">
-      {/* Command Palette */}
-      <CommandPalette isOpen={cmdPaletteOpen} onClose={() => setCmdPaletteOpen(false)} />
-
       {/* Header (tab view only; the hub view carries its own header) */}
       {!isHubView && (
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 pb-4 border-b border-border min-w-0">
@@ -1441,12 +1418,6 @@ export function AdminDashboard() {
               className="pl-10 pr-4 py-2 bg-muted border border-border rounded-lg text-sm w-full focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
-          <Keyboard
-            className="text-muted-foreground hover:text-foreground cursor-pointer p-2 rounded-lg hover:bg-muted transition-colors"
-            size={18}
-            onClick={() => setCmdPaletteOpen(true)}
-            aria-label="Open Command Palette (⌘K)"
-          />
         </div>
       </div>
       )}

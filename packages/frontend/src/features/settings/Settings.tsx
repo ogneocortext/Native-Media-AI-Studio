@@ -24,13 +24,16 @@ import {
   Loader2,
   AlertCircle,
   CheckCircle2,
+  Rocket,
 } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, StatusBadge } from "../../components/common";
 
 import { useServiceStatus } from "../../state/healthStore";
 import { useTheme } from "../../utils/theme";
 import { useNsfwStore } from "../../state/nsfwStore";
+import { useFirstRunDetector } from "../onboarding/FirstRunDetector";
 import { getSettings, testServiceConnection } from "../../services/api";
 import { isHealthyAdapterStatus } from "../health/utils";
 import { getPortConfigFromEnv } from "../../services/portConfig";
@@ -69,6 +72,8 @@ interface ConnectionTestResult {
 export function Settings() {
   const serviceStatus = useServiceStatus();
   const { theme, toggleTheme } = useTheme();
+  const navigate = useNavigate();
+  const { reset: resetFirstRun } = useFirstRunDetector();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -554,6 +559,25 @@ export function Settings() {
             <button className="btn btn-secondary flex items-center gap-2" onClick={toggleTheme}>
               {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
               Switch to {theme === "dark" ? "Light" : "Dark"}
+            </button>
+          </div>
+        </Card>
+
+        {/* Onboarding / Quick Start */}
+        <Card title="Onboarding" icon={<Rocket size={18} />}>
+          <div>
+            <p className="font-medium">5-minute quick start</p>
+            <p className="text-xs text-muted">
+              Guided path: drop a song, pick a style, export your first clip.
+            </p>
+            <button
+              className="mt-2 btn btn-secondary text-sm"
+              onClick={() => {
+                resetFirstRun();
+                void navigate("/system/onboarding");
+              }}
+            >
+              Re-run quick start
             </button>
           </div>
         </Card>

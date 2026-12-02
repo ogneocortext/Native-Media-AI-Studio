@@ -99,6 +99,9 @@ export interface VisualizerState {
   audioDuration: number;
   vizMode: VizMode;
   canvas2DMode: Canvas2DMode;
+  /** "simple" hides EQ / stem mixer / post-FX / advanced reactivity; "pro"
+   *  shows the full inspector. Persisted to localStorage. */
+  vizComplexity: "simple" | "pro";
   sceneFrozen: boolean;
   prefersReducedMotion: boolean;
   visualsVisible: boolean;
@@ -158,6 +161,7 @@ export interface VisualizerStateSetters {
   setElapsed: Setter<number>;
   setAudioDuration: Setter<number>;
   setVizMode: Setter<VizMode>;
+  setVizComplexity: Setter<"simple" | "pro">;
   setCanvas2DMode: Setter<Canvas2DMode>;
   setSceneFrozen: Setter<boolean>;
   setPrefersReducedMotion: Setter<boolean>;
@@ -273,6 +277,23 @@ export function useVisualizerState() {
   const [audioDuration, setAudioDuration] = useState(0);
   const [vizMode, setVizMode] = useState<VizMode>("3d");
   const [canvas2DMode, setCanvas2DMode] = useState<Canvas2DMode>("bars");
+  const VIZ_COMPLEXITY_KEY = "visualizer.complexity";
+  const [vizComplexity, setVizComplexity] = useState<"simple" | "pro">(() => {
+    try {
+      const v = localStorage.getItem(VIZ_COMPLEXITY_KEY);
+      if (v === "simple" || v === "pro") return v;
+    } catch {
+      /* no-op */
+    }
+    return "simple";
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(VIZ_COMPLEXITY_KEY, vizComplexity);
+    } catch {
+      /* no-op */
+    }
+  }, [vizComplexity]);
   const [sceneFrozen, setSceneFrozen] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [visualsVisible, setVisualsVisible] = useState(true);
@@ -383,6 +404,7 @@ export function useVisualizerState() {
     elapsed,
     audioDuration,
     vizMode,
+    vizComplexity,
     canvas2DMode,
     sceneFrozen,
     prefersReducedMotion,
@@ -444,6 +466,7 @@ export function useVisualizerState() {
     setElapsed,
     setAudioDuration,
     setVizMode,
+    setVizComplexity,
     setCanvas2DMode,
     setSceneFrozen,
     setPrefersReducedMotion,
