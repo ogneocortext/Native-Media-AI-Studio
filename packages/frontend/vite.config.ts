@@ -111,7 +111,6 @@ const WARMUP_CLIENT_FILES = [
   "./src/main.tsx",
   "./src/App.tsx",
   "./src/components/layout/Sidebar.tsx",
-  "./src/components/layout/TopBar.tsx",
   "./src/features/vst/VSTPage.tsx",
   "./src/features/vst/components/VSTPluginCard.tsx",
   "./src/features/vst/components/VSTChainBuilder.tsx",
