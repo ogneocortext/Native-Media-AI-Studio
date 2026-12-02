@@ -843,8 +843,8 @@ function ConfigTab({ portConfig }: { portConfig: PortConfig | null }) {
   ];
 
   const pythonEnvs = [
-    { env: "nma-studio-cuda", path: "D:\\conda-envs\\nma-studio-cuda\\", python: "3.11.9", useCase: "Backend, audio, ML, CUDA (DEFAULT)", status: "active" },
-    { env: "comfyui-cuda", path: "D:\\conda-envs\\comfyui-cuda\\", python: "3.11.9", useCase: "ComfyUI service ONLY", status: "optional" },
+    { env: "nma-studio-cuda", path: "D:\\py-envs\\nma-studio-cuda\\", python: "3.11.9", useCase: "Backend, audio, ML, CUDA (DEFAULT)", status: "active" },
+    { env: "comfyui-cuda", path: "D:\\py-envs\\comfyui-cuda\\", python: "3.11.9", useCase: "ComfyUI service ONLY", status: "optional" },
     { env: "repo venv", path: "venv\\", python: "3.11.x", useCase: "Fallback / CPU-only", status: "optional" },
     { env: "music-gen", path: "tools/music-gen/.venv\\", python: "3.11.x", useCase: "Music generation (preferred)", status: "optional" },
   ];

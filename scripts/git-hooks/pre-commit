@@ -139,7 +139,7 @@ fi
 # Resolve an interpreter: the studio env first, then anything on PATH.
 PYTHON=""
 for candidate in \
-    "D:/conda-envs/nma-studio-cuda/Scripts/python.exe" \
+    "D:/py-envs/nma-studio-cuda/Scripts/python.exe" \
     "venv/Scripts/python.exe"; do
     if [ -x "$candidate" ]; then
         PYTHON="$candidate"
@@ -157,8 +157,8 @@ if [ -z "$PYTHON" ]; then
     exit 0
 fi
 
-# Run the doc/repo checks against the INDEX — the tree this commit will
-# create — not the working tree. With several agent sessions sharing one
+# Run the doc/repo checks against the INDEX â€” the tree this commit will
+# create â€” not the working tree. With several agent sessions sharing one
 # checkout, a neighbour's uncommitted WIP must neither fail this commit's
 # gates nor let a real violation slip through. The staged tree is
 # materialized in a dedicated linked worktree (.git/nma-check-wt) so the

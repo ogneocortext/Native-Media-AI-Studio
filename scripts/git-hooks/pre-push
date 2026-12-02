@@ -40,7 +40,7 @@ run_chained_hook() {
 # Resolve an interpreter: the studio env first, then anything on PATH.
 PYTHON=""
 for candidate in \
-    "D:/conda-envs/nma-studio-cuda/Scripts/python.exe" \
+    "D:/py-envs/nma-studio-cuda/Scripts/python.exe" \
     "venv/Scripts/python.exe"; do
     if [ -x "$candidate" ]; then
         PYTHON="$candidate"
@@ -66,7 +66,7 @@ fi
 # (works regardless of default branch name); fall back to HEAD~1..HEAD if no
 # upstream is configured. Pass the file list explicitly to --changed so
 # run-gates.py scopes each gate to the files it cares about and caches PASS
-# results by content hash — gates whose inputs haven't changed since a prior
+# results by content hash â€” gates whose inputs haven't changed since a prior
 # PASS are reported [CACHED] instead of re-executed.
 changed_files=$(git diff --name-only @{upstream}..HEAD 2>/dev/null) || true
 if [ -z "$changed_files" ]; then

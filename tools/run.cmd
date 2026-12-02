@@ -24,7 +24,7 @@ if not exist "%REPO_ROOT%\tools\%SCRIPT_PATH%" (
     exit /b 1
 )
 
-set "PYTHON=%REPO_ROOT%\..\..\conda-envs\studio-tools\Scripts\python.exe"
+set "PYTHON=%REPO_ROOT%\..\..\py-envs\studio-tools\Scripts\python.exe"
 if not exist "%PYTHON%" (
     echo studio-tools Python not found at: %PYTHON%
     exit /b 1

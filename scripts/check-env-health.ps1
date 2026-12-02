@@ -8,8 +8,8 @@ $ErrorActionPreference = 'Stop'
 
 $StandalonePython = 'C:\Users\Aomega Imaging\AppData\Local\Programs\Python\Python311\python.exe'
 $StandaloneDir    = 'C:\Users\Aomega Imaging\AppData\Local\Programs\Python\Python311'
-$StudioEnv        = 'D:\conda-envs\nma-studio-cuda'
-$ComfyEnv         = 'D:\conda-envs\comfyui-cuda'
+$StudioEnv        = 'D:\py-envs\nma-studio-cuda'
+$ComfyEnv         = 'D:\py-envs\comfyui-cuda'
 $ForeignEnv       = 'D:\conda-envs\space-analyzer-cuda'
 $ProjectRoot      = Split-Path -Parent $PSScriptRoot
 $ProjectVenv      = Join-Path $ProjectRoot 'venv'
@@ -22,7 +22,7 @@ $Global:ProjectRoot = $ProjectRoot
 # default is only a fallback for a machine without the file.
 $ToolsEnvCfg = Get-PythonEnvConfig -ProjectRoot $ProjectRoot
 $ToolsEnv    = $ToolsEnvCfg['TOOLS_ENV']
-if (-not $ToolsEnv) { $ToolsEnv = 'D:\conda-envs\studio-tools' }
+if (-not $ToolsEnv) { $ToolsEnv = 'D:\py-envs\studio-tools' }
 $ToolsEnvDir = if ($ToolsEnv -match '[\\/]Scripts[\\/]python\.exe$') {
     $ToolsEnv -replace '[\\/]Scripts[\\/]python\.exe$', ''
 } else { $ToolsEnv }

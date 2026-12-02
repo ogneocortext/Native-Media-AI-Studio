@@ -3,6 +3,6 @@
 
 # Inherits standalone deps from tools/requirements-standalone.txt
 # Install with:
-#   D:\conda-envs\studio-tools\Scripts\python.exe -m pip install -r ..\requirements-standalone.txt
+#   D:\py-envs\studio-tools\Scripts\python.exe -m pip install -r ..\requirements-standalone.txt
 
 # Package-specific additions (none currently)

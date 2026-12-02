@@ -46,7 +46,7 @@ def test_classify_workload_model_serving_and_generation():
     assert classify("ollama (model)") == "ollama"
     assert classify("Atomic Chat.exe") == "atomic-chat"
     assert (
-        classify("python.exe", r"D:\conda-envs\comfyui-cuda\Scripts\python.exe main.py --listen")
+        classify("python.exe", r"D:\py-envs\comfyui-cuda\Scripts\python.exe main.py --listen")
         == "comfyui"
     )
     assert classify("ComfyUI.exe") == "comfyui"

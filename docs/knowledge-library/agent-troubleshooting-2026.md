@@ -96,7 +96,7 @@ curl -s http://127.0.0.1:8004/api/health
 Python 3.14's temp cleanup cannot remove `pytest-current`.
 
 ### Fix
-Use `D:\conda-envs\nma-studio-cuda\Scripts\python.exe` (3.11.9, `nma-studio-cuda` venv).
+Use `D:\py-envs\nma-studio-cuda\Scripts\python.exe` (3.11.9, `nma-studio-cuda` venv).
 
 ```powershell
 # Check which Python you're using

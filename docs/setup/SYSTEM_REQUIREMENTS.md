@@ -32,7 +32,7 @@ What this machine ran on 2026-10-28, kept as history. These rows are not require
 | **FFmpeg** (`ffmpeg`, `ffprobe`) | Cover art extraction, video rendering, format probing | `choco install ffmpeg` / `winget install ffmpeg` / https://ffmpeg.org/download.html |
 | **Git** | ComfyUI self-update (`git pull`) in `comfyui_manager.py` | https://git-scm.com/downloads |
 | **PowerShell 7+** | Service scripts (`scripts/*.ps1`) | Windows 11 ships with pwsh; otherwise `winget install Microsoft.PowerShell` |
-| **Python** (`python.exe`) | Backend venv (`D:\conda-envs\nma-studio-cuda\Scripts\python.exe`), ComfyUI runtime venv, standalone tooling venv (`D:\conda-envs\studio-tools\Scripts\python.exe`) | Python 3.11+ (backend/CUDA), Python 3.14+ (standalone tools). Backend `requirements.txt` verified on 3.11 — on 3.12+ exclude the three `opentelemetry-*` lines (see `docs/setup/LINUX_VM.md`) |
+| **Python** (`python.exe`) | Backend venv (`D:\py-envs\nma-studio-cuda\Scripts\python.exe`), ComfyUI runtime venv, standalone tooling venv (`D:\py-envs\studio-tools\Scripts\python.exe`) | Python 3.11+ (backend/CUDA), Python 3.14+ (standalone tools). Backend `requirements.txt` verified on 3.11 — on 3.12+ exclude the three `opentelemetry-*` lines (see `docs/setup/LINUX_VM.md`) |
 | **Node.js 26+ (LTS)** | Frontend dev server, Vite build, MCP tool scripts | https://nodejs.org/ or `fnm use 26` |
 
 ---
@@ -81,9 +81,9 @@ What this machine ran on 2026-10-28, kept as history. These rows are not require
 where.exe ffmpeg ffprobe git pwsh
 
 # Python envs
-D:\conda-envs\nma-studio-cuda\Scripts\python.exe -c "import torch; print('torch', torch.__version__)"
-D:\conda-envs\comfyui-cuda\Scripts\python.exe -c "import torch; print('comfyui torch', torch.__version__)"
-D:\conda-envs\studio-tools\Scripts\python.exe -c "import sys; print('studio-tools', sys.version)"
+D:\py-envs\nma-studio-cuda\Scripts\python.exe -c "import torch; print('torch', torch.__version__)"
+D:\py-envs\comfyui-cuda\Scripts\python.exe -c "import torch; print('comfyui torch', torch.__version__)"
+D:\py-envs\studio-tools\Scripts\python.exe -c "import sys; print('studio-tools', sys.version)"
 
 # Services (canonical ports from config/ports.json)
 curl http://127.0.0.1:8004/api/health

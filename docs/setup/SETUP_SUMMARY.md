@@ -32,10 +32,10 @@ the rows below are its ports/routes, not separate processes.
 
 | Env | Path | Use |
 |-----|------|-----|
-| Primary (CUDA, backend) | `D:\conda-envs\nma-studio-cuda\Scripts\python.exe` — Python 3.11.9, PyTorch 2.14.0+cu126 | Backend, `tools/analyze_and_sync.py`, CUDA processor |
+| Primary (CUDA, backend) | `D:\py-envs\nma-studio-cuda\Scripts\python.exe` — Python 3.11.9, PyTorch 2.14.0+cu126 | Backend, `tools/analyze_and_sync.py`, CUDA processor |
 | System CUDA Toolkit | `C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.4` — nvcc 12.4 | `nvcc`, Nsight profiling, native CUDA builds |
-| ComfyUI Runtime | `D:\conda-envs\comfyui-cuda\Scripts\python.exe` — PyTorch 2.14.0+cu126 | ComfyUI service only |
-| Standalone tooling | `D:\conda-envs\studio-tools\Scripts\python.exe` — Python 3.14.x | Pure-tooling scripts that do NOT import backend/CUDA/ComfyUI code |
+| ComfyUI Runtime | `D:\py-envs\comfyui-cuda\Scripts\python.exe` — PyTorch 2.14.0+cu126 | ComfyUI service only |
+| Standalone tooling | `D:\py-envs\studio-tools\Scripts\python.exe` — Python 3.14.x | Pure-tooling scripts that do NOT import backend/CUDA/ComfyUI code |
 | Fallback (CPU) | `.\venv\Scripts\python.exe` | CPU-only fallback |
 
 `nma-studio-cuda` and `comfyui-cuda` are standalone venvs built from `C:\Users\Aomega Imaging\AppData\Local\Programs\Python\Python311` (3.11.9), fully decoupled from `D:\conda-envs\space-analyzer-cuda` (different project — do not touch). `studio-tools` is a standalone venv built from `C:\Python314\python.exe` (3.14.x) for pure-tooling scripts. Former `runtime/venvs/.venvs/venv_*` 8-venv matrix was a draft plan and was never created — see `docs/setup/python-environments.md`.
@@ -106,10 +106,10 @@ pnpm servers status
 # or: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\manage-servers.ps1 -Action status
 
 # Backend only (studio venv, CUDA) — dynamic port via port_manager.py
-D:\conda-envs\nma-studio-cuda\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --app-dir packages/backend
+D:\py-envs\nma-studio-cuda\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --app-dir packages/backend
 
 # ComfyUI (own runtime env) — --enable-manager required for Manager queue API
-D:\conda-envs\comfyui-cuda\Scripts\python.exe main.py --port 8188 --disable-pinned-memory --enable-manager
+D:\py-envs\comfyui-cuda\Scripts\python.exe main.py --port 8188 --disable-pinned-memory --enable-manager
 # WorkingDirectory: D:\Backup of Important Data for Windows 11 Upgrade\ComfyUI
 ```
 

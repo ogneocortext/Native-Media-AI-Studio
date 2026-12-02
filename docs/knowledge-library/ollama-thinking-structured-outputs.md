@@ -127,7 +127,7 @@ Two different things, and only one of them is in play:
 - **Python `ollama` package** — installed at **0.6.1**, but in
   `C:\Users\Aomega Imaging\AppData\Local\Programs\Python\Python311`
   (`base_prefix` only). It is **not** importable from
-  `D:\conda-envs\nma-studio-cuda`, which is where the backend actually runs.
+  `D:\py-envs\nma-studio-cuda`, which is where the backend actually runs.
 
 So the backend reaches Ollama through `core/ollama_client.py::chat_content`,
 which POSTs to `/api/chat` directly with `aiohttp`. The 0.6.1 client is not in

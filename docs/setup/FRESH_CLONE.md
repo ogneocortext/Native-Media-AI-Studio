@@ -19,7 +19,7 @@ Restore — one command does vendor + bindings + build + verify:
 
 ```powershell
 python tools/build_chip_cores.py --python <backend-python>
-# e.g. --python D:\conda-envs\nma-studio-cuda\python.exe
+# e.g. --python D:\py-envs\nma-studio-cuda\python.exe
 # add --core nuked-opn2 to build a single core, --force to re-vendor
 ```
 

@@ -272,7 +272,7 @@ estimator.** The honest options:
 
 All measurements used `output/stems/htdemucs/*/drums.wav` at `sr=22050`,
 matching `stem_remixer.REMIX_SR`, via
-`D:\conda-envs\nma-studio-cuda\Scripts\python.exe` (librosa 0.11.0).
+`D:\py-envs\nma-studio-cuda\Scripts\python.exe` (librosa 0.11.0).
 
 Lessons that generalise:
 

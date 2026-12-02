@@ -39,7 +39,7 @@ DEFAULT_PORT = getattr(config, "comfyui_port", 8188)
 # incompatible packages into ComfyUI.
 # NOTE: These checks are validated lazily (at start/update time), NOT at import
 # time, so the backend can boot even when ComfyUI is not installed.
-_COMFYUI_PYTHON = Path(r"D:\conda-envs\comfyui-cuda\Scripts\python.exe")
+_COMFYUI_PYTHON = Path(r"D:\py-envs\comfyui-cuda\Scripts\python.exe")
 
 
 def _get_venv_python() -> Path:

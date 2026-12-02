@@ -33,7 +33,7 @@ per-frame letter + mouth PNGs ──► compositor (outer-lip coverage + palette
 | Piece | Location / version |
 |---|---|
 | Rhubarb Lip Sync | `tools/rhubarb/Rhubarb-Lip-Sync-1.14.0-Windows/` (MIT, CPU-only) |
-| ComfyUI | `D:\Backup of Important Data for Windows 11 Upgrade\ComfyUI`, port 8188, env `D:\conda-envs\comfyui-cuda` |
+| ComfyUI | `D:\Backup of Important Data for Windows 11 Upgrade\ComfyUI`, port 8188, env `D:\py-envs\comfyui-cuda` |
 | Checkpoint | `models/checkpoints/animagine-xl-4.0.safetensors` (6.5 GB, SDXL anime) |
 | ControlNet | `models/controlnet/noob-sdxl-controlnet-lineart_anime_fp16.safetensors` (2.33 GB, fp16 — the ONLY download this recipe needed) |
 | Scripts | `docs/scratch/` (gitignored — see "One-off steps" below) |

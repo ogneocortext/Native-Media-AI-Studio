@@ -183,7 +183,7 @@ def parse_model_table(text: str) -> tuple[list[str], list[str]]:
 # file name alone makes every probe match the first python.exe in the document.
 _PROBES = {
     "python3.14": (r"C:\Python314\python.exe", "Python 3.14", "Python314"),
-    "nma-studio-cuda": (r"D:\conda-envs\nma-studio-cuda\Scripts\python.exe",
+    "nma-studio-cuda": (r"D:\py-envs\nma-studio-cuda\Scripts\python.exe",
                         "Python 3.11 (nma-studio-cuda)", "nma-studio-cuda"),
 }
 

@@ -33,7 +33,7 @@ type: concept
 | `C:\Python314\python.exe`                                                    | 3.14.x  | ✅ Used for `studio-tools` venv (pure-tooling scripts, no torch/CUDA)                                               |
 | `winget` v1.29.290 available                                                 | —       | Install more standalone Pythons via `winget install Python.Python.3.11` (or `Python.Python.312`)                    |
 
-### `D:\conda-envs` environments
+### `D:\py-envs` environments (project venvs)
 
 | Env                   | Size    | Python  | Base / parent                              | Role                                                           | Torch        |
 | --------------------- | ------- | ------- | ------------------------------------------ | -------------------------------------------------------------- | ------------ |
@@ -46,11 +46,11 @@ type: concept
 
 ```
 C:\Users\Aomega Imaging\AppData\Local\Programs\Python\Python311 (3.11.9, standalone)
-├── D:\conda-envs\nma-studio-cuda    (this project: backend + GPU)
-└── D:\conda-envs\comfyui-cuda       (ComfyUI runtime venv)
+├── D:\py-envs\nma-studio-cuda    (this project: backend + GPU)
+└── D:\py-envs\comfyui-cuda       (ComfyUI runtime venv)
 
 C:\Python314 (3.14.x, standalone)
-└── D:\conda-envs\studio-tools       (this project: pure tooling, no torch)
+└── D:\py-envs\studio-tools       (this project: pure tooling, no torch)
 
 D:\conda-envs\space-analyzer-cuda  (Python 3.12.13 — ANOTHER PROJECT'S env)
 └── D:\moto-vision-venv              (moto-vision project venv, --system-site-packages)
@@ -73,14 +73,14 @@ be copied — migrate them like this instead:
 & D:\path\to\source-env\Scripts\python.exe -m pip freeze > reqs-export.txt
 
 # 2. Create a fresh venv from a STANDALONE interpreter (never from another project's env)
-& "C:\Users\Aomega Imaging\AppData\Local\Programs\Python\Python311\python.exe" -m venv D:\conda-envs\new-env
+& "C:\Users\Aomega Imaging\AppData\Local\Programs\Python\Python311\python.exe" -m venv D:\py-envs\new-env
 
 # 3. Install — pin torch FIRST with the correct CUDA index, then the rest
-& D:\conda-envs\new-env\Scripts\python.exe -m pip install torch==2.14.0 torchvision torchaudio --index-url https://download.pytorch.org/whl/cu126
-& D:\conda-envs\new-env\Scripts\python.exe -m pip install -r reqs-export.txt
+& D:\py-envs\new-env\Scripts\python.exe -m pip install torch==2.14.0 torchvision torchaudio --index-url https://download.pytorch.org/whl/cu126
+& D:\py-envs\new-env\Scripts\python.exe -m pip install -r reqs-export.txt
 
 # 4. Validate (see §6)
-& D:\conda-envs\new-env\Scripts\python.exe -m pip check
+& D:\py-envs\new-env\Scripts\python.exe -m pip check
 ```
 
 Prefer the project's own `packages/backend/requirements.txt` +
@@ -138,7 +138,7 @@ Key facts:
 - Before committing any torch upgrade, verify kernel support:
 
 ```powershell
-& D:\conda-envs\nma-studio-cuda\Scripts\python.exe -c "import torch; print(torch.__version__, torch.version.cuda); print(torch.cuda.get_arch_list()); print(torch.cuda.is_available())"
+& D:\py-envs\nma-studio-cuda\Scripts\python.exe -c "import torch; print(torch.__version__, torch.version.cuda); print(torch.cuda.get_arch_list()); print(torch.cuda.is_available())"
 # Pass criteria: arch list contains 'sm_61' and is_available() is True
 ```
 

@@ -49,7 +49,7 @@ if (Test-Path -LiteralPath $envFile) {
     }
 }
 if (-not $pythonExe) {
-    $pythonExe = 'D:\conda-envs\nma-studio-cuda\Scripts\python.exe'
+    $pythonExe = 'D:\py-envs\nma-studio-cuda\Scripts\python.exe'
 }
 
 if (Test-Path -LiteralPath $pythonExe) {
