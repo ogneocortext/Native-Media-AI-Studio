@@ -318,14 +318,101 @@ ComfyUI → GLB/FBX → Unity Import → Material (Standard/URP) → Render → 
 
 ---
 
+## Unity CLI 1.0 (verified 2026-11-30)
+
+Unity shipped the **Unity CLI 1.0** on 2026-11-17 (announced at Unite Tokyo). It is
+already installed on this machine: `unity` on PATH resolves to
+`C:\Users\Aomega Imaging\AppData\Local\Unity\bin\unity.exe`, version `1.0.0`.
+1.x carries a stable command/flag/output contract — breaking changes get a
+deprecation warning first, so docs written against it stay valid.
+
+### What it is
+
+A native binary (winget/Homebrew/APT) that manages Editors, modules, licenses,
+projects, VCS, builds and tests from the terminal — and, crucially for us,
+**drives a running Editor through the same `com.unity.pipeline` package our
+`unity-mcp-bridge.mjs` already uses**. `unity status` lists connected Editors;
+`unity command <group> <name>` executes Pipeline commands; `unity command
+script eval '<csharp>'` runs arbitrary C#. It is complementary to our bridge,
+not a replacement: the CLI reaches more (Editor lifecycle, builds, tests,
+plugins) but only exists where a shell does — the MCP bridge is what Kilo/Devin
+hosts without shell access use, and it also carries the repo-specific
+music-video tools (`get_beat_data`, `create_beat_animation`,
+`plan_unity_scene`) the CLI knows nothing about.
+
+### Commands that matter for this repo
+
+| Need | Command |
+| ---- | ------- |
+| Launch the MCP project and wait until it takes commands | `unity open <repo>\unity-project-mcp --until-ready` |
+| Check whether an Editor is connected/ready | `unity status` / `unity status --until-ready --project-path <path>` |
+| List/run Pipeline commands without the bridge | `unity command`, `unity command <group> <name>` |
+| Machine-readable everything | `--format json` on any command; parse `.data.items[]` for listings |
+| Scripting-API docs for our editor version | `unity docs <topic>`; `unity docs cache add` for offline |
+| Project health audit (Project Auditor) | `unity projects audit` |
+| Batch builds / EditMode-PlayMode tests | `unity build`, `unity test` (JUnit report via `--report-format junit`) |
+| CLI release notes | `unity changelog`; update via `unity self-update` (keeps last 3 versions) |
+| Agent-facing CLI guide | `unity skill show` (prints the full task-oriented skill) |
+
+### Operational notes learned from `unity skill show` (the CLI's own agent doc)
+
+- **`unity open --until-ready` is the supported replacement for the missing
+  headless script.** It waits until the Editor can take commands (default
+  300s, `--timeout`), and a modal dialog that would hang a script surfaces as
+  exit code `18 AWAITING_INPUT` instead — answer it with `unity command editor
+  dialog`. Exit `10 READY_TIMEOUT` means the Editor is still running but never
+  became ready.
+- **Search before concluding something doesn't exist:** `unity commands --grep
+  <term>` covers built-in commands, the plugin catalog, *and* the connected
+  Editor's Pipeline commands. `unity command <name> --help` prints parameters
+  read live from the Editor.
+- **Never hand-edit `.unity`/`.prefab`/`.asset` YAML while an Editor is
+  reachable** — same rule our skill already states; the CLI makes the live
+  path easy enough that there is no excuse.
+- **Sandbox caveat:** a sandboxed agent shell can hide a genuinely running
+  Editor from `unity status`. If the CLI says no Editor but one is open,
+  suspect the sandbox before concluding Unity is down.
+- **Catalog plugins:** `unity plugins` lists installable Unity plugins;
+  `unity plugin install <id>` installs one (asks for EULA acceptance first,
+  `--local` writes its skill into the project). Example: `ai` (Unity AI
+  Generators) — alpha, staff-gated, may fail for normal accounts.
+  `unity plugin install <id> --local` + `unity skill install <client>` mirrors
+  a plugin's own agent skill.
+- **Licensing/CI:** Build Server license now covers agents/automation on
+  headless Editors, not just builds. `unity license activate` reads
+  `UNITY_LICENSE_SERIAL` from env (CI pattern: `--floating` or offline
+  `--generate-request`). A containerized Linux headless Editor is announced as
+  coming soon.
+- **`unity setup` / `unity skill install --all`** installs Unity's official
+  agent plugins (Claude Code, Codex, Grok Build, Antigravity) and skills for
+  every agent on the machine. Our repo's `unity-mcp` skill covers the bridge;
+  Unity's own skills cover CLI/Pipeline operation — they coexist.
+- `UNITY_PROJECT_PATH`, `UNITY_NON_INTERACTIVE`, `UNITY_NO_BANNER`,
+  `UNITY_QUIET`, `UNITY_FORMAT` env vars mirror the global flags; `--yes` +
+  `--non-interactive` for CI.
+
+### What this does NOT change
+
+- The MCP bridge (`tools/mcp/unity-mcp-bridge.mjs`) stays the agent-facing
+  surface for hosts configured through MCP. It reads the same
+  `Library/Pipeline/.unity-pipeline-port` file and hits the same HTTP API the
+  CLI's `unity command` uses.
+- Our Unity projects (`unity-project-mcp` on 6000.6.0f1 + `com.unity.pipeline
+  0.6.0-exp.1`, `unity-visualizer` on URP 17) are unchanged; the CLI works with
+  whatever Editor version the project declares.
+
+---
+
 ## Setup & Operation
 
 ### Starting Unity for Headless Rendering
 
-> **Corrected 2026-11-05:** `scripts\start-unity-headless.ps1` does not
-> exist. Start Unity Editor with `unity-project-mcp/` open (the Pipeline
-> server writes its port to `Library/Pipeline/.unity-pipeline-port`), or
-> launch the Editor manually — there is no dedicated headless script.
+> **Corrected 2026-11-05, updated 2026-11-30:** `scripts\start-unity-headless.ps1`
+> does not exist. As of Unity CLI 1.0 the supported launch path is
+> `unity open <repo>\unity-project-mcp --until-ready` (waits for Pipeline
+> readiness, surfaces blocking dialogs as exit 18). Launching `Unity.exe`
+> directly with `-projectPath` still works — the Pipeline server writes its
+> port to `Library/Pipeline/.unity-pipeline-port` either way.
 
 ```powershell
 # Launch Unity Editor with the MCP project open
@@ -385,4 +472,4 @@ The bridge ships **disabled** in client configs until Unity is running
 
 ---
 
-_Last updated: 2026-09-24_
+_Last updated: 2026-11-30_
