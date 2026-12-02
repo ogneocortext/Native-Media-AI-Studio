@@ -300,3 +300,56 @@ export interface JobsListResponse {
   jobs: Job[];
   stats: QueueStats;
 }
+
+// ============================================================================
+// ComfyUI Run Performance Tracking
+// ============================================================================
+
+export interface ComfyUIRunRecord {
+  id: string;
+  prompt_id: string;
+  workflow_type: string;
+  model_name: string;
+  model_variant: string;
+  seed: number;
+  steps: number;
+  cfg: number;
+  width: number;
+  height: number;
+  num_frames: number;
+  fps: number;
+  duration_seconds: number;
+  comfyui_execution_time: number;
+  queue_time_seconds: number;
+  status: string;
+  error_message: string;
+  created_at: string;
+}
+
+export interface ComfyUIRunHistoryResponse {
+  runs: ComfyUIRunRecord[];
+  count: number;
+  limit: number;
+  offset: number;
+}
+
+export interface ComfyUIPerformanceStats {
+  days: number;
+  total_count: number;
+  avg_duration_seconds: number;
+  min_duration_seconds: number;
+  max_duration_seconds: number;
+  p95_duration_seconds: number;
+  per_model: Array<{
+    model_name: string;
+    count: number;
+    avg_duration_seconds: number;
+    min_duration_seconds: number;
+    max_duration_seconds: number;
+  }>;
+  per_workflow_type: Array<{
+    workflow_type: string;
+    count: number;
+    avg_duration_seconds: number;
+  }>;
+}

@@ -551,8 +551,36 @@ class ComfyUIAdapter(BaseAdapter):
         prompt_id = await self._submit_prompt(workflow)
         self._current_prompt_id = prompt_id
 
-        # Wait for completion
+        # Wait for completion and record performance metrics
+        start_time = time.monotonic()
         image_data = await self._wait_for_result(prompt_id)
+        duration_seconds = time.monotonic() - start_time
+
+        # Read ComfyUI's own execution_time from history for comparison
+        comfyui_exec_time = 0.0
+        try:
+            history = await _cu.fetch_history(self.base_url, prompt_id, timeout=5)
+            entry = history.get(prompt_id, {})
+            status_info = entry.get("status", {})
+            comfyui_exec_time = float(status_info.get("execution_time", 0.0) or 0.0)
+        except Exception:
+            pass
+
+        from ..services.comfyui_performance import record_comfyui_run
+
+        record_comfyui_run(
+            prompt_id=prompt_id,
+            workflow_type="image",
+            model_name=params.get("ckpt_name", ""),
+            seed=actual_seed,
+            steps=steps,
+            cfg=cfg_scale,
+            width=width,
+            height=height,
+            duration_seconds=duration_seconds,
+            comfyui_execution_time=comfyui_exec_time,
+            status="completed",
+        )
 
         return {
             "image": image_data,
@@ -737,10 +765,42 @@ class ComfyUIAdapter(BaseAdapter):
         prompt_id = await self._submit_prompt(workflow)
         self._current_prompt_id = prompt_id
 
-        # Wait for video completion. AnimateDiff can take several minutes even
-        # for short clips, so never use the clip duration as the timeout.
+        # Wait for video completion and record performance metrics.
+        # AnimateDiff can take several minutes even for short clips, so never
+        # use the clip duration as the timeout.
+        start_time = time.monotonic()
         video_timeout = max(900, eff_frames * fps * 2)
         video_path = await self._wait_for_video_result(prompt_id, timeout=video_timeout)
+        duration_seconds = time.monotonic() - start_time
+
+        # Read ComfyUI's own execution_time from history for comparison
+        comfyui_exec_time = 0.0
+        try:
+            history = await _cu.fetch_history(self.base_url, prompt_id, timeout=5)
+            entry = history.get(prompt_id, {})
+            status_info = entry.get("status", {})
+            comfyui_exec_time = float(status_info.get("execution_time", 0.0) or 0.0)
+        except Exception:
+            pass
+
+        from ..services.comfyui_performance import record_comfyui_run
+
+        record_comfyui_run(
+            prompt_id=prompt_id,
+            workflow_type="video",
+            model_name=ckpt_name,
+            model_variant=model_variant,
+            seed=actual_seed,
+            steps=steps,
+            cfg=cfg_scale,
+            width=width,
+            height=height,
+            num_frames=eff_frames,
+            fps=fps,
+            duration_seconds=duration_seconds,
+            comfyui_execution_time=comfyui_exec_time,
+            status="completed",
+        )
 
         return {
             "video_path": video_path,

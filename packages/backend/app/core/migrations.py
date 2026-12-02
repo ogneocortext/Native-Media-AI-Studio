@@ -1019,6 +1019,45 @@ def _migrate_v32(conn: sqlite3.Connection):
     """)
 
 
+def _migrate_v33(conn: sqlite3.Connection):
+    """Add comfyui_run_times table for ComfyUI generation performance tracking.
+
+    Records wall-clock duration, ComfyUI-reported execution time, queue wait,
+    and model/seed/steps metadata for every ComfyUI generation so users can
+    compare performance across models, workflows, and settings over time.
+    """
+    conn.executescript("""
+        CREATE TABLE IF NOT EXISTS comfyui_run_times (
+            id TEXT PRIMARY KEY,
+            prompt_id TEXT NOT NULL,
+            workflow_type TEXT NOT NULL DEFAULT 'image',
+            model_name TEXT DEFAULT '',
+            model_variant TEXT DEFAULT '',
+            seed INTEGER DEFAULT 0,
+            steps INTEGER DEFAULT 0,
+            cfg REAL DEFAULT 0.0,
+            width INTEGER DEFAULT 0,
+            height INTEGER DEFAULT 0,
+            num_frames INTEGER DEFAULT 0,
+            fps INTEGER DEFAULT 0,
+            duration_seconds REAL NOT NULL DEFAULT 0.0,
+            comfyui_execution_time REAL DEFAULT 0.0,
+            queue_time_seconds REAL DEFAULT 0.0,
+            status TEXT DEFAULT 'completed',
+            error_message TEXT DEFAULT '',
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE INDEX IF NOT EXISTS idx_comfyui_run_times_prompt_id
+            ON comfyui_run_times(prompt_id);
+        CREATE INDEX IF NOT EXISTS idx_comfyui_run_times_workflow_type
+            ON comfyui_run_times(workflow_type);
+        CREATE INDEX IF NOT EXISTS idx_comfyui_run_times_model_name
+            ON comfyui_run_times(model_name);
+        CREATE INDEX IF NOT EXISTS idx_comfyui_run_times_created_at
+            ON comfyui_run_times(created_at);
+    """)
+
+
 def get_schema_version(conn: sqlite3.Connection) -> int:
     """Read the current schema version from the database."""
     row = conn.execute("PRAGMA user_version").fetchone()
@@ -1156,6 +1195,8 @@ def init_db(db_path: Path | None = None):
                         _migrate_v31(conn)
                     if current_version < 32:
                         _migrate_v32(conn)
+                    if current_version < 33:
+                        _migrate_v33(conn)
 
                     set_schema_version(conn, SCHEMA_VERSION)
                     logger.info("Database initialized at version %d", SCHEMA_VERSION)

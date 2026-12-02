@@ -23,6 +23,11 @@ from ..core.model_tiers import VRAM_REQUIREMENTS, classify_model_variant
 from ..models.generation import ImageGenerationRequest, VideoGenerationRequest  # noqa: TC001
 from ..models.job import JobCreateRequest, JobType
 from ..queue.manager import queue_manager
+from ..services.comfyui_performance import (
+    get_comfyui_performance_stats,
+    get_comfyui_run_history,
+    record_comfyui_run,
+)
 
 logger = logging.getLogger(__name__)
 # Router without prefix - included by main.py with prefix "/api/integrations"
@@ -755,3 +760,88 @@ async def queue_image_job(service_name: str, request: ImageGenerationRequest) ->
         )
     )
     return {"job_id": job.id, "status": job.status}
+
+
+@router.post("/comfyui/run-times")
+async def record_comfyui_run_time(
+    prompt_id: str,
+    workflow_type: str = "image",
+    model_name: str = "",
+    model_variant: str = "",
+    seed: int = 0,
+    steps: int = 0,
+    cfg: float = 0.0,
+    width: int = 0,
+    height: int = 0,
+    num_frames: int = 0,
+    fps: int = 0,
+    duration_seconds: float = 0.0,
+    comfyui_execution_time: float = 0.0,
+    status: str = "completed",
+    error_message: str = "",
+) -> dict:
+    """Record a ComfyUI generation run's performance metrics.
+
+    Called by the ComfyUI adapter after a generation completes so the studio
+    can track how long different models, workflows, and settings take over time.
+    """
+    run_id = record_comfyui_run(
+        prompt_id=prompt_id,
+        workflow_type=workflow_type,
+        model_name=model_name,
+        model_variant=model_variant,
+        seed=seed,
+        steps=steps,
+        cfg=cfg,
+        width=width,
+        height=height,
+        num_frames=num_frames,
+        fps=fps,
+        duration_seconds=duration_seconds,
+        comfyui_execution_time=comfyui_execution_time,
+        status=status,
+        error_message=error_message,
+    )
+    return {"run_id": run_id, "status": "recorded"}
+
+
+@router.get("/comfyui/run-times")
+async def list_comfyui_run_times(
+    limit: int = 50,
+    offset: int = 0,
+    workflow_type: str | None = None,
+    model_name: str | None = None,
+    start_date: str | None = None,
+    end_date: str | None = None,
+    status: str | None = None,
+) -> dict:
+    """Query historical ComfyUI run records with optional filters.
+
+    Returns runs ordered by created_at descending (newest first).
+    """
+    runs = get_comfyui_run_history(
+        limit=limit,
+        offset=offset,
+        workflow_type=workflow_type,
+        model_name=model_name,
+        start_date=start_date,
+        end_date=end_date,
+        status=status,
+    )
+    return {"runs": runs, "count": len(runs), "limit": limit, "offset": offset}
+
+
+@router.get("/comfyui/run-times/stats")
+async def get_comfyui_run_stats(
+    days: int = 30,
+    workflow_type: str | None = None,
+    model_name: str | None = None,
+) -> dict:
+    """Compute aggregate performance statistics for ComfyUI runs.
+
+    Returns average, min, max, p95 duration, count, and per-model breakdown
+    for completed runs within the given lookback window.
+    """
+    return get_comfyui_performance_stats(
+        days=days, workflow_type=workflow_type, model_name=model_name
+    )

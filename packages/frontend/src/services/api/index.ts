@@ -485,3 +485,15 @@ export {
   buildUnityAudioFrameProperties,
 } from "./unity";
 export type { UnityStatus, UnityCommandResult, UnityCommandInfo } from "./unity";
+
+// ComfyUI run performance tracking
+export {
+  recordComfyuiRunTime,
+  fetchComfyuiRunTimes,
+  fetchComfyuiPerformanceStats,
+} from "./comfyuiPerformance";
+export type {
+  ComfyUIRunRecord,
+  ComfyUIRunHistoryResponse,
+  ComfyUIPerformanceStats,
+} from "@shared/types";
