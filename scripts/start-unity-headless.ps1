@@ -33,17 +33,32 @@ function Get-UnityExecutable {
     $configured = $env:UNITY_EXECUTABLE
     if ($configured -and (Test-Path -LiteralPath $configured)) { return $configured }
 
-    # Editor installs live in two layouts: Hub's
-    # 'C:\Program Files\Unity\Hub\Editor\<ver>\Editor\Unity.exe' and the Unity
-    # CLI 1.x layout 'C:\Program Files\Unity <ver>\Editor\Unity.exe'. The Hub\Editor
-    # dir itself is often empty, so glob both shapes rather than recursing Program Files.
+    # Editor installs live in several layouts: Hub's
+    # 'C:\Program Files\Unity\Hub\Editor\<ver>\Editor\Unity.exe', the Unity
+    # CLI 1.x layout 'C:\Program Files\Unity <ver>\Editor\Unity.exe', and
+    # whatever root `unity install-path` currently points at (this machine:
+    # D:\Unity\Editors, because C: is nearly full). The Hub\Editor dir itself
+    # is often empty, so glob known shapes rather than recursing Program Files.
     $exes = @(
-        Get-ChildItem 'C:\Program Files\Unity*\Editor\Unity.exe' -ErrorAction SilentlyContinue |
-            ForEach-Object { $_.FullName }
+        # CLI 1.x layout: 'C:\Program Files\Unity <ver>\Editor\Unity.exe'
+        Get-ChildItem 'C:\Program Files\Unity*\Editor\Unity.exe' -ErrorAction SilentlyContinue
     ) + @(
-        Get-ChildItem 'C:\Program Files\Unity\Hub\Editor\*\Editor\Unity.exe' -ErrorAction SilentlyContinue |
-            ForEach-Object { $_.FullName }
-    ) | Select-Object -Unique
+        # Hub layout: 'C:\Program Files\Unity\Hub\Editor\<ver>\Editor\Unity.exe'
+        Get-ChildItem 'C:\Program Files\Unity\Hub\Editor\*\Editor\Unity.exe' -ErrorAction SilentlyContinue
+    )
+
+    # Whatever root `unity install-path` points at (this machine: D:\Unity\Editors,
+    # because C: is nearly full). Dedicated to editors, so a shallow recurse is cheap.
+    $unityCmd = Get-Command unity -ErrorAction SilentlyContinue
+    if ($unityCmd) {
+        try {
+            $ip = (unity install-path --get --format json | ConvertFrom-Json).data.path
+            if ($ip -and (Test-Path -LiteralPath $ip)) {
+                $exes += Get-ChildItem -LiteralPath $ip -Filter Unity.exe -Recurse -Depth 3 -ErrorAction SilentlyContinue
+            }
+        } catch { }
+    }
+    $exes = @($exes | ForEach-Object { $_.FullName } | Select-Object -Unique)
     if (-not $exes) {
         throw 'Unity.exe not found. Set UNITY_EXECUTABLE to the Unity Editor executable.'
     }

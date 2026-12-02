@@ -36,8 +36,8 @@ type: entity
 
 | Project              | Purpose                                                    | Unity Version    | Render Path       |
 | -------------------- | ---------------------------------------------------------- | ---------------- | ----------------- |
-| `unity-project-mcp/` | Headless scene generation + frame capture for music videos | 6000.x (Unity 6) | Built-in Pipeline |
-| `unity-visualizer/`  | Standalone audio-reactive visualization (URP 17.0.0)       | 6000.6.0f1       | URP               |
+| `unity-project-mcp/` | Headless scene generation + frame capture for music videos | 6000.6.7f1       | Built-in Pipeline |
+| `unity-visualizer/`  | Standalone audio-reactive visualization (URP)              | 6000.6.7f1       | URP 17.6          |
 
 ### Key Scripts
 
@@ -420,12 +420,16 @@ writes its authenticated Pipeline port descriptor to
 the process is intentionally left running.
 
 Editor discovery inside the script prefers `UNITY_EXECUTABLE`, then globs
-both install layouts — Hub's `C:\Program Files\Unity\Hub\Editor\<ver>\...`
-and the Unity CLI 1.x layout `C:\Program Files\Unity <ver>\Editor\Unity.exe`.
-As of 2026-12-02 the machine has **6000.6.3f1 and 6000.6.7f1 installed but not
-the pinned 6000.6.0f1** — the script now warns and launches the newest
-installed editor, which makes Unity rewrite `ProjectVersion.txt` (a real
-repo-file change; pass `UNITY_EXECUTABLE` to pin a version deliberately).
+both install layouts — Hub's `C:\Program Files\Unity\Hub\Editor\<ver>\...`,
+the Unity CLI 1.x layout `C:\Program Files\Unity <ver>\Editor\Unity.exe`,
+and whatever `unity install-path --get` reports (currently `D:\Unity\Editors`
+— C: was nearly full). Both projects were upgraded 6000.6.0f1 → **6000.6.7f1**
+on 2026-12-02 via `unity projects upgrade` (URP 17.0.0 → 17.6.0, Timeline
+1.8.13 → 6.6.0, VFX Graph → 17.6.0 in visualizer). The newest SUPPORTED
+release is 6000.6.11f1, but `unity install` and a manual elevated
+`UnitySetup64.exe /S /D=` both fail silently on this machine — install it via
+the Unity Hub GUI when convenient, then `unity projects upgrade --to
+6000.6.11f1`.
 
 For a GUI Editor instead of batchmode, `unity open <project> --until-ready`
 (Unity CLI 1.x) is the supported launch-and-wait path; once the Pipeline
