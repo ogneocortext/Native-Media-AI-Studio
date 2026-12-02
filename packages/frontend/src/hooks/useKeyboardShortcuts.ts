@@ -46,7 +46,7 @@ export function useKeyboardShortcuts(shortcuts: Shortcut[]) {
 export function getDefaultShortcuts(navigate: (path: string) => void): Shortcut[] {
   return [
     // Global
-    { key: "k", ctrlKey: true, action: () => window.dispatchEvent(new CustomEvent("cmd-palette-open")), description: "Open Command Palette", category: "Global" },
+    { key: "k", ctrlKey: true, shiftKey: true, action: () => window.dispatchEvent(new CustomEvent("cmd-palette-open")), description: "Open Command Palette", category: "Global" },
     { key: "?", shiftKey: true, action: () => window.dispatchEvent(new CustomEvent("cmd-shortcuts-open")), description: "Keyboard shortcuts", category: "Global" },
     { key: "d", ctrlKey: true, shiftKey: true, action: () => window.dispatchEvent(new CustomEvent("debug-panel-toggle")), description: "Toggle Debug Panel", category: "Global" },
 
