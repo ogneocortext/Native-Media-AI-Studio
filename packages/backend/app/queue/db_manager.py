@@ -156,8 +156,8 @@ class JobDatabaseManager:
                 JobDatabaseManager._timed_execute(
                     conn,
                     """
-                    INSERT INTO jobs (id, job_type, status, created_at, progress, message, params, retry_count, max_retries, output_path, priority)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO jobs (id, job_type, status, created_at, progress, message, params, retry_count, max_retries, output_path, priority, cutoff_seconds, cutoff_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         job.id,
@@ -171,6 +171,8 @@ class JobDatabaseManager:
                         job.max_retries,
                         job.output_path,
                         job.priority,
+                        job.cutoff_seconds,
+                        job.cutoff_at.isoformat() if job.cutoff_at else None,
                     ),
                     label="create_job",
                 )
@@ -213,6 +215,7 @@ class JobDatabaseManager:
             "status",
             "started_at",
             "completed_at",
+            "cutoff_at",
             "progress",
             "message",
             "error",
@@ -222,6 +225,7 @@ class JobDatabaseManager:
             "retry_count",
             "max_retries",
             "priority",
+            "cutoff_seconds",
         }
     )
 
@@ -245,7 +249,7 @@ class JobDatabaseManager:
                 value = value.value
             if key in ("result", "params") and isinstance(value, dict):
                 value = json.dumps(value)
-            if key in ("started_at", "completed_at") and isinstance(value, datetime):
+            if key in ("started_at", "completed_at", "cutoff_at") and isinstance(value, datetime):
                 value = value.isoformat()
             set_clauses.append(f"{key} = ?")
             values.append(value)
@@ -369,4 +373,8 @@ class JobDatabaseManager:
             retry_count=row["retry_count"],
             max_retries=row["max_retries"],
             priority=row["priority"] if "priority" in row.keys() else 0,
+            cutoff_seconds=row["cutoff_seconds"] if "cutoff_seconds" in row.keys() else None,
+            cutoff_at=(datetime.fromisoformat(row["cutoff_at"]) if row["cutoff_at"] else None)
+            if "cutoff_at" in row.keys()
+            else None,
         )

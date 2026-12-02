@@ -61,6 +61,12 @@ class Job(BaseModel):
     retry_count: int = Field(0, ge=0)
     max_retries: int = Field(3, ge=0, le=100)
     priority: int = Field(0, description="Higher priority runs first; tie-break by created_at")
+    cutoff_seconds: int | None = Field(
+        None,
+        ge=0,
+        description="Hard deadline in seconds measured from started_at (generation start).",
+    )
+    cutoff_at: datetime | None = None
 
     model_config = ConfigDict(
         use_enum_values=True,
@@ -94,7 +100,32 @@ class Job(BaseModel):
         if self.completed_at is not None and self.started_at is not None:
             if self.completed_at < self.started_at:
                 raise ValueError("completed_at must be >= started_at")
+        if self.cutoff_at is not None and self.started_at is not None:
+            if self.cutoff_at < self.started_at:
+                raise ValueError("cutoff_at must be >= started_at")
         return self
+
+    @computed_field
+    @property
+    def seconds_until_cutoff(self) -> float | None:
+        """Seconds remaining until the generation cutoff, or None.
+
+        Computed from ``cutoff_at`` (set at generation start) against the
+        current time. Only meaningful while the job is running; returns None
+        when no cutoff is set or the job hasn't started yet.
+        """
+        if self.cutoff_at is None or self.started_at is None:
+            return None
+        return (self.cutoff_at - datetime.now()).total_seconds()
+
+    @computed_field
+    @property
+    def is_overdue(self) -> bool:
+        """True when the running job has passed its cutoff deadline."""
+        if self.status != JobStatus.RUNNING:
+            return False
+        remaining = self.seconds_until_cutoff
+        return remaining is not None and remaining <= 0
 
     @computed_field
     @property
@@ -175,6 +206,11 @@ class JobCreateRequest(BaseModel):
     params: dict[str, Any] = Field(default_factory=dict)
     max_retries: int = Field(3, ge=0, le=100)
     priority: int = Field(0, description="Higher priority runs first; tie-break by created_at")
+    cutoff_seconds: int | None = Field(
+        None,
+        ge=0,
+        description="Hard deadline in seconds measured from started_at (generation start).",
+    )
 
     model_config = ConfigDict(
         json_schema_extra={

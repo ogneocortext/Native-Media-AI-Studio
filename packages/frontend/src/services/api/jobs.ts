@@ -44,11 +44,13 @@ export async function createJob(
   jobType: JobType,
   params: Record<string, unknown>,
   maxRetries = 3,
+  cutoffSeconds?: number,
 ): Promise<Job> {
   return postJson<Job>(BASE, {
     job_type: jobType,
     params,
     max_retries: maxRetries,
+    ...(cutoffSeconds !== undefined ? { cutoff_seconds: cutoffSeconds } : {}),
   });
 }
 

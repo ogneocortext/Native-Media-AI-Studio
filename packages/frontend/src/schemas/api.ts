@@ -92,6 +92,8 @@ export const JobSchema = z.object({
   output_path: z.string().optional(),
   max_retries: z.number().int().nonnegative().default(3),
   retry_count: z.number().int().nonnegative().default(0),
+  cutoff_seconds: z.number().int().nonnegative().nullish(),
+  cutoff_at: TimestampSchema.nullish(),
   created_at: TimestampSchema,
   updated_at: TimestampSchema,
 });
@@ -123,6 +125,7 @@ export const CreateJobRequestSchema = z.object({
   job_type: z.string().min(1),
   params: z.record(z.string(), z.unknown()),
   max_retries: z.number().int().nonnegative().max(10).default(3),
+  cutoff_seconds: z.number().int().nonnegative().nullish(),
 });
 
 export const CreateJobResponseSchema = JobSchema;
