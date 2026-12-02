@@ -120,8 +120,23 @@ export function Dashboard() {
 
   const openPicker = () => fileInputRef.current?.click();
 
+  // The Studio greets its manager by name, by time of day.
+  const now = new Date();
+  const dayPart =
+    now.getHours() < 12 ? "morning" : now.getHours() < 18 ? "afternoon" : "evening";
+  const dateLine = now.toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+
   return (
     <div className="max-w-[900px] mx-auto p-6">
+      <div className="pt-2 pb-1">
+        <p className="text-2xl font-bold tracking-tight">Good {dayPart}, Maya 👋</p>
+        <p className="text-sm text-muted mt-1">{dateLine}</p>
+      </div>
       <QuickStartBanner />
       {/* Hero — one job, one button */}
       <div className="text-center py-8">
