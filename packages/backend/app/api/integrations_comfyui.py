@@ -432,6 +432,30 @@ async def get_progress(prompt_id: str) -> dict:
         }
 
 
+@router.get("/comfyui/active-progress")
+async def get_active_progress(kind: str = "gen3d") -> dict:
+    """Progress of in-flight ComfyUI prompts registered by blocking endpoints.
+
+    Surfaces like 3D generation and upscale submit a workflow and block on a
+    single POST, so the frontend cannot know the prompt_id up front. Those
+    services register their prompt via app.services.comfy_jobs; this resolves
+    the oldest still-active one (ComfyUI runs its queue FIFO) and reports the
+    same status shape as /comfyui/progress/{prompt_id}.
+    """
+    from ..services import comfy_jobs
+
+    candidates = comfy_jobs.entries(kind)
+    if not candidates:
+        return {"status": "idle", "kind": kind}
+    last: dict = {"status": "unknown", "kind": kind}
+    for job in candidates:
+        result = await get_progress(job["prompt_id"])
+        last = {**result, "kind": kind, "started_at": job["started_at"]}
+        if result.get("status") in ("pending", "running"):
+            return last
+    return last
+
+
 @router.get("/comfyui/preview/{prompt_id}")
 async def get_preview(prompt_id: str) -> dict:
     """Get the latest intermediate preview image for a running prompt."""

@@ -19,6 +19,10 @@ import { Link } from "react-router-dom";
 import { getApiBase, fetchWithTimeout } from "@/services/api/core";
 import { type UpscaleResponse } from "@/services/api";
 import { getOutputUrl } from "@/utils/url";
+import {
+  comfyStatusLabel,
+  useComfyActiveProgress,
+} from "@/hooks/useComfyActiveProgress";
 
 type UpscaleModel = "4x-UltraSharp.pth" | "4x-ClearRealityV1.safetensors";
 
@@ -31,6 +35,7 @@ export function UpscalePage() {
   const [image, setImage] = useState<string | null>(null);
   const [result, setResult] = useState<UpscaleResponse | null>(null);
   const [processing, setProcessing] = useState(false);
+  const jobProgress = useComfyActiveProgress("upscale", processing);
   const [error, setError] = useState<string | null>(null);
 
   const [model, setModel] = useState<UpscaleModel>("4x-UltraSharp.pth");
@@ -255,6 +260,11 @@ export function UpscalePage() {
             >
               {processing ? "Upscaling..." : "Upscale Image"}
             </button>
+            {processing && (
+              <p className="hint" style={{ marginTop: "0.5rem" }}>
+                {comfyStatusLabel(jobProgress)}
+              </p>
+            )}
           </div>
         </div>
 

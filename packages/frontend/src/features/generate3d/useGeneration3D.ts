@@ -1,6 +1,10 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import type { useNavigate } from "react-router-dom";
 import { generate3D, generate3DFromImage, get3DStatus, updateMCPContext } from "../../services/api";
+import {
+  useComfyActiveProgress,
+  type ComfyActiveProgress,
+} from "../../hooks/useComfyActiveProgress";
 
 export interface CharacterBible {
   name: string;
@@ -251,6 +255,7 @@ export interface UseGeneration3DReturn {
   glbFilename: string | null;
   resultModelPath: string | null | undefined;
   genTiming: GenTiming | null;
+  jobProgress: ComfyActiveProgress | null;
 
   // Actions
   saveBible: (filename: string, bible: CharacterBible) => void;
@@ -300,6 +305,7 @@ export function useGeneration3D(navigate: ReturnType<typeof useNavigate>): UseGe
   const [refError, setRefError] = useState<string | null>(null);
   const sniffSeq = useRef(0);
   const [bibles, setBibles] = useState<Record<string, CharacterBible>>(loadBibles);
+  const jobProgress = useComfyActiveProgress("gen3d", generating);
 
   const saveBible = useCallback((filename: string, bible: CharacterBible) => {
     setBibles((prev) => {
@@ -720,5 +726,6 @@ export function useGeneration3D(navigate: ReturnType<typeof useNavigate>): UseGe
     models,
     navigate,
     genTiming,
+    jobProgress,
   };
 }

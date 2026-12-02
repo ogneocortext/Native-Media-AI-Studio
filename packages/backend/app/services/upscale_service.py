@@ -207,6 +207,10 @@ async def _upscale_via_comfyui(src: Path, model: str, scale: int) -> UpscaleResu
             config.comfyui_url, workflow, session=session, timeout=15
         )
 
+        from .comfy_jobs import register as _register_comfy_job
+
+        _register_comfy_job("upscale", prompt_id)
+
         deadline = time.monotonic() + 600
         outputs: dict = {}
         try:
