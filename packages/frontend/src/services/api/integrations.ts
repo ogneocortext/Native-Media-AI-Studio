@@ -56,6 +56,18 @@ export async function updateComfyUI(): Promise<ComfyUIUpdateResponse> {
 }
 
 /**
+ * Interrupt/cancel the currently running ComfyUI prompt.
+ * Returns whether the interrupt was accepted.
+ */
+export async function interruptComfyUI(): Promise<{ interrupted: boolean }> {
+  return postJson<{ interrupted: boolean }>(
+    `${SERVICES_BASE}/comfyui/interrupt`,
+    {},
+    { timeout: 15000 },
+  );
+}
+
+/**
  * Get integration status by service name.
  */
 export async function getIntegrationStatus(serviceName: string): Promise<IntegrationStatus> {

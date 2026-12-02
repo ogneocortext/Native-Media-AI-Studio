@@ -7,6 +7,8 @@ export { useJobs, useHealth } from "./useJobs";
 export { useSSE } from "./useWebSocket";
 export { useFileUpload } from "./useFileUpload";
 export { usePolling } from "./usePolling";
+export { useGeneration } from "./useGeneration";
+export type { GenerationStatus, GenerationHistoryEntry } from "./useGeneration";
 export { useAudioLibrary } from "./useAudioLibrary";
 export type { UseAudioLibraryResult } from "./useAudioLibrary";
 

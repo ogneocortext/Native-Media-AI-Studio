@@ -29,6 +29,7 @@ import {
   RectangleHorizontal,
   Crown,
   SkipForward,
+  StopCircle,
 } from "lucide-react";
 import {
   Card,
@@ -39,14 +40,14 @@ import {
   ServiceOfflineBanner,
 } from "../../components/common";
 import * as api from "../../services/api";
-import { getLogger } from "../../services/logger";
 import { startComfyUI } from "../../services/api";
+import { useGeneration } from "../../hooks";
 import type {
   GenerationPreviewResponse,
   GenerationResultResponse,
+  GenerationProgressResponse,
 } from "../../services/api";
-
-const logger = getLogger("image-generation");
+import { getGenerationProgress } from "../../services/api";
 
 interface CheckpointModel {
   name: string;
@@ -74,10 +75,6 @@ interface ProgressPollPayload {
 
 interface ResultPollPayload extends GenerationResultResponse {
   seed?: number;
-}
-
-interface SubmitPayload {
-  prompt_id?: string;
 }
 
 interface ModelInfo {
@@ -327,38 +324,54 @@ const colorMap: Partial<Record<string, PresetColors>> = {
   },
 };
 
-function getFriendlyError(err: unknown): string {
-  const msg = err instanceof Error ? err.message : "Failed to generate image";
-  if (msg.includes("ECONNREFUSED") || msg.includes("Failed to fetch")) {
-    return "Cannot connect to backend. Make sure the server is running.";
-  }
-  if (msg.includes("ComfyUI") && msg.includes("not available")) {
-    return "ComfyUI is offline. Start ComfyUI or check the integrations page.";
-  }
-  if (msg.includes("timeout") || msg.includes("Timed out")) {
-    return "Generation timed out. Try reducing steps or image size.";
-  }
-  return msg;
-}
-
 export function ImageGeneration() {
   const [options, setOptions] = useState<GenerationOptions>(defaultOptions);
   const [activePreset, setActivePreset] = useState<string>("standard");
-  const [generating, setGenerating] = useState(false);
-  const [result, setResult] = useState<{ output_path: string; seed: number } | null>(null);
-  const [livePreviewUrl, setLivePreviewUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [progress, setProgress] = useState(0);
-  const [progressStatus, setProgressStatus] = useState<string>("");
-  const [currentStep, setCurrentStep] = useState(0);
-  const [totalSteps, setTotalSteps] = useState(20);
-  const [promptId, setPromptId] = useState<string | null>(null);
   const [models, setModels] = useState<CheckpointModel[]>([]);
   const [loadingModels, setLoadingModels] = useState(true);
   const [comfyUiStatus, setComfyUiStatus] = useState<{ running: boolean; port?: number } | null>(
     null,
   );
   const [startingComfy, setStartingComfy] = useState(false);
+  const [result, setResult] = useState<{ output_path: string; seed: number } | null>(null);
+  const [livePreviewUrl, setLivePreviewUrl] = useState<string | null>(null);
+
+  // Shared generation lifecycle: start, cancel, progress, ETA, history.
+  const generation = useGeneration({
+    type: "image",
+    modelName: options.model,
+    startFn: async (_input: Record<string, unknown>) => {
+      const submitRes = await fetch(`/api/integrations/comfyui/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: options.prompt,
+          negative_prompt: options.negativePrompt,
+          steps: options.steps,
+          cfg_scale: options.cfgScale,
+          width: options.width,
+          height: options.height,
+          seed: options.seed,
+          sampler: options.sampler,
+          scheduler: options.scheduler,
+          ckpt_name: options.model || undefined,
+          enrich_prompt: options.enrichPrompt,
+        }),
+      });
+      if (!submitRes.ok) {
+        const err = (await submitRes
+          .json()
+          .catch(() => ({ detail: "Failed to submit prompt" }))) as { detail?: string };
+        throw new Error(err.detail ?? `Failed to submit prompt (${submitRes.status})`);
+      }
+      return (await submitRes.json()) as { prompt_id?: string; output_path?: string | null };
+    },
+    progressFn: async (promptId: string) =>
+      getGenerationProgress(promptId).catch(() => {
+        // Swallow so polling continues; status stays as-is.
+        return null as unknown as GenerationProgressResponse;
+      }),
+  });
 
   // Fetch ComfyUI status so we can show a Start button inline when it's offline.
   const fetchComfyStatus = useCallback(async () => {
@@ -391,10 +404,8 @@ export function ImageGeneration() {
       .then(async (r) => (r.ok ? ((await r.json()) as CheckpointsPayload | null) : null))
       .then((data) => {
         if (data?.checkpoints?.length) {
-          // Filter to show only image generation models
           const imageModels = data.checkpoints.filter((name: string) => {
             const baseName = name.toLowerCase();
-            // Exclude video/3D/motion models
             return (
               !baseName.includes("wan") &&
               !baseName.includes("animate") &&
@@ -403,11 +414,9 @@ export function ImageGeneration() {
               !baseName.includes("3d") &&
               !baseName.includes("kandinsky") &&
               !baseName.includes("triposr") &&
-              !baseName.includes("v1-5") // SD1.5 kept for AnimateDiff base only
-            ); // Kandinsky/TripoSR are not SD image models
+              !baseName.includes("v1-5")
+            );
           });
-          // GGUF UNet image models (flux*, sd3*) load via UnetLoaderGGUF,
-          // not CheckpointLoaderSimple -- the backend lists them separately.
           const unetModels = (data.unet_models ?? []).filter((name: string) => {
             const n = name.toLowerCase();
             return (
@@ -421,7 +430,6 @@ export function ImageGeneration() {
               !n.includes("triposr")
             );
           });
-          // If no models found, show all (fallback)
           const finalModels =
             imageModels.length + unetModels.length > 0
               ? [...imageModels, ...unetModels]
@@ -437,7 +445,6 @@ export function ImageGeneration() {
       .finally(() => setLoadingModels(false));
   }, []);
 
-  // Auto-select first model
   useEffect(() => {
     if (models.length > 0 && !options.model) {
       const firstName = typeof models[0] === "string" ? models[0] : models[0]?.name;
@@ -445,27 +452,24 @@ export function ImageGeneration() {
     }
   }, [models, options.model]);
 
-  // Poll for progress and live preview when promptId changes
+  // Live preview + final result polling (page-specific; runs alongside hook progress polling)
   useEffect(() => {
-    if (!promptId || !generating) return;
+    if (!generation.promptId || !generation.isGenerating) return;
 
     let cancelled = false;
     let lastPreviewFilename: string | null = null;
 
     const poll = async () => {
       try {
-        const res = await fetch(`/api/integrations/comfyui/progress/${promptId}`);
+        const res = await fetch(`/api/integrations/comfyui/progress/${generation.promptId}`);
         if (res.ok && !cancelled) {
           const data = (await res.json()) as ProgressPollPayload;
-          setProgress(data.progress ?? 0);
-          setCurrentStep(data.step ?? 0);
-          setTotalSteps(data.total_steps ?? options.steps);
-          setProgressStatus(data.status ?? "running");
 
           if (data.status === "completed") {
-            // Fetch the final result
             try {
-              const resultRes = await fetch(`/api/integrations/comfyui/result/${promptId}`);
+              const resultRes = await fetch(
+                `/api/integrations/comfyui/result/${generation.promptId}`,
+              );
               if (resultRes.ok) {
                 const resultData = (await resultRes.json()) as ResultPollPayload;
                 if (resultData.status === "completed" && resultData.output_path) {
@@ -473,65 +477,46 @@ export function ImageGeneration() {
                     output_path: resultData.output_path,
                     seed: resultData.seed ?? 0,
                   });
-                  setProgress(100);
-                  setProgressStatus("Completed");
                   setLivePreviewUrl(null);
                 } else {
-                  setError("Generation completed but no image was found");
+                  // Error already surfaced by hook
                 }
               }
             } catch {
-              setError("Failed to fetch result");
+              // Result fetch failed; hook will surface error
             }
-            setGenerating(false);
-          } else if (data.status === "error") {
-            setError("Generation failed");
-            setGenerating(false);
           } else {
-            // Fetch live preview from ComfyUI history
             try {
-              const previewRes = await fetch(`/api/integrations/comfyui/preview/${promptId}`);
+              const previewRes = await fetch(
+                `/api/integrations/comfyui/preview/${generation.promptId}`,
+              );
               if (previewRes.ok) {
                 const previewData = (await previewRes.json()) as GenerationPreviewResponse;
                 if (previewData.filename && previewData.filename !== lastPreviewFilename) {
                   lastPreviewFilename = previewData.filename;
                   setLivePreviewUrl(
-                    `/api/integrations/comfyui/view/${encodeURIComponent(promptId)}/${encodeURIComponent(previewData.filename)}?t=${Date.now()}`,
+                    `/api/integrations/comfyui/view/${encodeURIComponent(generation.promptId ?? "")}/${encodeURIComponent(previewData.filename)}?t=${Date.now()}`,
                   );
                 }
               }
             } catch {
-              // Preview not available yet, continue polling
+              // Preview not available yet
             }
-            // Continue polling
-            setTimeout(() => {
-              void poll();
-            }, 1500);
+            setTimeout(() => void poll(), 1500);
           }
         } else if (!cancelled) {
-          setTimeout(() => {
-            void poll();
-          }, 1500);
+          setTimeout(() => void poll(), 1500);
         }
       } catch {
         if (!cancelled) {
-          setTimeout(() => {
-            void poll();
-          }, 1500);
+          setTimeout(() => void poll(), 1500);
         }
       }
     };
 
-    // Start polling after 1 second
-    const timeout = setTimeout(() => {
-      void poll();
-    }, 1000);
-
-    // Safety timeout - stop polling after 5 minutes
+    const timeout = setTimeout(() => void poll(), 1000);
     const safetyTimeout = setTimeout(() => {
       cancelled = true;
-      setGenerating(false);
-      setProgressStatus("Timeout");
     }, 300000);
 
     return () => {
@@ -539,101 +524,13 @@ export function ImageGeneration() {
       clearTimeout(timeout);
       clearTimeout(safetyTimeout);
     };
-  }, [promptId, generating, options.steps]);
-
-  const handleGenerate = async () => {
-    if (!options.prompt.trim()) {
-      setError("Please enter a prompt");
-      logger.warn("Generation attempted with empty prompt");
-      return;
-    }
-
-    logger.info("Starting image generation", {
-      prompt: options.prompt.slice(0, 50),
-      steps: options.steps,
-      width: options.width,
-      height: options.height,
-    });
-    setGenerating(true);
-    setError(null);
-    setResult(null);
-    setLivePreviewUrl(null);
-    setProgress(0);
-    setProgressStatus("Starting...");
-    setCurrentStep(0);
-    setTotalSteps(options.steps);
-    setPromptId(null);
-
-    try {
-      // Submit the prompt and get prompt_id immediately
-      const submitRes = await fetch(`/api/integrations/comfyui/generate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt: options.prompt,
-          negative_prompt: options.negativePrompt,
-          steps: options.steps,
-          cfg_scale: options.cfgScale,
-          width: options.width,
-          height: options.height,
-          seed: options.seed,
-          sampler: options.sampler,
-          scheduler: options.scheduler,
-          ckpt_name: options.model || undefined,
-          enrich_prompt: options.enrichPrompt,
-        }),
-      });
-
-      if (!submitRes.ok) {
-        const err = (await submitRes
-          .json()
-          .catch(() => ({ detail: "Failed to submit prompt" }))) as { detail?: string };
-        throw new Error(err.detail ?? `Failed to submit prompt (${submitRes.status})`);
-      }
-
-      const submitData = (await submitRes.json()) as SubmitPayload;
-      setPromptId(submitData.prompt_id ?? null);
-      setProgressStatus("Queued");
-    } catch (e) {
-      setError(getFriendlyError(e));
-      logger.error("Image generation failed", {
-        error: e instanceof Error ? e.message : String(e),
-      });
-      setGenerating(false);
-    }
-  };
-
-  const handleQueueJob = useCallback(async () => {
-    if (!options.prompt.trim()) {
-      setError("Please enter a prompt");
-      return;
-    }
-
-    setError(null);
-
-    try {
-      await api.queueImageJob(options.prompt, {
-        negative_prompt: options.negativePrompt,
-        steps: options.steps,
-        cfg_scale: options.cfgScale,
-        width: options.width,
-        height: options.height,
-        seed: options.seed,
-        sampler: options.sampler,
-        model: options.model,
-      });
-    } catch (e) {
-      setError(getFriendlyError(e));
-    }
-  }, [options]);
+  }, [generation.promptId, generation.isGenerating]);
 
   const handleReset = useCallback(() => {
     setOptions(defaultOptions);
     setActivePreset("standard");
     setResult(null);
     setLivePreviewUrl(null);
-    setError(null);
-    setProgress(0);
   }, []);
 
   const handleApplyPreset = useCallback((preset: GenerationPreset) => {
@@ -885,23 +782,41 @@ export function ImageGeneration() {
           </Card>
 
           {/* Progress */}
-          {generating && (
+          {generation.isGenerating && (
             <Card>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm font-medium">
-                  {progressStatus === "completed" ? "Complete!" : "Generating..."}
+                  {generation.status === "completed" ? "Complete!" : "Generating..."}
                 </span>
-                <span className="text-sm text-muted">{Math.round(progress)}%</span>
+                <span className="text-sm text-muted">{Math.round(generation.progress * 100)}%</span>
+                {generation.isCancellable && (
+                  <button
+                    onClick={() => void generation.cancel()}
+                    className="text-xs text-destructive hover:text-red-400 underline flex items-center gap-1"
+                    title="Cancel generation"
+                  >
+                    <StopCircle size={12} />
+                    Cancel
+                  </button>
+                )}
               </div>
               <div className="progress-bar h-2 mb-2">
-                <div className="progress-fill progress-stripe" style={{ width: `${progress}%` }} />
+                <div
+                  className="progress-fill progress-stripe"
+                  style={{ width: `${generation.progress * 100}%` }}
+                />
               </div>
               <div className="flex items-center justify-between text-xs text-muted">
                 <span>
-                  Step {currentStep} / {totalSteps}
+                  Step {generation.currentStep ?? 0} / {generation.totalSteps ?? options.steps}
                 </span>
-                <span>{progressStatus}</span>
+                <span className="font-mono">
+                  {generation.formatElapsed()} · ETA {generation.formatETA()}
+                </span>
               </div>
+              {generation.error && (
+                <div className="mt-2 text-xs text-destructive">{generation.error}</div>
+              )}
             </Card>
           )}
 
@@ -953,14 +868,14 @@ export function ImageGeneration() {
           </Card>
 
           {/* Error — offers a next action, never a dead end */}
-          {error && !generating && (
+          {generation.error && !generation.isGenerating && (
             <ErrorState
               title="Generation failed"
-              description={error}
+              description={generation.error}
               retry={{
                 label: "Try again",
                 onClick: () => {
-                  void handleGenerate();
+                  void generation.start(options as unknown as Record<string, unknown>);
                 },
               }}
             />
@@ -971,14 +886,14 @@ export function ImageGeneration() {
             <button
               className="btn btn-primary flex-1 flex items-center justify-center gap-2"
               onClick={() => {
-                void handleGenerate();
+                void generation.start(options as unknown as Record<string, unknown>);
               }}
-              disabled={generating || !comfyUiStatus?.running}
+              disabled={generation.isGenerating || !comfyUiStatus?.running || !options.prompt.trim()}
             >
-              {generating ? (
+              {generation.isGenerating ? (
                 <>
                   <LoadingSpinner size="sm" />
-                  Generating...
+                  {generation.status === "queued" ? "Queued…" : "Generating…"}
                 </>
               ) : (
                 <>
@@ -991,9 +906,18 @@ export function ImageGeneration() {
             <button
               className="btn btn-secondary flex items-center justify-center gap-2"
               onClick={() => {
-                void handleQueueJob();
+                void api.queueImageJob(options.prompt, {
+                  negative_prompt: options.negativePrompt,
+                  steps: options.steps,
+                  cfg_scale: options.cfgScale,
+                  width: options.width,
+                  height: options.height,
+                  seed: options.seed,
+                  sampler: options.sampler,
+                  model: options.model,
+                });
               }}
-              disabled={generating}
+              disabled={generation.isGenerating || !comfyUiStatus?.running}
             >
               <Clock size={16} />
               Queue
@@ -1004,11 +928,11 @@ export function ImageGeneration() {
         {/* Preview */}
         <div>
           <Card
-            title={generating ? "Live Preview" : "Preview"}
+            title={generation.isGenerating ? "Live Preview" : "Preview"}
             className="h-full min-h-[300px] sm:min-h-[500px]"
-            glow={!!result || generating}
+            glow={!!result || generation.isGenerating}
           >
-            {generating && livePreviewUrl ? (
+            {generation.isGenerating && livePreviewUrl ? (
               <div className="space-y-4 animate-fade-in">
                 <div className="relative aspect-square bg-background rounded-lg overflow-hidden border border-border">
                   <img
@@ -1024,14 +948,14 @@ export function ImageGeneration() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs text-muted">
                     <span>
-                      Step {currentStep} / {totalSteps}
+                      Step {generation.currentStep ?? 0} / {generation.totalSteps ?? options.steps}
                     </span>
-                    <span>{progressStatus}</span>
+                    <span>{generation.status}</span>
                   </div>
                   <div className="progress-bar h-2">
                     <div
                       className="progress-fill progress-stripe"
-                      style={{ width: `${Math.max(progress, 5)}%` }}
+                      style={{ width: `${Math.max(generation.progress * 100, 5)}%` }}
                     />
                   </div>
                 </div>
@@ -1083,7 +1007,7 @@ export function ImageGeneration() {
                   <button
                     className="btn btn-sm btn-ghost flex items-center justify-center gap-1"
                     onClick={() => {
-                      void handleGenerate();
+                      void generation.start(options as unknown as Record<string, unknown>);
                     }}
                   >
                     <RefreshCw size={14} />
@@ -1097,11 +1021,11 @@ export function ImageGeneration() {
                 description="Enter a prompt and click Generate to create your first image"
                 icon={<Image size={48} />}
                 action={
-                  options.prompt.trim() && !generating
+                  options.prompt.trim() && !generation.isGenerating
                     ? {
                         label: "Generate",
                         onClick: () => {
-                          void handleGenerate();
+                          void generation.start(options as unknown as Record<string, unknown>);
                         },
                         icon: <Play size={14} />,
                       }
@@ -1112,6 +1036,78 @@ export function ImageGeneration() {
           </Card>
         </div>
       </div>
+
+      {/* Generation History */}
+      {generation.history.length > 0 && (
+        <div className="mt-8">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+              <Clock size={14} />
+              Recent Generations
+            </h3>
+            <button
+              onClick={() => generation.clearHistory()}
+              className="text-xs text-muted hover:text-destructive underline"
+            >
+              Clear history
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {generation.history.map((entry) => (
+              <div
+                key={entry.id}
+                className="rounded-lg border border-border bg-surface p-3"
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-medium truncate max-w-[60%]">{entry.prompt}</span>
+                  <StatusBadge status={entry.status} />
+                </div>
+                <div className="flex items-center gap-2 text-xs text-muted mb-2">
+                  <span>{entry.model.split(".")[0]}</span>
+                  <span>·</span>
+                  <span>{entry.type}</span>
+                  {entry.durationSeconds !== undefined && (
+                    <>
+                      <span>·</span>
+                      <span>{entry.durationSeconds.toFixed(0)}s</span>
+                    </>
+                  )}
+                </div>
+                {entry.outputPath && (
+                  <div className="flex gap-2">
+                    <a
+                      href={`/output/images/${entry.outputPath.split(/[/\\]/).pop()}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-xs btn-secondary flex-1 flex items-center justify-center gap-1"
+                    >
+                      <Download size={12} />
+                      Open
+                    </a>
+                    <button
+                      onClick={() => {
+                        setOptions((prev) => ({
+                          ...prev,
+                          prompt: entry.prompt,
+                          model: entry.model,
+                        }));
+                      }}
+                      className="btn btn-xs btn-ghost flex-1 flex items-center justify-center gap-1"
+                      title="Re-run with same settings"
+                    >
+                      <RefreshCw size={12} />
+                      Re-run
+                    </button>
+                  </div>
+                )}
+                {entry.error && (
+                  <div className="mt-1 text-xs text-destructive">{entry.error}</div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

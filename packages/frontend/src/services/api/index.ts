@@ -390,6 +390,7 @@ export {
   getComfyUIStatus,
   startComfyUI,
   stopComfyUI,
+  interruptComfyUI,
   restartComfyUI,
   updateComfyUI,
   getIntegrationStatus,
