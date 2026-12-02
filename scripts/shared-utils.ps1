@@ -920,6 +920,10 @@ function Wait-ForPort {
             Write-Ok "$Name listening on port $Port (waited ${i}s)"
             return $true
         }
+        # Progress every 15s so a slow cold boot doesn't look like a hang.
+        if ($i % 15 -eq 0) {
+            Write-Host "  ... still waiting for $Name on port $Port (${i}s/${MaxSeconds}s)" -ForegroundColor DarkGray
+        }
         Start-Sleep -Seconds 1
     }
     Write-Warn "$Name did not open port $Port within ${MaxSeconds}s (check logs in output\logs)"

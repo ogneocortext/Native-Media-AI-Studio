@@ -88,3 +88,12 @@ node_modules/** binary
 *.sqlite3 binary
 *.exr binary
 *.hdr binary
+
+# Multi-agent merge policy: task ledgers and the observed.jsonl session log are
+# append-mostly files that every agent writes to. Union merge keeps both
+# sides' lines instead of conflict-marking them; worst case is an
+# interleaved 'Last session' line, which is visible and fixable, vs a
+# blocked push. Status flips on the SAME line can still produce
+# duplicate Status: entries - re-read the block after pulling.
+docs/plans/tasks/*.md merge=union
+tools/model-reliability/observed.jsonl merge=union

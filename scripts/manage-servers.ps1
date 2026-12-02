@@ -112,6 +112,10 @@ $ServiceConfig = @{
         Environment = @{
             'PUBLIC_ORIGINS' = 'http://<tailnet-hostname>:5173,http://<tailnet-hostname>:8004'
         }
+        # Cold boot is ~2 min (watchfiles -> uvicorn -> app init); the 15s
+        # default reports "did not open port" while the backend is still
+        # legitimately starting, which reads as a hung restart.
+        MaxWaitSeconds = 180
     }
     frontend = @{
         Name = 'Frontend'

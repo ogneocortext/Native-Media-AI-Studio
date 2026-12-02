@@ -540,6 +540,16 @@ The trailer is a commit-message convention only -- it says nothing about a
 model's provenance. Do not rewrite published history to backfill it; it
 applies to new commits from 2026-10-06 onward.
 
+**Shared index rule (multi-agent):** several agent sessions share one
+working tree and one staging area, so `git add -A` / `git commit -a` /
+bare `git commit` can sweep another agent's staged files into your
+commit under your message (observed 2026-11-30). Stage explicit paths
+only, and prefer `python tools/commit-paths.py -m "subject" <paths>` —
+it does `git add` + `git commit --only -- <paths>` so other agents'
+staged files stay staged for their own commits. Re-check
+`git status`/`git log` immediately before committing; HEAD moves under
+you often.
+
 ### Push policy: auto-push with scoped gates
 
 An agent may push its own commits to origin/main without waiting for

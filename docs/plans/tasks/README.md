@@ -111,6 +111,12 @@ heartbeat during long work, release or `handoff` when done. Protocol:
 `docs/plans/orchestration.md`. Claims are advisory and ephemeral; this
 file remains the durable plan/handoff layer.
 
+**Merge policy:** these ledgers and `tools/model-reliability/observed.jsonl`
+carry `merge=union` in `.gitattributes`, so a `git pull --rebase` keeps
+both agents' appended lines instead of conflict-marking them. If two
+sessions flipped the *same* task's Status line, the union can leave both
+values — re-read the block after pulling and keep the truthful one.
+
 ## Status discipline
 
 - `done` means the acceptance check passed — for refactors, the
