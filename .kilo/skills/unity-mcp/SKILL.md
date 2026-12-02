@@ -46,12 +46,13 @@ Editor lifecycle, builds and tests. Use it when you have a shell:
 - Full agent guide: `unity skill show` (also installed as the `unity-cli` skill)
 
 Caveats: a sandboxed shell can hide a running Editor from `unity status` —
-don't conclude Unity is down from that alone. The project pins editor
-6000.6.0f1 but only 6000.6.3f1/6000.6.7f1 are installed — launching with a
-different version rewrites `ProjectVersion.txt`; set `UNITY_EXECUTABLE` to
-pin deliberately. The bridge remains required for MCP hosts without shell
-access and for the repo-specific music-video tools (`get_beat_data`,
-`create_beat_animation`, `plan_unity_scene`).
+don't conclude Unity is down from that alone. Both projects now pin
+6000.6.7f1 = the newest installed editor; 6000.6.11f1 is the newest
+SUPPORTED release but its installer fails silently on this machine — use
+the Unity Hub GUI to install it, then `unity projects upgrade --to`. The
+bridge remains required for MCP hosts without shell access and for the
+repo-specific music-video tools (`get_beat_data`, `create_beat_animation`,
+`plan_unity_scene`).
 
 ## Kilo Code Tool Mapping
 
@@ -111,9 +112,9 @@ unity-project-mcp/
 ```
 
 Current environment specifics for this project:
-- Unity version: `6000.6.0f1`
+- Unity version: `6000.6.7f1` (upgraded from 6000.6.0f1 on 2026-12-02)
 - Pipeline package: `com.unity.pipeline 0.6.0-exp.1`
-- URP package: `com.unity.render-pipelines.universal 17.0.0`
+- URP package: `com.unity.render-pipelines.universal 17.6.0`
 - MCP bridge default project path: `tools/../../unity-project-mcp`
 
 ## Available Commands
