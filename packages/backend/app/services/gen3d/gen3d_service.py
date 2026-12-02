@@ -907,7 +907,7 @@ class Gen3DService:
                 "inputs": {
                     "mesh": ["2", 0],
                     "filename_prefix": f"3d/{output_name}",
-                    "format": "obj",
+                    "format": "glb",
                 },
             },
         }
@@ -946,7 +946,7 @@ class Gen3DService:
                 "inputs": {
                     "mesh": ["2", 0],
                     "filename_prefix": f"3d/{output_name}",
-                    "format": "obj",
+                    "format": "glb",
                 },
             },
         }
@@ -1434,9 +1434,11 @@ class Gen3DService:
         try:
             import subprocess
 
-            blender_exe = r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
+            blender_exe = app_config.blender_exe
             script_path = Path(__file__).parent / "decimate_glb.py"
 
+            if not blender_exe:
+                return {"decimated": False, "reason": "blender_not_found"}
             if not script_path.exists():
                 logger.warning("Decimation script not found: %s", script_path)
                 return {"decimated": False, "reason": "script_not_found"}
@@ -1507,10 +1509,10 @@ class Gen3DService:
         try:
             import subprocess
 
-            blender_exe = r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
+            blender_exe = app_config.blender_exe
             script_path = Path(__file__).parent / "apply_chrome.py"
-            if not script_path.exists():
-                return {"success": False, "reason": "script_not_found"}
+            if not blender_exe or not script_path.exists():
+                return {"success": False, "reason": "blender_or_script_not_found"}
             tmp = glb_path.with_suffix(".chrome.glb")
             result = subprocess.run(
                 [
