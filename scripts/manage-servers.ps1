@@ -150,7 +150,7 @@ $ServiceConfig = @{
         Args = @('run', 'dev')
         # Fallback: the package-local remotion CLI does not need a global npm.
         LocalCmd = Join-Path -Path $ProjectRoot -ChildPath 'packages', 'video-editor', 'node_modules', '.bin', 'remotion.cmd'
-        LocalArgs = @('studio')
+        LocalArgs = @('studio', '--no-open')
     }
     'atomic-chat' = @{
         Name = 'Atomic Chat'
