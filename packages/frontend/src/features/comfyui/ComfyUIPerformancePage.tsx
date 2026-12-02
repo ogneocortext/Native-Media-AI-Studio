@@ -38,8 +38,8 @@ export default function ComfyUIPerformancePage() {
     try {
       const data = await fetchComfyuiPerformanceStats({
         days,
-        workflowType: workflowFilter || undefined,
-        modelName: modelFilter || undefined,
+        workflowType: workflowFilter ?? undefined,
+        modelName: modelFilter ?? undefined,
       });
       setStats(data);
     } catch (err) {
@@ -53,8 +53,8 @@ export default function ComfyUIPerformancePage() {
     try {
       const data = await fetchComfyuiRunTimes({
         limit: 100,
-        workflowType: workflowFilter || undefined,
-        modelName: modelFilter || undefined,
+        workflowType: workflowFilter ?? undefined,
+        modelName: modelFilter ?? undefined,
       });
       setRuns(data.runs);
     } catch (err) {
@@ -63,8 +63,8 @@ export default function ComfyUIPerformancePage() {
   }, [workflowFilter, modelFilter]);
 
   useEffect(() => {
-    loadStats();
-    loadRuns();
+    void loadStats();
+    void loadRuns();
   }, [loadStats, loadRuns]);
 
   const workflowTypes = useMemo(
