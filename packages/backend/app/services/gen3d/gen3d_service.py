@@ -411,7 +411,12 @@ class Gen3DService:
             svc = Gen3DService(backend=backend)
             if not svc.available:
                 return {"success": False, "error": f"Backend '{backend}' not available"}
-            return await svc.generate_from_text(prompt, output_name, steps, seed, cfg, role=role)
+            # Pass the child's normalized backend — omitting it defaults to
+            # DEFAULT_BACKEND, which != svc.backend and recurses into another
+            # wrapper that silently builds the default backend's workflow.
+            return await svc.generate_from_text(
+                prompt, output_name, steps, seed, cfg, backend=svc.backend, role=role
+            )
 
         if not self.available:
             return {"success": False, "error": "3D generation service not available"}
@@ -474,7 +479,9 @@ class Gen3DService:
             svc = Gen3DService(backend=backend)
             if not svc.available:
                 return {"success": False, "error": f"Backend '{backend}' not available"}
-            return await svc.generate_from_image(image_path, output_name, steps, role=role)
+            return await svc.generate_from_image(
+                image_path, output_name, steps, backend=svc.backend, role=role
+            )
 
         if not self.available:
             return {"success": False, "error": "3D generation service not available"}
