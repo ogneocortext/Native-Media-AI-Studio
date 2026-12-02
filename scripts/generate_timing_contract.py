@@ -4,7 +4,7 @@ Reads output/test-Nathaniel_Smalley___Still_I_Rise-analysis.json (backend
 librosa analysis) and emits packages/video-editor/src/lib/stillIRiseTiming.ts.
 
 Usage (studio env):
-    D:/conda-envs/nma-studio-cuda/Scripts/python.exe scripts/generate_timing_contract.py
+    D:/py-envs/nma-studio-cuda/Scripts/python.exe scripts/generate_timing_contract.py
 """
 from __future__ import annotations
 

@@ -5,7 +5,7 @@ One-step restore for a fresh clone (see docs/setup/FRESH_CLONE.md):
 
     python tools/build_chip_cores.py                # vendor missing + build all
     python tools/build_chip_cores.py --core nuked-opn2
-    python tools/build_chip_cores.py --python D:\\conda-envs\\nma-studio-cuda\\python.exe
+    python tools/build_chip_cores.py --python D:\\py-envs\\nma-studio-cuda\\python.exe
 
 Steps per core:
   1. If tools/<core>/ is missing, fetch the pinned upstream via

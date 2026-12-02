@@ -227,14 +227,14 @@ if ($LASTEXITCODE -ne 0) {
 
 ```powershell
 # Default backend Python (conda env — 3.11.9)
-D:\conda-envs\nma-studio-cuda\Scripts\python.exe tools/run-gates.py
+D:\py-envs\nma-studio-cuda\Scripts\python.exe tools/run-gates.py
 
 # Or via NMA_PYTHON env var if set
 python tools/run-gates.py  # ONLY if python resolves to the right env (check first!)
 
 # Run a specific gate subset
-D:\conda-envs\nma-studio-cuda\Scripts\python.exe tools/run-gates.py --only lint docs
-D:\conda-envs\nma-studio-cuda\Scripts\python.exe tools/run-gates.py --only ruff --fix
+D:\py-envs\nma-studio-cuda\Scripts\python.exe tools/run-gates.py --only lint docs
+D:\py-envs\nma-studio-cuda\Scripts\python.exe tools/run-gates.py --only ruff --fix
 ```
 
 **Never use `C:\Python314\python.exe` for backend work** — it passes ruff but fails pytest (WinError 5 on temp files). Verify with `$env:NMA_PYTHON` or run `tools/run-gates.py` which probes candidates.
@@ -249,7 +249,7 @@ pnpm test:unit
 pnpm run dev
 
 # From Python with explicit cwd:
-D:\conda-envs\nma-studio-cuda\Scripts\python.exe -c "import subprocess; subprocess.run(['pnpm.cmd','test:unit'], cwd='packages/frontend', shell=True)"
+D:\py-envs\nma-studio-cuda\Scripts\python.exe -c "import subprocess; subprocess.run(['pnpm.cmd','test:unit'], cwd='packages/frontend', shell=True)"
 ```
 
 ---
@@ -349,7 +349,7 @@ Get-NetTCPConnection -LocalPort 8004 -ErrorAction SilentlyContinue
 
 **Example:**
 ```powershell
-$env:NMA_PYTHON = "D:\conda-envs\nma-studio-cuda\Scripts\python.exe"
+$env:NMA_PYTHON = "D:\py-envs\nma-studio-cuda\Scripts\python.exe"
 $env:VISION_VRAM_WARN_PCT = "70"
 $env:NO_COLOR = "1"  # Respected by pwsh 7.6+ for stderr output
 ```
@@ -378,7 +378,7 @@ $env:NO_COLOR = "1"  # Respected by pwsh 7.6+ for stderr output
 | **`/dev/null`** | `2>/dev/null`, `>/dev/null` | `2>$null`, `>$null` — `/dev/null` resolves to `D:\dev\null` and errors "Could not find a part of the path" |
 | **`jq` / `yq`** | `... \| jq '.key'` | **Not installed.** Use `ConvertFrom-Json` / `ConvertTo-Json` (see §13) |
 | **`curl` flags** | `curl -s url \| jq` | `curl.exe` IS real (System32) and most flags work, but for JSON use `Invoke-RestMethod` — it parses for you and honors the UTF-8 console setup |
-| **`python` bare name** | `python script.py` in a `-NoProfile` shell | Resolves to `C:\Python314` — the wrong env. Dot-source `scripts/agent-shell-init.ps1` or use the absolute `D:\conda-envs\nma-studio-cuda\Scripts\python.exe` path |
+| **`python` bare name** | `python script.py` in a `-NoProfile` shell | Resolves to `C:\Python314` — the wrong env. Dot-source `scripts/agent-shell-init.ps1` or use the absolute `D:\py-envs\nma-studio-cuda\Scripts\python.exe` path |
 | **`pwsh -Command` exit codes** | `pwsh -Command "native-cmd"` then checking `$LASTEXITCODE` outside | A failing NATIVE command inside `-Command` flattens to exit `1` regardless of the real code (verified). `pwsh -File` preserves it; inside `-Command` append `; exit $LASTEXITCODE` |
 | **Interactive hangs** | `pwsh -File script.ps1` that hits a prompt | Add `-NonInteractive` — prompts fail fast instead of hanging an agent shell forever |
 | **`.cmd`/`.bat` arg passing** | Complex quoted args through `pnpm.cmd`/`npm.cmd`/`npx.cmd` | `$PSNativeCommandArgumentPassing` = `Windows` on this machine (verified): `.cmd`/`.bat` targets always get LEGACY quoting rules. Bare `pnpm`/`npm`/`npx` in pwsh resolve to the `.ps1` shims (standard arg passing) — verified — so prefer bare names or `*.ps1`; only use `.cmd` when a caller explicitly requires it |
@@ -403,7 +403,7 @@ Get-Process -Name "python" -ErrorAction SilentlyContinue
 Get-Process -Name "python" | Stop-Process
 
 # Run backend health check
-D:\conda-envs\nma-studio-cuda\Scripts\python.exe -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8004/api/health').read().decode())"
+D:\py-envs\nma-studio-cuda\Scripts\python.exe -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8004/api/health').read().decode())"
 
 # Recursively find .ts files
 Get-ChildItem -Path "packages/frontend/src" -Filter "*.ts" -Recurse
@@ -446,23 +446,23 @@ Get-Process | Format-Table -ExcludeProperty Handles, NPM, PM, WS, CPU, Id, SI
 
 ```powershell
 # All gates
-D:\conda-envs\nma-studio-cuda\Scripts\python.exe tools/run-gates.py
+D:\py-envs\nma-studio-cuda\Scripts\python.exe tools/run-gates.py
 
 # Subset (substring match)
-D:\conda-envs\nma-studio-cuda\Scripts\python.exe tools/run-gates.py --only lint docs
-D:\conda-envs\nma-studio-cuda\Scripts\python.exe tools/run-gates.py --only ruff --fix
-D:\conda-envs\nma-studio-cuda\Scripts\python.exe tools/run-gates.py --only type
+D:\py-envs\nma-studio-cuda\Scripts\python.exe tools/run-gates.py --only lint docs
+D:\py-envs\nma-studio-cuda\Scripts\python.exe tools/run-gates.py --only ruff --fix
+D:\py-envs\nma-studio-cuda\Scripts\python.exe tools/run-gates.py --only type
 ```
 
 ---
 
 ## 12. When PowerShell Fails
 
-Per AGENTS.md: **On any PowerShell failure, fall back to Python immediately.** Use `D:\conda-envs\nma-studio-cuda\Scripts\python.exe` with `subprocess` and explicit `encoding="utf-8"`.
+Per AGENTS.md: **On any PowerShell failure, fall back to Python immediately.** Use `D:\py-envs\nma-studio-cuda\Scripts\python.exe` with `subprocess` and explicit `encoding="utf-8"`.
 
 ```powershell
 # If a .ps1 script fails, diagnose with Python instead of retrying in pwsh
-D:\conda-envs\nma-studio-cuda\Scripts\python.exe tools/check-subprocess-encoding.py
+D:\py-envs\nma-studio-cuda\Scripts\python.exe tools/check-subprocess-encoding.py
 ```
 
 ---

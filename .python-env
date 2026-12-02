@@ -12,14 +12,14 @@
 # for the ComfyUI service runtime only.
 
 # Dedicated studio environment (recommended for backend + GPU features)
-PYTHON_ENV=D:\conda-envs\nma-studio-cuda\Scripts\python.exe
+PYTHON_ENV=D:\py-envs\nma-studio-cuda\Scripts\python.exe
 
 # ComfyUI runtime (separate env, owned by the ComfyUI service)
-COMFYUI_ENV=D:\conda-envs\comfyui-cuda\Scripts\python.exe
+COMFYUI_ENV=D:\py-envs\comfyui-cuda\Scripts\python.exe
 
 # Standalone tooling environment (Python 3.14 — stdlib + pure-Python tools only)
 # Use this for scripts that do NOT import backend/CUDA/ComfyUI code.
-TOOLS_ENV=D:\conda-envs\studio-tools\Scripts\python.exe
+TOOLS_ENV=D:\py-envs\studio-tools\Scripts\python.exe
 
 # Fallback venv (CPU-only, no CUDA)
 FALLBACK_VENV=venv\Scripts\python.exe

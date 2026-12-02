@@ -7,7 +7,7 @@ Quick reference for shells used by agents in this repo. Full detail: `AGENTS.md`
 **Shell rule:** All commands go through PowerShell 7 (`pwsh`). Do NOT use `bash`, `cmd`, `sh`, `zsh`, or any Unix shell — `bash` here resolves to the WSL launcher, NOT Git Bash.
 
 ## Interpreters
-- Default backend Python: `D:\conda-envs\nma-studio-cuda\Scripts\python.exe` (3.11.9).
+- Default backend Python: `D:\py-envs\nma-studio-cuda\Scripts\python.exe` (3.11.9).
 - `python` resolves to 3.14 in a no-profile shell. Dot-source `scripts/agent-shell-init.ps1` first (sets PATH + `NMA_PYTHON` from `.python-env`), or use `tools\python.cmd` / the absolute env path.
 - Never use `comfyui-cuda` for backend work.
 

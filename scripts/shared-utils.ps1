@@ -286,11 +286,11 @@ function Get-PythonEnvs {
     $cfg = Get-PythonEnvConfig -ProjectRoot $projectRoot
 
     $studio = $cfg['PYTHON_ENV']
-    if (-not $studio) { $studio = 'D:\conda-envs\nma-studio-cuda\Scripts\python.exe' }
+    if (-not $studio) { $studio = 'D:\py-envs\nma-studio-cuda\Scripts\python.exe' }
     $comfy = $cfg['COMFYUI_ENV']
-    if (-not $comfy) { $comfy = 'D:\conda-envs\comfyui-cuda\Scripts\python.exe' }
+    if (-not $comfy) { $comfy = 'D:\py-envs\comfyui-cuda\Scripts\python.exe' }
     $tools = $cfg['TOOLS_ENV']
-    if (-not $tools) { $tools = 'D:\conda-envs\studio-tools\Scripts\python.exe' }
+    if (-not $tools) { $tools = 'D:\py-envs\studio-tools\Scripts\python.exe' }
     $venvRel = $cfg['FALLBACK_VENV']
     if (-not $venvRel) { $venvRel = 'venv\Scripts\python.exe' }
     $venv = if ([System.IO.Path]::IsPathRooted($venvRel)) { $venvRel }

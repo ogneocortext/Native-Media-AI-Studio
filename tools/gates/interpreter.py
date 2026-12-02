@@ -19,19 +19,26 @@ from pathlib import Path
 #
 #   1. $NMA_PYTHON                      explicit operator override, always wins
 #   2. nma-studio-cuda                  the project env (AGENTS.md: backend + GPU)
-#   3. any D:\conda-envs\* with deps     a working sibling env beats a broken one
+#   3. any D:\py-envs\* with deps      a working sibling env beats a broken one
 #   4. python on PATH                   last resort
+#
+# D:\py-envs is the canonical env root (venvs); D:\conda-envs remains in the
+# globs because the real dirs still physically live there behind junctions
+# until a lock-free window allows the move — and space-analyzer-cuda (a real
+# conda env for another project) lives there permanently.
 #
 # Crucially, "having the packages installed" is NOT the same as "working": an
 # interpreter can import fastapi and still fail the suite, so every candidate
 # is verified by running the gates' own tooling, not by inspection.
 ENV_GLOBS = [
+    r"D:\py-envs\*\Scripts\python.exe",
+    r"D:\py-envs\*\python.exe",
     r"D:\conda-envs\*\Scripts\python.exe",
     r"D:\conda-envs\*\python.exe",
     r"C:\Python3*\python.exe",
 ]
 
-PROJECT_ENV = r"D:\conda-envs\nma-studio-cuda\Scripts\python.exe"
+PROJECT_ENV = r"D:\py-envs\nma-studio-cuda\Scripts\python.exe"
 
 # The probe-cache file. Schema 2 adds "ts" (epoch seconds of the last full
 # verification) so the TTL knows when to re-probe; a schema-1 file (path only)
@@ -137,12 +144,22 @@ def candidate_list() -> list[str]:
     """
     cfg = _read_python_env()
     candidates: list[str] = []
+    seen: set[str] = set()
 
     def add(path: str | None) -> None:
-        # Dedupe case-insensitively: on Windows glob can return
-        # both python.exe and python.EXE, and listing each twice
-        # is noise.
-        if path and path.lower() not in {c.lower() for c in candidates}:
+        # Dedupe on the RESOLVED path, not the spelling: D:\py-envs\x and
+        # D:\conda-envs\x can be junction aliases of the same env, and
+        # probing the same interpreter twice wastes a probe slot. Case-
+        # insensitive for Windows; glob can also return python.exe and
+        # python.EXE duplicates.
+        if not path:
+            return
+        try:
+            key = os.path.realpath(path).lower()
+        except OSError:
+            key = path.lower()
+        if key not in seen:
+            seen.add(key)
             candidates.append(path)
 
     declared = cfg.get("PYTHON_ENV") or PROJECT_ENV

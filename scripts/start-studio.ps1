@@ -75,7 +75,7 @@ $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $backendPython = Resolve-BackendPython
 if (-not $backendPython) {
     Write-Err 'No Python environment found for the backend.'
-    Write-Err 'Create one: py -V:3.11 -m venv D:\conda-envs\nma-studio-cuda'
+    Write-Err 'Create one: py -V:3.11 -m venv D:\py-envs\nma-studio-cuda'
     exit 1
 }
 $comfyPython = Resolve-ComfyUIPython

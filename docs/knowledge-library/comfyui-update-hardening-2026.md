@@ -142,7 +142,7 @@ Shows local changes, patches, backups, and whether patches still apply cleanly a
 After any torch change, verify sm_61 kernels are present:
 
 ```powershell
-& 'D:\conda-envs\comfyui-cuda\Scripts\python.exe' -c "import torch; print('sm_61 present:', 'sm_61' in torch.cuda.get_arch_list())"
+& 'D:\py-envs\comfyui-cuda\Scripts\python.exe' -c "import torch; print('sm_61 present:', 'sm_61' in torch.cuda.get_arch_list())"
 ```
 
 Expected output: `sm_61 present: True`

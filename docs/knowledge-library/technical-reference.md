@@ -303,7 +303,7 @@ $venvPython = "D:\Backup of Important Data for Windows 11 Upgrade\Native Media A
 Start-Process -FilePath $venvPython -ArgumentList "-m","uvicorn","app.main:app","--host","127.0.0.1","--port","8004" -WindowStyle Hidden
 
 # ComfyUI
-$comfyuiPython = "D:\conda-envs\comfyui-cuda\Scripts\python.exe"
+$comfyuiPython = "D:\py-envs\comfyui-cuda\Scripts\python.exe"
 Start-Process -FilePath $comfyuiPython -ArgumentList "main.py","--port","8188","--disable-pinned-memory" -WorkingDirectory "D:\Backup of Important Data for Windows 11 Upgrade\ComfyUI" -WindowStyle Hidden
 
 # Frontend

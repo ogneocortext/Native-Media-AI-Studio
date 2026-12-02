@@ -63,7 +63,7 @@ function Test-ComfyUIVersions {
         return
     }
 
-    $comfyPy = 'D:\conda-envs\comfyui-cuda\Scripts\python.exe'
+    $comfyPy = 'D:\py-envs\comfyui-cuda\Scripts\python.exe'
     if (-not (Test-Path $comfyPy)) {
         Write-Warn "comfyui-cuda python not found at $comfyPy — skipping version check"
         return

@@ -728,7 +728,7 @@ Properties of the machine, not the repo. Each has already caused a wrong action.
 **An interpreter having the packages installed is not the same as it working.**
 Verify by running the gate, never by inspecting imports - `tools/run-gates.py`
 probes candidates with a real `ruff` run and caches the winner. `where python`
-also returns `D:\conda-envs\comfyui-cuda\Scripts\python.exe`, which is never
+also returns `D:\py-envs\comfyui-cuda\Scripts\python.exe`, which is never
 valid for backend work.
 
 A PowerShell 7 profile exists at
@@ -751,7 +751,7 @@ they are not part of this project and should never be invoked for repo tasks.
 
 **ComfyUI process facts (verified 2026-11-29 — do not re-debug these):**
 
-- `D:\conda-envs\*-cuda\Scripts\python.exe` are **venv launcher stubs**, not the
+- `D:\py-envs\*-cuda\Scripts\python.exe` are **venv launcher stubs**, not the
   real interpreter. Each spawns `Python311\python.exe` as a child; the **child**
   owns the listening port (8188) and imports the **venv's** site-packages via
   `pyvenv.cfg`. Seeing two `python.exe` processes with `main.py` on port 8188 is
@@ -826,6 +826,8 @@ Full inventory, per-model selection criteria and the VRAM budget table:
 
 See `docs/setup/python-environments.md` for full details (envs are venvs, not conda; no conda on this machine).
 
+**Env root:** the canonical home for the project venvs is `D:\py-envs\` (the name finally tells the truth — these are `venv`s, not conda). `studio-tools` physically lives there; `nma-studio-cuda` and `comfyui-cuda` are junctions into `D:\conda-envs\` until their real dirs can be moved (a running service held a lock on 2026-12-01 — retry the move at a quiet moment and flip the junctions). `D:\conda-envs\space-analyzer-cuda` is a **real conda env belonging to another project** — the only thing the old directory name was ever right about. Every reference in this repo uses the `D:\py-envs` spelling; the old spelling still resolves through the junctions, so stale docs don't break — but write new ones with `py-envs`.
+
 The source of truth for interpreter paths is the repo-root `.python-env` file (KEY=VALUE), read by both `tools/gates/interpreter.py` (gate runner) and `scripts/shared-utils.ps1` (service launcher). The table below maps each task to its `.python-env` key; paths live in `.python-env`, not here, so a path change requires one edit not two.
 
 | Task                        | `.python-env` key   | Kind                |
@@ -854,7 +856,7 @@ failures.
 
 **It resolves its own tools, so nothing is hardcoded to one machine's layout.**
 `pnpm` from PATH; the interpreter is chosen by probing candidates
-(`$NMA_PYTHON` -> declared project env -> any working `D:\conda-envs\*` -> PATH)
+(`$NMA_PYTHON` -> declared project env -> any working `D:\py-envs\*` -> PATH)
 with a real ruff run, and — when a test file using tmp_path exists — a real
 smallest-tmp_path-file pytest run, because C:\Python314 passes both ruff and
 `pytest --version` yet fails the suite (see Machine-specific PATH traps

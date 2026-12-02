@@ -3,7 +3,7 @@
   "version": "2026-09-05",
   "description": "Machine-readable project structure for AI agents. Maps directories, key files, and their purposes.",
   "quick_start": {
-    "backend_start": "cd packages/backend && D:\\conda-envs\\nma-studio-cuda\\Scripts\\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8004",
+    "backend_start": "cd packages/backend && D:\\py-envs\\nma-studio-cuda\\Scripts\\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8004",
       "frontend_start": "cd packages/frontend && pnpm dev",
     "backend_url": "http://localhost:8004",
     "frontend_url": "http://localhost:5173",
@@ -44,7 +44,7 @@
         "app/core/port_manager.py": "Dynamic port allocation"
       },
       "dependencies": ["fastapi", "uvicorn", "librosa", "numpy", "pydantic", "aiofiles"],
-      "start_command": "D:\\conda-envs\\nma-studio-cuda\\Scripts\\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8004"
+      "start_command": "D:\\py-envs\\nma-studio-cuda\\Scripts\\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8004"
     },
     "frontend": {
       "path": "packages/frontend",

@@ -657,7 +657,7 @@ async def system_diagnostics() -> dict:
     # Which environment is actually serving requests?
     #
     # This is not visible anywhere else and has been the source of real
-    # confusion: on Windows the venv launcher (D:\conda-envs\nma-studio-cuda)
+    # confusion: on Windows the venv launcher (D:\py-envs\nma-studio-cuda)
     # launches a process whose ExecutablePath is the *base* interpreter
     # (Python311), so task-manager and CIM both show C:\...\Python311 and the
     # server looks like it is running in the wrong environment. It is not -

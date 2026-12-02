@@ -150,7 +150,7 @@ through `GET /api/audio/remix/remotion/status` and
 ### Usage
 
 ```powershell
-D:\conda-envs\nma-studio-cuda\Scripts\python.exe tools/analyze_and_sync.py <audio_file> [--output <json_file>] [--fps 24]
+D:\py-envs\nma-studio-cuda\Scripts\python.exe tools/analyze_and_sync.py <audio_file> [--output <json_file>] [--fps 24]
 ```
 
 ## Testing
@@ -160,7 +160,7 @@ D:\conda-envs\nma-studio-cuda\Scripts\python.exe tools/analyze_and_sync.py <audi
 - `validate-knowledge-tags.py` — Validate knowledge-library frontmatter, the tag taxonomy, `index.md` counts, and the migration tracker.
 
 ```powershell
-D:\conda-envs\nma-studio-cuda\Scripts\python.exe tools/validate-knowledge-tags.py
+D:\py-envs\nma-studio-cuda\Scripts\python.exe tools/validate-knowledge-tags.py
 ```
 
 - `tests/test_doc_checkers.py` — Self-tests for the doc checkers.
@@ -171,8 +171,8 @@ D:\conda-envs\nma-studio-cuda\Scripts\python.exe tools/validate-knowledge-tags.p
 One command runs every documentation and repository-hygiene check:
 
 ```powershell
-D:\conda-envs\nma-studio-cuda\Scripts\python.exe tools/check-all.py
-D:\conda-envs\nma-studio-cuda\Scripts\python.exe tools/check-all.py -v
+D:\py-envs\nma-studio-cuda\Scripts\python.exe tools/check-all.py
+D:\py-envs\nma-studio-cuda\Scripts\python.exe tools/check-all.py -v
 ```
 
 The broader project gates (backend lint, frontend type/lint, unit tests, and

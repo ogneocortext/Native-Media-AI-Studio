@@ -127,7 +127,7 @@ app.include_router(my_feature_router)
 
 **Important:** Run gates through `python tools/run-gates.py`, not by hand — it owns Windows exit-code and UTF-8 decoding problems that produce false passes/failures.
 
-**Interpreter:** The correct Python is `D:\conda-envs\nma-studio-cuda\Scripts\python.exe` (3.11.9, `nma-studio-cuda` venv). `C:\Python314` passes `ruff` and `pytest --version` but **fails the backend test suite** (temp cleanup `PermissionError`). Use `tools/run-gates.py` — it probes and caches the winner.
+**Interpreter:** The correct Python is `D:\py-envs\nma-studio-cuda\Scripts\python.exe` (3.11.9, `nma-studio-cuda` venv). `C:\Python314` passes `ruff` and `pytest --version` but **fails the backend test suite** (temp cleanup `PermissionError`). Use `tools/run-gates.py` — it probes and caches the winner.
 
 **Node:** `fnm default v26.14.0`. Do not hardcode a Node version — check `fnm list` if unsure.
 

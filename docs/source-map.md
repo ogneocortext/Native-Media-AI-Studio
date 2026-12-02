@@ -81,7 +81,7 @@ Lifecycle (PowerShell, run via `pwsh -File`): `manage-servers.ps1`
 
 ## Tools — `tools/`
 
-Gate/CI (`run via D:\conda-envs\nma-studio-cuda\Scripts\python.exe`):
+Gate/CI (`run via D:\py-envs\nma-studio-cuda\Scripts\python.exe`):
 `run-gates.py` (all gates), `check-all.py` (docs/repo hygiene),
 `check-path-references.py`, `check-repo-layout.py`, `check-docs-map.py`,
 `check-import-cycles.py`, `check-subprocess-encoding.py`,
@@ -100,7 +100,7 @@ Domain subdirs: `mcp/` (MCP bridges), `go*/` (Go sidecars), `music-gen/`,
 ## Key Conventions to Remember
 
 1. **Shell:** PowerShell 7.6+ (`pwsh`), never `powershell` (5.1). Read `docs/powershell-command-sheet.md` before running commands.
-2. **Python:** Use `D:\conda-envs\nma-studio-cuda\Scripts\python.exe` for backend work. Never use `comfyui-cuda` or `C:\Python314` for backend.
+2. **Python:** Use `D:\py-envs\nma-studio-cuda\Scripts\python.exe` for backend work. Never use `comfyui-cuda` or `C:\Python314` for backend.
 3. **No CI:** Gates run locally via `python tools/run-gates.py` or `pnpm verify`.
 4. **Commit trailer:** every commit needs a `Co-authored-by:` trailer naming the agent — use the table in `AGENTS.md` §Commit attribution (name-only or project-domain email; never a vendor/bot noreply).
 5. **Task state:** `docs/plans/tasks/` — one file per focus area. Resume at first `doing` item.

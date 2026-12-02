@@ -43,7 +43,7 @@ MuseTalk is the studio's only audio-driven lip-sync path, and it is down for deb
 
 **Licensing trap (matters -- the channel is monetization-bound):** the InsightFace cropper path uses `buffalo_l` weights, which are **non-commercial**. Use the pack's **MediaPipe cropper** instead; it needs no InsightFace install and keeps the output commercially clean.
 
-**Dependency caution:** the pack pins `numpy<=1.26.4` and pulls `onnxruntime`, `mediapipe`, `opencv-python`, `pykalman`. Install into the **ComfyUI env only** (`D:\conda-envs\comfyui-cuda`) -- never the backend env.
+**Dependency caution:** the pack pins `numpy<=1.26.4` and pulls `onnxruntime`, `mediapipe`, `opencv-python`, `pykalman`. Install into the **ComfyUI env only** (`D:\py-envs\comfyui-cuda`) -- never the backend env.
 
 **Inputs -- stage these on the rig first** (gap caught by Bolt E4B review, 2026-11-10): neither input below lives on the rig yet. The source image is `04-avatar-cut-gemini-v3.jpg` in the Google Drive folder "Maya -- Design Reference & Backup" (also in Maya's workspace `your_files/`); copy it into the ComfyUI input folder before the first run. The driving clip does not exist yet -- the owner records it (step 2).
 
