@@ -1,4 +1,5 @@
 import { Wand2, Loader2 } from "lucide-react";
+import { comfyStatusLabel } from "../../hooks/useComfyActiveProgress";
 import type { UseGeneration3DReturn } from "./useGeneration3D";
 
 interface GenerateButtonProps {
@@ -18,6 +19,7 @@ export function GenerateButton({ hook }: GenerateButtonProps) {
     prompt,
     wordCount,
     refFile,
+    jobProgress,
   } = hook;
 
   return (
@@ -44,7 +46,8 @@ export function GenerateButton({ hook }: GenerateButtonProps) {
         <div className="bg-gray-800 rounded-xl p-3 border border-violet-500/20">
           <div className="flex items-center gap-2 text-sm text-violet-300">
             <Loader2 size={14} className="animate-spin" />
-            Generating on {selectedModel.name} • {elapsed}s elapsed • ~
+            Generating on {selectedModel.name} • {comfyStatusLabel(jobProgress)} • {elapsed}s
+            elapsed • ~
             {Math.max(0, estimatedSec - elapsed)}s left
           </div>
           <div className="mt-2 h-1.5 bg-gray-700 rounded-full overflow-hidden">
