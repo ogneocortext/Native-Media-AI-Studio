@@ -318,11 +318,11 @@ ComfyUI → GLB/FBX → Unity Import → Material (Standard/URP) → Render → 
 
 ---
 
-## Unity CLI 1.0 (verified 2026-11-30)
+## Unity CLI 1.x (verified 2026-12-02, CLI 1.1.0)
 
-Unity shipped the **Unity CLI 1.0** on 2026-11-17 (announced at Unite Tokyo). It is
-already installed on this machine: `unity` on PATH resolves to
-`C:\Users\Aomega Imaging\AppData\Local\Unity\bin\unity.exe`, version `1.0.0`.
+Unity shipped the **Unity CLI 1.0** on 2026-11-17 (announced at Unite Tokyo);
+this machine was updated to **1.1.0** on 2026-12-02. It is installed at
+`unity` on PATH → `C:\Users\Aomega Imaging\AppData\Local\Unity\bin\unity.exe`.
 1.x carries a stable command/flag/output contract — breaking changes get a
 deprecation warning first, so docs written against it stay valid.
 
@@ -344,7 +344,8 @@ music-video tools (`get_beat_data`, `create_beat_animation`,
 
 | Need | Command |
 | ---- | ------- |
-| Launch the MCP project and wait until it takes commands | `unity open <repo>\unity-project-mcp --until-ready` |
+| Launch the MCP project headless (repo script) | `pwsh scripts\start-unity-headless.ps1` (`-Status` / `-Stop`) |
+| Launch the MCP project in GUI mode and wait until it takes commands | `unity open <repo>\unity-project-mcp --until-ready` |
 | Check whether an Editor is connected/ready | `unity status` / `unity status --until-ready --project-path <path>` |
 | List/run Pipeline commands without the bridge | `unity command`, `unity command <group> <name>` |
 | Machine-readable everything | `--format json` on any command; parse `.data.items[]` for listings |
@@ -356,12 +357,15 @@ music-video tools (`get_beat_data`, `create_beat_animation`,
 
 ### Operational notes learned from `unity skill show` (the CLI's own agent doc)
 
-- **`unity open --until-ready` is the supported replacement for the missing
-  headless script.** It waits until the Editor can take commands (default
-  300s, `--timeout`), and a modal dialog that would hang a script surfaces as
-  exit code `18 AWAITING_INPUT` instead — answer it with `unity command editor
-  dialog`. Exit `10 READY_TIMEOUT` means the Editor is still running but never
-  became ready.
+- **`unity open --until-ready` covers GUI launches; headless is our script.**
+  `unity open <project> --until-ready` waits until the Editor can take
+  commands (default 300s, `--timeout`) and surfaces a blocking modal as exit
+  `18 AWAITING_INPUT` (answer via `unity command editor dialog`) instead of
+  hanging. Our `scripts\start-unity-headless.ps1` remains the headless path —
+  it launches `Unity.exe -batchmode -executeMethod
+  NativeMediaStudio.HeadlessPipelineBootstrap.Start`, which `unity open` does
+  not replicate. Exit `10 READY_TIMEOUT` means the Editor is still running
+  but never became ready.
 - **Search before concluding something doesn't exist:** `unity commands --grep
   <term>` covers built-in commands, the plugin catalog, *and* the connected
   Editor's Pipeline commands. `unity command <name> --help` prints parameters
@@ -407,12 +411,26 @@ music-video tools (`get_beat_data`, `create_beat_animation`,
 
 ### Starting Unity for Headless Rendering
 
-> **Corrected 2026-11-05, updated 2026-11-30:** `scripts\start-unity-headless.ps1`
-> does not exist. As of Unity CLI 1.0 the supported launch path is
-> `unity open <repo>\unity-project-mcp --until-ready` (waits for Pipeline
-> readiness, surfaces blocking dialogs as exit 18). Launching `Unity.exe`
-> directly with `-projectPath` still works — the Pipeline server writes its
-> port to `Library/Pipeline/.unity-pipeline-port` either way.
+`scripts\start-unity-headless.ps1` **does exist** (added in `d017ef62`) — an
+earlier revision of this doc wrongly claimed it did not. It launches
+`unity-project-mcp` in persistent `-batchmode` with GPU rendering via the
+`NativeMediaStudio.HeadlessPipelineBootstrap.Start` entry point; the project
+writes its authenticated Pipeline port descriptor to
+`Library/Pipeline/.unity-pipeline-port`. Use `-Status` / `-Stop` for control;
+the process is intentionally left running.
+
+Editor discovery inside the script prefers `UNITY_EXECUTABLE`, then globs
+both install layouts — Hub's `C:\Program Files\Unity\Hub\Editor\<ver>\...`
+and the Unity CLI 1.x layout `C:\Program Files\Unity <ver>\Editor\Unity.exe`.
+As of 2026-12-02 the machine has **6000.6.3f1 and 6000.6.7f1 installed but not
+the pinned 6000.6.0f1** — the script now warns and launches the newest
+installed editor, which makes Unity rewrite `ProjectVersion.txt` (a real
+repo-file change; pass `UNITY_EXECUTABLE` to pin a version deliberately).
+
+For a GUI Editor instead of batchmode, `unity open <project> --until-ready`
+(Unity CLI 1.x) is the supported launch-and-wait path; once the Pipeline
+server is up, `unity status` / `unity command` can drive the same Editor the
+bridge talks to, and `unity close <project>` is an alternative to `-Stop`.
 
 ```powershell
 # Launch Unity Editor with the MCP project open
@@ -472,4 +490,4 @@ The bridge ships **disabled** in client configs until Unity is running
 
 ---
 
-_Last updated: 2026-11-30_
+_Last updated: 2026-12-02_

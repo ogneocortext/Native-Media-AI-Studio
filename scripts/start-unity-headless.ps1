@@ -32,19 +32,48 @@ New-Item -ItemType Directory -Force -Path $RuntimeDir, $LogDir | Out-Null
 function Get-UnityExecutable {
     $configured = $env:UNITY_EXECUTABLE
     if ($configured -and (Test-Path -LiteralPath $configured)) { return $configured }
-    $candidates = @(
-        'C:\Program Files\Unity\Hub\Editor\6000.6.0f1\Editor\Unity.exe',
-        'C:\Program Files\Unity\Hub\Editor\6000.5.1f1\Editor\Unity.exe'
-    )
-    foreach ($candidate in $candidates) {
-        if (Test-Path -LiteralPath $candidate) { return $candidate }
+
+    # Editor installs live in two layouts: Hub's
+    # 'C:\Program Files\Unity\Hub\Editor\<ver>\Editor\Unity.exe' and the Unity
+    # CLI 1.x layout 'C:\Program Files\Unity <ver>\Editor\Unity.exe'. The Hub\Editor
+    # dir itself is often empty, so glob both shapes rather than recursing Program Files.
+    $exes = @(
+        Get-ChildItem 'C:\Program Files\Unity*\Editor\Unity.exe' -ErrorAction SilentlyContinue |
+            ForEach-Object { $_.FullName }
+    ) + @(
+        Get-ChildItem 'C:\Program Files\Unity\Hub\Editor\*\Editor\Unity.exe' -ErrorAction SilentlyContinue |
+            ForEach-Object { $_.FullName }
+    ) | Select-Object -Unique
+    if (-not $exes) {
+        throw 'Unity.exe not found. Set UNITY_EXECUTABLE to the Unity Editor executable.'
     }
-    $hubRoot = 'C:\Program Files\Unity\Hub\Editor'
-    if (Test-Path -LiteralPath $hubRoot) {
-        $found = Get-ChildItem -LiteralPath $hubRoot -Filter Unity.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($found) { return $found.FullName }
+
+    # Prefer the version the project pins; otherwise take the newest install.
+    # Opening with a different version makes Unity rewrite ProjectVersion.txt.
+    $projectVersion = $null
+    $versionFile = Join-Path $UnityProject 'ProjectSettings\ProjectVersion.txt'
+    if (Test-Path -LiteralPath $versionFile) {
+        $m = Select-String -LiteralPath $versionFile -Pattern 'm_EditorVersion:\s*(\S+)' |
+            Select-Object -First 1
+        if ($m) { $projectVersion = $m.Matches[0].Groups[1].Value }
     }
-    throw 'Unity.exe not found. Set UNITY_EXECUTABLE to the Unity Editor executable.'
+
+    $parsed = foreach ($exe in $exes) {
+        $ver = if ($exe -match '\\?(\d+\.\d+\.\d+[abfp]\d+)(?:\\|$)') { $Matches[1] } else { $null }
+        [PSCustomObject]@{ Path = $exe; Version = $ver }
+    }
+    $exact = $parsed | Where-Object { $_.Version -eq $projectVersion } | Select-Object -First 1
+    if ($exact) { return $exact.Path }
+
+    $best = $parsed |
+        Where-Object { $_.Version } |
+        Sort-Object { [version]($_.Version -replace '[abfp]\d+$', '') } -Descending |
+        Select-Object -First 1
+    if (-not $best) { return $exes[0] }
+    if ($projectVersion) {
+        Write-Warning "Project pins Unity $projectVersion but it is not installed; launching $($best.Version). Unity will upgrade ProjectVersion.txt."
+    }
+    return $best.Path
 }
 
 function Get-HeadlessProcess {
