@@ -132,22 +132,21 @@ class AppConfig(BaseModel):
         """Auto-discover the Blender executable if not explicitly configured."""
         if v:
             return v
+        # Common Windows install locations; glob covers any Blender <version>
+        # dir so new major releases don't need a list update. Checked before
+        # PATH because stale blender shims can shadow a real install.
+        root = Path(r"C:\Program Files\Blender Foundation")
+        candidates = sorted(
+            root.glob("Blender*/blender.exe"),
+            key=lambda p: [int(x) if x.isdigit() else 0 for x in p.parent.name.replace("Blender", "").split(".")],
+            reverse=True,
+        )
+        for candidate in candidates:
+            if candidate.exists():
+                return str(candidate)
         found = shutil.which("blender")
         if found:
             return found
-        # Common Windows install locations
-        for candidate in [
-            r"C:\Program Files\Blender Foundation\Blender\blender.exe",
-            r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe",
-            r"C:\Program Files\Blender Foundation\Blender 4.4\blender.exe",
-            r"C:\Program Files\Blender Foundation\Blender 4.3\blender.exe",
-            r"C:\Program Files\Blender Foundation\Blender 4.2\blender.exe",
-            r"C:\Program Files\Blender Foundation\Blender 4.1\blender.exe",
-            r"C:\Program Files\Blender Foundation\Blender 4.0\blender.exe",
-            r"C:\Program Files\Blender Foundation\Blender 3.6\blender.exe",
-        ]:
-            if Path(candidate).exists():
-                return candidate
         return None
 
     @field_validator("max_queue_workers")
