@@ -171,6 +171,23 @@ git diff --cached --name-only > "$staged_list"
 
 wt_dir="$abs_git_dir/nma-check-wt"
 wt_lock="$wt_dir.lock"
+# git commit exports GIT_DIR/GIT_INDEX_FILE and friends to hooks, and
+# `git -C` does NOT override them: without scrubbing, every worktree-side
+# git call would silently operate on the MAIN repo (reset/read-tree
+# would hit the real index, and the worktree's own index.lock races the
+# commit's). env -u clears them for the worktree context only; the
+# main-repo git calls above keep the hook's environment on purpose.
+wtgit() {
+    env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE \
+        -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES \
+        -u GIT_COMMON_DIR -u GIT_PREFIX \
+        git -C "$wt_dir" "$@"
+}
+wt_env() {
+    env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE \
+        -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES \
+        -u GIT_COMMON_DIR -u GIT_PREFIX "$@"
+}
 wt_ready=0
 head_sha=$(git rev-parse HEAD 2>/dev/null || true)
 tree_sha=$(git write-tree 2>/dev/null || true)
@@ -189,20 +206,20 @@ if [ -n "$head_sha" ] && [ -n "$tree_sha" ]; then
         if [ -d "$wt_dir" ]; then
             # set -e is active: every git call must sit inside a condition
             # or an &&/|| list or a failure aborts the hook silently.
-            git -C "$wt_dir" reset --soft "$head_sha" >/dev/null 2>&1 \
+            wtgit reset --soft "$head_sha" >/dev/null 2>&1 \
                 && reset_rc=0 || reset_rc=$?
             wt_diag="$wt_diag reset_rc=$reset_rc"
             # One retry: a concurrent git operation in this shared repo can
             # hold the worktree's index.lock for a moment. write-tree on the
             # worktree index confirms the staged tree actually materialized.
             rd_tries=0
-            until git -C "$wt_dir" read-tree --reset -u "$tree_sha" >/dev/null 2>&1; do
+            until wtgit read-tree --reset -u "$tree_sha" >/dev/null 2>&1; do
                 rd_tries=$((rd_tries + 1))
                 if [ "$rd_tries" -ge 3 ]; then break; fi
                 sleep 1
             done
-            wt_diag="$wt_diag readtree_rc=$? tries=$rd_tries"
-            wt_got=$(git -C "$wt_dir" write-tree 2>/dev/null || true)
+            wt_diag="$wt_diag readtree_tries=$rd_tries"
+            wt_got=$(wtgit write-tree 2>/dev/null || true)
             wt_diag="$wt_diag wt_tree=${wt_got:-none} want=$tree_sha"
             if [ "$wt_got" = "$tree_sha" ]; then
                 wt_ready=1
@@ -218,7 +235,7 @@ fi
 checks_ok=0
 if [ "$wt_ready" -eq 1 ]; then
     echo "pre-commit: checks run against the staged tree (nma-check-wt)" >&2
-    if (cd "$wt_dir" && "$PYTHON" tools/check-all.py --changed-from-file "$staged_list"); then
+    if (cd "$wt_dir" && wt_env "$PYTHON" tools/check-all.py --changed-from-file "$staged_list"); then
         checks_ok=1
     fi
 else
