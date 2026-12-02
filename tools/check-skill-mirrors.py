@@ -22,6 +22,7 @@ content.
 
 Exit 0 prints a one-line summary; exit 1 lists every violation.
 """
+import subprocess
 import sys
 from pathlib import Path
 
@@ -107,6 +108,17 @@ def main() -> int:
     for rel_root in FRONTEND_MIRRORS:
         fe = ROOT / rel_root
         if not fe.is_dir():
+            # These mirrors are gitignored machine-local state: a fresh
+            # worktree (e.g. the pre-commit staged-tree check) never has
+            # them, and a commit cannot carry them anyway. Only flag absence
+            # when the path is trackable — i.e. not git-ignored.
+            probe = subprocess.run(
+                ["git", "check-ignore", "-q", rel_root],
+                cwd=ROOT,
+                capture_output=True,
+            )
+            if probe.returncode == 0:
+                continue
             violations.append(f"{rel_root}: mirror root absent")
             continue
         for s in sorted(p.name for p in fe.iterdir() if p.is_dir()):

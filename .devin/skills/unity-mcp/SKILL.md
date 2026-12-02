@@ -30,6 +30,25 @@ The bridge is a local stdio MCP server. It reads auth state from `Library/Pipeli
 3. **Pipeline HTTP server** running and port file present under `Library/Pipeline/.unity-pipeline-port`
 4. **MCP Bridge** configured in Kilo Code / `opencode.json`
 
+## Unity CLI 1.0 (installed: `unity` v1.0.0 on PATH)
+
+Unity's official CLI drives the same Pipeline package this bridge wraps, plus
+Editor lifecycle, builds and tests. Use it when you have a shell:
+
+- Launch + wait for readiness: `unity open <repo>\unity-project-mcp --until-ready`
+  (replaces the missing `start-unity-headless.ps1`; exit 18 = a modal dialog is
+  blocking, answer via `unity command editor dialog`)
+- Check connection: `unity status` / `unity status --until-ready --project-path <path>`
+- Run Pipeline commands without the bridge: `unity command <group> <name>`;
+  `unity commands --grep <term>` searches built-ins + plugins + live Editor commands
+- Diagnostics: `unity doctor`, `unity changelog`; docs: `unity docs <topic>`
+- Full agent guide: `unity skill show`
+
+Caveats: a sandboxed shell can hide a running Editor from `unity status` —
+don't conclude Unity is down from that alone. The bridge remains required for
+MCP hosts without shell access and for the repo-specific music-video tools
+(`get_beat_data`, `create_beat_animation`, `plan_unity_scene`).
+
 ## Kilo Code Tool Mapping
 
 Use these Kilo-side tools instead of raw shell commands:
