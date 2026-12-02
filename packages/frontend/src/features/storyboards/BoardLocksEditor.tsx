@@ -44,7 +44,7 @@ export function BoardLocksEditor({
             <span className={labelCls}>{label}</span>
             <input
               type="text"
-              value={typeof locks?.[key] === "string" ? (locks[key] as string) : ""}
+              value={typeof locks?.[key] === "string" ? (locks[key]) : ""}
               placeholder={placeholder}
               onChange={(e) => onChange({ [key]: e.target.value })}
               className={inputCls}

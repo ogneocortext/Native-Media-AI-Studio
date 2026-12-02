@@ -185,13 +185,13 @@ export function buildBoardCompilePayload(
       }
     }
     if (scene.prompt_locked) {
-      (out as Record<string, unknown>)["prompt_locked"] = true;
+      (out as Record<string, unknown>).prompt_locked = true;
     }
     if (scene.camera && typeof scene.camera === "object") {
-      (out as Record<string, unknown>)["camera"] = scene.camera;
+      (out as Record<string, unknown>).camera = scene.camera;
     }
     if (scene.motion && Array.isArray(scene.motion.keyframes) && scene.motion.keyframes.length > 0) {
-      (out as Record<string, unknown>)["motion"] = scene.motion;
+      (out as Record<string, unknown>).motion = scene.motion;
     }
     return out;
   });
