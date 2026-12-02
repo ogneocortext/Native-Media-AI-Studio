@@ -713,7 +713,7 @@ right tool and nothing has gone wrong.
   a command runs, put it **outside the repo** (e.g. `$env:TEMP`), and delete it
   when finished. If a helper is worth keeping, give it a descriptive name and
   commit it under `tools/`.
-- Unity headless mode: `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\\start-unity-headless.ps1` starts the project in persistent `-batchmode` with GPU rendering; use `-Status` and `-Stop` for control. The Unity project stays in Edit mode for shader/material authoring commands.
+- Unity headless mode: `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\\start-unity-headless.ps1` starts the project in persistent `-batchmode` with GPU rendering; use `-Status` and `-Stop` for control. The Unity project stays in Edit mode for shader/material authoring commands. Once the Pipeline server is up, the Unity CLI 1.x (`unity status`, `unity command <group> <name>`, `unity close`) can drive the same Editor the `unity-mcp` bridge wraps — see `docs/knowledge-library/unity-integration-2026.md`.
 
 ### Machine-specific PATH traps (this workstation)
 
