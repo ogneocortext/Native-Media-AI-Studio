@@ -1,5 +1,5 @@
 /**
- * CommandPalette — global quick-launch panel opened with Ctrl/Cmd+K.
+ * CommandPalette — global quick-launch panel opened with Ctrl/Cmd+Shift+K.
  *
  * Rendered once by `Layout` so it works from any route, not just the Admin
  * Dashboard (the previous `cmd-palette-open` listener only lived there).
@@ -499,7 +499,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
           <div className="flex items-center gap-2 text-muted-foreground">
             <Keyboard size={18} />
             <span className="font-medium">Command Palette</span>
-            <span className="px-2 py-0.5 text-xs bg-muted rounded">Cmd+K</span>
+            <span className="px-2 py-0.5 text-xs bg-muted rounded">Cmd+Shift+K</span>
           </div>
           <input
             ref={inputRef}
@@ -597,7 +597,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
 
           <div className="p-3 border-t border-border text-xs text-muted-foreground flex flex-wrap items-center justify-between gap-2">
             <span>Navigate &#8593;&#8595; &#8226; Enter Select &#8226; 1-9 Jump &#8226; Esc Close</span>
-            <span>Cmd+K to open anywhere</span>
+            <span>Cmd+Shift+K to open anywhere</span>
           </div>
         </div>
       </div>

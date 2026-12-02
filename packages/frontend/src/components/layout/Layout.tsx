@@ -44,7 +44,7 @@ export function Layout({ children }: LayoutProps) {
   const [cmdPaletteOpen, setCmdPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
-  // Global keyboard shortcuts (Ctrl+K command palette, Ctrl+D dashboard, etc.)
+  // Global keyboard shortcuts (Ctrl+Shift+K command palette, Ctrl+D dashboard, etc.)
   // owned by the shell so they work from every route — previously only the
   // Admin Dashboard registered them.
   useGlobalShortcuts((path) => {
@@ -68,7 +68,7 @@ export function Layout({ children }: LayoutProps) {
     useJobStore.getState().connectSSE();
     connectNotificationSSE();
 
-    // Command palette toggle (Ctrl+K dispatches this event).
+    // Command palette toggle (Ctrl+Shift+K dispatches this event).
     const handler = (e: CustomEvent) => {
       if (e.type === "cmd-palette-open") {
         setCmdPaletteOpen(true);
