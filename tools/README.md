@@ -200,7 +200,11 @@ sources are versioned under `../scripts/git-hooks/`; installed hooks live in
 `.git/hooks` and are local to each clone. Check hook installation rather than
 assuming hooks are active in a fresh clone.
 
-`../scripts/git-hooks/pre-commit` runs applicable docs/repo checks;
+`../scripts/git-hooks/pre-commit` runs applicable docs/repo checks against
+the staged tree: it materializes the index in a dedicated linked worktree
+(`.git/nma-check-wt`, lock-serialized across concurrent commits, with a
+working-tree fallback) so another agent's uncommitted WIP can neither fail
+nor mask this commit's gates;
 `../scripts/git-hooks/pre-push` runs the fast project gates (docs, ruff, type,
 lint, vitest, and the tools' own unit tests — including the exec-guard matrix)
 and checks agent attribution. Hook installation is local to each clone; see

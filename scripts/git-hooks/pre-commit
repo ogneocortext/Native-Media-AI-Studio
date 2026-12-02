@@ -185,7 +185,13 @@ if [ -n "$head_sha" ] && [ -n "$tree_sha" ]; then
         if [ ! -d "$wt_dir" ]; then
             git worktree add --detach "$wt_dir" HEAD >/dev/null 2>&1 || true
         fi
-        if [ -d "$wt_dir" ] && git -C "$wt_dir" reset --soft "$head_sha" >/dev/null 2>&1; then
+        wt_diag="dir=$([ -d "$wt_dir" ] && echo yes || echo no)"
+        if [ -d "$wt_dir" ]; then
+            # set -e is active: every git call must sit inside a condition
+            # or an &&/|| list or a failure aborts the hook silently.
+            git -C "$wt_dir" reset --soft "$head_sha" >/dev/null 2>&1 \
+                && reset_rc=0 || reset_rc=$?
+            wt_diag="$wt_diag reset_rc=$reset_rc"
             # One retry: a concurrent git operation in this shared repo can
             # hold the worktree's index.lock for a moment. write-tree on the
             # worktree index confirms the staged tree actually materialized.
@@ -195,11 +201,17 @@ if [ -n "$head_sha" ] && [ -n "$tree_sha" ]; then
                 if [ "$rd_tries" -ge 3 ]; then break; fi
                 sleep 1
             done
-            if [ "$(git -C "$wt_dir" write-tree 2>/dev/null)" = "$tree_sha" ]; then
+            wt_diag="$wt_diag readtree_rc=$? tries=$rd_tries"
+            wt_got=$(git -C "$wt_dir" write-tree 2>/dev/null || true)
+            wt_diag="$wt_diag wt_tree=${wt_got:-none} want=$tree_sha"
+            if [ "$wt_got" = "$tree_sha" ]; then
                 wt_ready=1
             fi
         fi
         rmdir "$wt_lock" 2>/dev/null || true
+        if [ "$wt_ready" -eq 0 ]; then
+            echo "pre-commit: worktree prep failed ($wt_diag)" >&2
+        fi
     fi
 fi
 
