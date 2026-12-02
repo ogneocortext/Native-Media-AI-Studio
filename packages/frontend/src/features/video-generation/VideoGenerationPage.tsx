@@ -33,17 +33,22 @@ import {
   Camera,
   ArrowRight,
   Activity,
+  StopCircle,
+  Clock,
 } from "lucide-react";
 import { DS } from "../../styles/designSystem";
 import { StatusBadge, ServiceOfflineBanner } from "../../components/common";
 import { startComfyUI } from "../../services/api";
 import { getSystemStats } from "../../services/comfyui";
+import { getGenerationProgress } from "../../services/api/generation";
+import type { GenerationProgressResponse } from "../../services/api/types";
 import { Link } from "react-router-dom";
 import { useVideoModels } from "./hooks/useVideoModels";
 import { useQueueStatus } from "./hooks";
 import { QueueStatus } from "./components/QueueStatus";
 import { ModelSelector } from "./components/ModelSelector";
 import { AdvancedSettings } from "./components/AdvancedSettings";
+import { useGeneration } from "../../hooks";
 
 interface VideoGenerationResult {
   job_id: string;
@@ -166,10 +171,9 @@ export function VideoGenerationPage() {
   const [selectedModel, setSelectedModel] = useState("");
   const [duration, setDuration] = useState(10);
   const [verticalFirst, setVerticalFirst] = useState(false);
-  const [generating, setGenerating] = useState(false);
   const [startingComfy, setStartingComfy] = useState(false);
   const [results, setResults] = useState<VideoGenerationResult[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [scheduler, setScheduler] = useState("normal");
   const [fps, setFps] = useState(12);
@@ -195,6 +199,58 @@ export function VideoGenerationPage() {
     torchVramFreeMB?: number;
   } | null>(null);
 
+  // Shared generation lifecycle: start, cancel, progress, ETA, history.
+  const generation = useGeneration({
+    type: "video",
+    modelName: selectedModel,
+    startFn: async (_input: Record<string, unknown>) => {
+      const width = RESOLUTION_PRESETS.find((r) => r.label === selectedAspect)?.w ?? 832;
+      const height = RESOLUTION_PRESETS.find((r) => r.label === selectedAspect)?.h ?? 480;
+      const body = {
+        prompt, // No [enhanced] prepend — backend enriches via enrich_prompt=true
+        negative_prompt: negativePrompt,
+        steps: 25,
+        cfg_scale: 5.0,
+        seed: -1,
+        num_frames: duration * fps,
+        fps,
+        width,
+        height,
+        ckpt_name: selectedModel,
+        model_variant: "standard",
+        image_path: mode === "i2v" && uploadedImagePath ? uploadedImagePath : undefined,
+        image_role: mode === "i2v" ? imageRole : undefined,
+        camera_motion: cameraMotion,
+        motion_strength: motionStrength,
+        enrich_prompt: promptEnhance,
+      };
+
+      const res = await fetch("/api/integrations/comfyui/generate-video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) throw new Error(`Generation failed: ${res.status}`);
+      const data = (await res.json()) as { output_path?: string | null; prompt_id: string };
+      setResults((prev) => [
+        ...prev,
+        {
+          ...data,
+          output_path: data.output_path ?? undefined,
+          status: data.output_path ? "completed" : "queued",
+          mode,
+          created_at: Date.now(),
+          job_id: data.prompt_id,
+        },
+      ]);
+      return data;
+    },
+    progressFn: async (promptId: string) =>
+      getGenerationProgress(promptId).catch(() => {
+        return null as unknown as GenerationProgressResponse;
+      }),
+  });
+
   // Track document visibility so we never poll while the tab is hidden.
   const [visible, setVisible] = useState(
     typeof document !== "undefined" ? !document.hidden : true,
@@ -209,10 +265,6 @@ export function VideoGenerationPage() {
   }, []);
 
   // Fetch ComfyUI system stats (VRAM, GPU, RAM) once on mount.
-  // Poll at the 10s interval ONLY while a generation is active
-  // (`generating` is the page's source of truth for "queued or running")
-  // and the document is visible. One final fetch happens when the
-  // generation stops (see the effect below).
   const fetchComfySystemStats = useCallback(async () => {
     if (comfyStatus !== "online") return;
     try {
@@ -235,27 +287,20 @@ export function VideoGenerationPage() {
   }, [comfyStatus]);
 
   useEffect(() => {
-    // Initial readout on mount (and whenever ComfyUI comes online).
     void fetchComfySystemStats();
-
-    // Interval polling only while a generation is active and visible.
-    if (!generating || !visible) return;
-
+    if (!generation.isGenerating || !visible) return;
     const id = setInterval(() => void fetchComfySystemStats(), 10000);
     return () => clearInterval(id);
-  }, [fetchComfySystemStats, generating, visible]);
+  }, [fetchComfySystemStats, generation.isGenerating, visible]);
 
-  // One final stats fetch when a generation stops so the display reflects
-  // the post-generation state. Polling has already been torn down by the
-  // effect above.
-  const prevGenerating = useRef(generating);
+  const prevGenerating = useRef(generation.isGenerating);
   useEffect(() => {
     const wasGenerating = prevGenerating.current;
-    prevGenerating.current = generating;
-    if (wasGenerating && !generating && comfyStatus === "online") {
+    prevGenerating.current = generation.isGenerating;
+    if (wasGenerating && !generation.isGenerating && comfyStatus === "online") {
       void fetchComfySystemStats();
     }
-  }, [generating, comfyStatus, fetchComfySystemStats]);
+  }, [generation.isGenerating, comfyStatus, fetchComfySystemStats]);
 
   // Auto-select first 8GB-safe video model on load
   useEffect(() => {
@@ -296,13 +341,14 @@ export function VideoGenerationPage() {
       const data = (await res.json()) as { filename?: string };
       setUploadedImagePath(data.filename ?? null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Image upload failed");
+      setUploadError(e instanceof Error ? e.message : "Image upload failed");
     }
   }, []);
 
   const clearInputImage = useCallback(() => {
     setInputImagePreview(null);
     setUploadedImagePath(null);
+    setUploadError(null);
   }, []);
 
   // Get selected model info for VRAM warning
@@ -335,58 +381,6 @@ export function VideoGenerationPage() {
     }
   }, []);
 
-  const handleGenerate = async () => {
-    setGenerating(true);
-    setError(null);
-    try {
-      const width = RESOLUTION_PRESETS.find((r) => r.label === selectedAspect)?.w ?? 832;
-      const height = RESOLUTION_PRESETS.find((r) => r.label === selectedAspect)?.h ?? 480;
-      const body = {
-        prompt, // No [enhanced] prepend — backend enriches via enrich_prompt=true
-        negative_prompt: negativePrompt,
-        steps: 25,
-        cfg_scale: 5.0,
-        seed: -1,
-        num_frames: duration * fps,
-        fps,
-        width,
-        height,
-        ckpt_name: selectedModel,
-        model_variant: "standard",
-        image_path: mode === "i2v" && uploadedImagePath ? uploadedImagePath : undefined,
-        image_role: mode === "i2v" ? imageRole : undefined,
-        camera_motion: cameraMotion,
-        motion_strength: motionStrength,
-        enrich_prompt: promptEnhance,
-      };
-
-      const res = await fetch("/api/integrations/comfyui/generate-video", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) throw new Error(`Generation failed: ${res.status}`);
-      const data = (await res.json()) as { output_path?: string | null; prompt_id: string };
-      setResults((prev) => [
-        ...prev,
-        {
-          ...data,
-          output_path: data.output_path ?? undefined,
-          status: data.output_path ? "completed" : "queued",
-          mode,
-          created_at: Date.now(),
-          job_id: data.prompt_id,
-        },
-      ]);
-      // Progress is polled via /api/integrations/comfyui/progress/{prompt_id}
-      // (adapter.generate blocks until done, so response is already final)
-      setGenerating(false);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Generation failed");
-      setGenerating(false);
-    }
-  };
-
   const handleDownload = (jobId: string) => {
     const result = results.find((r) => r.job_id === jobId);
     if (result?.output_path) {
@@ -402,7 +396,7 @@ export function VideoGenerationPage() {
   const handleVariation = () => {
     // Create a variation: same prompt, slight motion strength change
     setMotionStrength(Math.min(10, motionStrength + 1));
-    void handleGenerate();
+    void generation.start({});
   };
 
   const handleSelectResult = (jobId: string) => {
@@ -454,7 +448,8 @@ export function VideoGenerationPage() {
           </button>
         </div>
       )}
-      {error && <div className={DS.cardError}>{error}</div>}
+      {generation.error && <div className={DS.cardError}>{generation.error}</div>}
+      {uploadError && <div className={DS.cardError}>{uploadError}</div>}
 
       {/* View context breadcrumb */}
       <nav className="flex items-center gap-2 text-xs text-muted mb-4">
@@ -752,14 +747,16 @@ export function VideoGenerationPage() {
           </div>
 
           <button
-            onClick={() => void handleGenerate()}
-            disabled={generating || validationIssues.length > 0}
+            onClick={() => {
+              void generation.start({});
+            }}
+            disabled={generation.isGenerating || validationIssues.length > 0}
             className={DS.btnFull}
           >
-            {generating ? (
+            {generation.isGenerating ? (
               <>
                 <Loader2 className="animate-spin" size={18} />
-                Generating...
+                {generation.status === "queued" ? "Queued…" : "Generating…"}
               </>
             ) : (
               <>
@@ -784,7 +781,7 @@ export function VideoGenerationPage() {
           <QueueStatus info={queueInfo} />
 
           {/* Inspiration Gallery (shown when no results) */}
-          {results.length === 0 && !generating && (
+          {results.length === 0 && !generation.isGenerating && (
             <div className={DS.card} style={{ padding: 16 }}>
               <div className="flex items-center gap-2 mb-3">
                 <Grid size={16} />
@@ -835,23 +832,44 @@ export function VideoGenerationPage() {
           )}
 
           {/* Active Generation Progress */}
-          {generating && (
+          {generation.isGenerating && (
             <div className={DS.card} style={{ padding: 16 }}>
               <div className="flex items-center gap-2 mb-3">
                 <Loader2 size={16} className="animate-spin text-violet-400" />
-                <h3 className="text-sm font-semibold text-foreground">Generating</h3>
+                <h3 className="text-sm font-semibold text-foreground">
+                  {generation.status === "queued" ? "Queued" : "Generating"}
+                </h3>
+                {generation.isCancellable && (
+                  <button
+                    onClick={() => void generation.cancel()}
+                    className="text-xs text-destructive hover:text-red-400 underline flex items-center gap-1 ml-auto"
+                    title="Cancel generation"
+                  >
+                    <StopCircle size={12} />
+                    Cancel
+                  </button>
+                )}
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted">Stage</span>
-                  <span className="text-foreground font-medium">Planning motion</span>
+                  <span className="text-foreground font-medium">
+                    {stageForStatus(generation.status)}
+                  </span>
                 </div>
                 <div className="w-full bg-surface rounded-full h-2">
-                  <div className="bg-violet-500 h-2 rounded-full" style={{ width: "30%" }} />
+                  <div
+                    className="bg-violet-500 h-2 rounded-full"
+                    style={{ width: `${generation.progress * 100}%` }}
+                  />
                 </div>
                 <div className="flex items-center justify-between text-xs text-muted">
-                  <span>Time remaining</span>
-                  <span>—</span>
+                  <span>Elapsed</span>
+                  <span className="font-mono">{generation.formatElapsed()}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs text-muted">
+                  <span>ETA</span>
+                  <span className="font-mono">{generation.formatETA()}</span>
                 </div>
               </div>
             </div>
@@ -859,7 +877,7 @@ export function VideoGenerationPage() {
 
           {/* Results Gallery */}
           <div className="space-y-2 flex-1">
-            {results.length === 0 && !generating && (
+            {results.length === 0 && !generation.isGenerating && (
               <div className="text-center py-12 animate-fade-in">
                 <div className="mx-auto mb-4 text-muted/40 animate-float">
                   <Film size={48} />
@@ -1010,6 +1028,75 @@ export function VideoGenerationPage() {
           )}
         </div>
       </div>
+
+      {/* Generation History */}
+      {generation.history.length > 0 && (
+        <div className="mt-8">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+              <Clock size={14} />
+              Recent Generations
+            </h3>
+            <button
+              onClick={() => generation.clearHistory()}
+              className="text-xs text-muted hover:text-destructive underline"
+            >
+              Clear history
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {generation.history.map((entry) => (
+              <div
+                key={entry.id}
+                className="rounded-lg border border-border bg-surface p-3"
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-medium truncate max-w-[60%]">{entry.prompt}</span>
+                  <StatusBadge status={entry.status} />
+                </div>
+                <div className="flex items-center gap-2 text-xs text-muted mb-2">
+                  <span>{entry.model.split(".")[0]}</span>
+                  <span>·</span>
+                  <span>{entry.type}</span>
+                  {entry.durationSeconds !== undefined && (
+                    <>
+                      <span>·</span>
+                      <span>{entry.durationSeconds.toFixed(0)}s</span>
+                    </>
+                  )}
+                </div>
+                {entry.outputPath && (
+                  <div className="flex gap-2">
+                    <a
+                      href={`/output/video/${entry.outputPath.split(/[/\\]/).pop()}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-xs btn-secondary flex-1 flex items-center justify-center gap-1"
+                    >
+                      <Download size={12} />
+                      Open
+                    </a>
+                    <button
+                      onClick={() => {
+                        setPrompt(entry.prompt);
+                        setSelectedModel(entry.model);
+                      }}
+                      className="btn btn-xs btn-ghost flex-1 flex items-center justify-center gap-1"
+                      title="Re-run with same settings"
+                    >
+                      <RefreshCcw size={12} />
+                      Re-run
+                    </button>
+                  </div>
+                )}
+                {entry.error && (
+                  <div className="mt-1 text-xs text-destructive">{entry.error}</div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
