@@ -26,7 +26,8 @@ export function comfyStatusLabel(p: ComfyActiveProgress | null): string {
       return "Finalizing…";
     case "error":
       return "ComfyUI error";
-    default:
+    case "idle":
+    case "unknown":
       return "Submitting…";
   }
 }
