@@ -124,7 +124,8 @@ export function UpscalePage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ image, model, scale, prefer_comfyui: true }),
-        timeout: 300000,
+        // Backend allows up to 600s for the ComfyUI upscale; give it headroom.
+        timeout: 620000,
       });
 
       if (!res.ok) {
