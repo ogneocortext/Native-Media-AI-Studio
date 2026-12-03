@@ -7,5 +7,8 @@
     "check": "pnpm dlx hyperframes@0.8.31 check",
     "render": "pnpm dlx hyperframes@0.8.31 render",
     "publish": "pnpm dlx hyperframes@0.8.31 publish"
+  },
+  "devDependencies": {
+    "hyperframes": "0.8.73"
   }
 }
