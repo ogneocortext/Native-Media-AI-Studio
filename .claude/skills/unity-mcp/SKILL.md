@@ -113,7 +113,7 @@ unity-project-mcp/
 
 Current environment specifics for this project:
 - Unity version: `6000.6.7f1` (upgraded from 6000.6.0f1 on 2026-12-02)
-- Pipeline package: `com.unity.pipeline 0.6.0-exp.1`
+- Pipeline package: `com.unity.pipeline 0.8.0-exp.1` (bumped from 0.6.0-exp.1 on 2026-12-02; versions ≥0.9.0 group commands and ≥0.10 change param casing — bridge needs rework before upgrading further)
 - URP package: `com.unity.render-pipelines.universal 17.6.0`
 - MCP bridge default project path: `tools/../../unity-project-mcp`
 

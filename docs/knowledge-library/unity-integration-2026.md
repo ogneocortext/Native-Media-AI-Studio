@@ -401,9 +401,88 @@ music-video tools (`get_beat_data`, `create_beat_animation`,
   surface for hosts configured through MCP. It reads the same
   `Library/Pipeline/.unity-pipeline-port` file and hits the same HTTP API the
   CLI's `unity command` uses.
-- Our Unity projects (`unity-project-mcp` on 6000.6.0f1 + `com.unity.pipeline
-  0.6.0-exp.1`, `unity-visualizer` on URP 17) are unchanged; the CLI works with
-  whatever Editor version the project declares.
+- Our Unity projects (`unity-project-mcp` and `unity-visualizer`, both on
+  editor 6000.6.7f1 = Unity 6.6) are unchanged by the CLI itself; the CLI
+  works with whatever Editor version the project declares.
+
+### Unity 6.6 / 6.7 landscape (researched 2026-12-02)
+
+Editor 6000.6.x **is** the Unity 6.6 release line. Upgrade-guide audit for
+our two projects — all clear, no code changes needed:
+
+- **Cinemachine became a core package** with automatic CM2→CM3 migration —
+  neither manifest references Cinemachine, so nothing to do.
+- **Render Pipeline Core dropped its Terrain module dependency** —
+  `unity-visualizer` already declares `com.unity.modules.terrain`
+  explicitly; `unity-project-mcp` uses no Terrain.
+- **Legacy Rendering Debugger APIs (`DebugState`, `DebugUIDrawer`,
+  `LegacyStyles`) now fail compilation** — neither project uses them.
+- **Dynamic batching removed, Progressive CPU Lightmapper deprecated** —
+  we use neither; if headless lighting bakes are ever added, use the GPU
+  or Compute baker.
+- **YAML word-wrap / "Reduce Version Control Noise" removed** — expect
+  occasional unrelated-looking YAML diffs after upgrades; this likely
+  contributed to the manifest/ProjectSettings churn in the 6000.6.7f1
+  upgrade commit. `UnityEditor.AssetDatabase.ForceReserializeAssets` is
+  the official fix if diffs become noisy.
+- **6.6 workflow change to know**: new projects default to Fast Enter Play
+  Mode = "reload scene only" (no domain reload, statics persist). Our
+  projects predate this; leave the setting as-is unless play-mode state
+  bugs appear.
+
+**`com.unity.pipeline` version ladder** (`unity pipeline list-versions`):
+we pin **0.8.0-exp.1** in both manifests (bumped from 0.6.0-exp.1 on
+2026-12-02). Notable releases after it — do NOT `unity pipeline upgrade`
+blindly, each crossing has breaking changes:
+
+- **0.7.0**: `wait_for` condition waiting, runtime command registration;
+  **`get_console_logs` removed → use `console`** (we don't call it).
+- **0.8.0** (our pin): command attributes moved to
+  `Unity.Pipeline.Attributes` (only affects custom `[CliCommand]` code —
+  we have none), servers bind 127.0.0.1 only (bridge already does),
+  Editor server settings moved to Project Settings **without migration**
+  (port may reset — the `.unity-pipeline-port` file still auto-heals
+  discovery), `capture_game_view` defaults to `source=screen`.
+- **0.9.0**: commands grouped — CLI becomes `unity command <group>
+  <name>` and flat names stop working; per-command timeouts added.
+- **0.10.0 / 1.x**: params go kebab-case and unknown params are refused —
+  our bridge sends snake_case params (`normalizeUnityParameters`), so a
+  jump past 0.9.x will likely need bridge changes plus live-Editor
+  verification. Treat as a planned migration, not a casual bump.
+
+**Unity 6.7 LTS (beta, 6.7.0b11)** — watch item, don't install yet:
+Unity Neural texture compression (~30% texture memory, experimental),
+URP Surface Cache GI (real-time GI, no lightmap baking), GTAO, SSR, AgX
+tonemapper, DLSS 4.5 upscalers, WebGPU production-ready. Most relevant to
+`unity-visualizer`'s audio-reactive rendering — evaluate when the LTS
+ships. Unity 7.0 alpha (7000.0) exists with CoreCLR/ECS-for-all/single-URP
+but is a 2027-cycle target.
+
+**Bridge coverage vs the 0.8.0 command surface** (audited 2026-12-02):
+the bridge wraps ~15 dedicated tools (`create_gameobject`,
+`add_component`, `capture_scene_view`, `create_scene`, `create_animation_clip`,
+the `*_animation` family, `get_beat_data`, `plan_unity_scene`, …) plus the
+`unity_command` passthrough that reaches all ~150 Pipeline commands. High-
+value commands we do NOT wrap but may want for the music-video pipeline:
+
+- `run_script` / `eval` / `eval_file` — compile and run C# entry points
+  in-memory; could replace multi-command JSON choreography for complex
+  scene builds (`unity_control.py` already references `eval`).
+- `wait_for` (new in 0.7.0) — block until a condition holds; useful before
+  captures after lighting/animation settles.
+- `batch` — multi-command execution in one request (fewer round-trips).
+- `console` — successor to removed `get_console_logs`; error surfacing.
+- Baking family (`bake_lighting`/`bake_navmesh`/`bake_occlusion_culling`
+  + `*_bake_status` polls) — if Unity ever owns lighting for renders.
+- Build/test family (`build`, `build_status`, `run_tests`, `test_status`,
+  `list_build_profiles`) — CI headless path via `unity build`/`unity test`.
+- `capture_game_view` (note: 0.8.0 defaults `source=screen`),
+  `simulate_pointer`/`simulate_key` — interactive-state captures.
+- Package commands (`package_list`/`package_add`/`package_resolve`) —
+  dependency management without opening the Editor UI.
+
+None of these are blockers — `unity_command` reaches them today; dedicated
+wrappers are a convenience/ergonomics decision, not a capability gap.
 
 ---
 
