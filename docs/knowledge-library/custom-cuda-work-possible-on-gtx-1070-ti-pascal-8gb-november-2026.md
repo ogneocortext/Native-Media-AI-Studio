@@ -123,9 +123,32 @@ dropped sm_61.
 
 **Test status:** `test_pascal_sage.py` passes correctness - max abs error vs
 fp32 SDPA is 0.003-0.009 across fp16/bf16 at S=1024/4096, D=64/128 (int8
-quantization noise, expected). **But it is 3-10x SLOWER than SDPA** (0.09-0.31x)
-- this is the documented correctness-first v1; tiling/warp-reduction
-optimization is still the open work before it could ever justify adoption.
+quantization noise, expected). **But it is still ~4-9x SLOWER than SDPA**
+(0.10-0.36x) - this is the documented correctness-first design; real
+optimization is the open work before it could ever justify adoption.
+
+**Optimization pass (2026-12-03, same session):** three measured iterations,
+best config kept in the tree:
+
+| Change | S=4096 D=64 fp16 | Verdict |
+|--------|------------------|---------|
+| v1 baseline (128 threads, V from global) | 329 ms | - |
+| + V tile staged in `__shared__`, KBLOCK 64->48 (fits 48 KB static cap) | 289 ms | +12%, kept |
+| QBLOCK 32->16 for 3 CTAs/SM occupancy | 331 ms | WORSE - reverted |
+| blockDim 128->256 (512 threads/SM at 2 CTAs) | **232 ms** | +20%, kept |
+
+Hardware facts that shape any further work (verified via
+`torch.cuda.get_device_properties`): sm_61 has **96 KB shared/SM but only
+48 KB max per block**, 19 SMs, 2048 threads/SM max. The current design
+(CTA per query-block, serial key-tile loop, 4 `__syncthreads` per tile)
+caps at ~25% occupancy and is latency-bound inside each CTA - occupancy
+alone will not close a 4-9x gap. The remaining path to competitiveness is
+a flash-attention-style redesign: warp-per-query-row work decomposition,
+register-blocked QK^T/PV with online softmax in registers, and split-K
+reduction across CTAs - i.e. reimplementing flash attention around
+`__dp4a`, a multi-session project. Recommendation stands: keep the shim
+opt-in; revisit only if a profile shows DiT attention dominating a real
+ComfyUI run AND the redesign is staffed.
 
 **Evidence gate status (per section above):** item 3 (fixture) is met by
 `test_pascal_sage.py`. Items 1-2 (profile of a studio-authored path that cannot

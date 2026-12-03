@@ -17,11 +17,14 @@
 #include <c10/cuda/CUDAStream.h>
 #include <math.h>
 
-// Tile sizes chosen so total __shared__ stays under the 48 KB static limit:
-// qs 32*128 + acc 32*128*4 + ks 64*128 + scores 32*64*4 + small arrays
-// ~= 37 KB. (128x128 tiles needed ~162 KB and failed ptxas.)
+// Occupancy math (sm_61): 96 KB shared/SM, 48 KB max per block.
+// QBLOCK=32/KBLOCK=48 + staged V tile ~= 45 KB -> 2 CTAs/SM; with
+// blockDim=256 that is 512 threads/SM (25% occupancy). QBLOCK=16 measured
+// WORSE (331 ms vs 289 ms): smaller query tiles add kb-loop overhead and
+// shrink the already-serial softmax phase, so the win is thread count,
+// not CTA count.
 #define DP4A_QBLOCK 32
-#define DP4A_KBLOCK 64
+#define DP4A_KBLOCK 48
 
 // Quantize a row of D fp16/bf16 values to int8 with a single per-row scale.
 // Returns the scale; q_int must hold D bytes.
@@ -68,6 +71,7 @@ __global__ void dp4a_attention_kernel(
     __shared__ float qscale[QBLOCK];
     __shared__ float red[QBLOCK];         // per-query running max / sum
     __shared__ float acc[QBLOCK * 128];   // output accumulator (max D=128)
+    __shared__ scalar_t Vt[KBLOCK * 128]; // staged V tile for this key block
 
     const int qcount = min(QBLOCK, S - q0);
 
@@ -107,10 +111,15 @@ __global__ void dp4a_attention_kernel(
         __shared__ float kscale[KBLOCK];
         __shared__ float scores[QBLOCK * KBLOCK];
 
-        // Quantize K rows for this block.
+        // Quantize K rows for this block and stage V rows into shared.
         for (int row = tid; row < kcount; row += blockDim.x) {
             const scalar_t* krow = K + (bh * Sk + (kb + row)) * D;
             kscale[row] = quantize_row_dp4a<scalar_t>(krow, ks + row * 128, D);
+        }
+        for (int i = tid; i < kcount * D; i += blockDim.x) {
+            int row = i / D;
+            int col = i % D;
+            Vt[row * 128 + col] = V[(bh * Sk + (kb + row)) * D + col];
         }
         __syncthreads();
 
@@ -162,14 +171,17 @@ __global__ void dp4a_attention_kernel(
         __syncthreads();
 
         // PV: acc[q,:] += sum_k p[q,k] * V[k,:]  (fp16 FMA, fp32 accumulate)
+        // V is read from the shared tile staged above — the v1 kernel read it
+        // from global memory once per (query, dim, key) which dominated runtime.
         for (int i = tid; i < qcount * D; i += blockDim.x) {
             int qr = i / D;
             int d = i % D;
             float sum = 0.0f;
+            const float* srow = scores + qr * KBLOCK;
+            const scalar_t* vcol = Vt + d;
+            #pragma unroll 4
             for (int kc = 0; kc < kcount; ++kc) {
-                float p = scores[qr * KBLOCK + kc];
-                float vv = static_cast<float>(V[(bh * Sk + (kb + kc)) * D + d]);
-                sum += p * vv;
+                sum += srow[kc] * static_cast<float>(vcol[kc * 128]);
             }
             acc[qr * 128 + d] += sum;
         }
@@ -197,20 +209,29 @@ torch::Tensor dp4a_attention(torch::Tensor q, torch::Tensor k, torch::Tensor v,
     TORCH_CHECK(D == 64 || D == 128, "D must be 64 or 128");
     TORCH_CHECK(k.size(3) == D && v.size(3) == D, "head dims must match");
 
+    TORCH_CHECK(q.scalar_type() == at::ScalarType::Half ||
+                    q.scalar_type() == at::ScalarType::BFloat16,
+                "dp4a_attention supports fp16/bf16 only");
+
     auto out = torch::empty_like(q);
     const int QBLOCK = DP4A_QBLOCK;
     dim3 grid(B * H, (S + QBLOCK - 1) / QBLOCK);
-    dim3 block(128);
+    dim3 block(256);
     cudaStream_t stream = c10::cuda::getCurrentCUDAStream().stream();
 
-    AT_DISPATCH_FLOATING_TYPES_AND2(
-        at::ScalarType::Half, at::ScalarType::BFloat16, q.scalar_type(),
-        "dp4a_attention", [&] {
-            dp4a_attention_kernel<scalar_t><<<grid, block, 0, stream>>>(
-                q.data_ptr<scalar_t>(), k.data_ptr<scalar_t>(),
-                v.data_ptr<scalar_t>(), out.data_ptr<scalar_t>(),
-                B, H, S, Sk, D, static_cast<float>(sm_scale), is_causal);
-        });
+    // Only 2-byte dtypes are instantiated: the shared V tile is sized for
+    // scalar_t and a float/double instantiation would overflow __shared__.
+    if (q.scalar_type() == at::ScalarType::Half) {
+        dp4a_attention_kernel<at::Half><<<grid, block, 0, stream>>>(
+            q.data_ptr<at::Half>(), k.data_ptr<at::Half>(),
+            v.data_ptr<at::Half>(), out.data_ptr<at::Half>(),
+            B, H, S, Sk, D, static_cast<float>(sm_scale), is_causal);
+    } else {
+        dp4a_attention_kernel<at::BFloat16><<<grid, block, 0, stream>>>(
+            q.data_ptr<at::BFloat16>(), k.data_ptr<at::BFloat16>(),
+            v.data_ptr<at::BFloat16>(), out.data_ptr<at::BFloat16>(),
+            B, H, S, Sk, D, static_cast<float>(sm_scale), is_causal);
+    }
     return out;
 }
 
