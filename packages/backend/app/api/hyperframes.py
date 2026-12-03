@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -46,6 +47,15 @@ if os.name == "nt":
         _NPX_CMD = str(_npm_dir / "npx.cmd")
 
 
+def _get_pnpm_bin() -> str:
+    """Resolve the pnpm executable path.
+
+    On Windows, pnpm is a .CMD wrapper that subprocess.run cannot find
+    by bare name; shutil.which resolves the real file path.
+    """
+    return shutil.which("pnpm") or shutil.which("pnpm.cmd") or "pnpm"
+
+
 def _hyperframes_cmd(args: list[str]) -> list[str]:
     """Build a HyperFrames CLI command with network fetching disabled.
 
@@ -55,7 +65,7 @@ def _hyperframes_cmd(args: list[str]) -> list[str]:
     """
     # pnpm exec is preferred: it resolves from node_modules/.bin, uses the
     # lockfile, and never touches the network.
-    return ["pnpm", "exec", "hyperframes"] + args
+    return [_get_pnpm_bin(), "exec", "hyperframes"] + args
 
 
 def _npx_cmd(args: list[str]) -> list[str]:
@@ -175,6 +185,7 @@ async def hyperframes_status() -> dict[str, Any]:
             text=True,
             timeout=30,
             check=False,
+            cwd=str(HYPERFRAMES_PROJECT),
             env=os.environ.copy(),
         )
         if proc.returncode == 0:
