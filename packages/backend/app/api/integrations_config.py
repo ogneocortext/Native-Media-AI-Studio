@@ -519,6 +519,16 @@ async def get_ollama_models(*, verified_only: bool = False) -> dict:
         resolved = await _oc.resolve_capabilities_for_entries(unique_entries, timeout=10)
         models = [_describe_model(m, resolved, _oc) for m in unique_entries]
 
+        # Persist discovered models to the ollama_models table so that
+        # get_available_ollama_models() (used for VRAM-aware model selection)
+        # has data even when the /ollama-models endpoint path isn't hit.
+        from ..core.ollama import save_ollama_model
+        for m in models:
+            try:
+                save_ollama_model(m)
+            except Exception:
+                pass
+
         if verified_only:
             models = [m for m in models if m.get("verified", False)]
 

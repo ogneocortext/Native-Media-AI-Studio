@@ -192,10 +192,13 @@ export function Settings() {
         ...prev,
         [key]: { status: "error", message: `Not reachable at ${url}` },
       }));
+    } finally {
+      // Always clear the testing state so the UI never shows "Checking…" forever,
+      // even if the network call hangs or an unexpected error escapes the catch.
+      setTimeout(() => {
+        setConnectionTests((prev) => ({ ...prev, [key]: { status: "idle", message: "" } }));
+      }, 5000);
     }
-    setTimeout(() => {
-      setConnectionTests((prev) => ({ ...prev, [key]: { status: "idle", message: "" } }));
-    }, 5000);
   };
 
   if (loading) {
