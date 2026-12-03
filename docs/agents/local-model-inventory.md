@@ -6,7 +6,7 @@ pulled or pruned, so it is checked against `ollama list` by
 loads. Trust tiers - which model may be given which work - live separately in
 `tools/model-reliability/roster.md`.
 
-**Last verified: 2026-11-29** — Run `ollama list` before any model operation.
+**Last verified: 2026-12-03** — Run `ollama list` before any model operation. Re-verified 2026-12-03 after a full library restore: the table below matches the live server list exactly (12 local models, ~30 GB).
 
 ### Currently Installed Local Models (Ollama)
 
