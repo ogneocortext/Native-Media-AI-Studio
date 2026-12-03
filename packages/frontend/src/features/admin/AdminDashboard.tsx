@@ -951,11 +951,15 @@ function ConfigTab({ portConfig }: { portConfig: PortConfig | null }) {
             disabled={retrievalLoading}
             className="flex items-center gap-1 px-2 py-1.5 text-xs font-medium border rounded-md hover:bg-muted/50 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <RefreshCw size={14} /> {retrievalLoading ? "Loading…" : "Refresh"}
+            {retrievalLoading ? <Loader2 size={14} className="animate-spin mr-1" /> : <RefreshCw size={14} />}
+            {retrievalLoading ? "Loading…" : "Refresh"}
           </button>
         </div>
         {retrievalLoading && (
-          <div className="flex items-center justify-center py-6 text-muted-foreground text-sm">Loading retrieval status…</div>
+          <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
+            <Loader2 size={20} className="animate-spin mb-2" />
+            <span className="text-sm">Loading retrieval status…</span>
+          </div>
         )}
         {retrievalError && (
           <div className="p-3 bg-red-50 border border-red-100 rounded-lg text-sm text-red-700">
@@ -964,18 +968,47 @@ function ConfigTab({ portConfig }: { portConfig: PortConfig | null }) {
         )}
         {retrievalStatus && (
           <div className="space-y-3">
+            {/* Health summary badge */}
+            <div className={`
+              p-3 rounded-lg border
+              ${retrievalStatus.built && retrievalStatus.embedding_model_available
+                ? "bg-green-50 border-green-100/50"
+                : retrievalStatus.built
+                  ? "bg-amber-50 border-amber-100/50"
+                  : "bg-red-50 border-red-100/50"}
+            `}>
+              <div className="flex items-center gap-2">
+                <StatusDot status={
+                  retrievalStatus.built && retrievalStatus.embedding_model_available ? "active"
+                    : retrievalStatus.built ? "warn"
+                    : "stopped"
+                } />
+                <span className="text-xs font-semibold">
+                  {retrievalStatus.built && retrievalStatus.embedding_model_available ? "Healthy"
+                    : retrievalStatus.built ? "Degraded (BM25-only)"
+                    : "Not indexed"}
+                </span>
+                <span className="ml-auto text-xs text-muted-foreground font-mono">
+                  Updated {new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                </span>
+              </div>
+              {retrievalStatus.built && !retrievalStatus.embedding_model_available && (
+                <p className="text-[10px] text-amber-600 mt-1">
+                  Vector search unavailable — install `{retrievalStatus.embedding_model}` via Ollama for semantic results.
+                </p>
+              )}
+              {!retrievalStatus.built && (
+                <p className="text-[10px] text-red-600 mt-1">
+                  Index not built. Run <code className="bg-amber-100 px-1">POST /api/retrieval/index</code> to index the docs corpus.
+                </p>
+              )}
+            </div>
+
+            {/* System health status dots */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
                 <div className="text-xs font-medium text-muted-foreground">Index built</div>
                 <div className="flex items-center gap-1.5 mt-1"><StatusDot status={retrievalStatus.built ? "active" : "stopped"} /><span className="text-xs font-mono">{retrievalStatus.built ? "Yes" : "No"}</span></div>
-              </div>
-              <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
-                <div className="text-xs font-medium text-muted-foreground">Chunks indexed</div>
-                <div className="text-xs font-mono mt-1">{retrievalStatus.chunk_count}</div>
-              </div>
-              <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
-                <div className="text-xs font-medium text-muted-foreground">Documents</div>
-                <div className="text-xs font-mono mt-1">{retrievalStatus.doc_count}</div>
               </div>
               <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
                 <div className="text-xs font-medium text-muted-foreground">Embedding model available</div>
@@ -985,22 +1018,38 @@ function ConfigTab({ portConfig }: { portConfig: PortConfig | null }) {
                 <div className="text-xs font-medium text-muted-foreground">Reranker loaded</div>
                 <div className="flex items-center gap-1.5 mt-1"><StatusDot status={retrievalStatus.reranker_loaded ? "active" : "stopped"} /><span className="text-xs font-mono">{retrievalStatus.reranker_loaded ? "Yes" : "No"}</span></div>
               </div>
+            </div>
+
+            {/* Index details */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
+                <div className="text-xs font-medium text-muted-foreground">Chunks indexed</div>
+                <div className="text-lg font-mono font-bold mt-1">{retrievalStatus.chunk_count}</div>
+              </div>
+              <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
+                <div className="text-xs font-medium text-muted-foreground">Documents</div>
+                <div className="text-lg font-mono font-bold mt-1">{retrievalStatus.doc_count}</div>
+              </div>
               <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
                 <div className="text-xs font-medium text-muted-foreground">Ollama models</div>
-                <div className="text-xs font-mono mt-1">{retrievalStatus.models_available.length}</div>
+                <div className="text-lg font-mono font-bold mt-1">{retrievalStatus.models_available.length}</div>
               </div>
             </div>
-            <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
-              <div className="text-xs font-medium text-muted-foreground mb-1">Embedding model</div>
-              <div className="text-xs text-muted-foreground font-mono break-all">{retrievalStatus.embedding_model}</div>
-            </div>
-            <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
-              <div className="text-xs font-medium text-muted-foreground mb-1">Available embedding models</div>
-              <div className="text-xs text-muted-foreground font-mono break-all">{retrievalStatus.embedding_models_available.join(", ") || "none"}</div>
-            </div>
-            <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
-              <div className="text-xs font-medium text-muted-foreground mb-1">Rerank model</div>
-              <div className="text-xs text-muted-foreground font-mono break-all">{retrievalStatus.rerank_model}</div>
+
+            {/* Model details */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
+                <div className="text-xs font-medium text-muted-foreground mb-1">Embedding model</div>
+                <div className="text-xs text-muted-foreground font-mono break-all">{retrievalStatus.embedding_model}</div>
+              </div>
+              <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
+                <div className="text-xs font-medium text-muted-foreground mb-1">Available embedding models</div>
+                <div className="text-xs text-muted-foreground font-mono break-all">{retrievalStatus.embedding_models_available.join(", ") || "none"}</div>
+              </div>
+              <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
+                <div className="text-xs font-medium text-muted-foreground mb-1">Rerank model</div>
+                <div className="text-xs text-muted-foreground font-mono break-all">{retrievalStatus.rerank_model}</div>
+              </div>
             </div>
           </div>
         )}
