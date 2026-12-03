@@ -1,14 +1,14 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """Prepare HyperFrames data for Built This From A Dream."""
 import json
 import math
 import re
 from pathlib import Path
 
-ROOT = Path("tools/hyperframes-built-this-from-a-dream")
+ROOT = Path("projects/hyperframes-built-this-from-a-dream")
 ROOT.mkdir(parents=True, exist_ok=True)
 
-# ── 1. Parse LRC ──────────────────────────────────────────────────────────────
+# â”€â”€ 1. Parse LRC â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 lrc_path = Path("output/audio/NeoCortext - Built This From A Dream.lrc")
 lrc_text = lrc_path.read_text(encoding="utf-8")
 
@@ -76,7 +76,7 @@ lyrics_path = ROOT / "lyrics.json"
 lyrics_path.write_text(json.dumps({"lyrics": lyrics}, indent=2), encoding="utf-8")
 print(f"Wrote {lyrics_path} ({len(lyrics)} lines)")
 
-# ── 2. Build HyperFrames audio data from beat_data.json ───────────────────────
+# â”€â”€ 2. Build HyperFrames audio data from beat_data.json â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 beat_path = Path("tools/output/built_this_from_a_dream_beat_data.json")
 beat_data = json.loads(beat_path.read_text(encoding="utf-8"))
 

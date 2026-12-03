@@ -1,10 +1,10 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """Generate a compact HyperFrames-ready data payload."""
 import json
 import math
 from pathlib import Path
 
-ROOT = Path("tools/hyperframes-built-this-from-a-dream")
+ROOT = Path("projects/hyperframes-built-this-from-a-dream")
 beat_data = json.loads(Path("tools/output/built_this_from_a_dream_beat_data.json").read_text())
 lyrics = json.loads((ROOT / "lyrics.json").read_text())["lyrics"]
 
@@ -14,7 +14,7 @@ beat_times = beat_data["beat_times"]
 fps = 24
 total_frames = int(math.ceil(duration * fps))
 
-# ── Simplified energy curve (windowed beat density) ───────────────────────────
+# â”€â”€ Simplified energy curve (windowed beat density) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 window_sec = 2.0
 energy_curve = []
 for f in range(total_frames):
@@ -24,7 +24,7 @@ for f in range(total_frames):
     count = sum(1 for bt in beat_times if t0 <= bt < t1)
     energy_curve.append(round(min(1.0, count / 8.0), 3))
 
-# ── Simplified per-frame bands (downsample to ~10fps for size) ───────────────
+# â”€â”€ Simplified per-frame bands (downsample to ~10fps for size) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 band_frames = []
 step = max(1, int(fps / 10))  # every 100ms at 24fps
 for f in range(0, total_frames, step):

@@ -24,7 +24,7 @@ type: source
 > - No cross-encoder reranking
 > - Tied to FastAPI backend lifecycle
 
-This document describes the replacement: **`tools/local-rag/`** — a standalone, local-first RAG system built for agentic workflows.
+This document describes the replacement: **`tools/local_rag/`** — a standalone, local-first RAG system built for agentic workflows.
 
 ---
 
@@ -76,17 +76,17 @@ This document describes the replacement: **`tools/local-rag/`** — a standalone
 
 ```bash
 # 1. Install dependencies
-pip install -r tools/local-rag/requirements.txt
+pip install -r tools/local_rag/requirements.txt
 # sqlite-vec, ollama, transformers, torch
 
 # 2. Pull embedding model (one-time)
 ollama pull nomic-embed-text
 
 # 3. Index corpus
-python tools/local-rag/__main__.py index --corpus docs/knowledge-library --force
+python tools/local_rag/__main__.py index --corpus docs/knowledge-library --force
 
 # 4. Search
-python tools/local-rag/__main__.py search "Wan 2.2 GGUF" --top-k 5 --json
+python tools/local_rag/__main__.py search "Wan 2.2 GGUF" --top-k 5 --json
 
 # 5. Run MCP server (for agent integration)
 python -m tools.local_rag.mcp_server
@@ -140,16 +140,16 @@ CREATE VIRTUAL TABLE documents_vec USING vec0(
 
 ```bash
 # Hybrid (default): BM25 + Vector fused via RRF
-python tools/local-rag/__main__.py search "AnimateDiff motion module" --top-k 10 --json
+python tools/local_rag/__main__.py search "AnimateDiff motion module" --top-k 10 --json
 
 # Vector only (semantic)
-python tools/local-rag/__main__.py search "Hunyuan3D 3D generation" --mode vector --json
+python tools/local_rag/__main__.py search "Hunyuan3D 3D generation" --mode vector --json
 
 # BM25 only (keyword)
-python tools/local-rag/__main__.py search "GTX 1070 Ti VRAM" --mode bm25 --json
+python tools/local_rag/__main__.py search "GTX 1070 Ti VRAM" --mode bm25 --json
 
 # With cross-encoder reranking (higher precision, slower)
-python tools/local-rag/__main__.py search "Wan 2.2 TI2V-5B GGUF" --mode hybrid+rerank --top-k 5 --json
+python tools/local_rag/__main__.py search "Wan 2.2 TI2V-5B GGUF" --mode hybrid+rerank --top-k 5 --json
 ```
 
 ### Python API
@@ -221,7 +221,7 @@ Tools exposed:
 
 ## 8. Comparison: Old vs New
 
-| Aspect | Old (`/api/retrieval/*`) | New (`tools/local-rag/`) |
+| Aspect | Old (`/api/retrieval/*`) | New (`tools/local_rag/`) |
 |--------|--------------------------|--------------------------|
 | **Index persistence** | ❌ Lost on restart | ✅ SQLite file |
 | **Query latency** | 30-120s (timeouts) | <100ms hybrid |

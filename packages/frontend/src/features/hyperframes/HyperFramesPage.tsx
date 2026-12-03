@@ -169,7 +169,7 @@ export function HyperFramesPage() {
             </span>
           </div>
           <p className="text-xs text-gray-400 break-all leading-relaxed">
-            {status?.test_project ?? "tools/hyperframes-built-this-from-a-dream"}
+            {status?.test_project ?? "projects/hyperframes-built-this-from-a-dream"}
           </p>
         </div>
 
@@ -310,7 +310,7 @@ export function HyperFramesPage() {
         <p className="text-xs text-gray-400 leading-relaxed">
           The active HyperFrames project is{" "}
           <code className="rounded bg-gray-800/60 px-1.5 py-0.5 text-xs text-gray-200">
-            tools/hyperframes-built-this-from-a-dream
+            projects/hyperframes-built-this-from-a-dream
           </code>
           . Compositions:{" "}
           <code className="rounded bg-gray-800/60 px-1.5 py-0.5 text-xs text-gray-200">
