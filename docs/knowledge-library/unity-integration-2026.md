@@ -431,24 +431,28 @@ our two projects — all clear, no code changes needed:
   bugs appear.
 
 **`com.unity.pipeline` version ladder** (`unity pipeline list-versions`):
-we pin **0.8.0-exp.1** in both manifests (bumped from 0.6.0-exp.1 on
-2026-12-02). Notable releases after it — do NOT `unity pipeline upgrade`
-blindly, each crossing has breaking changes:
-
-- **0.7.0**: `wait_for` condition waiting, runtime command registration;
-  **`get_console_logs` removed → use `console`** (we don't call it).
-- **0.8.0** (our pin): command attributes moved to
-  `Unity.Pipeline.Attributes` (only affects custom `[CliCommand]` code —
-  we have none), servers bind 127.0.0.1 only (bridge already does),
-  Editor server settings moved to Project Settings **without migration**
-  (port may reset — the `.unity-pipeline-port` file still auto-heals
-  discovery), `capture_game_view` defaults to `source=screen`.
-- **0.9.0**: commands grouped — CLI becomes `unity command <group>
-  <name>` and flat names stop working; per-command timeouts added.
-- **0.10.0 / 1.x**: params go kebab-case and unknown params are refused —
-  our bridge sends snake_case params (`normalizeUnityParameters`), so a
-  jump past 0.9.x will likely need bridge changes plus live-Editor
-  verification. Treat as a planned migration, not a casual bump.
+both manifests pin **1.0.1** (latest, migrated 2026-12-02). 1.x renamed
+every command to `"<group> <name>"` (e.g. `gameobject create`,
+`capture scene_view`) and params to kebab-case with unknown-param refusal.
+The migration is absorbed by **`config/unity-pipeline-map.json`** — a
+shared alias/param-rename table read by both `/api/exec` clients
+(`tools/mcp/unity-mcp-bridge.mjs` and `packages/backend/app/api/
+unity_control.py`), so every legacy flat name (`create_gameobject`,
+`capture_scene_view`, `editor_status`, ~340 aliases) and snake_case param
+still works. MCP tool names and the `/api/unity/*` surface are unchanged.
+Version landmarks: 0.7.0 added `wait_for` + runtime command registration
+and removed `get_console_logs` (→ `console get`); 0.8.0 moved server
+settings to Project Settings without migration (port may reset — the
+`.unity-pipeline-port` file still auto-heals discovery) and binds
+127.0.0.1 only; 0.9.0 introduced command grouping; 0.10+/1.x introduced
+kebab-case params + `job batch` + profiler/memory-capture commands +
+`[CliGroupCommand]` authoring API + `[MethodReload]` reload commands.
+New-in-1.x worth knowing: `script eval` (inline C# with await),
+`script run` (compile project .cs in-memory, no domain reload — the
+builder-pattern path for bulk scene construction), `job batch`
+(transactional multi-command), `pipeline progress`, MethodReload family
+(`script methodreload *`), and the full `diagnostics profiler_*` /
+`memory_snapshot` capture suite.
 
 **Unity 6.7 LTS (beta, 6.7.0b11)** — watch item, don't install yet:
 Unity Neural texture compression (~30% texture memory, experimental),
@@ -458,31 +462,39 @@ tonemapper, DLSS 4.5 upscalers, WebGPU production-ready. Most relevant to
 ships. Unity 7.0 alpha (7000.0) exists with CoreCLR/ECS-for-all/single-URP
 but is a 2027-cycle target.
 
-**Bridge coverage vs the 0.8.0 command surface** (audited 2026-12-02):
+**Bridge coverage vs the 1.0.1 command surface** (audited 2026-12-02):
 the bridge wraps ~15 dedicated tools (`create_gameobject`,
 `add_component`, `capture_scene_view`, `create_scene`, `create_animation_clip`,
 the `*_animation` family, `get_beat_data`, `plan_unity_scene`, …) plus the
-`unity_command` passthrough that reaches all ~150 Pipeline commands. High-
-value commands we do NOT wrap but may want for the music-video pipeline:
+`unity_command` passthrough that reaches all ~160 Pipeline commands —
+legacy flat names and snake_case params are auto-translated via
+`config/unity-pipeline-map.json`. High-value commands we do NOT wrap but
+may want for the music-video pipeline:
 
-- `run_script` / `eval` / `eval_file` — compile and run C# entry points
-  in-memory; could replace multi-command JSON choreography for complex
-  scene builds (`unity_control.py` already references `eval`).
-- `wait_for` (new in 0.7.0) — block until a condition holds; useful before
-  captures after lighting/animation settles.
-- `batch` — multi-command execution in one request (fewer round-trips).
-- `console` — successor to removed `get_console_logs`; error surfacing.
-- Baking family (`bake_lighting`/`bake_navmesh`/`bake_occlusion_culling`
-  + `*_bake_status` polls) — if Unity ever owns lighting for renders.
-- Build/test family (`build`, `build_status`, `run_tests`, `test_status`,
-  `list_build_profiles`) — CI headless path via `unity build`/`unity test`.
-- `capture_game_view` (note: 0.8.0 defaults `source=screen`),
-  `simulate_pointer`/`simulate_key` — interactive-state captures.
-- Package commands (`package_list`/`package_add`/`package_resolve`) —
-  dependency management without opening the Editor UI.
+- `script eval` / `script run` — compile and run C# in-memory (`run` takes
+  a project .cs + static entry point, the builder-pattern path for bulk
+  scene construction; `unity_control.py` already references `eval`).
+- `script methodreload *` — MethodReload edits without domain reload.
+- `wait_for` — block until a condition holds; useful before captures
+  after lighting/animation settles.
+- `job batch` — multi-command execution in one transactional request.
+- `console get`/`status`/`clear` — console access (`get_console_logs` is
+  gone; alias maps it here).
+- Baking family (`lighting bake`, `navmesh bake`, `occlusion bake` +
+  `*_bake_status` polls) — if Unity ever owns lighting for renders.
+- Build/test family (`build run`/`status`, `test run`/`status`,
+  `build list_profiles`) — CI headless path via `unity build`/`unity test`.
+- `capture game_view` (default `source=screen`; `camera` renders off-screen
+  without a Game view window — better for batchmode captures),
+  `runtime simulate_key`/`simulate_pointer`.
+- Package commands (`package list`/`add`/`resolve`) — dependency
+  management without opening the Editor UI.
+- `diagnostics profiler_*` + `memory_snapshot` — Profiler capture and
+  memory snapshots, new in 1.x.
 
-None of these are blockers — `unity_command` reaches them today; dedicated
-wrappers are a convenience/ergonomics decision, not a capability gap.
+None of these are blockers — `unity_command`/`/api/unity/command` reach
+them today; dedicated wrappers are a convenience/ergonomics decision, not
+a capability gap.
 
 ---
 

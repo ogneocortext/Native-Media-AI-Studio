@@ -113,41 +113,45 @@ unity-project-mcp/
 
 Current environment specifics for this project:
 - Unity version: `6000.6.7f1` (upgraded from 6000.6.0f1 on 2026-12-02)
-- Pipeline package: `com.unity.pipeline 0.8.0-exp.1` (bumped from 0.6.0-exp.1 on 2026-12-02; versions ≥0.9.0 group commands and ≥0.10 change param casing — bridge needs rework before upgrading further)
+- Pipeline package: `com.unity.pipeline 1.0.1` (latest; migrated 2026-12-02 — commands are now `"<group> <name>"` and params kebab-case, but `config/unity-pipeline-map.json` auto-translates every legacy flat name + snake_case param for both the bridge and the backend)
 - URP package: `com.unity.render-pipelines.universal 17.6.0`
 - MCP bridge default project path: `tools/../../unity-project-mcp`
 
 ## Available Commands
 
-Use `unity_list_pipeline_commands` for the full list. Commonly useful commands include:
+Pipeline 1.x names commands `"<group> <name>"` (e.g. `gameobject create`,
+`capture scene_view`) with kebab-case params. The bridge and the
+`/api/unity/command` endpoint auto-translate the legacy flat names below
+via `config/unity-pipeline-map.json`, so both styles work — prefer the 1.x
+names in new code. Use `unity_list_pipeline_commands` for the full live
+list. Commonly useful commands include:
 
-| Command | Description | Key Parameters |
-|---------|-------------|----------------|
-| `create_scene` | Create new scene | `path` |
-| `create_gameobject` | Create GameObject/primitive | `name`, `primitive` |
-| `add_component` | Add component to object | `target`, `type` |
-| `capture_scene_view` | Screenshot Scene view | `save_path`, `width`, `height` |
-| `capture_game_view` | Screenshot Game view | `source`, `save_path`, `width`, `height` |
-| `editor_status` | Get Editor state | - |
-| `create_animation_clip` | Create AnimationClip | `path`, `frameRate`, `loop` |
-| `create_animator_controller` | Create AnimatorController | `path` |
-| `add_animator_state` | Add state to Animator | `controller`, `layer`, `name` |
-| `add_animator_transition` | Add transition between states | `controller`, `layer`, `fromState`, `toState` |
-| `bake_lighting` | Bake lightmaps | `confirm` |
-| `create_prefab` | Save GameObject as prefab | `source`, `path` |
-| `build` | Build project | `target`, `outputPath` |
-| `get_console_logs` | Read console logs | `level`, `count` |
-| `get_graphics_settings` | Read default render pipeline | - |
-| `set_graphics_settings` | Set default render pipeline | `renderPipelineAsset`, `confirm` |
-| `get_serialized_fields` | Read serialized fields | `assetPath` or object ref |
-| `set_serialized_field` | Set serialized fields | `assetPath`, `field`, `value` |
-| `find_assets` | Find assets by type/name | `type`, `name`, `label` |
-| `recompile` | Force script recompile | - |
-| `recompile_status` | Poll recompile result | - |
-| `run_script` | Run compiled C# static method | `file`, `method` |
-| `eval_file` | Compile and run a .cs file | `file` |
-| `eval` | Evaluate inline C# code | code body |
-| `menu` | Execute Editor menu item | `path` |
+| Command (1.x) | Legacy alias | Description | Key Parameters |
+|---------|-------------|-------------|----------------|
+| `scene create` | `create_scene` | Create new scene | `path` |
+| `gameobject create` | `create_gameobject` | Create GameObject/primitive | `name`, `primitive` |
+| `component add` | `add_component` | Add component to object | `target`, `type` |
+| `capture scene_view` | `capture_scene_view` | Screenshot Scene view | `output-path`, `width`, `height` |
+| `capture game_view` | `capture_game_view` | Screenshot Game view | `source`, `output-path`, `width`, `height` |
+| `editor status` | `editor_status` | Get Editor state | - |
+| `animation clip create` | `create_animation_clip` | Create AnimationClip | `path`, `frame-rate`, `loop` |
+| `animation animator create_controller` | `create_animator_controller` | Create AnimatorController | `path` |
+| `animation animator add_state` | `add_animator_state` | Add state to Animator | `controller`, `layer`, `name` |
+| `animation animator add_transition` | `add_animator_transition` | Add transition between states | `controller`, `layer`, `from`, `to` |
+| `lighting bake` | `bake_lighting` | Bake lightmaps | `confirm` |
+| `prefab create` | `create_prefab` | Save GameObject as prefab | `source`, `path` |
+| `build run` | `build` | Build project | `target`, `output-path` |
+| `console get` | `get_console_logs`, `console` | Read console logs | `level`, `count` |
+| `settings graphics get` | `get_graphics_settings` | Read default render pipeline | - |
+| `settings graphics set` | `set_graphics_settings` | Set default render pipeline | `render-pipeline-asset`, `confirm` |
+| `component get_fields` | `get_serialized_fields` | Read serialized fields | `asset-path` or object ref |
+| `component set_field` | `set_serialized_field` | Set serialized fields | `asset-path`, `field`, `value` |
+| `asset find` | `find_assets` | Find assets by type/name | `type`, `name`, `label` |
+| `script recompile` | `recompile` | Force script recompile | - |
+| `script recompile_status` | `recompile_status` | Poll recompile result | - |
+| `script run` | `run_script` | Run compiled C# static method | `path`, `method` |
+| `script eval` | `eval`, `eval_file` | Evaluate C# code | `code` / `path` |
+| `editor invoke_menu` | `menu` | Execute Editor menu item | `path` |
 
 ## Common Workflows
 

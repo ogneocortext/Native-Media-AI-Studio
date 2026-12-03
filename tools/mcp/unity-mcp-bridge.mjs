@@ -35,6 +35,22 @@ let cachedCommandNames = null;
 let commandCacheAge = 0;
 const COMMAND_CACHE_TTL_MS = 30000;
 
+// com.unity.pipeline 1.x renamed every command to "<group> <name>" and
+// params to kebab-case. config/unity-pipeline-map.json is shared with the
+// backend (app/api/unity_control.py) so both clients of /api/exec translate
+// identically. Tool names exposed to MCP callers stay unchanged.
+const UNITY_MAP_PATH = join(__dirname, "..", "..", "config", "unity-pipeline-map.json");
+let unityMap = { commandAliases: {}, paramRenames: {} };
+try {
+  unityMap = JSON.parse(readFileSync(UNITY_MAP_PATH, "utf-8"));
+} catch {
+  // Missing map degrades to pass-through; 1.x names still work.
+}
+
+function toUnityCommandName(command) {
+  return unityMap.commandAliases?.[command] || command;
+}
+
 /** The last port file read that turned out to describe a dead Unity. */
 let stalePortFile = null;
 
@@ -134,6 +150,15 @@ async function unityFetch(path, opts = {}, timeoutMs = 30000) {
 function normalizeUnityParameters(command, parameters = {}) {
   const params = { ...parameters };
 
+  // Per-command legacy param renames (keyed on the resolved 1.x name).
+  const renames = unityMap.paramRenames?.[command] || {};
+  for (const [from, to] of Object.entries(renames)) {
+    if (from in params) {
+      if (!(to in params)) params[to] = params[from];
+      delete params[from];
+    }
+  }
+
   // Unwrap settings wrapper if model nested everything under "settings"
   if (params.settings && typeof params.settings === "object" && !params.component && !params.componentType) {
     Object.assign(params, params.settings);
@@ -141,20 +166,19 @@ function normalizeUnityParameters(command, parameters = {}) {
   }
 
   // Normalize add_component parameter schema
-  if (command === "add_component") {
-    // Map legacy componentType -> component
-    if (params.componentType && !params.component) {
-      params.component = params.componentType;
-      delete params.componentType;
-    }
-    // Map generic type -> component
-    if (params.type && !params.component) {
-      params.component = params.type;
-      delete params.type;
-    }
+  if (command === "component add") {
     // Ensure target exists
     if (!params.target && params.name) {
       params.target = params.name;
+    }
+  }
+
+  // 1.x params are kebab-case; convert any remaining snake_case keys.
+  for (const key of Object.keys(params)) {
+    if (key.includes("_")) {
+      const kebab = key.replace(/_/g, "-");
+      if (!(kebab in params)) params[kebab] = params[key];
+      delete params[key];
     }
   }
 
@@ -162,14 +186,15 @@ function normalizeUnityParameters(command, parameters = {}) {
 }
 
 async function execUnity(command, parameters = {}) {
-  if (command !== "list_pipeline_commands" && !(await isKnownCommand(command))) {
-    return { error: `Unknown Unity command '${command}'. Use list_pipeline_commands to inspect available commands.` };
+  const unityCommand = toUnityCommandName(command);
+  if (unityCommand !== "list_pipeline_commands" && !(await isKnownCommand(unityCommand))) {
+    return { error: `Unknown Unity command '${command}' (resolved to '${unityCommand}'). Use list_pipeline_commands to inspect available commands.` };
   }
-  const normalized = normalizeUnityParameters(command, parameters);
+  const normalized = normalizeUnityParameters(unityCommand, parameters);
   return unityFetch(`/api/exec`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ command, parameters: normalized }),
+    body: JSON.stringify({ command: unityCommand, parameters: normalized }),
   });
 }
 
@@ -236,7 +261,7 @@ server.registerTool(
       command: z
             .string()
             .describe(
-              "Unity command name (e.g., create_gameobject, add_component, capture_scene_view)",
+              "Unity command name — 1.x grouped form (e.g., 'gameobject create', 'capture scene_view') or a legacy flat name (create_gameobject) which is auto-translated",
             ),
           parameters: z
             .record(z.any())

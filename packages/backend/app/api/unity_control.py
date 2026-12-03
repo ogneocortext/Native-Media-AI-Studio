@@ -32,6 +32,42 @@ _UNITY_PORT_FILE = (
     PROJECT_ROOT / "unity-project-mcp" / "Library" / "Pipeline" / ".unity-pipeline-port"
 )
 
+# com.unity.pipeline 1.x renamed commands to "<group> <name>" and params to
+# kebab-case. config/unity-pipeline-map.json is shared with the MCP bridge
+# (tools/mcp/unity-mcp-bridge.mjs) so both /api/exec clients translate the
+# same way. Loaded once; a missing file degrades to pass-through.
+_UNITY_MAP_FILE = PROJECT_ROOT / "config" / "unity-pipeline-map.json"
+_unity_map_cache: dict[str, Any] | None = None
+
+
+def _unity_map() -> dict[str, Any]:
+    global _unity_map_cache
+    if _unity_map_cache is None:
+        try:
+            _unity_map_cache = json.loads(_UNITY_MAP_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            _unity_map_cache = {"commandAliases": {}, "paramRenames": {}}
+    return _unity_map_cache
+
+
+def _translate_unity_command(
+    command: str, parameters: dict[str, Any] | None
+) -> tuple[str, dict[str, Any]]:
+    """Map a legacy flat command name + snake_case params to the 1.x contract."""
+    unity_map = _unity_map()
+    resolved = unity_map.get("commandAliases", {}).get(command, command)
+    params = dict(parameters or {})
+    for src, dst in unity_map.get("paramRenames", {}).get(resolved, {}).items():
+        if src in params:
+            if dst not in params:
+                params[dst] = params[src]
+            del params[src]
+    translated = {
+        (key.replace("_", "-") if "_" in key else key): value
+        for key, value in params.items()
+    }
+    return resolved, translated
+
 
 class UnityCommandRequest(BaseModel):
     command: str = Field(..., description="Unity command name, e.g. create_gameobject")
@@ -122,7 +158,9 @@ async def unity_status() -> dict[str, Any]:
     `port_file_missing` when no credentials were ever available.
     """
     resp = await _proxy_or_direct(
-        "/api/exec", method="POST", json_body={"command": "editor_status", "parameters": {}}
+        "/api/exec",
+        method="POST",
+        json_body={"command": "editor status", "parameters": {}},
     )
     if resp is None:
         if not _unity_info():
@@ -152,10 +190,11 @@ async def list_unity_commands() -> dict[str, Any]:
 @router.post("/command", response_model=UnityCommandResponse)
 async def execute_unity_command(req: UnityCommandRequest) -> UnityCommandResponse:
     """Execute any Unity Pipeline command."""
+    command, parameters = _translate_unity_command(req.command, req.parameters)
     resp = await _proxy_or_direct(
         "/api/exec",
         method="POST",
-        json_body={"command": req.command, "parameters": req.parameters or {}},
+        json_body={"command": command, "parameters": parameters},
     )
     if resp is None:
         return UnityCommandResponse(ok=False, error="Unity bridge unreachable")
@@ -186,13 +225,14 @@ async def capture_scene(
         raise HTTPException(
             status_code=400, detail="save_path must be a relative path without traversal"
         )
+    command, parameters = _translate_unity_command(
+        "capture_scene_view",
+        {"save_path": save_path, "width": width, "height": height},
+    )
     resp = await _proxy_or_direct(
         "/api/exec",
         method="POST",
-        json_body={
-            "command": "capture_scene_view",
-            "parameters": {"save_path": save_path, "width": width, "height": height},
-        },
+        json_body={"command": command, "parameters": parameters},
     )
     if resp is None:
         raise HTTPException(status_code=502, detail="Unity bridge unreachable")
