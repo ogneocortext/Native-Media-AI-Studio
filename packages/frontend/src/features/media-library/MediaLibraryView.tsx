@@ -38,6 +38,7 @@ import { extractThumbnailAtTime } from "../../services/api/media";
 import { listCollectionItems, setNsfwFlag } from "../../services/api";
 import type { MediaProbeResponse } from "../../services/api/media";
 import { EmptySection } from "../../components/common";
+import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { formatFileSize, formatDateTime } from "../../utils/format";
 import { audioEntryLabel } from "../../state/audioNaming";
 import { DS } from "../../styles/designSystem";
@@ -132,6 +133,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
   const [collectionItems, setCollectionItems] = useState<string[]>([]);
   const [duplicatesOpen, setDuplicatesOpen] = useState(false);
   const [nsfwSaving, setNsfwSaving] = useState(false);
+  const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
   const [probeResult, setProbeResult] = useState<MediaProbeResponse | null>(null);
   const [probeError, setProbeError] = useState<string | null>(null);
 
@@ -229,7 +231,11 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
   // DuplicatesPanel runs its own scan when opened; the button just opens it.
   const handleFindDuplicates = () => setDuplicatesOpen(true);
 
-  const handleBulkDeleteSelected = async () => {
+  const handleBulkDeleteSelected = () => {
+    setBulkDeleteConfirm(true);
+  };
+
+  const handleBulkDeleteConfirmed = async () => {
     const paths = Array.from(selectedPaths);
     const result = await handleBulkDelete(paths);
     if (result.deleted > 0) {
@@ -238,6 +244,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
       void refetchOrg();
       setCurrentPage(1);
     }
+    setBulkDeleteConfirm(false);
   };
 
   const handleDeleteFile = async (file: MediaFile) => {
@@ -1125,6 +1132,18 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           onRefetch={() => {
             void refetchFiles();
           }}
+        />
+      )}
+
+      {bulkDeleteConfirm && (
+        <ConfirmDialog
+          title="Delete selected items"
+          description={`Delete ${selectedPaths.size} selected item(s)? They will be moved to trash.`}
+          onConfirm={() => void handleBulkDeleteConfirmed()}
+          onCancel={() => setBulkDeleteConfirm(false)}
+          confirmLabel="Delete"
+          cancelLabel="Cancel"
+          confirmVariant="destructive"
         />
       )}
     </main>

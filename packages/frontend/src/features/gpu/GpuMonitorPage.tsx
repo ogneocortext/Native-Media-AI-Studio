@@ -476,6 +476,32 @@ export function GpuMonitorPage() {
     );
   }
 
+  // Error takes priority: a backend/network failure should show the error
+  // banner with Retry, not the NVML message (which implies a hardware issue).
+  if (error) {
+    return (
+      <div className="max-w-[1100px] mx-auto p-6 pb-24 space-y-4">
+        <div
+          className="rounded-lg bg-red-500/10 border border-red-500/20 px-3 py-2 text-xs text-red-300 flex flex-wrap items-center gap-2"
+          role="alert"
+        >
+          <AlertTriangle size={14} />
+          <span className="flex-1 min-w-[200px]">
+            {error}
+            {consecutiveErrors > 1 &&
+              ` (attempt ${consecutiveErrors} — auto-retries every ${intervalSec}s)`}
+          </span>
+          <button
+            onClick={() => void fetchAll(true)}
+            className="text-[11px] px-2.5 py-1 rounded-md bg-red-500/15 border border-red-500/25 text-red-200 hover:bg-red-500/25"
+          >
+            Retry now
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (!snapshot?.available) {
     return (
       <div className="max-w-[1100px] mx-auto p-6 pb-24 space-y-4">

@@ -41,7 +41,6 @@ import { StatusBadge, ServiceOfflineBanner } from "../../components/common";
 import { startComfyUI } from "../../services/api";
 import { getSystemStats } from "../../services/comfyui";
 import { getGenerationProgress } from "../../services/api/generation";
-import type { GenerationProgressResponse } from "../../services/api/types";
 import { Link } from "react-router-dom";
 import { useVideoModels } from "./hooks/useVideoModels";
 import { useQueueStatus } from "./hooks";
@@ -49,6 +48,7 @@ import { QueueStatus } from "./components/QueueStatus";
 import { ModelSelector } from "./components/ModelSelector";
 import { AdvancedSettings } from "./components/AdvancedSettings";
 import { useGeneration } from "../../hooks";
+import { fetchWithTimeout } from "../../services/api/core";
 
 interface VideoGenerationResult {
   job_id: string;
@@ -225,10 +225,11 @@ export function VideoGenerationPage() {
         enrich_prompt: promptEnhance,
       };
 
-      const res = await fetch("/api/integrations/comfyui/generate-video", {
+      const res = await fetchWithTimeout("/api/integrations/comfyui/generate-video", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        timeout: 30000,
       });
       if (!res.ok) throw new Error(`Generation failed: ${res.status}`);
       const data = (await res.json()) as { output_path?: string | null; prompt_id: string };
@@ -245,10 +246,18 @@ export function VideoGenerationPage() {
       ]);
       return data;
     },
-    progressFn: async (promptId: string) =>
-      getGenerationProgress(promptId).catch(() => {
-        return null as unknown as GenerationProgressResponse;
-      }),
+    progressFn: async (promptId: string) => {
+      try {
+        return await getGenerationProgress(promptId);
+      } catch {
+        // Surface polling failure instead of silently freezing the progress bar
+        return {
+          status: "error",
+          prompt_id: promptId,
+          error: "Progress unavailable — generation may still be running",
+        };
+      }
+    },
   });
 
   // Track document visibility so we never poll while the tab is hidden.

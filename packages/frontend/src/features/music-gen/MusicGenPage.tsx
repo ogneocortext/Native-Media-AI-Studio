@@ -12,6 +12,7 @@ import {
   Zap,
 } from "lucide-react";
 import { getApiBase } from "../../services/api/core";
+import { fetchWithTimeout } from "../../services/api/core";
 import { DS } from "../../styles/designSystem";
 import { Card, StatusBadge, EmptyState, ToggleSwitch } from "../../components/common";
 import { useAudioLibrary } from "../../hooks/useAudioLibrary";
@@ -227,10 +228,13 @@ export function MusicGenPage() {
       const seedNum = Number(seed);
       if (seed.trim() !== "" && Number.isInteger(seedNum)) payload.seed = seedNum;
 
-      const r = await fetch(`${api}/api/music-gen/generate`, {
+      // Generation runs synchronously server-side and takes minutes — the
+      // timeout must exceed the slowest expected song, not just submission.
+      const r = await fetchWithTimeout(`${api}/api/music-gen/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
+        timeout: 600000,
       });
       const j = (await r.json()) as { detail?: string; output_name?: string };
       if (!r.ok) throw new Error(j.detail ?? r.statusText);

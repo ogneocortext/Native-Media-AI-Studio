@@ -41,11 +41,11 @@ import {
 } from "../../components/common";
 import * as api from "../../services/api";
 import { startComfyUI } from "../../services/api";
+import { fetchWithTimeout } from "../../services/api/core";
 import { useGeneration } from "../../hooks";
 import type {
   GenerationPreviewResponse,
   GenerationResultResponse,
-  GenerationProgressResponse,
 } from "../../services/api";
 import { getGenerationProgress } from "../../services/api";
 
@@ -335,13 +335,15 @@ export function ImageGeneration() {
   const [startingComfy, setStartingComfy] = useState(false);
   const [result, setResult] = useState<{ output_path: string; seed: number } | null>(null);
   const [livePreviewUrl, setLivePreviewUrl] = useState<string | null>(null);
+  const [progressError, setProgressError] = useState<string | null>(null);
 
   // Shared generation lifecycle: start, cancel, progress, ETA, history.
   const generation = useGeneration({
     type: "image",
     modelName: options.model,
     startFn: async (_input: Record<string, unknown>) => {
-      const submitRes = await fetch(`/api/integrations/comfyui/generate`, {
+      setProgressError(null);
+      const submitRes = await fetchWithTimeout(`/api/integrations/comfyui/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -357,6 +359,7 @@ export function ImageGeneration() {
           ckpt_name: options.model || undefined,
           enrich_prompt: options.enrichPrompt,
         }),
+        timeout: 30000,
       });
       if (!submitRes.ok) {
         const err = (await submitRes
@@ -366,11 +369,20 @@ export function ImageGeneration() {
       }
       return (await submitRes.json()) as { prompt_id?: string; output_path?: string | null };
     },
-    progressFn: async (promptId: string) =>
-      getGenerationProgress(promptId).catch(() => {
-        // Swallow so polling continues; status stays as-is.
-        return null as unknown as GenerationProgressResponse;
-      }),
+    progressFn: async (promptId: string) => {
+      try {
+        const progress = await getGenerationProgress(promptId);
+        setProgressError(null);
+        return progress;
+      } catch {
+        // Surface polling failure instead of silently freezing the progress bar
+        return {
+          status: "error",
+          prompt_id: promptId,
+          error: "Progress unavailable — generation may still be running",
+        };
+      }
+    },
   });
 
   // Fetch ComfyUI status so we can show a Start button inline when it's offline.
@@ -463,6 +475,7 @@ export function ImageGeneration() {
       try {
         const res = await fetch(`/api/integrations/comfyui/progress/${generation.promptId}`);
         if (res.ok && !cancelled) {
+          setProgressError(null);
           const data = (await res.json()) as ProgressPollPayload;
 
           if (data.status === "completed") {
@@ -509,6 +522,7 @@ export function ImageGeneration() {
         }
       } catch {
         if (!cancelled) {
+          setProgressError("Progress unavailable — generation may still be running");
           setTimeout(() => void poll(), 1500);
         }
       }
@@ -814,8 +828,8 @@ export function ImageGeneration() {
                   {generation.formatElapsed()} · ETA {generation.formatETA()}
                 </span>
               </div>
-              {generation.error && (
-                <div className="mt-2 text-xs text-destructive">{generation.error}</div>
+              {(generation.error ?? progressError) && (
+                <div className="mt-2 text-xs text-destructive">{generation.error ?? progressError}</div>
               )}
             </Card>
           )}

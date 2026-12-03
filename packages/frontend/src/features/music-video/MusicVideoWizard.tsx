@@ -475,6 +475,24 @@ export function MusicVideoWizard() {
           />
         );
       case "analyze":
+        if (error && !analysis) {
+          return (
+            <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-6 text-center">
+              <AlertCircle size={32} className="text-red-400 mx-auto mb-3" />
+              <h3 className="text-lg font-bold text-red-200 mb-1">Analysis failed</h3>
+              <p className="text-sm text-red-300 mb-4">{error}</p>
+              <button
+                onClick={() => {
+                  setError(null);
+                  void analyzeAudio();
+                }}
+                className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg text-sm font-medium"
+              >
+                Try Again
+              </button>
+            </div>
+          );
+        }
         return analysis ? (
           <AnalyzeStep
             analysis={analysis}

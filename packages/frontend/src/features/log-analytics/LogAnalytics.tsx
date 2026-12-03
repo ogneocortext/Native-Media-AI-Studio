@@ -31,6 +31,7 @@ import {
   Cell,
 } from "recharts";
 import { Card } from "../../components/common";
+import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { usePolling } from "../../hooks";
 import {
   getLogAnalyticsSummary,
@@ -79,6 +80,8 @@ export function LogAnalytics() {
   const [eventLevelFilter, setEventLevelFilter] = useState<string>("ALL");
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [cleanupConfirm, setCleanupConfirm] = useState(false);
 
   const refreshAll = useCallback(async () => {
     try {
@@ -97,7 +100,10 @@ export function LogAnalytics() {
       setErrorWindowDays(errorsData.window_days ?? ERROR_WINDOW_DAYS);
       setEvents(eventsData.events);
       setLastRefreshed(new Date());
+      setFetchError(null);
     } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setFetchError(`Failed to refresh: ${msg}`);
       console.error("Failed to refresh log analytics:", e);
     } finally {
       setLoading(false);
@@ -145,8 +151,11 @@ export function LogAnalytics() {
     }
   };
 
-  const handleCleanup = async () => {
-    if (!confirm("Delete log analytics data older than 30 days?")) return;
+  const handleCleanup = () => {
+    setCleanupConfirm(true);
+  };
+
+  const handleCleanupConfirmed = async () => {
     try {
       const result = await cleanupLogAnalytics(30);
       setIngestResult(`Cleaned up ${result.deleted} old events`);
@@ -154,11 +163,17 @@ export function LogAnalytics() {
     } catch (e) {
       setIngestResult(`Cleanup failed: ${e instanceof Error ? e.message : String(e)}`);
     }
+    setCleanupConfirm(false);
   };
 
   const timelineData = useMemo(() => {
+    const now = Date.now();
+    const rangeMs = RANGES.find((r) => r.label === range)?.ms;
+    const cutoff = rangeMs != null ? now - rangeMs : 0;
     const buckets = new Map<string, { time: string; count: number; errors: number }>();
     for (const entry of events) {
+      const entryTime = new Date(entry.ts_iso).getTime();
+      if (rangeMs != null && entryTime < cutoff) continue;
       const minute = entry.ts_iso.slice(0, 16);
       const existing = buckets.get(minute) ?? { time: minute, count: 0, errors: 0 };
       existing.count += 1;
@@ -166,7 +181,7 @@ export function LogAnalytics() {
       buckets.set(minute, existing);
     }
     return Array.from(buckets.values()).slice(-60);
-  }, [events]);
+  }, [events, range]);
 
   const levelCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -221,6 +236,19 @@ export function LogAnalytics() {
       {ingestResult && (
         <div className="mb-4 p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg text-xs">
           {ingestResult}
+        </div>
+      )}
+
+      {fetchError && (
+        <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg text-xs flex items-center gap-2">
+          <AlertTriangle size={14} className="text-red-500 shrink-0" />
+          <span>{fetchError}</span>
+          <button
+            onClick={() => void refreshAll()}
+            className="ml-auto text-xs text-red-400 underline underline-offset-2 hover:text-red-300"
+          >
+            Retry
+          </button>
         </div>
       )}
 
@@ -343,7 +371,7 @@ export function LogAnalytics() {
             onChange={(e) => setAutoRefresh(e.target.checked)}
             className="accent-primary"
           />
-          Auto-refresh (30s)
+          Auto-refresh (15s)
         </label>
         {lastRefreshed && (
           <span className="text-[10px] text-muted tabular-nums">
@@ -660,6 +688,18 @@ export function LogAnalytics() {
             </table>
           )}
         </div>
+
+        {cleanupConfirm && (
+          <ConfirmDialog
+            title="Clean up old log data"
+            description="Delete log analytics data older than 30 days? This cannot be undone."
+            onConfirm={() => void handleCleanupConfirmed()}
+            onCancel={() => setCleanupConfirm(false)}
+            confirmLabel="Delete"
+            cancelLabel="Cancel"
+            confirmVariant="destructive"
+          />
+        )}
       </Card>
     </div>
   );

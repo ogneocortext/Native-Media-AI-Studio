@@ -29,13 +29,13 @@
  * backend app/api/audio_analysis.py); treat results below the current schema
  * as stale.
  */
-import { useRef, useEffect, useCallback, useMemo } from "react";
+import { useRef, useEffect, useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   setPendingTrack as handoffPendingTrack,
   setPendingRemixOpen,
 } from "../../utils/pendingTrack";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Music } from "lucide-react";
 import { ensureAnalysis, getStemsAnalysis } from "../../services/api";
 import { useAudioLibrary } from "../../hooks/useAudioLibrary";
 import type { AudioData } from "./types";
@@ -219,6 +219,7 @@ export function Visualizer() {
     modeFade,
     setModeFade,
   } = useVisualizerState();
+  const [analyzeError, setAnalyzeError] = useState<string | null>(null);
   const demoBpm = 120;
   // Shared media-library source. `LibraryFile` consumers still work because the
   // store entries are a superset (they add `displayName`, `optionLabel`, `ref`).
@@ -572,7 +573,7 @@ export function Visualizer() {
         const result = await ensureAnalysis(filename);
         const analysis = toAnalysisData(result.analysis);
         if (!analysis) {
-          setError("Analysis returned an unusable payload — try again");
+          setAnalyzeError("Analysis returned an unusable payload — try again");
           return;
         }
         setAnalysisData((prev) => ({ ...prev, [filename]: analysis }));
@@ -584,7 +585,8 @@ export function Visualizer() {
           },
         }));
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Analysis failed");
+        const msg = e instanceof Error ? e.message : "Analysis failed";
+        setAnalyzeError(msg);
       } finally {
         setAnalyzing(false);
       }
@@ -694,6 +696,32 @@ export function Visualizer() {
       {/* Plan 1.3 — dims the stage while a floating overlay is open; the
           document outside-click listener above closes the overlay on tap. */}
       {openOverlay !== null && <div className="viz-overlay-scrim" aria-hidden="true" />}
+      {!libraryLoading && libraryFiles.length === 0 && (
+        <div className="absolute inset-0 z-[200] flex flex-col items-center justify-center bg-[var(--viz-bg-base)] p-8 text-center">
+          <div className="w-16 h-16 rounded-full bg-white/10 border border-white/20 flex items-center justify-center mx-auto mb-4">
+            <Music size={32} className="text-white/40" />
+          </div>
+          <h3 className="text-lg font-bold text-white mb-2">No audio tracks yet</h3>
+          <p className="text-white/60 text-sm mb-6 max-w-md">
+            Add audio files to your media library to use the visualizer. Drag and drop
+            audio files anywhere in the Studio, or browse the Media Library.
+          </p>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setShowAudioBrowser(true)}
+              className="px-4 py-2 bg-primary hover:bg-primary/90 text-white rounded-lg text-sm font-medium transition-colors"
+            >
+              Browse Library
+            </button>
+            <button
+              onClick={() => void navigate("/create/music-video")}
+              className="px-4 py-2 bg-white/10 border border-white/20 hover:bg-white/20 text-white rounded-lg text-sm font-medium transition-colors"
+            >
+              Create Music Video
+            </button>
+          </div>
+        </div>
+      )}
       <VizTestPanel
         showTestPanel={showTestPanel}
         currentFilename={currentFilename}
@@ -735,6 +763,23 @@ export function Visualizer() {
           libraryError={libraryError}
           onBrowseLibrary={() => setShowAudioBrowser(true)}
         />
+        {analyzeError && (
+          <div className="viz-error-bar" role="alert">
+            <AlertCircle size={14} className="mr-2" />
+            <span className="flex-1">{analyzeError}</span>
+            <button
+              onClick={() => {
+                setAnalyzeError(null);
+                if (currentFilename) {
+                  void handleAnalyzeTrack(currentFilename);
+                }
+              }}
+              className="text-[11px] px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-white transition-colors"
+            >
+              Retry Analysis
+            </button>
+          </div>
+        )}
         <VizToolbar
           vizMode={vizMode}
           onSelectMode={(m) => {

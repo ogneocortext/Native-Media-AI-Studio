@@ -307,6 +307,22 @@ export function Queue() {
     });
   }, [jobs, searchQuery, statusFilter]);
 
+  // Compute stat cards from filtered jobs so they always match what the list shows
+  const filteredStats = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const job of filteredJobs) {
+      counts[job.status] = (counts[job.status] ?? 0) + 1;
+    }
+    return {
+      total: filteredJobs.length,
+      pending: (counts.pending || 0) + (counts.queued || 0),
+      running: counts.running || 0,
+      completed: counts.completed || 0,
+      failed: counts.failed || 0,
+      cancelled: counts.cancelled || 0,
+    };
+  }, [filteredJobs]);
+
   const handleCancel = useCallback(
     (id: string) => {
       setConfirmDialog({
@@ -550,29 +566,29 @@ export function Queue() {
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 mb-6">
         <Card className="text-center">
-          <p className="text-2xl font-bold">{stats?.total_jobs ?? 0}</p>
+          <p className="text-2xl font-bold">{filteredStats.total}</p>
           <p className="text-sm text-muted">Total</p>
         </Card>
         <Card className="text-center">
           <p className="text-2xl font-bold text-yellow-400">
-            {(stats?.pending ?? 0) + (stats?.queued ?? 0)}
+            {filteredStats.pending}
           </p>
           <p className="text-sm text-muted">Pending</p>
         </Card>
         <Card className="text-center">
-          <p className="text-2xl font-bold text-primary">{stats?.running ?? 0}</p>
+          <p className="text-2xl font-bold text-primary">{filteredStats.running}</p>
           <p className="text-sm text-muted">Running</p>
         </Card>
         <Card className="text-center">
-          <p className="text-2xl font-bold text-success-text">{stats?.completed ?? 0}</p>
+          <p className="text-2xl font-bold text-success-text">{filteredStats.completed}</p>
           <p className="text-sm text-muted">Completed</p>
         </Card>
         <Card className="text-center">
-          <p className="text-2xl font-bold text-error-text">{stats?.failed ?? 0}</p>
+          <p className="text-2xl font-bold text-error-text">{filteredStats.failed}</p>
           <p className="text-sm text-muted">Failed</p>
         </Card>
         <Card className="text-center">
-          <p className="text-2xl font-bold text-muted">{stats?.cancelled ?? 0}</p>
+          <p className="text-2xl font-bold text-muted">{filteredStats.cancelled}</p>
           <p className="text-sm text-muted">Cancelled</p>
         </Card>
       </div>

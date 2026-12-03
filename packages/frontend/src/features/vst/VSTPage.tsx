@@ -6,10 +6,12 @@ import {
   FileAudio,
   Sparkles,
   PlugZap,
+  AlertTriangle,
 } from "lucide-react";
 import { getApiBase } from "../../services/api/core";
 import { fetchWithTimeout } from "../../services/fetchWithTimeout";
 import { DS } from "../../styles/designSystem";
+import { showToast } from "../../utils/toast";
 import { Card } from "../../components/common";
 import { useAudioLibrary } from "../../hooks/useAudioLibrary";
 import { VSTPluginCard } from "./components/VSTPluginCard";
@@ -35,6 +37,7 @@ export function VSTPage() {
   const [processingChain, setProcessingChain] = useState<string | null>(null);
   const [availableInputs, setAvailableInputs] = useState<string[]>([]);
   const [processingResult, setProcessingResult] = useState<ProcessResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   void processingChain;
 
@@ -54,7 +57,9 @@ export function VSTPage() {
       setPlugins(pluginsRes.plugins);
       setChains(chainsRes.chains);
     } catch (e) {
-      console.error("Failed to load VST data:", e);
+      const msg = e instanceof Error ? e.message : String(e);
+      setError(`Failed to load VST data: ${msg}`);
+      showToast(`Failed to load VST data: ${msg}`, "error");
     } finally {
       setLoading(false);
     }
@@ -62,12 +67,16 @@ export function VSTPage() {
 
   const scanPlugins = async (): Promise<void> => {
     setLoading(true);
+    setError(null);
     try {
       const res = await fetchWithTimeout(`${api}/api/vst/scan`, { method: "GET", timeout: 30000 });
       const data = await res.json() as { plugins: PluginInfo[] };
       setPlugins(data.plugins);
+      showToast(`Scanned ${data.plugins.length} plugins`, "success");
     } catch (e) {
-      console.error("Scan failed:", e);
+      const msg = e instanceof Error ? e.message : String(e);
+      setError(`Scan failed: ${msg}`);
+      showToast(`Scan failed: ${msg}`, "error");
     } finally {
       setLoading(false);
     }
@@ -83,8 +92,11 @@ export function VSTPage() {
       const saved = await res.json() as Chain;
       setChains(prev => [...prev.filter(c => c.name !== chain.name), saved]);
       setSelectedChain(saved);
+      showToast("Chain saved", "success");
     } catch (e) {
-      console.error("Save chain failed:", e);
+      const msg = e instanceof Error ? e.message : String(e);
+      setError(`Save chain failed: ${msg}`);
+      showToast(`Save chain failed: ${msg}`, "error");
     }
   };
 
@@ -94,14 +106,18 @@ export function VSTPage() {
       await fetch(`${api}/api/vst/chains/${selectedChain.name}`, { method: "DELETE" });
       setChains(prev => prev.filter(c => c.name !== selectedChain.name));
       setSelectedChain(null);
+      showToast("Chain deleted", "success");
     } catch (e) {
-      console.error("Delete chain failed:", e);
+      const msg = e instanceof Error ? e.message : String(e);
+      setError(`Delete chain failed: ${msg}`);
+      showToast(`Delete chain failed: ${msg}`, "error");
     }
   };
 
   const handleProcessChain = async (chainName: string, inputPath?: string) => {
     setProcessing(true);
     setProcessingChain(chainName);
+    setError(null);
     try {
       const res = await fetch(`${api}/api/vst/process`, {
         method: "POST",
@@ -112,8 +128,11 @@ export function VSTPage() {
       setProcessingResult(result);
       await refreshAudioLibrary();
       await refreshInputs();
+      showToast("Chain processed", "success");
     } catch (e) {
-      console.error("Process failed:", e);
+      const msg = e instanceof Error ? e.message : String(e);
+      setError(`Process failed: ${msg}`);
+      showToast(`Process failed: ${msg}`, "error");
     } finally {
       setProcessing(false);
       setProcessingChain(null);
@@ -128,7 +147,8 @@ export function VSTPage() {
       // audio-dir-relative path with "audio/".
       setAvailableInputs(data.files.map(f => `audio/${f.relative_path}`));
     } catch (e) {
-      console.error("Failed to refresh inputs:", e);
+      const msg = e instanceof Error ? e.message : String(e);
+      setError(`Failed to refresh inputs: ${msg}`);
     }
   };
 
@@ -296,6 +316,20 @@ export function VSTPage() {
           </div>
           <audio controls src={`/api/audio/file/${processingResult.output_path.replace(/^.*output[\\/]audio[\\/]/, '')}`} className={styles.audioPlayer} />
         </Card>
+      )}
+
+      {/* Error banner */}
+      {error && (
+        <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg text-xs flex items-center gap-2">
+          <AlertTriangle size={14} className="text-red-500 shrink-0" />
+          <span>{error}</span>
+          <button
+            onClick={() => setError(null)}
+            className="ml-auto text-xs text-red-400 underline underline-offset-2 hover:text-red-300"
+          >
+            Dismiss
+          </button>
+        </div>
       )}
     </div>
   );
