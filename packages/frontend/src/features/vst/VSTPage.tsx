@@ -8,6 +8,7 @@ import {
   PlugZap,
 } from "lucide-react";
 import { getApiBase } from "../../services/api/core";
+import { fetchWithTimeout } from "../../services/fetchWithTimeout";
 import { DS } from "../../styles/designSystem";
 import { Card } from "../../components/common";
 import { useAudioLibrary } from "../../hooks/useAudioLibrary";
@@ -47,8 +48,8 @@ export function VSTPage() {
     setLoading(true);
     try {
       const [pluginsRes, chainsRes] = await Promise.all([
-        fetch(`${api}/api/vst/plugins`).then(async (r) => (await r.json()) as { plugins: PluginInfo[] }),
-        fetch(`${api}/api/vst/chains`).then(async (r) => (await r.json()) as { chains: Chain[] }),
+        fetchWithTimeout(`${api}/api/vst/plugins`, { timeout: 10000 }).then(async (r) => (await r.json()) as { plugins: PluginInfo[] }),
+        fetchWithTimeout(`${api}/api/vst/chains`, { timeout: 10000 }).then(async (r) => (await r.json()) as { chains: Chain[] }),
       ]);
       setPlugins(pluginsRes.plugins);
       setChains(chainsRes.chains);
@@ -62,7 +63,7 @@ export function VSTPage() {
   const scanPlugins = async (): Promise<void> => {
     setLoading(true);
     try {
-      const res = await fetch(`${api}/api/vst/scan`, { method: "GET" });
+      const res = await fetchWithTimeout(`${api}/api/vst/scan`, { method: "GET", timeout: 30000 });
       const data = await res.json() as { plugins: PluginInfo[] };
       setPlugins(data.plugins);
     } catch (e) {

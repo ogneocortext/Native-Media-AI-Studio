@@ -305,8 +305,16 @@ def _discover_migrations() -> list[int]:
 
 
 @router.get("/overview", response_model=OverviewResponse)
-def database_overview() -> OverviewResponse:
-    """Size, schema version and the full table inventory in one call."""
+def database_overview(*, include_counts: bool = False) -> OverviewResponse:
+    """Size, schema version and the full table inventory in one call.
+
+    Args:
+        include_counts: When true, compute exact ``SELECT COUNT(*)`` for every
+            table. This is slow on large databases (30s+ on tables with
+            hundreds of thousands of rows) and is opt-in. Defaults to false so
+            the Database page loads without a long spinner; table row counts
+            show as ``—`` until explicitly requested.
+    """
     sizes = _db_sizes()
     exists = db.DB_PATH.exists()
     with db.get_db() as conn:
@@ -318,7 +326,9 @@ def database_overview() -> OverviewResponse:
         inventory = _inventory(conn)
         tables = [
             TableSummary(
-                name=name, type=kind, rows=(_count_rows(conn, name) if kind == "table" else -1)
+                name=name,
+                type=kind,
+                rows=(_count_rows(conn, name) if kind == "table" and include_counts else -1),
             )
             for name, kind in inventory
         ]

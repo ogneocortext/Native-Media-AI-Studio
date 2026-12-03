@@ -127,20 +127,16 @@ export const useJobStore = create<JobState>((set, get) => ({
     try {
       await fetchPortConfig();
 
-      // allSettled: one failed call doesn't abort the other — we refresh what
-      // we can and report the rest.
-      const [jobsResult, statsResult] = await Promise.allSettled([fetchJobs(), fetchQueueStats()]);
-
-      if (jobsResult.status === "fulfilled") {
-        get().setJobs(jobsResult.value);
-      } else {
-        console.error("[jobStore] fetchJobs failed:", jobsResult.reason);
-      }
-
-      if (statsResult.status === "fulfilled") {
-        get().setStats(statsResult.value);
-      } else {
-        console.error("[jobStore] fetchQueueStats failed:", statsResult.reason);
+      // Fetch jobs first, then stats — stats are only meaningful when paired
+      // with a successful jobs fetch, otherwise the page can show failure
+      // counts with an empty job list.
+      const jobs = await fetchJobs();
+      get().setJobs(jobs);
+      try {
+        const stats = await fetchQueueStats();
+        get().setStats(stats);
+      } catch (statsError) {
+        console.error("[jobStore] fetchQueueStats failed:", statsError);
       }
     } catch (error) {
       set({

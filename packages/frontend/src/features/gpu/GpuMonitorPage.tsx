@@ -389,7 +389,11 @@ export function GpuMonitorPage() {
     processes.filter((p) => p.mem_mb > 1 || (p.util_pct ?? 0) >= 1).length;
   const totalAccounted = processes.reduce((a, p) => a + (p.mem_mb || 0), 0);
   const vramTotal = snapshot?.memory_total_mb ?? 0;
-  const unaccountedMb = Math.max(0, (snapshot?.memory_used_mb ?? 0) - totalAccounted);
+  // On WDDM, per-process VRAM attribution can exceed NVML's reported used
+  // memory (e.g. Ollama enrichment adds model VRAM not reflected in mem.used).
+  // Cap at snapshotMemoryUsed so the attribution never shows more than used.
+  const attributedCapped = Math.min(totalAccounted, snapshot?.memory_used_mb ?? 0);
+  const unaccountedMb = Math.max(0, (snapshot?.memory_used_mb ?? 0) - attributedCapped);
   const unaccountedShare = vramTotal ? (unaccountedMb / vramTotal) * 100 : 0;
 
   const categoryBreakdown = useMemo(() => {
@@ -575,7 +579,7 @@ export function GpuMonitorPage() {
         showIdle={showIdle}
         hiddenIdleCount={hiddenIdleCount}
         vramTotal={vramTotal}
-        totalAccounted={totalAccounted}
+        totalAccounted={attributedCapped}
         snapshotMemoryUsed={snapshot.memory_used_mb}
         unaccountedMb={unaccountedMb}
         unaccountedShare={unaccountedShare}
