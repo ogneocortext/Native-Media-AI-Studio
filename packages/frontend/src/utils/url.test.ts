@@ -28,10 +28,10 @@ describe("getOutputUrl", () => {
     );
   });
 
-  it("builds comfyui URL from cached backend config", () => {
+  it("builds comfyui URL same-origin even when a backend config is cached", () => {
     mockGetCachedConfig.mockReturnValue({ backend_url: "http://backend:8000" } as never);
     expect(getOutputUrl("comfyui/outputs/image.png")).toBe(
-      "http://backend:8000/api/outputs/comfyui/outputs/image.png",
+      "/api/outputs/comfyui/outputs/image.png",
     );
   });
 
@@ -42,9 +42,9 @@ describe("getOutputUrl", () => {
     );
   });
 
-  it("builds output URL from cached backend config", () => {
+  it("builds output URL same-origin even when a backend config is cached", () => {
     mockGetCachedConfig.mockReturnValue({ backend_url: "http://backend:8000" } as never);
-    expect(getOutputUrl("audio/track.mp3")).toBe("http://backend:8000/output/audio/track.mp3");
+    expect(getOutputUrl("audio/track.mp3")).toBe("/output/audio/track.mp3");
   });
 
   it("builds output URL with relative fallback when no cached config", () => {

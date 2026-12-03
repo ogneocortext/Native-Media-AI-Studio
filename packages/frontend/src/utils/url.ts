@@ -5,36 +5,32 @@
  * output/media routing. All other URL getters live in ``services/portConfig.ts``
  * and are re-exported below so callers can import from a single module.
  */
-import { getCachedConfig } from "../services/portConfig";
-
 /**
  * Build a browser URL for a stored output file.
- * Falls back gracefully when the port config has not been fetched yet.
+ *
+ * Always same-origin and relative. The previous implementation built an
+ * absolute URL from the cached ``backend_url`` (``http://127.0.0.1:8004``),
+ * which silently breaks media playback whenever the app is opened through
+ * any other hostname (tailnet, LAN): the page origin is that hostname while
+ * the media URL points at loopback, and the browser refuses the
+ * page-to-loopback media load even though the file serves fine directly.
+ * Relative URLs ride the Vite proxy in dev/preview (``/output`` and
+ * ``/api`` are both proxied to the backend) and the static host in
+ * production, so they work from every origin the app itself works from.
  */
 export function getOutputUrl(relativePath: string): string {
   if (!relativePath) return "";
 
-  // Relative output paths are proxied by Vite in dev / served alongside the app.
   if (relativePath.startsWith("http://") || relativePath.startsWith("https://")) {
     return relativePath;
   }
 
   // ComfyUI files are served from a separate endpoint
   if (relativePath.startsWith("comfyui/")) {
-    const cached = getCachedConfig();
     const filePart = relativePath.substring(8);
-    if (cached?.backend_url) {
-      return `${cached.backend_url}/api/outputs/comfyui/${filePart}`;
-    }
     return `/api/outputs/comfyui/${filePart}`;
   }
 
-  const cached = getCachedConfig();
-  if (cached?.backend_url) {
-    return `${cached.backend_url}/output/${relativePath}`;
-  }
-
-  // Fallback: let the dev proxy / static host resolve /output/... for us.
   return `/output/${relativePath}`;
 }
 
