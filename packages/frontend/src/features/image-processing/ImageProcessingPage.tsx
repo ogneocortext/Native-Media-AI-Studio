@@ -140,7 +140,15 @@ export function ImageProcessingPage() {
         <div className="processing-panel">
           <div className="panel-section">
             <h3>Input Image</h3>
-            <div className="image-drop-zone" onClick={() => fileInputRef.current?.click()}>
+            <div
+              className="image-drop-zone"
+              role="button"
+              tabIndex={0}
+              onClick={() => fileInputRef.current?.click()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") fileInputRef.current?.click();
+              }}
+            >
               {image ? (
                 <>
                   <img src={image} alt="Selected image" className="selected-image" />

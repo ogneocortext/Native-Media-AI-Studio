@@ -60,6 +60,17 @@ export function LyricsEditorModal({
     }
   }, [isOpen, lyricsData]);
 
+  // Escape closes the modal — agents and keyboard users need a way out that
+  // doesn't require finding the small close button.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
+
   const toggleLineExpanded = useCallback((id: string) => {
     setExpandedLines((prev) => {
       const next = new Set(prev);

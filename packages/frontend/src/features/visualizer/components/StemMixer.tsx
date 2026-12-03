@@ -21,6 +21,7 @@ import { enhanceStems } from "../../../services/api";
 import { DEFAULT_EQ_PRESETS, type EQBand } from "../audioEQ";
 import { usePanelCollapsed } from "../usePanelCollapsed";
 import { friendlyPipelineError, SEPARATION_FAILED_HEADLINE } from "../../../utils/errorCopy";
+import { showToast } from "../../../utils/toast";
 import {
   FADER_MAX_DB,
   FADER_MIN_DB,
@@ -446,7 +447,7 @@ function EnhanceButton({
         parallel_weight_bus_db: -15,
         sidechain_pocket_eq_enabled: true,
       });
-      alert("Stems enhanced successfully");
+      showToast("Stems enhanced successfully", "success");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Enhancement failed");
     } finally {

@@ -134,6 +134,10 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
   const [duplicatesOpen, setDuplicatesOpen] = useState(false);
   const [nsfwSaving, setNsfwSaving] = useState(false);
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
+  const [deleteCollectionTarget, setDeleteCollectionTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const [probeResult, setProbeResult] = useState<MediaProbeResponse | null>(null);
   const [probeError, setProbeError] = useState<string | null>(null);
 
@@ -663,14 +667,10 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (
-                            window.confirm(
-                              `Delete collection "${collection.name}"? Items stay in the library.`,
-                            )
-                          ) {
-                            void deleteCollection(collection.id);
-                            void refetchOrg();
-                          }
+                          setDeleteCollectionTarget({
+                            id: collection.id,
+                            name: collection.name,
+                          });
                         }}
                         className="text-xs text-red-500 hover:text-red-300"
                         title="Delete collection"
@@ -1141,6 +1141,22 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           description={`Delete ${selectedPaths.size} selected item(s)? They will be moved to trash.`}
           onConfirm={() => void handleBulkDeleteConfirmed()}
           onCancel={() => setBulkDeleteConfirm(false)}
+          confirmLabel="Delete"
+          cancelLabel="Cancel"
+          confirmVariant="destructive"
+        />
+      )}
+
+      {deleteCollectionTarget && (
+        <ConfirmDialog
+          title="Delete collection"
+          description={`Delete collection "${deleteCollectionTarget.name}"? Items stay in the library.`}
+          onConfirm={() => {
+            void deleteCollection(deleteCollectionTarget.id);
+            void refetchOrg();
+            setDeleteCollectionTarget(null);
+          }}
+          onCancel={() => setDeleteCollectionTarget(null)}
           confirmLabel="Delete"
           cancelLabel="Cancel"
           confirmVariant="destructive"
