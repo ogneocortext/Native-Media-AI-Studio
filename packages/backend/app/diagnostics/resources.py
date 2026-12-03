@@ -1227,11 +1227,27 @@ async def resource_monitoring_loop(interval_seconds: float = 30.0):
                     await asyncio.to_thread(
                         log_gpu_telemetry, snap, telemetry_processes, telemetry_models
                     )
-                    if prunes_due(next_gpu_prune):
-                        await asyncio.to_thread(cleanup_old_gpu_telemetry, GPU_TELEMETRY_KEEP_DAYS)
-                        next_gpu_prune = next_prune_time()
             except Exception as _e:
                 logger.debug(f"GPU telemetry log skipped: {_e}")
+            # Retention prune runs on wall-clock cadence regardless of GPU
+            # availability: gpu_telemetry, log_events, system_resources, and
+            # test_results all grow unbounded without it.
+            if prunes_due(next_gpu_prune):
+                try:
+                    from ..core.database import (
+                        cleanup_old_gpu_telemetry,
+                        cleanup_old_log_events,
+                        cleanup_old_system_resources,
+                        cleanup_old_test_results,
+                    )
+
+                    await asyncio.to_thread(cleanup_old_gpu_telemetry, GPU_TELEMETRY_KEEP_DAYS)
+                    await asyncio.to_thread(cleanup_old_log_events, 30)
+                    await asyncio.to_thread(cleanup_old_system_resources, 7)
+                    await asyncio.to_thread(cleanup_old_test_results, 30)
+                except Exception as _e:
+                    logger.debug(f"Telemetry prune skipped: {_e}")
+                next_gpu_prune = next_prune_time()
             # Backend footprint, every ~5 min: a slow climb in tasks,
             # threads, handles, or RSS is the earliest leak signal.
             if cycle % 10 == 0:
