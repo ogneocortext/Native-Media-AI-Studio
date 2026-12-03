@@ -37,6 +37,10 @@ import {
   type LocalModel,
   type LocalModelSummaryResponse,
 } from "../../services/api/localModels";
+import {
+  getRetrievalStatus,
+} from "../../services/api/retrieval";
+import type { RetrievalStatus } from "../../services/api/types";
 
 interface DashboardTab {
   id: string;
@@ -856,6 +860,28 @@ function ConfigTab({ portConfig }: { portConfig: PortConfig | null }) {
     { file: "~/.cline/mcp.json", purpose: "Cline MCP servers", loadedBy: "Cline (outside repo)" },
   ];
 
+  const [retrievalStatus, setRetrievalStatus] = useState<RetrievalStatus | null>(null);
+  const [retrievalLoading, setRetrievalLoading] = useState(true);
+  const [retrievalError, setRetrievalError] = useState<string | null>(null);
+
+  const fetchRetrievalStatus = useCallback(async () => {
+    setRetrievalLoading(true);
+    setRetrievalError(null);
+    try {
+      const status = await getRetrievalStatus();
+      setRetrievalStatus(status);
+    } catch (e) {
+      console.error("Failed to load retrieval status:", e);
+      setRetrievalError(e instanceof Error ? e.message : "Failed to load retrieval status");
+    } finally {
+      setRetrievalLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchRetrievalStatus();
+  }, [fetchRetrievalStatus]);
+
   return (
     <div className="space-y-6">
       <Card>
@@ -918,26 +944,66 @@ function ConfigTab({ portConfig }: { portConfig: PortConfig | null }) {
       </Card>
 
       <Card>
-        <h3 className="font-semibold mb-4 flex items-center gap-2"><Database size={20} /> Retrieval / Embedding Subsystem</h3>
-        <div className="space-y-3">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {[
-              { label: "Endpoints", value: "GET /api/retrieval/status, POST /api/retrieval/index, POST /api/retrieval/search" },
-              { label: "Index", value: "SQLite + in-memory — chunks, docs, embeddings (768-dim)" },
-              { label: "Search", value: "Hybrid BM25 + vector → RRF → cross-encoder rerank → top-k" },
-              { label: "Python API", value: "embed_text(), embed_text_batch_concurrent() (concurrency=4)" },
-              { label: "Model Resolution", value: "Explicit arg → config.embedding_model → fallback tuple" },
-              { label: "Warm-up", value: "Dummy call on first use to load weights into GPU VRAM" },
-              { label: "Failure Mode", value: "Returns None on total failure; search falls back to BM25-only with warning" },
-              { label: "Status Check", value: "GET /api/retrieval/status → embedding_model_available flag" },
-            ].map((i) => (
-              <div key={i.label} className="p-3 bg-muted/30 border border-border/50 rounded-lg">
-                <div className="font-medium text-sm">{i.label}</div>
-                <div className="text-xs text-muted-foreground font-mono">{i.value}</div>
-              </div>
-            ))}
-          </div>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="font-semibold flex items-center gap-2"><Database size={20} /> Retrieval / Embedding Subsystem</h3>
+          <button
+            onClick={() => void fetchRetrievalStatus()}
+            disabled={retrievalLoading}
+            className="flex items-center gap-1 px-2 py-1.5 text-xs font-medium border rounded-md hover:bg-muted/50 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <RefreshCw size={14} /> {retrievalLoading ? "Loading…" : "Refresh"}
+          </button>
         </div>
+        {retrievalLoading && (
+          <div className="flex items-center justify-center py-6 text-muted-foreground text-sm">Loading retrieval status…</div>
+        )}
+        {retrievalError && (
+          <div className="p-3 bg-red-50 border border-red-100 rounded-lg text-sm text-red-700">
+            Failed to load retrieval status: {retrievalError}
+          </div>
+        )}
+        {retrievalStatus && (
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
+                <div className="text-xs font-medium text-muted-foreground">Index built</div>
+                <div className="flex items-center gap-1.5 mt-1"><StatusDot status={retrievalStatus.built ? "active" : "stopped"} /><span className="text-xs font-mono">{retrievalStatus.built ? "Yes" : "No"}</span></div>
+              </div>
+              <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
+                <div className="text-xs font-medium text-muted-foreground">Chunks indexed</div>
+                <div className="text-xs font-mono mt-1">{retrievalStatus.chunk_count}</div>
+              </div>
+              <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
+                <div className="text-xs font-medium text-muted-foreground">Documents</div>
+                <div className="text-xs font-mono mt-1">{retrievalStatus.doc_count}</div>
+              </div>
+              <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
+                <div className="text-xs font-medium text-muted-foreground">Embedding model available</div>
+                <div className="flex items-center gap-1.5 mt-1"><StatusDot status={retrievalStatus.embedding_model_available ? "active" : "stopped"} /><span className="text-xs font-mono">{retrievalStatus.embedding_model_available ? "Yes" : "No"}</span></div>
+              </div>
+              <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
+                <div className="text-xs font-medium text-muted-foreground">Reranker loaded</div>
+                <div className="flex items-center gap-1.5 mt-1"><StatusDot status={retrievalStatus.reranker_loaded ? "active" : "stopped"} /><span className="text-xs font-mono">{retrievalStatus.reranker_loaded ? "Yes" : "No"}</span></div>
+              </div>
+              <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
+                <div className="text-xs font-medium text-muted-foreground">Ollama models</div>
+                <div className="text-xs font-mono mt-1">{retrievalStatus.models_available.length}</div>
+              </div>
+            </div>
+            <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
+              <div className="text-xs font-medium text-muted-foreground mb-1">Embedding model</div>
+              <div className="text-xs text-muted-foreground font-mono break-all">{retrievalStatus.embedding_model}</div>
+            </div>
+            <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
+              <div className="text-xs font-medium text-muted-foreground mb-1">Available embedding models</div>
+              <div className="text-xs text-muted-foreground font-mono break-all">{retrievalStatus.embedding_models_available.join(", ") || "none"}</div>
+            </div>
+            <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
+              <div className="text-xs font-medium text-muted-foreground mb-1">Rerank model</div>
+              <div className="text-xs text-muted-foreground font-mono break-all">{retrievalStatus.rerank_model}</div>
+            </div>
+          </div>
+        )}
       </Card>
 
       <Card>
