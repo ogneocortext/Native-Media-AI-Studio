@@ -29,7 +29,7 @@ export function OllamaModelsCard() {
   return (
     <Card
       className="ollama-card mb-6"
-      title="Ollama Models"
+      title="Ollama Models (Loaded in VRAM)"
       icon={<Cpu size={16} className="text-violet-400" />}
     >
       {models.length === 0 ? (

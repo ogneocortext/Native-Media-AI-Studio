@@ -2661,6 +2661,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Verification:** sandbox tsc --noEmit over the frontend: no errors in the touched files (this also validates the JSX re-nesting from the section wrappers). No data flow changed: the GPU card still polls the shared store; only rendering was removed.
 - **Acceptance:** code in this commit; live post-pull check: the page shows four labeled sections; the GPU card ends near the height of its neighbours with no process list; Ollama Models with nothing loaded is one line tall.
 - **Last session:** Orion (Maya), 2026-11-29 — built directly by Maya at the owner's word ("build it"); slice 3 of 4 in the Health redesign (T-PLT-84 banner, T-PLT-85 signal, T-PLT-87 polish).
+- **Follow-up 2026-12-03:** card title clarified to "Ollama Models (Loaded in VRAM)". The card reads /api/health/ollama/models, which reports models loaded in VRAM (Ollama /api/ps), not installed models (/api/tags via integrations); the bare title invited the misread that the server held zero models while 10 were installed. Title only; no data flow changed. Sandbox tsc shows only the 2 known RoomCanvas postprocessing errors.
 
 ### T-PLT-87 — Health page redesign slice 4: polish (Clean RAM placement, lone scrollbar, footer wrap, column width)
 - **Status:** done
