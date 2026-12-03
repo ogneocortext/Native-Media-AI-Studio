@@ -102,6 +102,10 @@ preview = true
 # local-rag/ is the deprecated argparse skeleton superseded by local_rag/;
 # kept on disk pending the owner's delete decision, so its style debt is ignored.
 "local-rag/**/*.py" = ["FBT001", "FBT002", "FBT003", "E741", "B905", "C416", "FURB118"]
+# pascal_sage.sageattn must keep upstream sageattention's positional signature
+# (ComfyUI's attention.py calls it that way) and the torch.nn.functional-as-F
+# import convention; making them keyword-only would break the drop-in shim.
+"pascal-sage/**/*.py" = ["FBT", "N812"]
 
 [tool.ruff.lint.flake8-boolean-trap]
 # AI agents love passing bare booleans; force named arguments or enums instead.

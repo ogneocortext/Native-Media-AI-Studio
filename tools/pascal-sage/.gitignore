@@ -1,0 +1,8 @@
+# Build artifacts — rebuild with build.bat (see docs/knowledge-library/
+# custom-cuda-work-possible-on-gtx-1070-ti-pascal-8gb-november-2026.md)
+*.pyd
+*.obj
+build/
+__pycache__/
+*.egg-info/
+dist/

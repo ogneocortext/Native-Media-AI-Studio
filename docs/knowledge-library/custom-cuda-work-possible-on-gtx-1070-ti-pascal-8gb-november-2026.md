@@ -64,6 +64,76 @@ From [[backend-gpu-compute-layer-2026]] section 6, all three, not any one:
 
 And one rule from the same doc's seam history: any GPU path keeps a CPU fallback that returns the **same result shape and features**. A fallback that silently degrades is the defect this stack already paid for once.
 
+## Implementation: pascal-sage DP4A INT8 attention (2026-12-03)
+
+The first concrete build against the DP4A route above: a drop-in `sageattention`
+shim that accelerates DiT attention on sm_61 using `__dp4a` int8 QK^T. Lives in
+`tools/pascal-sage/`. This is the worked example the next agent should finish.
+
+**Why this and not upstream SageAttention:** upstream `setup.py` hard-rejects
+compute capability < 8.0 and the dispatcher only routes sm80/86/89/90/120/121;
+the Windows-wheels fork starts at sm75. Pascal has no tensor cores / MMA, which
+every Triton and CUDA SageAttention kernel assumes. But sm_61 *does* have fast
+INT8 DP4A (~2x FP32), so the algorithm is reachable in raw CUDA - which is what
+this package does. (Corrects an earlier wrong claim that sageattention was a
+drop-in Pascal lever; see `tools/model-reliability/observed.jsonl` 2026-12-03.)
+
+**Integration contract (verified in ComfyUI source):** `comfy/ldm/modules/attention.py:29`
+does `from sageattention import sageattn` and calls
+`sageattn(q, k, v, is_causal=False, tensor_layout="NHD"|"HND", sm_scale=None, smooth_k=False, attn_mask=None)`
+at line 745, returning `out` shaped like `q`. On ANY exception it falls back to
+`attention_pytorch`, so a shim that throws is safe. Install the package under the
+name `sageattention` (or symlink) and run ComfyUI with `--use-sage-attention`;
+no core patching needed.
+
+**What is built and working:**
+- `pascal_sage/__init__.py` - full `sageattn()` API, normalises NHD<->HND,
+  routes fp16/bf16 CUDA D=64/128 no-mask to the DP4A kernel, everything else to
+  SDPA. Never breaks a run.
+- `pascal_sage/csrc/dp4a_attention.cu` - correctness-first v1 kernel: per-row
+  int8 quantize, QK^T via `__dp4a` + fp32 accumulate, online softmax, fp16 PV.
+  One CTA per (batch,head,query-block). Intended for the next agent to tile and
+  optimise (per-warp reductions, double buffering).
+- `setup.py` + `build.bat` - sm_61 build via VS 2026 vcvars64 pinned to the
+  v143 (14.44) toolset + CUDA 12.4 (see resolved build blocker below).
+- `test_pascal_sage.py` - max-abs-error vs fp32 SDPA + latency across DiT shapes.
+
+**Build blocker — RESOLVED (2026-12-03):** the earlier note assumed only the
+VS 2026 v145 (14.52) toolset existed. In fact **VS 2026 ships the v143
+(14.44) toolset as an optional component** — no VS 2022 product required.
+Both installs now have it: Community (`D:\Microsoft Visual Studio\18\Community`,
+already had `14.44.35207`) and BuildTools (`C:\Program Files (x86)\...\18\BuildTools`,
+component `Microsoft.VisualStudio.Component.VC.14.44.17.14.x86.x64` added via
+`setup.exe modify`). CUDA 12.4 nvcc still needs three things pointed at it:
+`vcvars64.bat -vcvars_ver=14.44` for INCLUDE/LIB, `-ccbin=<v143 bin dir>` in the
+nvcc flags (torch `cpp_extension` does not auto-select it), and sm_61 gencode.
+`tools/pascal-sage/build.bat` + `setup.py` implement exactly this and the
+extension now compiles clean. Do NOT build with a v13.x toolkit - CUDA 13
+dropped sm_61.
+
+**Kernel bugs fixed while getting the first build green:**
+- `q.is_cuda` missing `()` in the host TORCH_CHECK (member-pointer error).
+- `acc4 += __dp4a(qv, kv, acc4)` double-counted - `__dp4a` already accumulates
+  into its third operand; must be `acc4 = __dp4a(...)`. This was the cause of
+  the ~4.6 max-abs-error output.
+- Static `__shared__` total was ~162 KB (128x128 tiles) > ptxas limit; retiled
+  to QBLOCK=32 / KBLOCK=64 (~37 KB) with no opt-in needed.
+- Causal edge case: a fully-masked key tile produced exp(0)=1 probs; now
+  guarded to 0.
+
+**Test status:** `test_pascal_sage.py` passes correctness - max abs error vs
+fp32 SDPA is 0.003-0.009 across fp16/bf16 at S=1024/4096, D=64/128 (int8
+quantization noise, expected). **But it is 3-10x SLOWER than SDPA** (0.09-0.31x)
+- this is the documented correctness-first v1; tiling/warp-reduction
+optimization is still the open work before it could ever justify adoption.
+
+**Evidence gate status (per section above):** item 3 (fixture) is met by
+`test_pascal_sage.py`. Items 1-2 (profile of a studio-authored path that cannot
+be restructured) are NOT yet met - this is DiT *model* attention, not studio math,
+so per the gate it stays opt-in and off by default until a profile justifies it.
+The shim's SDPA fallback means adopting it changes nothing unless the kernel is
+built AND `--use-sage-attention` is passed.
+
 ## Related
 
 - [[comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026|comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026]] :see-also
