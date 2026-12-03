@@ -1,0 +1,618 @@
+{
+  "comment": "com.unity.pipeline 1.x renamed every command to '<group> <name>' and params to kebab-case. commandAliases maps every legacy 0.6/0.7 flat name (and our bridge tool names) to the 1.x name. paramRenames maps legacy param keys to their 1.x kebab-case names per resolved command; anything still snake_case is converted generically by the callers.",
+  "commandAliases": {
+    "asset_create": "asset create",
+    "create_asset": "asset create",
+    "asset_import": "asset import",
+    "import_asset": "asset import",
+    "asset_move": "asset move",
+    "move_asset": "asset move",
+    "asset_copy": "asset copy",
+    "copy_asset": "asset copy",
+    "asset_rename": "asset rename",
+    "rename_asset": "asset rename",
+    "asset_delete": "asset delete",
+    "delete_asset": "asset delete",
+    "asset_find": "asset find",
+    "find_assets": "asset find",
+    "asset_set_import_settings": "asset set_import_settings",
+    "set_import_settings": "asset set_import_settings",
+    "asset_get_import_settings": "asset get_import_settings",
+    "get_import_settings": "asset get_import_settings",
+    "asset_create_folder": "asset create_folder",
+    "create_folder": "asset create_folder",
+    "asset_read_text": "asset read_text",
+    "read_text_file": "asset read_text",
+    "asset_write_text": "asset write_text",
+    "write_text_file": "asset write_text",
+
+    "scene_create": "scene create",
+    "create_scene": "scene create",
+    "scene_open": "scene open",
+    "open_scene": "scene open",
+    "load_scene": "scene open",
+    "scene_save": "scene save",
+    "save_scene": "scene save",
+    "save_all": "editor save_all",
+    "scene_list_open": "scene list_open",
+    "list_open_scenes": "scene list_open",
+    "scene_set_active": "scene set_active",
+    "set_active_scene": "scene set_active",
+    "scene_get_hierarchy": "scene get_hierarchy",
+    "get_scene_hierarchy": "scene get_hierarchy",
+    "scene_add_to_build": "scene add_to_build",
+    "add_scene_to_build": "scene add_to_build",
+    "scene_remove_from_build": "scene remove_from_build",
+    "remove_scene_from_build": "scene remove_from_build",
+
+    "gameobject_create": "gameobject create",
+    "create_gameobject": "gameobject create",
+    "gameobject_create_many": "gameobject create_many",
+    "create_gameobjects": "gameobject create_many",
+    "gameobject_find": "gameobject find",
+    "find_gameobjects": "gameobject find",
+    "gameobject_set_transform": "gameobject set_transform",
+    "set_transform": "gameobject set_transform",
+    "gameobject_set_parent": "gameobject set_parent",
+    "set_parent": "gameobject set_parent",
+    "gameobject_set_active": "gameobject set_active",
+    "set_active": "gameobject set_active",
+    "gameobject_set_tag": "gameobject set_tag",
+    "set_tag": "gameobject set_tag",
+    "gameobject_set_layer": "gameobject set_layer",
+    "set_layer": "gameobject set_layer",
+    "gameobject_rename": "gameobject rename",
+    "rename_gameobject": "gameobject rename",
+    "gameobject_delete": "gameobject delete",
+    "delete_gameobject": "gameobject delete",
+    "gameobject_get_selection": "gameobject get_selection",
+    "get_selection": "gameobject get_selection",
+    "gameobject_set_selection": "gameobject set_selection",
+    "set_selection": "gameobject set_selection",
+
+    "component_add": "component add",
+    "add_component": "component add",
+    "component_remove": "component remove",
+    "remove_component": "component remove",
+    "component_get_properties": "component get_properties",
+    "get_component_properties": "component get_properties",
+    "component_set_properties": "component set_properties",
+    "set_component_properties": "component set_properties",
+    "component_get_fields": "component get_fields",
+    "get_serialized_fields": "component get_fields",
+    "component_set_field": "component set_field",
+    "set_serialized_field": "component set_field",
+
+    "prefab_create": "prefab create",
+    "create_prefab": "prefab create",
+    "prefab_instantiate": "prefab instantiate",
+    "instantiate_prefab": "prefab instantiate",
+    "prefab_create_variant": "prefab create_variant",
+    "create_prefab_variant": "prefab create_variant",
+    "prefab_apply_overrides": "prefab apply_overrides",
+    "apply_prefab_overrides": "prefab apply_overrides",
+    "prefab_revert_overrides": "prefab revert_overrides",
+    "revert_prefab_overrides": "prefab revert_overrides",
+    "prefab_unpack": "prefab unpack",
+    "unpack_prefab": "prefab unpack",
+    "prefab_save_contents": "prefab save_contents",
+    "save_prefab_contents": "prefab save_contents",
+
+    "script_create": "script create",
+    "create_script": "script create",
+    "script_attach": "script attach",
+    "attach_script": "script attach",
+    "script_eval": "script eval",
+    "eval": "script eval",
+    "script_run": "script run",
+    "run_script": "script run",
+    "script_recompile": "script recompile",
+    "recompile": "script recompile",
+    "script_recompile_status": "script recompile_status",
+    "recompile_status": "script recompile_status",
+    "script_methodreload_reload": "script methodreload reload",
+    "reload_file": "script methodreload reload",
+    "script_methodreload_reload_editor": "script methodreload reload_editor",
+    "reload_file_editor_interpreter": "script methodreload reload_editor",
+    "script_methodreload_reload_player": "script methodreload reload_player",
+    "reload_file_player_interpreter": "script methodreload reload_player",
+    "script_methodreload_status": "script methodreload status",
+    "hotreload_status": "script methodreload status",
+
+    "animation_clip_create": "animation clip create",
+    "create_animation_clip": "animation clip create",
+    "animation_clip_get": "animation clip get",
+    "get_animation_clip": "animation clip get",
+    "animation_clip_set_curve": "animation clip set_curve",
+    "set_animation_curve": "animation clip set_curve",
+    "animation_clip_remove_curve": "animation clip remove_curve",
+    "remove_animation_curve": "animation clip remove_curve",
+    "animation_animator_create_controller": "animation animator create_controller",
+    "create_animator_controller": "animation animator create_controller",
+    "animation_animator_add_parameter": "animation animator add_parameter",
+    "add_animator_parameter": "animation animator add_parameter",
+    "animation_animator_add_layer": "animation animator add_layer",
+    "add_animator_layer": "animation animator add_layer",
+    "animation_animator_add_state": "animation animator add_state",
+    "add_animator_state": "animation animator add_state",
+    "animation_animator_add_transition": "animation animator add_transition",
+    "add_animator_transition": "animation animator add_transition",
+    "animation_animator_get_controller": "animation animator get_controller",
+    "get_animator_controller": "animation animator get_controller",
+    "animation_timeline_create": "animation timeline create",
+    "create_timeline": "animation timeline create",
+    "animation_timeline_add_track": "animation timeline add_track",
+    "add_timeline_track": "animation timeline add_track",
+    "animation_timeline_add_clip": "animation timeline add_clip",
+    "add_timeline_clip": "animation timeline add_clip",
+    "animation_timeline_get": "animation timeline get",
+    "get_timeline": "animation timeline get",
+
+    "material_get_properties": "material get_properties",
+    "get_material_properties": "material get_properties",
+    "material_set_properties": "material set_properties",
+    "set_material_properties": "material set_properties",
+    "material_list_shaders": "material list_shaders",
+    "list_shaders": "material list_shaders",
+    "material_get_shader_properties": "material get_shader_properties",
+    "get_shader_properties": "material get_shader_properties",
+
+    "lighting_bake": "lighting bake",
+    "bake_lighting": "lighting bake",
+    "lighting_bake_status": "lighting bake_status",
+    "lighting_bake_status_poll": "lighting bake_status",
+    "lighting_cancel_bake": "lighting cancel_bake",
+    "cancel_lighting_bake": "lighting cancel_bake",
+    "lighting_clear_bake": "lighting clear_bake",
+    "clear_baked_lighting": "lighting clear_bake",
+    "lighting_get_settings": "lighting get_settings",
+    "get_lighting_settings": "lighting get_settings",
+    "lighting_set_settings": "lighting set_settings",
+    "set_lighting_settings": "lighting set_settings",
+    "navmesh_bake": "navmesh bake",
+    "bake_navmesh": "navmesh bake",
+    "navmesh_bake_status": "navmesh bake_status",
+    "navmesh_cancel_bake": "navmesh cancel_bake",
+    "cancel_navmesh_bake": "navmesh cancel_bake",
+    "navmesh_clear_bake": "navmesh clear_bake",
+    "clear_navmesh": "navmesh clear_bake",
+    "navmesh_get_settings": "navmesh get_settings",
+    "get_navmesh_settings": "navmesh get_settings",
+    "navmesh_set_settings": "navmesh set_settings",
+    "set_navmesh_settings": "navmesh set_settings",
+    "navmesh_bake_surfaces": "navmesh bake_surfaces",
+    "bake_navmesh_surfaces": "navmesh bake_surfaces",
+    "occlusion_bake": "occlusion bake",
+    "bake_occlusion_culling": "occlusion bake",
+    "occlusion_bake_status": "occlusion bake_status",
+    "occlusion_cancel_bake": "occlusion cancel_bake",
+    "cancel_occlusion_bake": "occlusion cancel_bake",
+    "occlusion_clear_bake": "occlusion clear_bake",
+    "clear_occlusion_culling": "occlusion clear_bake",
+
+    "editor_search": "editor search",
+    "search": "editor search",
+    "capture_game_view": "capture game_view",
+    "screenshot": "capture game_view",
+    "capture_scene_view": "capture scene_view",
+    "capture_editor_element": "capture editor_element",
+    "capture_runtime_element": "capture runtime_element",
+    "build_run": "build run",
+    "build": "build run",
+    "build_status": "build status",
+    "build_target_switch": "build target switch",
+    "switch_build_target": "build target switch",
+    "build_target_switch_status": "build target switch_status",
+    "switch_build_target_status": "build target switch_status",
+    "build_target_list": "build target list",
+    "list_build_targets": "build target list",
+    "build_get_settings": "build get_settings",
+    "get_build_settings": "build get_settings",
+    "build_set_settings": "build set_settings",
+    "set_build_settings": "build set_settings",
+    "build_list_profiles": "build list_profiles",
+    "list_build_profiles": "build list_profiles",
+    "build_list_platforms": "build list_platforms",
+    "build_create_profile": "build create_profile",
+    "build_set_profile": "build set_profile",
+    "test_list": "test list",
+    "list_tests": "test list",
+    "test_run": "test run",
+    "run_tests": "test run",
+    "test_status": "test status",
+    "test_cancel": "test cancel",
+    "cancel_tests": "test cancel",
+
+    "settings_audio_get": "settings audio get",
+    "get_audio_settings": "settings audio get",
+    "settings_audio_set": "settings audio set",
+    "set_audio_settings": "settings audio set",
+    "settings_graphics_get": "settings graphics get",
+    "get_graphics_settings": "settings graphics get",
+    "settings_graphics_set": "settings graphics set",
+    "set_graphics_settings": "settings graphics set",
+    "settings_input_get": "settings input get",
+    "get_input_settings": "settings input get",
+    "settings_input_set": "settings input set",
+    "set_input_settings": "settings input set",
+    "settings_multiplayer_roles_get": "settings multiplayer_roles get",
+    "settings_multiplayer_roles_set": "settings multiplayer_roles set",
+    "settings_physics_get": "settings physics get",
+    "get_physics_settings": "settings physics get",
+    "settings_physics_set": "settings physics set",
+    "set_physics_settings": "settings physics set",
+    "settings_player_get": "settings player get",
+    "get_player_settings": "settings player get",
+    "settings_player_set": "settings player set",
+    "set_player_settings": "settings player set",
+    "settings_quality_get": "settings quality get",
+    "get_quality_settings": "settings quality get",
+    "settings_quality_set": "settings quality set",
+    "set_quality_settings": "settings quality set",
+    "settings_runtime_pipeline_get": "settings runtime_pipeline get",
+    "get_runtime_pipeline_settings": "settings runtime_pipeline get",
+    "settings_runtime_pipeline_set": "settings runtime_pipeline set",
+    "set_runtime_pipeline_settings": "settings runtime_pipeline set",
+    "settings_tags_layers_get": "settings tags_layers get",
+    "get_tags_layers": "settings tags_layers get",
+    "settings_tags_layers_set": "settings tags_layers set",
+    "set_tags_layers": "settings tags_layers set",
+    "settings_time_get": "settings time get",
+    "get_time_settings": "settings time get",
+    "settings_time_set": "settings time set",
+    "set_time_settings": "settings time set",
+
+    "package_list": "package list",
+    "package_search": "package search",
+    "package_add": "package add",
+    "package_remove": "package remove",
+    "package_resolve": "package resolve",
+    "package_status": "package status",
+
+    "editor_playmode_start": "editor playmode start",
+    "editor_play": "editor playmode start",
+    "editor_playmode_set_run_in_background": "editor playmode set_run_in_background",
+    "editor_playmode_stop": "editor playmode stop",
+    "editor_stop": "editor playmode stop",
+    "editor_playmode_pause": "editor playmode pause",
+    "editor_pause": "editor playmode pause",
+    "editor_playmode_list_scenarios": "editor playmode list_scenarios",
+    "editor_playmode_list_players": "editor playmode list_players",
+    "editor_playmode_set_active_scenario": "editor playmode set_active_scenario",
+    "editor_playmode_start_scenario": "editor playmode start_scenario",
+    "editor_playmode_stop_scenario": "editor playmode stop_scenario",
+    "editor_playmode_get_scenario_status": "editor playmode get_scenario_status",
+    "editor_playmode_create_scenario": "editor playmode create_scenario",
+    "editor_playmode_add_player": "editor playmode add_player",
+    "editor_playmode_remove_player": "editor playmode remove_player",
+    "editor_playmode_list_instances": "editor playmode list_instances",
+    "editor_status": "editor status",
+    "editor_focus": "editor focus",
+    "editor_invoke_menu": "editor invoke_menu",
+    "menu": "editor invoke_menu",
+    "editor_quit": "editor quit",
+    "quit": "editor quit",
+    "editor_set_auto_tick": "editor set_auto_tick",
+    "set_autotick": "editor set_auto_tick",
+    "diagnostics_get_performance": "diagnostics get_performance",
+    "get_performance_stats": "diagnostics get_performance",
+    "diagnostics_run_audit": "diagnostics run_audit",
+    "audit": "diagnostics run_audit",
+    "diagnostics_audit_status": "diagnostics audit_status",
+    "audit_status": "diagnostics audit_status",
+    "diagnostics_report_evals": "diagnostics report_evals",
+    "report_evals": "diagnostics report_evals",
+    "diagnostics_profiler_targets": "diagnostics profiler_targets",
+    "diagnostics_profiler_connect": "diagnostics profiler_connect",
+    "diagnostics_profiler_record": "diagnostics profiler_record",
+    "diagnostics_profiler_record_stop": "diagnostics profiler_record_stop",
+    "diagnostics_profiler_record_status": "diagnostics profiler_record_status",
+    "diagnostics_profiler_session": "diagnostics profiler_session",
+    "diagnostics_profiler_close": "diagnostics profiler_close",
+    "diagnostics_profiler_summary": "diagnostics profiler_summary",
+    "diagnostics_profiler_frame": "diagnostics profiler_frame",
+    "diagnostics_profiler_markers": "diagnostics profiler_markers",
+    "diagnostics_profiler_counters": "diagnostics profiler_counters",
+    "diagnostics_profiler_sample": "diagnostics profiler_sample",
+    "diagnostics_memory_snapshot": "diagnostics memory_snapshot",
+    "diagnostics_memory_snapshot_status": "diagnostics memory_snapshot_status",
+    "authoring_get_root": "authoring get_root",
+    "get_authoring_root": "authoring get_root",
+    "authoring_set_root": "authoring set_root",
+    "set_authoring_root": "authoring set_root",
+
+    "runtime_status": "runtime status",
+    "runtime_quit": "runtime quit",
+    "runtime_set_target_frame_rate": "runtime set_target_frame_rate",
+    "set_target_framerate": "runtime set_target_frame_rate",
+    "runtime_set_time_scale": "runtime set_time_scale",
+    "set_timescale": "runtime set_time_scale",
+    "runtime_simulate_key": "runtime simulate_key",
+    "simulate_key": "runtime simulate_key",
+    "runtime_simulate_pointer": "runtime simulate_pointer",
+    "simulate_pointer": "runtime simulate_pointer",
+
+    "console_write": "console write",
+    "log": "console write",
+    "console_get": "console get",
+    "console": "console get",
+    "get_console_logs": "console get",
+    "console_status": "console status",
+    "console_clear": "console clear",
+    "clear_console": "console clear",
+
+    "pipeline_progress": "pipeline progress",
+    "pipeline_list_commands": "pipeline list_commands",
+    "list_pipeline_commands": "pipeline list_commands",
+    "job_batch": "job batch",
+    "batch": "job batch",
+
+    "multiplayer_role_get_active": "multiplayer role get_active",
+    "multiplayer_role_set_active": "multiplayer role set_active",
+    "multiplayer_role_get_game_object": "multiplayer role get_game_object",
+    "multiplayer_role_set_game_object": "multiplayer role set_game_object",
+    "multiplayer_role_get_component": "multiplayer role get_component",
+    "multiplayer_role_set_component": "multiplayer role set_component",
+    "multiplayer_role_get_build": "multiplayer role get_build",
+    "multiplayer_role_set_build": "multiplayer role set_build",
+    "multiplayer_role_list_component_types": "multiplayer role list_component_types",
+    "multiplayer_role_set_component_type": "multiplayer role set_component_type"
+  },
+  "paramRenames": {
+    "capture scene_view": {
+      "save_path": "output-path",
+      "savePath": "output-path",
+      "file_path": "output-path",
+      "filePath": "output-path"
+    },
+    "capture game_view": {
+      "save_path": "output-path",
+      "savePath": "output-path",
+      "file_path": "output-path",
+      "filePath": "output-path",
+      "include_inline_image": "include-inline-image",
+      "includeInlineImage": "include-inline-image",
+      "max_resolution": "max-resolution",
+      "maxResolution": "max-resolution",
+      "output_path": "output-path",
+      "outputPath": "output-path"
+    },
+    "animation clip create": {
+      "frameRate": "frame-rate",
+      "frame_rate": "frame-rate"
+    },
+    "component add": {
+      "component": "type",
+      "componentType": "type",
+      "component_type": "type"
+    },
+    "component remove": {
+      "component": "type",
+      "componentType": "type",
+      "component_type": "type"
+    },
+    "component get_properties": {
+      "object": "target",
+      "gameobject": "target",
+      "gameObject": "target"
+    },
+    "component set_properties": {
+      "object": "target",
+      "gameobject": "target",
+      "gameObject": "target"
+    },
+    "component get_fields": {
+      "object": "target",
+      "gameobject": "target",
+      "gameObject": "target"
+    },
+    "component set_field": {
+      "object": "target",
+      "gameobject": "target",
+      "gameObject": "target"
+    },
+    "script eval": {
+      "code_snippet": "code",
+      "file_path": "path",
+      "filePath": "path"
+    },
+    "script run": {
+      "file_path": "path",
+      "filePath": "path",
+      "method_name": "method",
+      "methodName": "method"
+    },
+    "asset read_text": {
+      "file_path": "path",
+      "filePath": "path"
+    },
+    "asset write_text": {
+      "file_path": "path",
+      "filePath": "path"
+    },
+    "scene create": {
+      "scene_path": "path",
+      "scenePath": "path"
+    },
+    "scene open": {
+      "scene_path": "path",
+      "scenePath": "path"
+    },
+    "scene save": {
+      "scene_path": "path",
+      "scenePath": "path"
+    },
+    "scene set_active": {
+      "scene_path": "path",
+      "scenePath": "path"
+    },
+    "scene get_hierarchy": {
+      "scene_path": "path",
+      "scenePath": "path"
+    },
+    "build run": {
+      "output_path": "output-path",
+      "outputPath": "output-path"
+    },
+    "build get_settings": {
+      "profile_name": "profile",
+      "profileName": "profile"
+    },
+    "build set_settings": {
+      "profile_name": "profile",
+      "profileName": "profile"
+    },
+    "test run": {
+      "test_filter": "filter",
+      "testFilter": "filter",
+      "filter_regex": "filter",
+      "filterRegex": "filter"
+    },
+    "package add": {
+      "package_name": "name",
+      "packageName": "name",
+      "package_id": "name",
+      "packageId": "name"
+    },
+    "package remove": {
+      "package_name": "name",
+      "packageName": "name",
+      "package_id": "name",
+      "packageId": "name"
+    },
+    "package search": {
+      "search_query": "query",
+      "searchQuery": "query"
+    },
+    "editor invoke_menu": {
+      "menu_path": "path",
+      "menuPath": "path"
+    },
+    "gameobject find": {
+      "object_name": "name",
+      "gameobject_name": "name"
+    },
+    "gameobject set_transform": {
+      "object_name": "target",
+      "gameobject": "target",
+      "gameObject": "target"
+    },
+    "gameobject set_parent": {
+      "object_name": "target",
+      "gameobject": "target",
+      "gameObject": "target"
+    },
+    "gameobject set_active": {
+      "object_name": "target",
+      "gameobject": "target",
+      "gameObject": "target"
+    },
+    "gameobject set_tag": {
+      "object_name": "target",
+      "gameobject": "target",
+      "gameObject": "target"
+    },
+    "gameobject set_layer": {
+      "object_name": "target",
+      "gameobject": "target",
+      "gameObject": "target"
+    },
+    "gameobject rename": {
+      "object_name": "target",
+      "gameobject": "target",
+      "gameObject": "target"
+    },
+    "gameobject delete": {
+      "object_name": "target",
+      "gameobject": "target",
+      "gameObject": "target"
+    },
+    "gameobject get_selection": {},
+    "gameobject set_selection": {
+      "object_name": "target",
+      "gameobject": "target",
+      "gameObject": "target"
+    },
+    "prefab create": {
+      "object_name": "target",
+      "gameobject": "target",
+      "gameObject": "target"
+    },
+    "prefab instantiate": {
+      "prefab_path": "path",
+      "prefabPath": "path"
+    },
+    "animation clip set_curve": {
+      "clip_path": "clip",
+      "clipPath": "clip",
+      "component_type": "type",
+      "componentType": "type",
+      "property_name": "property",
+      "propertyName": "property"
+    },
+    "animation clip get": {
+      "clip_path": "clip",
+      "clipPath": "clip"
+    },
+    "animation clip remove_curve": {
+      "clip_path": "clip",
+      "clipPath": "clip",
+      "component_type": "type",
+      "componentType": "type",
+      "property_name": "property",
+      "propertyName": "property"
+    },
+    "animation animator create_controller": {
+      "controller_path": "path",
+      "controllerPath": "path"
+    },
+    "animation animator get_controller": {
+      "controller_path": "controller",
+      "controllerPath": "controller"
+    },
+    "animation timeline create": {
+      "timeline_path": "path",
+      "timelinePath": "path"
+    },
+    "animation timeline get": {
+      "timeline_path": "timeline",
+      "timelinePath": "timeline"
+    },
+    "material get_properties": {
+      "material_path": "material",
+      "materialPath": "material"
+    },
+    "material set_properties": {
+      "material_path": "material",
+      "materialPath": "material"
+    },
+    "material get_shader_properties": {
+      "shader_name": "shader",
+      "shaderName": "shader"
+    },
+    "runtime simulate_key": {
+      "key_code": "key",
+      "keyCode": "key"
+    },
+    "runtime set_target_frame_rate": {
+      "frame_rate": "frame-rate",
+      "frameRate": "frame-rate"
+    },
+    "runtime set_time_scale": {
+      "time_scale": "time-scale",
+      "timeScale": "time-scale"
+    },
+    "diagnostics profiler_record": {
+      "output_path": "output-path",
+      "outputPath": "output-path"
+    },
+    "diagnostics memory_snapshot": {
+      "output_path": "output-path",
+      "outputPath": "output-path"
+    },
+    "diagnostics run_audit": {
+      "output_path": "output-path",
+      "outputPath": "output-path"
+    }
+  }
+}
