@@ -5,6 +5,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 
 import { BOOKMARKS, RoomCanvas } from "./scene/RoomCanvas";
@@ -42,6 +43,7 @@ export function RoomPage() {
   const conflict = useRoomStore((s) => s.conflict);
   const notice = useRoomStore((s) => s.notice);
   const lightingState = state?.lighting.state ?? "arrival";
+  const navigate = useNavigate();
   // The diary below shows what happened since arrival; the gone feed
   // above already carries everything older (T-PLT-74).
   const diaryEvents = recentEvents.filter(
@@ -231,6 +233,32 @@ export function RoomPage() {
       {!state && (
         <div className="absolute inset-0 flex items-center justify-center">
           <Loader2 className="h-6 w-6 animate-spin text-[#B08D57]" />
+        </div>
+      )}
+      {state && sinceYouWereGone.length === 0 && diaryEvents.length === 0 && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-8">
+          <div className="w-12 h-12 rounded-full bg-white/10 border border-white/20 flex items-center justify-center mx-auto mb-4">
+            <span className="text-2xl">🏠</span>
+          </div>
+          <h3 className="text-lg font-bold text-[#F7F1E5] mb-2">The room is waiting</h3>
+          <p className="text-white/60 text-sm mb-6 max-w-md">
+            Nothing has happened here yet. Switch lighting, pick an actor,
+            or start a music video to bring the room to life.
+          </p>
+          <div className="flex gap-2">
+            <button
+              onClick={() => void setLightingState("late")}
+              className="px-3 py-2 bg-[#B08D57]/20 border border-[#B08D57]/40 hover:bg-[#B08D57]/40 text-[#B08D57] rounded-lg text-xs font-medium transition-colors"
+            >
+              Set Late Lighting
+            </button>
+            <button
+              onClick={() => void navigate("/create/music-video")}
+              className="px-3 py-2 bg-white/10 border border-white/20 hover:bg-white/20 text-white rounded-lg text-xs font-medium transition-colors"
+            >
+              Create Music Video
+            </button>
+          </div>
         </div>
       )}
     </div>

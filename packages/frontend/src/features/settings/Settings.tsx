@@ -96,6 +96,7 @@ export function Settings() {
       comfyui_output_dir: "",
     };
   });
+  const [originalSettings, setOriginalSettings] = useState<AppSettings | null>(null);
   const [connectionTests, setConnectionTests] = useState<
     Partial<Record<string, ConnectionTestResult>>
   >({});
@@ -107,6 +108,9 @@ export function Settings() {
       try {
         const data = await getSettings();
         setSettings((prev) => ({ ...prev, ...data }));
+        // getSettings returns the API AppConfig shape; the page keeps a local
+        // AppSettings view of the fields it edits.
+        setOriginalSettings(data as unknown as AppSettings);
       } catch {
         setError("Failed to load settings from backend");
       } finally {
@@ -222,6 +226,18 @@ export function Settings() {
             <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
             Unsaved changes
           </span>
+        )}
+        {hasUnsavedChanges && originalSettings && (
+          <button
+            onClick={() => {
+              setSettings(originalSettings);
+              setHasUnsavedChanges(false);
+              setSaved(false);
+            }}
+            className="text-xs px-2 py-1 text-amber-400 hover:text-amber-300 underline"
+          >
+            Reset
+          </button>
         )}
       </div>
 

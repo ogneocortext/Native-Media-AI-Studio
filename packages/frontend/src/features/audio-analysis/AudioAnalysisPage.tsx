@@ -4,7 +4,7 @@
  * REFACTORED VERSION — simplified orchestrator that delegates UI to extracted
  * components/hooks and drives analysis through `useAudioAnalysis`.
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   BarChart3,
   Film,
@@ -45,6 +45,7 @@ export function AudioAnalysisPage() {
   const [error, setError] = useState<string | null>(null);
   const [cudaAvailable, setCudaAvailable] = useState(false);
   const [showTrimModal, setShowTrimModal] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -152,12 +153,41 @@ export function AudioAnalysisPage() {
         )}
       </div>
 
+      {/* Empty State — guides first-time users */}
+      {!file && !libraryTrack && !audio.analysis && !error && (
+        <div className={DS.card} style={{ borderStyle: "dashed" }}>
+          <div className="text-center py-8">
+            <Film size={32} className="text-white/30 mx-auto mb-4" />
+            <h3 className={DS.cardTitle}>Analyze an audio track</h3>
+            <p className={`${DS.textXs} mb-6`}>
+              Upload an audio file or select one from your library to analyze
+              tempo, sections, energy, and beat density.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                className={DS.btnSecondary}
+              >
+                <Sparkles size={14} /> Upload File
+              </button>
+              <button
+                onClick={() => void navigate("/library/audio")}
+                className={DS.btnGhost}
+              >
+                Browse Library
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Upload / Library Selection */}
       {!audio.analysis && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className={DS.card}>
             <h3 className={DS.cardTitle}>Upload File</h3>
             <input
+              ref={fileInputRef}
               type="file"
               accept="audio/*"
               onChange={(e) => e.target.files?.[0] && handleFileSelect(e.target.files[0])}

@@ -436,7 +436,9 @@ assets/character/misc/
 
 # pytest-testmon run cache, at the root and in any package that runs pytest
 # with --testmon. Rebuilt on every run; it embeds node ids and timings.
+# -shm/-wal are the SQLite sidecars of the same cache.
 .testmondata
+.testmondata-*
 
 # Nested agent homes. The ROOT .agents/ .kilo/ .devin/ skill mirrors are
 # tracked on purpose (see the skill-mirror rule above, and

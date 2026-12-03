@@ -17,6 +17,7 @@ import {
 } from "../../services/api";
 import { DS } from "../../styles/designSystem";
 import { formatSize } from "../../utils/format";
+import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 
 const rowLabel = (label: string, count: number) => (
   <div className={`${DS.flexBetween} mb-1 text-xs text-muted uppercase tracking-wider font-semibold`}>
@@ -41,6 +42,7 @@ export function OllamaModelManager({
   const [pullError, setPullError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const pullInputRef = useRef<HTMLInputElement>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<{ model: string } | null>(null);
 
   const load = useCallback(async () => {
     const [modelsRes, loadedRes] = await Promise.allSettled([
@@ -76,8 +78,11 @@ export function OllamaModelManager({
     }
   };
 
-  const handleDelete = async (model: string) => {
-    if (!window.confirm(`Delete model "${model}"? This cannot be undone.`)) return;
+  const handleDelete = (model: string) => {
+    setDeleteConfirm({ model });
+  };
+
+  const handleDeleteConfirmed = async (model: string) => {
     setDeleting(model);
     setDeleteError(null);
     try {
@@ -91,6 +96,7 @@ export function OllamaModelManager({
       setDeleteError(err instanceof Error ? err.message : "Delete failed");
     } finally {
       setDeleting(null);
+      setDeleteConfirm(null);
     }
   };
 
@@ -266,6 +272,18 @@ export function OllamaModelManager({
           <p className={`${DS.textXs} text-emerald-400 mt-1 flex items-center gap-1`}>
             <CheckCircle size={12} className="shrink-0" /> Ready to chat — select a model above.
           </p>
+        )}
+        
+        {deleteConfirm && (
+          <ConfirmDialog
+            title="Delete model"
+            description={`Delete model "${deleteConfirm.model}"? This cannot be undone.`}
+            onConfirm={() => void handleDeleteConfirmed(deleteConfirm.model)}
+            onCancel={() => setDeleteConfirm(null)}
+            confirmLabel="Delete"
+            cancelLabel="Cancel"
+            confirmVariant="destructive"
+          />
         )}
       </div>
     </div>

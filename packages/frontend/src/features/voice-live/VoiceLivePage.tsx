@@ -314,6 +314,7 @@ export function VoiceLivePage() {
   const [liveOn, setLiveOn] = useState(false);
   const [liveState, setLiveState] = useState<LiveState>("idle");
   const [liveLog, setLiveLog] = useState<LiveLogEntry[]>([]);
+  const [micPermission, setMicPermission] = useState<"unknown" | "granted" | "denied">("unknown");
 
   const inFlightRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
@@ -393,6 +394,27 @@ export function VoiceLivePage() {
     const id = window.setInterval(() => void pollF5(), POLL_MS);
     return () => window.clearInterval(id);
   }, [engine, pollHealth, pollF5]);
+
+  // Mic permission via the Permissions API — enumerateDevices only proves a
+  // mic exists, not that the user granted access (labels stay empty until
+  // then). Querying "microphone" gives the real grant state and updates live.
+  useEffect(() => {
+    let status: PermissionStatus | null = null;
+    const apply = (state: PermissionState) => {
+      setMicPermission(state === "granted" ? "granted" : state === "denied" ? "denied" : "unknown");
+    };
+    navigator.permissions
+      .query({ name: "microphone" })
+      .then((s) => {
+        status = s;
+        apply(s.state);
+        s.onchange = () => apply(s.state);
+      })
+      .catch(() => setMicPermission("unknown"));
+    return () => {
+      if (status) status.onchange = null;
+    };
+  }, []);
 
   // Voice lists — loaded once per engine, cached in separate state. The live
   // session speaks replies through Pocket, so it reuses the pocket list.
@@ -1043,6 +1065,18 @@ export function VoiceLivePage() {
                 </span>
                 <span className="text-xs text-muted">{engineLabel}</span>
               </div>
+              {engine === "live" && micPermission !== "unknown" && (
+                <div className="flex items-center gap-2 text-xs">
+                  <span
+                    className={`inline-block w-2 h-2 rounded-full ${
+                      micPermission === "granted"
+                        ? "bg-emerald-400"
+                        : "bg-error-text"
+                    }`}
+                  />
+                  <span className="text-muted capitalize">{micPermission} mic</span>
+                </div>
+              )}
               {engine === "pocket" && health && (
                 <div className="text-xs text-muted tabular-nums text-right">
                   <div>
