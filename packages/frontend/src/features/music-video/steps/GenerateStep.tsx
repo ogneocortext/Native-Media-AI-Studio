@@ -1,5 +1,14 @@
 import { useState } from "react";
-import { Sparkles, Play, Loader2, Layers, Target, Scissors, Activity } from "lucide-react";
+import {
+  Sparkles,
+  Play,
+  Loader2,
+  Layers,
+  Target,
+  Scissors,
+  Activity,
+  AlertTriangle,
+} from "lucide-react";
 import type { AudioAnalysis, GenerationConfig } from "../types";
 import { VISUAL_TREATMENTS } from "../types";
 import {
@@ -23,7 +32,7 @@ export function GenerateStep({
   progress: number;
   analysis: AudioAnalysis | null;
   config: GenerationConfig;
-  onStart: () => void;
+  onStart: (disableLipSync?: boolean) => void;
   onConfigChange: (c: GenerationConfig) => void;
   /** Live sub-status (e.g. lip-sync progress) shown under the main bar. */
   statusNote?: string | null;
@@ -320,8 +329,26 @@ export function GenerateStep({
               );
             })}
           </div>
+          {config.lipSyncChorus &&
+            sections.length > 0 &&
+            !sections.some((s) => s.type.toLowerCase().includes("chorus")) && (
+              <div className="mt-4 max-w-3xl mx-auto flex items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+                <span className="flex items-center gap-2">
+                  <AlertTriangle size={16} className="shrink-0" />
+                  Lip-sync is enabled but no chorus sections were detected - nothing will be
+                  synced.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onStart(true)}
+                  className="px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-semibold whitespace-nowrap shrink-0"
+                >
+                  Disable lip-sync and generate
+                </button>
+              </div>
+            )}
           <button
-            onClick={onStart}
+            onClick={() => onStart()}
             className="mt-6 mx-auto flex px-8 py-3 bg-violet-600 hover:bg-violet-500 text-white rounded-xl items-center gap-2 font-semibold shadow-lg shadow-violet-600/20"
           >
             <Play size={18} /> Generate Video — {sections.length} sections

@@ -32,6 +32,18 @@ interface VizTopbarProps {
   libraryError?: string | null;
   /** Open the searchable audio-file browser (available after a track loads too). */
   onBrowseLibrary?: () => void;
+  /** Analysis schema provenance for the staleness badge; null hides it. */
+  analysisStatus?: {
+    stale: boolean;
+    schemaVersion?: number;
+    targetVersion: number;
+    computedOn?: string | null;
+  } | null;
+  /** Re-run analysis for the current track (stale-badge CTA). */
+  onReanalyzeAnalysis?: () => void;
+  /** Opens the keyboard-shortcuts overlay ("?" chip). */
+  onToggleShortcuts?: () => void;
+  shortcutsOpen?: boolean;
 }
 
 export function VizTopbar({
@@ -53,6 +65,10 @@ export function VizTopbar({
   libraryLoading = false,
   libraryError = null,
   onBrowseLibrary,
+  analysisStatus = null,
+  onReanalyzeAnalysis,
+  onToggleShortcuts,
+  shortcutsOpen = false,
 }: VizTopbarProps) {
   // Record lookups can miss at runtime despite the index type.
   const preset = activeVisualPresetId
@@ -151,6 +167,34 @@ export function VizTopbar({
             title="Generate AI preset tuned to this track (manual, visible)"
           >
             {aiEnhancing ? "Enhancing…" : "Enhance with AI"}
+          </button>
+        )}
+        {currentAnalysisData && analysisStatus &&
+          (analysisStatus.stale ? (
+            <button
+              className="viz-preset-badge"
+              onClick={onReanalyzeAnalysis}
+              title={`Analysis is schema v${analysisStatus.schemaVersion ?? "?"} — current is v${analysisStatus.targetVersion}. Click to re-run.`}
+            >
+              Analysis stale — re-run
+            </button>
+          ) : (
+            <span
+              className="viz-preset-badge"
+              title={`Analysis current — schema v${analysisStatus.schemaVersion}${analysisStatus.computedOn ? ` · ran on ${analysisStatus.computedOn}` : ""}`}
+            >
+              Analysis current
+            </span>
+          ))}
+        {onToggleShortcuts && (
+          <button
+            onClick={onToggleShortcuts}
+            className={`viz-icon-btn ${shortcutsOpen ? "active" : ""}`}
+            aria-label="Keyboard shortcuts"
+            aria-expanded={shortcutsOpen}
+            title="Keyboard shortcuts — press ? or H"
+          >
+            ?
           </button>
         )}
       </div>

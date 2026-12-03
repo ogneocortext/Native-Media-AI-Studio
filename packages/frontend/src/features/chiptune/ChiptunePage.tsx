@@ -5,6 +5,7 @@ import { DS } from "../../styles/designSystem";
 import { Card, StatusBadge } from "../../components/common";
 import { useAudioLibrary } from "../../hooks/useAudioLibrary";
 import { formatTime as fmtTime } from "../../utils/format";
+import { showToast } from "../../utils/toast";
 
 /* ------------------------------------------------------------------ */
 /* Studio Console tokens (brand palette kit v0.1) - the Schism Tracker */
@@ -204,26 +205,42 @@ export function ChiptunePage() {
   const curPattern: ParsedPattern | null =
     model && cursor.patName ? (model.patterns[cursor.patName] ?? null) : null;
 
-  /* transport clock: rendered audio is the master when it is playing,
-     otherwise a wall clock advances the row cursor (silent preview). */
+  /* transport clock: rendered audio is the master when it is playing —
+     its own timeupdate events drive the playhead so it cannot drift
+     from what is heard. A coarse wall clock only advances the cursor
+     for silent preview playback (no audio element clock). */
   useEffect(() => {
     if (!playing) return;
+    const a = audioRef.current;
+    const syncFromAudio = () => {
+      const el = audioRef.current;
+      if (el && !el.paused && el.duration > 0 && totalRowsRef.current > 0) {
+        posRef.current = (el.currentTime / rowDurRef.current) % totalRowsRef.current;
+        setPos(posRef.current);
+      }
+    };
+    a?.addEventListener("timeupdate", syncFromAudio);
     let last = performance.now();
     const id = setInterval(() => {
+      const el = audioRef.current;
+      if (el && !el.paused && el.duration > 0) {
+        // Audio clock owns the playhead; keep `last` fresh so the wall
+        // clock resumes from the right place if audio pauses.
+        last = performance.now();
+        return;
+      }
       const now = performance.now();
       const dt = (now - last) / 1000;
       last = now;
-      const a = audioRef.current;
-      if (a && !a.paused && a.duration > 0) {
-        posRef.current = a.currentTime / rowDurRef.current;
-      } else {
-        posRef.current += dt / rowDurRef.current;
-      }
+      posRef.current += dt / rowDurRef.current;
       if (totalRowsRef.current > 0) posRef.current %= totalRowsRef.current;
       setPos(posRef.current);
-    }, 50);
-    return () => clearInterval(id);
-  }, [playing]);
+    }, 100);
+    return () => {
+      a?.removeEventListener("timeupdate", syncFromAudio);
+      clearInterval(id);
+    };
+  }, [playing, takes]);
 
   /* channel meters: level from the token under the cursor + decay */
   useEffect(() => {
@@ -357,6 +374,7 @@ export function ChiptunePage() {
       if (!r.ok) throw new Error(j.detail ?? r.statusText);
       setPattern(j.pattern ?? "");
       setLoadedPattern("");
+      showToast("MIDI imported - pattern updated", "success");
     } catch (e) {
       setError(String(e));
     } finally {

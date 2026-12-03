@@ -36,7 +36,7 @@ import {
   setPendingRemixOpen,
 } from "../../utils/pendingTrack";
 import { AlertCircle, Music } from "lucide-react";
-import { ensureAnalysis, getStemsAnalysis } from "../../services/api";
+import { ensureAnalysis, getAnalysis, getStemsAnalysis } from "../../services/api";
 import { useAudioLibrary } from "../../hooks/useAudioLibrary";
 import type { AudioData } from "./types";
 import { useUIStore } from "../../state/uiStore";
@@ -82,6 +82,10 @@ import {
   type LibraryFile,
   selectVizMode,
 } from "./visualizerHelpers";
+
+// Mirrors ANALYSIS_SCHEMA_VERSION in backend app/api/audio_analysis.py —
+// cached analyses below this schema are treated as stale (header note).
+const ANALYSIS_SCHEMA_VERSION = 3;
 
 export function Visualizer() {
   const {
@@ -220,6 +224,11 @@ export function Visualizer() {
     setModeFade,
   } = useVisualizerState();
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
+  // Schema provenance for the topbar staleness badge. toAnalysisData drops
+  // schema_version/computed_on, so they are tracked alongside analysisData.
+  const [analysisMeta, setAnalysisMeta] = useState<
+    Record<string, { schemaVersion?: number; computedOn?: string | null } | undefined>
+  >({});
   const demoBpm = 120;
   // Shared media-library source. `LibraryFile` consumers still work because the
   // store entries are a superset (they add `displayName`, `optionLabel`, `ref`).
@@ -584,6 +593,14 @@ export function Visualizer() {
             duration: Math.round(analysis.duration_seconds),
           },
         }));
+        setAnalysisMeta((prev) => ({
+          ...prev,
+          [filename]: {
+            schemaVersion: result.analysis.schema_version,
+            computedOn:
+              result.analysis.computed_on ?? result.analysis.metadata?.computed_on ?? null,
+          },
+        }));
       } catch (e) {
         const msg = e instanceof Error ? e.message : "Analysis failed";
         setAnalyzeError(msg);
@@ -663,6 +680,36 @@ export function Visualizer() {
       });
   }, []);
 
+  // Track selection loads analysis through useTrackSelection, which does not
+  // record schema metadata — backfill it once per track from the cached
+  // analysis endpoint so the staleness badge covers that path too.
+  useEffect(() => {
+    if (!currentFilename || !currentAnalysisData) return;
+    if (analysisMeta[currentFilename]) return;
+    let cancelled = false;
+    void getAnalysis(currentFilename)
+      .then((a) => {
+        if (cancelled) return;
+        setAnalysisMeta((prev) =>
+          prev[currentFilename]
+            ? prev
+            : {
+                ...prev,
+                [currentFilename]: {
+                  schemaVersion: a.schema_version,
+                  computedOn: a.computed_on ?? a.metadata?.computed_on ?? null,
+                },
+              },
+        );
+      })
+      .catch(() => {
+        /* no cached analysis payload — the badge simply stays hidden */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentFilename, currentAnalysisData, analysisMeta]);
+
   // Track/audio side-effects: lazy stems fetch, auto-play on select, and
   // playback resume across a track switch (extracted — T-VIZ-33).
   useVisualizerTrackEffects({
@@ -687,6 +734,17 @@ export function Visualizer() {
   // Media Library handoff: auto-select a pending track exactly once. The handoff
   // may carry a bare filename while the library entry lives in a subfolder, so
   // resolve against the loaded library (by ref or bare name) before selecting.
+
+  const currentAnalysisMeta = currentFilename ? analysisMeta[currentFilename] : undefined;
+  const analysisStatus =
+    currentAnalysisData && currentAnalysisMeta?.schemaVersion != null
+      ? {
+          stale: currentAnalysisMeta.schemaVersion < ANALYSIS_SCHEMA_VERSION,
+          schemaVersion: currentAnalysisMeta.schemaVersion,
+          targetVersion: ANALYSIS_SCHEMA_VERSION,
+          computedOn: currentAnalysisMeta.computedOn ?? null,
+        }
+      : null;
 
   return (
     <div
@@ -762,6 +820,12 @@ export function Visualizer() {
           libraryLoading={libraryLoading}
           libraryError={libraryError}
           onBrowseLibrary={() => setShowAudioBrowser(true)}
+          analysisStatus={analysisStatus}
+          onReanalyzeAnalysis={() => {
+            if (currentFilename) void handleAnalyzeTrack(currentFilename);
+          }}
+          onToggleShortcuts={() => toggleOverlay("shortcuts")}
+          shortcutsOpen={showShortcuts}
         />
         {analyzeError && (
           <div className="viz-error-bar" role="alert">

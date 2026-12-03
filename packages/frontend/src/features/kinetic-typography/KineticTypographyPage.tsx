@@ -53,6 +53,7 @@ import { KineticTransport } from "./components/KineticTransport";
 import { PresetSelector, type VisualPreset } from "../visualizer/PresetSelector";
 import { consumePendingTrack } from "../../utils/pendingTrack";
 import { generateKineticVideo, type KineticVideoResponse } from "../../services/api";
+import { fetchWithTimeout } from "../../services/api/core";
 
 // Word-level highlight component for karaoke-style display
 function WordHighlight({
@@ -119,6 +120,16 @@ interface TrackInfo {
   beatTimes?: number[];
   energyCurve?: number[];
   sections?: { type: string; start: number; end: number; energy: number }[];
+}
+
+// Shape of GET /api/jobs/{id} while a kinetic render is in flight.
+interface KineticJobStatus {
+  status?: string;
+  progress?: number;
+  message?: string;
+  output_path?: string | null;
+  result?: { output_path?: string } | null;
+  error?: string | null;
 }
 
 // Helper: find the closest beat time index for a given time
@@ -219,6 +230,8 @@ export function KineticTypographyPage() {
   const [isGeneratingVideo, setIsGeneratingVideo] = useState(false);
   const [videoJob, setVideoJob] = useState<KineticVideoResponse | null>(null);
   const [videoJobError, setVideoJobError] = useState<string | null>(null);
+  const [videoJobStatus, setVideoJobStatus] = useState<string | null>(null);
+  const [lyricsNotice, setLyricsNotice] = useState<string | null>(null);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     track: true,
     preset: true,
@@ -457,6 +470,7 @@ export function KineticTypographyPage() {
   // Parse lyrics from CSV for a track (fallback)
   const loadLyricsForTrack = useCallback(
     async (trackName: string, filename: string, duration: number) => {
+      setLyricsNotice(null);
       // First try to load from database
       try {
         const dbLyrics = await getLyricsByFilename(filename);
@@ -534,6 +548,9 @@ export function KineticTypographyPage() {
         setLyricsSource("csv");
       } else {
         setLyricsSource("none");
+        setLyricsNotice(
+          "No lyrics found for this track - you can edit them manually or transcribe.",
+        );
       }
     },
     [csvContent],
@@ -608,6 +625,7 @@ export function KineticTypographyPage() {
       lastBeatIdxRef.current = -1;
       setIsLoadingAnalysis(true);
       setLyricsSource("loading");
+      setLyricsNotice(null);
 
       try {
         // Ensure analysis exists (runs if not cached)
@@ -758,6 +776,7 @@ export function KineticTypographyPage() {
     setIsGeneratingVideo(true);
     setVideoJob(null);
     setVideoJobError(null);
+    setVideoJobStatus(null);
     try {
       const result = await generateKineticVideo({
         audio_filename: selectedTrack.filename,
@@ -766,11 +785,46 @@ export function KineticTypographyPage() {
         lyrics: lyrics,
         prompt: `Kinetic typography lyric video with ${activePreset} preset`,
       });
+      // The endpoint queues a render job — poll /api/jobs/{id} like the
+      // music-video wizard does until it completes or fails.
+      if (result.job_id && !result.output_path) {
+        const jobId = result.job_id;
+        const started = Date.now();
+        while ((Date.now() - started) / 1000 < 600) {
+          await new Promise((r) => setTimeout(r, 2000));
+          let job: KineticJobStatus | null = null;
+          try {
+            const r = await fetchWithTimeout(`/api/jobs/${jobId}`, { timeout: 10000 });
+            if (r.ok) job = (await r.json()) as KineticJobStatus;
+          } catch {
+            // Transient poll failure — keep waiting.
+          }
+          if (!job) continue;
+          if (typeof job.progress === "number") {
+            setVideoJobStatus(`Rendering lyric video - ${Math.round(job.progress * 100)}%`);
+          } else if (job.message) {
+            setVideoJobStatus(job.message);
+          }
+          if (job.status === "completed") {
+            const outPath =
+              job.output_path ??
+              (typeof job.result?.output_path === "string" ? job.result.output_path : null);
+            setVideoJob({ ...result, output_path: outPath, message: job.message ?? result.message });
+            setVideoJobStatus(null);
+            return;
+          }
+          if (job.status === "failed") {
+            throw new Error(job.error ?? "Lyric video render failed");
+          }
+        }
+        throw new Error("Timed out waiting for the render job - check the Queue page");
+      }
       setVideoJob(result);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       setVideoJobError(msg);
     } finally {
+      setVideoJobStatus(null);
       setIsGeneratingVideo(false);
     }
   }, [selectedTrack, activePreset, lyrics]);
@@ -1077,8 +1131,22 @@ export function KineticTypographyPage() {
                     {videoJob.message ?? `Queued job ${videoJob.job_id?.slice(0, 8)}`}
                   </span>
                 )}
+                {videoJobStatus && (
+                  <span className="kt-transcription-status">{videoJobStatus}</span>
+                )}
                 {videoJobError && (
-                  <span className="kt-transcription-status text-red-400">{videoJobError}</span>
+                  <span className="kt-transcription-status text-red-400">
+                    {videoJobError}{" "}
+                    <button
+                      className="underline hover:text-red-300"
+                      onClick={() => void handleGenerateVideo()}
+                    >
+                      Retry
+                    </button>
+                  </span>
+                )}
+                {selectedTrack && lyricsNotice && (
+                  <span className="kt-transcription-status text-amber-400">{lyricsNotice}</span>
                 )}
                 {transcriptionStatus && (
                   <span className="kt-transcription-status">{transcriptionStatus}</span>

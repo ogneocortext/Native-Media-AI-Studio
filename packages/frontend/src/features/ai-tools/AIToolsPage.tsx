@@ -95,6 +95,7 @@ export function AIToolsPage() {
     setShowStreamDetails,
     handleGenerate,
     handleCancel,
+    handleRetry,
     handleNewChat: handleNewChatHook,
     handleClear: handleClearHook,
     handleCopy,
@@ -284,7 +285,14 @@ export function AIToolsPage() {
           {error && (
             <div className={DS.cardError}>
               <StopCircle size={20} />
-              <span>{error}</span>
+              <span className="flex-1">{error}</span>
+              <button
+                onClick={handleRetry}
+                disabled={generating}
+                className="px-3 py-1.5 text-xs rounded bg-gray-700/50 hover:bg-gray-600 text-gray-300 border border-gray-600 disabled:opacity-50 shrink-0"
+              >
+                Retry
+              </button>
             </div>
           )}
 

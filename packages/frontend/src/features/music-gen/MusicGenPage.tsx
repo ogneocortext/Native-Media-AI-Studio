@@ -47,6 +47,7 @@ interface ProgressResponse {
 
 const STATUS_POLL_MS = 10_000;
 const PROGRESS_POLL_MS = 1_500;
+const BUSY_TIMEOUT_MS = 10 * 60 * 1000;
 
 const VOCAL_LANGUAGES = [
   { value: "en", label: "English" },
@@ -70,6 +71,8 @@ export function MusicGenPage() {
   const [outputName, setOutputName] = useState("");
   const [audioUrl, setAudioUrl] = useState("");
   const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<"service" | "warm" | "generate" | null>(null);
+  const [pollTimedOut, setPollTimedOut] = useState(false);
   const [error, setError] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [progress, setProgress] = useState<ProgressResponse | null>(null);
@@ -88,6 +91,20 @@ export function MusicGenPage() {
   const api = getApiBase();
   const { refresh: refreshAudioLibrary } = useAudioLibrary();
   const generateStartedAt = useRef<number | null>(null);
+  const busyStartedAt = useRef<number | null>(null);
+
+  // Track document visibility so we never poll while the tab is hidden.
+  const [visible, setVisible] = useState(
+    typeof document !== "undefined" ? !document.hidden : true,
+  );
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const onVisibilityChange = () => setVisible(!document.hidden);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () =>
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, []);
 
   const ace = status?.services?.ace;
   const running = !!ace?.running;
@@ -107,9 +124,10 @@ export function MusicGenPage() {
 
   useEffect(() => {
     void refreshStatus();
+    if (!visible) return;
     const t = setInterval(() => void refreshStatus(), STATUS_POLL_MS);
     return () => clearInterval(t);
-  }, [refreshStatus]);
+  }, [refreshStatus, visible]);
 
   // Elapsed-time ticker while a generation is in flight.
   useEffect(() => {
@@ -122,12 +140,31 @@ export function MusicGenPage() {
     return () => clearInterval(t);
   }, [busy]);
 
+  // If busy outlives the slowest expected job, the service may have died
+  // mid-generation — stop polling and surface a recoverable notice.
+  useEffect(() => {
+    if (!busy) return;
+    busyStartedAt.current = Date.now();
+    setPollTimedOut(false);
+    const t = setInterval(() => {
+      if (
+        busyStartedAt.current != null &&
+        Date.now() - busyStartedAt.current > BUSY_TIMEOUT_MS
+      ) {
+        setPollTimedOut(true);
+        clearInterval(t);
+      }
+    }, 1000);
+    return () => clearInterval(t);
+  }, [busy]);
+
   // Poll diffusion progress while generating.
   useEffect(() => {
     if (!busy) {
       setProgress(null);
       return;
     }
+    if (!visible || pollTimedOut) return;
     let cancelled = false;
     const poll = async () => {
       try {
@@ -143,7 +180,7 @@ export function MusicGenPage() {
       cancelled = true;
       clearInterval(t);
     };
-  }, [busy, api]);
+  }, [busy, api, visible, pollTimedOut]);
 
   const post = async (path: string, body?: unknown): Promise<void> => {
     const r = await fetch(`${api}${path}`, {
@@ -160,6 +197,7 @@ export function MusicGenPage() {
 
   const startService = async () => {
     setBusy(true);
+    setBusyAction("service");
     setError("");
     try {
       await post("/api/music-gen/start", { engine: "ace" });
@@ -168,11 +206,13 @@ export function MusicGenPage() {
       setError(String(e));
     } finally {
       setBusy(false);
+      setBusyAction(null);
     }
   };
 
   const stopService = async () => {
     setBusy(true);
+    setBusyAction("service");
     setError("");
     try {
       await post("/api/music-gen/stop");
@@ -181,11 +221,13 @@ export function MusicGenPage() {
       setError(String(e));
     } finally {
       setBusy(false);
+      setBusyAction(null);
     }
   };
 
   const warmModel = async () => {
     setBusy(true);
+    setBusyAction("warm");
     setError("");
     try {
       // /reload triggers engine.load() in the subprocess — warms weights
@@ -196,11 +238,13 @@ export function MusicGenPage() {
       setError(String(e));
     } finally {
       setBusy(false);
+      setBusyAction(null);
     }
   };
 
   const generate = async () => {
     setBusy(true);
+    setBusyAction("generate");
     setError("");
     setAudioUrl("");
     setElapsed(0);
@@ -248,6 +292,7 @@ export function MusicGenPage() {
     } finally {
       generateStartedAt.current = null;
       setBusy(false);
+      setBusyAction(null);
     }
   };
 
@@ -527,9 +572,13 @@ export function MusicGenPage() {
                         ? progress.desc?.trim()
                           ? progress.desc
                           : "Generating…"
-                        : loaded
-                          ? "Generating…"
-                          : "Loading model into VRAM (first run is slow)…"}
+                        : busyAction === "warm"
+                          ? "Loading model weights..."
+                          : busyAction === "service"
+                            ? "Updating service..."
+                            : loaded
+                              ? "Generating…"
+                              : "Loading model into VRAM (first run is slow)…"}
                     </span>
                     <span className="text-white tabular-nums">
                       {progressPct}% · {fmtElapsed}
@@ -544,11 +593,28 @@ export function MusicGenPage() {
                 </div>
               )}
 
+              {busy && pollTimedOut && (
+                <p className="text-xs text-amber-400">
+                  Generation taking longer than expected - check service status.{" "}
+                  <button
+                    type="button"
+                    onClick={() => void refreshStatus()}
+                    className="underline hover:text-amber-300"
+                  >
+                    Refresh status
+                  </button>
+                </p>
+              )}
+
               <button onClick={() => void generate()} disabled={!canGenerate} className={DS.btnFull}>
                 {busy ? (
                   <>
                     <Settings size={16} className="animate-spin" />
-                    Generating...
+                    {busyAction === "warm"
+                      ? "Loading model..."
+                      : busyAction === "service"
+                        ? "Updating service..."
+                        : "Generating..."}
                   </>
                 ) : (
                   <>

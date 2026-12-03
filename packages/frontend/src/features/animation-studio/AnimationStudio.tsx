@@ -73,6 +73,8 @@ export function AnimationStudio() {
   const [selectedTrack, setSelectedTrack] = useState<string | null>(null);
   const [theatreReady, setTheatreReady] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [exportProgress, setExportProgress] = useState<{ done: number; total: number } | null>(null);
+  const exportCancelRef = useRef<{ cancelled: boolean }>({ cancelled: false });
   const fileInputRef = useRef<HTMLInputElement>(null);
   const hydratedRef = useRef(false);
   const [subject, setSubject] = useState<SubjectConfig>({ ...DEFAULT_SUBJECT });
@@ -599,6 +601,7 @@ export function AnimationStudio() {
     }
     setIsPlaying(false);
     setIsExporting(true);
+    exportCancelRef.current.cancelled = false;
     try {
       const width = 640;
       const height = 360;
@@ -627,7 +630,16 @@ export function AnimationStudio() {
         requestFrame?: () => void;
       };
       const totalFrames = Math.round(DURATION * FPS);
+      setExportProgress({ done: 0, total: totalFrames });
+      // Read through a call so control-flow narrowing can't prove the
+      // flag stays false — the Cancel button flips it mid-loop.
+      const exportCancelled = () => exportCancelRef.current.cancelled;
+      let cancelled = false;
       for (let i = 0; i <= totalFrames; i++) {
+        if (exportCancelled()) {
+          cancelled = true;
+          break;
+        }
         const time = Math.min(DURATION, i / FPS);
         drawFrame(ctx, width, height, frameValuesAt(keyframesRef.current, time), {
           subject,
@@ -637,10 +649,17 @@ export function AnimationStudio() {
           chrome: false,
         });
         track.requestFrame?.();
+        setExportProgress({ done: i + 1, total: totalFrames });
+        // Yield to the UI between frames; MediaRecorder still needs the
+        // paced timing to capture realtime.
         await new Promise((r) => setTimeout(r, 1000 / FPS));
       }
       recorder.stop();
       await stopped;
+      if (cancelled) {
+        showToast("Video export cancelled", "info");
+        return;
+      }
       const blob = new Blob(chunks, { type: "video/webm" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -653,6 +672,7 @@ export function AnimationStudio() {
       showToast("Video export failed in this browser", "error");
     } finally {
       setIsExporting(false);
+      setExportProgress(null);
     }
   };
 
@@ -1219,6 +1239,31 @@ export function AnimationStudio() {
                 <Clapperboard size={16} />
                 {isExporting ? "Rendering video..." : "Export Video (WebM)"}
               </button>
+              {isExporting && exportProgress && (
+                <div className="w-full space-y-1">
+                  <div className="h-2 w-full rounded bg-white/10 overflow-hidden">
+                    <div
+                      className="h-full bg-violet-500 transition-all"
+                      style={{
+                        width: `${Math.round((exportProgress.done / exportProgress.total) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-muted">
+                    <span>
+                      Frame {exportProgress.done} / {exportProgress.total}
+                    </span>
+                    <button
+                      onClick={() => {
+                        exportCancelRef.current.cancelled = true;
+                      }}
+                      className="text-destructive hover:text-red-400 underline"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </Card>
         </div>

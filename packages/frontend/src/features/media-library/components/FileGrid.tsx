@@ -1,4 +1,9 @@
+import { useRef, useState } from "react";
+import { Upload } from "lucide-react";
 import { FileCard } from "./FileCard";
+import { EmptySection } from "../../../components/common";
+import { uploadAudioFile } from "../../../services/api";
+import { showToast } from "../../../utils/toast";
 import type { MediaFile } from "../hooks/useMediaFiles";
 import type { Collection, Tag } from "../../../services/api";
 
@@ -36,8 +41,61 @@ export function FileGrid({
   collisionNames = new Set(),
   onToggleFavorite,
 }: FileGridProps) {
+  const uploadInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploading, setUploading] = useState(false);
+
+  // /api/audio/upload stores into output/audio (video uploads are converted
+  // to .m4a), so the new files appear in this grid on the next
+  // outputs_changed SSE refetch — no manual reload needed.
+  const handleUploadFiles = async (list: FileList | null) => {
+    if (!list || list.length === 0 || uploading) return;
+    setUploading(true);
+    let ok = 0;
+    let failed = 0;
+    for (const f of Array.from(list)) {
+      try {
+        await uploadAudioFile(f);
+        ok += 1;
+      } catch {
+        failed += 1;
+      }
+    }
+    setUploading(false);
+    if (ok > 0) {
+      showToast(`${ok} file${ok === 1 ? "" : "s"} added to the library`, "success");
+    }
+    if (failed > 0) {
+      showToast(`${failed} upload${failed === 1 ? "" : "s"} failed`, "error");
+    }
+  };
+
   if (files.length === 0) {
-    return <div className="text-center py-8 text-muted">No files found matching your criteria</div>;
+    return (
+      <div className="relative">
+        <input
+          ref={uploadInputRef}
+          type="file"
+          accept="audio/*,video/*"
+          multiple
+          className="hidden"
+          aria-label="Upload media files"
+          onChange={(e) => {
+            void handleUploadFiles(e.target.files);
+            e.target.value = "";
+          }}
+        />
+        <EmptySection
+          icon={<Upload />}
+          title="No files found"
+          description="No files match the current view. Upload audio or video files to add media to the library."
+          action={{
+            label: uploading ? "Uploading…" : "Upload files",
+            icon: <Upload />,
+            onClick: () => uploadInputRef.current?.click(),
+          }}
+        />
+      </div>
+    );
   }
 
   const renderCard = (file: MediaFile) => {

@@ -48,6 +48,7 @@ import type {
   GenerationResultResponse,
 } from "../../services/api";
 import { getGenerationProgress } from "../../services/api";
+import { showToast } from "../../utils/toast";
 
 interface CheckpointModel {
   name: string;
@@ -336,6 +337,7 @@ export function ImageGeneration() {
   const [result, setResult] = useState<{ output_path: string; seed: number } | null>(null);
   const [livePreviewUrl, setLivePreviewUrl] = useState<string | null>(null);
   const [progressError, setProgressError] = useState<string | null>(null);
+  const [queueing, setQueueing] = useState(false);
 
   // Shared generation lifecycle: start, cancel, progress, ETA, history.
   const generation = useGeneration({
@@ -920,21 +922,40 @@ export function ImageGeneration() {
             <button
               className="btn btn-secondary flex items-center justify-center gap-2"
               onClick={() => {
-                void api.queueImageJob(options.prompt, {
-                  negative_prompt: options.negativePrompt,
-                  steps: options.steps,
-                  cfg_scale: options.cfgScale,
-                  width: options.width,
-                  height: options.height,
-                  seed: options.seed,
-                  sampler: options.sampler,
-                  model: options.model,
-                });
+                // Queue submits to the backend job queue (/job), not the
+                // synchronous ComfyUI prompt flow useGeneration drives, so
+                // it cannot share that lifecycle. Surface the outcome
+                // directly and guard against double submits instead.
+                if (queueing) return;
+                setQueueing(true);
+                void api
+                  .queueImageJob(options.prompt, {
+                    negative_prompt: options.negativePrompt,
+                    steps: options.steps,
+                    cfg_scale: options.cfgScale,
+                    width: options.width,
+                    height: options.height,
+                    seed: options.seed,
+                    sampler: options.sampler,
+                    model: options.model,
+                  })
+                  .then((res) => {
+                    showToast(`Image job queued (${res.job_id})`, "success");
+                  })
+                  .catch((e: unknown) => {
+                    showToast(
+                      `Failed to queue image job: ${e instanceof Error ? e.message : String(e)}`,
+                      "error",
+                    );
+                  })
+                  .finally(() => setQueueing(false));
               }}
-              disabled={generation.isGenerating || !comfyUiStatus?.running}
+              disabled={
+                queueing || generation.isGenerating || !comfyUiStatus?.running || !options.prompt.trim()
+              }
             >
               <Clock size={16} />
-              Queue
+              {queueing ? "Queueing…" : "Queue"}
             </button>
           </div>
         </div>

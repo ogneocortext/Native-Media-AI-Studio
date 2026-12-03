@@ -18,14 +18,24 @@
 import { RemixPanel } from "./RemixPanel";
 import { ArrowLeft, Wand2 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { useMemo } from "react";
-import { peekPendingTrack, setPendingTrack } from "../../utils/pendingTrack";
+import { useEffect, useState } from "react";
+import { clearPendingTrack, peekPendingTrack, setPendingTrack } from "../../utils/pendingTrack";
 
 export function RemixPage() {
   const navigate = useNavigate();
-  // Read once per mount: the pending filename is the track the user was
-  // working on when they followed a mashup link here.
-  const pendingTrack = useMemo(() => peekPendingTrack(), []);
+  // The pending filename is the track the user was working on when they
+  // followed a mashup link here. It lives in sessionStorage (no change
+  // events), so read it into state on mount — dismissing below clears
+  // both the state and the stored value.
+  const [pendingTrack, setPendingTrackName] = useState<string | null>(null);
+  useEffect(() => {
+    setPendingTrackName(peekPendingTrack());
+  }, []);
+
+  const dismissPendingTrack = () => {
+    clearPendingTrack();
+    setPendingTrackName(null);
+  };
 
   const openInVisualizer = () => {
     if (pendingTrack) setPendingTrack(pendingTrack);
@@ -48,14 +58,24 @@ export function RemixPage() {
           Key shifts are explicit; detected keys are shown as unreliable advisories only.
         </p>
         {pendingTrack && (
-          <button
-            type="button"
-            onClick={openInVisualizer}
-            className="mt-2 text-xs text-violet-300/80 hover:text-violet-200 underline underline-offset-2"
-            title={`Preview "${pendingTrack}" in the Visualizer`}
-          >
-            Open in Visualizer →
-          </button>
+          <div className="mt-2 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={openInVisualizer}
+              className="text-xs text-violet-300/80 hover:text-violet-200 underline underline-offset-2"
+              title={`Preview "${pendingTrack}" in the Visualizer`}
+            >
+              Open in Visualizer →
+            </button>
+            <button
+              type="button"
+              onClick={dismissPendingTrack}
+              className="text-xs text-gray-400 hover:text-gray-200 underline underline-offset-2"
+              title={`Dismiss pending track "${pendingTrack}"`}
+            >
+              Dismiss
+            </button>
+          </div>
         )}
       </div>
       <div className="page-body">

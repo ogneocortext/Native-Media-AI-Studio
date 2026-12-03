@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import { ChevronRight, ChevronLeft, AlertCircle, Check } from "lucide-react";
 import { STEPS } from "./types";
 import type { WizardStep, AudioAnalysis, GenerationConfig } from "./types";
@@ -50,6 +51,11 @@ export function MusicVideoWizard() {
   const [lipSyncNotes, setLipSyncNotes] = useState<string[]>([]);
   const [pendingHint, setPendingHint] = useState<string | null>(() => peekPendingAudioName());
   const [showMusicPrompt, setShowMusicPrompt] = useState(false);
+  // Job that hit the poll timeout — polling pauses until the user resumes it.
+  const [stalledJob, setStalledJob] = useState<{ jobId: string; sectionLabel: string } | null>(
+    null,
+  );
+  const resumePollRef = useRef<(() => void) | null>(null);
   const objectUrlRef = useRef<string | null>(null);
   /** An in-progress draft that survived a reload, offered for resume. */
   const [resumeDraft, setResumeDraft] = useState<WizardDraft | null>(null);
@@ -229,17 +235,19 @@ export function MusicVideoWizard() {
     };
   }, [config.lipSyncChorus, analysis]);
 
-  const generateVideo = useCallback(async () => {
+  const generateVideo = useCallback(async (disableLipSync = false) => {
     setGenerating(true);
     setGenerationProgress(0);
     setError(null);
     setLipSyncStatus(null);
     setLipSyncNotes([]);
+    if (disableLipSync) setConfig((prev) => ({ ...prev, lipSyncChorus: false }));
+    const cfg = disableLipSync ? { ...config, lipSyncChorus: false } : config;
     const sections = analysis?.sections ?? [{ type: "full", start: 0, end: 10, energy: 0.5 }];
     // Lip-sync only runs on chorus sections — warn up front when the option
     // is on but the analysis has no chorus to sync.
     if (
-      config.lipSyncChorus &&
+      cfg.lipSyncChorus &&
       !sections.some((s) => s.type.toLowerCase().includes("chorus"))
     ) {
       setLipSyncNotes([
@@ -257,8 +265,20 @@ export function MusicVideoWizard() {
       } = {},
     ) => {
       const maxWait = opts.maxWaitSeconds ?? 120;
-      const start = Date.now();
-      while ((Date.now() - start) / 1000 < maxWait) {
+      let start = Date.now();
+      for (;;) {
+        if ((Date.now() - start) / 1000 >= maxWait) {
+          // The backend job may still finish — pause polling and let the
+          // user keep waiting (re-attach to the same jobId) or check Queue.
+          setStalledJob({ jobId, sectionLabel });
+          await new Promise<void>((resolve) => {
+            resumePollRef.current = resolve;
+          });
+          resumePollRef.current = null;
+          setStalledJob(null);
+          start = Date.now();
+          continue;
+        }
         const r = await fetch(`/api/jobs/${jobId}`);
         if (!r.ok) throw new Error(`Job poll failed ${r.status}`);
         const job = (await r.json()) as {
@@ -287,9 +307,6 @@ export function MusicVideoWizard() {
         if (job.status === "failed") throw new Error(job.error ?? `Section ${sectionLabel} failed`);
         await new Promise((res) => setTimeout(res, 1200));
       }
-      throw new Error(
-        `Timed out waiting for ${sectionLabel} (job ${jobId.slice(0, 8)} may still be running — check the Queue page)`,
-      );
     };
 
     // Lip-sync prerequisite (D42): MuseTalk syncs markedly better against the
@@ -340,7 +357,7 @@ export function MusicVideoWizard() {
     for (let i = 0; i < sections.length; i++) {
       const section = sections[i];
       const sectionPrompt =
-        config.sectionOverrides[`${section.type}-${i}`] || config.prompt || composedPrompt;
+        cfg.sectionOverrides[`${section.type}-${i}`] || cfg.prompt || composedPrompt;
       const duration = section.end - section.start || 10;
       try {
         const res = await fetch("/api/video/generate-section", {
@@ -348,13 +365,13 @@ export function MusicVideoWizard() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             prompt: sectionPrompt,
-            negative_prompt: config.negativePrompt,
-            steps: config.steps,
-            cfg_scale: config.cfgScale,
-            seed: config.seed === -1 ? Math.floor(Math.random() * 100000) : config.seed,
+            negative_prompt: cfg.negativePrompt,
+            steps: cfg.steps,
+            cfg_scale: cfg.cfgScale,
+            seed: cfg.seed === -1 ? Math.floor(Math.random() * 100000) : cfg.seed,
             section: section.type,
             duration,
-            vertical_first: config.verticalFirst,
+            vertical_first: cfg.verticalFirst,
             audio_path: analysis?.stored_path ?? undefined,
             audio_filename: audioFile?.name,
           }),
@@ -374,7 +391,7 @@ export function MusicVideoWizard() {
         // failure is surfaced to the user via lipSyncNotes (not just console).
         let finalOut = out;
         if (
-          config.lipSyncChorus &&
+          cfg.lipSyncChorus &&
           section.type.toLowerCase().includes("chorus") &&
           !out.startsWith("FAILED")
         ) {
@@ -419,9 +436,9 @@ export function MusicVideoWizard() {
           section: section.type,
           section_index: i,
           prompt: sectionPrompt,
-          negative_prompt: config.negativePrompt,
+          negative_prompt: cfg.negativePrompt,
           action: "create",
-          generation_params: { steps: config.steps, cfg_scale: config.cfgScale, seed: config.seed },
+          generation_params: { steps: cfg.steps, cfg_scale: cfg.cfgScale, seed: cfg.seed },
           outcome: "generated",
         }).catch(() => {
           void 0;
@@ -436,11 +453,11 @@ export function MusicVideoWizard() {
           section: section.type,
           section_index: i,
           prompt: sectionPrompt,
-          negative_prompt: config.negativePrompt,
+          negative_prompt: cfg.negativePrompt,
           action: "repair",
           repair_reason: "generation failed",
           failure_notes: msg,
-          generation_params: { steps: config.steps, cfg_scale: config.cfgScale, seed: config.seed },
+          generation_params: { steps: cfg.steps, cfg_scale: cfg.cfgScale, seed: cfg.seed },
           outcome: "failed",
         }).catch(() => {
           void 0;
@@ -519,7 +536,7 @@ export function MusicVideoWizard() {
             progress={generationProgress}
             analysis={analysis}
             config={config}
-            onStart={() => void generateVideo()}
+            onStart={(disableLipSync) => void generateVideo(disableLipSync)}
             onConfigChange={setConfig}
             statusNote={lipSyncStatus}
           />
@@ -598,6 +615,27 @@ export function MusicVideoWizard() {
           >
             Dismiss
           </button>
+        </div>
+      )}
+      {stalledJob && (
+        <div className="mb-4 p-3 bg-amber-900/20 border border-amber-700/50 rounded-lg flex items-center gap-2 text-amber-200 text-sm">
+          <AlertCircle size={16} className="shrink-0" />
+          <span className="flex-1">
+            Still waiting on {stalledJob.sectionLabel} (job {stalledJob.jobId.slice(0, 8)}) - it may
+            still be running on the backend.
+          </span>
+          <button
+            onClick={() => resumePollRef.current?.()}
+            className="px-3 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded text-xs font-medium shrink-0"
+          >
+            Keep waiting
+          </button>
+          <Link
+            to="/system/queue"
+            className="px-3 py-1 border border-amber-500/50 text-amber-200 hover:text-white rounded text-xs shrink-0"
+          >
+            Check Queue
+          </Link>
         </div>
       )}
       {showMusicPrompt && (
