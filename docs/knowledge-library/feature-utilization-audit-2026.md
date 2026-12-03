@@ -121,7 +121,7 @@ then render through `POST /api/hyperframes/render`.
 - `packages/backend/app/services/storyboard_hyperframes.py` — compiler and manifest writer
 - `packages/backend/app/api/hyperframes.py` — `POST /api/hyperframes/compile-storyboard`
 - `packages/backend/tests/test_storyboard_hyperframes.py` — valid, missing, and overlapping scene tests
-- `tools/hyperframes-built-this-from-a-dream/inject_storyboard.py` — retained project-specific injector
+- `projects/hyperframes-built-this-from-a-dream/inject_storyboard.py` — retained project-specific injector
 
 **Remaining gap:** The generated composition is a portable scene-card baseline,
 not a replacement for a bespoke art-directed composition. Add a preview action

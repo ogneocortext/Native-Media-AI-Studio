@@ -8,7 +8,7 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
-ROOT = Path(r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\tools\hyperframes-built-this-from-a-dream")
+ROOT = Path(r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\projects/hyperframes-built-this-from-a-dream")
 
 with open(ROOT / "lyrics.json", encoding="utf-8") as f:
     lyrics = json.load(f)["lyrics"]

@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/hyperframes", tags=["HyperFrames"])
 
 HYPERFRAMES_PROJECT = (
-    Path(__file__).resolve().parents[4] / "tools" / "hyperframes-built-this-from-a-dream"
+    Path(__file__).resolve().parents[4] / "projects" / "hyperframes-built-this-from-a-dream"
 )
 # HyperFrames CLI invocation.
 #

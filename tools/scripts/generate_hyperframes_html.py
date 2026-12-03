@@ -1,9 +1,9 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """Generate index.html for Built This From A Dream HyperFrames project."""
 import json
 from pathlib import Path
 
-ROOT = Path("tools/hyperframes-built-this-from-a-dream")
+ROOT = Path("projects/hyperframes-built-this-from-a-dream")
 data = json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
 
 beat_times = data["beat_times"]
@@ -120,7 +120,7 @@ html = r'''<!DOCTYPE html>
   </div>
 
   <script>
-    // ─── PRE-EXTRACTED DATA ─────────────────────────────────────────────────
+    // â”€â”€â”€ PRE-EXTRACTED DATA â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     const DATA = ''' + lyric_js + r'''.map(l => l); // lyrics array preserved below
     const AUDIO = {
       fps: ''' + str(fps) + r''',
@@ -140,7 +140,7 @@ html = r'''<!DOCTYPE html>
     const FPS = AUDIO.fps;
     const TOTAL_FRAMES = Math.ceil(DURATION * FPS);
 
-    // ─── DOM ────────────────────────────────────────────────────────────────
+    // â”€â”€â”€ DOM â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     const flash = document.getElementById('beatFlash');
     const orb = document.getElementById('orb');
     const lyricWrap = document.getElementById('lyricWrap');
@@ -149,7 +149,7 @@ html = r'''<!DOCTYPE html>
     const bpmLabel = document.getElementById('bpmLabel');
     const root = document.getElementById('root');
 
-    // ─── BUILD LYRIC ELEMENTS ────────────────────────────────────────────────
+    // â”€â”€â”€ BUILD LYRIC ELEMENTS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     const lineEls = [];
     LYRICS.forEach((lyric) => {
       const el = document.createElement('div');
@@ -160,7 +160,7 @@ html = r'''<!DOCTYPE html>
       lineEls.push(el);
     });
 
-    // ─── BUILD SPECTRUM BARS ─────────────────────────────────────────────────
+    // â”€â”€â”€ BUILD SPECTRUM BARS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     const BAR_COUNT = 64;
     const barEls = [];
     for (let i = 0; i < BAR_COUNT; i++) {
@@ -171,7 +171,7 @@ html = r'''<!DOCTYPE html>
       barEls.push(b);
     }
 
-    // ─── HELPERS ─────────────────────────────────────────────────────────────
+    // â”€â”€â”€ HELPERS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     function getEnergy(t) {
       const f = Math.min(Math.floor(t * FPS), ENERGY.length - 1);
       return ENERGY[f] || 0.5;
@@ -204,7 +204,7 @@ html = r'''<!DOCTYPE html>
       final_drop: { bg: 'rgba(120,40,40,0.4)',   glow: 'rgba(255,120,60,0.6)',  accent: '#ff8844' },
     };
 
-    // ─── GSAP TIMELINE ───────────────────────────────────────────────────────
+    // â”€â”€â”€ GSAP TIMELINE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     window.__timelines = window.__timelines || {};
     const tl = gsap.timeline({ paused: true, defaults: { ease: 'power2.out' } });
 
@@ -258,7 +258,7 @@ html = r'''<!DOCTYPE html>
       );
     });
 
-    // ─── LYRIC ANIMATION ─────────────────────────────────────────────────────
+    // â”€â”€â”€ LYRIC ANIMATION â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     LYRICS.forEach((lyric) => {
       const lineEl = lineEls[LYRICS.indexOf(lyric)];
       const words = lineEl.querySelectorAll('.word');
@@ -290,7 +290,7 @@ html = r'''<!DOCTYPE html>
       }, lyric.end - 0.15);
     });
 
-    // ─── BEAT PULSE ──────────────────────────────────────────────────────────
+    // â”€â”€â”€ BEAT PULSE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     BEATS.forEach((bt, bi) => {
       const down = bi % 4 === 0;
       tl.to(flash, {

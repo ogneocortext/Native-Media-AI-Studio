@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-ROOT = Path(r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\tools\hyperframes-built-this-from-a-dream")
+ROOT = Path(r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\projects/hyperframes-built-this-from-a-dream")
 DATA_PATH = ROOT / "data.json"
 V2_DIR = ROOT / "v2"
 V2_DIR.mkdir(exist_ok=True)
