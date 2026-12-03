@@ -4,6 +4,7 @@
  * Renders a centered modal with title, optional description, cancel and
  * confirm buttons. The confirm button can be styled as destructive.
  */
+import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 
 interface ConfirmDialogProps {
@@ -26,12 +27,28 @@ export function ConfirmDialog({
   confirmVariant = "default",
 }: ConfirmDialogProps) {
   const isDestructive = confirmVariant === "destructive";
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  // Escape dismisses; initial focus lands on Cancel so Enter can't confirm
+  // a destructive action by accident.
+  useEffect(() => {
+    cancelRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCancel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
     >
       <div className="bg-gray-900 border border-gray-700 rounded-2xl p-6 max-w-md w-full mx-4 shadow-2xl">
         <div className="flex items-start gap-3 mb-4">
@@ -47,6 +64,7 @@ export function ConfirmDialog({
         </div>
         <div className="flex justify-end gap-3 mt-6">
           <button
+            ref={cancelRef}
             onClick={onCancel}
             className="px-4 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-white text-sm font-medium transition-colors"
           >

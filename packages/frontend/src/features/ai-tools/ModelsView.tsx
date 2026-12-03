@@ -19,10 +19,14 @@ export function ModelsView() {
   return (
     <div className={DS.page}>
       <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-2 cursor-pointer" onClick={() => { void navigate("/analyze/ai"); }}>
+        <button
+          type="button"
+          onClick={() => { void navigate("/analyze/ai"); }}
+          className="flex items-center gap-2 cursor-pointer bg-transparent border-0 p-0 text-left"
+        >
           <ArrowLeft size={14} className="text-muted hover:text-white" />
           <span className="text-sm text-muted hover:text-white">Back to AI Tools</span>
-        </div>
+        </button>
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center">
             <span className="text-primary">📦</span>

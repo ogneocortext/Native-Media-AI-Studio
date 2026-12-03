@@ -2,9 +2,10 @@
  * TrashPanel — soft-delete trash. Shows trashed media items with restore /
  * purge actions and an empty-trash option.
  */
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { RefreshCw, Clock, AlertTriangle } from "lucide-react";
 import type { TrashItem } from "../../../services/api";
+import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 
 interface TrashPanelProps {
   isOpen: boolean;
@@ -26,21 +27,32 @@ export function TrashPanel({
   refetchOrg,
 }: TrashPanelProps) {
   const [emptying, setEmptying] = useState(false);
+  const [confirmEmpty, setConfirmEmpty] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
   const handleEmpty = () => {
-    if (!window.confirm("Empty the trash? This cannot be undone.")) return;
     setEmptying(true);
     try {
       emptyTrash();
       refetchOrg();
     } finally {
       setEmptying(false);
+      setConfirmEmpty(false);
     }
   };
 
   return (
+    <>
     <div
       className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
       onClick={onClose}
@@ -114,7 +126,7 @@ export function TrashPanel({
         {trash.length > 0 && (
           <div className="p-4 border-t border-white/10 flex justify-between items-center">
             <button
-              onClick={handleEmpty}
+              onClick={() => setConfirmEmpty(true)}
               disabled={emptying}
               className="px-3 py-1 text-xs bg-red-900/30 border border-red-700 rounded text-red-300 hover:bg-red-800/50 disabled:opacity-50"
             >
@@ -133,6 +145,19 @@ export function TrashPanel({
         )}
       </div>
     </div>
+
+      {confirmEmpty && (
+        <ConfirmDialog
+          title="Empty trash"
+          description="Permanently delete all items in the trash? This cannot be undone."
+          onConfirm={handleEmpty}
+          onCancel={() => setConfirmEmpty(false)}
+          confirmLabel="Empty Trash"
+          cancelLabel="Cancel"
+          confirmVariant="destructive"
+        />
+      )}
+    </>
   );
 }
 

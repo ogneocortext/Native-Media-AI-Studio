@@ -320,7 +320,15 @@ export const VSTChainBuilder = React.memo<VSTChainBuilderProps>(({
       {/* Plugin Chain */}
       <div className={styles.chainList}>
         {chainPlugins.length === 0 ? (
-          <div className={styles.emptyDropZone} onClick={() => setShowPluginSelector(true)}>
+          <div
+            className={styles.emptyDropZone}
+            role="button"
+            tabIndex={0}
+            onClick={() => setShowPluginSelector(true)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") setShowPluginSelector(true);
+            }}
+          >
             <Plus size={32} className={styles.emptyDropIcon} />
             <p className={styles.emptyDropText}>Click to add plugins to the chain</p>
             <p className={styles.emptyDropSubtext}>Drag to reorder • Click plugin to configure</p>

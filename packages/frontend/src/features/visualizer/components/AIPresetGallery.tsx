@@ -3,6 +3,7 @@ import { Sparkles, Trash2, Play, Search, Clock, Heart, Layers, Copy, Download } 
 import type { VisualPreset } from "../aiPresetCatalog";
 import { fetchWithTimeout } from "../../../services/fetchWithTimeout";
 import { showToast } from "../../../utils/toast";
+import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 
 interface SavedPreset {
   id: string;
@@ -30,6 +31,7 @@ export function AIPresetGallery({ onApplyPreset, refreshKey }: AIPresetGalleryPr
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filterStyle, setFilterStyle] = useState<string>("all");
+  const [deleteTarget, setDeleteTarget] = useState<SavedPreset | null>(null);
 
   const fetchPresets = useCallback(async () => {
     setLoading(true);
@@ -85,7 +87,6 @@ export function AIPresetGallery({ onApplyPreset, refreshKey }: AIPresetGalleryPr
   );
 
   const handleDelete = useCallback(async (p: SavedPreset) => {
-    if (!confirm(`Delete "${p.preset_name}"?`)) return;
     try {
       const res = await fetchWithTimeout(`/api/integrations/ollama/visualizer/preset/${p.id}`, {
         method: "DELETE",
@@ -230,7 +231,7 @@ export function AIPresetGallery({ onApplyPreset, refreshKey }: AIPresetGalleryPr
                 </button>
                 <button
                   className="viz-gallery-icon danger"
-                  onClick={() => void handleDelete(p)}
+                  onClick={() => setDeleteTarget(p)}
                   title="Delete"
                 >
                   <Trash2 size={12} />
@@ -241,6 +242,22 @@ export function AIPresetGallery({ onApplyPreset, refreshKey }: AIPresetGalleryPr
         })}
       </div>
       {filtered.length === 0 && <div className="viz-gallery-no-match">No matches</div>}
+
+      {deleteTarget && (
+        <ConfirmDialog
+          title="Delete preset"
+          description={`Delete "${deleteTarget.preset_name}"?`}
+          onConfirm={() => {
+            const p = deleteTarget;
+            setDeleteTarget(null);
+            void handleDelete(p);
+          }}
+          onCancel={() => setDeleteTarget(null)}
+          confirmLabel="Delete"
+          cancelLabel="Cancel"
+          confirmVariant="destructive"
+        />
+      )}
     </div>
   );
 }

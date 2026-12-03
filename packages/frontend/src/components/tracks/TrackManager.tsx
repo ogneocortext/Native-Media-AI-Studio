@@ -4,6 +4,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { fetchWithTimeout } from "../../services/fetchWithTimeout";
+import { showToast } from "../../utils/toast";
 import {
   Music,
   FileText,
@@ -95,7 +96,7 @@ export function TrackManager({ onSelectTrack }: TrackManagerProps) {
       });
       if (res.ok) {
         const data = (await res.json()) as { imported: number };
-        alert(`Imported ${data.imported} tracks from CSV!`);
+        showToast(`Imported ${data.imported} tracks from CSV`, "success");
         void loadTracks();
       }
     } catch (err) {

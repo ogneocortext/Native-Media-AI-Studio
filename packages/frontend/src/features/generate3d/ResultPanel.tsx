@@ -4,6 +4,7 @@ import { ModelPreview } from "./ModelPreview";
 import type { UseGeneration3DReturn } from "./useGeneration3D";
 import { openInBlender, openInUnity } from "../../services/api";
 import { GenerationTimingCard } from "../../components/GenerationTimingCard";
+import { showToast } from "../../utils/toast";
 
 interface ResultPanelProps {
   hook: UseGeneration3DReturn;
@@ -21,7 +22,7 @@ export function ResultPanel({ hook }: ResultPanelProps) {
     try {
       await openInBlender(`generated_3d/${glbFilename}`);
     } catch (e) {
-      alert(e instanceof Error ? e.message : "Failed to open in Blender");
+      showToast(e instanceof Error ? e.message : "Failed to open in Blender", "error");
     } finally {
       setOpening(null);
     }
@@ -32,7 +33,7 @@ export function ResultPanel({ hook }: ResultPanelProps) {
     try {
       await openInUnity(`generated_3d/${glbFilename}`);
     } catch (e) {
-      alert(e instanceof Error ? e.message : "Failed to open in Unity");
+      showToast(e instanceof Error ? e.message : "Failed to open in Unity", "error");
     } finally {
       setOpening(null);
     }
