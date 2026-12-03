@@ -351,8 +351,9 @@ function isPathActive(current: string, target: string) {
   // "/system" is a real page (Dashboard) AND the prefix of every admin
   // sibling (/system/admin, /system/health, ...). Prefix-matching it
   // lights Dashboard on every admin page, so it matches exactly only;
-  // the siblings carry their own entries.
-  if (target === "/system") return current === target;
+  // the siblings carry their own entries. "/library" has the same shape
+  // (Media Library plus /library/video, /library/audio, ...).
+  if (target === "/system" || target === "/library") return current === target;
   return current === target || current.startsWith(target + "/");
 }
 
@@ -410,8 +411,8 @@ function NavEntry({
         // NavLink appends its own "active" class using prefix matching,
         // which would light "/system" (Dashboard) on every admin sibling
         // page even though isPathActive exact-matches it. Keep NavLink's
-        // matcher as narrow as isPathActive for the two exact-only paths.
-        end={item.path === "/" || item.path === "/system"}
+        // matcher as narrow as isPathActive for the exact-only paths.
+        end={item.path === "/" || item.path === "/system" || item.path === "/library"}
       >
         {body}
       </NavLink>
