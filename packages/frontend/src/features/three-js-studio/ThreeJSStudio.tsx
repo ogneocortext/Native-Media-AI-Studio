@@ -1,4 +1,4 @@
-import { Minimize2 } from "lucide-react";
+import { Minimize2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useUIStore } from "../../state/uiStore";
@@ -55,10 +55,17 @@ export function ThreeJSStudio() {
   const [backgroundImageVisible, setBackgroundImageVisible] = useState(true);
   const [libraryImages, setLibraryImages] = useState<{ url: string; label: string }[]>([]);
   const [generatingTexture, setGeneratingTexture] = useState(false);
+  const [textureError, setTextureError] = useState<string | null>(null);
+  const lastTextureRequestRef = useRef<{ prompt: string; objectId?: string } | null>(null);
+  const [exportSettingsOpen, setExportSettingsOpen] = useState(false);
+  const [exportDurationSec, setExportDurationSec] = useState(10);
+  const [exportFps, setExportFps] = useState(30);
 
   const generateTexture = useCallback(
     async (prompt: string, objectId?: string) => {
       setGeneratingTexture(true);
+      setTextureError(null);
+      lastTextureRequestRef.current = { prompt, objectId };
       try {
         const result = await generateImage(prompt, {
           width: 512,
@@ -81,7 +88,10 @@ export function ThreeJSStudio() {
         }
         return url;
       } catch (err) {
+        const message = err instanceof Error ? err.message : "Texture generation failed";
         console.error("Texture generation failed:", err);
+        setTextureError(message);
+        showToast(`Texture generation failed: ${message}`, { type: "error", duration: 6000 });
         throw err;
       } finally {
         setGeneratingTexture(false);
@@ -288,48 +298,51 @@ export function ThreeJSStudio() {
   // frame is rendered through the engine's virtual clock — no rAF, no
   // wall clock — so a backgrounded tab drops nothing and two exports
   // of the same scene agree.
-  const handleExportVideo = useCallback(async () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const plan = planExport(10, 30);
-    setVideoExportBusy(true);
-    setVideoExportLabel(`0/${plan.totalFrames}`);
-    try {
-      const buffer = await exportFramesDeterministic({
-        canvas,
-        fps: plan.fps,
-        durationSec: plan.durationSec,
-        renderAtTime: (t) => renderAtTime(t, plan.dtSec),
-        beginDeterministicRun: () => beginDeterministicRun(),
-        endDeterministicRun: () => endDeterministicRun(),
-        onProgress: (done) => setVideoExportLabel(`${done}/${plan.totalFrames}`),
-      });
-      if (!buffer) {
-        showToast("Video export needs WebCodecs (Chrome/Edge). The frame PNG button still works.", {
+  const handleExportVideo = useCallback(
+    async (durationSec: number, fps: number) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const plan = planExport(durationSec, fps);
+      setVideoExportBusy(true);
+      setVideoExportLabel(`0/${plan.totalFrames}`);
+      try {
+        const buffer = await exportFramesDeterministic({
+          canvas,
+          fps: plan.fps,
+          durationSec: plan.durationSec,
+          renderAtTime: (t) => renderAtTime(t, plan.dtSec),
+          beginDeterministicRun: () => beginDeterministicRun(),
+          endDeterministicRun: () => endDeterministicRun(),
+          onProgress: (done) => setVideoExportLabel(`${done}/${plan.totalFrames}`),
+        });
+        if (!buffer) {
+          showToast("Video export needs WebCodecs (Chrome/Edge). The frame PNG button still works.", {
+            type: "error",
+            duration: 6000,
+          });
+          return;
+        }
+        const url = URL.createObjectURL(new Blob([buffer], { type: "video/mp4" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `three-studio-${plan.totalFrames}f-${plan.fps}fps.mp4`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Exported ${plan.totalFrames} frames (${plan.durationSec}s @ ${plan.fps} fps)`, {
+          type: "success",
+        });
+      } catch (err) {
+        showToast(`Video export failed: ${(err as Error).message}`, {
           type: "error",
           duration: 6000,
         });
-        return;
+      } finally {
+        setVideoExportBusy(false);
+        setVideoExportLabel("");
       }
-      const url = URL.createObjectURL(new Blob([buffer], { type: "video/mp4" }));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `three-studio-${plan.totalFrames}f-${plan.fps}fps.mp4`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast(`Exported ${plan.totalFrames} frames (${plan.durationSec}s @ ${plan.fps} fps)`, {
-        type: "success",
-      });
-    } catch (err) {
-      showToast(`Video export failed: ${(err as Error).message}`, {
-        type: "error",
-        duration: 6000,
-      });
-    } finally {
-      setVideoExportBusy(false);
-      setVideoExportLabel("");
-    }
-  }, [renderAtTime, beginDeterministicRun, endDeterministicRun]);
+    },
+    [renderAtTime, beginDeterministicRun, endDeterministicRun],
+  );
 
   // ---- Track manager ----
   const {
@@ -448,7 +461,7 @@ export function ThreeJSStudio() {
         libraryTracks={libraryTracks}
         trackMetadata={trackMetadata}
         onExportFrame={exportFrame}
-        onExportVideo={() => void handleExportVideo()}
+        onExportVideo={() => setExportSettingsOpen(true)}
         videoExportBusy={videoExportBusy}
         videoExportLabel={videoExportLabel}
         onToggleCodePanel={() => setCodePanelOpen((v) => !v)}
@@ -598,6 +611,94 @@ export function ThreeJSStudio() {
         generatingTexture={generatingTexture}
         onClose={() => setDrawerOpen(false)}
       />
+
+      {/* Texture generation error — sits above the bottom drawer with a retry */}
+      {drawerOpen && textureError && (
+        <div className="absolute bottom-24 right-4 z-20 max-w-xs rounded-lg border border-red-500/40 bg-red-950/90 backdrop-blur px-3 py-2 text-xs text-red-200 shadow-lg">
+          <div className="flex items-start gap-2">
+            <span className="flex-1">{textureError}</span>
+            <button
+              onClick={() => setTextureError(null)}
+              className="text-red-300/70 hover:text-red-200"
+              aria-label="Dismiss texture error"
+            >
+              <X size={14} />
+            </button>
+          </div>
+          {lastTextureRequestRef.current && (
+            <button
+              onClick={() => {
+                const last = lastTextureRequestRef.current;
+                if (last) void generateTexture(last.prompt, last.objectId);
+              }}
+              className="mt-1.5 px-2 py-1 rounded bg-red-500/20 hover:bg-red-500/30 text-red-100 transition-colors"
+            >
+              Retry
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Export settings — duration/FPS for the deterministic MP4 export */}
+      {exportSettingsOpen && (
+        <div
+          className="absolute inset-0 z-30 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+          onClick={() => setExportSettingsOpen(false)}
+        >
+          <div
+            className="bg-[#12121a] border border-white/10 rounded-xl p-4 w-72 space-y-3 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="text-sm font-semibold text-white">Export video (MP4)</div>
+            <div className="flex items-center gap-3">
+              <label className="flex-1 text-xs text-gray-400">
+                Duration (s)
+                <input
+                  type="number"
+                  min={1}
+                  max={120}
+                  value={exportDurationSec}
+                  onChange={(e) => setExportDurationSec(Math.max(1, Number(e.target.value) || 1))}
+                  className="mt-1 w-full bg-gray-800 rounded px-2 py-1.5 text-sm text-white border border-gray-700 focus:border-purple-500 outline-none"
+                />
+              </label>
+              <label className="flex-1 text-xs text-gray-400">
+                Frame rate
+                <select
+                  value={exportFps}
+                  onChange={(e) => setExportFps(Number(e.target.value))}
+                  className="mt-1 w-full bg-gray-800 rounded px-2 py-1.5 text-sm text-white border border-gray-700 focus:border-purple-500 outline-none"
+                >
+                  <option value={24}>24 fps</option>
+                  <option value={30}>30 fps</option>
+                  <option value={60}>60 fps</option>
+                </select>
+              </label>
+            </div>
+            <p className="text-[11px] text-gray-500">
+              {Math.round(exportDurationSec * exportFps)} frames, rendered deterministically.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setExportSettingsOpen(false)}
+                className="px-3 py-1.5 text-sm rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  setExportSettingsOpen(false);
+                  void handleExportVideo(exportDurationSec, exportFps);
+                }}
+                disabled={videoExportBusy}
+                className="px-3 py-1.5 text-sm rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white transition-colors"
+              >
+                Export
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Hidden playback element. The studio's transport, the analyser
           (audio-reactive motion) and the F2 section playhead all read

@@ -32,6 +32,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import { Card } from "../../components/common";
+import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import {
   getUnityStatus,
   listUnityCommands,
@@ -79,6 +80,11 @@ export function UnityControlPage() {
   const [running, setRunning] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const [previewDataUrl, setPreviewDataUrl] = useState<string | null>(null);
+  // Destructive custom commands pause here for confirmation before running.
+  const [pendingDestructive, setPendingDestructive] = useState<{
+    command: string;
+    params: Record<string, unknown>;
+  } | null>(null);
 
   // Quick action form state
   const [objectName, setObjectName] = useState("NewObject");
@@ -142,14 +148,32 @@ export function UnityControlPage() {
     }
   }, []);
 
+  // Track document visibility so the status poll never runs (or stacks up)
+  // while the tab is hidden; becoming visible again triggers one refresh.
+  const [visible, setVisible] = useState(
+    typeof document === "undefined" ? true : !document.hidden,
+  );
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const onVisibilityChange = () => setVisible(!document.hidden);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, []);
+
   useEffect(() => {
     void refreshStatus(true);
     void loadCommands();
+  }, [refreshStatus, loadCommands]);
+
+  useEffect(() => {
+    if (!visible) return;
+    void refreshStatus();
     const interval = setInterval(() => {
       void refreshStatus();
     }, 15000);
     return () => clearInterval(interval);
-  }, [refreshStatus, loadCommands]);
+  }, [visible, refreshStatus]);
 
   const execute = useCallback(
     async (
@@ -323,7 +347,14 @@ export function UnityControlPage() {
       showToast("Invalid JSON parameters", "warning");
       return;
     }
-    await execute(customCommand.trim(), params);
+    const command = customCommand.trim();
+    // Destructive verbs get a confirmation even though Enter still runs
+    // the command — one stray keystroke shouldn't delete scene objects.
+    if (/^(delete|remove|clear|destroy)_/i.test(command)) {
+      setPendingDestructive({ command, params });
+      return;
+    }
+    await execute(command, params);
   };
 
   const handleCapture = async () => {
@@ -980,6 +1011,21 @@ export function UnityControlPage() {
             )}
           </Card>
         </div>
+      )}
+
+      {pendingDestructive && (
+        <ConfirmDialog
+          title={`Run "${pendingDestructive.command}"?`}
+          description="This command matches a destructive pattern (delete_/remove_/clear_/destroy_) and will run immediately in the Unity Editor."
+          confirmLabel="Run command"
+          confirmVariant="destructive"
+          onConfirm={() => {
+            const pending = pendingDestructive;
+            setPendingDestructive(null);
+            void execute(pending.command, pending.params);
+          }}
+          onCancel={() => setPendingDestructive(null)}
+        />
       )}
     </div>
   );

@@ -94,10 +94,11 @@ export function useAIChat({
   }, [tools, enabledTools]);
 
   const handleGenerate = useCallback(
-    async (contentOverride?: string) => {
+    async (contentOverride?: string, opts?: { reuseUserMessage?: boolean }) => {
       const content = (contentOverride ?? "").trim();
       if (!content) return;
       if (!selectedModel) return;
+      if (generating) return;
       setGenerating(true);
       setError(null);
       setStreamStatus("connecting");
@@ -119,7 +120,11 @@ export function useAIChat({
         content,
         timestamp: new Date(),
       };
-      setMessages((prev) => [...prev, userMessage]);
+      // Retry re-sends the existing last user message, so it must not append
+      // a duplicate bubble for the same prompt.
+      if (!opts?.reuseUserMessage) {
+        setMessages((prev) => [...prev, userMessage]);
+      }
 
       const assistantMessage: Message = {
         id: crypto.randomUUID(),
@@ -250,8 +255,26 @@ export function useAIChat({
         abortRef.current = null;
       }
     },
-    [selectedModel, models, convertToToolDefinitions, logStreamEvent, onVizConfig],
+    [selectedModel, models, generating, convertToToolDefinitions, logStreamEvent, onVizConfig],
   );
+
+  // Re-send the last user turn after a failed or cancelled stream: drop the
+  // failed assistant reply (including any partial content it streamed) and
+  // regenerate without duplicating the user message.
+  const handleRetry = useCallback(() => {
+    let userIdx = -1;
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].role === "user") {
+        userIdx = i;
+        break;
+      }
+    }
+    if (userIdx === -1) return;
+    const userContent = messages[userIdx].content;
+    setMessages((prev) => prev.slice(0, userIdx + 1));
+    setError(null);
+    void handleGenerate(userContent, { reuseUserMessage: true });
+  }, [messages, handleGenerate]);
 
   const handleCancel = useCallback(() => {
     if (abortRef.current) {
@@ -312,6 +335,7 @@ export function useAIChat({
     // Handlers
     handleGenerate,
     handleCancel,
+    handleRetry,
     handleNewChat,
     handleClear,
     handleCopy,

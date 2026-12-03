@@ -29,6 +29,9 @@ export function HyperFramesPage() {
   const [renderResult, setRenderResult] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [composition, setComposition] = useState("index.html");
+  const [examples, setExamples] = useState<string[]>([]);
+  const [examplesUnavailable, setExamplesUnavailable] = useState(false);
 
   const loadStatus = useCallback(async () => {
     try {
@@ -50,6 +53,7 @@ export function HyperFramesPage() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    void loadStatus();
     void loadExamples().then(() => {
       if (!cancelled) setLoading(false);
     });
@@ -60,9 +64,21 @@ export function HyperFramesPage() {
 
   const loadExamples = async () => {
     try {
-      await getHyperFramesExamples();
+      // The endpoint wraps the CLI's `compositions` listing in
+      // { examples: [{ name }] }; the client's declared array type is
+      // narrower than the real payload, so read it defensively.
+      const data = (await getHyperFramesExamples()) as unknown as
+        | { name?: string }[]
+        | { examples?: { name?: string }[] };
+      const list = Array.isArray(data) ? data : (data.examples ?? []);
+      const names = list
+        .map((e) => e.name)
+        .filter((n): n is string => typeof n === "string" && n.length > 0);
+      setExamples(names);
+      setExamplesUnavailable(false);
     } catch {
-      // examples optional
+      setExamples([]);
+      setExamplesUnavailable(true);
     }
   };
 
@@ -86,7 +102,7 @@ export function HyperFramesPage() {
       setRenderResult(null);
       setError(null);
       const res = await renderHyperFramesComposition({
-        composition: "index.html",
+        composition: composition.trim() || "index.html",
         format: "mp4",
         fps: 24,
         quality: "standard",
@@ -188,23 +204,76 @@ export function HyperFramesPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-3">
-        <button
-          onClick={() => void handlePreview()}
-          disabled={previewing}
-          className="inline-flex items-center gap-2 rounded-lg bg-purple-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:ring-offset-2 focus:ring-offset-gray-900 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-        >
-          {previewing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-          {previewing ? "Starting..." : "Launch Preview"}
-        </button>
-        <button
-          onClick={() => void handleRender()}
-          disabled={rendering}
-          className="inline-flex items-center gap-2 rounded-lg bg-gray-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-500/50 focus:ring-offset-2 focus:ring-offset-gray-900 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-        >
-          {rendering ? <Loader2 className="h-4 w-4 animate-spin" /> : <Film className="h-4 w-4" />}
-          {rendering ? "Rendering..." : "Render Composition"}
-        </button>
+      <div className="rounded-xl border border-gray-700/60 bg-gray-900/40 p-4 space-y-3">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="space-y-1">
+            <label
+              htmlFor="hf-composition"
+              className="block text-xs font-medium text-gray-300"
+            >
+              Composition
+            </label>
+            <input
+              id="hf-composition"
+              type="text"
+              list="hf-compositions"
+              value={composition}
+              onChange={(e) => setComposition(e.target.value)}
+              placeholder="index.html"
+              className="w-56 rounded-lg border border-gray-700 bg-black/30 px-3 py-2 text-sm text-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+            />
+            <datalist id="hf-compositions">
+              {[
+                "index.html",
+                "v2/index.html",
+                "v3/index.html",
+                ...examples.filter(
+                  (n) => !["index.html", "v2/index.html", "v3/index.html"].includes(n),
+                ),
+              ].map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+          </div>
+          <div className="flex flex-wrap gap-3 pb-0.5">
+            <button
+              onClick={() => void handlePreview()}
+              disabled={previewing}
+              title="Launch the live HyperFrames dev server — edit and preview compositions in the browser without rendering"
+              className="inline-flex items-center gap-2 rounded-lg bg-purple-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:ring-offset-2 focus:ring-offset-gray-900 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            >
+              {previewing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+              {previewing ? "Starting..." : "Launch Preview"}
+            </button>
+            <button
+              onClick={() => void handleRender()}
+              disabled={rendering}
+              title="Bake the selected composition to an MP4 on the backend — runs to completion and can take several minutes"
+              className="inline-flex items-center gap-2 rounded-lg bg-gray-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-500/50 focus:ring-offset-2 focus:ring-offset-gray-900 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            >
+              {rendering ? <Loader2 className="h-4 w-4 animate-spin" /> : <Film className="h-4 w-4" />}
+              {rendering ? "Rendering..." : "Render Composition"}
+            </button>
+          </div>
+        </div>
+        <p className="text-xs text-gray-400 leading-relaxed">
+          <span className="text-gray-300 font-medium">Preview</span> opens the live dev
+          server for editing. <span className="text-gray-300 font-medium">Render</span>{" "}
+          bakes the composition to a video file on the backend (no live progress — it
+          runs to completion, usually a few minutes).
+        </p>
+        {examplesUnavailable && (
+          <p className="text-xs text-amber-300/80">
+            Examples unavailable — the composition list could not be loaded; type the
+            composition path manually.
+          </p>
+        )}
+        {rendering && (
+          <p className="text-xs text-gray-400 flex items-center gap-2">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            Rendering on the backend — this can take several minutes.
+          </p>
+        )}
       </div>
 
       {previewUrl && (

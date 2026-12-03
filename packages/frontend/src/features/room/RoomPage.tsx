@@ -64,6 +64,7 @@ export function RoomPage() {
   }, []);
 
   const mayaPresence = presence?.maya.state ?? "away";
+  const mayaLastActive = presence?.maya.lastActiveTs ?? null;
   const presenceColor =
     mayaPresence === "present"
       ? "#ffd9a0"
@@ -93,7 +94,11 @@ export function RoomPage() {
           {/* Maya presence chip */}
           <span
             className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-white/70"
-            title="Maya's presence in the room"
+            title={
+              mayaLastActive
+                ? `Maya's presence in the room — last active ${fmtTs(mayaLastActive)}`
+                : "Maya's presence in the room"
+            }
           >
             <span
               className="h-1.5 w-1.5 rounded-full"

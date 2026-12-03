@@ -59,6 +59,53 @@ interface VideoGenerationResult {
   created_at?: number;
 }
 
+interface VideoGenSettingsSnapshot {
+  duration: number;
+  fps: number;
+  resolution: string;
+  selectedAspect: string;
+  cameraMotion: string;
+  motionStrength: number;
+  imageRole: string;
+  mode: "t2v" | "i2v";
+  negativePrompt: string;
+  promptEnhance: boolean;
+}
+
+// The shared history entries only carry prompt + model, so full settings for
+// "Re-run" live in a small side table keyed by model::prompt (latest wins).
+const RERUN_SETTINGS_KEY = "nma:videogen:rerun_settings";
+const RERUN_SETTINGS_MAX = 50;
+
+function saveRerunSettings(key: string, snapshot: VideoGenSettingsSnapshot) {
+  try {
+    const map = JSON.parse(localStorage.getItem(RERUN_SETTINGS_KEY) ?? "{}") as Record<
+      string,
+      VideoGenSettingsSnapshot
+    >;
+    map[key] = snapshot;
+    const keys = Object.keys(map);
+    if (keys.length > RERUN_SETTINGS_MAX) {
+      for (const k of keys.slice(0, keys.length - RERUN_SETTINGS_MAX)) delete map[k];
+    }
+    localStorage.setItem(RERUN_SETTINGS_KEY, JSON.stringify(map));
+  } catch {
+    // localStorage unavailable — Re-run falls back to prompt + model only
+  }
+}
+
+function loadRerunSettings(key: string): VideoGenSettingsSnapshot | null {
+  try {
+    const map = JSON.parse(localStorage.getItem(RERUN_SETTINGS_KEY) ?? "{}") as Record<
+      string,
+      VideoGenSettingsSnapshot
+    >;
+    return map[key] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 interface ExamplePrompt {
   label: string;
   prompt: string;
@@ -181,6 +228,7 @@ export function VideoGenerationPage() {
   const [batchCount, setBatchCount] = useState(1);
   const [selectedAspect, setSelectedAspect] = useState("480p");
   const [mode, setMode] = useState<"t2v" | "i2v">("t2v");
+  const [pendingI2VNotice, setPendingI2VNotice] = useState(false);
   const [inputImagePreview, setInputImagePreview] = useState<string | null>(null);
   const [uploadedImagePath, setUploadedImagePath] = useState<string | null>(null);
   const [imageRole, setImageRole] = useState("first_frame");
@@ -224,6 +272,19 @@ export function VideoGenerationPage() {
         motion_strength: motionStrength,
         enrich_prompt: promptEnhance,
       };
+
+      saveRerunSettings(`${selectedModel}::${prompt}`, {
+        duration,
+        fps,
+        resolution,
+        selectedAspect,
+        cameraMotion,
+        motionStrength,
+        imageRole,
+        mode,
+        negativePrompt,
+        promptEnhance,
+      });
 
       const res = await fetchWithTimeout("/api/integrations/comfyui/generate-video", {
         method: "POST",
@@ -321,18 +382,17 @@ export function VideoGenerationPage() {
     }
   }, [videoModels, selectedModel]);
 
-  // Pick up a pending I2V image sent from the Image Generation page
-  useEffect(() => {
+  // Filename of an image handed off from the Image Generation page, if any
+  const [pendingI2VImage] = useState<string | null>(() => {
     try {
-      const pending = localStorage.getItem("nma:i2v:image");
-      if (pending && mode === "t2v") {
-        setMode("i2v");
-      }
+      const value = localStorage.getItem("nma:i2v:image");
+      // Consume the handoff — otherwise every later visit re-enters I2V mode.
+      if (value) localStorage.removeItem("nma:i2v:image");
+      return value;
     } catch {
-      // localStorage unavailable — ignore and proceed without pending I2V image
+      return null;
     }
-  }, []);
-
+  });
   // Upload image to backend ComfyUI input directory when mode switches to I2V
   const handleImageUpload = useCallback(async (file: File) => {
     const reader = new FileReader();
@@ -358,6 +418,35 @@ export function VideoGenerationPage() {
     setInputImagePreview(null);
     setUploadedImagePath(null);
     setUploadError(null);
+  }, []);
+
+  // Pick up a pending I2V image sent from the Image Generation page
+  useEffect(() => {
+    if (!pendingI2VImage || mode !== "t2v") return;
+    setMode("i2v");
+    setPendingI2VNotice(true);
+    // Best-effort: pull the generated image back through the static output
+    // route and re-upload it so I2V gets a real start frame. If that fails
+    // the banner below still explains the handoff for a manual upload.
+    void (async () => {
+      try {
+        const res = await fetchWithTimeout(`/output/images/${pendingI2VImage}`, {
+          timeout: 15000,
+        });
+        if (!res.ok) return;
+        const blob = await res.blob();
+        const ext = pendingI2VImage.split(".").pop()?.toLowerCase() ?? "";
+        const mime =
+          ext === "jpg" || ext === "jpeg"
+            ? "image/jpeg"
+            : ext === "webp"
+              ? "image/webp"
+              : "image/png";
+        await handleImageUpload(new File([blob], pendingI2VImage, { type: mime }));
+      } catch {
+        // Manual upload path remains available via the banner.
+      }
+    })();
   }, []);
 
   // Get selected model info for VRAM warning
@@ -572,6 +661,20 @@ export function VideoGenerationPage() {
                 <ImageIcon size={16} />
                 <h3 className="text-sm font-semibold text-foreground">Start Image</h3>
               </div>
+              {pendingI2VNotice && !uploadedImagePath && (
+                <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200">
+                  <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+                  <span className="flex-1">
+                    An image was sent from Image Generation - upload it to start I2V.
+                  </span>
+                  <button
+                    onClick={() => setPendingI2VNotice(false)}
+                    className="shrink-0 text-amber-300 hover:text-white underline"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              )}
               {inputImagePreview ? (
                 <div className="space-y-2">
                   <img
@@ -1089,6 +1192,20 @@ export function VideoGenerationPage() {
                       onClick={() => {
                         setPrompt(entry.prompt);
                         setSelectedModel(entry.model);
+                        const snapshot = loadRerunSettings(`${entry.model}::${entry.prompt}`);
+                        if (snapshot) {
+                          setDuration(snapshot.duration);
+                          setFps(snapshot.fps);
+                          setResolution(snapshot.resolution);
+                          setSelectedAspect(snapshot.selectedAspect);
+                          setCameraMotion(snapshot.cameraMotion);
+                          setMotionStrength(snapshot.motionStrength);
+                          setImageRole(snapshot.imageRole);
+                          setNegativePrompt(snapshot.negativePrompt);
+                          setPromptEnhance(snapshot.promptEnhance);
+                          setMode(snapshot.mode);
+                          if (snapshot.mode === "t2v") clearInputImage();
+                        }
                       }}
                       className="btn btn-xs btn-ghost flex-1 flex items-center justify-center gap-1"
                       title="Re-run with same settings"

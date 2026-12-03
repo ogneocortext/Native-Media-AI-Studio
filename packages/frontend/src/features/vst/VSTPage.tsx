@@ -26,6 +26,22 @@ export const fmtTime = formatTime;
 
 const api = getApiBase();
 
+/**
+ * ProcessResponse.output_path is an absolute path under output/audio/.
+ * /api/audio/file/* resolves AUDIO_DIR-relative paths (both / and \\ in the
+ * backend path), so strip everything through "output/audio/" when present
+ * and fall back to the basename — output_name is validated as a plain
+ * filename, so the file always lands directly in AUDIO_DIR.
+ */
+const audioFileUrl = (outputPath: string): string => {
+  const normalized = outputPath.replace(/\\/g, "/");
+  const rel =
+    /(?:^|\/)output\/audio\/(.+)$/.exec(normalized)?.[1] ??
+    normalized.split("/").pop() ??
+    "";
+  return `/api/audio/file/${rel}`;
+};
+
 export function VSTPage() {
   const [plugins, setPlugins] = useState<PluginInfo[]>([]);
   const [chains, setChains] = useState<Chain[]>([]);
@@ -203,6 +219,11 @@ export function VSTPage() {
           >
             {tab.icon}
             {tab.label}
+            {tab.id === "presets" && (
+              <span className="ml-1 rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-gray-400">
+                Soon
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -274,7 +295,9 @@ export function VSTPage() {
           </p>
           {selectedPlugin && (
             <Card title={`Presets for ${selectedPlugin.name}`} icon={<Sparkles size={18} />}>
-              {null}
+              <p className={`${DS.textSm} text-gray-400`}>
+                Preset save/load is coming soon — this section is a placeholder.
+              </p>
             </Card>
           )}
         </div>
@@ -287,12 +310,12 @@ export function VSTPage() {
             <div className={styles.resultItem}>
               <span className={styles.resultLabel}>Output</span>
               <a
-                href={`/api/audio/file/${processingResult.output_path.replace(/^.*output[\\/]audio[\\/]/, '')}`}
+                href={audioFileUrl(processingResult.output_path)}
                 target="_blank"
                 rel="noopener"
                 className={styles.resultValueCyan}
               >
-                {processingResult.output_path.split('/').pop()}
+                {processingResult.output_path.split(/[\\/]/).pop()}
               </a>
             </div>
             <div className={styles.resultItem}>
@@ -314,7 +337,7 @@ export function VSTPage() {
               </span>
             </div>
           </div>
-          <audio controls src={`/api/audio/file/${processingResult.output_path.replace(/^.*output[\\/]audio[\\/]/, '')}`} className={styles.audioPlayer} />
+          <audio controls src={audioFileUrl(processingResult.output_path)} className={styles.audioPlayer} />
         </Card>
       )}
 

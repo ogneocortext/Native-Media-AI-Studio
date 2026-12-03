@@ -57,39 +57,51 @@ export function AnalysisCards({ analysis }: { analysis: AudioAnalysisResult }) {
     analysis.computed_on,
     analysis.schema_version ? `schema v${analysis.schema_version}` : null,
   ].filter(Boolean);
+  // Backend can return 0/NaN for metrics it could not measure; treat those
+  // as missing so the card explains itself instead of showing a bare "--".
+  const hasTempo = Number.isFinite(analysis.tempo_bpm) && analysis.tempo_bpm > 0;
+  const hasDuration =
+    Number.isFinite(analysis.duration_seconds) && analysis.duration_seconds > 0;
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className={DS.card}>
+        <div className={DS.card} title="Detected tempo in beats per minute">
           <div className="flex items-center gap-2 mb-2">
             <Activity size={16} className="text-accent" />
             <span className="text-xs text-muted">Tempo</span>
           </div>
           <p className="text-xl font-bold text-foreground">
-            {analysis.tempo_bpm.toFixed(0) || "--"} BPM
+            {hasTempo ? `${analysis.tempo_bpm.toFixed(0)} BPM` : "Not analyzed"}
           </p>
           <p className="text-xs text-muted">
-            {`Confidence: ${(confidence * 100).toFixed(0)}%`}
+            {hasTempo
+              ? `Confidence: ${(confidence * 100).toFixed(0)}%`
+              : "Run analysis to detect tempo"}
             {analysis.beats_truncated ? " · beat grid capped" : ""}
           </p>
         </div>
-        <div className={DS.card}>
+        <div className={DS.card} title="Track duration in seconds">
           <div className="flex items-center gap-2 mb-2">
             <Clock size={16} className="text-accent" />
             <span className="text-xs text-muted">Duration</span>
           </div>
           <p className="text-xl font-bold text-foreground">
-            {analysis.duration_seconds.toFixed(1) || "--"}s
+            {hasDuration ? `${analysis.duration_seconds.toFixed(1)}s` : "Not analyzed"}
           </p>
           <p className="text-xs text-muted">
-            {`${analysis.beat_count} beats detected`}
-            {analysis.downbeat_times?.length
+            {hasDuration
+              ? `${analysis.beat_count} beats detected`
+              : "Run analysis to measure duration"}
+            {hasDuration && analysis.downbeat_times?.length
               ? ` · ${analysis.downbeat_times.length} downbeats`
               : ""}
           </p>
         </div>
-        <div className={DS.card}>
+        <div
+          className={DS.card}
+          title="Backend-suggested visual treatment for this track"
+        >
           <div className="flex items-center gap-2 mb-2">
             <Scale size={16} className="text-accent" />
             <span className="text-xs text-muted">Visual Style</span>
@@ -103,7 +115,7 @@ export function AnalysisCards({ analysis }: { analysis: AudioAnalysisResult }) {
               : ""}
           </p>
         </div>
-        <div className={DS.card}>
+        <div className={DS.card} title="Spectral centroid in Hz — higher means brighter, more treble-heavy">
           <div className="flex items-center gap-2 mb-2">
             <TrendingUp size={16} className="text-accent" />
             <span className="text-xs text-muted">Brightness (Hz)</span>

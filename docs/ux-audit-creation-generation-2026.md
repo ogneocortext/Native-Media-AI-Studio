@@ -14,10 +14,26 @@ numbers, and a concrete recommendation. Priorities: **High** (blocks task comple
 or causes data loss/confusion), **Medium** (degrades flow or discoverability),
 **Low** (polish).
 
-**Status:** Partial — applied 2026-12-03: progress-poll failure surfacing
+**Status:** Largely applied 2026-12-03 — pass 1: progress-poll failure surfacing
 (Image/Video generation), `fetchWithTimeout` on long submits, music-gen timeout
 raised to 10 min (synchronous generation), VST error toasts + dismissible banner,
-music-video analyze-step failure card with retry. Remaining findings are open.
+music-video analyze-step failure card with retry. Pass 2 (same day): H5 chiptune
+transport driven by `timeupdate` (interval fallback only for silent preview),
+H6 animation export progress bar + cancel, M1 I2V handoff restores the image via
+`/output/images/` + dismissible banner (handoff key now consumed on read),
+M2 Re-run restores full settings via `nma:videogen:rerun_settings` side table,
+M3 lip-sync-no-chorus warning gets "Disable lip-sync and generate",
+M4 pollJob timeout is recoverable (Keep waiting / Check Queue), M5 lyrics-load
+failure notice, M6 kinetic-typography generate polls `/api/jobs/{id}` with live
+status + Retry, M7 music-gen polling capped at 10 min + visibility-gated,
+M8 hyperframes composition input (datalist from examples) + render note +
+loadStatus-on-mount fix, M9 VST output link via `audioFileUrl()` helper,
+L1 unity-control visibility-gated polling, L2 destructive-command ConfirmDialog,
+L3 three.js export duration/FPS dialog, L4 texture-error card + retry,
+L5 "Loading model weights…" busy label, L6 MIDI-import toast (verify), L7
+examples-unavailable note, L8 VST presets "Coming soon", L9 remix pending-track
+dismiss, L10 queue button disabled-in-flight + toasts (hook refactor deferred —
+different job contract).
 
 ---
 
