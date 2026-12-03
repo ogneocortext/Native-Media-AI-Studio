@@ -76,6 +76,7 @@ from .connection import (
 
 # Re-export test analytics CRUD
 from .test_analytics import (
+    cleanup_old_test_results,
     complete_version_checkpoint,
     count_test_runs,
     create_version_checkpoint,
@@ -522,6 +523,7 @@ __all__ = [
     "insert_benchmark_result",
     "list_benchmark_results",
     # test_analytics
+    "cleanup_old_test_results",
     "complete_version_checkpoint",
     "count_test_runs",
     "create_version_checkpoint",

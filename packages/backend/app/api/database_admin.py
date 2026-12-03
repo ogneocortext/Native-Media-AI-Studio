@@ -454,6 +454,7 @@ _PRUNE_ACTIONS: dict[str, tuple[Callable[..., int], int]] = {
     "prune-logs": (db.cleanup_old_log_events, 30),
     "prune-telemetry": (db.cleanup_old_gpu_telemetry, 14),
     "prune-resources": (db.cleanup_old_system_resources, 7),
+    "prune-test-results": (db.cleanup_old_test_results, 30),
 }
 
 #: Whole-file actions run on a held connection, under the lock.
@@ -467,7 +468,7 @@ def database_maintenance(
     """Run one maintenance action and report the on-disk size delta.
 
     Actions: ``vacuum``, ``wal-checkpoint``, ``analyze``, ``prune-logs``,
-    ``prune-telemetry``, ``prune-resources``.
+    ``prune-telemetry``, ``prune-resources``, ``prune-test-results``.
     """
     if action not in _DIRECT_ACTIONS and action not in _PRUNE_ACTIONS:
         raise HTTPException(

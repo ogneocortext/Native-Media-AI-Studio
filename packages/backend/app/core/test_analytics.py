@@ -530,3 +530,51 @@ def get_phase_durations() -> list[dict[str, Any]]:
         }
         for r in rows
     ]
+
+
+def cleanup_old_test_results(keep_days: int = 30) -> int:
+    """Delete test results and runs older than keep_days.
+
+    test_results rows are per-test-case telemetry written on every gate run;
+    without retention the table grows ~10-50k rows/day. Runs are deleted only
+    once they have no remaining results, so analytics for recent runs stay
+    intact. Returns the total rows deleted (results + runs).
+    """
+    cutoff = f"-{keep_days} days"
+    # created_at is written in mixed formats ("YYYY-MM-DD HH:MM:SS" and
+    # ISO "YYYY-MM-DDTHH:MM:SS..."); normalize the T separator so string
+    # comparison against datetime('now', ?) is chronological.
+    norm = "REPLACE(created_at, 'T', ' ')"
+    results_deleted = 0
+    runs_deleted = 0
+    with get_db() as conn:
+        cur = conn.execute(
+            f"DELETE FROM test_results WHERE {norm} < datetime('now', ?)",
+            (cutoff,),
+        )
+        results_deleted = cur.rowcount
+        cur = conn.execute(
+            f"""
+            DELETE FROM test_runs
+            WHERE {norm} < datetime('now', ?)
+              AND NOT EXISTS (
+                  SELECT 1 FROM test_results tr WHERE tr.run_id = test_runs.id
+              )
+            """,
+            (cutoff,),
+        )
+        runs_deleted = cur.rowcount
+        if results_deleted >= 500:
+            from .connection import safe_vacuum
+
+            safe_vacuum(conn)
+    if results_deleted or runs_deleted:
+        import logging
+
+        logging.getLogger(__name__).info(
+            "Cleaned up %d test results and %d test runs older than %d days",
+            results_deleted,
+            runs_deleted,
+            keep_days,
+        )
+    return results_deleted + runs_deleted
