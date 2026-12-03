@@ -25,9 +25,17 @@ interface FilterBarProps {
   onChange: (filter: FilterState) => void;
   /** Hide the file-type filter chips (used when the page is already scoped to one type). */
   hideFileTypeFilter?: boolean;
+  /** Number of files in the current view; shown next to the heading label. */
+  totalCount?: number;
 }
 
-export function FilterBar({ filter, tags, onChange, hideFileTypeFilter = false }: FilterBarProps) {
+export function FilterBar({
+  filter,
+  tags,
+  onChange,
+  hideFileTypeFilter = false,
+  totalCount,
+}: FilterBarProps) {
   const handleQueryChange = (e: ChangeEvent<HTMLInputElement>) => {
     onChange({ ...filter, query: e.target.value });
   };
@@ -157,6 +165,7 @@ export function FilterBar({ filter, tags, onChange, hideFileTypeFilter = false }
             : selectedTag
               ? `Tag: "${selectedTag.name}"`
               : `Total files`}
+          {totalCount !== undefined ? ` (${totalCount})` : ""}
         </span>
       </div>
     </div>

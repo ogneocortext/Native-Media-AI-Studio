@@ -581,6 +581,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
             <FilterBar
               filter={filter}
               tags={tags}
+              totalCount={filesForView.length}
               hideFileTypeFilter={isTypeScoped}
               onChange={(next) =>
                 setFilter({
