@@ -46,12 +46,23 @@ character sheet — see [[flux-3-klein-local-vs-muse-image-division-of-labor-202
 Good for series consistency; a trained LoRA is better for hundreds of
 variations.
 
-## Trainer: kohya sd-scripts
+## Trainer: kohya sd-scripts — INSTALLED 2026-12-03
 
-**Not currently installed** on this machine (checked 2026-12-03 — no
-kohya/ai-toolkit anywhere). Install `kohya-ss/sd-scripts` (v0.12.x;
-v0.13.1 released 2026-11-23) into its own venv — it has heavy deps
-(`transformers`, `diffusers`, `xformers`/`sdpa`, `bitsandbytes` optional).
+**Install (done):** `D:\Backup of Important Data for Windows 11 Upgrade\sd-scripts`
+— git clone of `kohya-ss/sd-scripts` (main @ 2026-12-03) with its own
+uv-managed venv at `sd-scripts\venv\` (Python 3.11.9, torch
+2.14.1+cu126, bitsandbytes 0.50.2 — verified `torch.cuda.is_available()`
+on the 1070 Ti and `sdxl_train_network.py --help` runs clean).
+
+Invoke everything through the venv interpreter:
+
+```powershell
+cd "D:\Backup of Important Data for Windows 11 Upgrade\sd-scripts"
+.\venv\Scripts\python.exe sdxl_train_network.py <args>
+```
+
+Base checkpoint for the protagonist LoRA:
+`D:\Backup of Important Data for Windows 11 Upgrade\ComfyUI\models\checkpoints\animagine-xl-4.0.safetensors` (6.46 GB).
 
 Entry point for SDXL: **`sdxl_train_network.py`** (not `train_network.py`).
 
@@ -108,6 +119,42 @@ older arch): **expect ~4–8 s/step → 1400–2000 steps ≈ 2.5–4.5 hours**.
 Overnight-able, not lunch-break-able. Cache latents+TE outputs first so
 epoch 2+ doesn't recompute them.
 
+## Draft launch command (fill in dataset dir + trigger)
+
+```powershell
+cd "D:\Backup of Important Data for Windows 11 Upgrade\sd-scripts"
+.\venv\Scripts\python.exe sdxl_train_network.py `
+  --pretrained_model_name_or_path "D:\Backup of Important Data for Windows 11 Upgrade\ComfyUI\models\checkpoints\animagine-xl-4.0.safetensors" `
+  --dataset_config dataset.toml `
+  --output_dir "D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\stable-diffusion\models\loras\_training_out" `
+  --network_module networks.lora `
+  --network_dim 8 --network_alpha 4 `
+  --network_train_unet_only `
+  --gradient_checkpointing `
+  --cache_latents --cache_latents_to_disk `
+  --cache_text_encoder_outputs --cache_text_encoder_outputs_to_disk `
+  --optimizer_type AdamW8bit `
+  --mixed_precision fp16 `
+  --learning_rate 1e-4 `
+  --lr_scheduler cosine `
+  --max_train_steps 1600 `
+  --save_every_n_steps 400 `
+  --bucket_reso_steps 32 `
+  --logging_dir logs `
+  --log_with tensorboard `
+  --xformers   # only if sdpa proves slow; sdpa is the default and fine
+```
+
+Notes on the draft:
+- `dataset.toml` needs writing once images exist — see kohya docs
+  (`docs/train_config.md`); one `[[datasets]]` entry per resolution
+  bucket, `num_repeats` ~10.
+- `--max_train_steps 1600` ≈ 20 imgs × 10 repeats × 8 epochs.
+- First run is a **smoke test**: ~300 steps on ~10 images to validate
+  the pipeline before the full overnight run.
+- Watch step time + GPU power draw for the first 30 steps (see the
+  slowdown trap above).
+
 ## After training
 
 - Output: `.safetensors` LoRA (~100–250 MB for dim 8–16) → drop into
@@ -125,11 +172,12 @@ epoch 2+ doesn't recompute them.
    protagonist (generated turnsheets from `/create/character-sheet`,
    Blender renders, hand art)? Training needs a real dataset; the
    character-sheet page that just landed is the natural producer.
-2. ** kohya install** — want me to set up `sd-scripts` in a dedicated
-   venv under `tools/` or a sibling dir? It's a chunky install
-   (~2–3 GB of deps).
+2. ~~kohya install~~ — **done 2026-12-03**, see Trainer section.
 3. **First run target** — I'd suggest a quick 300-step smoke train on
    ~10 images to validate the pipeline end-to-end before the full run.
+4. **Trigger word** — pick an invented token (e.g. `kilo_x9`-style);
+   it goes first in every prompt and stays out of captions' descriptive
+   tags.
 
 ## Sources
 
