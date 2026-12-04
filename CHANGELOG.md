@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added - Media Library: image preview + in-app lightbox in the detail dialog
+- Clicking an image file in the Media Library now renders an inline preview inside the detail dialog (previously the dialog showed metadata only — there was no way to view an image larger than its grid thumbnail).
+- Clicking the preview opens a full-size **in-app lightbox** overlay (z-60, above the dialog) instead of a new browser tab — Escape, the ✕ button, or clicking the backdrop returns to the library without losing place.
+
 ### Added - bonsai-2 ternary models: best local router, verified into chat picker and pipelines (D89)
 - **Pulled `bonsai-2:9b` (3.2 GB) and `bonsai-2:4b` (1.6 GB)** — Prism ML's ternary (~1.76-bit) rebuilds of Qwen3.5, arch `qwen35`, with vision + tools + thinking + 256K context. Ollama 0.40.18 runs them natively (the stock-build GGUF warning applies to raw files, not the packaged runner).
 - **Skill-routing eval (`tools/evals/run-skill-routing-evals.py`, 40 cases): `bonsai-2:9b` scored 97.5%** — new best local, ahead of llama3.1:8b and Bonsai-27B (both 87.5%); `bonsai-2:4b` scored 87.5% at a third of llama3.1:8b's footprint. Vision probe PASS (honest scene read on the dark Room render); bounded scout job PASS, logged to `tools/model-reliability/observed.jsonl`.
