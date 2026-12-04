@@ -57,7 +57,7 @@ type: entity
 > **2026-12 model sweep cleanup** (evidence: coverage matrix below): deleted `sd_xl_base_1.0` (6.46 GB), `kandinsky5lite_i2v_5s` (4.26 GB), `wan2.1_t2v_1.3B_fp16` (2.64 GB), `wan_2.1_vae` (0.24 GB), `qwen_2.5_vl_7b_fp8_scaled` (8.74 GB) — **~19.5 GB freed** (D: free 321.4→340.9 GB). `umt5_xxl_fp16.safetensors` (10.6 GB) was evaluated and KEPT: `adapters/comfyui.py` prefers it as the Wan2.2/LTXV text encoder.
 >
 > **Settled lanes (do not re-litigate):**
-> - **Image:** Animagine XL 4.0 = primary (anime + explicit-capable). FLUX dev/schnell GGUF = general quality. SD3.5 Turbo GGUF = fast drafts.
+> - **Image:** Animagine XL 4.0 = primary (anime + explicit-capable). FLUX dev/schnell GGUF = general quality. SD3.5 Turbo GGUF = fast drafts. **FLUX 3 Image Klein int8** (added 2026-12-03) = newest-gen editor/multi-ref model — see [[flux-3-klein-local-vs-muse-image-division-of-labor-2026]] for prompting + Klein-vs-Muse split.
 > - **Upscale:** `4x-UltraSharp` = anime lane; `4x-ClearRealityV1` = photo-real lane only.
 > - **Video:** Wan2.2 TI2V-5B GGUF = quality (~10 min/clip); LTXV-2B fp8 = speed (~90 s/clip). Video is auxiliary — primary pipeline is generated frames assembled stop-motion style.
 > - **AnimateDiff:** `v1-5-pruned-emaonly` is its SD1.5 base ONLY — excluded from txt2img via `is_txt2img_checkpoint()`.
@@ -75,6 +75,7 @@ type: entity
 | [Add SD1.5/SDXL/SD3]          | Checkpoint                        | `models/checkpoints/`                                          | 2-7 GB               | ✅ Add as needed (8GB-safe)                                 |
 | **BiRefNet**                  | Background removal (hair/fur)     | `models/background_removal/birefnet.safetensors`               | <2 GB                | ✅ New Sep 2026 — fits 8GB                                  |
 | **VOID**                      | Video object deletion             | API node                                                       | <4 GB                | ✅ New Sep 2026 — fits 8GB                                  |
+| **FLUX 3 Image Klein int8**   | Image T2I/edit/multi-ref (5.6B)   | `models/diffusion_models/flux3-image-klein-int8-convrot.safetensors` + `text_encoders/qwen3vl_4b_int8_convrot` + `qwen3.5_9b_..._w4a8` upsampler + `vae/flux2-vae` | ~5-7 GB | ✅ Added 2026-12-03 — 768px verified; 1024 needs idle GPU |
 
 > [!warning] Wan 2.2 5B/14B FP16 models deleted — too large for 8GB GPU
 > The Wan 2.2 5B FP16 model (`wan2.2_ti2v_5B_fp16.safetensors`, 9.5GB), UMT5 XXL text encoder (`umt5_xxl_fp8_e4m3fn_scaled.safetensors`, 6.4GB), and associated text encoder (`model.safetensors`, 8.9GB) have been deleted. They require 16-24GB VRAM and will OOM on GTX 1070 Ti (8GB). **Do not re-download FP16 models.** Use **Wan 2.2 TI2V-5B GGUF** (Q4/Q5 + CPU T5 offload) for 8GB-quality video, or **AnimateDiff Evolved** for fastest iteration — both work with your 8GB GPU using `--lowvram` mode.
@@ -101,6 +102,7 @@ inventory row.
 | `animagine-xl-4.0` | Image (SDXL anime, uncensored) | ✅ SFW→explicit, cel + soft-shaded stacks, 8-pose matrix | [[animagine-xl-4-0-tag-reference-order-rating-score-and-temporal-tags-2026]], [[danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026]] |
 | `sd3.5_large_turbo` GGUF | Image | ✅ Smoke + img2img/inpaint | [[comfyui-sd3-5-turbo-gguf-on-8gb-vae-triple-text-encoders-and-what-actually-broke-2026]], [[prompting-guide-for-local-gguf-image-models-flux-1-schnell-and-sd3-5-turbo-2026]] |
 | `flux1-dev` / `flux1-schnell` GGUF | Image | ✅ Smoke + laugh-cycle inpaint | [[prompting-guide-for-local-gguf-image-models-flux-1-schnell-and-sd3-5-turbo-2026]] |
+| FLUX 3 Image Klein int8 (distilled) | Image T2I/edit | ✅ 768×768 t2i verified 2026-12-03 (16 steps, cfg 1); 1024 OOM'd under GPU contention | [[flux-3-klein-local-vs-muse-image-division-of-labor-2026]] |
 | Wan 2.1 1.3B fp16 | Video | 🗑️ **Deleted 2026-12 cleanup** — smoke test took ~25 min for 2 s with poor prompt adherence; superseded by Wan2.2 GGUF (quality) and LTXV (speed). `wan_2.1_vae` deleted with it. | this section |
 | Wan 2.2 TI2V-5B GGUF | Video | ✅ Verified 2026-09-20 — 81f @ 832×480, ~6.5 GB VRAM, ~10 min, prompt-coherent | Wan 2.2 troubleshooting callout below |
 | LTXV-2B distilled fp8 | Video | ✅ Benchmarked — 512×512 24f: 165 s; 832×480 24f: 90 s, both success | `docs/knowledge-library/benchmarks/video-model-8gb-2026.json` |
