@@ -2532,8 +2532,55 @@ Rules: `docs/plans/tasks/README.md`
   baked-in recommendation: default after acceptance, Kokoro one click
   away — flipping `live.voice`/`default_voice` in tts.json is the whole
   change). Automated evidence so far is listed under Verification.
+- **Owner call test (2026-12-03):** Nate placed a real Voice Live call
+  with "Maya (ZONOS)" selected; Maya answered via POST
+  /api/voice/call/answer; two-way audio confirmed (he heard ZONOS speech;
+  his mic, once enabled in Windows, transcribed back). Nate's verdict:
+  ZONOS "seems to be working better" than the old route. The default flip
+  (live.voice/default_voice in tts.json) remains the owner's call, not yet
+  given. The call also surfaced the navigation-drop bug, fixed under
+  T-VOICE-09.
 - **Last session:** Devin, 2026-11-30 — implementation + automated
   verification complete; awaiting owner call test.
+
+### T-VOICE-09 — Call session survives in-app navigation (follows T-VOICE-08)
+
+- **Status:** doing
+- **Goal:** Owner report (2026-12-03, during the live ZONOS call):
+  navigating to another Studio page mid-call dropped the call, while a
+  page refresh did not. Owner wants to hear Maya while moving through
+  pages. Cause: CallPanel owned the call WebSocket, mic capture, and
+  playback, and its unmount cleanup closed the session; a refresh
+  survived only because the remount landed inside the backend's ~4 s
+  disconnect grace, while navigation mounts no panel anywhere else, so
+  the grace expired and the backend ended the call.
+- **Changes:** the session logic moved verbatim out of CallPanel into
+  CallSessionProvider (features/voice-call/CallSessionContext.tsx),
+  mounted once in App.tsx inside the app shell; CallPanel is now a pure
+  view of that context (same JSX and actions; speak takes the text plus
+  the panel's selected voice). New CallDock renders in the shell on every
+  page except /voice-live while a call is ringing or connected: status,
+  timer, Answer/Decline for an incoming call, Mute for Nate, End/Cancel,
+  and an Open link back to Voice Live, so the live line stays visible
+  with a hang-up always at hand. Intended side effect: the line now joins
+  at app load when a role is stored (previously only when visiting Voice
+  Live), so an incoming call rings on any page.
+- **Verification:** sandbox tsc --noEmit shows only the 2 known
+  RoomCanvas postprocessing errors (modules absent from the sandbox
+  clone's node_modules, present on the rig). Live behavior is not
+  verifiable from the sandbox; rig-side acceptance below is owed.
+- **Files:** packages/frontend/src/features/voice-call/CallSessionContext.tsx
+  (new), packages/frontend/src/features/voice-call/CallPanel.tsx,
+  packages/frontend/src/features/voice-call/CallDock.tsx (new),
+  packages/frontend/src/App.tsx, docs/plans/tasks/platform-and-workflow.md
+  (this entry)
+- **Acceptance:** on the rig after pull: place or receive a call on
+  /voice-live, then navigate to two other pages mid-call; the call stays
+  connected, Maya's speech keeps playing, Nate's mic keeps transcribing,
+  and the dock shows the live call with working Mute and End; ending
+  from the dock returns the backend call state to idle.
+- **Last session:** Maya, 2026-12-03 — implementation + sandbox tsc;
+  awaiting rig pull and owner live pass.
 
 ### T-PLT-74 — The Room: Visual Fixes Round 2 (follows T-PLT-61)
 
