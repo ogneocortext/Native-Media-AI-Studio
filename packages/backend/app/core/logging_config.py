@@ -153,7 +153,11 @@ _PII_IP_V4_RE = re.compile(
     r"(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)\."
     r"(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d))\b"
 )
-_PII_WINDOWS_PATH_RE = re.compile(r"[A-Za-z]:\\(?:[^\"'\n\r]+\\)*[^\"'\n\r:]+")
+_PII_WINDOWS_PATH_RE = re.compile(r"(?:[A-Za-z]:)?\\Users\\[^\"'\n\r]+(?:\\[^\"'\n\r]+)*")
+# Only redact paths under user profile directories (Users\) — those contain
+# usernames and other PII. System paths (Program Files, Windows) and user
+# data on other drives (D:\Backup\...) are preserved so debug output keeps
+# useful path context.
 # Narrower API-key heuristic: common prefixes or 40+ hex/base64 chars, to avoid
 # redacting innocuous long alphanumeric tokens (hashes, UUIDs without dashes).
 _PII_API_KEY_RE = re.compile(

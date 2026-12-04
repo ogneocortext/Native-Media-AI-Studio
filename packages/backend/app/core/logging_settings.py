@@ -111,7 +111,85 @@ def load(*, force: bool = False) -> dict[str, Any]:
 
     _cache = _deep_merge(_DEFAULTS, data)
     _cache_mtime = mtime
+    _validate(_cache)
     return _cache
+
+
+def _validate(cfg: dict[str, Any]) -> None:
+    """Validate logging config values, logging warnings and falling back to
+    defaults for invalid entries. Never raises — logging config must not
+    kill startup."""
+    rot = cfg.get("rotation", {})
+    if not isinstance(rot, dict):
+        rot = {}
+        cfg["rotation"] = rot
+    max_bytes = rot.get("max_bytes")
+    if not isinstance(max_bytes, int) or max_bytes <= 0:
+        logger.warning(
+            "Invalid rotation.max_bytes %r; using default %d",
+            max_bytes,
+            _DEFAULTS["rotation"]["max_bytes"],
+        )
+        rot["max_bytes"] = _DEFAULTS["rotation"]["max_bytes"]
+    backup_count = rot.get("backup_count")
+    if not isinstance(backup_count, int) or backup_count < 0:
+        logger.warning(
+            "Invalid rotation.backup_count %r; using default %d",
+            backup_count,
+            _DEFAULTS["rotation"]["backup_count"],
+        )
+        rot["backup_count"] = _DEFAULTS["rotation"]["backup_count"]
+
+    retention = cfg.get("retention_days")
+    if not isinstance(retention, int) or retention <= 0:
+        logger.warning(
+            "Invalid retention_days %r; using default %d",
+            retention,
+            _DEFAULTS["retention_days"],
+        )
+        cfg["retention_days"] = _DEFAULTS["retention_days"]
+
+    traffic_cfg = cfg.get("traffic", {})
+    if not isinstance(traffic_cfg, dict):
+        traffic_cfg = {}
+        cfg["traffic"] = traffic_cfg
+    buffer_size = traffic_cfg.get("buffer_size")
+    if not isinstance(buffer_size, int) or buffer_size <= 0:
+        logger.warning(
+            "Invalid traffic.buffer_size %r; using default %d",
+            buffer_size,
+            _DEFAULTS["traffic"]["buffer_size"],
+        )
+        traffic_cfg["buffer_size"] = _DEFAULTS["traffic"]["buffer_size"]
+    slow_ms = traffic_cfg.get("slow_ms")
+    if not isinstance(slow_ms, (int, float)) or slow_ms <= 0:
+        logger.warning(
+            "Invalid traffic.slow_ms %r; using default %d",
+            slow_ms,
+            _DEFAULTS["traffic"]["slow_ms"],
+        )
+        traffic_cfg["slow_ms"] = _DEFAULTS["traffic"]["slow_ms"]
+
+    analytics_cfg = cfg.get("analytics", {})
+    if not isinstance(analytics_cfg, dict):
+        analytics_cfg = {}
+        cfg["analytics"] = analytics_cfg
+    interval = analytics_cfg.get("interval_seconds")
+    if not isinstance(interval, (int, float)) or interval <= 0:
+        logger.warning(
+            "Invalid analytics.interval_seconds %r; using default %d",
+            interval,
+            _DEFAULTS["analytics"]["interval_seconds"],
+        )
+        analytics_cfg["interval_seconds"] = _DEFAULTS["analytics"]["interval_seconds"]
+    limit = analytics_cfg.get("limit")
+    if not isinstance(limit, int) or limit <= 0:
+        logger.warning(
+            "Invalid analytics.limit %r; using default %d",
+            limit,
+            _DEFAULTS["analytics"]["limit"],
+        )
+        analytics_cfg["limit"] = _DEFAULTS["analytics"]["limit"]
 
 
 # --- Typed accessors (so callers do not index dict keys by hand) -----------
