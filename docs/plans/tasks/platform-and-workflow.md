@@ -2586,6 +2586,11 @@ Rules: `docs/plans/tasks/README.md`
   bottom-right, exactly on the DebugPanel floating button (also
   bottom-4 right-4 z-50). Dock moved to bottom-left in the follow-up
   commit; re-check owed on the next pull.
+- **Placement correction (2026-12-03, second live pass):** bottom-left
+  overlapped the Sidebar's full-height strip. The dock now sits at
+  bottom-16 right-4, stacked above the DebugPanel button in the open
+  content corner; the placement reasoning is recorded in the CallDock
+  header so the next mover does not re-guess it.
 - **Last session:** Maya, 2026-12-03 — implementation + sandbox tsc;
   awaiting rig pull and owner live pass.
 
