@@ -9,7 +9,7 @@
  * When `defaultFileType` is not "all", the file type filter chips are hidden
  * (the page is already scoped) and the page title/icon reflect the type.
  */
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import {
   Square,
   Music,
@@ -43,6 +43,13 @@ import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { formatFileSize, formatDateTime } from "../../utils/format";
 import { audioEntryLabel } from "../../state/audioNaming";
 import { DS } from "../../styles/designSystem";
+
+// three.js/R3F is heavy — keep it out of the library chunk and only fetch
+// it when a 3D file's detail dialog actually opens.
+const ModelPreview = lazy(async () => {
+  const m = await import("../generate3d/ModelPreview");
+  return { default: m.ModelPreview };
+});
 
 const PAGE_SIZE = 50;
 
@@ -799,6 +806,20 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                   className="w-full max-h-96 object-contain bg-black/40"
                 />
               </button>
+            )}
+
+            {selectedFile.file_type === "3d" && (
+              <div className="mb-3">
+                <Suspense
+                  fallback={
+                    <div className="aspect-square rounded-lg border border-white/10 bg-black/40 flex items-center justify-center text-sm text-muted">
+                      Loading 3D viewer…
+                    </div>
+                  }
+                >
+                  <ModelPreview url={getOutputUrl(selectedFile.relative_path)} />
+                </Suspense>
+              </div>
             )}
 
             <div className="flex items-center gap-2 mb-3">
