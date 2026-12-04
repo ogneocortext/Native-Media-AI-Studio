@@ -2579,6 +2579,13 @@ Rules: `docs/plans/tasks/README.md`
   connected, Maya's speech keeps playing, Nate's mic keeps transcribing,
   and the dock shows the live call with working Mute and End; ending
   from the dock returns the backend call state to idle.
+- **Owner live pass (2026-12-03, same evening):** after the rig pull,
+  Nate placed a call and navigated pages mid-call; the call stayed
+  connected well past the old ~4 s grace death, his mic transcribed, and
+  the dock was visible on other pages. One defect: the dock sat at
+  bottom-right, exactly on the DebugPanel floating button (also
+  bottom-4 right-4 z-50). Dock moved to bottom-left in the follow-up
+  commit; re-check owed on the next pull.
 - **Last session:** Maya, 2026-12-03 — implementation + sandbox tsc;
   awaiting rig pull and owner live pass.
 
