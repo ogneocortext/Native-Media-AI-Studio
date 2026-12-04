@@ -6,14 +6,26 @@ table so the frontend can display per-category size totals and the backend
 can reason about VRAM budget before loading a model.
 
 All paths are stored repo-relative so they survive moves of the checkout.
+
+Startup caching:
+  The model directory tree is scanned on every backend startup.  To avoid
+  re-scanning thousands of model files when nothing has changed, the max
+  mtime of the models root directory is persisted to
+  ``output/logs/model_scan_cache.json``.  On subsequent startups the cached
+  mtime is compared against the current max mtime; if unchanged, the full
+  rglob/stat/upsert scan is skipped entirely.
 """
 
 from __future__ import annotations
 
+import json
 import logging
+import os
+import time
 from typing import TYPE_CHECKING, Any
 
 from ..core.connection import get_db
+from ..core.logging_config import LOG_DIR
 from .cuda_kernels import waveform_peaks_cuda  # noqa: F401  (keeps CUDA import path warm)
 
 if TYPE_CHECKING:
@@ -49,6 +61,69 @@ _MODEL_EXTENSIONS = {".safetensors", ".ckpt", ".pt", ".pth", ".gguf", ".bin"}
 
 # Common trigger word sidecar extensions.
 _TRIGGER_EXTENSIONS = {".txt"}
+
+# Cache file for model scan mtime, persisted across backend restarts.
+_MODEL_SCAN_CACHE_FILE = LOG_DIR / "model_scan_cache.json"
+
+# Cache entry TTL — if the cache file is older than this, force a rescan.
+_MODEL_SCAN_CACHE_TTL_SECONDS = 7 * 24 * 60 * 60  # 7 days
+
+
+def _read_model_scan_cache() -> dict[str, Any] | None:
+    """Read the persisted model scan cache from disk.
+
+    Returns None if the cache file is missing, unreadable, or stale.
+    """
+    try:
+        if not _MODEL_SCAN_CACHE_FILE.exists():
+            return None
+        data = json.loads(_MODEL_SCAN_CACHE_FILE.read_text(encoding="utf-8"))
+        cache_time = data.get("cache_time", 0)
+        if time.time() - cache_time > _MODEL_SCAN_CACHE_TTL_SECONDS:
+            return None
+        return data
+    except (OSError, json.JSONDecodeError, ValueError):
+        return None
+
+
+def _write_model_scan_cache(max_mtime: float) -> None:
+    """Persist the current models-root max mtime to the cache file."""
+    try:
+        _MODEL_SCAN_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        _MODEL_SCAN_CACHE_FILE.write_text(
+            json.dumps(
+                {"cache_time": time.time(), "max_mtime": max_mtime},
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+    except OSError as e:
+        logger.warning("Failed to write model scan cache: %s", e)
+
+
+def _compute_models_root_max_mtime(models_root: Path) -> float:
+    """Return the max mtime of any file under ``models_root``.
+
+    Only walks directories (not individual model files) so this is fast
+    even with thousands of model files.  Returns 0 if the directory
+    doesn't exist.
+    """
+    max_mtime = 0.0
+    try:
+        for dirpath, _dirnames, _filenames in os.walk(models_root):
+            try:
+                mtime = (
+                    dirpath.stat().st_mtime
+                    if hasattr(dirpath, "stat")
+                    else os.path.getmtime(dirpath)
+                )
+            except OSError:
+                continue
+            if mtime > max_mtime:
+                max_mtime = mtime
+    except OSError:
+        pass
+    return max_mtime
 
 
 def _read_trigger_words(path: Path) -> list[str]:
@@ -259,6 +334,18 @@ def scan_comfyui_models(comfyui_dir: Path | None = None) -> dict[str, int]:
         logger.warning("ComfyUI models dir does not exist: %s", models_root)
         return {}
 
+    # --- Startup cache check ---
+    # If the max mtime of the models root hasn't changed since the last
+    # successful scan, skip the full rglob/stat/upsert scan entirely.
+    current_max_mtime = _compute_models_root_max_mtime(models_root)
+    cache = _read_model_scan_cache()
+    if cache is not None and cache.get("max_mtime") == current_max_mtime:
+        logger.info(
+            "Model scan cache hit (max_mtime=%s) — skipping rescan",
+            current_max_mtime,
+        )
+        return {}
+
     counts: dict[str, int] = {}
 
     with get_db() as conn:
@@ -315,6 +402,9 @@ def scan_comfyui_models(comfyui_dir: Path | None = None) -> dict[str, int]:
             counts[category] = count
 
         conn.commit()
+
+    # Persist the max mtime so the next startup can skip the rescan.
+    _write_model_scan_cache(current_max_mtime)
 
     logger.info("Local model scan complete: %s", counts)
     return counts

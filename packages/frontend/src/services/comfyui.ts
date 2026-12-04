@@ -549,6 +549,88 @@ export function subscribeToProgress(
   };
 }
 
+/**
+ * Start ComfyUI via the backend service manager.
+ */
+export async function startComfyui(port?: number): Promise<{
+  success: boolean;
+  message?: string;
+  error?: string;
+}> {
+  const base = getApiBase();
+  const body = port ? JSON.stringify({ port }) : undefined;
+  const response = await fetchWithTimeout(`${base}/api/services/comfyui/start`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body,
+    timeout: 30000,
+  });
+  if (!response.ok) {
+    return { success: false, error: response.statusText };
+  }
+  return response.json();
+}
+
+/**
+ * Stop ComfyUI via the backend service manager.
+ */
+export async function stopComfyui(): Promise<{
+  success: boolean;
+  message?: string;
+  error?: string;
+}> {
+  const base = getApiBase();
+  const response = await fetchWithTimeout(`${base}/api/services/comfyui/stop`, {
+    method: "POST",
+    timeout: 60000,
+  });
+  if (!response.ok) {
+    return { success: false, error: response.statusText };
+  }
+  return response.json();
+}
+
+/**
+ * Get ComfyUI service status via the backend.
+ */
+export async function getComfyuiServiceStatus(): Promise<{
+  installed: boolean;
+  running: boolean;
+  version?: string;
+  bridge?: unknown;
+}> {
+  const base = getApiBase();
+  const response = await fetchWithTimeout(`${base}/api/services/comfyui/status`, {
+    timeout: 10000,
+  });
+  if (!response.ok) {
+    return { installed: false, running: false };
+  }
+  return response.json();
+}
+
+/**
+ * Restart ComfyUI via the backend service manager.
+ */
+export async function restartComfyui(port?: number): Promise<{
+  success: boolean;
+  message?: string;
+  error?: string;
+}> {
+  const base = getApiBase();
+  const body = port ? JSON.stringify({ port }) : undefined;
+  const response = await fetchWithTimeout(`${base}/api/services/comfyui/restart`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body,
+    timeout: 120000,
+  });
+  if (!response.ok) {
+    return { success: false, error: response.statusText };
+  }
+  return response.json();
+}
+
 export default {
   queuePrompt,
   getQueueStatus,
@@ -565,5 +647,9 @@ export default {
   uploadAudio,
   uploadVideo,
   subscribeToProgress,
+  startComfyui,
+  stopComfyui,
+  getComfyuiServiceStatus,
+  restartComfyui,
   ComfyUIError,
 };
