@@ -259,6 +259,7 @@ VAE Decode → Save Image
 
 ## Related
 
+- [[character-lora-training-on-8gb-pascal-2026|Character LoRA training on 8GB Pascal]] — the training-side runbook (kohya settings, dataset spec, runtime, silent-slowdown trap)
 - [[loras-beneficial-for-current-models-on-gtx-1070-ti-8gb-pascal-november-2026|LoRAs for current models on 8GB Pascal]] — which LoRAs to download per model family
 - [[running-video-image-and-3d-gen-models-on-gtx-1070-ti-8gb-pascal-november-2026|Gen models on 8GB Pascal]] — overall model fit on Pascal
 - [[fp32-precision-and-model-sizing-for-gtx-1070-ti-pascal-8gb-november-2026|FP32 precision and model sizing]] — VRAM budgeting on Pascal

@@ -1,0 +1,142 @@
+---
+tags:
+  - ai
+  - hardware-8gb
+  - hardware-pascal
+  - platform-comfyui
+  - technical
+aliases:
+  - Character LoRA Training 8GB
+  - kohya SDXL LoRA on Pascal
+cssclasses:
+  - technical-guide
+date: 2026-12-03
+type: synthesis
+---
+
+# Character LoRA training on 8 GB Pascal — the runbook
+
+> [!info] Purpose
+> Companion to [[character-adaptation-lora-best-practices-november-2026]]
+> (which covers *using* LoRAs). This doc covers *training* a character
+> LoRA locally on the GTX 1070 Ti 8 GB — trainer choice, verified
+> low-VRAM settings, dataset spec, expected runtime, and the silent-
+> slowdown failure mode that will eat a day if you hit it.
+
+---
+
+## Decision first: which model family
+
+The character is an **original anime/stylized music-video protagonist**.
+That points at an **SDXL-lineage LoRA**, not FLUX 3 Klein:
+
+- **FLUX 3 Klein LoRA requires Klein Base (bf16, ~11+ GB)** — does not fit
+  8 GB for training, and no local trainer path exists on Pascal.
+  Cloud-only if ever needed.
+- **SDXL-lineage LoRA trains fine on 8 GB** with kohya sd-scripts —
+  verified on an RTX 5060 Ti 8 GB (same memory class, ~3-5× faster than
+  our 1070 Ti).
+- Our primary anime checkpoint is **`animagine-xl-4.0`** — train the LoRA
+  on *that exact file*. LoRAs do not transfer across lineages or even
+  across versions of the same family (Animagine XL v3 LoRA ≠ v4).
+
+**Fallback with zero training:** Klein/FLUX multi-reference conditioning
+(`<ref_image_N>` + `Set Reference Multi Latent`) anchored on a canonical
+character sheet — see [[flux-3-klein-local-vs-muse-image-division-of-labor-2026]].
+Good for series consistency; a trained LoRA is better for hundreds of
+variations.
+
+## Trainer: kohya sd-scripts
+
+**Not currently installed** on this machine (checked 2026-12-03 — no
+kohya/ai-toolkit anywhere). Install `kohya-ss/sd-scripts` (v0.12.x;
+v0.13.1 released 2026-11-23) into its own venv — it has heavy deps
+(`transformers`, `diffusers`, `xformers`/`sdpa`, `bitsandbytes` optional).
+
+Entry point for SDXL: **`sdxl_train_network.py`** (not `train_network.py`).
+
+### Verified low-VRAM settings (8 GB class)
+
+From kohya's own SDXL guide + a measured 8 GB training run
+(RTX 5060 Ti, sd-scripts v0.12.0, 2026-10):
+
+| Setting | Value | Why |
+|---------|-------|-----|
+| `--network_train_unet_only` | ON | SDXL has two text encoders; training both gives "unexpected" results per kohya. Also the biggest VRAM save. |
+| `--gradient_checkpointing` | ON | Required at 8 GB. |
+| `--cache_latents` / `--cache_latents_to_disk` | ON | Latents cached once; huge speed+VRAM win on repeated epochs. |
+| `--cache_text_encoder_outputs` (+ `_to_disk`) | ON | Same for TE outputs. |
+| Optimizer | `AdamW8bit` or `Adafactor` | 8-bit optimizers are the standard 8 GB choice. Prodigy also works and removes LR tuning. |
+| `--mixed_precision` | `fp16` (or `no`+`full_fp16`) | **Pascal has no bf16** — do not use bf16 flags. fp16 mixed is the path. `fp8_base` is experimental and untested on sm_61 — skip it. |
+| Network dim/alpha | dim **8–16**, alpha = dim/2 | kohya recommends dim 4–8 at 8 GB; the measured run used the recommended preset. Start 8, raise to 16 only if likeness under-trains. |
+| Resolution | 1024 (SDXL native) with `--bucket_reso_steps 32` | 768 works if VRAM is tight; 1024 is the quality target. |
+| Batch size | **1** | Non-negotiable at 8 GB. |
+| LR | unet ≈ 1e-4, TE ≈ 5e-5 (if TE trained) — or let Prodigy/Adafactor handle it | |
+| Steps | ~1500–3000 total | 20 imgs × 10 repeats × ~7–10 epochs ≈ 1400–2000 steps |
+
+### ⚠️ The silent 69–203× slowdown
+
+Measured on 8 GB: if `gradient_checkpointing` is OFF, or TE training /
+batch>1 creeps in, kohya does **not** error — it silently spills to
+shared system memory and each step goes from ~1.3 s to 88–258 s
+(69–203× slower; a 1200-step run becomes 29–86 hours). Telltale signs:
+
+- Step time jumps to tens of seconds
+- GPU utilization stays ~95% but **power draw drops to ~35 W**
+  (healthy training pulls ~100 W+ on that card)
+
+Check step-time after the first ~30 steps before walking away. If it's
+minutes-per-step, kill and fix flags — do not let it run overnight.
+
+## Dataset spec (recap from the usage doc, training-side)
+
+- **15–30 images** (20 is the sweet spot), 1024 px, character-only or
+  cropped tight — no other faces.
+- Variety: pose, lighting, background, expression, outfit.
+- Constant identity features (face, hair color, signature accessory)
+  stay **out of captions** — they bind to the trigger word.
+- Captions: `trigger_word, 1girl, <varying traits>` — unique invented
+  token, identical spelling everywhere, ASCII only.
+- Tag captions with WD14 tagger (kohya GUI has it built in) then hand-
+  edit per the captioning rules.
+
+## Expected runtime on the 1070 Ti
+
+RTX 5060 Ti 8 GB reference: **~1.27 s/step** → 1200 steps ≈ 25 min.
+GTX 1070 Ti is roughly 3–5× slower on this workload (Pascal, no bf16,
+older arch): **expect ~4–8 s/step → 1400–2000 steps ≈ 2.5–4.5 hours**.
+Overnight-able, not lunch-break-able. Cache latents+TE outputs first so
+epoch 2+ doesn't recompute them.
+
+## After training
+
+- Output: `.safetensors` LoRA (~100–250 MB for dim 8–16) → drop into
+  `ComfyUI/models/loras/` (or `stable-diffusion/models/loras/` — the
+  extra_model_paths yaml shares it).
+- Load via `LoraLoader` at **0.8–1.0** for a small dataset (per the
+  usage doc's weight table); calibrate 0.4→1.2 on a fixed seed/prompt.
+- Trigger word goes first in every prompt.
+- One LoRA at a time on 8 GB at inference — the usage doc's stacking
+  rules apply.
+
+## Open questions before we start
+
+1. **Character source images** — do you have 15–30 images of the
+   protagonist (generated turnsheets from `/create/character-sheet`,
+   Blender renders, hand art)? Training needs a real dataset; the
+   character-sheet page that just landed is the natural producer.
+2. ** kohya install** — want me to set up `sd-scripts` in a dedicated
+   venv under `tools/` or a sibling dir? It's a chunky install
+   (~2–3 GB of deps).
+3. **First run target** — I'd suggest a quick 300-step smoke train on
+   ~10 images to validate the pipeline end-to-end before the full run.
+
+## Sources
+
+- kohya sd-scripts SDXL guide: https://github.com/kohya-ss/sd-scripts/blob/main/docs/train_SDXL-en.md
+- kohya advanced training params: https://github.com/kohya-ss/sd-scripts/blob/main/docs/train_network_advanced.md
+- Measured 8 GB run + slowdown postmortem (Japanese, RTX 5060 Ti):
+  https://hackde-ai.gameagelayer.com/articles/lora-training-8gb-gpu
+- SDXL character LoRA guide (12 GB reference, settings transferable):
+  https://github.com/mikeabakumoff/sdxl-character-lora-guide
+- Usage-side rules: [[character-adaptation-lora-best-practices-november-2026]]

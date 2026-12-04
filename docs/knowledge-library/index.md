@@ -202,6 +202,7 @@ date: 2026-09-30
 - [[minicpm-v-best-practices|🔍 MiniCPM-V 2.6 Best Practices]] — `minicpm-v:8b` local vision guide (model pruned 2026-10-22; kept for reference): 1.8MP any-aspect OCR, multi-image/video, RLAIF-V trustworthy, 640-token efficiency on GTX 1070 Ti
 - [[gemma4-comfyui-mcp-2026|🤖 Gemma 4 ComfyUI MCP 2026]] — QLoRA-tuned Gemma 4 for ComfyUI MCP tool-use on 8GB VRAM
 - [[finetuning-best-practices-2026|🎓 Fine-Tuning Best Practices 2026]] — LoRA/QLoRA method selection, Unsloth vs Axolotl, VRAM budgets for consumer GPUs
+- [[character-lora-training-on-8gb-pascal-2026|🎭 Character LoRA Training 8GB Pascal]] — kohya sd-scripts SDXL character-LoRA runbook for the 1070 Ti: verified low-VRAM flags, dataset spec, ~2.5–4.5 h runtime, and the silent 69–203× slowdown trap (NEW 2026-12-03)
 - [[small-llm-landscape-2026|🧠 Small LLM Landscape 2026]] — Mid-2026 small models (Gemma 4 family et al.) suitable for LoRA/QLoRA fine-tuning on ≤8GB VRAM
 - [[3d-generation-on-gtx-1070-ti-8gb-pascal-november-2026|🧊 3D Generation on GTX 1070 Ti / 8 GB Pascal]] — Complete local 3D generation landscape: image-to-3D (TripoSR, Hunyuan3D-2mini/2/2mv, Stable Fast 3D, MoGe), text-to-3D (Hunyuan3D-3.0, TRELLIS-text, Point-E, Shap-E, GSGEN, Super-3D-Pro, MyMeshy), ComfyUI integration, VRAM budgets, texture strategies, PyTorch 2.14 optimizations, troubleshooting. Consolidated from 3d-generation-options-2026, text-to-3d-options-2026, 3d-generation-2026-updates, and hunyuan3d-setup (NEW 2026-11-29)
 - [[3d-generation-options-2026|🧊 3D Generation Options 2026 (redirect)]] — Redirects to [[3d-generation-on-gtx-1070-ti-8gb-pascal-november-2026]]
@@ -255,7 +256,7 @@ date: 2026-09-30
 || `#platform/*` | Platform-specific integrations | 14 documents |
 || `#creative/*` | Design, effects & visualization | 24 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
-|| `#ai/*` | AI models, training & ML | 30 documents |
+|| `#ai/*` | AI models, training & ML | 31 documents |
 || `#research/*` | Industry trends & analysis | 25 documents |
 
 ### Cross-Cutting Tags
@@ -265,10 +266,10 @@ date: 2026-09-30
 || `#platform-youtube` | YouTube-specific content | 4 documents |
 || `#platform-unity` | Unity-specific integration | 3 documents |
 || `#platform-blender` | Blender-specific | 3 documents |
-|| `#platform-comfyui` | ComfyUI-specific | 27 documents |
+|| `#platform-comfyui` | ComfyUI-specific | 28 documents |
 || `#platform-remotion` | Remotion video compositing | 3 documents |
-|| `#hardware-8gb` | 8GB VRAM constraints | 36 documents |
-|| `#hardware-pascal` | Pascal architecture specifics | 26 documents |
+|| `#hardware-8gb` | 8GB VRAM constraints | 37 documents |
+|| `#hardware-pascal` | Pascal architecture specifics | 27 documents |
 || `#mcp` | Model Context Protocol | 1 document |
 || `#ascii-art` | ASCII art generation, rendering & tools | 1 document |
 || `#testing` | Testing & QA | 5 documents |

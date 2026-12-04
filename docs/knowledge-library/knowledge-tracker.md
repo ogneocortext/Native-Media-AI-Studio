@@ -193,7 +193,7 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `unsloth-triton-windows-fixes-2026.md`  → `#performance`, `#hardware-pascal`
 - ✅ `video-model-test-protocol-2026.md`  → `#performance`, `#hardware-8gb`, `#hardware-pascal`, `#testing`
 
-### 🤖 AI & ML (30/30 completed) ✅
+### 🤖 AI & ML (31/31 completed) ✅
 - ✅ `prompt-dialects-follow-training-data-2026.md`  → `#ai`
 - ✅ `real-time-duplex-voice-open-source-landscape-and-local-cascade-plan-2026.md`  → `#ai`
 - ✅ `agent-skill-authoring-and-maintenance-lessons-2026.md`  → `#ai`
@@ -225,6 +225,7 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `agent-chat-architecture-2026.md`  → `#ai`, `#agent`, `#architecture`, `#documentation`
 - ✅ `skill-eval-harness-spec-2026-11.md`  → `#ai`, `#agent`, `#skills`, `#documentation`
 - ✅ `flux-3-klein-local-vs-muse-image-division-of-labor-2026.md`  → `#ai`, `#platform-comfyui`, `#research`
+- ✅ `character-lora-training-on-8gb-pascal-2026.md`  → `#ai`, `#hardware-8gb`, `#hardware-pascal`, `#platform-comfyui`, `#technical`
 
 ### 📊 Research & Reference (26/26 completed)
 
