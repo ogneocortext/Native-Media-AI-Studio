@@ -35,7 +35,7 @@ export function CallDock() {
   if (!connected && !ringing) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex items-center gap-3 rounded-lg border border-border bg-background/95 px-3 py-2 shadow-lg backdrop-blur">
+    <div className="fixed bottom-4 left-4 z-50 flex items-center gap-3 rounded-lg border border-border bg-background/95 px-3 py-2 shadow-lg backdrop-blur">
       <span className="flex items-center gap-2 text-sm text-foreground">
         <Phone size={15} className={connected ? "text-emerald-400" : "text-warning"} />
         <span>{mayaSpeaking && connected ? "Maya is speaking..." : statusText}</span>
