@@ -93,6 +93,7 @@ date: 2026-09-30
 - [[playwright-e2e-2026|Playwright]] — Playwright E2E 2026
 - [[database-operations-2026|🗄️ Database Operations 2026]] — studio.db paths/PRAGMAs, gpu_telemetry growth+retention, admin maintenance API, VACUUM/mmap caveat (NEW 2026-11-06)
 - [[flux-vae-fp16-nan-black-images-pascal-2026|FLUX VAE fp16 NaN → black images on Pascal]] — FLUX VAE fp16 NaN black-image root cause and fix on GTX 1070 Ti sm_61 (NEW 2026-11-29)
+- [[flux-3-klein-local-vs-muse-image-division-of-labor-2026|FLUX 3 Klein vs Muse Image]] — FLUX 3 Image Klein local install (int8, verified 768px on 8GB), prompting/upsampler research, LoRA path, and Klein-vs-Muse division of labor (NEW 2026-12-03)
 - [[agent-code-authoring-quick-reference-2026|📝 Agent Code Authoring Quick Reference]] — Code-level patterns for agents writing backend/frontend code: API endpoints, services, layering rules, gates, KB articles, file conventions (NEW 2026-12-01)
 - [[agent-troubleshooting-2026|🔧 Agent Troubleshooting]] — Common agent issues and quick fixes: Ollama, port conflicts, Python interpreter, Node version, PowerShell, pre-commit hooks, ComfyUI queue, VRAM/OOM (NEW 2026-12-01)
 
@@ -254,7 +255,7 @@ date: 2026-09-30
 || `#platform/*` | Platform-specific integrations | 14 documents |
 || `#creative/*` | Design, effects & visualization | 24 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
-|| `#ai/*` | AI models, training & ML | 29 documents |
+|| `#ai/*` | AI models, training & ML | 30 documents |
 || `#research/*` | Industry trends & analysis | 25 documents |
 
 ### Cross-Cutting Tags
@@ -264,7 +265,7 @@ date: 2026-09-30
 || `#platform-youtube` | YouTube-specific content | 4 documents |
 || `#platform-unity` | Unity-specific integration | 3 documents |
 || `#platform-blender` | Blender-specific | 3 documents |
-|| `#platform-comfyui` | ComfyUI-specific | 26 documents |
+|| `#platform-comfyui` | ComfyUI-specific | 27 documents |
 || `#platform-remotion` | Remotion video compositing | 3 documents |
 || `#hardware-8gb` | 8GB VRAM constraints | 36 documents |
 || `#hardware-pascal` | Pascal architecture specifics | 26 documents |
