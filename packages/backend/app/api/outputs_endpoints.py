@@ -384,6 +384,18 @@ async def regenerate_thumbnails() -> dict:
     }
 
 
+@router.get("/comfyui/{file_path:path}")
+async def get_comfyui_output_file(file_path: str):
+    """Serve a file from ComfyUI's output dir (GLB 3D assets scanned into the library)."""
+    try:
+        candidate = resolve_within(comfyui_output_dir(), file_path)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid path") from None
+    if not candidate.is_file():
+        raise HTTPException(status_code=404, detail="File not found")
+    return FileResponse(str(candidate))
+
+
 @router.get("/3d/thumbnail/{filename:path}")
 async def get_3d_thumbnail(filename: str):
     """Generate and return a thumbnail for a 3D model."""
