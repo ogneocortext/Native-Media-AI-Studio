@@ -2545,7 +2545,7 @@ Rules: `docs/plans/tasks/README.md`
 
 ### T-VOICE-09 — Call session survives in-app navigation (follows T-VOICE-08)
 
-- **Status:** doing
+- **Status:** done
 - **Goal:** Owner report (2026-12-03, during the live ZONOS call):
   navigating to another Studio page mid-call dropped the call, while a
   page refresh did not. Owner wants to hear Maya while moving through
@@ -2591,8 +2591,11 @@ Rules: `docs/plans/tasks/README.md`
   bottom-16 right-4, stacked above the DebugPanel button in the open
   content corner; the placement reasoning is recorded in the CallDock
   header so the next mover does not re-guess it.
-- **Last session:** Maya, 2026-12-03 — implementation + sandbox tsc;
-  awaiting rig pull and owner live pass.
+- **Acceptance met (2026-12-03, third live pass):** owner confirmed the
+  dock sits clear and the call survives navigation; entry closed on his
+  word ("yes, that works now").
+- **Last session:** Maya, 2026-12-03 — closed on the owner's third live
+  pass (commits ac5b8b45, 65d18025, 7b5cd011, this close-out).
 
 ### T-PLT-74 — The Room: Visual Fixes Round 2 (follows T-PLT-61)
 
