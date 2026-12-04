@@ -6,6 +6,11 @@
  * the Studio; the dock is his always-visible proof the line is live, plus
  * the mute and hang-up controls, so he never has to navigate back just to
  * end a call.
+ *
+ * Placement: bottom-right, raised to bottom-16. The floor-level right
+ * corner belongs to the DebugPanel floating button (bottom-4 right-4)
+ * and the left edge is the Sidebar's full-height strip; both collisions
+ * were found by the owner on live passes, not by guessing again.
  */
 
 import { Link, useLocation } from "react-router-dom";
@@ -35,7 +40,7 @@ export function CallDock() {
   if (!connected && !ringing) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 z-50 flex items-center gap-3 rounded-lg border border-border bg-background/95 px-3 py-2 shadow-lg backdrop-blur">
+    <div className="fixed bottom-16 right-4 z-50 flex items-center gap-3 rounded-lg border border-border bg-background/95 px-3 py-2 shadow-lg backdrop-blur">
       <span className="flex items-center gap-2 text-sm text-foreground">
         <Phone size={15} className={connected ? "text-emerald-400" : "text-warning"} />
         <span>{mayaSpeaking && connected ? "Maya is speaking..." : statusText}</span>
