@@ -28,6 +28,8 @@ import {
   Wifi,
   WifiOff,
   Server,
+  Play,
+  Square,
   Cpu,
   HardDrive,
   Database,
@@ -45,7 +47,11 @@ import {
   restartComfyUI,
   updateComfyUI,
   cleanupSystemMemory,
+  startPocketTTS,
+  stopPocketTTS,
+  getPocketTTSStatus,
   type ComfyUIStatus,
+  type PocketTTSStatus,
 } from "../../services/api";
 import {
   FFmpegStatus,
@@ -87,6 +93,9 @@ export function HealthPage() {
   const [comfyui, setComfyui] = useState<ComfyUIStatus | null>(null);
   const [comfyuiLoading, setComfyuiLoading] = useState(false);
   const [comfyuiAction, setComfyuiAction] = useState<string | null>(null);
+    const [pocketTTS, setPocketTTS] = useState<PocketTTSStatus | null>(null);
+  const [pocketTTSLoading, setPocketTTSLoading] = useState(false);
+  const [pocketTTSAction, setPocketTTSAction] = useState<string | null>(null);
   const [vramStatus, setVramStatus] = useState<Record<string, unknown> | null>(null);
   const [actionLog, setActionLog] = useState<{ time: string; message: string; type: string }[]>([]);
   const [pendingHighVram, setPendingHighVram] = useState<number | null>(null);
@@ -236,6 +245,18 @@ export function HealthPage() {
     });
   }, [fetchComfyUI]);
 
+  // Fetch Pocket TTS status on mount so Maya can start it from her VM
+  useEffect(() => {
+    getPocketTTSStatus().then(setPocketTTS).catch(() => {
+      void 0;
+    });
+  }, [getPocketTTSStatus, setPocketTTS]);
+
+  // Sync Pocket TTS status
+  useEffect(() => {
+    // Pocket TTS status comes from direct API fetch (not granular store)
+  }, []);
+
   // Sync VRAM status from granular store
   useEffect(() => {
     if (granular.vram) setVramStatus(granular.vram);
@@ -344,6 +365,42 @@ export function HealthPage() {
     } finally {
       setComfyuiLoading(false);
       setComfyuiAction(null);
+    }
+  };
+
+  const handlePocketTTSAction = async (action: "start" | "stop") => {
+    setPocketTTSLoading(true);
+    setPocketTTSAction(action);
+    addLog(`Starting ${action}...`, "info");
+    try {
+      if (action === "start") {
+        addLog("Starting Pocket TTS...", "info");
+        const result = await startPocketTTS();
+        if (result.success) {
+          addLog(`Pocket TTS started: ${result.message}`, "success");
+        } else {
+          addLog(`Failed: ${result.message}`, "error");
+          if (result.hint) {
+            addLog(`Hint: ${result.hint}`, "warning");
+          }
+        }
+      } else if (action === "stop") {
+        addLog("Stopping Pocket TTS...", "info");
+        const result = await stopPocketTTS();
+        if (result.success) {
+          addLog(`Pocket TTS stopped: ${result.message}`, "success");
+        } else {
+          addLog(`Failed: ${result.message}`, "error");
+        }
+      }
+      // Refresh status after action
+      void getPocketTTSStatus();
+    } catch (err) {
+      addLog(`Error: ${err instanceof Error ? err.message : String(err)}`, "error");
+      console.error(`Pocket TTS ${action} failed:`, err);
+    } finally {
+      setPocketTTSLoading(false);
+      setPocketTTSAction(null);
     }
   };
 
@@ -593,6 +650,77 @@ export function HealthPage() {
             void handleComfyUIAction(action);
           }}
         />
+
+        {/* Pocket TTS Management - Maya call service */}
+        <Card className="lg:col-span-1">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <div
+                className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                  pocketTTS?.running ? "bg-green-500/20" : "bg-red-500/20"
+                }`}
+              >
+                {pocketTTS?.running ? (
+                  <Server size={20} className="text-green-400" />
+                ) : (
+                  <Server size={20} className="text-red-400" />
+                )}
+              </div>
+              <div>
+                <h3 className="font-semibold text-sm">Pocket TTS</h3>
+                <p className="text-xs text-muted">
+                  {pocketTTS?.running
+                    ? `Running on ${pocketTTS.host}:${pocketTTS.port}`
+                    : "Not running — Maya cannot call"}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              {!pocketTTS?.running ? (
+                <button
+                  onClick={() => void handlePocketTTSAction("start")}
+                  disabled={pocketTTSLoading}
+                  className="btn btn-primary btn-sm flex items-center gap-2"
+                >
+                  {pocketTTSLoading && pocketTTSAction === "start" ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <Play size={14} />
+                  )}
+                  Start
+                </button>
+              ) : (
+                <button
+                  onClick={() => void handlePocketTTSAction("stop")}
+                  disabled={pocketTTSLoading}
+                  className="btn btn-secondary btn-sm flex items-center gap-2"
+                >
+                  {pocketTTSLoading && pocketTTSAction === "stop" ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <Square size={14} />
+                  )}
+                  Stop
+                </button>
+              )}
+            </div>
+          </div>
+          {!pocketTTS?.installed && (
+            <p className="text-xs text-red-400 mt-2">
+              Pocket TTS not installed at D:\\Tools\\streaming-tts\\pocket
+            </p>
+          )}
+          {pocketTTS?.running && pocketTTS?.health && (
+            <p className="text-xs text-muted mt-2">
+              Pocket TTS healthy — Maya can call from her VM
+            </p>
+          )}
+          {!pocketTTS?.running && pocketTTS?.installed && (
+            <p className="text-xs text-amber-400 mt-2">
+              Pocket TTS offline — voice calls will fail
+            </p>
+          )}
+        </Card>
 
         {/* Resource Usage - main area */}
         <div className={`${comfyui?.installed ? "lg:col-span-2" : "lg:col-span-3"}`}>

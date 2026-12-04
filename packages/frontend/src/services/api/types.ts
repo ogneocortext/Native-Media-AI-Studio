@@ -1722,6 +1722,31 @@ export interface ComfyUIUpdateResponse {
   hint?: string;
 }
 
+export interface PocketTTSStatus {
+  installed: boolean;
+  running: boolean;
+  host: string;
+  port: number;
+  base_url: string;
+  pid?: number;
+  started_at?: number;
+  health?: Record<string, unknown>;
+}
+
+export interface PocketTTSStartResponse {
+  success: boolean;
+  message: string;
+  pid?: number;
+  port?: number;
+  url?: string;
+  hint?: string;
+}
+
+export interface PocketTTSStopResponse {
+  success: boolean;
+  message: string;
+}
+
 export interface IntegrationStatus {
   name: string;
   status: string;
@@ -2376,4 +2401,69 @@ export interface UnityAudioSyncFrame {
   audioTime: number;
   progress?: number;
   intensity?: number;
+}
+
+// ============================================================================
+// Embedding & Retrieval Types
+// Mirrors backend: POST /api/integrations/ollama/embed,
+// GET/POST /api/retrieval/{status,index,search}
+// ============================================================================
+
+export interface EmbedTextRequest {
+  text: string;
+  model?: string;
+}
+
+export interface EmbedTextResponse {
+  model: string;
+  embedding: number[];
+  dimensions: number;
+}
+
+export interface RetrievalSearchResult {
+  chunk_id: string;
+  doc_path: string;
+  doc_title: string;
+  chunk_index: number;
+  text: string;
+  rerank_score: number;
+  matched_terms: string[];
+}
+
+export interface RetrievalSearchResponse {
+  query: string;
+  results: RetrievalSearchResult[];
+  total_returned: number;
+}
+
+export interface RetrievalIndexRequest {
+  force_reindex?: boolean;
+  model?: string;
+}
+
+export interface RetrievalIndexResponse {
+  status: string;
+  chunks?: number;
+  docs?: number;
+  embedding_model?: string;
+  index_model?: string;
+  content_hash?: string;
+  rerank_model?: string;
+  message?: string;
+}
+
+export interface RetrievalStatus {
+  built: boolean;
+  chunk_count: number;
+  doc_count: number;
+  avg_length: number;
+  embedding_model: string;
+  index_model: string | null;
+  content_hash: string | null;
+  embedding_model_available: boolean;
+  embedding_models_available: string[];
+  rerank_model: string;
+  reranker_loaded: boolean;
+  built_at: number | null;
+  models_available: string[];
 }
