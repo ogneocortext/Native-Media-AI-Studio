@@ -1224,7 +1224,11 @@ def init_db(db_path: Path | None = None):
                     logger.info("Database initialized at version %d", SCHEMA_VERSION)
 
                     # --- Integrity check after migration (best practice) ---
-                    if not _run_integrity_check(conn):
+                    # Only scan when migrations actually ran. PRAGMA integrity_check
+                    # reads the whole DB file (260+ MB here) and dominated cold
+                    # starts when it ran unconditionally on every boot. A DB already
+                    # at SCHEMA_VERSION was checked on the boot that migrated it.
+                    if current_version < SCHEMA_VERSION and not _run_integrity_check(conn):
                         raise sqlite3.DatabaseError(
                             "PRAGMA integrity_check failed after migration; database may be corrupt"
                         )
