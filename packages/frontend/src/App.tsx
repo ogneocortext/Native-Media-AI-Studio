@@ -161,6 +161,10 @@ const VoiceLivePage = lazyNamed(
   async () => import("./features/voice-live/VoiceLivePage"),
   "VoiceLivePage",
 );
+const CharacterSheetPage = lazyNamed(
+  async () => import("./features/character-sheet/CharacterSheetPage"),
+  "CharacterSheetPage",
+);
 const VSTPage = lazyNamed(async () => import("./features/vst/VSTPage"), "VSTPage");
 const RoomPage = lazyNamed(async () => import("./features/room/RoomPage"), "RoomPage");
 
@@ -201,6 +205,10 @@ registerRouteLoader("/create/vst", async () => import("./features/vst/VSTPage"))
 registerRouteLoader("/library", async () => import("./features/media-library/MediaLibrary"));
 registerRouteLoader("/nsfw", async () => import("./features/media-library/NsfwLibrary"));
 registerRouteLoader("/voice-live", async () => import("./features/voice-live/VoiceLivePage"));
+registerRouteLoader(
+  "/create/character-sheet",
+  async () => import("./features/character-sheet/CharacterSheetPage"),
+);
 registerRouteLoader("/library/video", async () => import("./features/media-library/VideoLibrary"));
 registerRouteLoader("/library/audio", async () => import("./features/media-library/AudioLibrary"));
 registerRouteLoader(
@@ -284,6 +292,7 @@ const ROUTE_TITLES: Record<string, string> = {
   "/library/storyboards": "Storyboards",
   "/nsfw": "NSFW",
   "/voice-live": "Voice Live",
+  "/create/character-sheet": "Character Sheet",
   "/analyze/audio": "Audio Analysis",
   "/analyze/ai": "AI Tools",
   "/analyze/agent": "Local Sub-Agent",
@@ -388,6 +397,10 @@ function App() {
               <Route path="/create/hyperframes" element={withErrorBoundary(<HyperFramesPage />)} />
               <Route path="/create/vst" element={withErrorBoundary(<VSTPage />)} />
               <Route path="/voice-live" element={withErrorBoundary(<VoiceLivePage />)} />
+              <Route
+                path="/create/character-sheet"
+                element={withErrorBoundary(<CharacterSheetPage />)}
+              />
 
               {/* Library */}
               <Route path="/library" element={withErrorBoundary(<MediaLibrary />)} />
