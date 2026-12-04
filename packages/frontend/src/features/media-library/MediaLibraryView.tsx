@@ -35,6 +35,7 @@ import { PlaybackModal } from "./components/PlaybackModal";
 import { DuplicatesPanel } from "./components/DuplicatesPanel";
 import { TrashPanel } from "./components/TrashPanel";
 import { extractThumbnailAtTime } from "../../services/api/media";
+import { getOutputUrl } from "../../utils/url";
 import { listCollectionItems, setNsfwFlag } from "../../services/api";
 import type { MediaProbeResponse } from "../../services/api/media";
 import { EmptySection } from "../../components/common";
@@ -128,6 +129,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
   } | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<MediaFile | null>(null);
+  const [lightboxFile, setLightboxFile] = useState<MediaFile | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [expandedCollection, setExpandedCollection] = useState<string | null>(null);
   const [collectionItems, setCollectionItems] = useState<string[]>([]);
@@ -166,6 +168,15 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
   const totalPages = Math.ceil(filesForView.length / pageSize) || 1;
   const startIndex = (currentPage - 1) * pageSize;
   const paginatedFiles = filesForView.slice(startIndex, startIndex + pageSize);
+
+  useEffect(() => {
+    if (!lightboxFile) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxFile(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightboxFile]);
 
   const relativeKey = (f: MediaFile) => f.relative_path || f.filename;
 
@@ -775,6 +786,21 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               </button>
             </div>
 
+            {selectedFile.file_type === "image" && (
+              <button
+                type="button"
+                onClick={() => setLightboxFile(selectedFile)}
+                className="block w-full mb-3 rounded-lg overflow-hidden border border-white/10 hover:border-violet-500/50 transition-colors cursor-zoom-in"
+                title="View full size"
+              >
+                <img
+                  src={getOutputUrl(selectedFile.relative_path)}
+                  alt={selectedFile.filename}
+                  className="w-full max-h-96 object-contain bg-black/40"
+                />
+              </button>
+            )}
+
             <div className="flex items-center gap-2 mb-3">
               <input
                 type="text"
@@ -1145,6 +1171,31 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           cancelLabel="Cancel"
           confirmVariant="destructive"
         />
+      )}
+
+      {lightboxFile && (
+        <div
+          className="fixed inset-0 bg-black/90 z-[60] flex items-center justify-center p-6"
+          onClick={() => setLightboxFile(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Full size: ${lightboxFile.filename}`}
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxFile(null)}
+            className="absolute top-4 right-4 text-white/70 hover:text-white text-2xl leading-none px-2"
+            aria-label="Close"
+          >
+            ✕
+          </button>
+          <img
+            src={getOutputUrl(lightboxFile.relative_path)}
+            alt={lightboxFile.filename}
+            className="max-w-full max-h-full object-contain"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
       )}
 
       {deleteCollectionTarget && (
