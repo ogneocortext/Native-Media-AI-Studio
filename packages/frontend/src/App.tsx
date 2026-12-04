@@ -4,6 +4,8 @@ import { ErrorBoundary, PageLoader } from "./components/common";
 import { DebugPanel } from "./components/debug/DebugPanel";
 import { Layout } from "./components/layout/Layout";
 import { FirstRunGate } from "./features/onboarding/FirstRunGate";
+import { CallSessionProvider } from "./features/voice-call/CallSessionContext";
+import { CallDock } from "./features/voice-call/CallDock";
 import { NotFound } from "./features/not-found/NotFound";
 import { registerRouteLoader } from "./utils/routePreloader";
 import { OfficePage } from "./features/office/OfficePage";
@@ -321,6 +323,7 @@ function App() {
     <>
       <BrowserRouter>
         <RouteTitle />
+        <CallSessionProvider>
         <Layout>
           <Suspense fallback={<PageLoader />}>
             <Routes>
@@ -478,7 +481,9 @@ function App() {
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
+          <CallDock />
         </Layout>
+        </CallSessionProvider>
       </BrowserRouter>
       <DebugPanel />
     </>
