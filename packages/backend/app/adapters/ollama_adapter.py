@@ -262,9 +262,7 @@ Generate 3-8 scenes based on the input theme or concept."""
             last_error = f"HTTP {resp.status}"
             if self._last_health_log != last_error:
                 self._last_health_log = last_error
-                logger.warning(
-                    "Ollama health check returned HTTP %s", resp.status
-                )
+                logger.warning("Ollama health check returned HTTP %s", resp.status)
                 self.set_status(AdapterStatus.ERROR)
                 return False
 
@@ -417,14 +415,10 @@ Generate 3-8 scenes based on the input theme or concept."""
             payload["tools"] = tools
         # Thinking control: the documented field is top-level `think`
         # (bool or a level name from /api/show's `thinking.values`).
-        # `chat_template_kwargs.enable_thinking` is kept for bool values
-        # only — it was the measured path for Bolt-era templates, but it
-        # is not a documented /api/chat field and string levels like
-        # "low"/"high"/"max" are only meaningful through `think`.
+        # String levels like "low"/"high"/"max" are only meaningful
+        # through `think`.
         if think is not None:
             payload["think"] = think
-            if isinstance(think, bool):
-                payload["chat_template_kwargs"] = {"enable_thinking": think}
         if format is not None:
             payload["format"] = format
         if keep_alive is not None:
@@ -432,11 +426,13 @@ Generate 3-8 scenes based on the input theme or concept."""
         if options:
             # Reasoning headroom: ~200 extra tokens so tight budgets don't
             # starve reasoning and return empty content (measured on Bolt E4B).
+            # Ollama uses `num_predict`, not `max_tokens` (that's an OpenAI
+            # field Ollama ignores).
             opts = dict(options)
-            max_tokens = opts.get("max_tokens")
+            max_tokens = opts.get("num_predict")
             if max_tokens is not None and think is not False:
                 try:
-                    opts["max_tokens"] = int(max_tokens) + 200
+                    opts["num_predict"] = int(max_tokens) + 200
                 except (TypeError, ValueError):
                     pass
             payload["options"] = opts
@@ -484,7 +480,7 @@ Generate 3-8 scenes based on the input theme or concept."""
                     "content": message.get("content", ""),
                     "tool_calls": message.get("tool_calls"),
                 },
-                "reasoning_content": message.get("reasoning_content", ""),
+                "thinking": message.get("thinking", ""),
                 "done": result.get("done", True),
                 # Inference counters -- hardware_benchmark and the
                 # "last inference took N tokens" display read these;
@@ -521,9 +517,7 @@ Generate 3-8 scenes based on the input theme or concept."""
                 except json.JSONDecodeError:
                     # A malformed NDJSON line (truncated write, proxy noise)
                     # must not kill the whole stream — skip and continue.
-                    logger.warning(
-                        "Ollama stream: skipping malformed line: %r", line[:200]
-                    )
+                    logger.warning("Ollama stream: skipping malformed line: %r", line[:200])
                     continue
                 chunk_count += 1
                 yield chunk

@@ -1,9 +1,12 @@
 """Unit tests for Bolt-era reasoning handling in the local-model adapters.
 
 Covers:
-- ``reasoning_content`` is preserved from the response (not dropped)
-- ``think`` param maps to ``chat_template_kwargs: {"enable_thinking": ...}``
-- Reasoning headroom (~200 tokens) added to ``max_tokens`` when thinking is on
+- ``thinking`` is preserved from the response (not dropped) -- Ollama uses
+  ``message.thinking``, not OpenAI's ``reasoning_content``
+- ``think`` param maps to the documented top-level ``think`` field only
+  (no undocumented ``chat_template_kwargs``)
+- Reasoning headroom (~200 tokens) added to ``num_predict`` when thinking
+  is on -- Ollama uses ``num_predict``, not OpenAI's ``max_tokens``
 - Route truth: each chat call logs the serving route
 
 These tests mock the HTTP layer so they run without a live Ollama/Atomic
@@ -69,12 +72,10 @@ class _FakeSession:
         return False
 
 
-async def _run_with_mock(adapter_cls, base_url: str, payload: dict[str, Any],
-                         status: int, coro):
+async def _run_with_mock(adapter_cls, base_url: str, payload: dict[str, Any], status: int, coro):
     """Run ``coro(adapter, session)`` with ``get_shared_session`` mocked."""
     session = _FakeSession(payload, status)
-    with patch("app.adapters.adapter_base.get_shared_session",
-               new=AsyncMock(return_value=session)):
+    with patch("app.adapters.adapter_base.get_shared_session", new=AsyncMock(return_value=session)):
         adapter = adapter_cls(base_url=base_url)
         return await coro(adapter, session)
 
@@ -82,6 +83,7 @@ async def _run_with_mock(adapter_cls, base_url: str, payload: dict[str, Any],
 # ---------------------------------------------------------------------------
 # Atomic Chat adapter
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_atomic_preserves_reasoning_content():
@@ -91,13 +93,15 @@ async def test_atomic_preserves_reasoning_content():
     resp_payload = {
         "model": "nvidia/Nemotron-3_5-Bolt-E4B-Q4_K_M",
         "created": 1730000000,
-        "choices": [{
-            "message": {
-                "role": "assistant",
-                "content": "10",
-                "reasoning_content": "Step 1: divide both sides by 2",
-            },
-        }],
+        "choices": [
+            {
+                "message": {
+                    "role": "assistant",
+                    "content": "10",
+                    "reasoning_content": "Step 1: divide both sides by 2",
+                },
+            }
+        ],
     }
 
     async def _coro(adapter, session):
@@ -108,7 +112,11 @@ async def test_atomic_preserves_reasoning_content():
         return result
 
     result = await _run_with_mock(
-        AtomicChatAdapter, "http://127.0.0.1:1337", resp_payload, 200, _coro,
+        AtomicChatAdapter,
+        "http://127.0.0.1:1337",
+        resp_payload,
+        200,
+        _coro,
     )
 
     assert result["reasoning_content"] == "Step 1: divide both sides by 2"
@@ -135,7 +143,11 @@ async def test_atomic_maps_think_to_chat_template_kwargs():
         return session
 
     session = await _run_with_mock(
-        AtomicChatAdapter, "http://127.0.0.1:1337", resp_payload, 200, _coro,
+        AtomicChatAdapter,
+        "http://127.0.0.1:1337",
+        resp_payload,
+        200,
+        _coro,
     )
 
     payload = session.last_payload
@@ -162,7 +174,11 @@ async def test_atomic_think_false_disable_reasoning():
         return session
 
     session = await _run_with_mock(
-        AtomicChatAdapter, "http://127.0.0.1:1337", resp_payload, 200, _coro,
+        AtomicChatAdapter,
+        "http://127.0.0.1:1337",
+        resp_payload,
+        200,
+        _coro,
     )
 
     payload = session.last_payload
@@ -188,7 +204,11 @@ async def test_atomic_no_think_omits_chat_template_kwargs():
         return session
 
     session = await _run_with_mock(
-        AtomicChatAdapter, "http://127.0.0.1:1337", resp_payload, 200, _coro,
+        AtomicChatAdapter,
+        "http://127.0.0.1:1337",
+        resp_payload,
+        200,
+        _coro,
     )
 
     payload = session.last_payload
@@ -216,7 +236,11 @@ async def test_atomic_adds_reasoning_headroom():
         return session
 
     session = await _run_with_mock(
-        AtomicChatAdapter, "http://127.0.0.1:1337", resp_payload, 200, _coro,
+        AtomicChatAdapter,
+        "http://127.0.0.1:1337",
+        resp_payload,
+        200,
+        _coro,
     )
 
     payload = session.last_payload
@@ -247,7 +271,11 @@ async def test_atomic_no_headroom_when_think_false():
         return session
 
     session = await _run_with_mock(
-        AtomicChatAdapter, "http://127.0.0.1:1337", resp_payload, 200, _coro,
+        AtomicChatAdapter,
+        "http://127.0.0.1:1337",
+        resp_payload,
+        200,
+        _coro,
     )
 
     payload = session.last_payload
@@ -260,9 +288,10 @@ async def test_atomic_no_headroom_when_think_false():
 # Ollama adapter
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
-async def test_ollama_preserves_reasoning_content():
-    """Ollama ``reasoning_content`` surfaces at the result top level."""
+async def test_ollama_preserves_thinking():
+    """Ollama ``message.thinking`` surfaces at the result top level as ``thinking``."""
     from app.adapters.ollama_adapter import OllamaAdapter
 
     resp_payload = {
@@ -271,7 +300,7 @@ async def test_ollama_preserves_reasoning_content():
         "message": {
             "role": "assistant",
             "content": "10",
-            "reasoning_content": "Step 1: divide both sides by 2",
+            "thinking": "Step 1: divide both sides by 2",
         },
         "done": True,
     }
@@ -284,16 +313,21 @@ async def test_ollama_preserves_reasoning_content():
         return result
 
     result = await _run_with_mock(
-        OllamaAdapter, "http://127.0.0.1:11434", resp_payload, 200, _coro,
+        OllamaAdapter,
+        "http://127.0.0.1:11434",
+        resp_payload,
+        200,
+        _coro,
     )
 
-    assert result["reasoning_content"] == "Step 1: divide both sides by 2"
+    assert result["thinking"] == "Step 1: divide both sides by 2"
     assert result["message"]["content"] == "10"
 
 
 @pytest.mark.asyncio
-async def test_ollama_maps_think_to_chat_template_kwargs():
-    """Ollama ``think=True`` becomes ``chat_template_kwargs: {"enable_thinking": True}``."""
+async def test_ollama_think_uses_documented_field_only():
+    """Ollama ``think=True`` sends only the documented top-level ``think`` field,
+    not the undocumented ``chat_template_kwargs``."""
     from app.adapters.ollama_adapter import OllamaAdapter
 
     resp_payload = {
@@ -311,17 +345,24 @@ async def test_ollama_maps_think_to_chat_template_kwargs():
         return session
 
     session = await _run_with_mock(
-        OllamaAdapter, "http://127.0.0.1:11434", resp_payload, 200, _coro,
+        OllamaAdapter,
+        "http://127.0.0.1:11434",
+        resp_payload,
+        200,
+        _coro,
     )
 
     payload = session.last_payload
     assert payload is not None
-    assert payload.get("chat_template_kwargs") == {"enable_thinking": True}
+    assert payload.get("think") is True
+    assert "chat_template_kwargs" not in payload, (
+        "chat_template_kwargs is not a documented /api/chat field and must not be sent"
+    )
 
 
 @pytest.mark.asyncio
 async def test_ollama_adds_reasoning_headroom():
-    """Ollama ``max_tokens`` gets ~200 extra tokens when thinking is on."""
+    """Ollama ``num_predict`` gets ~200 extra tokens when thinking is on."""
     from app.adapters.ollama_adapter import OllamaAdapter
 
     resp_payload = {
@@ -335,25 +376,30 @@ async def test_ollama_adds_reasoning_headroom():
         await adapter.chat(
             messages=[{"role": "user", "content": "hi"}],
             think=True,
-            options={"max_tokens": 60},
+            options={"num_predict": 60},
         )
         return session
 
     session = await _run_with_mock(
-        OllamaAdapter, "http://127.0.0.1:11434", resp_payload, 200, _coro,
+        OllamaAdapter,
+        "http://127.0.0.1:11434",
+        resp_payload,
+        200,
+        _coro,
     )
 
     payload = session.last_payload
     assert payload is not None
     opts = payload.get("options", {})
-    assert opts.get("max_tokens") == 260, (
-        f"expected max_tokens 260 (60 + 200 headroom), got {opts.get('max_tokens')}"
+    assert opts.get("num_predict") == 260, (
+        f"expected num_predict 260 (60 + 200 headroom), got {opts.get('num_predict')}"
     )
 
 
 # ---------------------------------------------------------------------------
 # Route truth logging
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_atomic_logs_route_atomic_chat(caplog):
@@ -373,7 +419,11 @@ async def test_atomic_logs_route_atomic_chat(caplog):
         )
 
     await _run_with_mock(
-        AtomicChatAdapter, "http://127.0.0.1:1337", resp_payload, 200, _coro,
+        AtomicChatAdapter,
+        "http://127.0.0.1:1337",
+        resp_payload,
+        200,
+        _coro,
     )
 
     route_logs = [r for r in caplog.records if "route=atomic-chat" in r.getMessage()]
@@ -399,7 +449,11 @@ async def test_ollama_logs_route_ollama(caplog):
         )
 
     await _run_with_mock(
-        OllamaAdapter, "http://127.0.0.1:11434", resp_payload, 200, _coro,
+        OllamaAdapter,
+        "http://127.0.0.1:11434",
+        resp_payload,
+        200,
+        _coro,
     )
 
     route_logs = [r for r in caplog.records if "route=ollama" in r.getMessage()]
