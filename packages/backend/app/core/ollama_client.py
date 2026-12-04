@@ -53,6 +53,20 @@ Ollama 0.40.19 compatibility note (2026-11-28, verified live):
      buffers, llama-server bump) — no API surface change on this
      Windows ``ggml``/``llamacpp`` build. No endpoints, fields, or
      capabilities changed; every note above still stands.
+
+Ollama 0.40.20-0.40.21 compatibility note (2026-12-04, verified live):
+   - 0.40.20: llama-server bump only — no API surface change relevant
+     to this repo's native endpoints.
+   - 0.40.21: **`/api/show` now includes a `licenses` field** — the only
+     client-facing API-surface addition since 0.40.18 that this repo
+     could use. Qwen4-35B-A3B model now available in the Ollama library
+     (cloud model; not pulled locally — 8 GB VRAM budget). llama.cpp
+     bump b12973 and `sm120` CUDA WOA preset (Blackwell; not relevant
+     to GTX 1070 Ti sm_61). No breaking changes: `think: false`,
+     capability-gating, tool-keyword preservation, and all `format`/
+     structured output behaviour below is unchanged.
+   - No endpoints added or removed; ``details.runner`` is still
+     ``ggml``/``llamacpp`` on this Windows build.
 """
 
 from __future__ import annotations
@@ -114,9 +128,7 @@ async def close_shared_session() -> None:
     await _http.close_shared_session(_SESSION_KEY)
 
 
-async def _post_json(
-    path: str, payload: dict[str, Any], timeout: float
-) -> tuple[int, str] | None:
+async def _post_json(path: str, payload: dict[str, Any], timeout: float) -> tuple[int, str] | None:
     """POST ``path`` with a JSON body; returns ``(status, body_text)``.
 
     Returns None on transport failure or timeout (logged at debug). The
@@ -128,11 +140,14 @@ async def _post_json(
     """
     try:
         session = await get_shared_session()
-        async with asyncio.timeout(timeout), session.post(
-            ollama_url(path),
-            json=payload,
-            timeout=aiohttp.ClientTimeout(total=timeout),
-        ) as resp:
+        async with (
+            asyncio.timeout(timeout),
+            session.post(
+                ollama_url(path),
+                json=payload,
+                timeout=aiohttp.ClientTimeout(total=timeout),
+            ) as resp,
+        ):
             return resp.status, await resp.text()
     except Exception as e:
         logger.debug("Ollama %s failed: %s", path, e)
@@ -157,10 +172,13 @@ async def list_models(timeout: float = 10) -> list[dict] | None:
     Bounded by ``asyncio.timeout(timeout)``."""
     try:
         session = await get_shared_session()
-        async with asyncio.timeout(timeout), session.get(
-            ollama_url("/api/tags"),
-            timeout=aiohttp.ClientTimeout(total=timeout),
-        ) as resp:
+        async with (
+            asyncio.timeout(timeout),
+            session.get(
+                ollama_url("/api/tags"),
+                timeout=aiohttp.ClientTimeout(total=timeout),
+            ) as resp,
+        ):
             if resp.status != 200:
                 logger.warning(
                     "Ollama /api/tags returned HTTP %s; is the server at %s reachable?",
@@ -699,11 +717,14 @@ async def pull_model(model: str, timeout: float = 300) -> dict[str, Any]:
     """
     try:
         session = await get_shared_session()
-        async with asyncio.timeout(timeout), session.post(
-            ollama_url("/api/pull"),
-            json={"model": model},
-            timeout=aiohttp.ClientTimeout(total=timeout),
-        ) as resp:
+        async with (
+            asyncio.timeout(timeout),
+            session.post(
+                ollama_url("/api/pull"),
+                json={"model": model},
+                timeout=aiohttp.ClientTimeout(total=timeout),
+            ) as resp,
+        ):
             if resp.status != 200:
                 body = await resp.text()
                 return {
@@ -771,11 +792,14 @@ async def delete_model(model: str, timeout: float = 30) -> dict[str, Any]:
     """
     try:
         session = await get_shared_session()
-        async with asyncio.timeout(timeout), session.delete(
-            ollama_url("/api/delete"),
-            json={"model": model},
-            timeout=aiohttp.ClientTimeout(total=timeout),
-        ) as resp:
+        async with (
+            asyncio.timeout(timeout),
+            session.delete(
+                ollama_url("/api/delete"),
+                json={"model": model},
+                timeout=aiohttp.ClientTimeout(total=timeout),
+            ) as resp,
+        ):
             if resp.status != 200:
                 body = await resp.text()
                 return {
@@ -794,10 +818,13 @@ async def ps(timeout: float = 10) -> list[dict[str, Any]] | None:
     Returns the model list or None if the server can't be reached."""
     try:
         session = await get_shared_session()
-        async with asyncio.timeout(timeout), session.get(
-            ollama_url("/api/ps"),
-            timeout=aiohttp.ClientTimeout(total=timeout),
-        ) as resp:
+        async with (
+            asyncio.timeout(timeout),
+            session.get(
+                ollama_url("/api/ps"),
+                timeout=aiohttp.ClientTimeout(total=timeout),
+            ) as resp,
+        ):
             if resp.status != 200:
                 return None
             data = await resp.json()

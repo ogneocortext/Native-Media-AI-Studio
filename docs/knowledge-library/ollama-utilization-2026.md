@@ -47,6 +47,11 @@ type: entity
 >
 > [!warning] Live status correction (2026-09-24)
 > The gap list below is a historical snapshot. `mcp_validator.py` is now used by the MCP command-discovery validation path, and the browser AI Tools path now exposes an SSE tool-call loop plus a guarded fallback for explicit single-tool requests. Re-verify live behavior before treating a gap as current.
+>
+> [!warning] Live status correction (2026-12-04)
+> Ollama server is now **0.40.21** (released 2026-12-04, verified via `GET /api/version`). Delta from 0.40.18 (the version this doc was last verified against): `licenses` field added to `/api/show` (v0.40.21), llama.cpp bump b12973 (v0.40.21), MLX/llama-server engine bumps (v0.40.19-v0.40.20, Apple Silicon / non-Windows). **No endpoint, capability, or field change affects this Windows `ggml`/`llamacpp` build's API surface** beyond the new `licenses` field — all `think: false`, capability-gating, tool-keyword-preservation, and `/api/show` behaviour below still stands. `tools/probe-ollama.py` now records `licenses` from `/api/show`.
+
+
 
 > [!tip] How to Use
 >
@@ -673,4 +678,4 @@ const response = await fetch(`${OLLAMA_URL}/api/chat`, {
 
 ---
 
-_Last updated: 2026-11-24 (Ollama 0.40.18 version bump — engine-level only: llama.cpp b12651, MLX runner helpers, Inkling 2 decode; no API surface change on this Windows ggml/llamacpp build. Prior: 0.40.14 sampler defaults fix)_
+_Last updated: 2026-12-04 (Ollama 0.40.21 — `licenses` field added to `/api/show`; llama.cpp b12973; no API surface change on this Windows ggml/llamacpp build beyond the new `licenses` field. Prior: 0.40.18 engine-level only, llama.cpp b12651, MLX runner helpers, Inkling 2 decode)_

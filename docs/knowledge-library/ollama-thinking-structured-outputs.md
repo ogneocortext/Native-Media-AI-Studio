@@ -15,13 +15,28 @@ type: concept
 
 # Ollama Thinking Mode & Structured Outputs
 
-> **Last Updated:** 2026-12-01
-> **Ollama Version:** 0.40.18 (server, verified via `GET /api/version`)
+> **Last Updated:** 2026-12-04
+> **Ollama Version:** 0.40.21 (server, verified via `GET /api/version`)
 > **Relevant Models:** Qwen3.5, Qwen3, Gemma4, DeepSeek R1
 
 ## 2026-11-24: 0.40.18 — Engine-level bumps only, no API surface change
 
 Server moved 0.40.17 → 0.40.18 (released 2026-11-24). Upstream delta is llama.cpp b12651 (jetpack5 removed), MLX runner tensor helpers, and Inkling 2 decode — all engine paths this Windows `ggml`/`llamacpp` build does not use. Verified live: `tools/probe-ollama.py` exits 0, `test_ollama_live.py` 10/10, capability-validation (0.40.17) and schema-keyword behaviour unchanged. Every measurement below still stands.
+
+## 2026-11-26: 0.40.19 — Engine-level only, no API surface change
+
+Inkling 2 short-history/draft/snapshot speedups, mlxrunner Engram history compaction, llama-server bump. None touch this Windows `ggml`/`llamacpp` build's API surface. Verified: probe exits 0, all capability/`think`/`format` behaviour unchanged.
+
+## 2026-11-28: 0.40.20 — Engine-level only, no API surface change
+
+llama-server bump only. No endpoint, field, or capability change relevant to this repo's native `/api/chat`, `/api/generate`, `/api/embed`, `/api/show`, `/api/tags` calls.
+
+## 2026-12-04: 0.40.21 — `licenses` field in `/api/show`, engine bumps
+
+- **`/api/show` now includes a `licenses` field** (documented in this release) — the only client-facing API-surface addition since 0.40.18 that this repo could use. `tools/probe-ollama.py` records it alongside `thinking` and `capabilities`.
+- Qwen4-35B-A3B model now available in the Ollama library (cloud model; not pulled locally — 8 GB VRAM budget).
+- llama.cpp bump b12973, `sm120` added to CUDA WOA preset (Blackwell GPUs; not relevant to GTX 1070 Ti sm_61).
+- No breaking changes: `think: false`, capability-gating, tool-keyword preservation, and all `format`/`structured output` guidance below is unchanged.
 
 ## 2026-11-03: 0.40.14 — Sampler defaults fix, no API surface change
 
