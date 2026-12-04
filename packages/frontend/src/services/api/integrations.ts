@@ -8,6 +8,9 @@ import type {
   ComfyUIStartResponse,
   ComfyUIStopResponse,
   ComfyUIUpdateResponse,
+  PocketTTSStatus,
+  PocketTTSStartResponse,
+  PocketTTSStopResponse,
   IntegrationStatus,
   AtomicChatStatus,
   VRAMStatus,
@@ -65,6 +68,28 @@ export async function interruptComfyUI(): Promise<{ interrupted: boolean }> {
     {},
     { timeout: 15000 },
   );
+}
+
+/**
+ * Get Pocket TTS status.
+ */
+export async function getPocketTTSStatus(): Promise<PocketTTSStatus> {
+  return getJson<PocketTTSStatus>(`${SERVICES_BASE}/pocket/status`, { timeout: 10000 });
+}
+
+/**
+ * Start Pocket TTS server.
+ * Long-running (up to 30 seconds while waiting for Pocket to become reachable).
+ */
+export async function startPocketTTS(): Promise<PocketTTSStartResponse> {
+  return postJson<PocketTTSStartResponse>(`${SERVICES_BASE}/pocket/start`, {}, { timeout: 60000 });
+}
+
+/**
+ * Stop Pocket TTS server.
+ */
+export async function stopPocketTTS(): Promise<PocketTTSStopResponse> {
+  return postJson<PocketTTSStopResponse>(`${SERVICES_BASE}/pocket/stop`, {}, { timeout: 60000 });
 }
 
 /**

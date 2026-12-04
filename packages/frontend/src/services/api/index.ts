@@ -354,6 +354,7 @@ export {
   getLoadedOllamaModels,
   generateVisualizerPreset,
   generateVisualizerPresetAtomic,
+  embedText,
 } from "./ollama";
 export type {
   OllamaModel,
@@ -368,6 +369,7 @@ export type {
   CodingBenchmarkTaskResult,
   CodingBenchmarkResult,
   AIGeneratedPreset,
+  EmbedTextResponse,
 } from "./ollama";
 
 // Sub-agent (local Qwen agent via Ollama)
@@ -385,6 +387,20 @@ export type {
   SubAgentEvent,
 } from "./sub-agent";
 
+// Retrieval (hybrid BM25 + vector search with local reranking)
+export {
+  getRetrievalStatus,
+  indexRetrieval,
+  searchRetrieval,
+} from "./retrieval";
+export type {
+  RetrievalStatus,
+  RetrievalIndexRequest,
+  RetrievalIndexResponse,
+  RetrievalSearchResponse,
+  RetrievalSearchResult,
+} from "./types";
+
 // Integrations
 export {
   getComfyUIStatus,
@@ -393,6 +409,9 @@ export {
   interruptComfyUI,
   restartComfyUI,
   updateComfyUI,
+  getPocketTTSStatus,
+  startPocketTTS,
+  stopPocketTTS,
   getIntegrationStatus,
   getAtomicChatStatus,
   getVRAMStatus,
@@ -406,6 +425,9 @@ export type {
   ComfyUIStartResponse,
   ComfyUIStopResponse,
   ComfyUIUpdateResponse,
+  PocketTTSStatus,
+  PocketTTSStartResponse,
+  PocketTTSStopResponse,
   IntegrationStatus,
   AtomicChatStatus,
   VRAMStatus,
