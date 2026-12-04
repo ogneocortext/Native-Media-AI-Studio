@@ -191,12 +191,13 @@ not a candidate.
   2026-10-22 (decision-log D37/D46/D47): the `qwen3-vl` family
   (except the `4b-instruct` re-pull), `minicpm-v:*`, `qwen3.5:9b`.
   Server upgraded
-  to **0.40.18** on 2026-11-24 (verified live via
-  `GET /api/version` -> `{"version":"0.40.18"}`, 15 models, D85;
-  probe exits 0, `test_ollama_live.py` 10/10). No API surface change since 0.40.0 — the
+  to **0.40.21** on 2026-12-04 (verified live via
+  `GET /api/version` -> `{"version":"0.40.21"}`, probe exits 0,
+  `test_ollama_live.py` 10/10). No breaking API surface change since 0.40.0 — the
   endpoints this repo calls (`/api/tags`, `/api/show`, `/api/chat`,
-  `/api/generate`, `/api/embed`) are unchanged, so the `think: false`
-  guidance and capability handling stand. Notable for this studio:
+  `/api/generate`, `/api/embed`) are unchanged except the new `licenses`
+  field in `/api/show` (0.40.21). The `think: false` guidance and
+  capability handling stand. Notable for this studio:
   Flint on Windows (0.40.9), d3 decision models (0.40.9), Nemotron
   3.5 Bolt E4B VLM (0.40.10). See CHANGELOG.md for the full delta.
   **0.40.14 sampler change:** OpenAI-compatible endpoints
@@ -212,6 +213,14 @@ not a candidate.
   work are all engine-level; this Windows build runs `ggml`/`llamacpp`.
   No endpoints, fields, or capabilities changed; the 0.40.17
   capability-validation and schema-keyword behaviours are unchanged.
+  **0.40.19-0.40.21 changes (verified live 2026-12-04):** engine-level
+  only (inkling2 short histories, MLX runner compaction, llama-server
+  bumps, llama.cpp b12973, `sm120` CUDA WOA preset) plus one
+  client-facing addition: `/api/show` now returns a `licenses` field
+  (0.40.21). No endpoint removals, no capability changes, no breaking
+  behaviour on this Windows `ggml`/`llamacpp` build.
+  `tools/probe-ollama.py` now records `licenses` alongside `thinking`
+  and `capabilities`.
   **0.40.17 changes (verified live 2026-11-21, D81):** (a) `/api/chat`
   now **validates `tools` against the model's advertised capabilities**
   and answers HTTP 400 `<model> does not support tools` instead of

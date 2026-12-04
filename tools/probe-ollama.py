@@ -8,15 +8,16 @@ presence and type across models, the tool-call shape, and whether a
 malformed body produces an error or empty output.
 
 On Ollama 0.34.3+ the probed model's `/api/show` record is also printed:
-its `thinking` controls (values + default) and `capabilities` are the
-authoritative answer to "does this model support think", replacing the
-response-shape inference this tool used to rely on.
+its `thinking` controls (values + default), `capabilities`, and (on
+0.40.21+) `licenses` are the authoritative answer to "does this model
+support think", replacing the response-shape inference this tool used
+to rely on.
 
 On 0.40.17 the server validates `tools` against the model's advertised
-capabilities and answers HTTP 400 ("<model> does not support tools") instead
-of silently dropping the definitions as earlier releases did. The tool-call
-probe therefore selects a local model that advertises `tools`, and records
-the 400 as a finding rather than crashing on it.
+capabilities and answers HTTP 400 ("<model> does not support tools")
+instead of silently dropping the definitions as earlier releases did.
+The tool-call probe therefore selects a local model that advertises
+`tools`, and records the 400 as a finding rather than crashing on it.
 
 Read-only apart from short inference calls. Point it at any Ollama with
 `--url`; it never mutates anything.
@@ -26,6 +27,7 @@ Usage::
     python tools/probe-ollama.py
     python tools/probe-ollama.py --url http://127.0.0.1:11434 --fast
 """
+
 from __future__ import annotations
 
 import argparse
@@ -119,8 +121,7 @@ def main() -> int:
             # Explicit is explicit, but say so: a remote probe measures the
             # network and returns HTTP 402 without a paid key.
             print(
-                f"warning: {model} is a remote model; a probe measures the "
-                f"network, not this server"
+                f"warning: {model} is a remote model; a probe measures the network, not this server"
             )
     else:
         # Local only. `remote_host`/`remote_model` are the authoritative
@@ -128,7 +129,8 @@ def main() -> int:
         # or be absent, and a cloud entry reports size 326 bytes, which would
         # otherwise win a "smallest model" sort and then fail with HTTP 402.
         candidates = [
-            m.get("name", "") for m in models
+            m.get("name", "")
+            for m in models
             if not is_remote(m) and "embed" not in m.get("name", "")
         ]
         remote = [m for m in models if is_remote(m)]
@@ -192,6 +194,9 @@ def main() -> int:
         show = post(f"{base}/api/show", {"model": model}, args.timeout)
         print(f"  thinking    : {json.dumps(show.get('thinking'))}")
         print(f"  capabilities: {show.get('capabilities')}")
+        licenses = show.get("licenses")
+        if licenses is not None:
+            print(f"  licenses    : {json.dumps(licenses)}")
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", "replace")[:100]
         print(f"  /api/show -> HTTP {e.code} {body} (pre-0.34.3 server?)")
@@ -200,10 +205,7 @@ def main() -> int:
 
     if not args.fast:
         if not tool_model:
-            print(
-                "\nchat with tools: SKIPPED - no local model advertises "
-                "the `tools` capability"
-            )
+            print("\nchat with tools: SKIPPED - no local model advertises the `tools` capability")
             return 0
         if tool_model != model:
             print(
@@ -256,7 +258,14 @@ def main() -> int:
     # Error shapes the adapters must survive.
     print("\nerror handling:")
     for label, payload in (
-        ("nonexistent model", {"model": "definitely-not-a-model", "messages": [{"role": "user", "content": "hi"}], "stream": False}),
+        (
+            "nonexistent model",
+            {
+                "model": "definitely-not-a-model",
+                "messages": [{"role": "user", "content": "hi"}],
+                "stream": False,
+            },
+        ),
         ("empty messages", {"model": model, "messages": [], "stream": False}),
     ):
         try:
