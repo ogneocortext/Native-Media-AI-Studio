@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 
 from ..core.config import PROJECT_ROOT, config
+from ..core.logging_config import LOG_DIR, structured_logger
 from ..core.paths import comfyui_dir
 from .comfyui_bridge import comfyui_bridge
 
@@ -70,6 +71,10 @@ def _get_venv_python() -> Path:
 # --force-fp16: Pascal (sm_61) has no BF16/Tensor cores -- never let ComfyUI
 #   autotune into bf16 weights that fail with "no kernel image available".
 EXTRA_ARGS = ["--disable-pinned-memory", "--force-fp16"]
+
+# Persisted version cache file (survives backend restarts so git subprocesses
+# are not re-spawned on every startup / status poll).
+_VERSION_CACHE_FILE = LOG_DIR / "comfyui_version_cache.json"
 
 # Git executable path (Windows typically installs to C:\Program Files\Git\cmd\git.exe)
 GIT_EXECUTABLE = "git"
@@ -140,9 +145,7 @@ def _parse_requirement_pins(requirements_file: Path) -> dict[str, str]:
     return pins
 
 
-def _check_installed_versions(
-    venv_python: Path, pins: dict[str, str]
-) -> list[str]:
+def _check_installed_versions(venv_python: Path, pins: dict[str, str]) -> list[str]:
     """Check which pinned packages are NOT at their pinned version.
 
     Runs a single Python probe inside the target venv that reports the
@@ -233,18 +236,70 @@ class ComfyUIManager:
         except Exception:
             return False
 
+    def _read_version_cache(self) -> dict | None:
+        """Read the persisted ComfyUI version cache from disk.
+
+        Returns None if missing, unreadable, or stale (older than TTL).
+        """
+        try:
+            if not _VERSION_CACHE_FILE.exists():
+                return None
+            data = json.loads(_VERSION_CACHE_FILE.read_text(encoding="utf-8"))
+            cache_time = data.get("_cache_time", 0)
+            if time.time() - cache_time > self.VERSION_CACHE_TTL:
+                return None
+            return data
+        except (OSError, json.JSONDecodeError, ValueError):
+            return None
+
+    def _write_version_cache(self, result: dict) -> None:
+        """Persist the ComfyUI version cache to disk."""
+        try:
+            _VERSION_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+            payload = dict(result)
+            payload["_cache_time"] = time.time()
+            _VERSION_CACHE_FILE.write_text(
+                json.dumps(payload, indent=2),
+                encoding="utf-8",
+            )
+        except OSError as e:
+            logger.warning("Failed to write ComfyUI version cache: %s", e)
+
     def get_version(self, *, refresh: bool = False) -> dict:
         """Get ComfyUI version info from git.
 
         Results are cached for VERSION_CACHE_TTL because this is called on
         every /status poll and each check spawns git subprocesses (including
-        a network `git fetch`).
+        a network ``git fetch``).  The cache is also persisted to disk so it
+        survives backend restarts — on a cold start the persisted cache is
+        used instead of re-spawning git subprocesses.
+
+        Version checking is opt-in: set the ``ENABLE_COMFYUI_VERSION_CHECK``
+        environment variable to ``1``/``true``/``yes``/``on`` to allow git
+        subprocesses.  Otherwise only minimal static info is returned, which
+        avoids any external network calls (e.g. ``git fetch`` to the remote)
+        entirely.
 
         Args:
             refresh: Skip the cache and re-run the git checks.
         """
         if not self.is_installed():
             return {"installed": False}
+
+        # Version checking is opt-in: only spawn git subprocesses (including
+        # network git fetch) when explicitly enabled via env var.  This keeps
+        # custom/comfyui forks from being touched by automatic updates.
+        if os.getenv("ENABLE_COMFYUI_VERSION_CHECK", "").strip().lower() not in (
+            "1",
+            "true",
+            "yes",
+            "on",
+        ):
+            return {
+                "installed": True,
+                "path": str(COMFYUI_DIR),
+                "version_check_disabled": True,
+            }
 
         now = time.time()
         if (
@@ -254,11 +309,22 @@ class ComfyUIManager:
         ):
             return dict(self._version_cache)
 
+        # Check persisted on-disk cache before spawning git subprocesses.
+        if not refresh:
+            disk_cache = self._read_version_cache()
+            if disk_cache is not None:
+                self._version_cache = dict(disk_cache)
+                self._version_cache_time = disk_cache.get("_cache_time", now)
+                return dict(self._version_cache)
+
         result = {"installed": True, "path": str(COMFYUI_DIR)}
 
         git_exe = _find_git()
         if git_exe is None:
             result["error"] = "git executable not found"
+            self._version_cache = dict(result)
+            self._version_cache_time = time.time()
+            self._write_version_cache(result)
             return result
 
         try:
@@ -341,6 +407,7 @@ class ComfyUIManager:
 
         self._version_cache = dict(result)
         self._version_cache_time = time.time()
+        self._write_version_cache(result)
         return result
 
     async def _check_cuda(self) -> dict:
@@ -626,7 +693,9 @@ class ComfyUIManager:
             mismatches = _check_installed_versions(venv_python, pins)
             if not mismatches:
                 result["success"] = True
-                result["message"] = "All pinned requirements already satisfied — skipping pip install"
+                result["message"] = (
+                    "All pinned requirements already satisfied — skipping pip install"
+                )
                 result["skipped"] = True
                 result["python"] = str(venv_python)
                 result["checked_packages"] = len(pins)
@@ -720,9 +789,7 @@ class ComfyUIManager:
         )
 
         if pip.returncode != 0:
-            return "failed", (
-                f"{node_name}: pip upgrade failed ({pip_stderr or pip_stdout})"
-            )
+            return "failed", (f"{node_name}: pip upgrade failed ({pip_stderr or pip_stdout})")
 
         return "installed", ""
 
@@ -819,6 +886,12 @@ class ComfyUIManager:
 
         if not self.is_installed():
             logger.warning("ComfyUI not installed at %s", COMFYUI_DIR)
+            structured_logger.error(
+                "comfyui.update.failed",
+                old_commit="unknown",
+                error="not_installed",
+                detail=f"ComfyUI not installed at {COMFYUI_DIR}",
+            )
             return {
                 "success": False,
                 "message": f"ComfyUI not installed at {COMFYUI_DIR}",
@@ -826,6 +899,17 @@ class ComfyUIManager:
 
         was_running = self.is_running()
         logger.info("ComfyUI was_running=%s", was_running)
+
+        # Capture current version before updating for audit logging
+        old_version = self.get_version()
+        old_commit = old_version.get("commit", "unknown")
+
+        structured_logger.info(
+            "comfyui.update.started",
+            old_commit=old_commit,
+            was_running=was_running,
+            comfyui_dir=str(COMFYUI_DIR),
+        )
 
         # Stop if running
         if was_running:
@@ -837,6 +921,12 @@ class ComfyUIManager:
             # Find git executable
             git_exe = _find_git()
             if git_exe is None:
+                structured_logger.error(
+                    "comfyui.update.failed",
+                    old_commit=old_commit,
+                    error="git_not_found",
+                    detail="Git executable not found on system",
+                )
                 return {
                     "success": False,
                     "message": "Git is not available on this system",
@@ -852,6 +942,12 @@ class ComfyUIManager:
             stdout, stderr = git_check.stdout, git_check.stderr
             if git_check.returncode != 0:
                 error_msg = stderr.decode("utf-8", errors="replace").strip()
+                structured_logger.error(
+                    "comfyui.update.failed",
+                    old_commit=old_commit,
+                    error="git_check_failed",
+                    detail=error_msg,
+                )
                 return {
                     "success": False,
                     "message": "Git is not available on this system",
@@ -862,6 +958,12 @@ class ComfyUIManager:
             # Check if this is a git repo
             git_dir = COMFYUI_DIR / ".git"
             if not git_dir.exists():
+                structured_logger.error(
+                    "comfyui.update.failed",
+                    old_commit=old_commit,
+                    error="not_git_repo",
+                    detail=f"ComfyUI is not a git repository at {COMFYUI_DIR}",
+                )
                 return {
                     "success": False,
                     "message": "ComfyUI is not a git repository",
@@ -881,6 +983,12 @@ class ComfyUIManager:
             )
             status_out, status_err = status_result.stdout, status_result.stderr
             if status_result.returncode != 0:
+                structured_logger.error(
+                    "comfyui.update.failed",
+                    old_commit=old_commit,
+                    error="git_status_failed",
+                    detail=status_err.decode("utf-8", errors="replace").strip(),
+                )
                 return {
                     "success": False,
                     "message": "Git status check failed",
@@ -888,6 +996,12 @@ class ComfyUIManager:
                     "errors": status_err.decode("utf-8", errors="replace").strip(),
                 }
             if status_out.decode("utf-8", errors="replace").strip():
+                structured_logger.warning(
+                    "comfyui.update.blocked",
+                    old_commit=old_commit,
+                    reason="uncommitted_changes",
+                    detail="ComfyUI has uncommitted local changes",
+                )
                 return {
                     "success": False,
                     "message": "ComfyUI has uncommitted local changes -- commit or stash them before updating",
@@ -914,6 +1028,13 @@ class ComfyUIManager:
             )
 
             if pull_result.returncode != 0:
+                structured_logger.error(
+                    "comfyui.update.failed",
+                    old_commit=old_commit,
+                    error="git_pull_failed",
+                    detail=errors[:500] if errors else "unknown error",
+                    output=output[:500] if output else None,
+                )
                 return {
                     "success": False,
                     "message": "Git pull failed",
@@ -937,6 +1058,20 @@ class ComfyUIManager:
                 restart = await self.start(port=self._port)
                 restart_result = restart
 
+            new_version = self.get_version()
+            new_commit = new_version.get("commit", "unknown")
+
+            structured_logger.info(
+                "comfyui.update.completed",
+                old_commit=old_commit,
+                new_commit=new_commit,
+                was_running=was_running,
+                restarted=restart_result is not None,
+                pip_success=pip_result.get("success", False),
+                custom_nodes_success=custom_nodes_result.get("success", False),
+                output=output[:500] if output else None,
+            )
+
             return {
                 "success": True,
                 "message": f"ComfyUI updated successfully{add_msg}",
@@ -950,6 +1085,12 @@ class ComfyUIManager:
 
         except FileNotFoundError as e:
             logger.error("Git not found: %s", e, exc_info=True)
+            structured_logger.error(
+                "comfyui.update.failed",
+                old_commit=old_commit,
+                error="git_not_found",
+                detail=str(e),
+            )
             return {
                 "success": False,
                 "message": "Git executable not found",
@@ -961,6 +1102,13 @@ class ComfyUIManager:
             import traceback
 
             tb = traceback.format_exc()
+            structured_logger.error(
+                "comfyui.update.failed",
+                old_commit=old_commit,
+                error=type(e).__name__,
+                detail=str(e),
+                traceback=tb,
+            )
             return {
                 "success": False,
                 "message": f"Error updating ComfyUI: {str(e)}",
@@ -1032,9 +1180,7 @@ class ComfyUIManager:
         self, video_path: str, data: bytes, safe_section: str, prompt_id: str
     ) -> str | None:
         ext = Path(video_path).suffix or ".mp4"
-        output_path = (
-            PROJECT_ROOT / "output" / "video" / f"{safe_section}_{prompt_id[:8]}{ext}"
-        )
+        output_path = PROJECT_ROOT / "output" / "video" / f"{safe_section}_{prompt_id[:8]}{ext}"
         output_path.parent.mkdir(parents=True, exist_ok=True)
         if not output_path.resolve().is_relative_to((PROJECT_ROOT / "output" / "video").resolve()):
             logger.error("Refusing to write outside output/video")

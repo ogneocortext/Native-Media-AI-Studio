@@ -1,0 +1,339 @@
+{
+  ".cache\\huggingface": [
+    {
+      "name": ".gitignore",
+      "size_bytes": 1,
+      "size_gb": 0.0
+    },
+    {
+      "name": "CACHEDIR.TAG",
+      "size_bytes": 195,
+      "size_gb": 0.0
+    }
+  ],
+  "animatediff_models": [
+    {
+      "name": "mm_sd15_v3.safetensors",
+      "size_bytes": 836618008,
+      "size_gb": 0.779
+    },
+    {
+      "name": "mm_sd_v15_v2.ckpt",
+      "size_bytes": 1817888431,
+      "size_gb": 1.693
+    }
+  ],
+  "animatediff_motion_lora": [
+    {
+      "name": "v2_lora_ZoomIn.ckpt",
+      "size_bytes": 77474499,
+      "size_gb": 0.072
+    }
+  ],
+  "checkpoints": [
+    {
+      "name": "kandinsky5lite_i2v_5s.safetensors",
+      "size_bytes": 4573130528,
+      "size_gb": 4.259
+    },
+    {
+      "name": "triposr.ckpt",
+      "size_bytes": 1677246742,
+      "size_gb": 1.562
+    },
+    {
+      "name": "v1-5-pruned-emaonly.safetensors",
+      "size_bytes": 4265146304,
+      "size_gb": 3.972
+    }
+  ],
+  "clip_vision": [
+    {
+      "name": "clip-vit-large-patch14.safetensors",
+      "size_bytes": 1710540580,
+      "size_gb": 1.593
+    }
+  ],
+  "configs": [
+    {
+      "name": "anything_v3.yaml",
+      "size_bytes": 1933,
+      "size_gb": 0.0
+    },
+    {
+      "name": "v1-inference.yaml",
+      "size_bytes": 1873,
+      "size_gb": 0.0
+    },
+    {
+      "name": "v1-inference_clip_skip_2_fp16.yaml",
+      "size_bytes": 1956,
+      "size_gb": 0.0
+    },
+    {
+      "name": "v1-inference_fp16.yaml",
+      "size_bytes": 1896,
+      "size_gb": 0.0
+    },
+    {
+      "name": "v1-inpainting-inference.yaml",
+      "size_bytes": 1992,
+      "size_gb": 0.0
+    },
+    {
+      "name": "v2-inference-v.yaml",
+      "size_bytes": 1815,
+      "size_gb": 0.0
+    },
+    {
+      "name": "v2-inference-v_fp32.yaml",
+      "size_bytes": 1816,
+      "size_gb": 0.0
+    },
+    {
+      "name": "v2-inference.yaml",
+      "size_bytes": 1789,
+      "size_gb": 0.0
+    },
+    {
+      "name": "v2-inference_fp32.yaml",
+      "size_bytes": 1790,
+      "size_gb": 0.0
+    },
+    {
+      "name": "v2-inpainting-inference.yaml",
+      "size_bytes": 4450,
+      "size_gb": 0.0
+    }
+  ],
+  "controlnet": [
+    {
+      "name": "control_v11f1p_sd15_depth_fp16.safetensors",
+      "size_bytes": 722601100,
+      "size_gb": 0.673
+    },
+    {
+      "name": "control_v11p_sd15_canny_fp16.safetensors",
+      "size_bytes": 722601100,
+      "size_gb": 0.673
+    },
+    {
+      "name": "control_v11p_sd15_lineart_fp16.safetensors",
+      "size_bytes": 722598642,
+      "size_gb": 0.673
+    },
+    {
+      "name": "control_v11p_sd15_openpose_fp16.safetensors",
+      "size_bytes": 722601100,
+      "size_gb": 0.673
+    },
+    {
+      "name": "control_v11p_sd15_scribble_fp16.safetensors",
+      "size_bytes": 391635644,
+      "size_gb": 0.365
+    },
+    {
+      "name": "diffusion_pytorch_model.safetensors",
+      "size_bytes": 1445157124,
+      "size_gb": 1.346
+    }
+  ],
+  "diffusion_models": [
+    {
+      "name": "Wan2.2-TI2V-5B-Q4_K_M.gguf",
+      "size_bytes": 3433116000,
+      "size_gb": 3.197
+    },
+    {
+      "name": "ltxv-2b-0.9.8-distilled-fp8.safetensors",
+      "size_bytes": 4461695684,
+      "size_gb": 4.155
+    },
+    {
+      "name": "wan2.1_t2v_1.3B_fp16.safetensors",
+      "size_bytes": 2838303560,
+      "size_gb": 2.643
+    }
+  ],
+  "diffusion_models\\hunyuan3d-2mini": [
+    {
+      "name": "README.md",
+      "size_bytes": 4319,
+      "size_gb": 0.0
+    },
+    {
+      "name": "config.json",
+      "size_bytes": 38,
+      "size_gb": 0.0
+    }
+  ],
+  "diffusion_models\\hunyuan3d-2mini\\hunyuan3d-dit-v2-mini": [
+    {
+      "name": "model.fp16.safetensors",
+      "size_bytes": 3819958234,
+      "size_gb": 3.558
+    }
+  ],
+  "diffusion_models\\hunyuan3d-2mini\\hunyuan3d-dit-v2-mini-fast": [
+    {
+      "name": "model.fp16.safetensors",
+      "size_bytes": 3822584202,
+      "size_gb": 3.56
+    }
+  ],
+  "diffusion_models\\hunyuan3d-2mini\\hunyuan3d-dit-v2-mini-turbo": [
+    {
+      "name": "model.fp16.safetensors",
+      "size_bytes": 3822584202,
+      "size_gb": 3.56
+    }
+  ],
+  "diffusion_models\\hunyuan3d-2mini\\hunyuan3d-vae-v2-mini": [
+    {
+      "name": "model.fp16.safetensors",
+      "size_bytes": 428455666,
+      "size_gb": 0.399
+    }
+  ],
+  "diffusion_models\\hunyuan3d-2mini\\hunyuan3d-vae-v2-mini-turbo": [
+    {
+      "name": "model.fp16.safetensors",
+      "size_bytes": 407410402,
+      "size_gb": 0.379
+    }
+  ],
+  "loras": [
+    {
+      "name": "flaticon_v1_2.safetensors",
+      "size_bytes": 35526648,
+      "size_gb": 0.033
+    },
+    {
+      "name": "icon2.safetensors",
+      "size_bytes": 151110973,
+      "size_gb": 0.141
+    },
+    {
+      "name": "modernlogo.safetensors",
+      "size_bytes": 172343720,
+      "size_gb": 0.161
+    },
+    {
+      "name": "vector_illustration.safetensors",
+      "size_bytes": 25844761,
+      "size_gb": 0.024
+    }
+  ],
+  "text_encoders": [
+    {
+      "name": "ltx-2.3_text_projection_bf16.safetensors",
+      "size_bytes": 2312149072,
+      "size_gb": 2.153
+    },
+    {
+      "name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "size_bytes": 9384670680,
+      "size_gb": 8.74
+    },
+    {
+      "name": "t5-xxl-fp8.safetensors",
+      "size_bytes": 4893934904,
+      "size_gb": 4.558
+    },
+    {
+      "name": "umt5-xxl-fp8.safetensors",
+      "size_bytes": 6735906897,
+      "size_gb": 6.273
+    },
+    {
+      "name": "umt5-xxl-plain-fp8.safetensors",
+      "size_bytes": 6735887881,
+      "size_gb": 6.273
+    },
+    {
+      "name": "umt5_xxl_fp16.safetensors",
+      "size_bytes": 11366399385,
+      "size_gb": 10.586
+    }
+  ],
+  "text_encoders\\text_encoder": [
+    {
+      "name": "config.json",
+      "size_bytes": 1374,
+      "size_gb": 0.0
+    },
+    {
+      "name": "preprocessor_config.json",
+      "size_bytes": 350,
+      "size_gb": 0.0
+    },
+    {
+      "name": "tokenizer_config.json",
+      "size_bytes": 5702,
+      "size_gb": 0.0
+    }
+  ],
+  "text_encoders\\text_encoder2": [
+    {
+      "name": "config.json",
+      "size_bytes": 981,
+      "size_gb": 0.0
+    },
+    {
+      "name": "model.safetensors",
+      "size_bytes": 492265168,
+      "size_gb": 0.458
+    }
+  ],
+  "upscale_models": [
+    {
+      "name": "4x-ClearRealityV1.safetensors",
+      "size_bytes": 4492232,
+      "size_gb": 0.004
+    },
+    {
+      "name": "4x-UltraSharp.pth",
+      "size_bytes": 66961958,
+      "size_gb": 0.062
+    }
+  ],
+  "vae": [
+    {
+      "name": "LTX23_audio_vae_bf16.safetensors",
+      "size_bytes": 364855188,
+      "size_gb": 0.34
+    },
+    {
+      "name": "LTX23_video_vae_bf16.safetensors",
+      "size_bytes": 1452258578,
+      "size_gb": 1.353
+    },
+    {
+      "name": "wan2.2_vae.safetensors",
+      "size_bytes": 1409400960,
+      "size_gb": 1.313
+    },
+    {
+      "name": "wan_2.1_vae.safetensors",
+      "size_bytes": 253815318,
+      "size_gb": 0.236
+    }
+  ],
+  "vae\\hunyuan_vae": [
+    {
+      "name": "config.json",
+      "size_bytes": 462,
+      "size_gb": 0.0
+    },
+    {
+      "name": "diffusion_pytorch_model.safetensors",
+      "size_bytes": 5042560980,
+      "size_gb": 4.696
+    },
+    {
+      "name": "hunyuan_video_vae_bf16.safetensors",
+      "size_bytes": 492986478,
+      "size_gb": 0.459
+    }
+  ]
+}
