@@ -1094,3 +1094,85 @@ async def model_reliability() -> dict:
         "snapshot_dates": {s: snaps[s]["fetched_at"][:10] for s in sorted(snaps)},
         "updated_at": datetime.datetime.utcnow().isoformat() + "Z",
     }
+
+
+@router.get("/timing", response_model=dict)
+async def timing_snapshot() -> dict:
+    """Startup + runtime timing diagnostics for Maya / remote agents.
+
+    Fills the gap left by the per-request dispatch log: reports each
+    service's port state, the frontend Vite ready-time (parsed from
+    frontend.log), and the most recent backend request latencies (parsed
+    from app.log). Read-only; never mutates state.
+    """
+    import re
+    import socket
+    from pathlib import Path
+
+    root = Path(PROJECT_ROOT)
+    logs = root / "output" / "logs"
+
+    # --- Service port reachability (localhost) ---
+    def _port(host: str, p: int) -> bool:
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.settimeout(0.4)
+        try:
+            return s.connect_ex((host, p)) == 0
+        finally:
+            s.close()
+
+    services = {
+        "backend": {"port": 8004, "up": _port("127.0.0.1", 8004)},
+        "frontend": {"port": 5173, "up": _port("127.0.0.1", 5173)},
+        "comfyui": {"port": 8188, "up": _port("127.0.0.1", 8188)},
+    }
+
+    # --- Frontend Vite ready-time (frontend.log: "ready in N ms") ---
+    vite_ready_ms = None
+    fe_log = logs / "frontend.log"
+    if fe_log.exists():
+        try:
+            tail = fe_log.read_text(encoding="utf-8", errors="replace")[-8000:]
+            matches = re.findall(r"ready in\s+(\d+)\s*ms", tail)
+            if matches:
+                vite_ready_ms = int(matches[-1])
+        except OSError:
+            pass
+
+    # --- Recent backend request latencies (app.log dispatch lines) ---
+    recent: list[dict] = []
+    app_log = logs / "app.log"
+    if app_log.exists():
+        try:
+            tail = app_log.read_text(encoding="utf-8", errors="replace")[-20000:]
+            pat = re.compile(
+                r"(\w+)\s+(\S+)\s*->\s*(\d+)\s*\(([\d.]+)ms,\s*request_id=([^)]+)\)"
+            )
+            for mt in pat.finditer(tail):
+                recent.append(
+                    {
+                        "method": mt.group(1),
+                        "path": mt.group(2),
+                        "status": int(mt.group(3)),
+                        "ms": round(float(mt.group(4)), 1),
+                        "request_id": mt.group(5),
+                    }
+                )
+            recent = recent[-25:]
+        except OSError:
+            pass
+
+    # --- Slowest of the recent set, for a quick glance ---
+    slowest = sorted(recent, key=lambda r: -r["ms"])[:5] if recent else []
+
+    return {
+        "services": services,
+        "frontend": {"vite_ready_ms": vite_ready_ms},
+        "backend_requests_recent": recent,
+        "backend_requests_slowest": slowest,
+        "note": (
+            "Per-request latency is also logged live to output/logs/app.log "
+            "(app.main dispatch). Frontend ready-time is parsed from "
+            "output/logs/frontend.log."
+        ),
+    }

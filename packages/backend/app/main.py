@@ -459,6 +459,28 @@ async def health_broadcast_loop():
             await asyncio.sleep(backoff)
 
 
+async def adapter_health_loop():
+    """Background loop that checks adapter health without blocking startup.
+
+    Runs every 30 seconds. ComfyUI (and other optional services) may be
+    offline when the backend starts; this loop keeps their status current
+    without delaying the backend becoming available. The frontend can start
+    services on demand via POST /api/services/comfyui/start etc.
+    """
+    while True:
+        try:
+            service_health = await adapter_registry.check_all_health()
+            for name, status in service_health.items():
+                structured_logger.info(
+                    "adapter.health",
+                    adapter=name,
+                    healthy=status,
+                )
+        except Exception as e:
+            structured_logger.warning("adapter.health_check_failed", error=str(e))
+        await asyncio.sleep(30.0)
+
+
 # Supervised background task manager
 class SupervisedTaskManager:
     """Manages background tasks with automatic restart on failure."""
@@ -615,13 +637,26 @@ async def _cancel_background_tasks():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Starting Native Media AI Studio...")
+    _startup_start = time.monotonic()
+
+    def _step_done(step: str, start: float) -> None:
+        duration_ms = round((time.monotonic() - start) * 1000, 2)
+        structured_logger.info(
+            "startup.step.completed",
+            message=f"startup step '{step}' completed in {duration_ms}ms",
+            step=step,
+            duration_ms=duration_ms,
+        )
 
     # Single-instance guard: runs before any bind or side effects so a
     # duplicate launch (e.g. `uvicorn app.main:app` bypassing main()'s
     # sticky-port check) exits instead of serving alongside the real one.
+    _step_start = time.monotonic()
     await _enforce_single_instance()
+    _step_done("single_instance_guard", _step_start)
 
     # Initialize SQLite database
+    _step_start = time.monotonic()
     try:
         init_db()
         await queue_manager.reload_from_db()
@@ -675,6 +710,7 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         structured_logger.error("database.initialization_failed", error=str(e))
         raise
+    _step_done("database_init", _step_start)
 
     # Record the port layout in config/ports.json.
     # If `run()` already pre-resolved ports before uvicorn bound the socket,
@@ -682,6 +718,7 @@ async def lifespan(app: FastAPI):
     # `uvicorn app.main:app`) uvicorn has already bound config.backend_port, so
     # re-running the dynamic resolution here would see the port "occupied" by
     # ourselves and could pick a different port than the one we are on.
+    _step_start = time.monotonic()
     try:
         if not port_manager.get_resolved_config():
             port_config = port_manager.set_default_config()
@@ -696,6 +733,7 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         structured_logger.error("config.port_resolution_failed", error=str(e))
         raise
+    _step_done("port_resolution", _step_start)
 
     # Subscribe to job updates -- fan-out via event bus
     async def _fanout_job_update(job):
@@ -706,13 +744,16 @@ async def lifespan(app: FastAPI):
     await queue_manager.subscribe(_on_job_update)
 
     # Start the processor
+    _step_start = time.monotonic()
     try:
         await processor.start()
         logger.info("Queue processor started")
     except Exception as e:
         structured_logger.error("queue.processor_start_failed", error=str(e))
+    _step_done("queue_processor", _step_start)
 
     # Start the stem separation worker (UVR5 hierarchical + Demucs queue)
+    _step_start = time.monotonic()
     try:
         from .services.source_separation import source_separator
 
@@ -720,17 +761,18 @@ async def lifespan(app: FastAPI):
         logger.info("Stem separation worker started")
     except Exception as e:
         structured_logger.warning("stem_separation.worker_start_skipped", error=str(e))
+    _step_done("stem_separation_worker", _step_start)
 
-    logger.info("Native Media AI Studio started successfully")
+    structured_logger.info(
+        "startup.completed",
+        total_duration_ms=round((time.monotonic() - _startup_start) * 1000, 2),
+    )
 
-    # Check adapter health
-    try:
-        service_health = await adapter_registry.check_all_health()
-        for name, status in service_health.items():
-            structured_logger.info("adapter.health", adapter=name, healthy=status)
-    except Exception as e:
-        structured_logger.warning("adapter.health_check_failed", error=str(e))
-
+    # Note: adapter health checks (ComfyUI, Ollama, etc.) are NOT performed
+    # during lifespan. They run in a background task (adapter_health_loop)
+    # started below so backend startup is not blocked when a service is
+    # offline. The frontend can start services on demand via
+    # POST /api/services/comfyui/start etc.
     # Verify ACE-Step bridge integrity on startup.
     _verify_ace_bridge_startup()
 
@@ -752,6 +794,12 @@ async def lifespan(app: FastAPI):
         coro_factory=log_analytics_ingest_loop,
         restart_on_failure=True,
         restart_delay=5.0,
+    )
+    _task_manager.add_task(
+        name="adapter_health_loop",
+        coro_factory=adapter_health_loop,
+        restart_on_failure=True,
+        restart_delay=30.0,
     )
     await _task_manager.start_all()
     logger.info("Health broadcast background task started")
@@ -1197,6 +1245,7 @@ from .api import (  # noqa: E402
     notifications,
     office,
     outputs,
+    pocket,
     retrieval,
     room,
     storyboards,
@@ -1267,6 +1316,7 @@ app.include_router(video.router)
 app.include_router(voice.router)
 app.include_router(voice_call.router)
 app.include_router(voice_pocket.router)
+app.include_router(pocket.router)
 app.include_router(voice_live.router)
 app.include_router(vision.router)
 app.include_router(native_open.router)
