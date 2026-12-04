@@ -912,3 +912,20 @@ async def ollama_ps() -> dict:
     if models is None:
         return {"models": [], "error": "Could not reach Ollama server"}
     return {"models": models}
+
+
+@router.get("/ollama/pull-progress")
+async def ollama_pull_progress(model: str | None = None) -> dict:
+    """Get Ollama pull progress for a model, or all pulls if ``model`` is omitted.
+
+    Returns the most recent /api/pull NDJSON event for the requested model,
+    including status, digest, total/completed bytes, percent, any error, and
+    an updated_at timestamp. Used by the frontend to show download progress
+    beyond a binary success/error.
+    """
+    if model:
+        progress = _oc.get_pull_progress(model)
+        if progress is None:
+            return {"model": model, "status": "not_started"}
+        return progress
+    return {"pulls": _oc.list_pull_progress()}
