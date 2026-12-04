@@ -17,6 +17,7 @@ import type {
   CodingBenchmarkResult,
   OllamaChatResponse,
   AIGeneratedPreset,
+  EmbedTextResponse,
 } from "./types";
 
 const BASE = "/api/integrations/ollama";
@@ -450,6 +451,25 @@ export async function ollamaGenerate(
   return postJson<{ response: string; model: string; done: boolean }>(
     `${base}${BASE}/generate`,
     { prompt, model },
+    { timeout: 120000 },
+  );
+}
+
+/**
+ * Generate a single embedding vector for text via Ollama /api/embed.
+ *
+ * Use this to embed a query or document locally (nothing leaves the machine).
+ * Returns the embedding vector and its dimension.
+ * Long-running (up to 2 minutes for cold-start embedding models).
+ */
+export async function embedText(
+  text: string,
+  model?: string,
+): Promise<{ model: string; embedding: number[]; dimensions: number }> {
+  const base = getApiBase();
+  return postJson<EmbedTextResponse>(
+    `${base}${BASE}/embed`,
+    { text, model },
     { timeout: 120000 },
   );
 }

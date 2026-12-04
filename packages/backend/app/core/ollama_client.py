@@ -86,6 +86,15 @@ _EMBED_MODEL_FALLBACKS: tuple[str, ...] = (
     "embeddinggemma-2:270m",
 )
 
+#: In-memory capture of Ollama /api/pull progress events, keyed by model name.
+#: Each entry holds the most recent NDJSON event from the pull stream so the
+#: frontend can query download progress beyond a binary success/error.
+_PULL_PROGRESS: dict[str, dict[str, Any]] = {}
+
+#: Logger for pull progress events (writes to ollama.log via the
+#: app.adapters.ollama handler configured in logging_config.py).
+pull_logger = logging.getLogger("app.adapters.ollama")
+
 #: Concurrency cap for batched embedding during indexing. Ollama /api/embed is
 #: a lightweight local round trip; modest parallelism speeds up indexing without
 #: overwhelming the GPU.
@@ -363,6 +372,23 @@ def clear_capability_cache() -> None:
     delete, or rebuild — or in tests)."""
     _CAPABILITY_CACHE.clear()
     clear_model_names_cache()
+
+
+def get_pull_progress(model: str) -> dict[str, Any] | None:
+    """Return the latest pull progress entry for ``model``, or None.
+
+    The entry contains status, digest, total/completed bytes, percent,
+    any error, and an ``updated_at`` monotonic timestamp.
+    """
+    entry = _PULL_PROGRESS.get(model)
+    if entry is None:
+        return None
+    return dict(entry)
+
+
+def list_pull_progress() -> dict[str, dict[str, Any]]:
+    """Return a copy of all pull progress entries (model -> record)."""
+    return {name: dict(entry) for name, entry in _PULL_PROGRESS.items()}
 
 
 def is_tool_capable_model(model_name: str) -> bool:
@@ -660,23 +686,82 @@ async def generate_content(
 # Model lifecycle (pull / delete / ps)
 # ---------------------------------------------------------------------------
 async def pull_model(model: str, timeout: float = 300) -> dict[str, Any]:
-    """POST ``/api/pull`` to download a model into Ollama.
+    """POST ``/api/pull`` with streaming progress capture.
 
-    Defaults to a 5-minute timeout since large models can take a while to
-    download. Clears the capability cache on success so the new model shows
-    up in listings immediately.
+    Ollama's /api/pull returns NDJSON progress events (status/digest/total/
+    completed) as layers download. Each event is stored in ``_PULL_PROGRESS``
+    keyed by model name so the frontend can query progress via
+    ``GET /api/integrations/ollama/pull-progress`` instead of only learning
+    success/failure at the end.
 
     Returns ``{"status": "success", "data": {...}}`` or
     ``{"status": "error", "error": "..."}``.
     """
-    result = await _post_json("/api/pull", {"model": model}, timeout)
-    if result is None:
-        return {"status": "error", "error": "Pull failed - could not reach Ollama server"}
-    status, body = result
-    if status != 200:
-        return {"status": "error", "error": f"Pull failed with HTTP {status}: {body[:300]}"}
-    data = _json_body(body)
-    return {"status": "success", "data": data or {}}
+    try:
+        session = await get_shared_session()
+        async with asyncio.timeout(timeout), session.post(
+            ollama_url("/api/pull"),
+            json={"model": model},
+            timeout=aiohttp.ClientTimeout(total=timeout),
+        ) as resp:
+            if resp.status != 200:
+                body = await resp.text()
+                return {
+                    "status": "error",
+                    "error": f"Pull failed with HTTP {resp.status}: {body[:300]}",
+                }
+
+            last_event: dict[str, Any] = {}
+            while True:
+                line = await resp.content.readline()
+                if not line:
+                    break
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    event = json.loads(line)
+                except (json.JSONDecodeError, ValueError):
+                    continue
+                if not isinstance(event, dict):
+                    continue
+                last_event = event
+                # Normalise into a progress record.
+                status = event.get("status", "")
+                total = event.get("total", 0) or 0
+                completed = event.get("completed", 0) or 0
+                percent = None
+                if total and total > 0:
+                    percent = round(completed / total * 100, 1)
+                record = {
+                    "model": model,
+                    "status": status,
+                    "digest": event.get("digest", ""),
+                    "total": total,
+                    "completed": completed,
+                    "percent": percent,
+                    "error": event.get("error"),
+                    "updated_at": time.monotonic(),
+                }
+                _PULL_PROGRESS[model] = record
+                if status:
+                    pull_logger.info(
+                        "Ollama pull %s: %s (%s%%)",
+                        model,
+                        status,
+                        f"{percent}" if percent is not None else "-",
+                    )
+
+            # Final outcome.
+            if last_event.get("status") == "success":
+                clear_capability_cache()
+                return {"status": "success", "data": last_event}
+            if last_event.get("error"):
+                return {"status": "error", "error": last_event["error"]}
+            return {"status": "success", "data": last_event}
+    except Exception as e:
+        pull_logger.warning("Ollama /api/pull %s failed: %s", model, e)
+        return {"status": "error", "error": str(e)}
 
 
 async def delete_model(model: str, timeout: float = 30) -> dict[str, Any]:
