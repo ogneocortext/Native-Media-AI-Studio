@@ -34,7 +34,11 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  /* 100% of the shell's main area, NOT 100vh: the page lives inside
+     .layout-main, below the top bar and above the footer. 100vh made the
+     page one top-bar-plus-footer taller than its box, and the bottom row
+     (the transport, in the loaded state) was clipped (T-PLT-105). */
+  height: 100%;
   overflow: hidden;
   background: var(--viz-bg-base);
   color: var(--viz-text-1);
@@ -61,6 +65,14 @@
   --viz-accent-2: oklch(65% 0.25 310);
   --viz-accent-2-soft: color-mix(in oklch, var(--viz-accent-2) 18%, transparent);
   --viz-accent-2-border: color-mix(in oklch, var(--viz-accent-2) 45%, transparent);
+
+  /* Night-drive sunset (T-PLT-105): the one warm gradient, reserved for the
+     moments that carry energy — the play button, the active vibe, the empty
+     state's horizon and call to action. Everything else stays indigo-quiet. */
+  --viz-sunset-1: oklch(68% 0.24 350);
+  --viz-sunset-2: oklch(74% 0.18 58);
+  --viz-sunset: linear-gradient(100deg, var(--viz-sunset-1), var(--viz-sunset-2));
+  --viz-sunset-glow: oklch(68% 0.24 350 / 0.35);
 
   --viz-surface: oklch(100% 0 0 / 0.04);
   --viz-surface-hover: oklch(100% 0 0 / 0.08);
@@ -131,7 +143,12 @@
 }
 
 /* --- Empty state (no track loaded) --- */
+/* Night-drive stage (T-PLT-105): indigo dark, a sunset horizon line at 60%,
+   and a perspective grid floor below it. The card floats above the horizon,
+   solid — no translucency, no backdrop effects. */
 .viz-empty-hero {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -140,22 +157,62 @@
   padding: 2rem;
   background:
     radial-gradient(
-      55% 42% at 50% 34%,
-      color-mix(in oklch, var(--viz-accent) 9%, transparent),
+      60% 40% at 50% 30%,
+      color-mix(in oklch, var(--viz-sunset-1) 10%, transparent),
       transparent 70%
     ),
     var(--viz-bg-base);
 }
 
+.viz-empty-hero::before {
+  content: "";
+  position: absolute;
+  left: -25%;
+  right: -25%;
+  top: 60%;
+  bottom: -10%;
+  background:
+    repeating-linear-gradient(
+      to right,
+      color-mix(in oklch, var(--viz-sunset-1) 22%, transparent) 0 1px,
+      transparent 1px 56px
+    ),
+    repeating-linear-gradient(
+      to top,
+      color-mix(in oklch, var(--viz-sunset-1) 18%, transparent) 0 1px,
+      transparent 1px 34px
+    );
+  transform: perspective(340px) rotateX(62deg);
+  transform-origin: top center;
+  pointer-events: none;
+}
+
+.viz-empty-hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 60%;
+  height: 2px;
+  background: var(--viz-sunset);
+  opacity: 0.55;
+  box-shadow: 0 0 18px 2px var(--viz-sunset-glow);
+  pointer-events: none;
+}
+
 .viz-empty-card {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   max-width: 440px;
   padding: 3rem 2rem;
-  background: color-mix(in oklch, var(--viz-bg-surface) 85%, transparent);
-  border: 1px solid var(--viz-border);
+  background:
+    linear-gradient(var(--viz-bg-surface), var(--viz-bg-surface)) padding-box,
+    var(--viz-sunset) border-box;
+  border: 1px solid transparent;
   border-radius: var(--viz-radius-panel);
   box-shadow:
     var(--viz-elev-2),
@@ -169,11 +226,11 @@
   width: 64px;
   height: 64px;
   margin-bottom: 1.25rem;
-  background: linear-gradient(135deg, var(--viz-accent), var(--viz-accent-2));
+  background: var(--viz-sunset);
   border-radius: 1rem;
   color: #ffffff;
   box-shadow:
-    0 0 24px var(--viz-accent-glow),
+    0 0 24px var(--viz-sunset-glow),
     inset 0 1px 0 color-mix(in oklch, #ffffff 30%, transparent);
 }
 
@@ -215,9 +272,9 @@
   width: 26px;
   height: 26px;
   flex-shrink: 0;
-  background: var(--viz-accent-soft);
-  border: 1px solid var(--viz-accent-border);
-  color: var(--viz-accent);
+  background: color-mix(in oklch, var(--viz-sunset-1) 16%, transparent);
+  border: 1px solid color-mix(in oklch, var(--viz-sunset-1) 45%, transparent);
+  color: oklch(80% 0.16 350);
   font-weight: 700;
   font-size: 0.8rem;
   border-radius: 50%;
@@ -238,7 +295,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.6875rem 1.375rem;
-  background: linear-gradient(135deg, var(--viz-accent), var(--viz-accent-2));
+  background: var(--viz-sunset);
   color: #ffffff;
   border: none;
   border-radius: 0.625rem;
@@ -250,14 +307,14 @@
     opacity 0.15s ease,
     box-shadow 0.15s ease;
   box-shadow:
-    0 0 0 0 color-mix(in oklch, var(--viz-accent) 50%, transparent),
+    0 0 0 0 color-mix(in oklch, var(--viz-sunset-1) 50%, transparent),
     inset 0 1px 0 color-mix(in oklch, #ffffff 22%, transparent);
 }
 
 .viz-empty-cta:hover {
   transform: translateY(-1px);
   opacity: 0.95;
-  box-shadow: 0 8px 24px color-mix(in oklch, var(--viz-accent) 45%, transparent);
+  box-shadow: 0 8px 24px color-mix(in oklch, var(--viz-sunset-1) 45%, transparent);
 }
 
 .viz-empty-cta:active {
@@ -672,8 +729,9 @@
 }
 
 .viz-preset-pill.active {
-  background: var(--viz-accent-soft);
-  border-color: var(--viz-accent-border);
+  background: color-mix(in oklch, var(--viz-sunset-1) 16%, transparent);
+  border-color: color-mix(in oklch, var(--viz-sunset-1) 45%, transparent);
+  box-shadow: 0 0 14px color-mix(in oklch, var(--viz-sunset-1) 25%, transparent);
   color: var(--viz-text-1);
   font-weight: 600;
 }
@@ -683,6 +741,18 @@
   block-size: 7px;
   border-radius: 50%;
   flex-shrink: 0;
+}
+
+/* Night-drive transport (T-PLT-105): the play button is the loudest control
+   on the page, so it carries the sunset. Page-scoped override of the global
+   rule in components.css; the transport only lives on this page. */
+.viz-page .viz-transport-btn--play {
+  background: var(--viz-sunset);
+  box-shadow: 0 0 24px var(--viz-sunset-glow);
+}
+
+.viz-page .viz-transport-btn--play:hover {
+  box-shadow: 0 0 34px var(--viz-sunset-glow);
 }
 
 /* --- Mode fade --- */
