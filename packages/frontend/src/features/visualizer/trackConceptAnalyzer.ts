@@ -27,7 +27,8 @@ export type VisualizationStyle =
   | "pppanik"
   | "stem-scene"
   | "terrain"
-  | "stage-env";
+  | "stage-env"
+  | "night-drive";
 
 export interface VisualizationOption {
   id: VisualizationStyle;
@@ -167,6 +168,14 @@ export const VISUALIZATION_OPTIONS: VisualizationOption[] = [
       "Basement-club concert stage — truss, speakers, beams and crowd driven by the audio rig",
     icon: "spotlight",
     bestFor: ["edm", "techno", "house", "live", "club"],
+  },
+  {
+    id: "night-drive",
+    name: "Night Drive",
+    description:
+      "Indigo highway at night — the striped sunset sun on the horizon is the spectrum, its halo rings swelling with the bands while the road scrolls beneath",
+    icon: "sunset",
+    bestFor: ["synthwave", "darksynth", "retrowave", "chillwave", "night"],
   },
 ];
 
