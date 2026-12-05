@@ -64,11 +64,9 @@ type: entity
 │  ├── SSE: EventSource → :8004/api/events                                    │
 │  └── Features: Dashboard, Music Video, 3D Studio, Image Generation         │
 │                                                                             │
-│  Go Sidecars (infrastructure layer)                                          │
-│  ├── go-dashboard   :3847  Utility API + health + optional SSE              │
-│  ├── go-media       CLI    FFmpeg wrapper (thumbnail / normalize / concat)  │
-│  ├── go-worker      :3849  Queue I/O worker                                 │
-│  └── go-gateway     :3850  MCP bridge router                                │
+│  Go Sidecars (infrastructure layer, hosted by go-studio binary)     │
+│  ├── go-studio :3847-3854  Consolidated sidecar (dashboard, media,  │
+│  │                    worker, gateway, ports, watcher, mcp, gpu)    │
 │                                                                             │
 │  Backend (FastAPI + uvicorn)                                                │
 │  ├── Port: 8004                                                             │
@@ -332,7 +330,12 @@ Invoke-WebRequest -Uri "http://localhost:8188/system_stats" -UseBasicParsing
 > `scripts/start-studio.ps1` now retries backend launch twice with backoff and warns if port 8004 is occupied before bind. `packages/backend/app/main.py` logs a pre-flight port check at import time.
 
 > [!note] Go Sidecars (2026)
-> `go-dashboard` runs on `:3847` and is started automatically by `scripts/start-services.ps1`. `go-worker` (`:3849`) and `go-gateway` (`:3850`) are available under `bin/` for queue I/O and MCP routing. Frontend can read `dashboard_url` from `config/ports.json` via `portConfig.ts`.
+> `go-studio` (started by `scripts/start-services.ps1`) hosts all seven
+> loopback listeners on ports 3847-3854: dashboard (:3847), media (:3848),
+> worker (:3849), gateway (:3850), ports (:3851), watcher (:3852), mcp
+> (:3853), gpu (:3854). The five legacy go-* binaries were consolidated
+> into go-studio under decision D70 and their source directories removed.
+> Frontend reads `dashboard_url` from `config/ports.json` via `portConfig.ts`.
 
 ---
 
