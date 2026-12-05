@@ -267,7 +267,7 @@ export function PowerUsageCard() {
           )}
 
           <p className="text-[11px] text-muted/60">
-            Default rate is the APS Surprise, AZ all-in average (~16¢/kWh). On time-of-use plans,
+            Default rate is a typical US residential average (~16¢/kWh). On time-of-use plans,
             4–7 pm weekday GPU loads can cost ~2× that; overnight runs are cheaper. Board power only
             — excludes CPU, PSU losses, and display. Session counter starts when this page opens and
             resets on reload.
