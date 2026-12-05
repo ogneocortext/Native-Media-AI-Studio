@@ -384,7 +384,7 @@ export function HealthPage() {
             addLog(`Hint: ${result.hint}`, "warning");
           }
         }
-      } else if (action === "stop") {
+      } else {
         addLog("Stopping Pocket TTS...", "info");
         const result = await stopPocketTTS();
         if (result.success) {
@@ -509,6 +509,14 @@ export function HealthPage() {
               ? "Waiting for health data…"
               : "Critical issues detected";
 
+  // Actionable fix buttons for down services shown directly on the banner.
+  // Only critical adapters that have a frontend-startable path get buttons;
+  // FFmpeg/Go sidecars need backend restart, not a frontend button.
+  const fixableDown = hardDown.filter((name) => {
+    const key = name.toLowerCase().replace(/\s/g, "_");
+    return key === "comfyui" || key === "pocket_tts";
+  });
+
   // Backend sends platform="Windows" + platform_version="Windows 11 ..." — dedupe the prefix.
   const platformLabel = (() => {
     const p = (health?.platform ?? "").trim();
@@ -576,6 +584,38 @@ export function HealthPage() {
             <Monitor size={16} className="text-muted" />
             <span className="text-sm text-muted">{platformLabel}</span>
           </div>
+          {/* Actionable fix buttons for down services */}
+          {fixableDown.length > 0 && (
+            <div className="flex items-center gap-2">
+              {fixableDown.map((name) => {
+                const key = name.toLowerCase().replace(/\s/g, "_");
+                const isComfyUI = key === "comfyui";
+                const isPocketTTS = key === "pocket_tts";
+                const isDisabled = comfyuiLoading || pocketTTSLoading;
+                return (
+                  <button
+                    key={name}
+                    onClick={() => {
+                      if (isComfyUI) void handleComfyUIAction("start");
+                      if (isPocketTTS) void handlePocketTTSAction("start");
+                    }}
+                    disabled={isDisabled}
+                    title={`Start ${name}`}
+                    className="text-[11px] px-2.5 py-1.5 rounded-md bg-emerald-600 text-white hover:bg-emerald-500 disabled:opacity-50"
+                  >
+                    {isDisabled ? (
+                      <Loader2 size={12} className="animate-spin" />
+                    ) : (
+                      <>
+                        <Play size={12} />
+                        <span className="ml-1">{name}</span>
+                      </>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </Card>
 
@@ -653,7 +693,7 @@ export function HealthPage() {
 
         {/* Pocket TTS Management - Maya call service */}
         <Card className="lg:col-span-1">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-3">
               <div
                 className={`w-10 h-10 rounded-lg flex items-center justify-center ${
@@ -670,8 +710,8 @@ export function HealthPage() {
                 <h3 className="font-semibold text-sm">Pocket TTS</h3>
                 <p className="text-xs text-muted">
                   {pocketTTS?.running
-                    ? `Running on ${pocketTTS.host}:${pocketTTS.port}`
-                    : "Not running — Maya cannot call"}
+                    ? `Maya can call from her VM — ${pocketTTS.host}:${pocketTTS.port}`
+                    : "Not running — voice calls will fail"}
                 </p>
               </div>
             </div>
@@ -710,8 +750,9 @@ export function HealthPage() {
               Pocket TTS not installed at D:\\Tools\\streaming-tts\\pocket
             </p>
           )}
-          {pocketTTS?.running && pocketTTS?.health && (
-            <p className="text-xs text-muted mt-2">
+          {pocketTTS?.running && pocketTTS.health && (
+            <p className="text-xs text-emerald-400 mt-2 flex items-center gap-1">
+              <CheckCircle size={12} className="text-emerald-400" />
               Pocket TTS healthy — Maya can call from her VM
             </p>
           )}
@@ -884,15 +925,51 @@ export function HealthPage() {
                     {!isHealthy && name === "comfyui" && (
                       <div className="mt-3 space-y-2">
                         <p className="text-xs text-muted">To fix:</p>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => void handleComfyUIAction("start")}
+                            disabled={comfyuiLoading}
+                            className="text-xs px-2 py-1 bg-emerald-600 text-white rounded hover:bg-emerald-500 disabled:opacity-50"
+                          >
+                            {comfyuiLoading ? <Loader2 size={12} className="animate-spin" /> : "Start"}
+                          </button>
+                          <button
+                            onClick={() => void handleComfyUIAction("restart")}
+                            disabled={comfyuiLoading}
+                            className="text-xs px-2 py-1 bg-violet-600 text-white rounded hover:bg-violet-500 disabled:opacity-50"
+                          >
+                            {comfyuiLoading ? <Loader2 size={12} className="animate-spin" /> : "Restart"}
+                          </button>
+                        </div>
                         <ol className="text-xs text-muted list-decimal list-inside space-y-1">
                           <li>
-                            Start ComfyUI from this page (Start button above), or run{" "}
-                            <code className="bg-background px-1 rounded">
-                              scripts\start-services.ps1 -ComfyUI
-                            </code>
+                            Or run <code className="bg-background px-1 rounded">scripts\start-services.ps1 -ComfyUI</code>
                           </li>
                           <li>Or update URL in Settings if using a different port</li>
                         </ol>
+                      </div>
+                    )}
+                    {!isHealthy && name === "atomic_chat" && (
+                      <div className="mt-3 space-y-2">
+                        <p className="text-xs text-muted">To fix:</p>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => void handleRefreshAll()}
+                            disabled={refreshingAll || loading}
+                            className="text-xs px-2 py-1 bg-violet-600 text-white rounded hover:bg-violet-500 disabled:opacity-50"
+                          >
+                            {refreshingAll ? <Loader2 size={12} className="animate-spin" /> : "Refresh"}
+                          </button>
+                        </div>
+                        <ol className="text-xs text-muted list-decimal list-inside space-y-1">
+                          <li>Restart the backend server to reload Atomic Chat</li>
+                          <li>Check <code className="bg-background px-1 rounded">config/settings.json</code> for `atomic_chat_enabled`</li>
+                        </ol>
+                      </div>
+                    )}
+                    {!isHealthy && name !== "comfyui" && name !== "atomic_chat" && (
+                      <div className="mt-2">
+                        <p className="text-xs text-muted">To fix: configure integration in Settings</p>
                       </div>
                     )}
                   </div>
