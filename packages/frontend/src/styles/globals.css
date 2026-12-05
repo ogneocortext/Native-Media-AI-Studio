@@ -270,67 +270,95 @@
   @property --viz-glass-bg {
     syntax: "<color>";
     inherits: false;
-    initial-value: color-mix(in oklch, var(--color-card) 82%, transparent);
+    initial-value: oklch(23% 0.012 260 / 0.82);
   }
   @property --viz-glass-bg-raised {
     syntax: "<color>";
     inherits: false;
-    initial-value: color-mix(in oklch, var(--color-card) 90%, transparent);
+    initial-value: oklch(23% 0.012 260 / 0.90);
   }
   @property --viz-glass-accent-bg {
     syntax: "<color>";
     inherits: false;
-    initial-value: color-mix(in oklch, var(--color-card) 80%, var(--color-primary) 12%);
+    initial-value: oklch(25% 0.10 260 / 0.80);
   }
   @property --viz-glass-accent-2-bg {
     syntax: "<color>";
     inherits: false;
-    initial-value: color-mix(in oklch, var(--color-card) 80%, var(--color-accent) 12%);
+    initial-value: oklch(25% 0.15 310 / 0.80);
   }
   @property --viz-glass-border {
     syntax: "<color>";
     inherits: false;
-    initial-value: color-mix(in oklch, var(--color-foreground) 12%, transparent);
+    initial-value: oklch(93% 0.004 260 / 0.12);
   }
   @property --viz-glass-border-subtle {
     syntax: "<color>";
     inherits: false;
-    initial-value: color-mix(in oklch, var(--color-foreground) 6%, transparent);
+    initial-value: oklch(93% 0.004 260 / 0.06);
   }
   @property --viz-glass-border-strong {
     syntax: "<color>";
     inherits: false;
-    initial-value: color-mix(in oklch, var(--color-foreground) 20%, transparent);
+    initial-value: oklch(93% 0.004 260 / 0.20);
   }
   @property --viz-glass-border-accent {
     syntax: "<color>";
     inherits: false;
-    initial-value: color-mix(in oklch, var(--color-primary) 45%, transparent);
+    initial-value: oklch(55% 0.22 260 / 0.45);
   }
   @property --viz-glass-text-1 {
     syntax: "<color>";
     inherits: false;
-    initial-value: var(--color-foreground);
+    initial-value: oklch(93% 0.004 260);
   }
   @property --viz-glass-text-2 {
     syntax: "<color>";
     inherits: false;
-    initial-value: var(--color-muted);
+    initial-value: light-dark(oklch(40% 0 0), oklch(76% 0.004 260));
   }
   @property --viz-glass-elev-2 {
-    syntax: "<color>";
+    syntax: "<shadow>";
     inherits: false;
     initial-value: 0 10px 28px oklch(0% 0 0 / 0.5);
   }
   @property --viz-glass-radius-panel {
     syntax: "<length>";
     inherits: false;
-    initial-value: var(--radius-lg);
+    initial-value: 16px;
   }
   @property --viz-glass-accent-glow {
     syntax: "<color>";
     inherits: false;
     initial-value: oklch(55% 0.22 260 / 0.35);
+  }
+
+  /* ===== GLASSMORPHISM 2.0 TOKEN ASSIGNMENTS =====
+     Normal assignments so the @property registrations resolve on every
+     page, not just inside .viz-page. Mirrors the house pattern used for
+     --color-error-text (globals.css:458): @property first, then a normal
+     :root assignment that Tailwind and consumers can read. */
+  :root {
+    --viz-glass-bg: oklch(23% 0.012 260 / 0.82);
+    --viz-glass-bg-raised: oklch(23% 0.012 260 / 0.90);
+    --viz-glass-accent-bg: color-mix(in oklch, oklch(23% 0.012 260) 80%, oklch(55% 0.22 260) 12%);
+    --viz-glass-accent-2-bg: color-mix(in oklch, oklch(23% 0.012 260) 80%, oklch(65% 0.25 310) 12%);
+    --viz-glass-border: oklch(93% 0.004 260 / 0.12);
+    --viz-glass-border-subtle: oklch(93% 0.004 260 / 0.06);
+    --viz-glass-border-strong: oklch(93% 0.004 260 / 0.20);
+    --viz-glass-border-accent: oklch(55% 0.22 260 / 0.45);
+    --viz-glass-text-1: oklch(93% 0.004 260);
+    --viz-glass-text-2: light-dark(oklch(40% 0 0), oklch(76% 0.004 260));
+    --viz-glass-elev-2: 0 10px 28px oklch(0% 0 0 / 0.5);
+    --viz-glass-radius-panel: 16px;
+    --viz-glass-accent-glow: oklch(55% 0.22 260 / 0.35);
+
+    /* === Invented-token shims (fixes missing references) ===
+       --color-text-inverse: text that stays readable on colored surfaces
+       (violet primary buttons, etc.) — near-white works in both themes.
+       --color-text-secondary alias → --text-secondary.
+       --color-danger-text alias → --color-error-text. */
+    --color-text-inverse: oklch(98% 0 0);
   }
 
   /* ===== ACCESSIBILITY DEFAULTS ===== */

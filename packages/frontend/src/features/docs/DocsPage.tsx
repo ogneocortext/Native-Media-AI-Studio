@@ -373,21 +373,21 @@ export function DocsPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <BookOpen size={24} className="text-purple-400" />
+            <BookOpen size={24} className="text-[var(--color-primary)]" />
             Documentation
           </h1>
-          <p className="text-gray-400 mt-1 text-sm">
+          <p className="text-[var(--color-muted)] mt-1 text-sm">
             Search the vault, browse guides, and explore the codebase — powered by{" "}
-            <code className="text-purple-300">/api/docs</code>.
+            <code className="text-[var(--color-primary)]">/api/docs</code>.
           </p>
         </div>
         {bootstrap && (
           <div className="flex items-center gap-2 text-xs">
-            <span className="px-2 py-1 bg-gray-800 rounded border border-gray-700 text-gray-300">
+            <span className="px-2 py-1 bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] rounded border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] text-[var(--color-muted)]">
               v{bootstrap.version ?? "—"}
             </span>
             {bootstrap.ports && (
-              <span className="px-2 py-1 bg-gray-800 rounded border border-gray-700 text-gray-400 hidden sm:inline">
+              <span className="px-2 py-1 bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] rounded border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] text-[var(--color-muted)] hidden sm:inline">
                 :{bootstrap.ports.backend} · :{bootstrap.ports.frontend} · :
                 {bootstrap.ports.comfyui}
               </span>
@@ -397,10 +397,10 @@ export function DocsPage() {
       </div>
 
       {/* Search */}
-      <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
+      <div className="bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] rounded-lg p-4 border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]">
         <div className="flex gap-2">
           <div className="flex-1 relative">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-muted)]" />
             <input
               type="text"
               value={query}
@@ -441,7 +441,7 @@ export function DocsPage() {
           </button>
         </div>
         <div className="flex items-center gap-2 mt-3">
-          <span className="text-xs text-gray-500">Filter:</span>
+          <span className="text-xs text-[var(--color-muted)]">Filter:</span>
           {(["all", "vault", "guide"] as const).map((f) => (
             <button
               key={f}
@@ -471,7 +471,7 @@ export function DocsPage() {
             </button>
           )}
           <span className="ml-auto flex items-center gap-1">
-            <span className="text-xs text-gray-500">Sort:</span>
+            <span className="text-xs text-[var(--color-muted)]">Sort:</span>
             {(
               [
                 ["alpha", "A–Z"],
@@ -494,7 +494,7 @@ export function DocsPage() {
             ))}
           </span>
           {hasSearched && (
-            <span className="text-xs text-gray-500">
+            <span className="text-xs text-[var(--color-muted)]">
               {results.length} results for “{query}” ·{" "}
               <button onClick={handleClearSearch} className="text-[var(--color-primary)] hover:underline">
                 clear
@@ -560,7 +560,7 @@ export function DocsPage() {
                           {r.snippet}
                         </p>
                       )}
-                      <span className="inline-flex items-center gap-1 text-xs text-purple-400 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <span className="inline-flex items-center gap-1 text-xs text-[var(--color-primary)] mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
                         Open <ExternalLink size={10} />
                       </span>
                     </button>
@@ -669,7 +669,7 @@ export function DocsPage() {
                                   </button>
                                 ))}
                                 {d.tags.length > 3 && (
-                                  <span className="text-[10px] text-gray-600">
+                                  <span className="text-[10px] text-[var(--color-muted)]">
                                     +{d.tags.length - 3}
                                   </span>
                                 )}
@@ -720,7 +720,7 @@ export function DocsPage() {
                     </span>
                   </div>
                   <div className="p-2.5 bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]">
-                    <span className="text-gray-500 text-xs block">Version</span>
+                    <span className="text-[var(--color-muted)] text-xs block">Version</span>
                     <span className="text-white text-sm font-mono">
                       {String(bootstrap.version ?? "—")}
                     </span>
@@ -728,25 +728,25 @@ export function DocsPage() {
                   {bootstrap.ports && (
                     <>
                       <div className="p-2.5 bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]">
-                        <span className="text-gray-500 text-xs block">Backend</span>
+                        <span className="text-[var(--color-muted)] text-xs block">Backend</span>
                         <span className="text-white text-sm font-mono">
                           :{bootstrap.ports.backend}
                         </span>
                       </div>
                       <div className="p-2.5 bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]">
-                        <span className="text-gray-500 text-xs block">Frontend</span>
+                        <span className="text-[var(--color-muted)] text-xs block">Frontend</span>
                         <span className="text-white text-sm font-mono">
                           :{bootstrap.ports.frontend}
                         </span>
                       </div>
                       <div className="p-2.5 bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]">
-                        <span className="text-gray-500 text-xs block">ComfyUI</span>
+                        <span className="text-[var(--color-muted)] text-xs block">ComfyUI</span>
                         <span className="text-white text-sm font-mono">
                           :{bootstrap.ports.comfyui}
                         </span>
                       </div>
                       <div className="p-2.5 bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]">
-                        <span className="text-gray-500 text-xs block">Vault Docs</span>
+                        <span className="text-[var(--color-muted)] text-xs block">Vault Docs</span>
                         <span className="text-white text-sm">
                           {docs.filter((d) => d.in_vault).length} files
                         </span>
@@ -755,14 +755,14 @@ export function DocsPage() {
                   )}
                 </div>
                 {bootstrap.quick_start && (
-                  <div className="pt-3 border-t border-gray-700/50">
-                    <span className="text-gray-500 text-xs block mb-2">
+                  <div className="pt-3 border-t border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]/50">
+                    <span className="text-[var(--color-muted)] text-xs block mb-2">
                       Quick Start (for agents)
                     </span>
                     <ol className="space-y-1.5">
                       {Object.entries(bootstrap.quick_start).map(([k, v]) => (
-                        <li key={k} className="text-xs text-gray-400 flex gap-2">
-                          <span className="text-purple-400 font-mono shrink-0">{k}</span>
+                        <li key={k} className="text-xs text-[var(--color-muted)] flex gap-2">
+                          <span className="text-[var(--color-primary)] font-mono shrink-0">{k}</span>
                           <span className="break-words">{String(v)}</span>
                         </li>
                       ))}
@@ -777,7 +777,7 @@ export function DocsPage() {
         {/* Right column: Project Structure + Doc Viewer — sticky on desktop */}
         <div className="space-y-4 order-2 lg:sticky lg:top-6 self-start">
           {/* Project Structure — fixed parser */}
-          <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
+          <div className="bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] rounded-lg p-4 border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-white font-medium flex items-center gap-2">
                 <Code size={16} className="text-blue-400" />
@@ -872,13 +872,13 @@ export function DocsPage() {
               </div>
               <div className="max-h-[480px] overflow-y-auto p-4">
                 {loadingDoc ? (
-                  <p className="text-gray-500 text-sm flex items-center gap-2">
+                  <p className="text-[var(--color-muted)] text-sm flex items-center gap-2">
                     <Loader2 size={14} className="animate-spin" /> Loading…
                   </p>
                 ) : selectedContent ? (
                   <MarkdownView text={selectedContent} filePath={selectedPath || undefined} />
                 ) : (
-                  <p className="text-gray-500 text-sm">No content.</p>
+                  <p className="text-[var(--color-muted)] text-sm">No content.</p>
                 )}
               </div>
             </div>

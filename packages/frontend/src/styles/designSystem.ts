@@ -29,7 +29,7 @@ export const DS = {
   // Cards — adaptive (theme-aware) surfaces using CSS tokens
   card: "viz-glass rounded-xl p-4",
   cardTight: "viz-glass rounded-xl p-3",
-  cardHighlight: "viz-glass-viz-glass-accent rounded-xl p-4 border border-[var(--viz-glass-border-accent)]",
+  cardHighlight: "viz-glass viz-glass-accent rounded-xl p-4 border border-[var(--viz-glass-border-accent)]",
   cardGradient:
     "rounded-xl border border-[var(--viz-glass-border-accent)] bg-gradient-to-br from-[var(--color-primary)]/10 via-transparent to-[var(--color-accent)]/10 p-4",
   cardError:
@@ -59,7 +59,7 @@ export const DS = {
   textXs: "text-xs text-[var(--color-muted)]",
   textSm: "text-sm text-[var(--color-muted)]",
   textSmWhite: "text-sm text-[var(--color-foreground)]",
-  textSmMedium: "text-sm font-medium text-[var(--color-text-secondary)]",
+  textSmMedium: "text-sm font-medium text-[var(--text-secondary)]",
   textBold: "text-sm font-bold text-[var(--color-foreground)]",
   textBoldLg: "text-lg font-bold text-[var(--color-foreground)]",
   textBoldXl: "text-xl font-bold text-[var(--color-foreground)]",
@@ -93,8 +93,8 @@ export const DS = {
     "viz-interactive viz-glass px-4 py-2 rounded-[var(--radius-md)] text-sm font-medium flex items-center gap-2 text-[var(--color-foreground)]",
   btnSecondarySm:
     "viz-interactive viz-glass px-3 py-1.5 rounded-[var(--radius-sm)] text-sm font-medium flex items-center gap-2 text-[var(--color-foreground)]",
-  btnGhost: "viz-interactive p-1.5 rounded-[var(--radius-md)] text-[var(--color-text-secondary)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_5%,_transparent)]",
-  btnGhostSm: "viz-interactive p-1 rounded-[var(--radius-sm)] text-[var(--color-text-secondary)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_5%,_transparent)]",
+  btnGhost: "viz-interactive p-1.5 rounded-[var(--radius-md)] text-[var(--text-secondary)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_5%,_transparent)]",
+  btnGhostSm: "viz-interactive p-1 rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_5%,_transparent)]",
   btnFull:
     "w-full py-3 viz-interactive viz-glass-accent rounded-[var(--radius-md)] text-white font-medium flex items-center justify-center gap-2",
   btnDisabled:
@@ -132,8 +132,8 @@ export const DS = {
 
   // Misc
   divider: "border-b border-[var(--border-color)]",
-  iconBtn: "viz-interactive p-1.5 rounded-[var(--radius-md)] text-[var(--color-text-secondary)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)]",
-  iconBtnSm: "viz-interactive p-1 rounded-[var(--radius-sm)] text-[var(--color-text-secondary)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)]",
+  iconBtn: "viz-interactive p-1.5 rounded-[var(--radius-md)] text-[var(--text-secondary)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)]",
+  iconBtnSm: "viz-interactive p-1 rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)]",
   loading: "animate-spin",
   pulse: "animate-pulse",
   truncate: "truncate",

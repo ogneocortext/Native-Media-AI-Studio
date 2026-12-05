@@ -324,7 +324,7 @@ export function DataManagementPage() {
                             e.stopPropagation();
                             void toggleFavorite(p.id);
                           }}
-                          className="p-1 hover:bg-gray-700 rounded"
+                          className="p-1 hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] rounded"
                           title={p.is_favorite ? "Unfavorite" : "Favorite"}
                         >
                           <Star

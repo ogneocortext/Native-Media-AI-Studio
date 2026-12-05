@@ -7,6 +7,7 @@
  * mixer/audio-graph state survives tab switches; the drawer unmounts when
  * closed, which also gates RemixPanel's probes.
  */
+import { useState } from "react";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { VizInspector, type VizInspectorTab } from "./VizInspector";
 import { StylePicker } from "./StylePicker";
@@ -108,6 +109,20 @@ export function VizInspectorPanels(props: VizInspectorPanelsProps) {
     : ["scene", "tuning", "mixer", "eq", "ai"];
   // If the user's current tab is hidden in simple mode, fall back to Scene.
   const activeTab = simple && !availableTabs.includes(tab) ? "scene" : tab;
+
+  // Collapsed state per panel key
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({
+    scene: false,
+    tuning: false,
+    mixer: false,
+    eq: false,
+    ai: false,
+  });
+  const togglePanel = (key: string) => {
+    setCollapsed((c) => ({ ...c, [key]: !c[key] }));
+  };
+  const isCollapsed = (key: string) => collapsed[key] ?? false;
+
   return (
     <VizInspector
       open={open}
@@ -118,10 +133,15 @@ export function VizInspectorPanels(props: VizInspectorPanelsProps) {
         scene: (
           <div className="viz-panel-group">
             <div className="viz-panel">
-              <div className="viz-panel-header">
+              <div
+                className="viz-panel-header"
+                onClick={() => togglePanel("scene")}
+              >
                 <span className="viz-panel-header-label">Scene</span>
               </div>
-              <div className="viz-panel-content">
+              <div
+                className={`viz-panel-content ${isCollapsed("scene") ? "viz-panel-collapsed" : ""}`}
+              >
                 <StylePicker active={props.visualizationStyle} onChange={props.setVisualizationStyle} />
                 <SettingsPanel
                   params={props.vizParams}
@@ -150,10 +170,15 @@ export function VizInspectorPanels(props: VizInspectorPanelsProps) {
         tuning: (
           <div className="viz-panel-group">
             <div className="viz-panel viz-panel--active">
-              <div className="viz-panel-header">
+              <div
+                className="viz-panel-header"
+                onClick={() => togglePanel("tuning")}
+              >
                 <span className="viz-panel-header-label">Reactivity Tuning</span>
               </div>
-              <div className="viz-panel-content">
+              <div
+                className={`viz-panel-content ${isCollapsed("tuning") ? "viz-panel-collapsed" : ""}`}
+              >
                 <AudioLatencyCard audioCtxRef={props.audioCtxRef} />
                 <ReactivityHUD
                   audioData={props.liveAudioData}
@@ -177,10 +202,15 @@ export function VizInspectorPanels(props: VizInspectorPanelsProps) {
           : (
               <div className="viz-panel-group">
                 <div className="viz-panel">
-                  <div className="viz-panel-header">
+                  <div
+                    className="viz-panel-header"
+                    onClick={() => togglePanel("mixer")}
+                  >
                     <span className="viz-panel-header-label">Stem Mixer</span>
                   </div>
-                  <div className="viz-panel-content">
+                  <div
+                    className={`viz-panel-content ${isCollapsed("mixer") ? "viz-panel-collapsed" : ""}`}
+                  >
                     <VizMixerTab
                       useProMixer={props.useProMixer}
                       onToggleProMixer={() => props.setUseProMixer((v) => !v)}
@@ -201,10 +231,15 @@ export function VizInspectorPanels(props: VizInspectorPanelsProps) {
           : currentFilename ? (
               <div className="viz-panel-group">
                 <div className="viz-panel">
-                  <div className="viz-panel-header">
+                  <div
+                    className="viz-panel-header"
+                    onClick={() => togglePanel("eq")}
+                  >
                     <span className="viz-panel-header-label">Master EQ</span>
                   </div>
-                  <div className="viz-panel-content">
+                  <div
+                    className={`viz-panel-content ${isCollapsed("eq") ? "viz-panel-collapsed" : ""}`}
+                  >
                     <EqualizerPanel title="Master EQ" eqRef={props.eqRef} />
                   </div>
                 </div>
@@ -215,10 +250,15 @@ export function VizInspectorPanels(props: VizInspectorPanelsProps) {
           : (
               <div className="viz-panel-group">
                 <div className="viz-panel viz-glass-accent-2">
-                  <div className="viz-panel-header">
+                  <div
+                    className="viz-panel-header"
+                    onClick={() => togglePanel("ai")}
+                  >
                     <span className="viz-panel-header-label">AI Presets</span>
                   </div>
-                  <div className="viz-panel-content">
+                  <div
+                    className={`viz-panel-content ${isCollapsed("ai") ? "viz-panel-collapsed" : ""}`}
+                  >
                     <PresetFileUpload
                       onPresetLoaded={props.handlePresetLoaded}
                       loadedPresetName={props.loadedPreset?.name ?? null}
