@@ -229,6 +229,48 @@ Add `.gitkeep` files so the directory structure is versioned even when empty at 
 
 ---
 
+## 11. Playwright Browsers Re-Downloading
+
+### Symptom
+`pnpm exec playwright test` (or any agent/session) re-downloads Chromium (~120 MB) on every run, or `playwright install` keeps pulling old revisions.
+
+### Cause
+`@playwright/test` and `playwright` are on **different versions**, so each expects a different Chromium revision. Playwright downloads one revision per version, and old revisions accumulate under `%LOCALAPPDATA%\ms-playwright\`. Every agent/session that resolves a different version re-downloads its own revision.
+
+This repo had `@playwright/test` pinned to `1.64.0` and `playwright` to `1.65.0-alpha-2026-10-28` — neither matching the workspace catalog's `^1.65.1`. Four Chromium revisions (1234, 1248, 1254, 1255) were installed simultaneously.
+
+### Fix
+1. **Align both packages to the catalog.** In `packages/frontend/package.json`, both devDependencies must be `"catalog:"` (not different exact pins):
+   ```json
+   "@playwright/test": "catalog:",
+   "playwright": "catalog:",
+   ```
+   This resolves both to `^1.65.1` (the workspace catalog).
+
+2. **Regenerate the lockfile:**
+   ```powershell
+   pnpm install --lockfile-only
+   pnpm install --frozen-lockfile
+   ```
+
+3. **Verify alignment:**
+   ```powershell
+   pnpm exec playwright --version   # should report 1.65.1
+   ```
+
+4. **Delete stale revisions** (keep only the one your Playwright version needs — 1.65.x uses Chromium revision 1255):
+   ```powershell
+   Get-ChildItem "$env:LOCALAPPDATA\ms-playwright" -Directory | Select-Object Name
+   # Remove old revisions, e.g.:
+   Remove-Item -Recurse -Force "$env:LOCALAPPDATA\ms-playwright\chromium-1234"
+   ```
+   If deletion fails with "access denied" or "used by another process", close Chrome/Chromium (including headless instances) and retry.
+
+### Prevention
+Never pin `@playwright/test` and `playwright` to different exact versions. Both should use `"catalog:"`. See [[playwright-e2e-2026]] §8.5 for the full version-alignment rule.
+
+---
+
 ## Related
 
 - [[agent-code-authoring-quick-reference-2026]] — Code-level patterns for writing backend/frontend code
