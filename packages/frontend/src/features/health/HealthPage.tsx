@@ -649,7 +649,7 @@ export function HealthPage() {
               setPendingHighVram(null);
               addLog("Start cancelled by user", "warning");
             }}
-            className="viz-interactive viz-glass text-[11px] px-2.5 py-1.5 rounded-md text-[var(--color-text-2)] border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] hover:text-[var(--color-foreground)] hover:border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] disabled:opacity-50"
+            className="viz-interactive viz-glass text-[11px] px-2.5 py-1.5 rounded-md text-[var(--viz-glass-text-2)] border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] hover:text-[var(--color-foreground)] hover:border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] disabled:opacity-50"
           >
             Cancel
           </button>
@@ -923,7 +923,7 @@ export function HealthPage() {
 
                     {/* Error Message */}
                     {error && (
-                      <div className="mt-2 p-2 bg-[color-mix(in_oklch,var(--color-danger)_10%_transparent)] border border-[color-mix(in_oklch,var(--color-danger)_20%_transparent)] rounded text-xs text-[var(--color-danger-text)]">
+                      <div className="mt-2 p-2 bg-[color-mix(in_oklch,var(--color-danger)_10%_transparent)] border border-[color-mix(in_oklch,var(--color-danger)_20%_transparent)] rounded text-xs text-[var(--color-error-text)]">
                         {error}
                       </div>
                     )}
@@ -963,7 +963,7 @@ export function HealthPage() {
                           <button
                             onClick={() => void handleRefreshAll()}
                             disabled={refreshingAll || loading}
-                            className="text-xs px-2 py-1 bg-violet-600 text-white rounded hover:bg-violet-500 disabled:opacity-50"
+                            className="viz-interactive viz-glass-accent px-2 py-1 rounded-lg text-xs font-semibold text-[var(--color-text-inverse)] shadow disabled:opacity-50"
                           >
                             {refreshingAll ? <Loader2 size={12} className="animate-spin" /> : "Refresh"}
                           </button>
@@ -1073,11 +1073,11 @@ function AccessibilityAuditCard() {
   const impactColor = (impact: string) => {
     switch (impact) {
       case "critical":
-        return "text-red-400 bg-red-500/10 border-red-500/20";
+        return "text-[var(--color-danger)] bg-[color-mix(in_oklch,var(--color-danger)_10%_transparent)] border border-[color-mix(in_oklch,var(--color-danger)_20%_transparent)]";
       case "serious":
         return "text-orange-400 bg-orange-500/10 border-orange-500/20";
       case "moderate":
-        return "text-amber-400 bg-amber-500/10 border-amber-500/20";
+        return "text-[var(--color-warning)] bg-[color-mix(in_oklch,var(--color-warning)_10%_transparent)] border border-[color-mix(in_oklch,var(--color-warning)_20%_transparent)]";
       default:
         return "text-yellow-400 bg-yellow-500/10 border-yellow-500/20";
     }
@@ -1108,7 +1108,7 @@ function AccessibilityAuditCard() {
         </button>
 
         {error && (
-          <div className="p-3 bg-red-900/20 border border-red-700/50 rounded-lg text-red-200 text-sm">
+          <div className="p-3 viz-glass-accent-2 border border-[color-mix(in_oklch,var(--color-danger)_30%_transparent)] rounded-lg text-[var(--color-danger)] text-sm">
             {error}
           </div>
         )}
@@ -1116,9 +1116,9 @@ function AccessibilityAuditCard() {
         {result && (
           <div className="space-y-3">
             <div className="flex items-center gap-4 text-sm">
-              <span className="text-emerald-400">{result.passes} passed</span>
-              <span className="text-amber-400">{result.incomplete} incomplete</span>
-              <span className={result.violations.length > 0 ? "text-red-400" : "text-emerald-400"}>
+              <span className="text-[var(--color-success)]">{result.passes} passed</span>
+              <span className="text-[var(--color-warning)]">{result.incomplete} incomplete</span>
+              <span className={result.violations.length > 0 ? "text-[var(--color-danger)]" : "text-[var(--color-success)]"}>
                 {result.violations.length} violations
               </span>
             </div>

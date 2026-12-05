@@ -809,7 +809,7 @@ export function AnimationStudio() {
               </div>
 
               <div
-                className="relative h-10 bg-gray-800/60 rounded-lg cursor-pointer overflow-hidden mt-2"
+                className="relative h-10 bg-[color-mix(in_oklch,var(--color-foreground)_40%_transparent)] rounded-lg cursor-pointer overflow-hidden mt-2"
                 onClick={handleTimelineClick}
               >
                 <canvas ref={waveCanvasRef} width={640} height={40} className="w-full h-full" />
@@ -854,7 +854,7 @@ export function AnimationStudio() {
               </p>
             ) : (
               <div className="space-y-1 max-h-48 overflow-y-auto">
-                <div className="grid grid-cols-12 gap-2 text-xs text-muted font-medium px-2 py-1 border-b border-gray-700">
+                <div className="grid grid-cols-12 gap-2 text-xs text-muted font-medium px-2 py-1 border-b border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]">
                   <span className="col-span-1">#</span>
                   <span className="col-span-4">Track</span>
                   <span className="col-span-3">Time</span>
@@ -928,7 +928,7 @@ export function AnimationStudio() {
                       value={subject.text}
                       onChange={(e) => setSubject((s) => ({ ...s, text: e.target.value }))}
                       placeholder="Title text"
-                      className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-foreground"
+                      className="w-full viz-glass rounded-lg px-3 py-2 text-sm text-[var(--color-foreground)]"
                     />
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-muted w-14">Size {subject.fontSize}px</span>
@@ -1243,7 +1243,7 @@ export function AnimationStudio() {
                 <div className="w-full space-y-1">
                   <div className="h-2 w-full rounded bg-white/10 overflow-hidden">
                     <div
-                      className="h-full bg-violet-500 transition-all"
+                      className="h-full bg-[var(--color-primary)] transition-all"
                       style={{
                         width: `${Math.round((exportProgress.done / exportProgress.total) * 100)}%`,
                       }}
@@ -1257,7 +1257,7 @@ export function AnimationStudio() {
                       onClick={() => {
                         exportCancelRef.current.cancelled = true;
                       }}
-                      className="text-destructive hover:text-red-400 underline"
+                      className="text-destructive hover:text-[color-mix(in_oklch,var(--color-danger)_80%_transparent)] underline"
                     >
                       Cancel
                     </button>

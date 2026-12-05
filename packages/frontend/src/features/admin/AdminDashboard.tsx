@@ -962,7 +962,7 @@ function ConfigTab({ portConfig }: { portConfig: PortConfig | null }) {
           </div>
         )}
         {retrievalError && (
-          <div className="p-3 bg-red-50 border border-red-100 rounded-lg text-sm text-red-700">
+          <div className="p-3 viz-glass-accent-2 border border-[color-mix(in_oklch,var(--color-danger)_30%_transparent)] rounded-lg text-sm text-[var(--color-danger)]">
             Failed to load retrieval status: {retrievalError}
           </div>
         )}

@@ -454,8 +454,8 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
       </h1>
       <p className={DS.pageSubtitle}>{pageSubtitle}</p>
       {combinedError && (
-        <div className="mb-4 viz-glass-accent border border-[color-mix(in_oklch,var(--color-danger)_30%_transparent)] p-4 flex items-center gap-3">
-          <span className="text-[var(--color-danger-text)]">Error loading files</span>
+        <div className="mb-4 viz-interactive viz-glass-accent border border-[color-mix(in_oklch,var(--color-danger)_30%_transparent)] p-4 flex items-center gap-3">
+          <span className="text-[var(--color-error-text)]">Error loading files</span>
           <button
             onClick={() => {
               void refetchFiles();
@@ -473,7 +473,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           onClick={() => setView("library")}
           className={`viz-interactive viz-glass px-3 py-1 text-xs rounded-md ${
             view === "library"
-              ? "viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] text-[var(--color-text-inverse)] shadow-sm"
+              ? "viz-interactive viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] text-[var(--color-text-inverse)] shadow-sm"
               : "text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border-transparent"
           }`}
         >
@@ -483,7 +483,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           onClick={() => setView("favorites")}
           className={`viz-interactive viz-glass px-3 py-1 text-xs rounded-md ${
             view === "favorites"
-              ? "viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] text-[var(--color-text-inverse)] shadow-sm"
+              ? "viz-interactive viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] text-[var(--color-text-inverse)] shadow-sm"
               : "text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border-transparent"
           }`}
         >
@@ -498,7 +498,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           onClick={() => setView("collections")}
           className={`viz-interactive viz-glass px-3 py-1 text-xs rounded-md ${
             view === "collections"
-              ? "viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] text-[var(--color-text-inverse)] shadow-sm"
+              ? "viz-interactive viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] text-[var(--color-text-inverse)] shadow-sm"
               : "text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border-transparent"
           }`}
         >
@@ -513,7 +513,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           onClick={() => setView("trash")}
           className={`viz-interactive viz-glass px-3 py-1 text-xs rounded-md ${
             view === "trash"
-              ? "viz-glass-accent-2 border-[color-mix(in_oklch,var(--color-accent)_45%_transparent)] text-[var(--color-text-inverse)] shadow-sm"
+              ? "viz-interactive viz-glass-accent-2 border-[color-mix(in_oklch,var(--color-accent)_45%_transparent)] text-[var(--color-text-inverse)] shadow-sm"
               : "text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border-transparent"
           }`}
         >
@@ -534,7 +534,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               className={`px-2 py-1 text-xs rounded-md transition-colors ${
                 viewMode === "grid"
                   ? "bg-primary/20 text-primary border border-primary/30 shadow-sm"
-                  : "bg-black/30 text-muted hover:bg-black/50 border border-transparent"
+                  : "viz-glass text-[var(--color-muted)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border border-transparent"
               }`}
             >
               <LayoutGrid size={14} /> Grid
@@ -544,7 +544,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               className={`px-2 py-1 text-xs rounded-md transition-colors ${
                 viewMode === "list"
                   ? "bg-primary/20 text-primary border border-primary/30 shadow-sm"
-                  : "bg-black/30 text-muted hover:bg-black/50 border border-transparent"
+                  : "viz-glass text-[var(--color-muted)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border border-transparent"
               }`}
             >
               <List size={14} /> List
@@ -556,7 +556,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               className={`px-3 py-1 text-xs rounded-md transition-colors ${
                 selectedPaths.size > 0
                   ? "bg-primary/20 text-primary border border-primary/30 shadow-sm"
-                  : "bg-black/30 text-muted hover:bg-black/50 border border-transparent"
+                  : "viz-glass text-[var(--color-muted)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border border-transparent"
               }`}
             >
               {selectedPaths.size === filesForView.length ? "Select none" : `Select all (${filesForView.length})`}
@@ -576,7 +576,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
             <>
               <button
                 onClick={handleFindDuplicates}
-                className="px-3 py-1 text-xs bg-violet-900/30 border border-violet-700 rounded text-violet-300 hover:bg-violet-800/50"
+                className="px-3 py-1 text-xs viz-interactive viz-glass-accent"
               >
                 <Copy size={14} /> Find Duplicates
               </button>
@@ -588,7 +588,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               void refetchFiles();
               void refetchOrg();
             }}
-            className="px-3 py-1 text-sm text-muted hover:text-white border border-gray-600 rounded"
+            className="px-3 py-1 text-sm text-[var(--color-muted)] hover:text-[var(--color-foreground)] border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] rounded"
             title="Refresh file list"
           >
             <RefreshCw size={16} className="mr-1" /> Refresh
@@ -597,7 +597,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
       ) : null}
 
       {loading ? (
-        <div className="text-center py-12 text-muted">Loading…</div>
+        <div className="text-center py-12 text-[var(--color-muted)]">Loading…</div>
       ) : view === "library" || view === "favorites" ? (
         isNsfwScope && filesForView.length === 0 ? (
           <EmptySection
@@ -653,9 +653,9 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
         )
       ) : view === "collections" ? (
         <div className="space-y-3">
-          <h3 className="text-sm font-semibold text-white">Collections</h3>
+          <h3 className="text-sm font-semibold text-[var(--color-foreground)]">Collections</h3>
           {collections.length === 0 ? (
-            <div className="text-center py-12 text-muted">
+            <div className="text-center py-12 text-[var(--color-muted)]">
               No collections yet. Create one to group media items.
             </div>
           ) : (
@@ -663,20 +663,20 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               {collections.map((collection) => {
                 const isOpen = expandedCollection === collection.id;
                 return (
-                  <div key={collection.id} className="bg-black/40 border border-white/10 rounded-lg">
+                  <div key={collection.id} className="viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] rounded-lg">
                     <div
-                      className="p-3 flex items-center justify-between group hover:bg-black/50 cursor-pointer"
+                      className="p-3 flex items-center justify-between group hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] cursor-pointer"
                       onClick={() => void handleToggleCollection(collection.id)}
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded bg-blue-600/20 flex items-center justify-center text-blue-300">
+                        <div className="w-8 h-8 rounded bg-[color-mix(in_oklch,var(--color-primary)_20%_transparent)] flex items-center justify-center text-[var(--color-primary)]">
                           <Tag size={16} />
                         </div>
                         <div>
-                          <div className="text-sm font-medium text-white truncate">
+                          <div className="text-sm font-medium text-[var(--color-foreground)] truncate">
                             {collection.name}
                           </div>
-                          <div className="text-xs text-muted">
+                          <div className="text-xs text-[var(--color-muted)]">
                             {collectionItemCounts.get(collection.id) ?? 0} items
                             {isOpen ? " · click to collapse" : " · click to view"}
                           </div>
@@ -690,22 +690,22 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                             name: collection.name,
                           });
                         }}
-                        className="text-xs text-red-500 hover:text-red-300"
+                        className="text-xs text-[var(--color-danger)] hover:text-[color-mix(in_oklch,var(--color-danger)_80%_transparent)]"
                         title="Delete collection"
                       >
                         Delete
                       </button>
                     </div>
                     {isOpen && (
-                      <div className="px-3 pb-3 pt-1 border-t border-white/5">
+                      <div className="px-3 pb-3 pt-1 border-t border-[color-mix(in_oklch,var(--color-foreground)_5%_transparent)]">
                         {collectionItems.length === 0 ? (
-                          <div className="text-xs text-muted py-2">No items in this collection.</div>
+                          <div className="text-xs text-[var(--color-muted)] py-2">No items in this collection.</div>
                         ) : (
                           <ul className="space-y-1 max-h-48 overflow-y-auto">
                             {collectionItems.map((path) => (
                               <li
                                 key={path}
-                                className="text-xs text-gray-300 font-mono truncate"
+                                className="text-xs text-[var(--color-muted)] font-mono truncate"
                                 title={path}
                               >
                                 {path}
@@ -755,7 +755,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
 
       {detailOpen && selectedFile && (
         <div
-          className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-[color-mix(in_oklch,var(--color-foreground)_80%_transparent)] backdrop-blur-sm z-50 flex items-center justify-center p-4"
           onClick={() => {
             setDetailOpen(false);
             setSelectedFile(null);
@@ -764,21 +764,21 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           aria-modal="true"
         >
           <div
-            className="bg-black/90 border border-white/10 rounded-xl max-w-lg w-full p-6"
+            className="bg-[color-mix(in_oklch,var(--color-foreground)_90%_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] rounded-xl max-w-lg w-full p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-violet-600 flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-lg viz-interactive viz-glass-accent flex items-center justify-center shrink-0">
                   {selectedFile.file_type === "audio" ? (
-                    <Music size={16} className="text-white" />
+                    <Music size={16} className="text-[var(--color-foreground)]" />
                   ) : selectedFile.file_type === "video" ? (
-                    <Video size={16} className="text-white" />
+                    <Video size={16} className="text-[var(--color-foreground)]" />
                   ) : (
-                    <Square size={16} className="text-white" />
+                    <Square size={16} className="text-[var(--color-foreground)]" />
                   )}
                 </div>
-                <h3 className="text-lg font-semibold text-white truncate">
+                <h3 className="text-lg font-semibold text-[var(--color-foreground)] truncate">
                   {selectedFile.filename}
                 </h3>
               </div>
@@ -787,7 +787,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                   setDetailOpen(false);
                   setSelectedFile(null);
                 }}
-                className="text-muted hover:text-white"
+                className="text-[var(--color-muted)] hover:text-[var(--color-foreground)]"
               >
                 ✕
               </button>
@@ -797,13 +797,13 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               <button
                 type="button"
                 onClick={() => setLightboxFile(selectedFile)}
-                className="block w-full mb-3 rounded-lg overflow-hidden border border-white/10 hover:border-violet-500/50 transition-colors cursor-zoom-in"
+                className="block w-full mb-3 rounded-lg overflow-hidden border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] hover:border-violet-500/50 transition-colors cursor-zoom-in"
                 title="View full size"
               >
                 <img
                   src={getOutputUrl(selectedFile.relative_path)}
                   alt={selectedFile.filename}
-                  className="w-full max-h-96 object-contain bg-black/40"
+                  className="w-full max-h-96 object-contain viz-glass"
                 />
               </button>
             )}
@@ -812,7 +812,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               <div className="mb-3">
                 <Suspense
                   fallback={
-                    <div className="aspect-square rounded-lg border border-white/10 bg-black/40 flex items-center justify-center text-sm text-muted">
+                    <div className="aspect-square rounded-lg border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] viz-glass flex items-center justify-center text-sm text-[var(--color-muted)]">
                       Loading 3D viewer…
                     </div>
                   }
@@ -830,24 +830,24 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                 onKeyDown={(e) => {
                   if (e.key === "Enter") void handleSaveRename();
                 }}
-                className="flex-1 text-sm bg-black/40 border border-gray-600 rounded px-2 py-1.5 text-white focus:outline-none focus:border-violet-500"
+                className="flex-1 text-sm viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] rounded px-2 py-1.5 text-[var(--color-foreground)] focus:outline-none focus:border-violet-500"
                 aria-label="Rename file"
               />
               <button
                 onClick={() => void handleSaveRename()}
                 disabled={!renameValue.trim() || renameValue.trim() === selectedFile.filename}
-                className="px-3 py-1.5 text-xs bg-violet-900/30 border border-violet-700 rounded text-violet-300 hover:bg-violet-800/50 disabled:opacity-40"
+                className="px-3 py-1.5 text-xs viz-interactive viz-glass-accent disabled:opacity-40"
               >
                 Rename
               </button>
             </div>
             {operationError && (
-              <p className="text-xs text-red-400 mb-3" role="alert">
+              <p className="text-xs text-[var(--color-danger)] mb-3" role="alert">
                 {operationError}
               </p>
             )}
 
-            <div className="space-y-2 text-sm text-muted">
+            <div className="space-y-2 text-sm text-[var(--color-muted)]">
               <p>File Type: {selectedFile.file_type}</p>
               <p>Size: {formatFileSize(selectedFile.size_bytes)}</p>
               <p>
@@ -866,10 +866,10 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               {/* Per-item NSFW flag. Manual by design: no scanning, no
                   classification, no bulk edit. The flag is the `nsfw` tag,
                   written server-side, and it only changes visibility. */}
-              <div className="flex items-center justify-between border-t border-white/5 pt-2">
+              <div className="flex items-center justify-between border-t border-[color-mix(in_oklch,var(--color-foreground)_5%_transparent)] pt-2">
                 <div>
-                  <p className="text-sm text-white">NSFW</p>
-                  <p className="text-xs text-muted">
+                  <p className="text-sm text-[var(--color-foreground)]">NSFW</p>
+                  <p className="text-xs text-[var(--color-muted)]">
                     Kept out of the home feed and library until you turn on "Show NSFW content"
                     in Settings.
                   </p>
@@ -883,23 +883,23 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                     disabled={nsfwSaving}
                     onChange={(e) => void handleToggleNsfw(selectedFile, e.target.checked)}
                   />
-                  <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                  <div className="w-11 h-6 bg-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
                 </label>
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-muted uppercase tracking-wider">
+                  <span className="text-xs font-medium text-[var(--color-muted)] uppercase tracking-wider">
                     Tags
                   </span>
                   {itemTags.get(selectedFile.relative_path || selectedFile.filename)?.length ===
-                    0 && <span className="text-xs text-gray-500">none</span>}
+                    0 && <span className="text-xs text-[var(--color-muted)]">none</span>}
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {itemTags.get(selectedFile.relative_path || selectedFile.filename)?.map((tag) => (
                     <span
                       key={tag.id}
-                      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-gray-700 text-xs text-gray-200 border border-gray-600"
+                      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] text-xs text-[var(--color-muted)] border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]"
                     >
                       <span className="font-medium">{tag.name}</span>
                       <button
@@ -907,7 +907,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                           e.stopPropagation();
                           void handleRemoveTag(selectedFile, tag.id);
                         }}
-                        className="text-gray-400 hover:text-white ml-1"
+                        className="text-[var(--color-muted)] hover:text-[var(--color-foreground)] ml-1"
                         title="Remove tag"
                       >
                         ×
@@ -919,7 +919,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                       id="new-tag-input"
                       type="text"
                       placeholder="Add tag…"
-                      className="w-32 text-xs bg-black/40 border border-gray-600 rounded px-2 py-1 text-white placeholder-gray-500 focus:outline-none focus:border-violet-500"
+                      className="w-32 text-xs viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] rounded px-2 py-1 text-[var(--color-foreground)] placeholder-[var(--color-muted)] focus:outline-none focus:border-violet-500"
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
                           const name = (e.target as HTMLInputElement).value.trim();
@@ -939,7 +939,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                         input.value = "";
                         void handleAddTagByName(selectedFile, name);
                       }}
-                      className="text-xs text-violet-400 hover:text-violet-300"
+                      className="text-xs text-[var(--color-primary)] hover:text-[color-mix(in_oklch,var(--color-primary)_80%_transparent)]"
                     >
                       Add
                     </button>
@@ -949,11 +949,11 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
 
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-muted uppercase tracking-wider">
+                  <span className="text-xs font-medium text-[var(--color-muted)] uppercase tracking-wider">
                     Collections
                   </span>
                   {itemCollections.get(selectedFile.relative_path || selectedFile.filename)
-                    ?.length === 0 && <span className="text-xs text-gray-500">none</span>}
+                    ?.length === 0 && <span className="text-xs text-[var(--color-muted)]">none</span>}
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {itemCollections
@@ -961,7 +961,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                     ?.map((c) => (
                       <span
                         key={c.id}
-                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-blue-900/30 text-xs text-blue-300 border border-blue-700/50"
+                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[color-mix(in_oklch,var(--color-primary)_30%_transparent)] text-xs text-[var(--color-primary)] border border-[color-mix(in_oklch,var(--color-primary)_50%_transparent)]"
                       >
                         <span className="font-medium">{c.name}</span>
                         <button
@@ -969,7 +969,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                             e.stopPropagation();
                             void handleRemoveFromCollection(selectedFile, c.id);
                           }}
-                          className="text-blue-400 hover:text-blue-300 ml-1"
+                          className="text-[var(--color-primary)] hover:text-[color-mix(in_oklch,var(--color-primary)_80%_transparent)] ml-1"
                           title="Remove from collection"
                         >
                           ×
@@ -979,7 +979,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                   {collections.length > 0 && (
                     <select
                       id="add-to-collection"
-                      className="w-32 text-xs bg-black/40 border border-gray-600 rounded px-2 py-1 text-white placeholder-gray-500 focus:outline-none focus:border-violet-500"
+                      className="w-32 text-xs viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] rounded px-2 py-1 text-[var(--color-foreground)] placeholder-[var(--color-muted)] focus:outline-none focus:border-violet-500"
                       onChange={(e) => {
                         const collectionId = e.target.value;
                         if (!collectionId) return;
@@ -1006,17 +1006,17 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               </div>
 
               {/* Technical section — probe results from ffprobe */}
-              <div className="mt-4 border-t border-white/5 pt-2">
+              <div className="mt-4 border-t border-[color-mix(in_oklch,var(--color-foreground)_5%_transparent)] pt-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-muted uppercase tracking-wider">
+                  <span className="text-xs font-medium text-[var(--color-muted)] uppercase tracking-wider">
                     Technical
                   </span>
                 </div>
                 {probeError && (
-                  <p className="text-xs text-red-400">{probeError}</p>
+                  <p className="text-xs text-[var(--color-danger)]">{probeError}</p>
                 )}
                 {probeResult?.probe && (
-                  <div className="space-y-1 text-xs text-muted">
+                  <div className="space-y-1 text-xs text-[var(--color-muted)]">
                     {/* Cast probe to a shape we can safely traverse */}
                     {(() => {
                       const probe = probeResult.probe;
@@ -1036,11 +1036,11 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                         <>
                           <p>
                             Container:{""}
-                            <span className="text-white">{formatName}</span>
+                            <span className="text-[var(--color-foreground)]">{formatName}</span>
                           </p>
                           <p>
                             Duration:{""}
-                            <span className="text-white">{duration}</span>
+                            <span className="text-[var(--color-foreground)]">{duration}</span>
                           </p>
                               {streams.length > 0 && (
                                 <>
@@ -1051,7 +1051,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                                       return (
                                         <p key={`stream-${i}`}>
                                           Audio:{""}
-                                          <span className="text-white">
+                                          <span className="text-[var(--color-foreground)]">
                                             {typeof s.codec_name === "string"
                                               ? s.codec_name
                                               : "—"}
@@ -1059,7 +1059,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                                           {typeof s.bit_rate === "string" || typeof s.bit_rate === "number" ? (
                                             <>
                                               {" · "}
-                                              <span className="text-white">
+                                              <span className="text-[var(--color-foreground)]">
                                                 {formatBitrate(s.bit_rate)}
                                               </span>
                                             </>
@@ -1067,7 +1067,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                                           {typeof s.sample_rate === "string" || typeof s.sample_rate === "number" ? (
                                             <>
                                               {" · "}
-                                              <span className="text-white">
+                                              <span className="text-[var(--color-foreground)]">
                                                 {s.sample_rate} Hz
                                               </span>
                                             </>
@@ -1075,7 +1075,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                                           {typeof s.channels === "string" || typeof s.channels === "number" ? (
                                             <>
                                               {" · "}
-                                              <span className="text-white">
+                                              <span className="text-[var(--color-foreground)]">
                                                 {channelsLabel(s.channels)}
                                               </span>
                                             </>
@@ -1087,7 +1087,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                                       return (
                                         <p key={`stream-${i}`}>
                                           Video:{""}
-                                          <span className="text-white">
+                                          <span className="text-[var(--color-foreground)]">
                                             {typeof s.codec_name === "string"
                                               ? s.codec_name
                                               : "—"}
@@ -1095,7 +1095,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                                           {typeof s.width === "number" && typeof s.height === "number" ? (
                                             <>
                                               {" · "}
-                                              <span className="text-white">
+                                              <span className="text-[var(--color-foreground)]">
                                                 {s.width} × {s.height}
                                               </span>
                                             </>
@@ -1103,7 +1103,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                                           {typeof s.r_frame_rate === "string" ? (
                                             <>
                                               {" · "}
-                                              <span className="text-white">
+                                              <span className="text-[var(--color-foreground)]">
                                                 {s.r_frame_rate} fps
                                               </span>
                                             </>
@@ -1121,7 +1121,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                   </div>
                 )}
                 {!probeResult?.probe && !probeError && (
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-[var(--color-muted)]">
                     Click "Probe Analysis" to load technical details.
                   </p>
                 )}
@@ -1153,7 +1153,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                       );
                     })();
                   }}
-                  className="px-3 py-1 text-sm bg-violet-900/30 text-violet-300 rounded hover:bg-violet-800/50"
+                  className="px-3 py-1 text-sm viz-interactive viz-glass-accent rounded hover:bg-[color-mix(in_oklch,var(--color-primary)_20%_transparent)]"
                 >
                   Probe Analysis
                 </button>
@@ -1162,7 +1162,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                     setDetailOpen(false);
                     setSelectedFile(null);
                   }}
-                  className="px-3 py-1 text-sm bg-black/30 text-muted rounded hover:bg-black/50"
+                  className="px-3 py-1 text-sm viz-glass text-[var(--color-muted)] rounded hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)]"
                 >
                   Close
                 </button>
@@ -1196,7 +1196,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
 
       {lightboxFile && (
         <div
-          className="fixed inset-0 bg-black/90 z-[60] flex items-center justify-center p-6"
+          className="fixed inset-0 bg-[color-mix(in_oklch,var(--color-foreground)_90%_transparent)] z-[60] flex items-center justify-center p-6"
           onClick={() => setLightboxFile(null)}
           role="dialog"
           aria-modal="true"
@@ -1205,7 +1205,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           <button
             type="button"
             onClick={() => setLightboxFile(null)}
-            className="absolute top-4 right-4 text-white/70 hover:text-white text-2xl leading-none px-2"
+            className="absolute top-4 right-4 text-[var(--color-foreground)]/70 hover:text-[var(--color-foreground)] text-2xl leading-none px-2"
             aria-label="Close"
           >
             ✕

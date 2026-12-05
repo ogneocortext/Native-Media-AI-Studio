@@ -754,7 +754,10 @@ export function Visualizer() {
       {/* Animated mesh gradient background — responds to audio energy */}
       <div className={`viz-mesh-bg ${isPlaying ? "viz-mesh-active" : ""}`} />
       {/* Audio-reactive pulse rings behind stage */}
-      <div className="viz-bg-reactive" />
+      <div className={`viz-bg-reactive ${isPlaying ? "viz-bg-active" : ""}`}>
+        <div className="viz-bg-ring" />
+        <div className="viz-bg-ring" />
+      </div>
       {/* Plan 1.3 — dims the stage while a floating overlay is open; the
           document outside-click listener above closes the overlay on tap. */}
       {openOverlay !== null && <div className="viz-overlay-scrim" aria-hidden="true" />}
