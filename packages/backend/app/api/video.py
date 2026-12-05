@@ -784,6 +784,10 @@ class AssembleRequest(BaseModel):
     downbeat_times: list[float] | None = Field(
         default=None, description="Downbeat times (preferred over beats for grid snapping)"
     )
+    phrase_times: list[float] | None = Field(
+        default=None,
+        description="Phrase start times (8-bar arcs); anchor boundaries snap here",
+    )
 
 
 class AssembleResponse(BaseModel):
@@ -823,6 +827,7 @@ async def assemble_beat_quantized(request: AssembleRequest) -> AssembleResponse:
             transition_duration=request.transition_duration,
             beat_times=request.beat_times,
             downbeat_times=request.downbeat_times,
+            phrase_times=request.phrase_times,
         )
         return AssembleResponse(
             success=result.get("success", False),
