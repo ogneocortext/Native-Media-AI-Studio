@@ -212,7 +212,7 @@ export function DataManagementPage() {
               Object.keys(tabStates).forEach((key) => reloadTab(key));
             }}
             disabled={Object.values(tabStates).some((s) => s.loading)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="viz-interactive viz-glass-accent inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold text-[var(--color-text-inverse)] transition-colors disabled:cursor-not-allowed disabled:opacity-50"
           >
             {Object.values(tabStates).some((s) => s.loading) ? (
               <RefreshCw size={14} className="animate-spin mr-1" />
@@ -225,14 +225,14 @@ export function DataManagementPage() {
       </div>
 
       {tabStates[activeTab].error && (
-        <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 p-3">
+        <div className="mb-4 rounded-lg border border-[color-mix(in_oklch,var(--color-danger)_30%_transparent)] viz-glass-accent-2 p-3">
           <div className="flex items-start gap-2">
-            <AlertCircle size={16} className="text-red-400 mt-0.5" />
-            <div className="text-sm text-red-300">
+            <AlertCircle size={16} className="text-[var(--color-danger)] mt-0.5" />
+            <div className="text-sm text-[var(--color-danger)]">
               {tabStates[activeTab].error}
               <button
                 onClick={() => reloadTab(activeTab)}
-                className="ml-2 text-xs text-red-400 underline underline-offset-4 hover:text-red-300"
+                className="ml-2 text-xs text-[var(--color-danger)] underline underline-offset-4 hover:text-[color-mix(in_oklch,var(--color-danger)_80%_transparent)]"
               >
                 Retry
               </button>
@@ -261,8 +261,8 @@ export function DataManagementPage() {
                 onClick={() => setActiveTab(t.id as TabKey)}
                 className={`px-3 py-2 text-sm border-b-2 -mb-px transition-colors ${
                   activeTab === t.id
-                    ? "border-accent text-accent"
-                    : "border-transparent text-muted hover:text-white"
+                    ? "viz-interactive viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] text-[var(--color-text-inverse)]"
+                    : "viz-interactive viz-glass border-transparent text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]/30"
                 }`}
               >
                 {isLoading ? (
@@ -332,8 +332,8 @@ export function DataManagementPage() {
                             className={`
                                   ${
                                     p.is_favorite
-                                      ? "text-yellow-400 fill-yellow-400"
-                                      : "text-gray-500"
+                                      ? "text-[var(--color-warning)] fill-[var(--color-warning)]"
+                                      : "text-[var(--color-muted)]"
                                   }
                                 `}
                           />
@@ -348,7 +348,7 @@ export function DataManagementPage() {
                               e.stopPropagation();
                               void navigate(`/music-video-wizard?prompt=${p.id}`);
                             }}
-                            className="p-1.5 hover:bg-gray-700 rounded text-xs"
+                            className="viz-interactive viz-glass p-1.5 rounded text-xs"
                             title="Use in wizard"
                           >
                             <Edit3 size={12} />
@@ -362,7 +362,7 @@ export function DataManagementPage() {
                                 });
                               });
                             }}
-                            className="p-1.5 hover:bg-red-500/20 text-red-400 rounded text-xs"
+                            className="viz-interactive viz-glass-accent p-1.5 rounded text-xs"
                             title="Delete"
                           >
                             <Trash2 size={12} />
@@ -611,7 +611,7 @@ export function DataManagementPage() {
                               },
                             );
                           }}
-                          className="p-1.5 hover:bg-red-500/20 text-red-400 rounded text-xs"
+                          className="viz-interactive viz-glass-accent p-1.5 rounded text-xs"
                           title="Delete"
                         >
                           <Trash2 size={12} />
@@ -665,7 +665,7 @@ export function DataManagementPage() {
                             onClick={() => {
                               void navigator.clipboard.writeText(valueStr);
                             }}
-                            className="p-1.5 hover:bg-gray-700 rounded text-xs"
+                            className="viz-interactive viz-glass p-1.5 rounded text-xs"
                             title="Copy value"
                           >
                             <Copy size={12} />
