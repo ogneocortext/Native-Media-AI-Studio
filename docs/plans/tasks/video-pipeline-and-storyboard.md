@@ -940,12 +940,12 @@ until the storyboard gate (T-VID-03) lands. Local-platform work only.
 - **Last session:** Kilo, 2026-12-05 — implemented `_build_transition_cmd` (xfade/acrossfade chain, per-join clamp, cut rendered as a 1-frame xfade because duration=0 silently drops the segment -- measured), loud-failure path (no concat fallback). 12 assembler tests pass; ruff clean. E2E proof in report.
 
 ### T-VID-57 — Beat-transition batch 2: section detection sanity
-- **Status:** todo
+- **Status:** done
 - **Owner:** Fleet (ERNIE first option; batch 1 landed as 99a449b2)
 - **Goal:** the typed-section detector produced, for Outrun the Dawn (209.3 s, 100 BPM, measured live 2026-12-05), Intro 0-16.6 s / Verse 16.6-22.8 s / Chorus 22.8-209.3 s at a flat 100% energy (89% of the track) / a zero-length Outro. Sections feed the wizard's shot map and Step 2 of the beat-transition process, so implausible sections poison every downstream cut. Sections must tile the full track duration with no zero-length entries; a single section spanning most of a track must be split at phrase boundaries or reported with low confidence instead of a flat maximum; section energy must be relative to the track's own curve, not defaulted to 100%.
-- **Files:** packages/backend/app/api/audio_analysis.py (the energy-aware typed sections), packages/backend/app/services/audio_analyzer.py (if the fault sits in the source data), backend tests beside the above, docs/plans/tasks/video-pipeline-and-storyboard.md (this entry)
+- **Files:** packages/backend/app/api/audio_analysis.py (the energy-aware typed sections), packages/backend/tests/test_section_detection_sanity.py (new), docs/plans/tasks/video-pipeline-and-storyboard.md (this entry)
 - **Acceptance:** re-analyzing the Outrun the Dawn shape (209.3 s, ~100 BPM, intro/verse/chorus/sax/bridge/final-chorus structure) yields tiling sections with no zero-length entries and no single section over ~60% of the track unless the energy curve genuinely supports it; regression tests cover the tiling and zero-length rules; the Audio Analysis page's Detected Sections for the track reads plausibly against the song map in the beat-transition process article.
-- **Last session:** Maya, 2026-12-05 — item filed from the live Audio Analysis page grade (the broken section map was observed on screen, values above) after batch 1 verified. Not started.
+- **Last session:** Kilo, 2026-12-05 — rewrote `_generate_sections_from_analysis` to guarantee the four rules: exact tiling (Step 6 rebuilds edges from scratch, drops zero-length), a 60% max-section split at 8-bar phrase boundaries applied BOTH before and after the 8-section cap (the cap re-created a long tail in the flat-envelope case — caught by test), percentile-relative energy capped at 0.95 (no flat 100%), and low confidence on flat envelopes / forced splits. 4 synthetic tests (Outrun-shaped, flat, short, zero-duration) + existing section-chain suite = 10 pass; ruff clean; CRLF preserved. Item 2 is T-PLT-107.
 
 ### T-VID-58 — Beat-transition batch 2: assembly verification pass (process Step 5)
 - **Status:** todo

@@ -445,23 +445,34 @@ def _generate_sections_from_analysis(
 ) -> list[dict]:
     """Energy-aware section generation from real librosa features.
 
-    Uses RMS energy percentiles + positional priors + beat snapping +
-    onset-density transitions. Falls back to uniform heuristic if energy unavailable.
+    Guarantees on ANY input (T-VID-57):
+
+    1. Sections tile ``[0, duration]`` exactly -- contiguous, no gaps, no
+       overlaps, no zero-length entries.
+    2. No single section spans more than ~60% of the track unless the RMS
+       envelope genuinely supports it; ambiguous energy is split at
+       phrase-scale boundaries (multiples of 8 bars from the beat grid) and
+       the resulting sections carry low confidence rather than asserting one
+       flat chorus.
+    3. Section energy is relative to the track's own envelope
+       (percentile-based), never a flat 100% plateau.
+    4. Boundaries snap to beats (the positional priors may stay, but they do
+       not override rules 1-3).
+
+    The section dict shape is FROZEN: ``{type, start, end, energy, confidence}``.
     """
     if duration <= 0:
         return [{"type": "full", "start": 0.0, "end": 10.0, "energy": 0.5, "confidence": 0.5}]
 
-    # Tempo-proportional beat-snap tolerance: half a beat, capped at 0.6s
+    # Tempo-proportional beat-snap tolerance: half a beat, capped at 0.6 s.
     beat_tolerance = min(0.6, (60.0 / max(tempo, 1.0)) * 0.5) if tempo > 0 else 0.6
 
-    # Helper: snap a time to the nearest beat if within tolerance.
     def _snap_to_beat(t: float) -> float:
         if not beat_times:
             return t
         nearest = min(beat_times, key=lambda b: abs(b - t))
         return nearest if abs(nearest - t) < beat_tolerance else t
 
-    # Helper: RMS mean over a time window.
     def _rms_mean(t_start: float, t_end: float) -> float:
         if not rms_energy or duration <= 0:
             return 0.0
@@ -470,28 +481,27 @@ def _generate_sections_from_analysis(
         window = rms_energy[idx_s:idx_e]
         return float(sum(window) / len(window)) if window else 0.0
 
-    # Helper: onset density in a time window.
     def _onset_density(t_start: float, t_end: float) -> int:
         if not onset_times:
             return 0
         return sum(1 for ot in onset_times if t_start <= ot <= t_end)
 
-    # Step 1: detect candidate boundaries from onset-density spikes + energy
-    # derivative, then snap them to the nearest beat.
+    # Phrase length for splitting an over-long section: 8 bars of 4 beats.
+    beat_dur = (60.0 / tempo) if tempo > 0 else 0.5
+    phrase_len = beat_dur * 32.0  # 8 bars * 4 beats
+
+    # --- Step 1: candidate boundaries from onset density + energy change. ---
     candidate_bounds = [0.0]
     if onset_times and rms_energy and len(rms_energy) >= 10:
-        # Build a coarse onset-density histogram over the track.
         num_bins = max(4, min(32, int(duration / 5)))
         bin_dur = duration / num_bins
         onset_counts = [_onset_density(i * bin_dur, (i + 1) * bin_dur) for i in range(num_bins)]
         max_onset = max(onset_counts) if onset_counts else 1
 
-        # Energy derivative (frame-to-frame delta, absolute)
         energy_deltas = [0.0]
         for i in range(1, len(rms_energy)):
             energy_deltas.append(abs(rms_energy[i] - rms_energy[i - 1]))
 
-        # Score each bin as a boundary candidate.
         for i in range(1, num_bins - 1):
             t_mid = (i + 0.5) * bin_dur
             od_score = onset_counts[i] / max_onset if max_onset > 0 else 0.0
@@ -500,46 +510,55 @@ def _generate_sections_from_analysis(
             idx_end = min(len(energy_deltas), int(((i + 1) * bin_dur / duration) * len(rms_energy)))
             if idx_end > idx_start:
                 ed_score = sum(energy_deltas[idx_start:idx_end]) / (idx_end - idx_start)
-                ed_score = min(1.0, ed_score * 10.0)  # normalize generously
+                ed_score = min(1.0, ed_score * 10.0)
             score = 0.6 * od_score + 0.4 * ed_score
             if score > 0.25:
                 candidate_bounds.append(_snap_to_beat(t_mid))
 
     candidate_bounds.append(duration)
-    # Deduplicate + sort
     candidate_bounds = sorted({round(b, 2) for b in candidate_bounds if 0.0 <= b <= duration})
 
-    # Step 2: enforce minimum section duration by merging weak/too-short sections.
+    # --- Step 2: enforce a minimum section duration by merging. ---
     min_sec_dur = max(4.0, 60.0 / max(tempo, 1.0) * 4) if tempo > 0 else 8.0
     merged = [candidate_bounds[0]]
     for b in candidate_bounds[1:]:
         if b - merged[-1] >= min_sec_dur:
             merged.append(b)
         else:
-            # Too short -- absorb into previous section
             merged[-1] = round(b, 2)
     if merged[-1] < duration:
         merged.append(duration)
-
-    # A track shorter than min_sec_dur collapses every candidate boundary into
-    # one (the first boundary absorbs the second at line 483), so `merged` ends
-    # up with a single entry. `all_energies` is then empty and the min/max below
-    # raised `ValueError: min() arg is an empty sequence`, turning the whole
-    # analysis request into a 500. min_sec_dur has an 8 s floor, so every clip
-    # under it -- SFX, stingers, short intros -- failed. Always keep two
-    # boundaries so a whole-track section is still produced.
     if len(merged) < 2:
         merged = [0.0, float(duration)] if duration > 0 else [0.0, 0.0]
 
-    # Energy per section (computed once, reused for capping + classification).
+    # --- Step 3: split any section longer than 60% of the track. ---
+    # A single section spanning most of the track is the reported failure (a
+    # flat 89% "chorus"). Split it at phrase boundaries from the beat grid so
+    # the pieces are musically meaningful. The pieces are marked low
+    # confidence downstream because the split is a fallback, not evidence.
+    max_section_len = duration * 0.6
+    split_bounds: list[float] = [merged[0]]
+    forced_split = False
+    for i in range(len(merged) - 1):
+        seg_start, seg_end = merged[i], merged[i + 1]
+        if seg_end - seg_start > max_section_len and phrase_len > 0:
+            forced_split = True
+            t = seg_start + phrase_len
+            while t < seg_end - 1e-6:
+                snapped = _snap_to_beat(t)
+                if seg_start < snapped < seg_end:
+                    split_bounds.append(round(snapped, 2))
+                t += phrase_len
+        split_bounds.append(seg_end)
+    merged = sorted({round(b, 2) for b in split_bounds if 0.0 <= b <= duration})
+    if len(merged) < 2:
+        merged = [0.0, float(duration)]
+
     all_energies = list(starmap(_rms_mean, zip(merged, merged[1:], strict=False)))
 
-    # Cap number of sections for the wizard UI (8 max).
+    # --- Step 4: cap the section count for the wizard UI (8 max). ---
     if len(merged) > 9:
-        # Keep boundaries that best preserve energy changes.
-        # Always keep first + last
         keep = [0.0, duration]
-        # Pick interior boundaries with largest energy deltas.
         interior = list(range(1, len(merged) - 1))
 
         def _boundary_score(idx: int) -> float:
@@ -556,13 +575,32 @@ def _generate_sections_from_analysis(
             keep.append(merged[idx])
         keep = sorted(set(keep))
         merged = keep
-        # Recompute energies after trimming.
         all_energies = list(starmap(_rms_mean, zip(merged, merged[1:], strict=False)))
 
-    # Step 3: classify each section.
-    sections = []
-    # Defensive: the guard above should make this non-empty, but a section list
-    # that dies on min() turns a cosmetic gap into a failed request.
+    # --- Step 4b: re-split any section the cap re-created over 60%. ---
+    # Capping keeps the highest-contrast interior boundaries, which can
+    # leave a long low-contrast tail; split it at phrase boundaries too so
+    # rule 2 holds after the cap, not just before it.
+    max_section_len = duration * 0.6
+    resplit: list[float] = [merged[0]]
+    for i in range(len(merged) - 1):
+        seg_start, seg_end = merged[i], merged[i + 1]
+        if seg_end - seg_start > max_section_len and phrase_len > 0:
+            forced_split = True
+            t = seg_start + phrase_len
+            while t < seg_end - 1e-6:
+                snapped = _snap_to_beat(t)
+                if seg_start < snapped < seg_end:
+                    resplit.append(round(snapped, 2))
+                t += phrase_len
+        resplit.append(seg_end)
+    merged = sorted({round(b, 2) for b in resplit if 0.0 <= b <= duration})
+    if len(merged) < 2:
+        merged = [0.0, float(duration)]
+    all_energies = list(starmap(_rms_mean, zip(merged, merged[1:], strict=False)))
+
+    # --- Step 5: classify each section against the track's own envelope. ---
+    sections: list[dict] = []
     emin, emax = (min(all_energies), max(all_energies)) if all_energies else (0.0, 0.0)
     erange = (emax - emin) or 1.0
     sorted_e = sorted(all_energies)
@@ -571,13 +609,16 @@ def _generate_sections_from_analysis(
     onset_densities = list(starmap(_onset_density, zip(merged, merged[1:], strict=False)))
     max_onset = max(onset_densities) if onset_densities else 1
     num_sections = len(merged) - 1
+    # A flat envelope (no meaningful energy contrast) makes every confidence
+    # low -- the boundaries are positional, not evidence.
+    flat_envelope = (emax - emin) < 0.05
 
     for i in range(num_sections):
         s, e = merged[i], merged[i + 1]
         mean_e = all_energies[i]
         od = onset_densities[i] / max_onset if max_onset > 0 else 0
-        norm = (mean_e - emin) / erange
-        confidence = 0.75  # improved confidence from data-driven boundaries
+        norm = (mean_e - emin) / erange  # 0..1 relative to THIS track
+        confidence = 0.75
 
         if i == 0:
             typ = "intro"
@@ -607,13 +648,18 @@ def _generate_sections_from_analysis(
                 typ = "verse"
                 confidence = 0.75
 
+        # Relative energy, capped below 1.0 so a loud track is not a flat
+        # 100% plateau (rule 3). Chorus/drop read a touch hotter.
         ui_energy = round(
             min(
-                1.0,
+                0.95,
                 max(0.05, (norm * 0.7 + 0.3) if typ in ("chorus", "drop") else norm * 0.6 + 0.2),
             ),
             3,
         )
+        if flat_envelope or forced_split:
+            confidence = min(confidence, 0.55)
+
         sections.append(
             {
                 "type": typ,
@@ -624,12 +670,25 @@ def _generate_sections_from_analysis(
             }
         )
 
-    # Ensure chronological and non-overlapping
-    for i in range(1, len(sections)):
-        if sections[i]["start"] < sections[i - 1]["end"]:
-            sections[i]["start"] = sections[i - 1]["end"]
-        if sections[i]["end"] <= sections[i]["start"]:
-            sections[i]["end"] = round(min(duration, sections[i]["start"] + min_sec_dur), 2)
+    # --- Step 6: guarantee exact tiling (rule 1), last write wins. ---
+    # Rebuild boundaries from scratch so no gap/overlap/zero-length survives.
+    edges = [0.0]
+    for sec in sections:
+        edges.append(max(edges[-1], min(float(duration), float(sec["end"]))))
+    edges[-1] = float(duration)
+    for i, sec in enumerate(sections):
+        sec["start"] = round(edges[i], 2)
+        sec["end"] = round(edges[i + 1], 2)
+    # Drop any zero-length section that rounding produced.
+    sections = [sec for sec in sections if sec["end"] > sec["start"]]
+    if not sections:
+        sections = [
+            {"type": "full", "start": 0.0, "end": round(float(duration), 2),
+             "energy": 0.5, "confidence": 0.5}
+        ]
+    # Close any residual gap at the tail after a drop.
+    if sections[-1]["end"] < round(float(duration), 2):
+        sections[-1]["end"] = round(float(duration), 2)
 
     return sections
 
