@@ -53,23 +53,39 @@ _GO_SIDECARS = {
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
-# FFmpeg / ffprobe binary status — re-probed on every call
+# FFmpeg / ffprobe binary status — time-bounded cache
 #
-# Computed fresh every time so the Health page always reflects the current
-# PATH state. If ffmpeg is installed on PATH after the backend starts, the
-# next /api/health request will pick it up — no page refresh required.
-# shutil.which() is a cheap PATH lookup and the -version subprocess call
-# is fast enough for a health endpoint, so there is no cache to go stale.
+# Probed once per process, then re-probed every FFMPEG_STATUS_TTL_SECONDS so
+# ffmpeg installed on PATH after the backend starts is detected without a
+# restart, but the -version subprocess call is not run on every health request.
+# shutil.which() is cheap; the subprocess call is not, so a short TTL keeps the
+# Health page accurate without constant re-probing.
 # ---------------------------------------------------------------------------
+
+_ffmpeg_binary_cache: tuple[float, dict[str, dict[str, str | None]]] | None = None
+
+FFMPEG_STATUS_TTL_SECONDS = 300
 
 
 async def _get_ffmpeg_binary_status() -> dict[str, dict[str, str | None]]:
-    """Return ffmpeg/ffprobe binary status, re-probed on every call.
+    """Return ffmpeg/ffprobe binary status with a short-lived cache.
 
     Shape per binary:
         {"found": bool, "path": str | None, "version": str | None}
     version is the first line of `<binary> -version`.
+
+    The result is cached for FFMPEG_STATUS_TTL_SECONDS (300s). After that the
+    next /api/health request re-probes, so ffmpeg installed on PATH after the
+    backend starts is detected within the TTL without a restart — but the
+    -version subprocess call is not run on every health request.
     """
+    global _ffmpeg_binary_cache
+    now = time.monotonic()
+    if _ffmpeg_binary_cache is not None:
+        ts, cached = _ffmpeg_binary_cache
+        if now - ts < FFMPEG_STATUS_TTL_SECONDS:
+            return cached
+
     result: dict[str, dict[str, str | None]] = {}
     for name in ("ffmpeg", "ffprobe"):
         path = shutil.which(name)
@@ -90,6 +106,7 @@ async def _get_ffmpeg_binary_status() -> dict[str, dict[str, str | None]]:
                 entry["version"] = None
         result[name] = entry
 
+    _ffmpeg_binary_cache = (now, result)
     return result
 
 
