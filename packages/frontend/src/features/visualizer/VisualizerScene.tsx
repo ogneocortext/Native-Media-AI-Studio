@@ -36,6 +36,7 @@ import type { StoryBeat, Storyboard } from "./storyboard";
 import type { LyricLine } from "./components/LyricOverlay";
 import { getSectionIntensity } from "./sectionHelpers";
 import { updateTrackFeatures } from "./trackFeatures";
+import { VISUALIZATION_OPTIONS } from "./trackConceptAnalyzer";
 import type { AudioData, VisualizerSceneProps } from "./types";
 
 // ---------------------------------------------------------------------------
@@ -80,6 +81,28 @@ function PostFXSelector({
       postfx={postfx}
     />
   );
+}
+
+// ---------------------------------------------------------------------------
+// Designed-world camera (T-VIZ-63 slice 2) — a designed world authors its
+// own framing, so while one is active this rig pins the camera to the
+// authored drive pose and OrbitControls is not mounted at all. On unmount
+// (style switch away) the Canvas default pose is restored so the orbiting
+// styles get exactly the shell they expect.
+// ---------------------------------------------------------------------------
+function DesignedWorldCamera() {
+  const camera = useThree((s) => s.camera);
+  useEffect(() => {
+    camera.position.set(0, 0, 8.5);
+    camera.lookAt(0, 0.7, -60);
+    camera.updateProjectionMatrix();
+    return () => {
+      camera.position.set(0, 0, 7);
+      camera.lookAt(0, 0, 0);
+      camera.updateProjectionMatrix();
+    };
+  }, [camera]);
+  return null;
 }
 
 interface Props extends VisualizerSceneProps {
@@ -252,6 +275,17 @@ export function VisualizerScene({
     );
   };
 
+  // T-VIZ-63 slice 2 — designed worlds (Night Drive) own their framing:
+  // no orbit camera, and the kaleidoscope pass is forced off for the style
+  // regardless of the loaded preset (a mirrored fold across an authored
+  // scene reads as a bug, not an effect).
+  const designedWorld =
+    VISUALIZATION_OPTIONS.find((o) => o.id === visualizationStyle)?.designedWorld ?? false;
+  const effectivePostfx =
+    designedWorld && vizParams.postfx
+      ? { ...vizParams.postfx, kaleido: { ...(vizParams.postfx.kaleido ?? {}), intensity: 0 } }
+      : vizParams.postfx;
+
   return (
     <group visible={active}>
       <>
@@ -338,19 +372,23 @@ export function VisualizerScene({
             lrcSync={lrcSync}
             lrcSyncRef={lrcSyncLiveRef}
             prefersReducedMotion={prefersReducedMotion}
-            postfx={vizParams.postfx}
+            postfx={effectivePostfx}
           />
         )}
 
-        <OrbitControls
-          enablePan={false}
-          enableZoom={true}
-          minDistance={3}
-          maxDistance={15}
-          autoRotate={false}
-          dampingFactor={0.05}
-          enableDamping
-        />
+        {designedWorld ? (
+          <DesignedWorldCamera />
+        ) : (
+          <OrbitControls
+            enablePan={false}
+            enableZoom={true}
+            minDistance={3}
+            maxDistance={15}
+            autoRotate={false}
+            dampingFactor={0.05}
+            enableDamping
+          />
+        )}
       </>
     </group>
   );

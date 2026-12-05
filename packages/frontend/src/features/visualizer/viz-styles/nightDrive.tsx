@@ -152,7 +152,7 @@ const SUN_FRAG = /* glsl */ `
       float stripeFreq = mix(26.0, 9.0, stripeZone);
       float s = fract(p.y * stripeFreq - uTime * 0.07);
       float cut = step(s, stripeZone * 0.45) * stripeZone;
-      float burn = 1.5 + uBass * 0.55 + uOnset * 0.45;
+      float burn = min(1.06 + uBass * 0.20 + uOnset * 0.14, 1.28);
       col = disc * burn;
       alpha = 1.0 - cut;
     }
@@ -168,7 +168,7 @@ const SUN_FRAG = /* glsl */ `
     float ring2 = 1.0 - smoothstep(0.0, 0.028, abs(r - (0.66 + band * 0.09)));
     vec3 ringCol = mix(vec3(1.0, 0.24, 0.5), vec3(1.0, 0.62, 0.27), clamp(p.y + 0.5, 0.0, 1.0));
     float ringGlow = ring1 * (0.35 + band * 1.5) + ring2 * (0.2 + band * 1.0);
-    col += ringCol * ringGlow * segEdge * 1.6;
+    col += ringCol * ringGlow * segEdge * 1.3;
     alpha = max(alpha, clamp(ringGlow * segEdge, 0.0, 1.0));
 
     if (alpha < 0.003) discard;
@@ -276,9 +276,9 @@ export function NightDrive({ audioData, audioElapsedRef, sceneFrozen, prefersRed
       depthWrite: false,
     });
     // Ground: grid shoulders + road in one shader plane
-    const groundGeo = new THREE.PlaneGeometry(380, 300, 1, 1);
+    const groundGeo = new THREE.PlaneGeometry(520, 420, 1, 1);
     groundGeo.rotateX(-Math.PI / 2);
-    groundGeo.translate(0, 0, -120);
+    groundGeo.translate(0, 0, -100);
     const groundMat = new THREE.ShaderMaterial({
       vertexShader: GROUND_VERT,
       fragmentShader: GROUND_FRAG,
@@ -300,7 +300,7 @@ export function NightDrive({ audioData, audioElapsedRef, sceneFrozen, prefersRed
     const gantryMat = new THREE.MeshBasicMaterial({ color: "#0a0f26" });
     const postGeo = new THREE.BoxGeometry(0.32, 7.2, 0.32);
     const barGeo = new THREE.BoxGeometry(17.4, 0.5, 0.3);
-    const lightGeo = new THREE.BoxGeometry(10.5, 0.26, 0.12);
+    const lightGeo = new THREE.BoxGeometry(10.5, 0.34, 0.12);
     return {
       skyGeo, skyMat, sunGeo, sunMat, groundGeo, groundMat,
       ridgeFar, ridgeNear, poleGeo, poleMat, headGeo, headMat,
@@ -342,7 +342,7 @@ export function NightDrive({ audioData, audioElapsedRef, sceneFrozen, prefersRed
       dClock = dt;
     }
     if (!sceneFrozen) {
-      phaseRef.current += dClock * (11 + f.bass * 11 + f.energy * 4) * speedMul;
+      phaseRef.current += dClock * (7.5 + f.bass * 7 + f.energy * 3) * speedMul;
     }
     const phase = phaseRef.current;
 
@@ -416,7 +416,7 @@ export function NightDrive({ audioData, audioElapsedRef, sceneFrozen, prefersRed
     if (lightbarRef.current) {
       const snap = d.beatPhase != null && !prefersReducedMotion ? beatSnap(d.beatPhase) : 0;
       const c = SUNSET_LOW.clone().lerp(SUNSET_HIGH, Math.min(1, snap + f.onset * 0.6));
-      (lightbarRef.current.material as THREE.MeshBasicMaterial).color.copy(c).multiplyScalar(1.9);
+      (lightbarRef.current.material as THREE.MeshBasicMaterial).color.copy(c).multiplyScalar(2.6);
     }
   });
 
