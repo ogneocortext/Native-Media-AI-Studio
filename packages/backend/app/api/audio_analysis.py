@@ -71,6 +71,42 @@ def _is_downbeat(index: int, beats_per_bar: int = 4) -> bool:
     return index % beats_per_bar == 0
 
 
+# A phrase is 8 bars (T-VID-60). The beat-transition process treats phrase
+# starts as the strongest structural anchors a join can land on.
+_PHRASE_BARS = 8
+
+
+def derive_bars_and_phrases(
+    beat_times: list[float],
+    downbeat_times: list[float] | None = None,
+    beats_per_bar: int = 4,
+) -> tuple[list[float], list[float]]:
+    """Derive bar starts and phrase starts from the beat grid (T-VID-60).
+
+    A bar starts every ``beats_per_bar`` beats (4/4 unless the analysis says
+    otherwise); a phrase starts every ``_PHRASE_BARS`` bars. Bar starts are
+    taken from ``downbeat_times`` when supplied (already bar-aligned and more
+    reliable than re-slicing the beat list), else by slicing ``beat_times``
+    every ``beats_per_bar``. Phrase starts are every ``_PHRASE_BARS``-th bar.
+
+    Returns ``(bar_times, phrase_times)``, both rounded to 3 decimals. Empty
+    inputs yield empty lists -- the contract carries no bars/phrases then, and
+    consumers fall back to batch-1 behavior.
+    """
+    beats_per_bar = max(1, int(beats_per_bar))
+    down = sorted(float(b) for b in (downbeat_times or []) if b >= 0)
+    if down:
+        bar_times = down
+    else:
+        beats = sorted(float(b) for b in (beat_times or []) if b >= 0)
+        bar_times = beats[::beats_per_bar]
+    phrase_times = bar_times[::_PHRASE_BARS]
+    return (
+        [round(float(t), 3) for t in bar_times],
+        [round(float(t), 3) for t in phrase_times],
+    )
+
+
 def _check_backend_available(backend: str) -> None:
     """Raise 503 if the requested analysis backend is not installed."""
     from ..services.audio_analyzer import (
@@ -184,6 +220,9 @@ def _build_analysis_result(
     from ..services.audio_analyzer import detect_meter
 
     meter = detect_meter(beat_times_full) if beat_times_full else 4
+    bar_times, phrase_times = derive_bars_and_phrases(
+        beat_times_full, downbeat_times, beats_per_bar=meter
+    )
     spectral_summary = _spectral_summary(result)
 
     viz_suggestion = _suggest_visualization(
@@ -200,6 +239,8 @@ def _build_analysis_result(
         "sections": sections,
         "beat_times": beat_times,
         "downbeat_times": downbeat_times,
+        "bar_times": bar_times,
+        "phrase_times": phrase_times,
         "onset_times": [round(float(t), 3) for t in onset_times_full[:800]],
         "energy_curve": energy_curve,
         "confidence": round(float(confidence), 3),

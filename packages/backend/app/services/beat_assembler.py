@@ -89,6 +89,7 @@ def snap_shot_boundaries(
     shot_manifest: list[dict[str, Any]],
     beat_times: list[float] | None = None,
     downbeat_times: list[float] | None = None,
+    phrase_times: list[float] | None = None,
     *,
     min_shot: float = _MIN_SHOT_SECONDS,
 ) -> list[dict[str, Any]]:
@@ -100,6 +101,11 @@ def snap_shot_boundaries(
     is at most half a beat interval. A move that would collapse the shot
     before or after it below ``min_shot`` seconds is dropped (the boundary
     stays put). With no grid at all, the manifest is returned unchanged.
+
+    When ``phrase_times`` is supplied AND a shot requests an anchor boundary
+    (``anchor: "phrase"``), that boundary snaps to the nearest phrase start
+    instead, with the cap scaled to the phrase spacing (T-VID-60). A phrase
+    anchor with no phrase data falls back to the beat/downbeat grid.
 
     Returns a NEW manifest: each shot is a shallow copy whose
     ``duration_seconds`` is the snapped duration, annotated with
@@ -115,6 +121,8 @@ def snap_shot_boundaries(
     if kind == "none":
         return shots  # fallback: current behavior, no crash
 
+    phrase_grid = sorted(float(p) for p in (phrase_times or []) if p >= 0)
+
     durations = [_shot_duration(s) for s in shots]
     # Half a BEAT interval caps the move -- even when snapping to downbeats,
     # the cap is the beat spacing, not the (wider) downbeat spacing. Fall back
@@ -122,6 +130,8 @@ def snap_shot_boundaries(
     beat_grid = sorted(float(b) for b in (beat_times or []) if b >= 0)
     interval = _median_interval(beat_grid) or _median_interval(grid)
     max_shift = interval / 2.0
+    # A phrase anchor may move further: half the phrase spacing.
+    phrase_shift = (_median_interval(phrase_grid) / 2.0) if phrase_grid else max_shift
 
     # Internal boundaries (exclude the implicit 0 and the final end).
     orig_bounds: list[float] = []
@@ -131,10 +141,19 @@ def snap_shot_boundaries(
         orig_bounds.append(acc)
 
     snapped_bounds: list[float] = []
-    for b in orig_bounds:
-        cand = _nearest_grid_point(grid, b)
-        # Half-beat cap: ignore a grid point that is too far away.
-        snapped_bounds.append(cand if abs(cand - b) <= max_shift else b)
+    for i, b in enumerate(orig_bounds):
+        # The shot AFTER this boundary (index i+1) may request a phrase anchor.
+        wants_phrase = (
+            phrase_grid
+            and str(shots[i + 1].get("anchor", "")).strip().lower() == "phrase"
+        )
+        if wants_phrase:
+            cand = _nearest_grid_point(phrase_grid, b)
+            snapped_bounds.append(cand if abs(cand - b) <= phrase_shift else b)
+        else:
+            cand = _nearest_grid_point(grid, b)
+            # Half-beat cap: ignore a grid point that is too far away.
+            snapped_bounds.append(cand if abs(cand - b) <= max_shift else b)
 
     # Short-shot guard: if snapping a boundary collapses a neighbour below
     # min_shot, revert that boundary to its original position.
@@ -377,6 +396,7 @@ async def assemble_beat_quantized(
     transition_duration: float = 0.3,
     beat_times: list[float] | None = None,
     downbeat_times: list[float] | None = None,
+    phrase_times: list[float] | None = None,
 ) -> dict[str, Any]:
     """Assemble a beat-quantized music video from rendered section clips.
 
@@ -387,7 +407,9 @@ async def assemble_beat_quantized(
 
     When beat data is supplied, internal shot boundaries are snapped to the
     nearest downbeat (else beat) before assembly (T-VID-55); with no beat
-    data the planned durations are used unchanged.
+    data the planned durations are used unchanged. A shot with ``anchor:
+    "phrase"`` snaps its start to the nearest phrase start when phrase data is
+    supplied (T-VID-60).
 
     Returns assembly metadata dict.
     """
@@ -397,7 +419,10 @@ async def assemble_beat_quantized(
 
     # Snap internal boundaries to the beat grid (no-op without beat data).
     snapped_manifest = snap_shot_boundaries(
-        shot_manifest, beat_times=beat_times, downbeat_times=downbeat_times
+        shot_manifest,
+        beat_times=beat_times,
+        downbeat_times=downbeat_times,
+        phrase_times=phrase_times,
     )
     grid_kind = next(
         (s["grid_snap"]["grid"] for s in snapped_manifest if "grid_snap" in s), "none"

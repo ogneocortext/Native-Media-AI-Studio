@@ -964,9 +964,9 @@ until the storyboard gate (T-VID-03) lands. Local-platform work only.
 - **Last session:** Maya, 2026-12-05 — item filed from the batch-1 survey finding (advisory, disconnected). Not started.
 
 ### T-VID-60 — Beat-transition batch 2: bar and phrase grouping in the video contract
-- **Status:** todo
+- **Status:** done
 - **Owner:** Fleet
 - **Goal:** Step 1 of the beat-transition process ranks 8-bar phrase boundaries as the anchor transitions, but the analysis-to-assemble contract carries beats, downbeats, and onsets only. Carry bar starts and phrase starts (derived from downbeats plus meter, or supplied by the analyzer when it has them) through the contract so the wizard's shot planning and the T-VID-58 verification pass can treat phrase boundaries as first-class anchors. Backward compatible: consumers without phrase data behave as today.
-- **Files:** packages/backend/app/api/audio_analysis.py and packages/backend/app/api/video.py (contract), packages/backend/app/services/beat_assembler.py (consume), frontend analysis/video types as needed, docs/plans/tasks/video-pipeline-and-storyboard.md (this entry)
+- **Files:** packages/backend/app/api/audio_analysis.py and packages/backend/app/api/video.py (contract), packages/backend/app/services/beat_assembler.py (consume), packages/backend/tests/test_phrase_contract.py (new), docs/plans/tasks/video-pipeline-and-storyboard.md (this entry)
 - **Acceptance:** for Outrun the Dawn the contract yields 11 phrase starts matching the measured grid in the process article (4.41 s, then every ~19.2 s) within one beat; the assembler can snap an anchor boundary to a phrase start when the manifest asks; no-grid and no-phrase payloads keep batch-1 behavior.
-- **Last session:** Maya, 2026-12-05 — item filed from the process draft (phrase anchors existed only as Maya's hand-extracted grid, not as contract data). Not started.
+- **Last session:** Kilo, 2026-12-05 — added `derive_bars_and_phrases` (bars from downbeats else beat slice every N; phrases every 8 bars) and carried `bar_times`/`phrase_times` in the analysis result (audio_analysis.py) and AssembleRequest (video.py). `snap_shot_boundaries` now snaps an `anchor: "phrase"` boundary to the nearest phrase start with a half-phrase-spacing cap, falling back to the beat grid when no phrase data. 6 phrase tests + 12 beat-assembler tests = 18 pass (Outrun test asserts 11 phrases within one beat of the article grid); ruff clean; CRLF preserved. Item 2 is T-VID-58.
