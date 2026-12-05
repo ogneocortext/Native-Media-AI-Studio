@@ -164,7 +164,7 @@ class SSEService {
     this.reconnectAttempts += 1;
     if (this.reconnectAttempts > this.maxReconnectAttempts) {
       console.warn(
-        `[SSE] Max reconnect attempts (${this.maxReconnectAttempts}) reached. Stopping reconnection. Server may be unavailable (optional Go dashboard).`,
+        `[SSE] Max reconnect attempts (${this.maxReconnectAttempts}) reached. Stopping reconnection. Go dashboard may be unavailable (it runs inside go-studio).`,
       );
       this._connectionState = "disconnected";
       this.emitState(false);
@@ -193,19 +193,17 @@ class SSEService {
     // machine rather than this host. So in tunnel mode the proxy wins
     // immediately instead of failing once and falling back.
     //
-    // The proxy is ALSO the right primary outside tunnel mode. getEventsUrl()
-    // reflects the backend's advertised events_url, which points at the
-    // optional Go dashboard (port 3847). That dashboard is frequently not
-    // running, and the browser's EventSource retries a refused connection on
-    // its own — firing onerror in a CONNECTING state that our reconnect cap
-    // never sees — so preferring it floods the console with ERR_CONNECTION_REFUSED
-    // and never falls back. The backend's own /api/events is the canonical
-    // realtime transport (see app/core/config.py) and is always available when
-    // the backend runs, so it is primary; the configured URL is a fallback.
+    // Outside tunnel mode, getEventsUrl() reflects the backend's advertised
+    // events_url, which points at the Go dashboard SSE mirror on port 3847.
+    // go-dashboard is now always running as part of go-studio (started by
+    // scripts/start-services.ps1), and the backend already fans every SSE
+    // message to it via POST /publish (app/sse/handler.py). Preferring it as
+    // primary offloads SSE connection management from the Python event loop to
+    // Go; the backend's /api/events remains the fallback and canonical source.
     const proxyUrl = `${window.location.protocol}//${window.location.host}/api/events`;
     const configuredUrl = getEventsUrl();
-    const primaryUrl = proxyUrl;
-    const fallbackUrl = configuredUrl && configuredUrl !== proxyUrl ? configuredUrl : null;
+    const primaryUrl = configuredUrl && configuredUrl !== proxyUrl ? configuredUrl : proxyUrl;
+    const fallbackUrl = configuredUrl && configuredUrl !== proxyUrl ? proxyUrl : null;
 
     const attempt = (url: string) => {
       // Build URL with Last-Event-ID for replay on reconnect
@@ -286,6 +284,11 @@ class SSEService {
 
         const wasUsingPrimary = url === primaryUrl;
         if (wasUsingPrimary && fallbackUrl && fallbackUrl !== primaryUrl) {
+          // Cross-source fallback (go-dashboard <-> backend): the two streams
+          // use independent SSE id sequences, so reset lastEventId to avoid
+          // asking the backend to replay after a go-dashboard id it doesn't
+          // understand. The backend will deliver from the start of its buffer.
+          this.lastEventId = null;
           console.warn(`[SSE] ${url} unreachable, falling back to ${fallbackUrl}`);
           attempt(fallbackUrl);
         } else {
