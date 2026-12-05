@@ -37,7 +37,8 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 
 ## ✅ Completed Migrations
 
-### 🎬 Production Pipeline (24/24 completed) ✅
+### 🎬 Production Pipeline (25/25 completed) ✅
+- ✅ `beat-synced-transitions-studio-process-2026.md`  → `#production`
 - ✅ `cheap-character-animation-lanes-while-musetalk-is-down-2026.md`  → `#production`
 
 - ✅ `music-video-production.md`  → `#production`, `#platform-youtube`, `#audio`
@@ -154,7 +155,8 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `unity-audio-visualization-2026.md`  → `#platform`, `#platform-unity`,
   `#audio`, `#visualization`
 
-### 🎨 Creative & Visual (24/24 completed)
+### 🎨 Creative & Visual (25/25 completed)
+- ✅ `transition-taxonomy-for-music-videos-2026.md`  → `#creative`
 
 - ✅ `visualization-effects.md`  → `#creative`, `#visualization`, `#webgpu`, `#3d`, `#audio`
 - ✅ `3d-visualization-best-practices-2026.md`  → `#creative`, `#visualization`, `#webgpu`, `#3d`

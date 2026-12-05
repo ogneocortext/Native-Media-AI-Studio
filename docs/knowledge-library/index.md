@@ -28,6 +28,7 @@ date: 2026-09-30
 ## 🗂️ Library Structure
 
 ### 🎬 Production Pipeline (Workflow & Creative)
+- [[beat-synced-transitions-studio-process-2026|Beat Transition Process]] — Beat-Synced Transitions — Studio Process
 - [[cheap-character-animation-lanes-while-musetalk-is-down-2026|Cheap Character Animation Lanes While MuseTalk Is Down]] — Cheap Character Animation Lanes While MuseTalk Is Down
 
 - [[music-video-production|🎵 Music Video Production Guide]] — Complete production workflow from audio upload to final export
@@ -140,6 +141,7 @@ date: 2026-09-30
 - [[ai-agent-navigation|🤖 AI Agent Navigation]] — Quick lookup table for agents
 
 ### 🎨 Creative & Visual (Design & Effects)
+- [[transition-taxonomy-for-music-videos-2026|Transition Taxonomy]] — Transition Taxonomy for Music Videos
 
 - [[visualization-effects|✨ Visualization Effects]] — WebGPU/TSL, particles, shaders, post-processing, volumetrics
 - [[3d-visualization-best-practices-2026|🎛️ 3D Visualization Best Practices 2026]] — Full audit of all 13 viz styles + 7 studio templates, R3F/WebGPU/perf/a11y rules
@@ -255,10 +257,10 @@ date: 2026-09-30
 
 || Tag Category | Description | Documents |
 ||--------------|-------------|-----------|
-|| `#production/*` | Production workflow & creative guides | 24 documents |
+|| `#production/*` | Production workflow & creative guides | 25 documents |
 || `#technical/*` | System implementation & code | 68 documents |
 || `#platform/*` | Platform-specific integrations | 16 documents |
-|| `#creative/*` | Design, effects & visualization | 24 documents |
+|| `#creative/*` | Design, effects & visualization | 25 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
 || `#ai/*` | AI models, training & ML | 31 documents |
 || `#research/*` | Industry trends & analysis | 25 documents |

@@ -344,3 +344,7 @@ for AI agents.
 
 - Added `docs/knowledge-library/retrieval-service-2026.md` → `#technical`
 
+- Added `docs/knowledge-library/beat-synced-transitions-studio-process-2026.md` → `#production`
+
+- Added `docs/knowledge-library/transition-taxonomy-for-music-videos-2026.md` → `#creative`
+

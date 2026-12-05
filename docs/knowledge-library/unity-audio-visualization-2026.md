@@ -689,3 +689,7 @@ bool isBluetooth = AndroidJavaClass.CallStatic<bool>("isBluetoothA2dpOn");
 ---
 
 *Last updated: 2026-09-08 — Unity 6.6, URP 17.0, Scriptable Generators, DSP Clock sync*
+
+## Related
+
+- [[beat-synced-transitions-studio-process-2026]] :see-also — Beat-Synced Transitions — Studio Process
