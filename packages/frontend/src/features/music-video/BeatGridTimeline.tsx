@@ -15,6 +15,7 @@ import { useMemo, useState } from "react";
 import { Clapperboard, Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
 import { getEnergyColor } from "../audio-analysis/components/EnergyChart";
 import { getOutputUrl } from "../../utils/url";
+import { friendlyPipelineError } from "../../utils/errorCopy";
 import { assembleBeatQuantized } from "../../services/api/video-render";
 import type { AssembleJoinReport } from "../../services/api/types";
 import type { AudioAnalysis } from "./types";
@@ -48,8 +49,25 @@ export function BeatGridTimeline({
   const setJoin = (i: number, t: JoinTransition) =>
     setTransitions((prev) => ({ ...prev, [i]: t }));
 
+  // A slot with no rendered clip can't be assembled — the backend would fail
+  // on a missing input with a cryptic ffmpeg error. Count them so the UI can
+  // explain the blocker before the user clicks.
+  const missingClips = sections.reduce(
+    (n, _s, i) => n + (generatedSections[i] ? 0 : 1),
+    0,
+  );
+
   const handleAssemble = async () => {
     if (!sections.length) return;
+    if (missingClips > 0) {
+      setResult({
+        success: false,
+        outputPath: null,
+        joins: [],
+        error: `${missingClips} section${missingClips > 1 ? "s have" : " has"} no rendered clip yet. Generate the section clips first, then assemble.`,
+      });
+      return;
+    }
     setAssembling(true);
     setResult(null);
     // Build a shot manifest: one shot per section, using the generated clip
@@ -80,14 +98,17 @@ export function BeatGridTimeline({
         success: res.success,
         outputPath: res.output_path,
         joins: res.joins ?? [],
-        error: res.error,
+        error: res.success
+          ? null
+          : friendlyPipelineError(res.error, "Assembly failed").headline,
       });
     } catch (e) {
+      const raw = e instanceof Error ? e.message : "assembly failed";
       setResult({
         success: false,
         outputPath: null,
         joins: [],
-        error: e instanceof Error ? e.message : "assembly failed",
+        error: friendlyPipelineError(raw, "Assembly failed").headline,
       });
     } finally {
       setAssembling(false);
@@ -124,7 +145,7 @@ export function BeatGridTimeline({
               style={{ width: `${width}%`, backgroundColor: getEnergyColor(s.energy) }}
               title={`${s.type} · ${s.start.toFixed(1)}s–${s.end.toFixed(1)}s`}
             >
-              {width > 8 ? s.type : ""}
+              {width > 5 ? s.type : ""}
             </div>
           );
         })}
@@ -206,6 +227,10 @@ export function BeatGridTimeline({
                   </span>
                 </div>
               ))}
+              <p className="text-[10px] text-gray-600 pt-1">
+                Offset from the nearest beat/phrase. Flagged (&gt;40 ms) means a join
+                landed off the grid — adjust the clip lengths or transitions.
+              </p>
             </div>
           )}
         </div>
