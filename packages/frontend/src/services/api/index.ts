@@ -243,6 +243,7 @@ export type {
 // GPU / 3D
 export {
   getGPUSnapshot,
+  getGoGpuSnapshot,
   getGPUProcesses,
   getGPUHistory,
   getGPUStats,

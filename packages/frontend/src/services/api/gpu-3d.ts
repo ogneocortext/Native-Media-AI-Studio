@@ -4,6 +4,8 @@
 
 import { getApiBase } from "./core";
 import { getJson, postJson, postForm, fetchJson } from "./typed-fetch";
+import { fetchWithTimeout } from "../fetchWithTimeout";
+import { getGoGpuUrl } from "../portConfig";
 import type {
   GPUSnapshot,
   GPUProcessInfo,
@@ -15,6 +17,76 @@ import type {
 
 const BASE = "/api/health/gpu";
 const BASE_3D = "/api/3d";
+
+/**
+ * Raw go-gpu /api/gpu/latest sample (port 3854, served inside go-studio).
+ * Field names mirror gpu.go's gpuSample struct.
+ */
+interface GoGpuSample {
+  ts_ms: number;
+  name: string;
+  temp_c?: number | null;
+  gpu_util?: number | null;
+  mem_ctrl_util?: number | null;
+  mem_used_mb?: number | null;
+  mem_total_mb?: number | null;
+  power_draw_w?: number | null;
+  power_limit_w?: number | null;
+  sm_clock_mhz?: number | null;
+  mem_clock_mhz?: number | null;
+  fan_util?: number | null;
+  processes?: { pid: number; used_mb: number }[];
+}
+
+/**
+ * Map a go-gpu sample to the app's GPUSnapshot shape.
+ *
+ * go-gpu polls nvidia-smi every ~2 s and keeps a ring buffer, giving a
+ * ~2 s-fresh view of util/memory/temperature/power without touching NVML
+ * or the Python event loop. Derived fields (memory_free_mb, memory_percent)
+ * are computed from the raw used/total values. Per-process data from
+ * nvidia-smi only carries pid + used_memory, so process names are
+ * placeholder "unknown" until the backend attribution layer is wired.
+ */
+function mapGoGpuSample(sample: GoGpuSample): GPUSnapshot {
+  const used = sample.mem_used_mb ?? 0;
+  const total = sample.mem_total_mb ?? 0;
+  return {
+    available: true,
+    name: sample.name,
+    memory_used_mb: used,
+    memory_free_mb: Math.max(0, total - used),
+    memory_total_mb: total,
+    memory_percent: total > 0 ? (used / total) * 100 : 0,
+    gpu_utilization: sample.gpu_util ?? null,
+    memory_controller_utilization: sample.mem_ctrl_util ?? null,
+    temperature_c: sample.temp_c ?? null,
+    temperature: sample.temp_c ?? undefined,
+    gpu_utilization_pct: sample.gpu_util ?? undefined,
+    power_draw_w: sample.power_draw_w ?? null,
+    power_limit_w: sample.power_limit_w ?? null,
+    processes: sample.processes?.map((p) => ({
+      pid: p.pid,
+      name: "unknown",
+      used_mb: p.used_mb,
+      kind: "compute",
+    })) ?? [],
+  };
+}
+
+/**
+ * Get current GPU snapshot from go-gpu (:3854).
+ * Falls back to the backend /api/health/gpu if go-gpu is unreachable.
+ */
+export async function getGoGpuSnapshot(): Promise<GPUSnapshot> {
+  const url = `${getGoGpuUrl()}/api/gpu/latest`;
+  const response = await fetchWithTimeout(url, { timeout: 10000 });
+  if (!response.ok) {
+    throw new Error(`go-gpu snapshot failed: ${response.status}`);
+  }
+  const sample = (await response.json()) as GoGpuSample;
+  return mapGoGpuSample(sample);
+}
 
 /**
  * Get current GPU snapshot (memory, utilization, temperature, processes).

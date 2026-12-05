@@ -105,6 +105,7 @@ function normalizePortConfig(raw: Record<string, unknown>): PortConfig {
     go_ports_port: (raw.go_ports_port as number) || portFromUrl(raw.go_ports_url, 3851),
     go_watcher_port: (raw.go_watcher_port as number) || portFromUrl(raw.go_watcher_url, 3852),
     go_mcp_port: (raw.go_mcp_port as number) || portFromUrl(raw.go_mcp_url, 3853),
+    go_gpu_port: (raw.go_gpu_port as number) || portFromUrl(raw.go_gpu_url, 3854),
     go_dashboard_url: (raw.go_dashboard_url as string) || undefined,
     go_media_url: (raw.go_media_url as string) || undefined,
     go_worker_url: (raw.go_worker_url as string) || undefined,
@@ -112,6 +113,7 @@ function normalizePortConfig(raw: Record<string, unknown>): PortConfig {
     go_ports_url: (raw.go_ports_url as string) || undefined,
     go_watcher_url: (raw.go_watcher_url as string) || undefined,
     go_mcp_url: (raw.go_mcp_url as string) || undefined,
+    go_gpu_url: (raw.go_gpu_url as string) || undefined,
   };
 }
 
@@ -281,4 +283,13 @@ export function getComfyuiWsUrl(): string {
 export function getDashboardUrl(): string {
   if (cachedConfig?.dashboard_url) return cachedConfig.dashboard_url;
   return getEnvVar("VITE_DASHBOARD_URL", "http://127.0.0.1:3847");
+}
+
+/**
+ * Get the Go GPU telemetry URL (port 3854, served inside go-studio).
+ * Falls back to env var then default port when config isn't loaded yet.
+ */
+export function getGoGpuUrl(): string {
+  if (cachedConfig?.go_gpu_url) return cachedConfig.go_gpu_url;
+  return getEnvVar("VITE_GO_GPU_URL", "http://127.0.0.1:3854");
 }

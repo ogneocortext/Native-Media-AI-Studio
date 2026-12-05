@@ -1,11 +1,18 @@
 /**
  * Zustand store for GPU snapshot data.
  * Shared across all components that need GPU monitoring.
+ *
+ * GPU data source priority: go-gpu (:3854, ~2 s fresh nvidia-smi poll)
+ * first, backend /api/health/gpu (NVML-backed, DB history) as fallback.
  */
 
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
-import { getGPUSnapshot, type GPUSnapshot } from "../services/api";
+import {
+  getGoGpuSnapshot,
+  getGPUSnapshot,
+  type GPUSnapshot,
+} from "../services/api";
 
 interface GPUState {
   gpu: GPUSnapshot | null;
@@ -32,7 +39,11 @@ export const useGPUStore = create<GPUState>()(
     fetchGPU: async () => {
       set({ isLoading: true, error: null });
       try {
-        const gpu = await getGPUSnapshot();
+        // go-gpu is primary: ~2 s fresh nvidia-smi poll, no Python event-loop
+        // involvement. Falls back to backend NVML snapshot if go-gpu is down.
+        const gpu = await getGoGpuSnapshot().catch(() =>
+          getGPUSnapshot()
+        );
         set({ gpu, isLoading: false, lastUpdated: new Date() });
       } catch (error) {
         set({
