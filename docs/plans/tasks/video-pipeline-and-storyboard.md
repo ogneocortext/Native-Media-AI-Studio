@@ -948,12 +948,12 @@ until the storyboard gate (T-VID-03) lands. Local-platform work only.
 - **Last session:** Kilo, 2026-12-05 — rewrote `_generate_sections_from_analysis` to guarantee the four rules: exact tiling (Step 6 rebuilds edges from scratch, drops zero-length), a 60% max-section split at 8-bar phrase boundaries applied BOTH before and after the 8-section cap (the cap re-created a long tail in the flat-envelope case — caught by test), percentile-relative energy capped at 0.95 (no flat 100%), and low confidence on flat envelopes / forced splits. 4 synthetic tests (Outrun-shaped, flat, short, zero-duration) + existing section-chain suite = 10 pass; ruff clean; CRLF preserved. Item 2 is T-PLT-107.
 
 ### T-VID-58 — Beat-transition batch 2: assembly verification pass (process Step 5)
-- **Status:** todo
+- **Status:** done
 - **Owner:** Fleet (ERNIE first option)
 - **Goal:** the beat-transition process (KB: beat-synced-transitions-studio-process-2026) ends with verification, but nothing measures a finished assembly against the grid. Extend the assemble result to report, per join, the placement error in milliseconds: for a cut, its offset from the snapped beat/downbeat; for an xfade, the offset of the transition MIDPOINT (batch 1's E2E showed first-mixed-frame measurement reads +83 ms of pure ramp-in, which is not a placement error; the midpoint is the honest score). Joins beyond ~40 ms are flagged in the result. Assembly behavior itself does not change.
-- **Files:** packages/backend/app/services/beat_assembler.py, packages/backend/app/api/video.py (result shape), packages/backend/tests/test_beat_assembler.py, docs/plans/tasks/video-pipeline-and-storyboard.md (this entry)
+- **Files:** packages/backend/app/services/beat_assembler.py, packages/backend/app/api/video.py (result shape), packages/backend/tests/test_assembly_verification.py (new), docs/plans/tasks/video-pipeline-and-storyboard.md (this entry)
 - **Acceptance:** an E2E assemble of the batch-1 3-clip fixture reports per-join offsets in ms with the xfade scored at its midpoint (expected near 0 ms against its own grid, not +83 ms); a deliberately off-grid manifest is flagged; existing 21 tests still pass.
-- **Last session:** Maya, 2026-12-05 — item filed from the batch-1 grade (the midpoint rule is Maya's correction to the E2E method, recorded in the process article's verification step). Not started.
+- **Last session:** Kilo, 2026-12-05 — added `verify_join_placement` (measurement only): cut scored at frame boundary, xfade at the transition MIDPOINT (offset + d/2) against the nearest grid/phrase anchor, flagged beyond 40 ms. Wired `joins` + `grid` into the assemble result and AssembleResponse (video.py). 5 verification tests (midpoint rule test would fail at first-mixed-frame; off-grid flagged; phrase anchor) + 18 existing = 23 pass. E2E 3-clip fixture: xfade join 0.0 ms at midpoint 1.75 s (not +83 ms), cut 0.0 ms, duration 5.458 s. ruff clean. Item 3 is T-VID-59.
 
 ### T-VID-59 — Beat-transition batch 2: snap_cut_points, wire it or retire it
 - **Status:** todo
