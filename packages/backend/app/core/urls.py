@@ -119,6 +119,30 @@ def go_ports_url(path: str = "") -> str:
     return f"{base.rstrip('/')}/{path.lstrip('/')}"
 
 
+def go_watcher_url(path: str = "") -> str:
+    """Go output/ watcher URL, optionally with a path appended."""
+    base = config.go_watcher_url
+    if not path:
+        return base
+    return f"{base.rstrip('/')}/{path.lstrip('/')}"
+
+
+def go_mcp_url(path: str = "") -> str:
+    """Go native MCP server URL, optionally with a path appended."""
+    base = config.go_mcp_url
+    if not path:
+        return base
+    return f"{base.rstrip('/')}/{path.lstrip('/')}"
+
+
+def go_gpu_url(path: str = "") -> str:
+    """Go GPU telemetry URL, optionally with a path appended."""
+    base = config.go_gpu_url
+    if not path:
+        return base
+    return f"{base.rstrip('/')}/{path.lstrip('/')}"
+
+
 def video_editor_url() -> str:
     """Remotion video editor studio URL."""
     port = getattr(config, "video_editor_port", 8080)

@@ -22,8 +22,11 @@ from .urls import (
     backend_ws_url,
     go_dashboard_url,
     go_gateway_url,
+    go_gpu_url,
+    go_mcp_url,
     go_media_url,
     go_ports_url,
+    go_watcher_url,
     go_worker_url,
     port_from_url,
 )
@@ -377,6 +380,9 @@ class PortManager:
             "go_worker_url": go_worker_url(),
             "go_gateway_url": go_gateway_url(),
             "go_ports_url": go_ports_url(),
+            "go_watcher_url": go_watcher_url(),
+            "go_mcp_url": go_mcp_url(),
+            "go_gpu_url": go_gpu_url(),
         }
 
     async def resolve_all_ports(self) -> dict[str, Any]:
