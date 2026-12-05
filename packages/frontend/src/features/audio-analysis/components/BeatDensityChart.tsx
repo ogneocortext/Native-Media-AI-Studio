@@ -6,6 +6,8 @@
  * represents one measure (4 beats by default).
  */
 
+import { getEnergyColor } from "./EnergyChart";
+
 export interface BeatDensityPoint {
   bar: number;
   time: number;
@@ -20,41 +22,46 @@ export function buildBeatDensity(
   beats: number[],
   sections: { type: string; start: number; end: number; energy: number }[],
 ): BeatDensityPoint[] {
-  const barMap = new Map<number, { count: number; section: string; energy: number }>();
+  // A bar is 4 BEATS, not a 4-second window: derive the bar from the beat's
+  // INDEX and the bar's time from that bar's first beat timestamp.
+  const barMap = new Map<number, { count: number; time: number; section: string; energy: number }>();
 
-  // Count beats per bar
-  for (const beat of beats) {
-    const bar = Math.floor(beat / BEATS_PER_BAR);
-    const existing = barMap.get(bar) ?? { count: 0, section: "", energy: 0 };
-    barMap.set(bar, {
-      count: existing.count + 1,
-      section: existing.section,
-      energy: existing.energy,
-    });
-  }
+  beats.forEach((time, index) => {
+    const bar = Math.floor(index / BEATS_PER_BAR);
+    const existing = barMap.get(bar);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      barMap.set(bar, { count: 1, time, section: "", energy: 0 });
+    }
+  });
 
-  // Assign sections and energy
-  for (const section of sections) {
-    const startBar = Math.floor(section.start / BEATS_PER_BAR);
-    const endBar = Math.floor(section.end / BEATS_PER_BAR);
-    for (let bar = startBar; bar <= endBar; bar++) {
-      const existing = barMap.get(bar) ?? { count: 0, section: "", energy: 0 };
-      barMap.set(bar, { count: existing.count, section: section.type, energy: section.energy });
+  // Assign each bar the section whose time span overlaps the bar's start.
+  for (const data of barMap.values()) {
+    const section = sections.find((s) => data.time >= s.start && data.time < s.end);
+    if (section) {
+      data.section = section.type;
+      data.energy = section.energy;
     }
   }
 
-  return Array.from(barMap.entries()).map(([bar, data]) => ({
-    bar,
-    time: bar * BEATS_PER_BAR,
-    count: data.count,
-    section: data.section,
-    energy: data.energy,
-  }));
+  return Array.from(barMap.entries())
+    .map(([bar, data]) => ({
+      bar,
+      time: data.time,
+      count: data.count,
+      section: data.section,
+      energy: data.energy,
+    }))
+    .sort((a, b) => a.bar - b.bar);
 }
 
-export { getEnergyColor } from "./EnergyChart";
+export { getEnergyColor };
 
-export function BeatDensityChart(_props: { data: BeatDensityPoint[] }) {
+export function BeatDensityChart({ data }: { data: BeatDensityPoint[] }) {
+  const hasData = data.length > 0;
+  const maxCount = hasData ? Math.max(...data.map((d) => d.count), 1) : 1;
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
@@ -66,8 +73,32 @@ export function BeatDensityChart(_props: { data: BeatDensityPoint[] }) {
         bars = sparser sections. Colored by song section.
       </p>
       <div className="h-32 bg-surface/50 rounded-lg overflow-hidden">
-        {/* Chart implementation would go here */}
-        <p className="text-xs text-muted p-4">Beat density visualization</p>
+        {hasData ? (
+          <svg
+            viewBox="0 0 100 32"
+            preserveAspectRatio="none"
+            className="w-full h-full"
+            role="img"
+            aria-label="Beat density per bar"
+          >
+            {data.map((d, i) => {
+              const barWidth = 100 / data.length;
+              const height = (d.count / maxCount) * 30;
+              return (
+                <rect
+                  key={d.bar}
+                  x={i * barWidth}
+                  y={32 - height}
+                  width={Math.max(barWidth - 0.2, 0.1)}
+                  height={height}
+                  fill={getEnergyColor(d.energy)}
+                />
+              );
+            })}
+          </svg>
+        ) : (
+          <p className="text-xs text-muted p-4">Beat density visualization</p>
+        )}
       </div>
     </div>
   );
