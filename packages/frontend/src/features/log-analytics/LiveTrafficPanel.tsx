@@ -128,7 +128,12 @@ export function LiveTrafficPanel() {
     inFlightRef.current = true;
     try {
       const res = await getLogTraffic(lastSeqRef.current, MAX_ROWS);
-      lastSeqRef.current = res.latest_seq;
+      // Advance to the last *returned* seq, not latest_seq: if a burst larger
+      // than MAX_ROWS arrived since the last poll, jumping to latest_seq
+      // would permanently skip the middle records.
+      lastSeqRef.current = res.entries.length
+        ? Math.max(...res.entries.map((e) => e.seq))
+        : res.latest_seq;
       if (res.entries.length > 0) {
         setEntries((prev) => {
           const bySeq = new Map<number, LogTrafficEntry>();

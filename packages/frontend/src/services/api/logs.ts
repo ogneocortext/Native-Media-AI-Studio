@@ -139,14 +139,15 @@ export async function ingestLogsForAnalytics(params: {
   log_name?: string;
   limit?: number;
 }): Promise<{ inserted: number; source: string; path: string }> {
-  const body = {
-    source: params.source ?? "app",
-    log_name: params.log_name ?? "app",
-    limit: params.limit ?? 20000,
-  };
+  // The backend reads these as query params — a JSON body is ignored and the
+  // endpoint would silently ingest the default app.log every time.
+  const qs = new URLSearchParams();
+  qs.set("source", params.source ?? "app");
+  qs.set("log_name", params.log_name ?? "app");
+  qs.set("limit", String(params.limit ?? 20000));
   return postJson<{ inserted: number; source: string; path: string }>(
-    `${BASE}/analytics/ingest`,
-    body,
+    `${BASE}/analytics/ingest?${qs.toString()}`,
+    {},
     { timeout: 120000 },
   );
 }
