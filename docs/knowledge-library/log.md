@@ -335,4 +335,12 @@ for AI agents.
 
 - Updated `docs/knowledge-library/technical-reference.md` — Added quick-navigation table covering all 23 sections (architecture, API, SSE, notifications, 3D, service management, data models, GPU, Blender, audio analysis, frontend, common ops, errors, dev notes, memory monitoring, health page, vision, YouTube, 3D audio visualizer) so agents can jump directly to what they need instead of scanning 908 lines
 - Updated `docs/knowledge-library/index.md` — Technical Reference entry now mentions the quick-navigation table; "For AI Agents" step 1 points to it
+## 2026-12-05 — Knowledge library additions
+- Added `docs/knowledge-library/go-tools-operator-summary-2026.md` → `#platform`
+
+- Added `docs/knowledge-library/local-voice-stack-2026.md` → `#technical`
+
+- Added `docs/knowledge-library/atomic-chat-integration-2026.md` → `#platform`
+
+- Added `docs/knowledge-library/retrieval-service-2026.md` → `#technical`
 

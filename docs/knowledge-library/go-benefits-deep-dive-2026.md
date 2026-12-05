@@ -7,7 +7,7 @@ aliases:
   - Infrastructure Performance
 cssclasses:
   - platform-guide
-date: 2026-09-29
+date: 2026-12-05
 type: comparison
 ---
 
@@ -16,9 +16,11 @@ type: comparison
 > **Scope:** Why Go is a first-class citizen for this project, backed by measured
 > trade-offs, code patterns, and concrete architecture decisions.
 > **Prerequisite:** Read [[stack-extensions-2026]] for broader language-ROI
-> context. This document is the canonical source for the current sidecar
-> inventory, architecture, measured benefits, and failure modes;
-> [[go-integration-2026]] is the historical adoption record.
+> context. This document is the canonical source for the architecture,
+> measured benefits, and failure modes. The current listener inventory
+> and operator guidance live in [[go-tools-operator-summary-2026]] (the
+> sidecars were consolidated into the single `go-studio` binary,
+> decision D70); [[go-integration-2026]] is the historical adoption record.
 > **Audience:** Agents and developers choosing between "Python-first" and
 > "Go-sidecar" for new infrastructure work.
 
@@ -26,8 +28,10 @@ type: comparison
 
 ## 1. Executive Summary
 
-Go already owns 5 sidecars in this project (`go-dashboard`, `go-media`,
-`go-worker`, `go-gateway`, `go-ports`). The justification isn't speculative —
+Go owns the studio's sidecar layer: five original sidecars
+(`go-dashboard`, `go-media`, `go-worker`, `go-gateway`, `go-ports`),
+since consolidated into the single `go-studio` binary (D70) alongside
+the watcher, MCP and GPU listeners. The justification isn't speculative —
 it is validated by running binaries in `bin/` and real traffic from the
 frontend and FastAPI backend.
 

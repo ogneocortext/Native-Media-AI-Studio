@@ -117,6 +117,7 @@ on demand.
   tool-call retries (user WIP area — verify before relying on details).
 
 ## Related
+- [[go-tools-operator-summary-2026]] :see-also — Go Tools Operator Summary
 - [[agent-skill-authoring-and-maintenance-lessons-2026]] :see-also — Agent Skill Authoring and Maintenance Lessons 2026
 
 - [[custom-agent-design]] — agent design notes
