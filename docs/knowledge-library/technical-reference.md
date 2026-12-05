@@ -330,7 +330,7 @@ Invoke-WebRequest -Uri "http://localhost:8188/system_stats" -UseBasicParsing
 > `scripts/start-studio.ps1` now retries backend launch twice with backoff and warns if port 8004 is occupied before bind. `packages/backend/app/main.py` logs a pre-flight port check at import time.
 
 > [!note] Go Sidecars (2026)
-> `go-studio` (started by `scripts/start-services.ps1`) hosts all seven
+> `go-studio` (started by `scripts/start-services.ps1`) hosts all eight
 > loopback listeners on ports 3847-3854: dashboard (:3847), media (:3848),
 > worker (:3849), gateway (:3850), ports (:3851), watcher (:3852), mcp
 > (:3853), gpu (:3854). The five legacy go-* binaries were consolidated

@@ -27,7 +27,7 @@ eight loopback listeners on ports 3847-3854, each keeping the port and
 routes of the single-purpose binary it replaced (decision D70), so no
 caller ever changed. It is built with one `go build` command and started
 as the `go-studio` service by `scripts/start-services.ps1`. If it stops,
-only two listeners degrade real features (worker and gateway); the rest
+three listeners degrade real features (worker, gateway, ports); the rest
 are accelerators or spare capacity, and the app is designed to run
 without them.
 
@@ -39,7 +39,7 @@ without them.
 | 3848 | media | Runs FFmpeg work off the Python event loop: sync ops (probe, loudness, waveform, thumbnail) that `ffmpeg_tools.py` prefers, with a Python fallback when it is down, plus an async job runner whose first real caller is scene detection for edit analysis. | live |
 | 3849 | worker | Writes the `<name>.json` metadata sidecars (prompt, seed, model, params) next to generated media. This is what makes prompts and seeds visible in the Media Library. Four backend callers. | live |
 | 3850 | gateway | One proxy hop, `/proxy/{bridge}/*`, to the Unity (7800), Blender (9876), ComfyUI (8188) and Ollama (11434) MCP bridges. Only the Unity bridge has real callers today. | live |
-| 3851 | ports | Fast TCP "is this port in use" checks. `core/port_manager` uses it as an accelerator and falls back to its own socket probe. | optional |
+| 3851 | ports | Primary TCP port checker for `core/port_manager` — Go TCP connect, off the Python event loop, with Python socket probe fallback. Also exposes `/scan` for up to 100 ports in parallel. | live |
 | 3852 | watcher | Watches `output/`, waits for each file's size to settle, then tells the backend so the Media Library refreshes live over SSE. | optional |
 | 3853 | mcp | A native MCP server agents can call directly, no Python hop. Tools: `studio_status`, `list_media`, `media_probe`, `media_waveform`, `media_loudness`, `port_check`. No production caller yet. | reserved |
 | 3854 | gpu | Polls `nvidia-smi` every 2 seconds into a ring buffer and serves `/api/health`, `/latest`, `/samples`. A read-only mirror; the backend `gpu_telemetry` table stays the persisted history. | live |
