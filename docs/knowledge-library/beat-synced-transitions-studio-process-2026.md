@@ -59,7 +59,8 @@ After assembly, measure every cut's offset from its intended grid position and r
 
 ## 4. Implementation status (2026-12-05)
 
-- Batch 1 (in progress, ERNIE): snap shot boundaries to the grid inside `beat_assembler.assemble_beat_quantized`; implement real per-join transitions (cut / xfade) in the ffmpeg path, failing loudly instead of silently falling back to a hard cut.
+- Batch 1 (landed 2026-12-05, ERNIE, commit 99a449b2 as T-VID-55 + T-VID-56 in one commit): shot boundaries snap to the grid inside `beat_assembler.assemble_beat_quantized`; real per-join transitions (cut / xfade) render in the ffmpeg path and fail loudly instead of silently falling back to a hard cut. Verified on the remote by Maya: 12 assembler tests, E2E xfade measured +83.3 ms by first-mixed-frame (the midpoint rule in Step 5 exists because of this measurement).
+- Batch 2 (filed 2026-12-05, not started): T-VID-57 section detection sanity, T-VID-58 assembly verification pass, T-VID-59 snap_cut_points wire-or-retire, T-VID-60 bar/phrase grouping in the video contract, T-PLT-107 the Audio Analysis page's two stub charts rendered for real.
 - Batch 2 (filed, not started): wire `edit_analysis.snap_cut_points` into the editing path or retire it; carry bar/phrase grouping into the video contract; add the Step 5 verification pass to the assembly output.
 
 ## Related

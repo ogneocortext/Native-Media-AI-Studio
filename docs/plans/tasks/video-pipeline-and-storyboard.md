@@ -938,3 +938,35 @@ until the storyboard gate (T-VID-03) lands. Local-platform work only.
 - **Files:** packages/backend/app/services/beat_assembler.py, packages/backend/tests/test_beat_assembler.py, docs/plans/tasks/video-pipeline-and-storyboard.md (this entry)
 - **Acceptance:** all-cut manifests keep the fast stream-copy concat; any xfade join switches to a filter_complex chain; xfade duration clamps per join; a forced xfade failure returns success=False with the ffmpeg error. Covered by test_beat_assembler.py (5 transition tests) + an E2E 3-clip assemble measuring the xfade at +83.3 ms (2 frames @ 24 fps) from the grid-predicted 1.500 s, output duration 5.458 s (no dropped clip).
 - **Last session:** Kilo, 2026-12-05 — implemented `_build_transition_cmd` (xfade/acrossfade chain, per-join clamp, cut rendered as a 1-frame xfade because duration=0 silently drops the segment -- measured), loud-failure path (no concat fallback). 12 assembler tests pass; ruff clean. E2E proof in report.
+
+### T-VID-57 — Beat-transition batch 2: section detection sanity
+- **Status:** todo
+- **Owner:** Fleet (ERNIE first option; batch 1 landed as 99a449b2)
+- **Goal:** the typed-section detector produced, for Outrun the Dawn (209.3 s, 100 BPM, measured live 2026-12-05), Intro 0-16.6 s / Verse 16.6-22.8 s / Chorus 22.8-209.3 s at a flat 100% energy (89% of the track) / a zero-length Outro. Sections feed the wizard's shot map and Step 2 of the beat-transition process, so implausible sections poison every downstream cut. Sections must tile the full track duration with no zero-length entries; a single section spanning most of a track must be split at phrase boundaries or reported with low confidence instead of a flat maximum; section energy must be relative to the track's own curve, not defaulted to 100%.
+- **Files:** packages/backend/app/api/audio_analysis.py (the energy-aware typed sections), packages/backend/app/services/audio_analyzer.py (if the fault sits in the source data), backend tests beside the above, docs/plans/tasks/video-pipeline-and-storyboard.md (this entry)
+- **Acceptance:** re-analyzing the Outrun the Dawn shape (209.3 s, ~100 BPM, intro/verse/chorus/sax/bridge/final-chorus structure) yields tiling sections with no zero-length entries and no single section over ~60% of the track unless the energy curve genuinely supports it; regression tests cover the tiling and zero-length rules; the Audio Analysis page's Detected Sections for the track reads plausibly against the song map in the beat-transition process article.
+- **Last session:** Maya, 2026-12-05 — item filed from the live Audio Analysis page grade (the broken section map was observed on screen, values above) after batch 1 verified. Not started.
+
+### T-VID-58 — Beat-transition batch 2: assembly verification pass (process Step 5)
+- **Status:** todo
+- **Owner:** Fleet (ERNIE first option)
+- **Goal:** the beat-transition process (KB: beat-synced-transitions-studio-process-2026) ends with verification, but nothing measures a finished assembly against the grid. Extend the assemble result to report, per join, the placement error in milliseconds: for a cut, its offset from the snapped beat/downbeat; for an xfade, the offset of the transition MIDPOINT (batch 1's E2E showed first-mixed-frame measurement reads +83 ms of pure ramp-in, which is not a placement error; the midpoint is the honest score). Joins beyond ~40 ms are flagged in the result. Assembly behavior itself does not change.
+- **Files:** packages/backend/app/services/beat_assembler.py, packages/backend/app/api/video.py (result shape), packages/backend/tests/test_beat_assembler.py, docs/plans/tasks/video-pipeline-and-storyboard.md (this entry)
+- **Acceptance:** an E2E assemble of the batch-1 3-clip fixture reports per-join offsets in ms with the xfade scored at its midpoint (expected near 0 ms against its own grid, not +83 ms); a deliberately off-grid manifest is flagged; existing 21 tests still pass.
+- **Last session:** Maya, 2026-12-05 — item filed from the batch-1 grade (the midpoint rule is Maya's correction to the E2E method, recorded in the process article's verification step). Not started.
+
+### T-VID-59 — Beat-transition batch 2: snap_cut_points, wire it or retire it
+- **Status:** todo
+- **Owner:** Fleet
+- **Goal:** `snap_cut_points` (packages/backend/app/services/edit_analysis.py:297) snaps detected scene cuts to the nearest beat, but the batch-1 survey found it advisory and disconnected from the editing path; its only caller is api/media.py. Decide with evidence and act: either wire it into the flow that actually consumes detected scene cuts (storyboard/editor), or remove it and record why, so no future agent mistakes it for a working feature. A decision item, not a default wiring job: the evidence is whether any live flow wants detected cuts snapped.
+- **Files:** packages/backend/app/services/edit_analysis.py, packages/backend/app/api/media.py, any flow wired by the decision, docs/plans/tasks/video-pipeline-and-storyboard.md (this entry)
+- **Acceptance:** the entry records the decision and its evidence; either a wired caller with a test showing a detected cut moved onto the grid, or the function removed with callers cleaned and tests green.
+- **Last session:** Maya, 2026-12-05 — item filed from the batch-1 survey finding (advisory, disconnected). Not started.
+
+### T-VID-60 — Beat-transition batch 2: bar and phrase grouping in the video contract
+- **Status:** todo
+- **Owner:** Fleet
+- **Goal:** Step 1 of the beat-transition process ranks 8-bar phrase boundaries as the anchor transitions, but the analysis-to-assemble contract carries beats, downbeats, and onsets only. Carry bar starts and phrase starts (derived from downbeats plus meter, or supplied by the analyzer when it has them) through the contract so the wizard's shot planning and the T-VID-58 verification pass can treat phrase boundaries as first-class anchors. Backward compatible: consumers without phrase data behave as today.
+- **Files:** packages/backend/app/api/audio_analysis.py and packages/backend/app/api/video.py (contract), packages/backend/app/services/beat_assembler.py (consume), frontend analysis/video types as needed, docs/plans/tasks/video-pipeline-and-storyboard.md (this entry)
+- **Acceptance:** for Outrun the Dawn the contract yields 11 phrase starts matching the measured grid in the process article (4.41 s, then every ~19.2 s) within one beat; the assembler can snap an anchor boundary to a phrase start when the manifest asks; no-grid and no-phrase payloads keep batch-1 behavior.
+- **Last session:** Maya, 2026-12-05 — item filed from the process draft (phrase anchors existed only as Maya's hand-extracted grid, not as contract data). Not started.
