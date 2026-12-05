@@ -174,6 +174,12 @@ export const Canvas2DVisualizer = forwardRef<Canvas2DVisualizerRef, Props>(
     analysisHolder.current = analysisData;
     const lrcSyncAtHolder = useRef(lrcSyncAt);
     lrcSyncAtHolder.current = lrcSyncAt;
+    // The draw loop's idle branch reads this to word its placeholder honestly:
+    // "no track loaded" and "track loaded, not playing" are different states
+    // and the canvas must not claim the first when it is in the second
+    // (T-VIZ-61).
+    const trackFileHolder = useRef(trackFile);
+    trackFileHolder.current = trackFile;
     // Measured per-frame band energies, from the same endpoint the shader lane
     // reads; null on tracks without a spectral timeline (the modelled tier).
     const { sampleAtTime: sampleSpectralTimeline, loading: spectralLoading } = useSpectralTimeline(
@@ -656,8 +662,11 @@ export const Canvas2DVisualizer = forwardRef<Canvas2DVisualizerRef, Props>(
         // The idle branch fires when there is nothing to react to. A virtual
         // frame always has something (its synthesized buffers), even when the
         // user never pressed play — so it takes the live path instead of the
-        // "drop a track" placeholder.
+        // "drop a track" placeholder. The wording is state-aware (T-VIZ-61):
+        // with a track loaded but playback stopped or paused, the canvas says
+        // so instead of claiming no track exists.
         if (!isVirtual && (!analyser || !isPlaying)) {
+          const hasTrack = !!trackFileHolder.current;
           // 2026 kinetic idle: variable-font-inspired — weight pulses with phraseFlash, not static
           // Ambient particle layer — soft floating motes that keep the canvas feeling alive
           updateIdleParticles(idleParticles, w, h, motionScale, rand, motionDt60);
@@ -673,12 +682,18 @@ export const Canvas2DVisualizer = forwardRef<Canvas2DVisualizerRef, Props>(
           drawCtx.fillStyle = colors[0];
           drawCtx.globalAlpha = breathe;
           drawCtx.font = `600 ${22 * dpr}px system-ui, sans-serif`;
-          drawCtx.fillText("Drop a track to see it move", w / 2, h / 2 - 4 * dpr);
+          drawCtx.fillText(
+            hasTrack ? "Press play to see it move" : "Drop a track to see it move",
+            w / 2,
+            h / 2 - 4 * dpr,
+          );
           drawCtx.globalAlpha = 0.45 + idlePulse * 0.5;
           drawCtx.fillStyle = colors[1] || "#a5b4fc";
           drawCtx.font = `${12 * dpr}px system-ui, sans-serif`;
           drawCtx.fillText(
-            "pick a track above — visuals react to the beat",
+            hasTrack
+              ? "track loaded — visuals react to the beat"
+              : "pick a track above — visuals react to the beat",
             w / 2,
             h / 2 + 20 * dpr,
           );

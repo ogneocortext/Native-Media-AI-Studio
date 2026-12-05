@@ -1656,3 +1656,17 @@ evidence above.
   commit. All JSX moved verbatim; refs pass by identity; the always-mounted
   Canvas comment moved with the Canvas. openOverlay stays owned by
   useVisualizerState.
+
+### T-VIZ-61 — 2D canvas idle placeholder claims no track is loaded when one is
+
+- **Status:** doing
+- **Owner:** Maya
+- **Priority:** P3
+- **Estimate:** S
+- **Depends on:** none
+- **Goal:** Fix the 2D visualizer's idle screen lying about state. Owner report 2026-12-05: a problem with playback when selecting 2D mode. Reproduced live the same morning (Maya's browser inspection, owner's rig): audio playback in 2D is fine (time advances, bars animate, meters live), but the Canvas2D idle branch fires on `(!analyser || !isPlaying)`, so switching to 2D with a track loaded — and again on every pause — paints "Drop a track to see it move / pick a track above" over a loaded track. The idle ambience itself (particles, breathing glow) is deliberate design and stays; only the wording was wrong for the loaded-but-stopped state.
+- **What changed:** `Canvas2DVisualizer.tsx` — a `trackFileHolder` ref joins the existing holder pattern (the draw effect does not re-subscribe on track changes), and the idle branch reads it: with a track loaded the canvas now reads "Press play to see it move / track loaded — visuals react to the beat"; with no track, the original wording stands. The branch condition, the early return, and every other render path are untouched.
+- **Files:** packages/frontend/src/features/visualizer/Canvas2DVisualizer.tsx, docs/plans/tasks/visualizer.md (this entry)
+- **Verification:** frontend tsc --noEmit and the visualizer vitest files in Maya's sandbox (results in the commit report); the behavioral proof is the post-pull live check below.
+- **Acceptance:** flips to done on the live check after the owner pulls: load a track, switch to 2D before pressing play — the canvas invites play and names the loaded state instead of asking for a track; pause mid-song — the same loaded wording, never "drop a track"; unload the track — the original drop-a-track wording returns.
+- **Last session:** Maya, 2026-12-05 — diagnosed from the owner's report plus her own live reproduction, fixed in the same session. Two adjacent observations from that reproduction are noted, not fixed here: the footer meters hold their last values while paused (they read the live-data snapshot, which stops updating), and the auto-hidden chrome does not reappear on pause until the pointer moves over the stage (reveal is pointer-driven by design).
