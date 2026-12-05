@@ -99,6 +99,8 @@ export async function assembleBeatQuantized(params: {
   transition?: string;
   transition_duration?: number;
   beat_times?: number[] | null;
+  downbeat_times?: number[] | null;
+  phrase_times?: number[] | null;
 }): Promise<AssembleResponse> {
   return postJson<AssembleResponse>(`${BASE}/assemble`, params, { timeout: 600000 });
 }
