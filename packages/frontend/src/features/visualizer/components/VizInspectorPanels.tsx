@@ -116,80 +116,121 @@ export function VizInspectorPanels(props: VizInspectorPanelsProps) {
       trackLoaded={!!currentFilename}
       panels={{
         scene: (
-          <>
-            <StylePicker active={props.visualizationStyle} onChange={props.setVisualizationStyle} />
-            <SettingsPanel
-              params={props.vizParams}
-              onChange={props.setVizParams}
-              bgColor={props.bgColor}
-              meshColor={props.meshColor}
-              onBgChange={props.setBgColor}
-              onMeshChange={props.setMeshColor}
-              demoEnabled={props.demoEnabled}
-              onDemoToggle={props.setDemoEnabled}
-              kineticPreset={props.kineticPreset}
-              onKineticPresetChange={props.setKineticPreset}
-              visualizationStyle={props.visualizationStyle}
-              onVisualizationStyleChange={props.setVisualizationStyle}
-              vizMode={props.vizMode}
-              onVizModeChange={props.setVizMode}
-              activeVisualPresetId={props.activeVisualPresetId}
-              onVisualPresetSelect={props.handleVisualPresetSelect}
-              perceptualScale={props.perceptualScale}
-              onPerceptualScaleChange={props.setPerceptualScale}
-            />
-          </>
+          <div className="viz-panel-group">
+            <div className="viz-panel">
+              <div className="viz-panel-header">
+                <span className="viz-panel-header-label">Scene</span>
+              </div>
+              <div className="viz-panel-content">
+                <StylePicker active={props.visualizationStyle} onChange={props.setVisualizationStyle} />
+                <SettingsPanel
+                  params={props.vizParams}
+                  onChange={props.setVizParams}
+                  bgColor={props.bgColor}
+                  meshColor={props.meshColor}
+                  onBgChange={props.setBgColor}
+                  onMeshChange={props.setMeshColor}
+                  demoEnabled={props.demoEnabled}
+                  onDemoToggle={props.setDemoEnabled}
+                  kineticPreset={props.kineticPreset}
+                  onKineticPresetChange={props.setKineticPreset}
+                  visualizationStyle={props.visualizationStyle}
+                  onVisualizationStyleChange={props.setVisualizationStyle}
+                  vizMode={props.vizMode}
+                  onVizModeChange={props.setVizMode}
+                  activeVisualPresetId={props.activeVisualPresetId}
+                  onVisualPresetSelect={props.handleVisualPresetSelect}
+                  perceptualScale={props.perceptualScale}
+                  onPerceptualScaleChange={props.setPerceptualScale}
+                />
+              </div>
+            </div>
+          </div>
         ),
         tuning: (
-          <>
-            <AudioLatencyCard audioCtxRef={props.audioCtxRef} />
-            <ReactivityHUD
-              audioData={props.liveAudioData}
-              isPlaying={props.isPlaying}
-              gain={props.reactivityGain}
-              onGainChange={props.setReactivityGain}
-              frequencyFocus={props.frequencyFocus}
-              onFrequencyFocusChange={props.setFrequencyFocus}
-              triad={props.reactivityTriad}
-              onTriadChange={props.setReactivityTriad}
-              activeGenrePresetId={props.activeGenrePresetId}
-              onGenrePresetSelect={props.handleGenrePresetSelect}
-              vizMode={props.vizMode}
-            />
-          </>
+          <div className="viz-panel-group">
+            <div className="viz-panel viz-panel--active">
+              <div className="viz-panel-header">
+                <span className="viz-panel-header-label">Reactivity Tuning</span>
+              </div>
+              <div className="viz-panel-content">
+                <AudioLatencyCard audioCtxRef={props.audioCtxRef} />
+                <ReactivityHUD
+                  audioData={props.liveAudioData}
+                  isPlaying={props.isPlaying}
+                  gain={props.reactivityGain}
+                  onGainChange={props.setReactivityGain}
+                  frequencyFocus={props.frequencyFocus}
+                  onFrequencyFocusChange={props.setFrequencyFocus}
+                  triad={props.reactivityTriad}
+                  onTriadChange={props.setReactivityTriad}
+                  activeGenrePresetId={props.activeGenrePresetId}
+                  onGenrePresetSelect={props.handleGenrePresetSelect}
+                  vizMode={props.vizMode}
+                />
+              </div>
+            </div>
+          </div>
         ),
         mixer: simple
           ? undefined
           : (
-              <VizMixerTab
-                useProMixer={props.useProMixer}
-                onToggleProMixer={() => props.setUseProMixer((v) => !v)}
-                proMixerStems={props.proMixerStems}
-                currentFilename={currentFilename}
-                audioCtx={props.audioCtxRef.current}
-                onMixerStateChange={props.setStemsMixerState}
-                audioElRef={props.audioElRef}
-                mainGainRef={props.mainGainRef}
-                onOpenRemixStudio={props.openRemixStudio}
-              />
+              <div className="viz-panel-group">
+                <div className="viz-panel">
+                  <div className="viz-panel-header">
+                    <span className="viz-panel-header-label">Stem Mixer</span>
+                  </div>
+                  <div className="viz-panel-content">
+                    <VizMixerTab
+                      useProMixer={props.useProMixer}
+                      onToggleProMixer={() => props.setUseProMixer((v) => !v)}
+                      proMixerStems={props.proMixerStems}
+                      currentFilename={currentFilename}
+                      audioCtx={props.audioCtxRef.current}
+                      onMixerStateChange={props.setStemsMixerState}
+                      audioElRef={props.audioElRef}
+                      mainGainRef={props.mainGainRef}
+                      onOpenRemixStudio={props.openRemixStudio}
+                    />
+                  </div>
+                </div>
+              </div>
             ),
         eq: simple
           ? undefined
-          : currentFilename ? <EqualizerPanel title="Master EQ" eqRef={props.eqRef} /> : null,
+          : currentFilename ? (
+              <div className="viz-panel-group">
+                <div className="viz-panel">
+                  <div className="viz-panel-header">
+                    <span className="viz-panel-header-label">Master EQ</span>
+                  </div>
+                  <div className="viz-panel-content">
+                    <EqualizerPanel title="Master EQ" eqRef={props.eqRef} />
+                  </div>
+                </div>
+              </div>
+            ) : null,
         ai: simple
           ? undefined
           : (
-              <div className="viz-inspector-ai">
-                <PresetFileUpload
-                  onPresetLoaded={props.handlePresetLoaded}
-                  loadedPresetName={props.loadedPreset?.name ?? null}
-                  onClearPreset={props.handleClearPreset}
-                />
-                <AIVisualizerPrompt
-                  onApplyPreset={props.handlePresetLoaded}
-                  trackMeta={deriveTrackMeta(currentAnalysisData)}
-                  trackName={currentFilename ?? undefined}
-                />
+              <div className="viz-panel-group">
+                <div className="viz-panel viz-glass-accent-2">
+                  <div className="viz-panel-header">
+                    <span className="viz-panel-header-label">AI Presets</span>
+                  </div>
+                  <div className="viz-panel-content">
+                    <PresetFileUpload
+                      onPresetLoaded={props.handlePresetLoaded}
+                      loadedPresetName={props.loadedPreset?.name ?? null}
+                      onClearPreset={props.handleClearPreset}
+                    />
+                    <AIVisualizerPrompt
+                      onApplyPreset={props.handlePresetLoaded}
+                      trackMeta={deriveTrackMeta(currentAnalysisData)}
+                      trackName={currentFilename ?? undefined}
+                    />
+                  </div>
+                </div>
               </div>
             ),
       }}

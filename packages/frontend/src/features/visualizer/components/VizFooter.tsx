@@ -14,8 +14,8 @@ interface VizFooterProps {
 
 export function VizFooter({ audioData }: VizFooterProps) {
   return (
-    <footer className="viz-bottombar">
-      <div className="viz-spectrum">
+    <footer className="viz-bottombar viz-glass-raised">
+      <div className="viz-spectrum viz-scrollbar">
         <SpectrumBar label="Bass" value={audioData.bass} color="oklch(74% 0.14 215)" />
         <SpectrumBar label="Mid" value={audioData.mid} color="var(--viz-accent)" />
         <SpectrumBar label="Treble" value={audioData.treble} color="var(--viz-accent-2)" />

@@ -1582,3 +1582,565 @@
   0%, 100% { box-shadow: 0 0 8px rgba(99, 102, 241, 0.3); }
   50% { box-shadow: 0 0 16px rgba(99, 102, 241, 0.6); }
 }
+
+/* ============================================================
+   2026-2027 DESIGN SYSTEM — Polished professional visualizer
+   ------------------------------------------------------------
+   Glassmorphism 2.0: colored glass tints, inner glows, noise texture
+   Mesh gradients: animated, audio-responsive background depth
+   Bento grid: organized control panels with varied card sizes
+   Micro-interactions: hover/focus/active states on every element
+   WCAG contrast: 4.5:1 minimum on all text
+   ============================================================ */
+
+/* --- Mesh gradient background (animated, subtle, never competes with canvas) --- */
+.viz-mesh-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      900px 700px at 20% -10%,
+      color-mix(in oklch, var(--viz-accent) 12%, transparent),
+      transparent 40%
+    ),
+    radial-gradient(
+      700px 600px at 110% 30%,
+      color-mix(in oklch, var(--viz-accent-2) 10%, transparent),
+      transparent 40%
+    ),
+    radial-gradient(
+      500px 400px at 40% 110%,
+      color-mix(in oklch, oklch(70% 0.15 200) 8%, transparent),
+      transparent 45%
+    ),
+    var(--viz-bg-base);
+  animation: viz-mesh-shift 20s ease-in-out infinite alternate;
+}
+
+@keyframes viz-mesh-shift {
+  0% { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(1.05); opacity: 0.4; }
+}
+
+/* Audio-reactive mesh — brightens with bass energy, applied via JS class */
+.viz-mesh-bg.viz-mesh-active {
+  animation: viz-mesh-pulse 4s ease-in-out infinite alternate;
+}
+
+@keyframes viz-mesh-pulse {
+  0% { filter: brightness(1) saturate(1); }
+  100% { filter: brightness(1.15) saturate(1.3); }
+}
+
+/* --- Glassmorphism 2.0 tokens --- */
+.viz-glass {
+  background: color-mix(in oklch, var(--viz-bg-surface) 78%, transparent);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid var(--viz-border-subtle);
+  box-shadow:
+    0 1px 3px oklch(0% 0 0 / 0.2),
+    inset 0 1px 0 color-mix(in oklch, var(--viz-text-1) 8%, transparent);
+}
+
+.viz-glass-raised {
+  background: color-mix(in oklch, var(--viz-bg-surface-raised) 85%, transparent);
+  backdrop-filter: blur(20px) saturate(200%);
+  -webkit-backdrop-filter: blur(20px) saturate(200%);
+  border: 1px solid var(--viz-border);
+  box-shadow:
+    var(--viz-elev-2),
+    inset 0 1px 0 color-mix(in oklch, var(--viz-text-1) 10%, transparent);
+}
+
+.viz-glass-accent {
+  background: color-mix(in oklch, var(--viz-bg-surface-raised) 80%, var(--viz-accent-soft));
+  backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid var(--viz-accent-border);
+  box-shadow:
+    0 0 20px var(--viz-accent-glow),
+    inset 0 1px 0 color-mix(in oklch, var(--viz-text-1) 10%, transparent);
+}
+
+.viz-glass-accent-2 {
+  background: color-mix(in oklch, var(--viz-bg-surface-raised) 80%, var(--viz-accent-2-soft));
+  backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid var(--viz-accent-2-border);
+  box-shadow:
+    0 0 20px color-mix(in oklch, var(--viz-accent-2) 35%, transparent),
+    inset 0 1px 0 color-mix(in oklch, var(--viz-text-1) 10%, transparent);
+}
+
+/* --- Interactive state system --- */
+.viz-interactive {
+  cursor: pointer;
+  transition:
+    background 0.15s cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1),
+    color 0.15s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.viz-interactive:hover {
+  transform: translateY(-1px);
+}
+
+.viz-interactive:active {
+  transform: translateY(0);
+}
+
+.viz-interactive:focus-visible {
+  outline: 2px solid var(--viz-accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--viz-accent-soft);
+}
+
+/* --- Bento grid layout --- */
+.viz-bento {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+}
+
+.viz-bento-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  background: color-mix(in oklch, var(--viz-bg-surface) 88%, transparent);
+  border: 1px solid var(--viz-border-subtle);
+  border-radius: var(--viz-radius-panel);
+  backdrop-filter: blur(12px);
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.viz-bento-card:hover {
+  background: color-mix(in oklch, var(--viz-bg-surface) 94%, transparent);
+  border-color: var(--viz-border-strong);
+  box-shadow:
+    0 4px 12px oklch(0% 0 0 / 0.15),
+    inset 0 1px 0 color-mix(in oklch, var(--viz-text-1) 8%, transparent);
+}
+
+.viz-bento-card--accent {
+  border-color: var(--viz-accent-border);
+  background: color-mix(in oklch, var(--viz-bg-surface-raised) 85%, var(--viz-accent-soft));
+}
+
+.viz-bento-card--accent:hover {
+  border-color: var(--viz-accent);
+  box-shadow:
+    0 0 24px var(--viz-accent-glow),
+    inset 0 1px 0 color-mix(in oklch, var(--viz-text-1) 10%, transparent);
+}
+
+.viz-bento-card--accent-2 {
+  border-color: var(--viz-accent-2-border);
+  background: color-mix(in oklch, var(--viz-bg-surface-raised) 85%, var(--viz-accent-2-soft));
+}
+
+.viz-bento-card--accent-2:hover {
+  border-color: var(--viz-accent-2);
+  box-shadow:
+    0 0 24px color-mix(in oklch, var(--viz-accent-2) 35%, transparent),
+    inset 0 1px 0 color-mix(in oklch, var(--viz-text-1) 10%, transparent);
+}
+
+.viz-bento-card--wide {
+  grid-column: span 2;
+}
+
+.viz-bento-card--tall {
+  grid-row: span 2;
+}
+
+/* --- Custom scrollbars --- */
+.viz-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--viz-text-2) 40%, transparent) transparent;
+}
+
+.viz-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.viz-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.viz-scrollbar::-webkit-scrollbar-thumb {
+  background: color-mix(in oklch, var(--viz-text-2) 35%, transparent);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.viz-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklch, var(--viz-text-2) 55%, transparent);
+}
+
+/* --- Audio-reactive background overlay --- */
+.viz-bg-reactive {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.viz-bg-reactive.viz-bg-active {
+  opacity: 0.25;
+}
+
+.viz-bg-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 200px;
+  height: 200px;
+  border: 1px solid var(--viz-accent-border);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: viz-ring-pulse 3s ease-in-out infinite;
+}
+
+.viz-bg-ring:nth-child(2) {
+  width: 350px;
+  height: 350px;
+  border-color: var(--viz-accent-2-border);
+  animation-duration: 4s;
+  animation-delay: -1s;
+  opacity: 0.6;
+}
+
+@keyframes viz-ring-pulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.5; }
+  50% { transform: translate(-50%, -50%) scale(1.3); opacity: 0.2; }
+}
+
+/* --- Glow / bloom utilities --- */
+.viz-glow-accent {
+  box-shadow: 0 0 32px var(--viz-accent-glow);
+}
+
+.viz-glow-accent-2 {
+  box-shadow: 0 0 32px color-mix(in oklch, var(--viz-accent-2) 35%, transparent);
+}
+
+.viz-inner-glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle at 50% 0%,
+    color-mix(in oklch, var(--viz-accent) 20%, transparent),
+    transparent 60%
+  );
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.viz-inner-glow:hover::before,
+.viz-inner-glow:focus-visible::before {
+  opacity: 0.4;
+}
+
+/* --- WCAG-safe contrast utilities --- */
+.viz-text-wcag {
+  color: var(--viz-text-1);
+  /* Ensures 4.5:1+ against viz-bg-surface */
+}
+
+.viz-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.6rem;
+  block-size: 20px;
+  background: color-mix(in oklch, var(--viz-text-1) 12%, transparent);
+  border: 1px solid var(--viz-border);
+  border-radius: 2rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--viz-text-1);
+}
+
+.viz-badge--accent {
+  background: color-mix(in oklch, var(--viz-accent) 18%, transparent);
+  border-color: var(--viz-accent-border);
+  color: var(--viz-accent);
+}
+
+.viz-badge--accent-2 {
+  background: color-mix(in oklch, var(--viz-accent-2) 18%, transparent);
+  border-color: var(--viz-accent-2-border);
+  color: var(--viz-accent-2);
+}
+
+/* --- Professional preset card --- */
+.viz-preset-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  background: var(--viz-glass);
+  border: 1px solid var(--viz-border-subtle);
+  border-radius: var(--viz-radius-panel);
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.15s ease;
+}
+
+.viz-preset-card:hover {
+  background: var(--viz-glass-accent);
+  border-color: var(--viz-accent-border);
+  box-shadow:
+    0 8px 24px var(--viz-accent-glow),
+    inset 0 1px 0 color-mix(in oklch, var(--viz-text-1) 10%, transparent);
+  transform: translateY(-2px);
+}
+
+.viz-preset-card.active {
+  background: var(--viz-glass-accent);
+  border-color: var(--viz-accent);
+  box-shadow:
+    0 0 28px var(--viz-accent-glow),
+    inset 0 1px 0 color-mix(in oklch, var(--viz-text-1) 12%, transparent);
+}
+
+.viz-preset-card-preview {
+  aspect-ratio: 16/9;
+  width: 100%;
+  border-radius: 8px;
+  background: color-mix(in oklch, var(--viz-text-1) 6%, transparent);
+  border: 1px solid var(--viz-border-subtle);
+  position: relative;
+  overflow: hidden;
+}
+
+.viz-preset-card-preview::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklch, var(--viz-accent) 15%, transparent),
+    transparent,
+    color-mix(in oklch, var(--viz-accent-2) 15%, transparent)
+  );
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.viz-preset-card:hover .viz-preset-card-preview::after,
+.viz-preset-card.active .viz-preset-card-preview::after {
+  opacity: 0.6;
+}
+
+.viz-preset-card-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--viz-text-1);
+  letter-spacing: -0.01em;
+}
+
+.viz-preset-card-desc {
+  font-size: 0.75rem;
+  color: var(--viz-text-2);
+  line-height: 1.4;
+}
+
+/* --- Collapsible panel group --- */
+.viz-panel-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.viz-panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--viz-glass);
+  border: 1px solid var(--viz-border-subtle);
+  border-radius: var(--viz-radius-panel);
+  overflow: hidden;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.viz-panel:hover {
+  border-color: var(--viz-border-strong);
+}
+
+.viz-panel--active {
+  border-color: var(--viz-accent-border);
+  box-shadow:
+    0 0 20px var(--viz-accent-glow),
+    inset 0 1px 0 color-mix(in oklch, var(--viz-text-1) 8%, transparent);
+}
+
+.viz-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  background: color-mix(in oklch, var(--viz-text-1) 6%, transparent);
+  border-block-end: 1px solid var(--viz-border-subtle);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.viz-panel-header:hover {
+  background: color-mix(in oklch, var(--viz-text-1) 10%, transparent);
+}
+
+.viz-panel-header-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--viz-text-1);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.viz-panel-header .viz-interactive {
+  padding: 0.25rem;
+  border-radius: 6px;
+}
+
+.viz-panel-header .viz-interactive:hover {
+  background: color-mix(in oklch, var(--viz-text-1) 12%, transparent);
+}
+
+.viz-panel-content {
+  padding: 1rem;
+  animation: viz-panel-slide 0.2s ease-out;
+}
+
+@keyframes viz-panel-slide {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* --- Professional transport bar --- */
+.viz-transport {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 1rem;
+  background: var(--viz-glass-raised);
+  border-block-start: 1px solid var(--viz-border);
+  z-index: 40;
+}
+
+.viz-transport-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--viz-border);
+  background: var(--viz-surface);
+  color: var(--viz-text-1);
+  font-size: 1rem;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.1s ease;
+}
+
+.viz-transport-btn:hover {
+  background: var(--viz-surface-hover);
+  border-color: var(--viz-border-strong);
+  color: var(--viz-text-1);
+  transform: translateY(-1px);
+}
+
+.viz-transport-btn:active {
+  transform: translateY(0);
+}
+
+.viz-transport-btn--play {
+  inline-size: 48px;
+  block-size: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--viz-accent), var(--viz-accent-2));
+  border: none;
+  color: #ffffff;
+  box-shadow: 0 0 24px var(--viz-accent-glow);
+}
+
+.viz-transport-btn--play:hover {
+  box-shadow: 0 0 32px var(--viz-accent-glow);
+  transform: translateY(-2px) scale(1.05);
+}
+
+.viz-progress-wrap {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.viz-progress-bar {
+  inline-size: 100%;
+  block-size: 4px;
+  background: color-mix(in oklch, var(--viz-text-1) 10%, transparent);
+  border-radius: 2px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.viz-progress-fill {
+  block-size: 100%;
+  background: linear-gradient(90deg, var(--viz-accent), var(--viz-accent-2));
+  border-radius: 2px;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.1s linear;
+}
+
+.viz-progress-bar:hover .viz-progress-fill {
+  filter: brightness(1.2);
+}
+
+.viz-time-readout {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--viz-text-2);
+  font-family: var(--font-mono, monospace);
+}
+
+.viz-beat-dot {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--viz-accent);
+  box-shadow: 0 0 12px var(--viz-accent-glow);
+  animation: viz-beat-blink 0.15s ease-in-out alternate infinite;
+}
+
+@keyframes viz-beat-blink {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0.4; transform: scale(0.7); }
+}
