@@ -386,6 +386,38 @@ The Playwright suite is **not** part of `tools/run-gates.py` by default —
 it is opt-in via `--e2e`, because it needs a running dev server and a
 warm GPU. Run it before pushing when you touched frontend behaviour.
 
+## 8.5 Browser version alignment — why browsers re-download
+
+Playwright downloads one Chromium revision per Playwright version
+(1.65.x → revision 1255). If `@playwright/test` and `playwright` are on
+different versions, each one expects a different Chromium revision and
+Playwright downloads both. Old revisions accumulate under
+`C:\Users\<you>\AppData\Local\ms-playwright\` and every agent/session
+that resolves a different version re-downloads its own revision — this
+is the most common cause of repeated ~120 MB browser downloads.
+
+**Rule:** `@playwright/test` and `playwright` must be the **same
+version**. In `packages/frontend/package.json` both devDependencies use
+`"catalog:"`, which resolves them both to `^1.65.1` (the workspace
+catalog). Never pin them to different exact versions.
+
+**Check:**
+```powershell
+# Both should report the same version
+pnpm exec playwright --version
+# package.json devDependencies should both say "catalog:"
+```
+
+**Fix if mismatched:** change both entries in
+`packages/frontend/package.json` to `"catalog:"`, then run
+`pnpm install --lockfile-only` to regenerate the lockfile.
+
+**Stale revisions:** keep only `chromium-1255` and
+`chromium_headless_shell-1255`; delete older ones
+(`chromium-1234`, `chromium-1248`, `chromium-1254` and their headless
+shells are stale as of 2026-11-29). Firefox/WebKit are not needed —
+D44 is Chromium-only. **Never** run `pnpm exec playwright uninstall --all`.
+
 **Do not reinstall Playwright browsers unnecessarily.** Before running
 `pnpm exec playwright install`, check what is already under
 `C:\Users\<you>\AppData\Local\ms-playwright\`. If a `chromium-*`
