@@ -781,6 +781,9 @@ class AssembleRequest(BaseModel):
     transition: str = Field(default="xfade", description="Transition type: xfade|fade|dissolve")
     transition_duration: float = Field(default=0.3, ge=0.0, le=1.0)
     beat_times: list[float] | None = None
+    downbeat_times: list[float] | None = Field(
+        default=None, description="Downbeat times (preferred over beats for grid snapping)"
+    )
 
 
 class AssembleResponse(BaseModel):
@@ -819,6 +822,7 @@ async def assemble_beat_quantized(request: AssembleRequest) -> AssembleResponse:
             transition=request.transition,
             transition_duration=request.transition_duration,
             beat_times=request.beat_times,
+            downbeat_times=request.downbeat_times,
         )
         return AssembleResponse(
             success=result.get("success", False),
