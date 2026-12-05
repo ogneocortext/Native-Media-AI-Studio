@@ -84,20 +84,62 @@ def _extract_trace_id(message: str) -> tuple[str, str]:
 
 
 def _strip_request_id_prefix(message: str) -> str:
-    """Strip a leading ``[request-id]`` correlation token from a log message."""
-    if not message.startswith("["):
-        return message
-    end = message.find("]")
-    if end <= 1 or end > 40:
-        return message
-    token = message[1:end]
-    if token == "-" or _NORMALIZE_UUID_RE.fullmatch(token):
-        return message[end + 1 :].lstrip()
+    """Strip leading ``[request-id]``/``[job-id]`` correlation tokens.
+
+    The text format emits ``[<request_id>] [<job_id>] <message>`` — both are
+    UUIDs (or ``-`` when unset), so loop to remove consecutive tokens instead
+    of leaving the job id behind as noise in every stored message.
+    """
+    while message.startswith("["):
+        end = message.find("]")
+        if end <= 1 or end > 40:
+            break
+        token = message[1:end]
+        if token != "-" and not _NORMALIZE_UUID_RE.fullmatch(token):
+            break
+        message = message[end + 1 :].lstrip()
     return message
+
+
+def _parse_json_log_line(text: str) -> LogEventRow | None:
+    """Parse one structured-JSON log line (``json_logs=true`` format).
+
+    The JSON formatter emits ``{"timestamp", "level", "logger", "message",
+    ...}`` per record; without this branch every event is silently dropped
+    from analytics whenever JSON output is enabled.
+    """
+    try:
+        rec = json.loads(text)
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(rec, dict):
+        return None
+    ts_str = str(rec.get("timestamp", "")).strip()
+    level = str(rec.get("level", "")).strip().upper()
+    logger_name = str(rec.get("logger", "")).strip()
+    if not (ts_str and level and logger_name):
+        return None
+    message, _trace_id = _extract_trace_id(str(rec.get("message", "")))
+    message = _normalize_log_message(message)
+    try:
+        ts_ms = int(datetime.fromisoformat(ts_str).timestamp() * 1000)
+    except (ValueError, TypeError):
+        ts_ms = 0
+    return LogEventRow(
+        id=0,
+        ts_iso=ts_str,
+        ts_ms=ts_ms,
+        level=level,
+        logger=logger_name,
+        message=message,
+        source=_derive_source(logger_name),
+    )
 
 
 def _parse_log_line(line: str) -> LogEventRow | None:
     """Parse a single log line into a LogEventRow."""
+    if line.lstrip().startswith("{"):
+        return _parse_json_log_line(line.strip())
     try:
         parts = line.split(" | ", 4)
         if len(parts) < 4:
@@ -128,12 +170,19 @@ def _parse_log_line(line: str) -> LogEventRow | None:
         return None
 
 
+# A line that begins a new log entry: either the text ``<ts> | ...`` format
+# or one line of the JSON formatter (``{"timestamp": ...}``).
+_LOG_ENTRY_START_RE = re.compile(
+    r"^(?:\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \| |\{\"timestamp\")"
+)
+
+
 def _join_multiline_log_entries(lines: list[str]) -> list[str]:
     """Join continuation lines with their parent log entry."""
     joined: list[str] = []
     current: str | None = None
     for line in lines:
-        if re.match(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \| ", line):
+        if _LOG_ENTRY_START_RE.match(line):
             if current is not None:
                 joined.append(current)
             current = line.rstrip("\n")

@@ -28,7 +28,7 @@ router = APIRouter(prefix="/api/logs/analytics", tags=["Log Analytics"])
 # ---------------------------------------------------------------------------
 # Lightweight in-memory cache for /summary (TTL-based, process-local).
 # /summary is the heaviest endpoint because it runs multiple GROUP BY queries
-# against a potentially large log_events table.  A 30s TTL cuts redundant
+# against a potentially large log_events table.  A 10s TTL cuts redundant
 # work when the frontend polls repeatedly during active investigation.
 # Thread-safe: /summary is a `def` endpoint running in the threadpool, so
 # concurrent threads can read/write the cache.
@@ -165,7 +165,7 @@ def get_errors(
 
 @router.get("/summary")
 def get_summary() -> dict:
-    """Roll-up summary of ingested log analytics data (cached for 30s)."""
+    """Roll-up summary of ingested log analytics data (cached for 10s)."""
     return _cached_summary()
 
 

@@ -198,10 +198,6 @@ class _PIIRedactionFilter(logging.Filter):
 REDACTION_COUNTS: dict[str, int] = defaultdict(int)
 
 
-def _redaction_audit(kind: str) -> None:
-    REDACTION_COUNTS[kind] += 1
-
-
 def _mask_email(match: re.Match) -> str:
     local, domain = match.group(1), match.group(2)
     masked_local = local[0] + "***" if local else "***"
@@ -520,14 +516,35 @@ class _StreamWrapper:
         finally:
             self._recursion_guard = False
 
-    def write(self, text: str):
-        # Pass through to original stream
-        self.original.write(text)
-        # Buffer and log complete lines
-        self._buffer += text
+    def _emit_buffered_lines(self) -> None:
+        """Log every complete line currently held in ``_buffer``."""
         while "\n" in self._buffer:
             line, self._buffer = self._buffer.split("\n", 1)
             self._process_line(line)
+
+    def write(self, text: str):
+        # Pass through to original stream
+        self.original.write(text)
+        # Buffer and log complete lines. Normalize CRLF first; a bare CR
+        # redraws the current line (progress bars such as tqdm), so the
+        # partial it overwrites is discarded — otherwise _buffer grows
+        # without bound on CR-only streams.
+        text = text.replace("\r\n", "\n")
+        parts = text.split("\r")
+        for part in parts[:-1]:
+            self._buffer += part
+            self._emit_buffered_lines()
+            self._buffer = ""
+        self._buffer += parts[-1]
+        self._emit_buffered_lines()
+
+    def __getattr__(self, name: str):
+        # Forward anything we don't implement (reconfigure, readable, mode,
+        # ...) to the wrapped stream so third-party probes keep working.
+        original = self.__dict__.get("original")
+        if original is None:
+            raise AttributeError(name)
+        return getattr(original, name)
 
     def flush(self):
         # Emit any partial line still in the buffer before flushing.
@@ -751,9 +768,16 @@ def setup_logging(
                 return False
             return True
 
-    for name in ("asyncio", "root"):
-        lg = logging.getLogger(name)
-        lg.addFilter(_WinResetFilter())
+    # logging.getLogger("root") would create a *child* logger named "root" —
+    # the real root logger is logging.getLogger(). asyncio logs through child
+    # loggers (asyncio.base_events, asyncio.windows_events, ...) whose own
+    # logger filters never run, so attach the filter to the root handlers as
+    # well — handler filters see every propagated record.
+    _win_reset_filter = _WinResetFilter()
+    for lg in (logging.getLogger("asyncio"), logging.getLogger()):
+        lg.addFilter(_win_reset_filter)
+    for _handler in logging.getLogger().handlers:
+        _handler.addFilter(_win_reset_filter)
 
     # === Capture print() calls ===
     std_capture = _StdCapture(logging.getLogger("app.stdout"), logging.INFO)
@@ -923,9 +947,9 @@ def clear_log_files() -> list[str]:
             if path.exists() and path.stat().st_size > 0:
                 with open(path, "w", encoding="utf-8"):
                     pass
+                cleared.append(name)
         except OSError:
             continue
-        cleared.append(name)
     return cleared
 
 
@@ -1017,36 +1041,38 @@ def timed(logger_name: str | None = None, level: int = logging.DEBUG):
     def decorator(func):
         func_logger = logging.getLogger(logger_name or func.__module__)
         event_name = f"{func.__module__}.{func.__qualname__}"
+        # Bind StructuredLogger to the function's logger so started/failed/
+        # completed all carry the same logger attribution.
+        func_structured = StructuredLogger(func_logger.name)
 
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
             start = time.perf_counter()
-            structured_logger.debug(
+            func_structured.debug(
                 f"{event_name}.started",
                 function=func.__qualname__,
             )
             try:
                 result = func(*args, **kwargs)
-                return result
             except Exception:
-                structured_logger.error(
+                func_structured.error(
                     f"{event_name}.failed",
                     function=func.__qualname__,
-                    duration_ms=(time.perf_counter() - start) * 1000,
+                    duration_ms=round((time.perf_counter() - start) * 1000, 2),
                     exc_info=True,
                 )
                 raise
-            finally:
-                elapsed_ms = (time.perf_counter() - start) * 1000
-                func_logger.log(
-                    level,
-                    f"{event_name}.completed",
-                    extra={
-                        "event": f"{event_name}.completed",
-                        "duration_ms": round(elapsed_ms, 2),
-                        "function": func.__qualname__,
-                    },
-                )
+            elapsed_ms = (time.perf_counter() - start) * 1000
+            func_logger.log(
+                level,
+                f"{event_name}.completed",
+                extra={
+                    "event": f"{event_name}.completed",
+                    "duration_ms": round(elapsed_ms, 2),
+                    "function": func.__qualname__,
+                },
+            )
+            return result
 
         return wrapper
 

@@ -69,10 +69,12 @@ def _ensure_file() -> None:
     global _file_fh, _file_path, _file_configured, _file_size
     if _file_configured:
         return
-    _file_configured = True
     cfg = _cfg()
     if not cfg.get("enabled", True):
+        # Not latched: traffic.enabled is hot-reloaded, so a later flip to
+        # true must still open the journal without a restart.
         return
+    _file_configured = True
     try:
         LOG_DIR.mkdir(parents=True, exist_ok=True)
         _file_path = LOG_DIR / str(cfg.get("log_file", "traffic.log"))
@@ -119,7 +121,10 @@ def _rotate_file() -> None:
                     src.replace(_file_path.with_name(f"{_file_path.name}.{idx + 1}"))
             if _file_path.exists():
                 _file_path.replace(_file_path.with_name(f"{_file_path.name}.1"))
-        _file_fh = open(_file_path, "a", encoding="utf-8")
+        # backup_count == 0 means "keep no rotated copies": truncate in place.
+        # Reopening "a" would leave the oversized file intact while _file_size
+        # reset to 0, so rotation would never engage again (unbounded growth).
+        _file_fh = open(_file_path, "a" if backup_count > 0 else "w", encoding="utf-8")
         _file_size = 0
     except Exception:  # noqa: BLE001 - logging must never crash the app
         try:
@@ -285,10 +290,16 @@ def recent(limit: int = 200) -> list[dict[str, Any]]:
 
 
 def since(after_seq: int = 0, limit: int = 500) -> list[dict[str, Any]]:
-    """Return records with ``seq`` greater than ``after_seq`` (incremental poll)."""
+    """Return records with ``seq`` greater than ``after_seq`` (incremental poll).
+
+    Oldest-first, capped at ``limit``: a client paging with
+    ``since=<last returned seq>`` receives every record exactly once even
+    when more than ``limit`` arrive between polls. Returning the *newest*
+    ``limit`` instead would silently drop the middle of a burst.
+    """
     with _lock:
         items = [r for r in _records if r["seq"] > after_seq]
-    return items[-limit:] if limit and limit < len(items) else items
+    return items[:limit] if limit and limit < len(items) else items
 
 
 def latest_seq() -> int:

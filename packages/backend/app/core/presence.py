@@ -35,6 +35,7 @@ import logging
 import subprocess
 import threading
 import time
+from collections import deque
 from datetime import UTC, datetime
 from operator import itemgetter
 from pathlib import Path
@@ -48,7 +49,12 @@ logger = logging.getLogger(__name__)
 # Paths that must never count toward presence -- the presence probe and the live
 # traffic poll. Excluded for every client so polling cannot self-trigger presence.
 _SELF_PATHS = frozenset(
-    {"/api/logs/presence", "/api/logs/traffic", "/api/logs/presence/check-in"}
+    {
+        "/api/logs/presence",
+        "/api/logs/traffic",
+        "/api/logs/presence/check-in",
+        "/api/logs/presence/journal",
+    }
 )
 
 _JOURNAL_FILE = "presence-journal.jsonl"
@@ -103,12 +109,14 @@ def _read_traffic_tail(limit: int = _TRAFFIC_TAIL_LINES) -> list[dict[str, Any]]
         if _tail_cache["key"] == cache_key:
             return _tail_cache["data"]
     try:
+        # deque(maxlen) keeps only the tail in memory instead of materializing
+        # every line of a multi-MB journal on each mtime change.
         with open(path, encoding="utf-8", errors="replace") as fh:
-            lines = fh.readlines()
+            lines = deque(fh, maxlen=limit)
     except OSError:
         return []
     out: list[dict[str, Any]] = []
-    for line in lines[-limit:]:
+    for line in lines:
         line = line.strip()
         if not line:
             continue
