@@ -11,6 +11,7 @@ import os
 import socket
 import subprocess
 import sys
+import urllib.request
 from typing import TYPE_CHECKING, Any
 
 import httpx
@@ -71,15 +72,42 @@ class PortManager:
         with open(self._state_file, "w") as f:
             json.dump(self._ports, f, indent=2)
 
+    def _check_port_via_go_ports_sync(self, port: int) -> bool | None:
+        """Synchronously query go-ports (:3851) for port availability.
+
+        Returns True (port is available) / False (port is in use), or None
+        if go-ports is unreachable so the caller can fall back to a direct
+        Python socket probe.
+        """
+        go_ports_url = getattr(config, "go_ports_url", "")
+        if not go_ports_url:
+            return None
+        try:
+            req = urllib.request.Request(f"{go_ports_url}/check/{port}")
+            with urllib.request.urlopen(req, timeout=2.0) as resp:
+                if resp.status == 200:
+                    data = json.loads(resp.read().decode())
+                    # go-ports reports "in_use"; is_port_available reports
+                    # availability — invert.
+                    return not bool(data.get("in_use", True))
+        except Exception:
+            pass
+        return None
+
     def is_port_available(self, port: int, host: str = "127.0.0.1") -> bool:
         """Check if a port is available"""
+        # Prefer go-ports (:3851) — Go TCP connect, off the Python event loop.
+        # Falls back to a direct Python socket probe when go-ports is down.
+        go_ports_result = self._check_port_via_go_ports_sync(port)
+        if go_ports_result is not None:
+            return go_ports_result
         try:
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
                 sock.settimeout(1)
                 result = sock.connect_ex((host, port))
-                return result != 0  # Non-zero means port is available (connection refused)
+                return result != 0  # Non-zero means port is available
         except Exception:
-            return False  # Error means we couldn't check - assume unavailable
+            return False
 
     async def _check_port_via_go_ports(self, port: int) -> bool | None:
         """Query go-ports for port availability. Returns True/False, or None if go-ports is unreachable."""
