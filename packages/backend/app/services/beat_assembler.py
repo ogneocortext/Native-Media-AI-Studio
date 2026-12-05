@@ -227,6 +227,88 @@ def _join_transition(shot: dict[str, Any], fallback: str) -> str:
     return "xfade"
 
 
+# A join whose placement is off its intended anchor by more than this is
+# flagged in the verification report (T-VID-58).
+_PLACEMENT_TOLERANCE_MS = 40.0
+
+
+def verify_join_placement(
+    manifest: list[dict[str, Any]],
+    joins: list[str],
+    xdurs: list[float],
+    beat_times: list[float] | None = None,
+    downbeat_times: list[float] | None = None,
+    phrase_times: list[float] | None = None,
+) -> list[dict[str, Any]]:
+    """Measure each join's placement against its intended anchor (T-VID-58).
+
+    Measurement only -- assembly behavior is unchanged. For each join:
+
+    - ``cut``: scored at its frame boundary (the snapped boundary time).
+    - ``xfade``: scored at the **midpoint** of its transition window
+      (``offset + duration/2``), NEVER at first-mixed-frame (which reads
+      ~+83 ms of pure ramp-in -- batch 1's measurement artifact).
+
+    The intended anchor is the snapped boundary; when a phrase anchor was
+    requested and phrase data is present, the nearest phrase start is the
+    anchor. ``offset_ms`` is ``(measured - anchor) * 1000``; a join is
+    ``flagged`` when ``abs(offset_ms) > _PLACEMENT_TOLERANCE_MS``.
+
+    Returns one report entry per join:
+    ``{index, type, anchor, measured, offset_ms, flagged}``.
+    """
+    durations = [_shot_duration(s) for s in manifest]
+    phrase_grid = sorted(float(p) for p in (phrase_times or []) if p >= 0)
+    grid, _ = _beat_grid(beat_times, downbeat_times)
+
+    report: list[dict[str, Any]] = []
+    acc = durations[0]
+    for i in range(len(joins)):
+        # The boundary at the start of the shot AFTER this join.
+        boundary = acc
+        # Intended anchor: a phrase start when requested and available.
+        wants_phrase = phrase_grid and str(manifest[i + 1].get("anchor", "")).strip().lower() == "phrase"
+        if wants_phrase:
+            anchor = _nearest_grid_point(phrase_grid, boundary)
+        elif grid:
+            anchor = _nearest_grid_point(grid, boundary)
+        else:
+            anchor = boundary
+
+        d = xdurs[i]
+        if joins[i] == "xfade":
+            # Midpoint of the transition window: offset + d/2, where offset is
+            # the accumulated length minus the transition duration.
+            offset = max(0.0, boundary - d)
+            measured = offset + d / 2.0
+            # The join's effective placement is the midpoint; score it against
+            # the grid point nearest the midpoint (a phrase start when the
+            # midpoint is closest to one and an anchor was requested).
+            if wants_phrase:
+                anchor = _nearest_grid_point(phrase_grid, measured)
+            elif grid:
+                anchor = _nearest_grid_point(grid, measured)
+            else:
+                anchor = measured
+        else:
+            # A cut is its frame boundary; anchor is the grid point at/near it.
+            measured = boundary
+
+        offset_ms = (measured - anchor) * 1000.0
+        report.append(
+            {
+                "index": i,
+                "type": joins[i],
+                "anchor": round(anchor, 3),
+                "measured": round(measured, 3),
+                "offset_ms": round(offset_ms, 1),
+                "flagged": abs(offset_ms) > _PLACEMENT_TOLERANCE_MS,
+            }
+        )
+        acc = boundary + durations[i + 1]
+    return report
+
+
 def _build_transition_cmd(
     ffmpeg: str,
     clips: list[Path],
@@ -485,6 +567,24 @@ async def assemble_beat_quantized(
     ]
     any_xfade = "xfade" in joins
 
+    # Per-join xfade durations (a cut uses a one-frame xfade, never 0). Computed
+    # here so the verification pass scores the same durations the renderer uses.
+    snapped_durations = [_shot_duration(s) for s in snapped_manifest]
+    xdurs = [
+        _clamp_xfade_duration(transition_duration, snapped_durations[i], snapped_durations[i + 1])
+        if joins[i] == "xfade"
+        else _CUT_XFADE
+        for i in range(len(clips) - 1)
+    ]
+    placement = verify_join_placement(
+        snapped_manifest,
+        joins,
+        xdurs,
+        beat_times=beat_times,
+        downbeat_times=downbeat_times,
+        phrase_times=phrase_times,
+    )
+
     list_path = out.with_suffix(".list")
     cmd: list[str]
     if not any_xfade:
@@ -630,6 +730,7 @@ async def assemble_beat_quantized(
         "render_s": render_s,
         "engine": resolved_engine,
         "grid": grid_kind,
+        "joins": placement,
     }
 
 

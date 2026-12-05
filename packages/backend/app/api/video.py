@@ -801,6 +801,11 @@ class AssembleResponse(BaseModel):
     error: str | None = None
     message: str | None = None
     engine: str | None = None
+    grid: str | None = None
+    joins: list[dict[str, Any]] | None = Field(
+        default=None,
+        description="Per-join placement report (T-VID-58): type, anchor, measured, offset_ms, flagged",
+    )
 
 
 @router.post("/assemble", response_model=AssembleResponse)
@@ -838,6 +843,8 @@ async def assemble_beat_quantized(request: AssembleRequest) -> AssembleResponse:
             error=result.get("error"),
             message=result.get("message"),
             engine=result.get("engine"),
+            grid=result.get("grid"),
+            joins=result.get("joins"),
         )
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
