@@ -82,8 +82,8 @@ import { isHealthyAdapterStatus, isWarningAdapterStatus, isOptionalAdapter } fro
 function SectionHeader({ children }: { children: string }) {
   return (
     <div className="flex items-center gap-3 mb-4">
-      <h2 className="text-[13px] font-semibold uppercase tracking-wider text-muted">{children}</h2>
-      <div className="flex-1 h-px bg-white/5" />
+      <h2 className="text-[13px] font-semibold uppercase tracking-wider text-[var(--color-muted)]">{children}</h2>
+      <div className="flex-1 h-px bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)]" />
     </div>
   );
 }
@@ -552,7 +552,7 @@ export function HealthPage() {
             void handleRefreshAll();
           }}
           disabled={refreshingAll || loading}
-          className="flex items-center gap-2 text-xs px-3 py-2 rounded-lg bg-violet-600 text-white hover:bg-violet-500 disabled:opacity-50"
+          className="viz-interactive viz-glass-accent px-3 py-2 rounded-lg text-xs text-[var(--color-text-inverse)] disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {refreshingAll ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
           Refresh all
@@ -566,18 +566,18 @@ export function HealthPage() {
             <div
               className={`w-12 h-12 rounded-xl flex items-center justify-center ${
                 overallHealth === "healthy"
-                  ? "bg-green-500/20"
+                  ? "bg-[color-mix(in_oklch,var(--color-success)_20%_transparent)]"
                   : overallHealth === "degraded"
-                    ? "bg-yellow-500/20"
-                    : "bg-red-500/20"
+                    ? "bg-[color-mix(in_oklch,var(--color-warning)_20%_transparent)]"
+                    : "bg-[color-mix(in_oklch,var(--color-danger)_20%_transparent)]"
               }`}
             >
               {overallHealth === "healthy" ? (
-                <CheckCircle size={24} className="text-green-400" />
+                <CheckCircle size={24} className="text-[var(--color-success)]" />
               ) : overallHealth === "degraded" ? (
-                <AlertTriangle size={24} className="text-yellow-400" />
+                <AlertTriangle size={24} className="text-[var(--color-warning)]" />
               ) : (
-                <XCircle size={24} className="text-red-400" />
+                <XCircle size={24} className="text-[var(--color-danger)]" />
               )}
             </div>
             <div>
@@ -606,7 +606,7 @@ export function HealthPage() {
                     }}
                     disabled={isDisabled}
                     title={`Start ${name}`}
-                    className="text-[11px] px-2.5 py-1.5 rounded-md bg-emerald-600 text-white hover:bg-emerald-500 disabled:opacity-50"
+                    className="viz-interactive viz-glass-accent text-[11px] px-2.5 py-1.5 rounded-md text-[var(--color-text-inverse)] disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isDisabled ? (
                       <Loader2 size={12} className="animate-spin" />
@@ -627,11 +627,11 @@ export function HealthPage() {
       {/* High-VRAM start confirmation (non-blocking — replaces window.confirm) */}
       {pendingHighVram != null && (
         <div
-          className="rounded-lg bg-amber-500/10 border border-amber-500/25 px-3 py-2.5 mb-6 flex flex-wrap items-center gap-2"
+          className="rounded-lg bg-[color-mix(in_oklch,var(--color-warning)_10%_transparent)] border border-[color-mix(in_oklch,var(--color-warning)_25%_transparent)] px-3 py-2.5 mb-6 flex flex-wrap items-center gap-2"
           role="alert"
         >
-          <AlertTriangle size={14} className="text-amber-400" />
-          <span className="text-xs text-amber-200 flex-1 min-w-[220px]">
+          <AlertTriangle size={14} className="text-[var(--color-warning)]" />
+          <span className="text-xs text-[var(--color-warning)] flex-1 min-w-[220px]">
             VRAM is at {pendingHighVram}%. Starting ComfyUI may cause performance issues — close a
             heavy app first, or confirm below.
           </span>
@@ -640,7 +640,7 @@ export function HealthPage() {
               void handleComfyUIAction("start");
             }}
             disabled={comfyuiLoading}
-            className="text-[11px] px-2.5 py-1.5 rounded-md bg-amber-600 text-white hover:bg-amber-500 disabled:opacity-50"
+            className="viz-interactive viz-glass-accent text-[11px] px-2.5 py-1.5 rounded-md text-[var(--color-text-inverse)] disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Start anyway
           </button>
@@ -649,7 +649,7 @@ export function HealthPage() {
               setPendingHighVram(null);
               addLog("Start cancelled by user", "warning");
             }}
-            className="text-[11px] px-2.5 py-1.5 rounded-md bg-white/5 border border-white/10 text-muted hover:text-white"
+            className="viz-interactive viz-glass text-[11px] px-2.5 py-1.5 rounded-md text-[var(--color-text-2)] border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] hover:text-[var(--color-foreground)] hover:border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] disabled:opacity-50"
           >
             Cancel
           </button>
@@ -671,7 +671,7 @@ export function HealthPage() {
           <a
             key={id}
             href={`#${id}`}
-            className="text-xs px-2.5 py-1.5 rounded-md bg-white/5 border border-white/10 text-muted hover:text-white hover:border-white/20 transition-colors"
+            className="viz-interactive viz-glass text-xs px-2.5 py-1.5 rounded-md text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:border-[var(--color-primary)]/30 disabled:opacity-50"
           >
             {label}
           </a>
@@ -702,13 +702,15 @@ export function HealthPage() {
             <div className="flex items-center gap-3">
               <div
                 className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                  pocketTTS?.running ? "bg-green-500/20" : "bg-red-500/20"
+                  pocketTTS?.running
+                    ? "bg-[color-mix(in_oklch,var(--color-success)_20%_transparent)]"
+                    : "bg-[color-mix(in_oklch,var(--color-danger)_20%_transparent)]"
                 }`}
               >
                 {pocketTTS?.running ? (
-                  <Server size={20} className="text-green-400" />
+                  <Server size={20} className="text-[var(--color-success)]" />
                 ) : (
-                  <Server size={20} className="text-red-400" />
+                  <Server size={20} className="text-[var(--color-danger)]" />
                 )}
               </div>
               <div>
@@ -751,18 +753,18 @@ export function HealthPage() {
             </div>
           </div>
           {!pocketTTS?.installed && (
-            <p className="text-xs text-red-400 mt-2">
+            <p className="text-xs text-[var(--color-danger)] mt-2">
               Pocket TTS not installed at D:\\Tools\\streaming-tts\\pocket
             </p>
           )}
           {pocketTTS?.running && pocketTTS.health && (
-            <p className="text-xs text-emerald-400 mt-2 flex items-center gap-1">
-              <CheckCircle size={12} className="text-emerald-400" />
+            <p className="text-xs text-[var(--color-success)] mt-2 flex items-center gap-1">
+              <CheckCircle size={12} className="text-[var(--color-success)]" />
               Pocket TTS healthy — Maya can call from her VM
             </p>
           )}
           {!pocketTTS?.running && pocketTTS?.installed && (
-            <p className="text-xs text-amber-400 mt-2">
+            <p className="text-xs text-[var(--color-warning)] mt-2">
               Pocket TTS offline — voice calls will fail
             </p>
           )}
@@ -805,7 +807,7 @@ export function HealthPage() {
                         }
                       })();
                     }}
-                    className="text-xs px-2.5 py-1 bg-amber-700 hover:bg-amber-600 text-white rounded-full shadow"
+                    className="viz-interactive viz-glass-accent text-xs px-2.5 py-1 rounded-full text-[var(--color-text-inverse)] shadow disabled:opacity-50"
                     title="Free RAM: GC + torch cache + old files + Ollama offload if needed"
                   >
                     Clean RAM
@@ -877,10 +879,10 @@ export function HealthPage() {
                     key={name}
                     className={`p-4 rounded-lg border ${
                       isHealthy
-                        ? "border-green-500/20 bg-green-500/5"
+                        ? "border-[color-mix(in_oklch,var(--color-success)_20%_transparent)] bg-[color-mix(in_oklch,var(--color-success)_5%_transparent)]"
                         : isWarning
-                          ? "border-yellow-500/20 bg-yellow-500/5"
-                          : "border-red-500/20 bg-red-500/5"
+                          ? "border-[color-mix(in_oklch,var(--color-warning)_20%_transparent)] bg-[color-mix(in_oklch,var(--color-warning)_5%_transparent)]"
+                          : "border-[color-mix(in_oklch,var(--color-danger)_20%_transparent)] bg-[color-mix(in_oklch,var(--color-danger)_5%_transparent)]"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-3">
@@ -888,25 +890,25 @@ export function HealthPage() {
                         <div
                           className={`w-8 h-8 rounded-lg flex items-center justify-center ${
                             isHealthy
-                              ? "bg-green-500/20"
+                              ? "bg-[color-mix(in_oklch,var(--color-success)_20%_transparent)]"
                               : isWarning
-                                ? "bg-yellow-500/20"
-                                : "bg-red-500/20"
+                                ? "bg-[color-mix(in_oklch,var(--color-warning)_20%_transparent)]"
+                    : "bg-[color-mix(in_oklch,var(--color-danger)_20%_transparent)]"
                           }`}
                         >
                           {isHealthy ? (
-                            <Wifi size={16} className="text-green-400" />
+                            <Wifi size={16} className="text-[var(--color-success)]" />
                           ) : isWarning ? (
-                            <AlertTriangle size={16} className="text-yellow-400" />
+                            <AlertTriangle size={16} className="text-[var(--color-warning)]" />
                           ) : (
-                            <WifiOff size={16} className="text-red-400" />
+                            <WifiOff size={16} className="text-[var(--color-danger)]" />
                           )}
                         </div>
                         <div>
                           <p className="font-medium text-sm capitalize">
                             {name.replace(/_/g, " ")}
                             {isOptionalAdapter(name) && (
-                              <span className="ml-1.5 text-[10px] font-normal text-muted/60 normal-case">
+                              <span className="ml-1.5 text-[10px] font-normal text-[var(--color-muted)]/60 normal-case">
                                 (optional)
                               </span>
                             )}
@@ -917,11 +919,11 @@ export function HealthPage() {
                     </div>
 
                     {/* Service URL */}
-                    {url && <p className="text-xs text-muted mb-2 font-mono">{url}</p>}
+                    {url && <p className="text-xs text-[var(--color-muted)] mb-2 font-mono">{url}</p>}
 
                     {/* Error Message */}
                     {error && (
-                      <div className="mt-2 p-2 bg-red-500/10 border border-red-500/20 rounded text-xs text-red-300">
+                      <div className="mt-2 p-2 bg-[color-mix(in_oklch,var(--color-danger)_10%_transparent)] border border-[color-mix(in_oklch,var(--color-danger)_20%_transparent)] rounded text-xs text-[var(--color-danger-text)]">
                         {error}
                       </div>
                     )}
@@ -929,26 +931,26 @@ export function HealthPage() {
                     {/* Helpful Actions */}
                     {!isHealthy && name === "comfyui" && (
                       <div className="mt-3 space-y-2">
-                        <p className="text-xs text-muted">To fix:</p>
+                        <p className="text-xs text-[var(--color-muted)]">To fix:</p>
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => void handleComfyUIAction("start")}
                             disabled={comfyuiLoading}
-                            className="text-xs px-2 py-1 bg-emerald-600 text-white rounded hover:bg-emerald-500 disabled:opacity-50"
+                            className="viz-interactive viz-glass-accent text-xs px-2 py-1 rounded text-[var(--color-text-inverse)] disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             {comfyuiLoading ? <Loader2 size={12} className="animate-spin" /> : "Start"}
                           </button>
                           <button
                             onClick={() => void handleComfyUIAction("restart")}
                             disabled={comfyuiLoading}
-                            className="text-xs px-2 py-1 bg-violet-600 text-white rounded hover:bg-violet-500 disabled:opacity-50"
+                            className="viz-interactive viz-glass-accent-2 text-xs px-2 py-1 rounded text-[var(--color-text-inverse)] disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             {comfyuiLoading ? <Loader2 size={12} className="animate-spin" /> : "Restart"}
                           </button>
                         </div>
-                        <ol className="text-xs text-muted list-decimal list-inside space-y-1">
+                        <ol className="text-xs text-[var(--color-muted)] list-decimal list-inside space-y-1">
                           <li>
-                            Or run <code className="bg-background px-1 rounded">scripts\start-services.ps1 -ComfyUI</code>
+                            Or run <code className="bg-[var(--bg-primary)] px-1 rounded">scripts\start-services.ps1 -ComfyUI</code>
                           </li>
                           <li>Or update URL in Settings if using a different port</li>
                         </ol>

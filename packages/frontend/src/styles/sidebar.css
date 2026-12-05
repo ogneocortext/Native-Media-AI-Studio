@@ -311,7 +311,7 @@
     /* Pinned near-white: --text-inverse resolves to near-black in dark
        mode (2.3:1 FAIL on violet); white passes 9.3:1 in both themes. */
     color: oklch(98% 0 0);
-    box-shadow: 0 4px 16px var(--glow-primary);
+    box-shadow: 0 0 24px var(--glow-primary);
     border-inline-start: 3px solid var(--color-accent);
     padding-inline-start: 11px;
   }

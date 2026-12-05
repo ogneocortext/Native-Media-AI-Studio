@@ -263,6 +263,76 @@
     --color-vst-panel: oklch(20% 0.012 260);        /* #141020 */
   }
 
+  /* ===== GLASSMORPHISM 2.0 TOKENS =====
+     Aligned with visualizer design system (visualizer.css). These provide
+     colored glass tints, inner glows, and backdrop-filter blur that work
+     across every page, not just the visualizer. */
+  @property --viz-glass-bg {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: color-mix(in oklch, var(--color-card) 82%, transparent);
+  }
+  @property --viz-glass-bg-raised {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: color-mix(in oklch, var(--color-card) 90%, transparent);
+  }
+  @property --viz-glass-accent-bg {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: color-mix(in oklch, var(--color-card) 80%, var(--color-primary) 12%);
+  }
+  @property --viz-glass-accent-2-bg {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: color-mix(in oklch, var(--color-card) 80%, var(--color-accent) 12%);
+  }
+  @property --viz-glass-border {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: color-mix(in oklch, var(--color-foreground) 12%, transparent);
+  }
+  @property --viz-glass-border-subtle {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: color-mix(in oklch, var(--color-foreground) 6%, transparent);
+  }
+  @property --viz-glass-border-strong {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: color-mix(in oklch, var(--color-foreground) 20%, transparent);
+  }
+  @property --viz-glass-border-accent {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: color-mix(in oklch, var(--color-primary) 45%, transparent);
+  }
+  @property --viz-glass-text-1 {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: var(--color-foreground);
+  }
+  @property --viz-glass-text-2 {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: var(--color-muted);
+  }
+  @property --viz-glass-elev-2 {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: 0 10px 28px oklch(0% 0 0 / 0.5);
+  }
+  @property --viz-glass-radius-panel {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: var(--radius-lg);
+  }
+  @property --viz-glass-accent-glow {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: oklch(55% 0.22 260 / 0.35);
+  }
+
   /* ===== ACCESSIBILITY DEFAULTS ===== */
   :focus-visible {
     outline: 2px solid var(--focus-ring);

@@ -95,7 +95,7 @@ export function Layout({ children }: LayoutProps) {
       <NavigationMetricsTracker />
       <Sidebar />
       <div className="layout-content">
-        <div className="layout-topbar">
+        <div className="layout-topbar viz-glass-raised">
           <ConnectionStatusDot />
           <Presence />
           <NotificationBell />

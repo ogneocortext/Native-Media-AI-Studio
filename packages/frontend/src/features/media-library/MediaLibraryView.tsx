@@ -454,14 +454,14 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
       </h1>
       <p className={DS.pageSubtitle}>{pageSubtitle}</p>
       {combinedError && (
-        <div className="mb-4 bg-red-900/30 border border-red-700 text-red-300 rounded p-4 flex items-center gap-3">
-          <span>Error loading files</span>
+        <div className="mb-4 viz-glass-accent border border-[color-mix(in_oklch,var(--color-danger)_30%_transparent)] p-4 flex items-center gap-3">
+          <span className="text-[var(--color-danger-text)]">Error loading files</span>
           <button
             onClick={() => {
               void refetchFiles();
               void refetchOrg();
             }}
-            className="text-xs underline text-red-200 hover:text-white ml-auto"
+            className="text-xs underline text-[var(--color-danger)] hover:text-[var(--color-danger)]/80 ml-auto"
           >
             Refresh
           </button>
@@ -471,55 +471,55 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
       <div className="mb-3 flex flex-wrap gap-1">
         <button
           onClick={() => setView("library")}
-          className={`px-3 py-1 text-xs rounded-md transition-colors ${
+          className={`viz-interactive viz-glass px-3 py-1 text-xs rounded-md ${
             view === "library"
-              ? "bg-primary/30 text-primary border border-primary/40 shadow-sm ring-1 ring-primary/20"
-              : "bg-black/30 text-muted hover:bg-black/50 border border-transparent"
+              ? "viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] text-[var(--color-text-inverse)] shadow-sm"
+              : "text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border-transparent"
           }`}
         >
           Library
         </button>
         <button
           onClick={() => setView("favorites")}
-          className={`px-3 py-1 text-xs rounded-md transition-colors ${
+          className={`viz-interactive viz-glass px-3 py-1 text-xs rounded-md ${
             view === "favorites"
-              ? "bg-primary/30 text-primary border border-primary/40 shadow-sm ring-1 ring-primary/20"
-              : "bg-black/30 text-muted hover:bg-black/50 border border-transparent"
+              ? "viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] text-[var(--color-text-inverse)] shadow-sm"
+              : "text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border-transparent"
           }`}
         >
           <Heart size={14} className="mr-1" /> Favorites
           {favorites.size > 0 && (
-            <span className="ml-1 text-[10px] bg-amber-500 text-black rounded-full px-1">
+            <span className="ml-1 text-[10px] viz-badge--accent rounded-full px-1.5">
               {favorites.size}
             </span>
           )}
         </button>
         <button
           onClick={() => setView("collections")}
-          className={`px-3 py-1 text-xs rounded-md transition-colors ${
+          className={`viz-interactive viz-glass px-3 py-1 text-xs rounded-md ${
             view === "collections"
-              ? "bg-primary/30 text-primary border border-primary/40 shadow-sm ring-1 ring-primary/20"
-              : "bg-black/30 text-muted hover:bg-black/50 border border-transparent"
+              ? "viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] text-[var(--color-text-inverse)] shadow-sm"
+              : "text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border-transparent"
           }`}
         >
           <Tag size={14} className="mr-1" /> Collections
           {collections.length > 0 && (
-            <span className="ml-1 text-[10px] bg-blue-500 text-black rounded-full px-1">
+            <span className="ml-1 text-[10px] viz-badge--accent rounded-full px-1.5">
               {collections.length}
             </span>
           )}
         </button>
         <button
           onClick={() => setView("trash")}
-          className={`px-3 py-1 text-xs rounded-md transition-colors ${
+          className={`viz-interactive viz-glass px-3 py-1 text-xs rounded-md ${
             view === "trash"
-              ? "bg-primary/30 text-primary border border-primary/40 shadow-sm ring-1 ring-primary/20"
-              : "bg-black/30 text-muted hover:bg-black/50 border border-transparent"
+              ? "viz-glass-accent-2 border-[color-mix(in_oklch,var(--color-accent)_45%_transparent)] text-[var(--color-text-inverse)] shadow-sm"
+              : "text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border-transparent"
           }`}
         >
           <Trash2 size={14} className="mr-1" /> Trash
           {trash.length > 0 && (
-            <span className="ml-1 text-[10px] bg-red-500 text-black rounded-full px-1">
+            <span className="ml-1 text-[10px] viz-badge--accent-2 rounded-full px-1.5">
               {trash.length}
             </span>
           )}
