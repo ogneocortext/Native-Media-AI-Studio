@@ -1685,13 +1685,14 @@ evidence above.
 
 ### T-VIZ-63 — Flagship night-drive world (overhaul phase 1b)
 
-- **Status:** todo
+- **Status:** doing
 - **Owner:** Maya
 - **Priority:** P2
 - **Estimate:** L
 - **Depends on:** T-VIZ-62
 - **Goal:** Replace the demo-look 3D scene with the designed place from the owner's approved pitch (2026-12-05): a permanent indigo night highway — the striped sunset sun on the horizon IS the radial spectrum (bass swells its rings, treble sparks its detail), reflective road scrolling under a damped chase camera, wireframe ridge silhouettes, instanced foreground streamers (palms/poles), a chrome gantry carrying the track title. The scene shell (sky, road, sun, rig, post) is built to stay mounted while later styles become treatments of the world (T-VIZ-65). Budgets from the overhaul brief: <200 draw calls, DPR [1, 1.5], particles in a single draw, no shadows, at most two lights; judged by the T-VIZ-51/52 capture-and-score harness plus the owner's eye.
 - **Files:** packages/frontend/src/features/visualizer/viz-styles/ (new night-drive style + shell pieces), VisualizerScene.tsx wiring as needed
+- **Progress (Maya, 2026-12-05):** slice 1 built — `viz-styles/nightDrive.tsx`: sky dome shader (indigo gradient, sun breath, treble-twinkle stars), the sun as one shader plane (striped sunset disc burning past 1.0 for the T-VIZ-62 threshold, two segmented spectrum halo rings fed by the smoothed 24-band array), one ground shader plane (violet grid shoulders, dark road, sunset edge lines, amber dashes, bass-swelling sun reflection), two ridge silhouettes with crest lines that breathe with the mids, instanced light poles + lamp heads streaming on the audio clock, and a gantry whose lightbar swings magenta→amber on the beat grid. Registered as style `night-drive` (scene switch, VISUALIZATION_OPTIONS, style union). ~13 draw calls against the <200 budget. Deliberately NOT in slice 1: the shell-level chase-camera rig (the style composes for the shared camera; the world scroll carries the motion) and in-scene chrome title text (no local-font precedent for drei Text in this codebase; the gantry lightbar stands in until a font route is chosen). Acceptance stays open until the post-pull live grade + capture-harness frames.
 
 ### T-VIZ-64 — Live preview grid style picker (overhaul phase 2)
 

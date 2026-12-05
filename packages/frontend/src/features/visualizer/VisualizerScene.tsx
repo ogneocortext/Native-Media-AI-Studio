@@ -13,6 +13,7 @@ import {
   FrequencyRings,
   GeometricViz,
   InfernoViz,
+  NightDrive,
   OceanWaves,
   OrbitalParticles,
   PpanikBlobField,
@@ -230,6 +231,8 @@ export function VisualizerScene({
           return <TerrainFlyover {...props} />;
         case "stage-env":
           return <StageEnvironment {...props} />;
+        case "night-drive":
+          return <NightDrive {...props} />;
       }
     })();
 
