@@ -53,7 +53,10 @@ AUDIO_DIR = PROJECT_ROOT / "output" / "audio"
 #     key_runner_up, key_runner_up_r). Results stamped v1 or lower are stale.
 # v3: every analyzer backend (sonara/madmom/librosa) now emits key detection
 #     and Tier 2 chroma_frames; v2 sonara results lack them entirely.
-ANALYSIS_SCHEMA_VERSION = 3
+# v4: section generation rewritten (T-VID-57) -- tiling, 60% split, relative
+#     energy. Results stamped v3 or lower carry the old flat-100% chorus and
+#     must be recomputed.
+ANALYSIS_SCHEMA_VERSION = 4
 
 
 def _is_downbeat(index: int, beats_per_bar: int = 4) -> bool:
