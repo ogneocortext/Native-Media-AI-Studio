@@ -38,23 +38,23 @@ export function GpuMonitorHeader({
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-          <CpuIcon size={22} className="text-violet-400" />
+        <h1 className="text-2xl font-bold text-[var(--color-foreground)] flex items-center gap-2">
+          <CpuIcon size={22} className="text-[var(--color-primary)]" />
           GPU Monitor
           {refreshing && (
-            <Loader2 size={14} className="animate-spin text-violet-400" aria-label="Refreshing" />
+            <Loader2 size={14} className="animate-spin text-[var(--color-primary)]" aria-label="Refreshing" />
           )}
           {paused && (
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/20">
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[color-mix(in_oklch,var(--color-warning)_15%_transparent)] text-[var(--color-warning)] border border-[color-mix(in_oklch,var(--color-warning)_20%_transparent)]">
               Paused
             </span>
           )}
           {inferenceEngine === "none" ? (
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-muted border border-white/10">
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[color-mix(in_oklch,var(--color-foreground)_5%_transparent)] text-[var(--color-muted)] border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)]">
               No inference engine running
             </span>
           ) : inferenceEngine ? (
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/20">
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[color-mix(in_oklch,var(--color-success)_15%_transparent)] text-[var(--color-success)] border border-[color-mix(in_oklch,var(--color-success)_20%_transparent)]">
               Inference: {inferenceEngine}
             </span>
           ) : null}
@@ -81,15 +81,15 @@ export function GpuMonitorHeader({
         )}
       </div>
       <div className="flex items-center gap-2 flex-wrap">
-        <div className="flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 p-1">
+        <div className="flex items-center gap-1 rounded-lg bg-[color-mix(in_oklch,var(--color-foreground)_5%_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] p-1">
           {POLL_OPTIONS.map((s) => (
             <button
               key={s}
               onClick={() => onSetIntervalSec(s)}
               className={`text-[11px] px-2 py-1 rounded-md transition ${
                 intervalSec === s
-                  ? "bg-violet-600 text-white"
-                  : "text-muted hover:text-white hover:bg-white/10"
+                  ? "viz-interactive viz-glass-accent text-[var(--color-text-inverse)]"
+                  : "viz-interactive viz-glass text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)]"
               }`}
             >
               {s}s
@@ -98,7 +98,7 @@ export function GpuMonitorHeader({
         </div>
         <button
           onClick={onTogglePaused}
-          className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white hover:bg-white/10"
+          className="viz-interactive viz-glass flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg"
           title={paused ? "Resume polling" : "Pause polling"}
         >
           {paused ? <Play size={14} /> : <Pause size={14} />}
@@ -107,7 +107,7 @@ export function GpuMonitorHeader({
         <button
           onClick={onRefresh}
           disabled={refreshing}
-          className="flex items-center gap-2 text-xs px-3 py-2 rounded-lg bg-violet-600 text-white hover:bg-violet-500 disabled:opacity-50"
+          className="viz-interactive viz-glass-accent flex items-center gap-2 text-xs px-3 py-2 rounded-lg disabled:opacity-50"
         >
           {refreshing ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
           Refresh
@@ -115,7 +115,7 @@ export function GpuMonitorHeader({
         <button
           onClick={onSyncDB}
           disabled={syncDisabled}
-          className="flex items-center gap-2 text-xs px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white hover:bg-white/10 disabled:opacity-50"
+          className="viz-interactive viz-glass flex items-center gap-2 text-xs px-3 py-2 rounded-lg disabled:opacity-50"
           title="Reload history from the backend database"
         >
           <Database size={14} />
