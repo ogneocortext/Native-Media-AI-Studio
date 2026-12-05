@@ -271,6 +271,98 @@ Never pin `@playwright/test` and `playwright` to different exact versions. Both 
 
 ---
 
+## 12. Playwright Debugging: Traces, Headed Mode, Locators
+
+### Symptom
+A Playwright spec fails and you need to reproduce or diagnose it.
+
+### Tools available
+
+**Trace viewer** — `playwright.config.ts` sets `trace: "on-first-retry"`, so a `trace.zip` is written automatically when a test fails and retries. Open it:
+```powershell
+pnpm exec playwright show-trace <path-to-trace.zip>
+```
+This shows each action, network request, console log, and a screenshot per step — the fastest way to see *why* a step failed without re-running.
+
+**Headed mode** — watch the browser interact in real time:
+```powershell
+pnpm exec playwright test --headed
+```
+Useful for debugging UI timing issues, hover states, or modal overlays that behave differently headless.
+
+**Debug mode** — step through the test one action at a time:
+```powershell
+pnpm exec playwright test --debug
+```
+Opens the Playwright Inspector; press the step button to advance through actions one at a time.
+
+**HTML report** — after a run, open:
+```powershell
+# from packages/frontend
+start playwright-report/index.html
+```
+Shows pass/fail per spec, durations, and links to traces/screenshots.
+
+**Codegen for locators** — when writing or fixing a spec, let Playwright pick resilient locators:
+```powershell
+pnpm exec playwright codegen http://localhost:5173/
+```
+Use the "Pick Locator" button; it prioritizes `getByRole` > `getByText` > `getByTestId` > CSS selectors, in that order. Prefer role/text/test-id selectors over fragile CSS-class selectors (see [[playwright-e2e-2026]] §5).
+
+**Screenshots** — `screenshot: "only-on-failure"` is set in config; screenshots land next to the failing test's trace in `test-results/`.
+
+### Common failure patterns
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `Target page, context or browser has been closed` | Dev server not running, or page navigated away | Ensure `pnpm run dev` is up; check `config/ports.json` for the port |
+| Locator times out (10 s) | Element not yet rendered / hydration | Use web-first assertions (`await expect(locator).toBeVisible()`) not `isVisible()` |
+| Console errors from Vite overlay | Dev server HMR overlay | Call `removeDevToolOverlays(page)` in helpers; see `consoleErrorFilters` |
+| Trace not written | Test passed on first try (no retry) | Traces only write on retry; use `--debug` to force inspection |
+| Two specs collide on `output/video/` | Shared output paths | Each spec cleans its own output in `beforeEach`/`afterEach`; use unique filenames |
+
+---
+
+## 13. Playwright MCP vs Playwright Test: When to Use Which
+
+### Symptom
+You need to interact with the browser but aren't sure whether to write a Playwright spec or use the Playwright MCP server.
+
+### Decision
+
+| Use **Playwright Test** (`pnpm exec playwright test`) when... | Use **Playwright MCP** (`@playwright/mcp@0.0.83`) when... |
+|---------------------------------------------------------------|-----------------------------------------------------------|
+| You want a repeatable, committed test in `packages/frontend/tests/` | You need one-off DOM inspection, a screenshot, or a click |
+| The check should run in CI / gates | You're debugging a live page interactively |
+| You need assertions that retry (web-first) | You're exploring element structure without writing code |
+| The check validates user-visible behavior | You just need to see what's on screen right now |
+
+**MCP is for exploration; Test is for regression.** Don't write a Playwright spec for a one-off debugging task — use the MCP server instead. Conversely, don't rely on MCP for anything you want to re-run later — promote it to a spec.
+
+**MCP server config:** Both `kilo.jsonc` (Kilo Code) and `opencode.json` (OpenCode) register `playwright-mcp` pinned to `@playwright/mcp@0.0.83`. Pre-install with `pnpm add -D @playwright/mcp@0.0.83` then run offline. See `npx-best-practices-2026`.
+
+---
+
+## 14. Agent Workflow: Run Only Changed Specs
+
+### Symptom
+Running the full Playwright suite takes a long time after every frontend edit.
+
+### Fix
+Use `--only-changed` to run only specs affected by your edits:
+
+```powershell
+# From packages/frontend
+pnpm exec playwright test --only-changed
+pnpm exec playwright test --only-changed=main
+```
+
+This is the agent-loop version of the suite: after editing a feature, run only the specs that could plausibly be affected. Run the full suite (`pnpm exec playwright test`) before pushing, not after every edit.
+
+See [[playwright-e2e-2026]] §7 for the full running-the-suite reference.
+
+---
+
 ## Related
 
 - [[agent-code-authoring-quick-reference-2026]] — Code-level patterns for writing backend/frontend code
