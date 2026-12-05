@@ -1659,7 +1659,7 @@ evidence above.
 
 ### T-VIZ-61 — 2D canvas idle placeholder claims no track is loaded when one is
 
-- **Status:** doing
+- **Status:** done
 - **Owner:** Maya
 - **Priority:** P3
 - **Estimate:** S
@@ -1669,4 +1669,4 @@ evidence above.
 - **Files:** packages/frontend/src/features/visualizer/Canvas2DVisualizer.tsx, docs/plans/tasks/visualizer.md (this entry)
 - **Verification:** frontend tsc --noEmit and the visualizer vitest files in Maya's sandbox (results in the commit report); the behavioral proof is the post-pull live check below.
 - **Acceptance:** flips to done on the live check after the owner pulls: load a track, switch to 2D before pressing play — the canvas invites play and names the loaded state instead of asking for a track; pause mid-song — the same loaded wording, never "drop a track"; unload the track — the original drop-a-track wording returns.
-- **Last session:** Maya, 2026-12-05 — diagnosed from the owner's report plus her own live reproduction, fixed in the same session. Two adjacent observations from that reproduction are noted, not fixed here: the footer meters hold their last values while paused (they read the live-data snapshot, which stops updating), and the auto-hidden chrome does not reappear on pause until the pointer moves over the stage (reveal is pointer-driven by design).
+- **Last session:** Maya, 2026-12-05 — diagnosed from the owner's report plus her own live reproduction, fixed in the same session. **Acceptance met the same morning** after the owner pulled 63a9bc2f: live check read all three states correctly (no track: "Drop a track to see it move"; loaded before play and after pause: "Press play to see it move / track loaded — visuals react to the beat"). Two adjacent observations from that reproduction are noted, not fixed here: the footer meters hold their last values while paused (they read the live-data snapshot, which stops updating), and the auto-hidden chrome does not reappear on pause until the pointer moves over the stage (reveal is pointer-driven by design).
