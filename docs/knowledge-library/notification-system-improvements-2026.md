@@ -9,7 +9,7 @@ aliases:
 cssclasses:
   - technical-guide
   - research
-date: 2026-09-29
+date: 2026-12-05
 type: tracker
 ---
 
@@ -19,7 +19,7 @@ type: tracker
 > Research-based improvement ideas for the Native Media AI Studio notification system, with prioritized implementation roadmap.
 > Built for [[technical-reference]] and [[backend-debugging-guide]].
 >
-> **Status:** Notification center implemented — priority, Last-Event-ID, BroadcastChannel, push, quiet hours, and preferences all implemented
+> **Status:** Notification center fully implemented — priority routing, Last-Event-ID replay, BroadcastChannel cross-tab sync, push, quiet hours, preferences, offline queue, event grouping, health-toast dedupe, and connection status indicator all implemented and verified.
 
 ---
 
@@ -72,7 +72,8 @@ type: tracker
 ✅ **Browser push** — Implemented in `notifications.py` + `push_notifier.py`
 ✅ **Quiet hours / preferences** — Implemented in `Settings.tsx` + `notificationStore.ts`
 ✅ **Offline queue** — Implemented in `sseService.ts` + `notificationStore.ts`
-✅ **Connection status not visible** — Users don't know if real-time updates are active
+✅ **Connection status indicator** — `ConnectionStatusDot` in `Layout.tsx`, `sseService.connectionState` exposes connected/reconnecting/disconnected
+✅ **Health-toast dedupe** — `lastToastedHealthStatus` in `notificationStore.ts` prevents repeated health toasts on every tick
 ✅ **Event grouping** — Implemented in `notificationStore.ts`
 
 ---
@@ -244,10 +245,10 @@ type: tracker
 
 ### Backend Changes
 
-- [ ] **SSEManager** — Add `_recent_events: deque(maxlen=100)` ring buffer
-- [ ] **SSEManager** — Add `priority` field to `_format_message()`
-- [ ] **SSEManager** — Handle `Last-Event-ID` header on connect; replay missed events
-- [ ] **QueueManager** — Pass priority level to `_broadcast_job_event()` based on event type
+- [x] **SSEManager** — Add `_recent_events: deque(maxlen=100)` ring buffer
+- [x] **SSEManager** — Add `priority` field to `_format_message()`
+- [x] **SSEManager** — Handle `Last-Event-ID` header on connect; replay missed events
+- [x] **QueueManager** — Pass priority level to `_broadcast_job_event()` based on event type
 - [x] **API** — Add `GET /api/notifications` endpoint (notification history + preferences)
 - [x] **API** — Add `GET /api/events/since?last_id=X` for offline replay
 
@@ -257,8 +258,9 @@ type: tracker
 - [x] **sseService.ts** — Cross-tab sync via `BroadcastChannel`
 - [x] **notificationStore.ts** — Event grouping rules + `flushOfflineQueue()`
 - [x] **notificationStore.ts** — Zustand store for notification center (history, unread count, preferences)
-- [ ] **toast.ts** — Add priority-based durations; urgent uses `requireInteraction: true`
-- [ ] **toast.ts** — Collapse repeated events within time window
+- [x] **notificationStore.ts** — Health-toast dedupe (`lastToastedHealthStatus`, added 2026-12-05)
+- [x] **toast.ts** — Add priority-based durations; urgent uses `requireInteraction: true`
+- [x] **toast.ts** — Collapse repeated events within time window (low priority)
 - [x] **Components** — Add `NotificationBell`, `NotificationPanel`, `NotificationItem`, `ConnectionStatusDot`
 - [x] **Components** — Add notification preferences card in Settings page
 - [x] **Routes** — Add `/notifications` page with full notification center
@@ -266,7 +268,7 @@ type: tracker
 ### Knowledge Library Updates
 
 - [x] **Create this document** — Notification system research + improvement ideas
-- [ ] **Update technical-reference.md** — Document notification system architecture
+- [x] **Update technical-reference.md** — Document notification system architecture (lines 185-234)
 - [x] **Update backend-debugging-guide.md** — Add log path consolidation changes
 
 ---

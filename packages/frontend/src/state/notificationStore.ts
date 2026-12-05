@@ -249,7 +249,7 @@ export function disconnectNotificationSSE(): void {
   sseService.disconnect();
 }
 
-function handleIncomingSSE(message: Record<string, unknown>, get: () => NotificationState) {
+export function handleIncomingSSE(message: Record<string, unknown>, get: () => NotificationState) {
   const data = message.data as Record<string, unknown> | undefined;
   if (!data) return;
 
@@ -306,17 +306,13 @@ function handleIncomingSSE(message: Record<string, unknown>, get: () => Notifica
         : typeof data.overall === "string"
           ? data.overall
           : null;
-    // Always remember the last health status seen, even when the current
-    // status doesn't warrant a toast (e.g. "healthy"). This way a recovery
-    // followed by re-degradation re-toasts correctly.
-    if (healthStatus) {
-      get().setLastToastedHealthStatus(healthStatus);
-    }
   }
 
   const directive = toastForEvent({ type: name, data, priority }, prefs);
   if (directive) {
     if (healthStatus) {
+      // Compare against the last status we toasted before updating it, so
+      // the first occurrence of a new status always toasts.
       const lastToasted = get().lastToastedHealthStatus;
       if (healthStatus !== lastToasted) {
         showToast(directive.message, {
@@ -336,6 +332,12 @@ function handleIncomingSSE(message: Record<string, unknown>, get: () => Notifica
         key: `notif-${id}`,
       });
     }
+  }
+  // Remember the last health status seen, even when the current status
+  // doesn't warrant a toast (e.g. "healthy"). This way a recovery followed
+  // by re-degradation re-toasts correctly.
+  if (healthStatus) {
+    get().setLastToastedHealthStatus(healthStatus);
   }
 }
 
