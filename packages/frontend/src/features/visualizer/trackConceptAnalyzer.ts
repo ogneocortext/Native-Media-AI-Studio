@@ -36,6 +36,13 @@ export interface VisualizationOption {
   description: string;
   icon: string;
   bestFor: string[];
+  /**
+   * T-VIZ-63 slice 2 — a designed world authors its own camera and framing
+   * (a place, not a floating object). While one is active the shell does
+   * not mount OrbitControls and the kaleidoscope pass is forced off,
+   * whatever the loaded preset says: both would break the authored frame.
+   */
+  designedWorld?: boolean;
 }
 
 export const VISUALIZATION_OPTIONS: VisualizationOption[] = [
@@ -176,6 +183,7 @@ export const VISUALIZATION_OPTIONS: VisualizationOption[] = [
       "Indigo highway at night — the striped sunset sun on the horizon is the spectrum, its halo rings swelling with the bands while the road scrolls beneath",
     icon: "sunset",
     bestFor: ["synthwave", "darksynth", "retrowave", "chillwave", "night"],
+    designedWorld: true,
   },
 ];
 
