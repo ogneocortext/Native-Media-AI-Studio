@@ -64,7 +64,9 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `video-intro-recipe-schema-2026-10.md`  → `#production`, `#schema`, `#documentation`
 - ✅ `organizational-consistency-2026.md`  → `#production`, `#documentation`, `#knowledge-library`
 
-### 🛠️ Technical Implementation (65/65 completed) ✅
+### 🛠️ Technical Implementation (67/67 completed) ✅
+- ✅ `retrieval-service-2026.md`  → `#technical`
+- ✅ `local-voice-stack-2026.md`  → `#technical`
 - ✅ `ai-video-editing-scene-detection-december-2026.md`  → `#technical`
 - ✅ `music-video-platform-workflows-december-2026.md`  → `#technical`
 - ✅ `character-adaptation-lora-best-practices-november-2026.md`  → `#technical`
@@ -132,7 +134,9 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `agent-code-authoring-quick-reference-2026.md`  → `#technical`, `#documentation`
 - ✅ `agent-troubleshooting-2026.md`  → `#technical`, `#documentation`
 
-### 🎮 MCP & Platform Integrations (14/14 completed) ✅
+### 🎮 MCP & Platform Integrations (16/16 completed) ✅
+- ✅ `atomic-chat-integration-2026.md`  → `#platform`
+- ✅ `go-tools-operator-summary-2026.md`  → `#platform`
 - ✅ `acp-agent-registry-2026.md`  → `#platform`
 - ✅ `torch-cuda-support-windows-2026.md`  → `#platform`
 

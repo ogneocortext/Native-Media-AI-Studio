@@ -253,3 +253,7 @@ Tools exposed:
 - [Nomic Embed task prefixes](https://huggingface.co/nomic-ai/nomic-embed-text-v1.5)
 - [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3)
 - [RunLocalAI Local RAG Guide](https://www.runlocalai.co/guides/local-ai-for-document-search)
+
+## Related
+
+- [[retrieval-service-2026]] :see-also — Retrieval Service

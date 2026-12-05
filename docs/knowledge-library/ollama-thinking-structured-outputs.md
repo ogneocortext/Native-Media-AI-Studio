@@ -317,3 +317,7 @@ Merged 2026-12-01 from `ollama-structured-output-pattern.md` (2026-10-24; patter
 - [Ollama Structured Outputs](https://docs.ollama.com/capabilities/structured-outputs)
 - [GitHub Issue #10976](https://github.com/ollama/ollama/issues/10976)
 - [GitHub Issue #10538](https://github.com/ollama/ollama/issues/10538)
+
+## Related
+
+- [[retrieval-service-2026]] :see-also — Retrieval Service

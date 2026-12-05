@@ -256,3 +256,7 @@ Pre-commit hooks enforce this. Use `python tools/agent-contribution-report.py --
 ---
 
 *Last updated: 2026-10-24*
+
+## Related
+
+- [[go-tools-operator-summary-2026]] :see-also — Go Tools Operator Summary

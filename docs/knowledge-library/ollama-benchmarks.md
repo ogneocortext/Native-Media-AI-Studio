@@ -323,5 +323,6 @@ To update this document:
 *Last updated: 2026-09-04*
 
 ## Related
+- [[retrieval-service-2026]] :see-also — Retrieval Service
 
 - [[coding-benchmarks.md]] :see-also

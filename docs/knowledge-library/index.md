@@ -54,6 +54,8 @@ date: 2026-09-30
 - [[organizational-consistency-2026|🧭 Organizational Consistency]] — One source per organizational fact: the 2026-11-06 drift census, canonical task-block/index/frontmatter rules (R1–R6), the area↔category crosswalk, and the checker that enforces them (NEW 2026-11-06)
 
 ### 🛠️ Technical Implementation (Code & Systems)
+- [[retrieval-service-2026|Hybrid Search Service]] — Retrieval Service
+- [[local-voice-stack-2026|Pocket TTS and ZONOS]] — Local Voice Stack
 - [[character-adaptation-lora-best-practices-november-2026|Character LoRA best practices]] — Character adaptation LoRA best practices (November 2026)
 - [[model-inventory-system-for-gtx-1070-ti-8gb-pascal-november-2026|Model inventory system]] — Model inventory system for GTX 1070 Ti 8GB Pascal (November 2026)
 - [[latentsync-lip-sync-on-gtx-1070-ti-pascal-8gb-november-2026|LatentSync lip sync Pascal 8GB]] — LatentSync lip-sync on GTX 1070 Ti 8GB Pascal (November 2026)
@@ -118,6 +120,8 @@ date: 2026-09-30
 - [[texture-pipeline-ktx2-authoring-and-ingest-2026|🧱 Texture Pipeline — KTX2 Authoring & Ingest]] — KTX2/Basis texture authoring, mip generation, and the ingest path into ComfyUI/three.js consumers (indexed 2026-11-08)
 
 ### 🎮 MCP & Platform Integrations
+- [[atomic-chat-integration-2026|Atomic Chat Adapter]] — Atomic Chat Integration
+- [[go-tools-operator-summary-2026|Go Studio Operator Summary]] — Go Tools Operator Summary
 - [[acp-agent-registry-2026|ACP Agent Registry 2026]] — ACP Agent Registry 2026
 - [[torch-cuda-support-windows-2026|Torch CUDA Support Windows 2026]] — Torch CUDA Support Windows 2026
 
@@ -252,8 +256,8 @@ date: 2026-09-30
 || Tag Category | Description | Documents |
 ||--------------|-------------|-----------|
 || `#production/*` | Production workflow & creative guides | 24 documents |
-|| `#technical/*` | System implementation & code | 66 documents |
-|| `#platform/*` | Platform-specific integrations | 14 documents |
+|| `#technical/*` | System implementation & code | 68 documents |
+|| `#platform/*` | Platform-specific integrations | 16 documents |
 || `#creative/*` | Design, effects & visualization | 24 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
 || `#ai/*` | AI models, training & ML | 31 documents |

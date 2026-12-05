@@ -52,3 +52,7 @@ Legacy single-purpose binaries (`go-dashboard`, `go-gateway`, `go-media`, `go-po
 
 - Do **not** port Python ML work into Go — the research consensus and this repo's own split agree: Go owns process/orchestration/I/O, Python owns torch/onnx inference.
 - go-media's 4-process concurrency cap is right for an 8 GB card shared with ComfyUI; don't raise it for "throughput" — VRAM contention is the real limit.
+
+## Related
+
+- [[go-tools-operator-summary-2026]] :see-also — Go Tools Operator Summary

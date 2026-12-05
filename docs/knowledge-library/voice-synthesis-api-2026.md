@@ -93,6 +93,7 @@ voices/maya/
 ---
 
 ## Related
+- [[local-voice-stack-2026]] :see-also — Local Voice Stack
 
 - [[runtime-models-2026]]:see-also — Voice TTS models in `runtime/models/voice/` (0.09 GB total)
 - [[comfyui-workflows]]:see-also — ComfyUI model inventory (131.9 GB)
