@@ -41,7 +41,7 @@ export const useGPUStore = create<GPUState>()(
       try {
         // go-gpu is primary: ~2 s fresh nvidia-smi poll, no Python event-loop
         // involvement. Falls back to backend NVML snapshot if go-gpu is down.
-        const gpu = await getGoGpuSnapshot().catch(() =>
+        const gpu = await getGoGpuSnapshot().catch(async () =>
           getGPUSnapshot()
         );
         set({ gpu, isLoading: false, lastUpdated: new Date() });
