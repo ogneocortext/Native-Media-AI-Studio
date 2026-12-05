@@ -392,7 +392,7 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.15.0(jiti@2.7.0)(supports-color@8.1.1))
       '@playwright/test':
-        specifier: '>=1.64.0'
+        specifier: 'catalog:'
         version: 1.65.1
       '@rolldown/plugin-babel':
         specifier: 'catalog:'
@@ -440,7 +440,7 @@ importers:
         specifier: ^17.6.1
         version: 17.6.1
       playwright:
-        specifier: '>=1.64.0'
+        specifier: 'catalog:'
         version: 1.65.1
       postcss-modules-values:
         specifier: ^4.0.0

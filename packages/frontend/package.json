@@ -68,7 +68,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "1.64.0",
+    "@playwright/test": "catalog:",
     "@rolldown/plugin-babel": "catalog:",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
@@ -84,7 +84,7 @@
     "eslint-config-prettier": "^10.1.8",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.1",
-    "playwright": "1.65.0-alpha-2026-10-28",
+    "playwright": "catalog:",
     "postcss-modules-values": "^4.0.0",
     "prettier": "catalog:",
     "rollup-plugin-visualizer": "^7.1.3",
