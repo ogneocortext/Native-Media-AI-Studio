@@ -168,6 +168,14 @@ class ResourceMonitor:
         self._nvml_available = False
         self._win32pdh_available: bool | None = None  # cached availability probe
 
+        # Time-bounded caches so the Health page and resource monitor don't
+        # reprobe GPU/Ollama on every poll. GPU state and Ollama residency
+        # change only when the user installs/uninstalls a model or driver.
+        self._gpu_snapshot_cache: tuple[float, dict[str, Any] | None] | None = None
+        self._ollama_resident_cache: tuple[float, list[dict[str, Any]] | None] | None = None
+        self._gpu_snapshot_ttl_seconds: float = 60.0
+        self._ollama_resident_ttl_seconds: float = 60.0
+
         # Try to import GPU monitoring libraries
         self._init_gpu_monitoring()
 
@@ -710,7 +718,16 @@ class ResourceMonitor:
         list means the API answered and nothing is loaded; None
         means the API could not be reached, which callers store as
         unknown rather than as an empty card.
+
+        Cached for _ollama_resident_ttl_seconds (60s) so the resource
+        monitoring loop doesn't hit Ollama every 30s. Ollama residency
+        only changes when models are loaded/unloaded.
         """
+        now = time.monotonic()
+        if self._ollama_resident_cache is not None:
+            ts, cached = self._ollama_resident_cache
+            if now - ts < self._ollama_resident_ttl_seconds:
+                return cached
 
         def _sync_fetch() -> list[dict[str, Any]] | None:
             try:
@@ -737,7 +754,9 @@ class ResourceMonitor:
             except Exception:
                 return None
 
-        return await asyncio.to_thread(_sync_fetch)
+        result = await asyncio.to_thread(_sync_fetch)
+        self._ollama_resident_cache = (now, result)
+        return result
 
     async def _get_ollama_vram_usage(self) -> int:
         """Query Ollama API for loaded model size in MB. Returns 0 if unavailable."""
@@ -816,7 +835,19 @@ class ResourceMonitor:
 
     async def get_gpu_snapshot(self) -> dict[str, Any]:
         """Get a full GPU snapshot for visibility: memory, utilization,
-        temperature, and per-process breakdown."""
+        temperature, and per-process breakdown.
+
+        Cached for _gpu_snapshot_ttl_seconds (60s) so the Health page and
+        resource monitoring loop don't reprobe NVML/nvidia-smi/Ollama on
+        every poll. GPU state only changes when the user installs/uninstalls
+        a model or driver.
+        """
+        now = time.monotonic()
+        if self._gpu_snapshot_cache is not None:
+            ts, cached = self._gpu_snapshot_cache
+            if now - ts < self._gpu_snapshot_ttl_seconds:
+                return cached
+
         snapshot: dict[str, Any] = {"available": False}
 
         # Primary: NVML (pynvml/gpustat)  # noqa: ERA001 - section label, not disabled code
@@ -859,6 +890,7 @@ class ResourceMonitor:
                 # This runs AFTER the snapshot thread so it never perturbs NVML reads.
                 if not snap.get("memory_available"):
                     await self._enrich_snapshot_ollama(snap)
+                self._gpu_snapshot_cache = (now, snap)
                 return snap
             except Exception as e:
                 logger.warning(f"Failed to get GPU snapshot via NVML: {e}")
@@ -866,8 +898,10 @@ class ResourceMonitor:
         # Fallback: torch.cuda (works even when pynvml fails on WDDM/system python)
         torch_snap = await self._torch_gpu_snapshot()
         if torch_snap is not None:
+            self._gpu_snapshot_cache = (now, torch_snap)
             return torch_snap
 
+        self._gpu_snapshot_cache = (now, snapshot)
         return snapshot
 
     async def _enrich_snapshot_ollama(self, snap: dict[str, Any]) -> None:
@@ -1092,8 +1126,7 @@ class ResourceMonitor:
             # exempting it made the docstring's "max once per 60s" a lie and
             # spammed SSE clients every 30s cycle.
             should_broadcast = not capped and (
-                last_level != level
-                or (now - last_broadcast) >= self._broadcast_interval_seconds
+                last_level != level or (now - last_broadcast) >= self._broadcast_interval_seconds
             )
 
             if should_broadcast:
