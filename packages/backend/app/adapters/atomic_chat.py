@@ -565,14 +565,27 @@ Generate 3-8 scenes based on the input theme or concept."""
         }
         if tools:
             payload["tools"] = tools
+        # Bolt-era thinking policy: map `think` to chat_template_kwargs
+        # (measured: Atomic serves `chat_template_kwargs: {"enable_thinking": ...}`).
+        # Must match the non-streaming path (_chat_request) exactly.
         if think is not None:
-            payload["think"] = think
+            payload["chat_template_kwargs"] = {"enable_thinking": think}
         if format is not None:
             payload["response_format"] = {"type": "json_object"} if format == "json" else format
         if keep_alive is not None:
             payload["keep_alive"] = keep_alive
         if options:
-            payload["options"] = options
+            # Reasoning headroom: ~200 extra tokens so tight budgets don't
+            # starve reasoning and return empty content (measured on Bolt E4B).
+            # Must match the non-streaming path (_chat_request) exactly.
+            opts = dict(options)
+            max_tokens = opts.get("max_tokens")
+            if max_tokens is not None and think is not False:
+                try:
+                    opts["max_tokens"] = int(max_tokens) + 200
+                except (TypeError, ValueError):
+                    pass
+            payload["options"] = opts
 
         session = await self._get_session()
         target = f"{self.base_url.rstrip('/')}/v1/chat/completions"
@@ -604,7 +617,11 @@ Generate 3-8 scenes based on the input theme or concept."""
                     yield {
                         "model": chunk.get("model"),
                         "created_at": chunk.get("created"),
-                        "message": {"role": delta.get("role"), "content": delta.get("content", "")},
+                        "message": {
+                            "role": delta.get("role"),
+                            "content": delta.get("content", ""),
+                            "reasoning_content": delta.get("reasoning_content", ""),
+                        },
                         "done": choice.get("finish_reason") is not None,
                     }
                 except Exception:
