@@ -2978,3 +2978,14 @@ Rules: `docs/plans/tasks/README.md`
 - **Verification:** tsc scoped to the two touched files; banned-chars and line-ending gates. The fit's truth is the post-pull live check.
 - **Acceptance:** flips to done on the live check after the owner pulls: content column visibly wider with only modest margins, stat cards no longer wrapping their detail lines, chart panels substantially wider (their emptiness is the separate batch-2 defect and is not acceptance for this item).
 - **Last session:** Maya, 2026-12-05 — measured the live page before touching anything (content ~995px of a ~1655px main area), found the cap in designSystem.ts, scoped the widening to this page only so no other page's layout moves without its own ruling.
+
+### T-PLT-107—Audio Analysis page: the two charts are stubs, render them for real
+- **Status:** todo
+- **Owner:** Fleet (ERNIE first option) or Maya
+- **Priority:** P3
+- **Estimate:** M
+- **Depends on:** T-PLT-106 (the wide container these charts now stretch into)
+- **Goal:** BeatDensityChart.tsx and EnergyChart.tsx are placeholder stubs: each renders a small grey line of text ("Beat density visualization" / "Energy curve visualization") inside an empty panel, verified in code and live on the owner's screen 2026-12-05. The copy around them promises per-bar beat density colored by song section and an energy curve marking candidates for beat-synced events, and both series are Steps 1-2 inputs of the beat-transition process. Implement both charts from data the analysis response already carries (per-bar density with section coloring; the energy curve with section shading). If the response lacks a needed series, extend the contract rather than faking the chart.
+- **Files:** packages/frontend/src/features/audio-analysis/components/BeatDensityChart.tsx, packages/frontend/src/features/audio-analysis/components/EnergyChart.tsx, packages/frontend/src/features/audio-analysis/ (page/cards wiring and analysis types as needed), docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Acceptance:** on the live page with Outrun the Dawn loaded, both panels render real data (bars colored by section; a visible energy curve), the placeholder strings are gone from the components, and the curve's peaks land where the song map says the energy is (final chorus highest). Screenshot or capture evidence in the closing report.
+- **Last session:** Maya, 2026-12-05 — item filed from the live page grade the same day (empty panels observed on screen; stub text confirmed in the component source). Not started.
