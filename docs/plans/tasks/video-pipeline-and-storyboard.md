@@ -924,3 +924,17 @@ until the storyboard gate (T-VID-03) lands. Local-platform work only.
 - **Verification:** sandbox tsc --noEmit shows only the 2 known RoomCanvas postprocessing errors (modules absent from the sandbox clone, present on the rig). Not verifiable from the sandbox: the rendered page on the rig.
 - **Acceptance:** after the rig pull, /create/character-sheet renders the eight labeled slots with the method and conditions cards, reachable from the Sidebar Create group; flips to done on the owner's glance. Filling the slots is the sheet build itself (workspace spec lora-training-spec-maya-turnaround-2026-12-03.md, Job 2), not this page.
 - **Last session:** Maya, 2026-12-03 — page built at the owner's word; commit stacks on the T-VOICE-09 commit locally, push held for the owner's rebase go-ahead (origin/main moved under the fleet mid-session).
+
+### T-VID-55 — Beat-quantized assembly batch 1, Item 1: place cuts on the beat grid
+- **Status:** done
+- **Goal:** `assemble_beat_quantized` snaps internal shot boundaries to the nearest downbeat (else nearest beat) instead of ignoring the grid it is handed; no grid supplied keeps current behavior and does not crash.
+- **Files:** packages/backend/app/services/beat_assembler.py, packages/backend/app/api/video.py, packages/backend/tests/test_beat_assembler.py, docs/plans/tasks/video-pipeline-and-storyboard.md (this entry)
+- **Acceptance:** a boundary moves to the nearest downbeat/beat, by at most half a beat interval; a move that would collapse a shot below 0.5 s is dropped; `downbeat_times` flows through `/api/assemble` (backward compatible). Covered by test_beat_assembler.py (7 tests).
+- **Last session:** Kilo, 2026-12-05 — added `snap_shot_boundaries` (downbeat-preferred grid, half-BEAT-interval cap even when snapping to downbeats, 0.5 s short-shot guard, no-grid no-op), threaded `downbeat_times` through the request model and `/api/assemble`, exposed `grid` in the result. 7 snapping tests pass. Item 2 (xfade joins) is T-VID-56.
+
+### T-VID-56 — Beat-quantized assembly batch 1, Item 2: real join transitions
+- **Status:** done
+- **Goal:** the manifest's per-join `transition` is honored by the ffmpeg path: `cut` = hard cut, `xfade` = a real crossfade (video xfade + audio acrossfade) with duration clamped to 0.3-0.9 s and never longer than half the shorter shot; a failed xfade fails the job loudly with ffmpeg's error, never a silent hard cut.
+- **Files:** packages/backend/app/services/beat_assembler.py, packages/backend/tests/test_beat_assembler.py, docs/plans/tasks/video-pipeline-and-storyboard.md (this entry)
+- **Acceptance:** all-cut manifests keep the fast stream-copy concat; any xfade join switches to a filter_complex chain; xfade duration clamps per join; a forced xfade failure returns success=False with the ffmpeg error. Covered by test_beat_assembler.py (5 transition tests) + an E2E 3-clip assemble measuring the xfade at +83.3 ms (2 frames @ 24 fps) from the grid-predicted 1.500 s, output duration 5.458 s (no dropped clip).
+- **Last session:** Kilo, 2026-12-05 — implemented `_build_transition_cmd` (xfade/acrossfade chain, per-join clamp, cut rendered as a 1-frame xfade because duration=0 silently drops the segment -- measured), loud-failure path (no concat fallback). 12 assembler tests pass; ruff clean. E2E proof in report.

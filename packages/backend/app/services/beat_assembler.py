@@ -12,8 +12,10 @@ concatenation + transitions. No subtitle burn-in (excluded per request).
 from __future__ import annotations
 
 import asyncio
+import bisect
 import logging
 import shutil
+import statistics
 import subprocess
 import time
 from pathlib import Path
@@ -29,6 +31,309 @@ logger = logging.getLogger(__name__)
 ASSEMBLY_DIR = SEPARATION_DIR.parent / "assembled"
 ASSEMBLY_DIR.mkdir(parents=True, exist_ok=True)
 
+# A boundary that would collapse a shot below this stays where it is (T-VID-55).
+_MIN_SHOT_SECONDS = 0.5
+
+
+def _shot_duration(shot: dict[str, Any]) -> float:
+    """Planned duration of a manifest shot, in seconds (>= 0)."""
+    raw = shot.get("duration_seconds", shot.get("duration", 0.0))
+    try:
+        return max(0.0, float(raw))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _beat_grid(
+    beat_times: list[float] | None, downbeat_times: list[float] | None
+) -> tuple[list[float], str]:
+    """Pick the snapping grid: downbeats when present, else beats.
+
+    Returns ``(grid, kind)`` where ``kind`` is ``"downbeat"``, ``"beat"`` or
+    ``"none"`` -- the last meaning no usable grid was supplied (the caller
+    must then keep current behavior).
+    """
+    down = sorted(float(b) for b in (downbeat_times or []) if b >= 0)
+    if down:
+        return down, "downbeat"
+    beats = sorted(float(b) for b in (beat_times or []) if b >= 0)
+    if beats:
+        return beats, "beat"
+    return [], "none"
+
+
+def _nearest_grid_point(grid: list[float], t: float) -> float:
+    """The grid time closest to ``t`` (ties -> earlier)."""
+    i = bisect.bisect_left(grid, t)
+    candidates: list[float] = []
+    if i < len(grid):
+        candidates.append(grid[i])
+    if i > 0:
+        candidates.append(grid[i - 1])
+    if not candidates:
+        return t
+    # min() is stable, so on an exact tie the earlier-appended candidate wins;
+    # append the lower index first to make "ties -> earlier" explicit.
+    return min(candidates, key=lambda g: (abs(g - t), g))
+
+
+def _median_interval(grid: list[float]) -> float:
+    """Median spacing between consecutive grid points (0.0 if < 2 points)."""
+    if len(grid) < 2:
+        return 0.0
+    diffs = [b - a for a, b in zip(grid, grid[1:], strict=False) if b > a]
+    return statistics.median(diffs) if diffs else 0.0
+
+
+def snap_shot_boundaries(
+    shot_manifest: list[dict[str, Any]],
+    beat_times: list[float] | None = None,
+    downbeat_times: list[float] | None = None,
+    *,
+    min_shot: float = _MIN_SHOT_SECONDS,
+) -> list[dict[str, Any]]:
+    """Snap the manifest's internal shot boundaries to the beat grid.
+
+    Boundaries are the cumulative sums of the planned shot durations. Each
+    internal boundary (between two shots) is moved to the nearest downbeat
+    when downbeats are available, else to the nearest beat, provided the move
+    is at most half a beat interval. A move that would collapse the shot
+    before or after it below ``min_shot`` seconds is dropped (the boundary
+    stays put). With no grid at all, the manifest is returned unchanged.
+
+    Returns a NEW manifest: each shot is a shallow copy whose
+    ``duration_seconds`` is the snapped duration, annotated with
+    ``grid_snap`` = ``{"boundary": <orig>, "snapped": <new>, "grid": kind}``
+    for the boundary at its start (the first shot carries none).
+    """
+    shots = [dict(s) for s in shot_manifest]
+    n = len(shots)
+    if n < 2:
+        return shots  # a single shot has no internal boundary to snap
+
+    grid, kind = _beat_grid(beat_times, downbeat_times)
+    if kind == "none":
+        return shots  # fallback: current behavior, no crash
+
+    durations = [_shot_duration(s) for s in shots]
+    # Half a BEAT interval caps the move -- even when snapping to downbeats,
+    # the cap is the beat spacing, not the (wider) downbeat spacing. Fall back
+    # to the grid's own interval only when no separate beat grid was supplied.
+    beat_grid = sorted(float(b) for b in (beat_times or []) if b >= 0)
+    interval = _median_interval(beat_grid) or _median_interval(grid)
+    max_shift = interval / 2.0
+
+    # Internal boundaries (exclude the implicit 0 and the final end).
+    orig_bounds: list[float] = []
+    acc = 0.0
+    for d in durations[:-1]:
+        acc += d
+        orig_bounds.append(acc)
+
+    snapped_bounds: list[float] = []
+    for b in orig_bounds:
+        cand = _nearest_grid_point(grid, b)
+        # Half-beat cap: ignore a grid point that is too far away.
+        snapped_bounds.append(cand if abs(cand - b) <= max_shift else b)
+
+    # Short-shot guard: if snapping a boundary collapses a neighbour below
+    # min_shot, revert that boundary to its original position.
+    total = sum(durations)
+    for i in range(len(snapped_bounds)):
+        trial = snapped_bounds.copy()
+        trial[i] = orig_bounds[i]
+        edges = [0.0, *snapped_bounds, total]
+        if _min_segment(edges) >= min_shot:
+            break  # current snapped set is already safe
+        snapped_bounds = trial
+
+    # Rebuild per-shot durations from the snapped edges.
+    edges = [0.0, *snapped_bounds, total]
+    new_durations = [edges[i + 1] - edges[i] for i in range(n)]
+
+    for i, shot in enumerate(shots):
+        shot["duration_seconds"] = round(new_durations[i], 3)
+        if i > 0:
+            shot["grid_snap"] = {
+                "boundary": round(orig_bounds[i - 1], 3),
+                "snapped": round(snapped_bounds[i - 1], 3),
+                "grid": kind,
+            }
+    return shots
+
+
+def _min_segment(edges: list[float]) -> float:
+    """Smallest gap between consecutive edges (>= 0)."""
+    return min((b - a for a, b in zip(edges, edges[1:], strict=False)), default=0.0)
+
+
+# ---------------------------------------------------------------------------
+# Join transitions (T-VID-56)
+# ---------------------------------------------------------------------------
+
+_XFADE_MIN = 0.3
+_XFADE_MAX = 0.9
+_XFADE_DEFAULT = 0.5
+# A "cut" join is rendered as a one-frame xfade. duration=0 is INVALID to
+# ffmpeg's xfade and silently drops the segment (measured: a 3-clip / 5.5 s
+# timeline came out 3.5 s), so a cut uses the smallest nonzero duration --
+# visually a hard cut, but the graph stays valid and no clip is lost.
+_CUT_XFADE = 1.0 / 24.0
+
+
+def _clamp_xfade_duration(requested: float, dur_a: float, dur_b: float) -> float:
+    """Clamp an xfade duration to 0.3-0.9 s and to half the shorter shot.
+
+    A non-positive/absent request falls back to 0.5 s. The result never
+    exceeds half the shorter neighbouring shot, so a join can't consume a
+    whole short clip.
+    """
+    d = float(requested) if requested and requested > 0 else _XFADE_DEFAULT
+    d = min(max(d, _XFADE_MIN), _XFADE_MAX)
+    half_shorter = min(dur_a, dur_b) / 2.0
+    return max(0.0, min(d, half_shorter))
+
+
+def _join_transition(shot: dict[str, Any], fallback: str) -> str:
+    """The transition for the join AFTER ``shot``: ``"cut"`` or ``"xfade"``.
+
+    A per-shot ``transition`` field overrides the request-level fallback.
+    Anything that is not a recognised cut alias is treated as xfade, but only
+    ``cut``/``xfade`` are used by the renderer (no new types in batch 1).
+    """
+    raw = shot.get("transition", fallback)
+    name = str(raw or "").strip().lower()
+    if name in ("cut", "hard", "none", ""):
+        return "cut"
+    return "xfade"
+
+
+def _build_transition_cmd(
+    ffmpeg: str,
+    clips: list[Path],
+    manifest: list[dict[str, Any]],
+    joins: list[str],
+    transition_duration: float,
+    audio_path: str | None,
+    out: Path,
+) -> list[str]:
+    """Build an ffmpeg command that honors per-join cut/xfade transitions.
+
+    Video is chained with ``xfade`` (a ``cut`` join uses a ~0 s transition,
+    i.e. a hard cut); audio is chained with ``acrossfade`` so it crossfades
+    with the picture instead of jumping. The xfade duration is clamped per
+    join (T-VID-56). Raises ``ValueError`` on an unusable graph so the caller
+    fails loudly rather than silently cutting.
+    """
+    durations = [_shot_duration(s) for s in manifest]
+    n = len(clips)
+
+    cmd: list[str] = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error"]
+    for c in clips:
+        cmd += ["-i", str(c)]
+    audio_index: int | None = None
+    if audio_path and Path(audio_path).exists():
+        audio_index = n
+        cmd += ["-i", str(audio_path)]
+
+    # Per-join xfade durations (a cut uses a one-frame xfade, never 0).
+    xdurs = [
+        _clamp_xfade_duration(transition_duration, durations[i], durations[i + 1])
+        if joins[i] == "xfade"
+        else _CUT_XFADE
+        for i in range(n - 1)
+    ]
+
+    # Build the video xfade chain. `offset` is the time in the ACCUMULATED
+    # output where the next clip starts blending in.
+    parts: list[str] = []
+    prev = "0:v"
+    acc_len = durations[0]
+    for i in range(n - 1):
+        d = xdurs[i]
+        offset = max(0.0, acc_len - d)
+        nxt = f"v{i + 1}"
+        parts.append(
+            f"[{prev}][{i + 1}:v]xfade=transition=fade:duration={d:.3f}:offset={offset:.3f}[{nxt}]"
+        )
+        prev = nxt
+        acc_len = offset + durations[i + 1]
+    vout = prev
+
+    # Audio chain: acrossfade with matching durations; a cut join uses a tiny
+    # fade so the graph stays connected without an audible ramp.
+    aout = None
+    if audio_index is not None:
+        aprev = f"{audio_index}:a"
+        for i in range(n - 1):
+            d = xdurs[i]
+            nxt = f"a{i + 1}"
+            parts.append(
+                f"[{aprev}][{i + 1}:a]acrossfade=d={d:.3f}:c1=tri:c2=tri[{nxt}]"
+            )
+            aprev = nxt
+        aout = aprev
+    elif all(_has_audio(p) for p in clips):
+        aprev = "0:a"
+        for i in range(n - 1):
+            d = xdurs[i]
+            nxt = f"a{i + 1}"
+            parts.append(
+                f"[{aprev}][{i + 1}:a]acrossfade=d={d:.3f}:c1=tri:c2=tri[{nxt}]"
+            )
+            aprev = nxt
+        aout = aprev
+
+    filter_complex = ";".join(parts)
+    cmd += ["-filter_complex", filter_complex, "-map", f"[{vout}]"]
+    if aout is not None:
+        cmd += ["-map", f"[{aout}]"]
+    cmd += [
+        "-c:v",
+        "libx264",
+        "-preset",
+        "fast",
+        "-crf",
+        "18",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "192k",
+        "-movflags",
+        "+faststart",
+        str(out),
+    ]
+    return cmd
+
+
+def _has_audio(path: Path) -> bool:
+    """True when ``path`` has at least one audio stream (best-effort probe)."""
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        return False
+    try:
+        proc = subprocess.run(
+            [
+                ffprobe,
+                "-v",
+                "error",
+                "-select_streams",
+                "a",
+                "-show_entries",
+                "stream=index",
+                "-of",
+                "csv=p=0",
+                str(path),
+            ],
+            capture_output=True,
+            timeout=30,
+        )
+        return proc.returncode == 0 and bool(proc.stdout.decode().strip())
+    except Exception:
+        return False
+
 
 class BeatAssembleRequest(BaseModel):
     """Request model for beat-quantized assembly."""
@@ -40,6 +345,7 @@ class BeatAssembleRequest(BaseModel):
     transition: str = "xfade"
     transition_duration: float = Field(default=0.3, ge=0.0, le=1.0)
     beat_times: list[float] | None = None
+    downbeat_times: list[float] | None = None
 
 
 class BeatAssembleResponse(BaseModel):
@@ -70,6 +376,7 @@ async def assemble_beat_quantized(
     transition: str = "xfade",
     transition_duration: float = 0.3,
     beat_times: list[float] | None = None,
+    downbeat_times: list[float] | None = None,
 ) -> dict[str, Any]:
     """Assemble a beat-quantized music video from rendered section clips.
 
@@ -78,11 +385,23 @@ async def assemble_beat_quantized(
     - ``duration_seconds`` or ``duration`` (planned duration)
     - ``output_path`` or ``path`` (rendered clip path, project-relative or absolute)
 
+    When beat data is supplied, internal shot boundaries are snapped to the
+    nearest downbeat (else beat) before assembly (T-VID-55); with no beat
+    data the planned durations are used unchanged.
+
     Returns assembly metadata dict.
     """
     resolved_engine = _resolve_engine(engine)
     if not shot_manifest:
         raise ValueError("shot_manifest is empty")
+
+    # Snap internal boundaries to the beat grid (no-op without beat data).
+    snapped_manifest = snap_shot_boundaries(
+        shot_manifest, beat_times=beat_times, downbeat_times=downbeat_times
+    )
+    grid_kind = next(
+        (s["grid_snap"]["grid"] for s in snapped_manifest if "grid_snap" in s), "none"
+    )
 
     # Resolve output path
     base = Path(__file__).parent.parent.parent
@@ -97,9 +416,9 @@ async def assemble_beat_quantized(
 
     out.parent.mkdir(parents=True, exist_ok=True)
 
-    # Resolve clip paths from manifest
+    # Resolve clip paths from the snapped manifest
     clips: list[Path] = []
-    for shot in shot_manifest:
+    for shot in snapped_manifest:
         raw = shot.get("output_path") or shot.get("path") or ""
         p = Path(raw)
         if not p.is_absolute():
@@ -121,40 +440,37 @@ async def assemble_beat_quantized(
                 "shots_used": 1,
                 "render_s": 0.0,
                 "engine": resolved_engine,
+                "grid": grid_kind,
             }
         except Exception as exc:
             raise RuntimeError(f"Single-clip copy failed: {exc}") from exc
 
-    # Multi-clip assembly via FFmpeg concat demuxer (fast, stream-copy where possible)
+    # Multi-clip assembly. Per-join transitions decide the ffmpeg path: all
+    # "cut" -> concat demuxer with stream copy (fast); any "xfade" -> a real
+    # filter_complex xfade/acrossfade chain (T-VID-56).
     t0 = time.perf_counter()
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         raise RuntimeError("ffmpeg not found on PATH -- cannot assemble clips")
 
-    # Build concat list for FFmpeg demuxer
-    list_path = out.with_suffix(".list")
-    try:
-        list_path.write_text("".join(f"file '{c.as_posix()}'\n" for c in clips), encoding="utf-8")
-    except Exception as exc:
-        raise RuntimeError(f"Failed to write FFmpeg concat list: {exc}") from exc
-
-    cmd = [
-        ffmpeg,
-        "-y",
-        "-hide_banner",
-        "-loglevel",
-        "error",
-        "-f",
-        "concat",
-        "-safe",
-        "0",
-        "-i",
-        str(list_path),
-        "-c",
-        "copy",
+    # Decide each join's transition from the snapped manifest (per-shot
+    # override wins over the request-level fallback).
+    joins = [
+        _join_transition(snapped_manifest[i], transition) for i in range(len(clips) - 1)
     ]
-    if audio_path and Path(audio_path).exists():
-        # Re-encode to align audio length with concatenated video when needed
+    any_xfade = "xfade" in joins
+
+    list_path = out.with_suffix(".list")
+    cmd: list[str]
+    if not any_xfade:
+        # Fast path: stream-copy concat (current behavior for pure cuts).
+        try:
+            list_path.write_text(
+                "".join(f"file '{c.as_posix()}'\n" for c in clips), encoding="utf-8"
+            )
+        except Exception as exc:
+            raise RuntimeError(f"Failed to write FFmpeg concat list: {exc}") from exc
+
         cmd = [
             ffmpeg,
             "-y",
@@ -167,24 +483,48 @@ async def assemble_beat_quantized(
             "0",
             "-i",
             str(list_path),
-            "-i",
-            str(audio_path),
-            "-c:v",
-            "libx264",
-            "-preset",
-            "fast",
-            "-crf",
-            "18",
-            "-pix_fmt",
-            "yuv420p",
-            "-c:a",
-            "aac",
-            "-b:a",
-            "192k",
-            "-shortest",
-            "-movflags",
-            "+faststart",
+            "-c",
+            "copy",
         ]
+        if audio_path and Path(audio_path).exists():
+            # Re-encode to align audio length with concatenated video when needed
+            cmd = [
+                ffmpeg,
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-f",
+                "concat",
+                "-safe",
+                "0",
+                "-i",
+                str(list_path),
+                "-i",
+                str(audio_path),
+                "-c:v",
+                "libx264",
+                "-preset",
+                "fast",
+                "-crf",
+                "18",
+                "-pix_fmt",
+                "yuv420p",
+                "-c:a",
+                "aac",
+                "-b:a",
+                "192k",
+                "-shortest",
+                "-movflags",
+                "+faststart",
+            ]
+    else:
+        # Transition path: build an xfade (video) + acrossfade (audio) chain.
+        # A "cut" join is rendered as a zero-length xfade (a hard cut) so the
+        # whole timeline stays in one filter graph.
+        cmd = _build_transition_cmd(
+            ffmpeg, clips, snapped_manifest, joins, transition_duration, audio_path, out
+        )
 
     proc = None
     returncode = -1
@@ -230,6 +570,7 @@ async def assemble_beat_quantized(
             "render_s": round(time.perf_counter() - t0, 2),
             "error": "FFmpeg timed out after 120s",
             "engine": resolved_engine,
+            "grid": grid_kind,
         }
     finally:
         try:
@@ -253,6 +594,7 @@ async def assemble_beat_quantized(
             "render_s": render_s,
             "error": err or "FFmpeg failed",
             "engine": resolved_engine,
+            "grid": grid_kind,
         }
 
     return {
@@ -262,6 +604,7 @@ async def assemble_beat_quantized(
         "shots_used": len(clips),
         "render_s": render_s,
         "engine": resolved_engine,
+        "grid": grid_kind,
     }
 
 
