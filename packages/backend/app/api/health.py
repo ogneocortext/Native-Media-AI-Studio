@@ -53,27 +53,23 @@ _GO_SIDECARS = {
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
-# FFmpeg / ffprobe binary status — cached at startup
+# FFmpeg / ffprobe binary status — re-probed on every call
 #
-# Computed once per process so the version probe does not run a subprocess on
-# every health request. Served from /api/health so the frontend Health page can
-# surface binary availability to the user.
+# Computed fresh every time so the Health page always reflects the current
+# PATH state. If ffmpeg is installed on PATH after the backend starts, the
+# next /api/health request will pick it up — no page refresh required.
+# shutil.which() is a cheap PATH lookup and the -version subprocess call
+# is fast enough for a health endpoint, so there is no cache to go stale.
 # ---------------------------------------------------------------------------
-
-_ffmpeg_binary_cache: dict[str, dict[str, str | None]] | None = None
 
 
 async def _get_ffmpeg_binary_status() -> dict[str, dict[str, str | None]]:
-    """Return ffmpeg/ffprobe binary status, computed once and cached.
+    """Return ffmpeg/ffprobe binary status, re-probed on every call.
 
     Shape per binary:
         {"found": bool, "path": str | None, "version": str | None}
     version is the first line of `<binary> -version`.
     """
-    global _ffmpeg_binary_cache
-    if _ffmpeg_binary_cache is not None:
-        return _ffmpeg_binary_cache
-
     result: dict[str, dict[str, str | None]] = {}
     for name in ("ffmpeg", "ffprobe"):
         path = shutil.which(name)
@@ -94,7 +90,6 @@ async def _get_ffmpeg_binary_status() -> dict[str, dict[str, str | None]]:
                 entry["version"] = None
         result[name] = entry
 
-    _ffmpeg_binary_cache = result
     return result
 
 
