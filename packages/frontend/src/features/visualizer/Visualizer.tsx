@@ -751,32 +751,41 @@ export function Visualizer() {
       className={`viz-page ${focusMode ? "viz-focus-mode" : ""} ${chromeVisible ? "" : "viz-chrome-hidden"}`}
       data-viz-overlay={openOverlay ?? ""}
     >
+      {/* Animated mesh gradient background — responds to audio energy */}
+      <div className={`viz-mesh-bg ${isPlaying ? "viz-mesh-active" : ""}`} />
+      {/* Audio-reactive pulse rings behind stage */}
+      <div className="viz-bg-reactive" />
       {/* Plan 1.3 — dims the stage while a floating overlay is open; the
           document outside-click listener above closes the overlay on tap. */}
       {openOverlay !== null && <div className="viz-overlay-scrim" aria-hidden="true" />}
       {!libraryLoading && libraryFiles.length === 0 && (
-        <div className="absolute inset-0 z-[200] flex flex-col items-center justify-center bg-[var(--viz-bg-base)] p-8 text-center">
-          <div className="w-16 h-16 rounded-full bg-white/10 border border-white/20 flex items-center justify-center mx-auto mb-4">
-            <Music size={32} className="text-white/40" />
-          </div>
-          <h3 className="text-lg font-bold text-white mb-2">No audio tracks yet</h3>
-          <p className="text-white/60 text-sm mb-6 max-w-md">
-            Add audio files to your media library to use the visualizer. Drag and drop
-            audio files anywhere in the Studio, or browse the Media Library.
-          </p>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setShowAudioBrowser(true)}
-              className="px-4 py-2 bg-primary hover:bg-primary/90 text-white rounded-lg text-sm font-medium transition-colors"
-            >
-              Browse Library
-            </button>
-            <button
-              onClick={() => void navigate("/create/music-video")}
-              className="px-4 py-2 bg-white/10 border border-white/20 hover:bg-white/20 text-white rounded-lg text-sm font-medium transition-colors"
-            >
-              Create Music Video
-            </button>
+        <div className="viz-empty-hero">
+          <div className="viz-empty-card">
+            <div className="viz-empty-icon">
+              <Music size={32} />
+            </div>
+            <h3 className="viz-empty-card-title">No audio tracks yet</h3>
+            <p className="viz-empty-sub">
+              Add audio files to your media library to use the visualizer. Drag and drop
+              audio files anywhere in the Studio, or browse the Media Library.
+            </p>
+            <div className="viz-empty-actions">
+              <button
+                onClick={() => setShowAudioBrowser(true)}
+                className="viz-empty-cta"
+              >
+                Browse Library
+              </button>
+              <button
+                onClick={() => void navigate("/create/music-video")}
+                className="viz-empty-link"
+              >
+                Create Music Video
+              </button>
+            </div>
+            <p className="viz-empty-tip">
+              Tip: you can also drop audio files directly onto the visualizer canvas.
+            </p>
           </div>
         </div>
       )}
@@ -1089,7 +1098,7 @@ export function Visualizer() {
       <VizFooter audioData={liveAudioData} />
 
       {error && (
-        <div className="viz-error-bar" role="alert">
+        <div className="viz-error-bar viz-glass" role="alert">
           <AlertCircle size={14} />
           <span className="flex-1">{error}</span>
           <button
@@ -1103,7 +1112,7 @@ export function Visualizer() {
                 }
               }, 50);
             }}
-            className="text-[11px] px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-white transition-colors"
+            className="viz-interactive viz-glass-accent text-xs"
           >
             Retry
           </button>

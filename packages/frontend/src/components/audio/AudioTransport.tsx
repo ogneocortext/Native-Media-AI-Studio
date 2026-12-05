@@ -143,7 +143,7 @@ export function AudioTransport({
     <div
       role="group"
       aria-label={ariaLabel}
-      className={`flex items-center gap-3 min-w-0 flex-1 ${className}`}
+      className={`viz-transport flex items-center gap-4 min-w-0 flex-1 ${className}`}
     >
       {src && (
         <audio
@@ -155,7 +155,7 @@ export function AudioTransport({
           crossOrigin={crossOrigin}
           autoPlay={autoPlay}
           preload="metadata"
-          className="hidden"
+          className="hidden viz-audio"
           onPlay={onPlay}
           onPause={onPause}
           onEnded={onEnded}
@@ -170,40 +170,35 @@ export function AudioTransport({
         disabled={!el}
         aria-label={playing ? "Pause" : "Play"}
         title={playing ? "Pause" : "Play"}
-        className="shrink-0 w-9 h-9 rounded-full bg-[var(--color-primary)] text-white flex items-center justify-center hover:opacity-90 transition-opacity disabled:opacity-40"
+        className={`viz-transport-btn viz-transport-btn--play shrink-0 disabled:opacity-40`}
       >
-        {playing ? <Pause size={16} /> : <Play size={16} className="ml-0.5" />}
+        {playing ? <Pause size={17} /> : <Play size={17} className="ml-0.5" />}
       </button>
 
-      <span
-        className="shrink-0 text-xs font-mono text-[var(--text-secondary)] tabular-nums"
-        aria-hidden="true"
-      >
-        {formatTime(current)} / {formatTime(duration)}
-      </span>
+      <div className="viz-progress-wrap flex-1 min-w-0">
+        <span className="viz-time-readout text-xs">
+          {formatTime(current)} / {formatTime(duration)}
+        </span>
+        <div className="viz-progress-bar relative" onPointerDown={() => { scrubbingRef.current = true; }} onPointerUp={() => { scrubbingRef.current = false; }}>
+          <input
+            type="range"
+            min={0}
+            max={max}
+            step={0.01}
+            value={Math.min(current, max)}
+            disabled={!el || max === 0}
+            aria-label="Seek"
+            onChange={(e) => seek(Number(e.target.value))}
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+          />
+          <div
+            className="viz-progress-fill absolute left-0 top-0 h-full origin-left"
+            style={{ transform: `scaleX(${max > 0 ? current / max : 0})` }}
+          />
+        </div>
+      </div>
 
-      <input
-        type="range"
-        min={0}
-        max={max}
-        step={0.01}
-        value={Math.min(current, max)}
-        disabled={!el || max === 0}
-        aria-label="Seek"
-        onPointerDown={() => {
-          scrubbingRef.current = true;
-        }}
-        onPointerUp={() => {
-          scrubbingRef.current = false;
-        }}
-        onPointerCancel={() => {
-          scrubbingRef.current = false;
-        }}
-        onChange={(e) => seek(Number(e.target.value))}
-        className="flex-1 min-w-16 h-1.5 accent-[var(--color-primary)] cursor-pointer disabled:opacity-40"
-      />
-
-      <div className="shrink-0 flex items-center gap-1.5">
+      <div className="shrink-0 flex items-center gap-2">
         <button
           type="button"
           onClick={toggleMute}
@@ -211,9 +206,9 @@ export function AudioTransport({
           aria-label={muted ? "Unmute" : "Mute"}
           aria-pressed={muted}
           title={muted ? "Unmute" : "Mute"}
-          className="w-8 h-8 rounded-md flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/5 transition-colors disabled:opacity-40"
+          className="viz-transport-btn shrink-0 disabled:opacity-40"
         >
-          {muted || volume === 0 ? <VolumeX size={15} /> : <Volume2 size={15} />}
+          {muted || volume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
         </button>
         <input
           type="range"
@@ -224,18 +219,19 @@ export function AudioTransport({
           disabled={!el}
           aria-label="Volume"
           onChange={(e) => setVol(Number(e.target.value))}
-          className="w-20 h-1.5 accent-[var(--color-primary)] cursor-pointer disabled:opacity-40"
+          className="w-24 h-1.5 cursor-pointer disabled:opacity-40 viz-scrollbar"
         />
       </div>
 
-      <label className="shrink-0 flex items-center gap-1 text-xs text-[var(--text-secondary)]">
+      <label className="shrink-0 flex items-center gap-2 text-xs viz-text-3">
+        <span className="shrink-0">×</span>
         <select
           value={rate}
           disabled={!el}
           aria-label="Playback speed"
           title="Playback speed"
           onChange={(e) => changeRate(Number(e.target.value))}
-          className="bg-[var(--bg-primary)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-xs rounded-md px-1.5 py-1 disabled:opacity-40"
+          className="viz-track-select text-xs bg-transparent border-transparent py-0 disabled:opacity-40"
         >
           {SPEEDS.map((s) => (
             <option key={s} value={s}>
