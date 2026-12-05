@@ -158,7 +158,7 @@
   background:
     radial-gradient(
       60% 40% at 50% 30%,
-      color-mix(in oklch, var(--viz-sunset-1) 10%, transparent),
+      color-mix(in oklch, var(--viz-sunset-1) 16%, transparent),
       transparent 70%
     ),
     var(--viz-bg-base);
@@ -174,12 +174,12 @@
   background:
     repeating-linear-gradient(
       to right,
-      color-mix(in oklch, var(--viz-sunset-1) 22%, transparent) 0 1px,
+      color-mix(in oklch, var(--viz-sunset-1) 34%, transparent) 0 1px,
       transparent 1px 56px
     ),
     repeating-linear-gradient(
       to top,
-      color-mix(in oklch, var(--viz-sunset-1) 18%, transparent) 0 1px,
+      color-mix(in oklch, var(--viz-sunset-2) 26%, transparent) 0 1px,
       transparent 1px 34px
     );
   transform: perspective(340px) rotateX(62deg);
@@ -195,8 +195,10 @@
   top: 60%;
   height: 2px;
   background: var(--viz-sunset);
-  opacity: 0.55;
-  box-shadow: 0 0 18px 2px var(--viz-sunset-glow);
+  opacity: 0.95;
+  box-shadow:
+    0 0 26px 3px var(--viz-sunset-glow),
+    0 0 42px 6px oklch(74% 0.18 58 / 0.25);
   pointer-events: none;
 }
 
@@ -212,10 +214,11 @@
   background:
     linear-gradient(var(--viz-bg-surface), var(--viz-bg-surface)) padding-box,
     var(--viz-sunset) border-box;
-  border: 1px solid transparent;
+  border: 2px solid transparent;
   border-radius: var(--viz-radius-panel);
   box-shadow:
     var(--viz-elev-2),
+    0 0 32px color-mix(in oklch, var(--viz-sunset-1) 22%, transparent),
     inset 0 1px 0 color-mix(in oklch, var(--viz-text-1) 7%, transparent);
 }
 
