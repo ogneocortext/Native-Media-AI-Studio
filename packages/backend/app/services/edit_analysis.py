@@ -290,47 +290,6 @@ def build_edit_analysis(
 
 
 # ---------------------------------------------------------------------------
-# Beat-grid snapping
-# ---------------------------------------------------------------------------
-
-
-def snap_cut_points(
-    analysis: dict[str, Any],
-    beat_times: list[float],
-    *,
-    max_shift: float = 0.75,
-) -> dict[str, Any]:
-    """Snap scene cut points to the nearest beat within ``max_shift`` seconds.
-
-    Music-video editing cuts on musical reasons (downbeats, phrase starts),
-    not on the exact frame the visual changes. Scene detection finds *where*
-    the shot changes; the beat grid decides *when* the cut should land.
-    Returns a copy of ``analysis`` with ``snapped_cut_points`` added --
-    points with no beat within ``max_shift`` keep their detected time.
-    """
-    grid = sorted(float(b) for b in beat_times if b >= 0)
-    if not grid:
-        return analysis
-    import bisect
-
-    snapped: list[float] = []
-    for t in analysis.get("cut_points") or []:
-        i = bisect.bisect_left(grid, t)
-        candidates = []
-        if i < len(grid):
-            candidates.append(grid[i])
-        if i > 0:
-            candidates.append(grid[i - 1])
-        best = min(candidates, key=lambda g: abs(g - t)) if candidates else t
-        snapped.append(round(best if abs(best - t) <= max_shift else t, 3))
-
-    out = dict(analysis)
-    out["snapped_cut_points"] = snapped
-    out["beat_grid_points"] = len(grid)
-    return out
-
-
-# ---------------------------------------------------------------------------
 # Rough-cut export
 # ---------------------------------------------------------------------------
 

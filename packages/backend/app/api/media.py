@@ -344,8 +344,6 @@ async def edit_analysis(body: EditAnalysisRequest) -> EditAnalysisResponse:
     if not body.refresh:
         cached = _read_cached_edit_analysis(target, body.threshold)
         if cached is not None:
-            if body.beat_times:
-                cached = ea.snap_cut_points(cached, body.beat_times)
             return EditAnalysisResponse(
                 path=str(target), cached=True, analysis=cached
             )
@@ -355,10 +353,6 @@ async def edit_analysis(body: EditAnalysisRequest) -> EditAnalysisResponse:
     except Exception as exc:
         logger.exception("edit analysis failed for %s", target)
         return EditAnalysisResponse(path=str(target), error=str(exc))
-
-    analysis: dict | None = None
-    if body.beat_times:
-        analysis = ea.snap_cut_points(analysis, body.beat_times)
 
     await asyncio.to_thread(
         _write_cached_edit_analysis, target, body.threshold, analysis
