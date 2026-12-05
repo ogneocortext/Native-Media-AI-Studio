@@ -25,29 +25,35 @@ export type { NotificationItem, NotificationPreferences };
 
 const MAX_HISTORY = 100;
 
-// Grouping/prefs/toast routing lives in notificationFormat.ts, which knows
-// the real backend event types and both job_update payload shapes.
-function groupKeyFor(name: string, data: Record<string, unknown> | null): string | null {
-  return name ? notificationGroupKey(name, data) : null;
-}
+  // Grouping/prefs/toast routing lives in notificationFormat.ts, which knows
+  // the real backend event types and both job_update payload shapes.
+  function groupKeyFor(name: string, data: Record<string, unknown> | null): string | null {
+    return name ? notificationGroupKey(name, data) : null;
+  }
 
-interface NotificationState {
-  items: NotificationItem[];
-  /** Ids the user has read. Note: countUnread recomputes on every mutation,
-   * so "mark all read" survives subsequent SSE items. */
-  readIds: string[];
-  unreadCount: number;
-  preferences: NotificationPreferences;
-  isPanelOpen: boolean;
+  interface NotificationState {
+    items: NotificationItem[];
+    /** Ids the user has read. Note: countUnread recomputes on every mutation,
+     * so "mark all read" survives subsequent SSE items. */
+    readIds: string[];
+    unreadCount: number;
+    preferences: NotificationPreferences;
+    isPanelOpen: boolean;
 
-  // Actions
-  addItem: (item: NotificationItem) => void;
+    /** Last backend health status that was surfaced as a toast, so repeated
+     * SSE health events (health_update + system.health_changed fire together
+     * on every health tick) don't re-toast the same status. */
+    lastToastedHealthStatus: string | null;
+
+    // Actions
+    addItem: (item: NotificationItem) => void;
   addItems: (items: NotificationItem[]) => void;
   markAllRead: () => void;
   markRead: (id: string) => void;
   clearAll: () => void;
   setPreferences: (prefs: NotificationPreferences) => void;
   setPanelOpen: (open: boolean) => void;
+  setLastToastedHealthStatus: (status: string | null) => void;
   loadHistory: () => Promise<void>;
   syncSinceLastId: () => Promise<void>;
   flushOfflineQueue: () => void;
@@ -70,6 +76,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   unreadCount: 0,
   preferences: getNotificationPreferences(),
   isPanelOpen: false,
+  lastToastedHealthStatus: null,
 
   addItem: (item) => {
     set((state) => {
@@ -158,6 +165,9 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   },
 
   setPanelOpen: (open) => set({ isPanelOpen: open }),
+
+  setLastToastedHealthStatus: (status: string | null) =>
+    set({ lastToastedHealthStatus: status }),
 
   loadHistory: async () => {
     try {
@@ -282,15 +292,50 @@ function handleIncomingSSE(message: Record<string, unknown>, get: () => Notifica
 
   // Interruptive surfacing: toasts for events the user should see even when
   // the panel is closed. Job lifecycle toasts stay with jobStore.
+  //
+  // Dedupe health toasts: the backend publishes both health_update and
+  // system.health_changed on every health tick, so the same status would
+  // re-toast forever. Only surface a health toast when the status actually
+  // changes. Always remember the last status seen so a recovery→regression
+  // cycle re-toasts.
+  let healthStatus: string | null = null;
+  if (name === "system.health_changed" || name === "health_update") {
+    healthStatus =
+      typeof data.status === "string"
+        ? data.status
+        : typeof data.overall === "string"
+          ? data.overall
+          : null;
+    // Always remember the last health status seen, even when the current
+    // status doesn't warrant a toast (e.g. "healthy"). This way a recovery
+    // followed by re-degradation re-toasts correctly.
+    if (healthStatus) {
+      get().setLastToastedHealthStatus(healthStatus);
+    }
+  }
+
   const directive = toastForEvent({ type: name, data, priority }, prefs);
   if (directive) {
-    showToast(directive.message, {
-      type: directive.toastType,
-      detail: directive.detail,
-      duration: directive.duration,
-      priority: priority === "urgent" ? "urgent" : priority === "high" ? "high" : "medium",
-      key: `notif-${id}`,
-    });
+    if (healthStatus) {
+      const lastToasted = get().lastToastedHealthStatus;
+      if (healthStatus !== lastToasted) {
+        showToast(directive.message, {
+          type: directive.toastType,
+          detail: directive.detail,
+          duration: directive.duration,
+          priority: priority === "urgent" ? "urgent" : priority === "high" ? "high" : "medium",
+          key: `notif-${id}`,
+        });
+      }
+    } else {
+      showToast(directive.message, {
+        type: directive.toastType,
+        detail: directive.detail,
+        duration: directive.duration,
+        priority: priority === "urgent" ? "urgent" : priority === "high" ? "high" : "medium",
+        key: `notif-${id}`,
+      });
+    }
   }
 }
 
