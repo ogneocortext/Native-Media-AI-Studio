@@ -718,8 +718,8 @@ export function AnimationStudio() {
             >
               <canvas ref={canvasRef} width={640} height={360} className="max-w-full max-h-full" />
               {!theatreReady && (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/60">
-                  <p className="text-muted flex items-center gap-2">
+                <div className="absolute inset-0 flex items-center justify-center bg-[color-mix(in_oklch,var(--color-foreground)_60%_transparent)]">
+                  <p className="text-[var(--color-muted)] flex items-center gap-2">
                     <Sparkles size={16} className="animate-pulse" /> Loading Theatre.js...
                   </p>
                 </div>
@@ -730,7 +730,7 @@ export function AnimationStudio() {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => applyFrame(0)}
-                  className="p-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-white transition-colors"
+                  className="viz-interactive viz-glass p-2 rounded-lg"
                   title="Skip to start"
                 >
                   <SkipBack size={14} />
@@ -740,14 +740,14 @@ export function AnimationStudio() {
                     if (!isPlaying && timeRef.current >= DURATION) applyFrame(0);
                     setIsPlaying(!isPlaying);
                   }}
-                  className="btn btn-primary"
+                  className="viz-interactive viz-glass-accent"
                 >
                   {isPlaying ? <Pause size={16} /> : <Play size={16} />}
                   {isPlaying ? "Pause" : "Play"}
                 </button>
                 <button
                   onClick={() => applyFrame(DURATION)}
-                  className="p-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-white transition-colors"
+                  className="viz-interactive viz-glass p-2 rounded-lg"
                   title="Skip to end"
                 >
                   <SkipForward size={14} />
@@ -755,20 +755,20 @@ export function AnimationStudio() {
                 <button onClick={handleReset} className="btn btn-secondary">
                   <RotateCcw size={16} /> Reset
                 </button>
-                <span className="text-sm text-muted font-mono ml-auto">
+                <span className="text-sm text-[var(--color-muted)] font-mono ml-auto">
                   {currentTime.toFixed(2)}s / {DURATION}s
                 </span>
               </div>
 
               <div
-                className="relative h-12 bg-gray-800 rounded-lg cursor-pointer overflow-hidden"
+                className="relative h-12 bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] rounded-lg cursor-pointer overflow-hidden border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]"
                 onClick={handleTimelineClick}
               >
                 <div className="absolute inset-0 flex items-end">
                   {TRACKS.map((track, i) => (
                     <div
                       key={track.id}
-                      className="flex-1 border-r border-gray-700/50"
+                      className="flex-1 border-r border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]"
                       style={{ height: `${(i + 1) * 20}%` }}
                     />
                   ))}
@@ -866,9 +866,9 @@ export function AnimationStudio() {
                   return (
                     <div
                       key={kf.id}
-                      className="grid grid-cols-12 gap-2 text-sm px-2 py-1.5 rounded hover:bg-white/5 items-center"
+                      className="viz-interactive viz-glass grid grid-cols-12 gap-2 text-sm px-2 py-1.5 rounded hover:border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] items-center"
                     >
-                      <span className="col-span-1 text-muted">{i + 1}</span>
+                      <span className="col-span-1 text-[var(--color-muted)]">{i + 1}</span>
                       <span className="col-span-4 flex items-center gap-2">
                         <span
                           className="w-2 h-2 rounded-full"
@@ -876,7 +876,7 @@ export function AnimationStudio() {
                         />
                         {track?.label}
                       </span>
-                      <span className="col-span-3 font-mono text-muted">{kf.time.toFixed(2)}s</span>
+                      <span className="col-span-3 font-mono text-[var(--color-muted)]">{kf.time.toFixed(2)}s</span>
                       <span className="col-span-3 font-mono">
                         {kf.value.toFixed(2)}
                         {track?.unit ?? ""}
@@ -884,7 +884,7 @@ export function AnimationStudio() {
                       <span className="col-span-1">
                         <button
                           onClick={() => handleDeleteKeyframe(kf.id)}
-                          className="p-1 rounded hover:bg-red-500/20 text-muted hover:text-red-400 transition-colors"
+                          className="viz-interactive viz-glass p-1 rounded hover:border-[color-mix(in_oklch,var(--color-danger)_45%_transparent)] text-[var(--color-muted)] hover:text-[var(--color-danger)] transition-colors"
                         >
                           <Trash2 size={12} />
                         </button>
@@ -1135,12 +1135,12 @@ export function AnimationStudio() {
                 <button
                   key={preset.name}
                   onClick={() => handleApplyPreset(preset)}
-                  className="p-3 rounded-xl bg-gray-800 hover:bg-gray-700 border border-gray-700 hover:border-violet-500/30 text-left transition-all"
+                  className="viz-interactive viz-glass p-3 rounded-xl border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] text-left transition-all"
                 >
-                  <Sparkles size={14} className="text-violet-400 mb-1" />
-                  <p className="text-sm font-medium text-foreground">{preset.name}</p>
-                  <p className="text-[11px] text-muted leading-snug">{preset.description}</p>
-                  <p className="text-[11px] text-muted mt-1">{preset.keyframes.length} keyframes</p>
+                  <Sparkles size={14} className="text-[var(--color-primary)] mb-1" />
+                  <p className="text-sm font-medium text-[var(--color-foreground)]">{preset.name}</p>
+                  <p className="text-[11px] text-[var(--color-muted)] leading-snug">{preset.description}</p>
+                  <p className="text-[11px] text-[var(--color-muted)] mt-1">{preset.keyframes.length} keyframes</p>
                 </button>
               ))}
             </div>
@@ -1151,10 +1151,10 @@ export function AnimationStudio() {
               {TRACKS.map((track) => (
                 <div
                   key={track.id}
-                  className={`p-2 rounded-lg border transition-colors ${
+                  className={`viz-interactive p-2 rounded-lg border transition-colors ${
                     selectedTrack === track.id
-                      ? "border-violet-500/50 bg-violet-500/5"
-                      : "border-transparent"
+                      ? "viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]"
+                      : "viz-glass border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)]"
                   }`}
                 >
                   <div

@@ -151,21 +151,21 @@ export function Dashboard() {
   return (
     <div className="max-w-[900px] mx-auto p-6">
       <div className="pt-2 pb-1">
-        <p className="text-2xl font-bold tracking-tight">Good {dayPart}, Maya 👋</p>
-        <p className="text-sm text-muted mt-1">{dateLine}</p>
+        <p className="text-2xl font-bold tracking-tight text-[var(--color-foreground)]">Good {dayPart}, Maya 👋</p>
+        <p className="text-sm text-[var(--color-muted)] mt-1">{dateLine}</p>
       </div>
       <QuickStartBanner />
       {/* Hero — one job, one button */}
       <div className="text-center py-8">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-xs text-violet-300">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full viz-glass-accent text-xs text-[color-mix(in_oklch,var(--color-text-inverse)_80%_transparent)] border border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]">
           <Sparkles size={12} /> Local • private • no upload limits
         </div>
-        <h1 className="text-4xl font-extrabold tracking-tight mt-4">
+        <h1 className="text-4xl font-extrabold tracking-tight mt-4 text-[var(--color-foreground)]">
           Drop your song.
           <br />
-          <span className="text-violet-400">Get your video.</span>
+          <span className="text-[var(--color-primary)]">Get your video.</span>
         </h1>
-        <p className="text-muted mt-3 max-w-[560px] mx-auto leading-relaxed">
+        <p className="text-[var(--color-muted)] mt-3 max-w-[560px] mx-auto leading-relaxed">
           Three steps. No tabs to learn. Pick a track, pick a vibe, export for YouTube.
         </p>
       </div>
@@ -227,65 +227,68 @@ export function Dashboard() {
             openPicker();
           }
         }}
-        className={`group relative rounded-2xl border-2 border-dashed p-10 text-center cursor-pointer transition-all ${dragOver ? "border-violet-500 bg-violet-500/10" : "border-white/10 bg-white/[0.02] hover:border-violet-500/40 hover:bg-violet-500/5"}`}
+        className={`group relative rounded-2xl border-2 p-10 text-center cursor-pointer transition-all ${dragOver ? "viz-interactive viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]" : "viz-interactive viz-glass border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] hover:bg-[color-mix(in_oklch,var(--color-primary)_10%_transparent)]"}`}
       >
         <div
-          className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto shadow-lg shadow-violet-600/20 group-hover:scale-105 transition-transform"
+          className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto shadow-lg shadow-[color-mix(in_oklch,var(--color-primary)_35%_transparent)] group-hover:scale-105 transition-transform"
           style={{
             background:
               "linear-gradient(in oklch, 135deg, oklch(55% 0.22 260), oklch(65% 0.25 310))",
           }}
         >
-          <Music2 size={24} className="text-white" />
+          <Music2 size={24} className="text-[var(--color-text-inverse)]" />
         </div>
-        <p className="text-lg font-bold text-foreground mt-4">Drop audio file here</p>
-        <p className="text-sm text-muted mt-1">
+        <p className="text-lg font-bold text-[var(--color-foreground)] mt-4">Drop audio file here</p>
+        <p className="text-sm text-[var(--color-muted)] mt-1">
           MP3, WAV, FLAC • max 500 MB • or click to browse • paste works too
         </p>
         {probing && (
-          <p className="text-xs text-violet-300 mt-3 inline-flex items-center gap-1.5">
+          <p className="text-xs text-[color-mix(in_oklch,var(--color-primary)_70%_transparent)] mt-3 inline-flex items-center gap-1.5">
             <Loader2 size={12} className="animate-spin" /> Checking audio…
           </p>
         )}
-        {!probing && probeHint && <p className="text-xs text-emerald-400 mt-3">{probeHint}</p>}
+        {!probing && probeHint && <p className="text-xs text-[var(--color-success)] mt-3">{probeHint}</p>}
         {dropError && (
           <p
             role="alert"
-            className="text-xs text-amber-300 mt-3 inline-flex items-center gap-1.5 max-w-[480px] mx-auto"
+            className="text-xs text-[color-mix(in_oklch,var(--color-danger)_70%_transparent)] mt-3 inline-flex items-center gap-1.5 max-w-[480px] mx-auto"
           >
             <AlertCircle size={12} className="shrink-0" /> {dropError}
           </p>
         )}
-        <p className="text-xs text-muted mt-3 inline-flex items-center gap-1.5">
-          <Check size={12} className="text-emerald-400" /> Analyzed on your GPU — beats, tempo,
+        <p className="text-xs text-[var(--color-muted)] mt-3 inline-flex items-center gap-1.5">
+          <Check size={12} className="text-[var(--color-success)]" /> Analyzed on your GPU — beats, tempo,
           sections auto-detected
         </p>
         <div className="mt-6">
-          <span className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-violet-600 text-white font-semibold shadow-md">
+          <span className="viz-interactive viz-glass-accent inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-semibold shadow-[color-mix(in_oklch,var(--color-primary)_35%_transparent)]">
             <Wand2 size={16} /> Start — 3 steps <ArrowRight size={14} />
           </span>
         </div>
-        <p className="text-[11px] text-muted mt-3">
+        <p className="text-[11px] text-[var(--color-muted)] mt-3">
           You’ll pick style next. We handle cuts on the beat.
         </p>
       </div>
 
       {wizardDraft && (
-        <Card title="Continue your music video" className="mt-6 border-l-4 border-violet-500 bg-violet-500/5">
+        <Card
+          title="Continue your music video"
+          className="mt-6 viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]"
+        >
           <div className="p-4 space-y-2">
-            <p className="text-sm font-semibold text-foreground">
+            <p className="text-sm font-semibold text-[var(--color-foreground)]">
               "{wizardDraft.audioName ?? "untitled"}" — step{" "}
-              <span className="text-violet-300">
+              <span className="text-[color-mix(in_oklch,var(--color-primary)_70%_transparent)]">
                 {STEPS.find((s) => s.id === wizardDraft.step)?.label ?? wizardDraft.step}
               </span>
               saved
             </p>
-            <p className="text-xs text-muted">
+            <p className="text-xs text-[var(--color-muted)]">
               Your style choices are waiting. Pick the track again and we'll resume where you left off.
             </p>
             <button
               onClick={() => void handleResumeDraft(wizardDraft)}
-              className="px-4 py-2 bg-violet-600 hover:bg-violet-500 text-white rounded-lg text-sm font-medium"
+              className="viz-interactive viz-glass-accent px-4 py-2 rounded-lg text-xs font-semibold"
             >
               Resume
             </button>
@@ -302,27 +305,27 @@ export function Dashboard() {
         ].map((s) => (
           <div
             key={s.n}
-            className="rounded-xl border border-white/5 bg-white/[0.02] p-4 text-center"
+            className="viz-interactive viz-glass rounded-xl border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] p-4 text-center hover:border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]"
           >
-            <div className="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mx-auto text-xs font-bold text-white">
+            <div className="w-7 h-7 rounded-full bg-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] flex items-center justify-center mx-auto text-xs font-bold text-[var(--color-foreground)]">
               {s.n}
             </div>
-            <p className="text-sm font-bold text-foreground mt-2">{s.title}</p>
-            <p className="text-xs text-muted mt-1">{s.desc}</p>
+            <p className="text-sm font-bold text-[var(--color-foreground)] mt-2">{s.title}</p>
+            <p className="text-xs text-[var(--color-muted)] mt-1">{s.desc}</p>
           </div>
         ))}
       </div>
 
       {/* Recent — only if you have something, otherwise hide */}
       {isLoading && !hasOutputs && (
-        <Card title="Your recent videos" className="mt-6">
+        <Card title="Your recent videos" className="mt-6 viz-glass">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="rounded-xl overflow-hidden border border-white/5 bg-black/20">
-                <div className="aspect-video bg-white/5 animate-pulse" />
+              <div key={i} className="rounded-xl overflow-hidden border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] viz-glass">
+                <div className="aspect-video bg-[color-mix(in_oklch,var(--color-foreground)_5%_transparent)] animate-pulse" />
                 <div className="p-2 space-y-1.5">
-                  <div className="h-3 bg-white/5 rounded animate-pulse" />
-                  <div className="h-2 bg-white/5 rounded w-2/3 animate-pulse" />
+                  <div className="h-3 bg-[color-mix(in_oklch,var(--color-foreground)_5%_transparent)] rounded animate-pulse" />
+                  <div className="h-2 bg-[color-mix(in_oklch,var(--color-foreground)_5%_transparent)] rounded w-2/3 animate-pulse" />
                 </div>
               </div>
             ))}
@@ -330,12 +333,12 @@ export function Dashboard() {
         </Card>
       )}
       {hasOutputs && (
-        <Card title="Your recent videos" className="mt-6">
+        <Card title="Your recent videos" className="mt-6 viz-glass">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {recentOutputs.slice(0, 4).map((o) => (
               <div
                 key={o.path}
-                className="group relative rounded-xl overflow-hidden border border-white/5 bg-black/20 hover:border-violet-500/30 transition-colors"
+                className="group relative rounded-xl overflow-hidden border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] viz-glass hover:border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] transition-colors"
               >
                 <a
                   href={getOutputUrl(o.relative_path)}
@@ -343,7 +346,7 @@ export function Dashboard() {
                   rel="noreferrer"
                   className="block"
                 >
-                  <div className="aspect-video bg-white/5 flex items-center justify-center">
+                  <div className="aspect-video bg-[color-mix(in_oklch,var(--color-foreground)_5%_transparent)] flex items-center justify-center">
                     {o.cover_image && !failedThumbs.has(o.cover_image) ? (
                       <img
                         src={getOutputUrl(o.cover_image)}
@@ -359,22 +362,22 @@ export function Dashboard() {
                         onError={() => markThumbFailed(o.relative_path)}
                       />
                     ) : o.file_type === "audio" ? (
-                      <Music2 size={24} className="text-violet-400" />
+                      <Music2 size={24} className="text-[var(--color-primary)]" />
                     ) : (
-                      <Film size={20} className="text-muted" />
+                      <Film size={20} className="text-[var(--color-muted)]" />
                     )}
                   </div>
                   <div className="p-2">
-                    <p className="text-xs font-medium text-foreground truncate" title={o.filename}>
+                    <p className="text-xs font-medium text-[var(--color-foreground)] truncate" title={o.filename}>
                       {o.filename}
                     </p>
-                    <p className="text-[11px] text-muted">{formatFileSize(o.size_bytes)}</p>
+                    <p className="text-[11px] text-[var(--color-muted)]">{formatFileSize(o.size_bytes)}</p>
                   </div>
                 </a>
                 <button
                   onClick={(e) => void handleDelete(e, o)}
                   disabled={deleting === o.relative_path}
-                  className="absolute top-1 right-1 p-1.5 rounded-lg bg-black/60 backdrop-blur-sm text-white/70 hover:text-red-400 hover:bg-red-500/20 opacity-0 group-hover:opacity-100 transition-all disabled:opacity-50"
+                  className="absolute top-1 right-1 p-1.5 rounded-lg viz-interactive viz-glass-accent-2 text-[color-mix(in_oklch,var(--color-danger)_70%_transparent)] hover:text-[var(--color-danger)] hover:bg-[color-mix(in_oklch,var(--color-danger)_15%_transparent)] opacity-0 group-hover:opacity-100 transition-all disabled:opacity-50"
                   title="Delete"
                 >
                   <Trash2 size={14} />
@@ -386,16 +389,16 @@ export function Dashboard() {
       )}
 
       {hasActiveJobs && !hasOutputs && (
-        <Card className="mt-6">
-          <p className="text-sm text-foreground font-semibold flex items-center gap-2">
-            <Film size={14} className="text-violet-400" /> Jobs in progress
+        <Card className="mt-6 viz-glass">
+          <p className="text-sm text-[var(--color-foreground)] font-semibold flex items-center gap-2">
+            <Film size={14} className="text-[var(--color-primary)]" /> Jobs in progress
           </p>
-          <p className="text-xs text-muted mt-1">
+          <p className="text-xs text-[var(--color-muted)] mt-1">
             Check Queue — videos render one at a time to avoid VRAM errors.
           </p>
           <button
             onClick={() => void navigate("/queue")}
-            className="mt-3 text-xs px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white hover:bg-white/10"
+            className="viz-interactive viz-glass mt-3 text-xs px-3 py-1.5 rounded-lg"
           >
             View Queue →
           </button>
@@ -403,22 +406,22 @@ export function Dashboard() {
       )}
 
       {!hasOutputs && !hasActiveJobs && (
-        <div className="mt-6 rounded-xl border border-white/5 bg-white/[0.02] p-4 flex items-start gap-3">
-          <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/20 flex items-center justify-center shrink-0">
-            <Image size={14} className="text-emerald-400" />
+        <div className="mt-6 rounded-xl border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] viz-glass p-4 flex items-start gap-3">
+          <div className="w-8 h-8 rounded-lg viz-glass-accent border border-[color-mix(in_oklch,var(--color-success)_45%_transparent)] flex items-center justify-center shrink-0">
+            <Image size={14} className="text-[var(--color-success)]" />
           </div>
           <div>
-            <p className="text-sm font-bold text-foreground">
+            <p className="text-sm font-bold text-[var(--color-foreground)]">
               First time? Use the Happyshrimp demo
             </p>
-            <p className="text-xs text-muted mt-1">
+            <p className="text-xs text-[var(--color-muted)] mt-1">
               We tested with your 7 tracks on E:\Generated by HappyShrimp(beta)\ — Try “Take the
               Crown” (4 min, 152 BPM, shortest). It analyzed in 3.1s and rendered a real 1080p clip
               in 6s.
             </p>
             <button
               onClick={() => void navigate("/music-video-wizard")}
-              className="mt-2 text-xs text-violet-300 light:text-violet-700 hover:underline"
+              className="viz-interactive viz-glass-accent mt-2 text-xs text-[color-mix(in_oklch,var(--color-primary)_70%_transparent)] hover:underline"
             >
               Open wizard →
             </button>
@@ -439,13 +442,13 @@ export function Dashboard() {
             { path: "/create/typography", label: "Kinetic Type" },
             { path: "/render/visualizer", label: "Visualizer" },
           ].map((l) => (
-            <button
-              key={l.path}
-              onClick={() => void navigate(l.path)}
-              className="px-3 py-1.5 rounded-lg border border-white/10 bg-white/[0.02] text-xs text-white/70 hover:text-white hover:border-violet-500/40 hover:bg-violet-500/5 transition-colors"
-            >
-              {l.label}
-            </button>
+              <button
+                key={l.path}
+                onClick={() => void navigate(l.path)}
+                className="viz-interactive viz-glass px-3 py-1.5 rounded-lg border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] text-xs text-[color-mix(in_oklch,var(--color-muted)_70%_transparent)] hover:text-[var(--color-foreground)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] hover:bg-[color-mix(in_oklch,var(--color-primary)_10%_transparent)] transition-colors"
+              >
+                {l.label}
+              </button>
           ))}
         </div>
       </div>
@@ -476,19 +479,19 @@ function QuickStartBanner() {
 
   return (
     <div
-      className="mb-4 rounded-xl border border-violet-500/25 bg-violet-500/5 p-4 flex items-center gap-3"
+      className="mb-4 rounded-xl border border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] viz-glass-accent p-4 flex items-center gap-3"
       data-testid="quick-start-banner"
     >
       <div className="flex-1">
-        <p className="text-sm text-white/85">New here? Make your first clip in five minutes.</p>
-        <p className="text-xs text-white/45 mt-0.5">
+        <p className="text-sm text-[var(--color-text-inverse)]">New here? Make your first clip in five minutes.</p>
+        <p className="text-xs text-[color-mix(in_oklch,var(--color-text-inverse)_60%_transparent)] mt-0.5">
           Six steps, no settings — you can leave at any time.
         </p>
       </div>
       <button
         type="button"
         onClick={() => void navigate("/onboarding")}
-        className="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium transition flex items-center gap-1.5"
+        className="viz-interactive viz-glass-accent px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5"
       >
         Quick start
         <ArrowRight size={14} />
@@ -500,7 +503,7 @@ function QuickStartBanner() {
           setDismissed(true);
         }}
         aria-label="Dismiss"
-        className="text-white/30 hover:text-white/60 transition px-1"
+        className="viz-interactive viz-glass text-[color-mix(in_oklch,var(--color-text-inverse)_30%_transparent)] hover:text-[color-mix(in_oklch,var(--color-text-inverse)_60%_transparent)] transition px-1"
       >
         ×
       </button>
