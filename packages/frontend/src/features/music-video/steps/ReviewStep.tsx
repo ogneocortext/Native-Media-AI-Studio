@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AudioTransport } from "../../../components/audio";
 import { Play, Download, CheckCircle2, AlertCircle, Clapperboard, ExternalLink } from "lucide-react";
 import { getVideoEditorUrl } from "../../../services/portConfig";
+import { BeatGridTimeline } from "../BeatGridTimeline";
 import type { AudioAnalysis } from "../types";
 
 export function ReviewStep({
@@ -60,6 +61,13 @@ export function ReviewStep({
       {audioUrl && (
         <AudioTransport src={audioUrl} className="w-full mt-4" ariaLabel="Track preview" />
       )}
+      <div className="mt-4">
+        <BeatGridTimeline
+          analysis={analysis}
+          generatedSections={generatedSections}
+          audioPath={analysis?.stored_path ?? null}
+        />
+      </div>
       {notes && notes.length > 0 && (
         <div className="mt-4 space-y-1.5">
           {notes.map((note, i) => (

@@ -34,6 +34,8 @@ export interface AudioAnalysis {
   sections: { type: string; start: number; end: number; energy: number }[];
   beat_count: number;
   beat_times?: number[];
+  downbeat_times?: number[];
+  phrase_times?: number[];
   onset_times?: number[];
   energy_curve?: number[];
   confidence?: number;

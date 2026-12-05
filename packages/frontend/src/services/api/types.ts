@@ -2198,6 +2198,15 @@ export interface RouteSceneResponse {
 }
 
 // recovered from pre-typed-fetch rewrite
+export interface AssembleJoinReport {
+  index: number;
+  type: string;
+  anchor: number;
+  measured: number;
+  offset_ms: number;
+  flagged: boolean;
+}
+
 export interface AssembleResponse {
   success: boolean;
   output_path: string | null;
@@ -2207,6 +2216,8 @@ export interface AssembleResponse {
   error: string | null;
   message: string | null;
   engine: string | null;
+  grid?: string | null;
+  joins?: AssembleJoinReport[] | null;
 }
 
 // recovered from pre-typed-fetch rewrite
