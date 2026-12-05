@@ -287,7 +287,13 @@ export function PostFX({
   const fx = useMemo(() => {
     const c = new EffectComposer(gl);
     c.addPass(new RenderPass(scene, camera));
-    const b = new UnrealBloomPass(new THREE.Vector2(size.width, size.height), 0.7, 0.55, 0.72);
+    // T-VIZ-62 — threshold-first bloom. The washed-out look was a threshold
+    // problem, not an intensity problem: at 0.72 every ordinarily bright
+    // surface (the pale orb above all) crossed into bloom and smeared. At
+    // 0.85 only near-emissive surfaces glow; the night-drive world (T-VIZ-63)
+    // authors its emitters past 1.0 deliberately. Strength stays beat-reactive
+    // below — it was never the wash source.
+    const b = new UnrealBloomPass(new THREE.Vector2(size.width, size.height), 0.7, 0.55, 0.85);
     c.addPass(b);
     // T-VIZ-24 — kaleidoscope mirror pass between bloom and grade.
     // uIntensity defaults to 0 (inert passthrough) until a preset/section

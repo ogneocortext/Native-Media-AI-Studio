@@ -1670,3 +1670,43 @@ evidence above.
 - **Verification:** frontend tsc --noEmit and the visualizer vitest files in Maya's sandbox (results in the commit report); the behavioral proof is the post-pull live check below.
 - **Acceptance:** flips to done on the live check after the owner pulls: load a track, switch to 2D before pressing play — the canvas invites play and names the loaded state instead of asking for a track; pause mid-song — the same loaded wording, never "drop a track"; unload the track — the original drop-a-track wording returns.
 - **Last session:** Maya, 2026-12-05 — diagnosed from the owner's report plus her own live reproduction, fixed in the same session. **Acceptance met the same morning** after the owner pulled 63a9bc2f: live check read all three states correctly (no track: "Drop a track to see it move"; loaded before play and after pause: "Press play to see it move / track loaded — visuals react to the beat"). Two adjacent observations from that reproduction are noted, not fixed here: the footer meters hold their last values while paused (they read the live-data snapshot, which stops updating), and the auto-hidden chrome does not reappear on pause until the pointer moves over the stage (reveal is pointer-driven by design).
+
+### T-VIZ-62 — Post chain: threshold-first bloom (overhaul phase 1a)
+
+- **Status:** doing
+- **Owner:** Maya
+- **Priority:** P2
+- **Estimate:** S
+- **Depends on:** none
+- **Goal:** First slice of the 3D overhaul the owner commissioned 2026-12-05 ("build it", after the night-drive pitch). The washed-out 3D look is a threshold problem, not an intensity problem (overhaul research, `~/workspace/research_notes/r3f-audio-visualizer-overhaul-research-20261205-1436/report.md`): UnrealBloomPass sat at threshold 0.72, so ordinary bright surfaces (the pale orb above all) bloom and smear. Raise the threshold so only near-emissive surfaces glow; the flagship world's emitters (T-VIZ-63) will be authored past 1.0 deliberately.
+- **What changed:** `VisualizationFX.tsx` — bloom threshold 0.72 → 0.85 with the doctrine recorded in a comment. Radius (0.55) and the beat-reactive strength formula are untouched in this slice; strength was never the wash source. The separate three-js-studio feature has its own bloom pass and is out of scope.
+- **Files:** packages/frontend/src/features/visualizer/VisualizationFX.tsx, docs/plans/tasks/visualizer.md (this entry and T-VIZ-63/64/65)
+- **Acceptance:** flips to done on the post-pull live grade: the geometric orb no longer smears milk across the stage center; genuinely bright elements (sun-class emitters) still glow. If legacy styles read flat at 0.85, the threshold moves with evidence, not by taste.
+
+### T-VIZ-63 — Flagship night-drive world (overhaul phase 1b)
+
+- **Status:** todo
+- **Owner:** Maya
+- **Priority:** P2
+- **Estimate:** L
+- **Depends on:** T-VIZ-62
+- **Goal:** Replace the demo-look 3D scene with the designed place from the owner's approved pitch (2026-12-05): a permanent indigo night highway — the striped sunset sun on the horizon IS the radial spectrum (bass swells its rings, treble sparks its detail), reflective road scrolling under a damped chase camera, wireframe ridge silhouettes, instanced foreground streamers (palms/poles), a chrome gantry carrying the track title. The scene shell (sky, road, sun, rig, post) is built to stay mounted while later styles become treatments of the world (T-VIZ-65). Budgets from the overhaul brief: <200 draw calls, DPR [1, 1.5], particles in a single draw, no shadows, at most two lights; judged by the T-VIZ-51/52 capture-and-score harness plus the owner's eye.
+- **Files:** packages/frontend/src/features/visualizer/viz-styles/ (new night-drive style + shell pieces), VisualizerScene.tsx wiring as needed
+
+### T-VIZ-64 — Live preview grid style picker (overhaul phase 2)
+
+- **Status:** todo
+- **Owner:** Maya
+- **Priority:** P3
+- **Estimate:** M
+- **Depends on:** T-VIZ-63
+- **Goal:** The owner's own pick from the 2026-12-05 inspiration sweep (Sonic Pulsar's home screen): the style picker becomes a grid of live previews, all reacting to the same track at a glance; click a tile to take the stage. Browsers cap live WebGL contexts, so the grid renders through ONE shared canvas with multiple viewports (drei View pattern) at low tile DPR; captured preview loops are the fallback if the shared-canvas route misses budget on the GTX 1070 Ti.
+
+### T-VIZ-65 — Style migration, weakest-first (overhaul phase 3)
+
+- **Status:** todo
+- **Owner:** Maya
+- **Priority:** P3
+- **Estimate:** L
+- **Depends on:** T-VIZ-63
+- **Goal:** Migrate the remaining viz-styles into the shell/treatment model weakest-first (the T-VIZ-53/56 precedent), each graded by the capture-and-score harness before the next begins. Includes the two loose ends noted during the T-VIZ-61 live check: the app switching itself back to 3D when track analysis completes (the mode should stay where the user put it), and the footer meters holding stale values while paused.
