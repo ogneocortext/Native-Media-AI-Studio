@@ -60,10 +60,13 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 1rem;
-  border-block-start: 1px solid var(--border-subtle);
+  border-block-start: 1px solid var(--viz-glass-border-subtle);
   font-size: 0.75rem;
   /* Secondary: the version string lives here and tertiary measured 2.6:1. */
-  color: var(--text-secondary);
+  color: var(--viz-glass-text-2);
+  background: var(--viz-glass-bg-raised);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .layout-footer-version {
@@ -259,7 +262,10 @@
   gap: 0.5rem;
   padding: 0.5rem;
   max-inline-size: 100%;
-  border-block-end: 1px solid var(--border-subtle);
+  border-block-end: 1px solid var(--viz-glass-border-subtle);
+  background: var(--viz-glass-bg-raised);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
 /* The Room owns its top strip: the topbar keeps its old overlay form
@@ -272,6 +278,8 @@
   inset-inline-end: 0;
   border-block-end: none;
   pointer-events: none;
+  background: transparent;
+  backdrop-filter: none;
 }
 .layout-root.room-route .layout-topbar :is(button, a, [role="button"]) {
   pointer-events: auto;
@@ -323,10 +331,14 @@
   flex-direction: column;
   gap: 0.5rem;
   padding: 0.75rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-primary);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--viz-glass-border-subtle);
+  background: var(--viz-glass-bg-raised);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    0 10px 30px oklch(0% 0 0 / 0.5),
+    inset 0 1px 0 color-mix(in oklch, var(--viz-glass-text-1) 8%, transparent);
   z-index: 50;
 }
 .notification-panel-header {
@@ -398,10 +410,20 @@
   align-items: flex-start;
   gap: 0.5rem;
   padding: 0.5rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--viz-glass-border-subtle);
+  background: var(--viz-glass-bg);
+  backdrop-filter: blur(12px);
   cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.notification-item:hover {
+  border-color: var(--viz-glass-border-strong);
+  transform: translateY(-1px);
 }
 .notification-item-icon {
   display: inline-flex;
