@@ -568,7 +568,7 @@ export async function startComfyui(port?: number): Promise<{
   if (!response.ok) {
     return { success: false, error: response.statusText };
   }
-  return response.json();
+  return response.json() as Promise<{ success: boolean; message?: string; error?: string }>;
 }
 
 /**
@@ -587,7 +587,7 @@ export async function stopComfyui(): Promise<{
   if (!response.ok) {
     return { success: false, error: response.statusText };
   }
-  return response.json();
+  return response.json() as Promise<{ success: boolean; message?: string; error?: string }>;
 }
 
 /**
@@ -606,7 +606,12 @@ export async function getComfyuiServiceStatus(): Promise<{
   if (!response.ok) {
     return { installed: false, running: false };
   }
-  return response.json();
+  return response.json() as Promise<{
+    installed: boolean;
+    running: boolean;
+    version?: string;
+    bridge?: unknown;
+  }>;
 }
 
 /**
@@ -628,7 +633,7 @@ export async function restartComfyui(port?: number): Promise<{
   if (!response.ok) {
     return { success: false, error: response.statusText };
   }
-  return response.json();
+  return response.json() as Promise<{ success: boolean; message?: string; error?: string }>;
 }
 
 export default {
