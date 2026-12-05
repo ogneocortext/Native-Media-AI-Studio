@@ -780,7 +780,7 @@ export function DocsPage() {
           <div className="bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] rounded-lg p-4 border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-white font-medium flex items-center gap-2">
-                <Code size={16} className="text-blue-400" />
+                <Code size={16} className="text-[var(--color-primary)]" />
                 Project Structure
               </h3>
               <div className="flex items-center gap-1">

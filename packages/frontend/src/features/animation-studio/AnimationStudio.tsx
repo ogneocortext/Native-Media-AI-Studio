@@ -1073,7 +1073,7 @@ export function AnimationStudio() {
                       const v = parseInt(e.target.value, 10);
                       if (Number.isFinite(v)) setBpm(Math.min(240, Math.max(40, v)));
                     }}
-                    className="w-20 bg-gray-800 border border-gray-700 rounded-lg px-2 py-1.5 text-sm text-foreground"
+                    className="w-20 viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] rounded-lg px-2 py-1.5 text-sm text-foreground"
                   />
                 </div>
                 <div className="flex-1">

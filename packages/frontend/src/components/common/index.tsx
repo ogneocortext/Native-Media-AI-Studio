@@ -13,24 +13,24 @@ export function StatusBadge({ status }: StatusBadgeProps) {
       case "connected":
       case "online":
       case "available":
-        return { dot: "bg-[var(--color-success)]", text: "text-[var(--color-success)]" };
+        return { dot: "bg-[var(--color-success)]", text: "text-[var(--color-success)]", bg: "bg-[color-mix(in_oklch,var(--color-success)_12%,transparent)]" };
       case "running":
       case "degraded":
       case "warning":
       case "busy":
-        return { dot: "bg-[var(--color-warning)]", text: "text-[var(--color-warning)]" };
+        return { dot: "bg-[var(--color-warning)]", text: "text-[var(--color-warning)]", bg: "bg-[color-mix(in_oklch,var(--color-warning)_12%,transparent)]" };
       case "failed":
       case "offline":
       case "error":
       case "cancelled":
-        return { dot: "bg-[var(--color-danger)]", text: "text-[var(--color-danger)]" };
+        return { dot: "bg-[var(--color-danger)]", text: "text-[var(--color-danger)]", bg: "bg-[color-mix(in_oklch,var(--color-danger)_12%,transparent)]" };
       case "pending":
       case "queued":
-        return { dot: "bg-[var(--color-muted)]", text: "text-[var(--color-muted)]" };
+        return { dot: "bg-[var(--color-muted)]", text: "text-[var(--color-muted)]", bg: "bg-[color-mix(in_oklch,var(--color-muted)_12%,transparent)]" };
       case "processing":
-        return { dot: "bg-[var(--color-primary)]", text: "text-[var(--color-primary)]" };
+        return { dot: "bg-[var(--color-primary)]", text: "text-[var(--color-primary)]", bg: "bg-[color-mix(in_oklch,var(--color-primary)_12%,transparent)]" };
       default:
-        return { dot: "bg-[var(--color-muted)]", text: "text-[var(--color-muted)]" };
+        return { dot: "bg-[var(--color-muted)]", text: "text-[var(--color-muted)]", bg: "bg-[color-mix(in_oklch,var(--color-muted)_12%,transparent)]" };
     }
   };
 
@@ -38,7 +38,7 @@ export function StatusBadge({ status }: StatusBadgeProps) {
 
   return (
     <span
-      className={`viz-badge inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${style.text}`}
+      className={`viz-badge inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${style.text} ${style.bg}`}
     >
       <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} />
       {status.replace("_", " ")}
