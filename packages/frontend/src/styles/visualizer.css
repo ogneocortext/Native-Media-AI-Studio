@@ -1784,6 +1784,9 @@
   color: var(--viz-text-1);
   /* Ensures 4.5:1+ against viz-bg-surface */
 }
+
+.viz-badge {
+  display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   padding: 0.15rem 0.6rem;
@@ -1849,6 +1852,7 @@
 /* --- Professional transport bar (moved to components.css for global scope) --- */
 
 /* --- Progress bar (visualizer-specific, kept) --- */
+.viz-progress-wrap {
   flex: 1;
   min-inline-size: 0;
   display: flex;
