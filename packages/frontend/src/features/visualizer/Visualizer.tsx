@@ -767,7 +767,7 @@ export function Visualizer() {
             <div className="viz-empty-icon">
               <Music size={32} />
             </div>
-            <h3 className="viz-empty-card-title">No audio tracks yet</h3>
+            <h3>No audio tracks yet</h3>
             <p className="viz-empty-sub">
               Add audio files to your media library to use the visualizer. Drag and drop
               audio files anywhere in the Studio, or browse the Media Library.

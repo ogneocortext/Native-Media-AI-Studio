@@ -223,7 +223,7 @@ export function AudioTransport({
         />
       </div>
 
-      <label className="shrink-0 flex items-center gap-2 text-xs viz-text-3">
+      <label className="shrink-0 flex items-center gap-2 text-xs text-[var(--text-tertiary)]">
         <span className="shrink-0">×</span>
         <select
           value={rate}

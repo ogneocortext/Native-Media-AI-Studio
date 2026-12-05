@@ -797,7 +797,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               <button
                 type="button"
                 onClick={() => setLightboxFile(selectedFile)}
-                className="block w-full mb-3 rounded-lg overflow-hidden border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] hover:border-violet-500/50 transition-colors cursor-zoom-in"
+                className="block w-full mb-3 rounded-lg overflow-hidden border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] hover:border-[color-mix(in_oklch,var(--color-accent)_50%,transparent)] transition-colors cursor-zoom-in"
                 title="View full size"
               >
                 <img
@@ -830,7 +830,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                 onKeyDown={(e) => {
                   if (e.key === "Enter") void handleSaveRename();
                 }}
-                className="flex-1 text-sm viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] rounded px-2 py-1.5 text-[var(--color-foreground)] focus:outline-none focus:border-violet-500"
+                className="flex-1 text-sm viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] rounded px-2 py-1.5 text-[var(--color-foreground)] focus:outline-none focus:border-[var(--color-accent)]"
                 aria-label="Rename file"
               />
               <button
@@ -855,9 +855,9 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                 {formatDateTime(selectedFile.modified_at ?? selectedFile.modified_time ?? "")}
               </p>
               {selectedFile.has_cover && selectedFile.cover_image && (
-                <p className="text-green-400">Cover art extracted</p>
+                <p className="text-[var(--color-success)]">Cover art extracted</p>
               )}
-              {selectedFile.analysis && <p className="text-green-400">Analysis: Available</p>}
+              {selectedFile.analysis && <p className="text-[var(--color-success)]">Analysis: Available</p>}
               <p>
                 Favorited:{" "}
                 {favorites.has(selectedFile.relative_path || selectedFile.filename) ? "Yes" : "No"}
@@ -919,7 +919,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                       id="new-tag-input"
                       type="text"
                       placeholder="Add tag…"
-                      className="w-32 text-xs viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] rounded px-2 py-1 text-[var(--color-foreground)] placeholder-[var(--color-muted)] focus:outline-none focus:border-violet-500"
+                      className="w-32 text-xs viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] rounded px-2 py-1 text-[var(--color-foreground)] placeholder-[var(--color-muted)] focus:outline-none focus:border-[var(--color-accent)]"
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
                           const name = (e.target as HTMLInputElement).value.trim();
@@ -979,7 +979,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                   {collections.length > 0 && (
                     <select
                       id="add-to-collection"
-                      className="w-32 text-xs viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] rounded px-2 py-1 text-[var(--color-foreground)] placeholder-[var(--color-muted)] focus:outline-none focus:border-violet-500"
+                      className="w-32 text-xs viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] rounded px-2 py-1 text-[var(--color-foreground)] placeholder-[var(--color-muted)] focus:outline-none focus:border-[var(--color-accent)]"
                       onChange={(e) => {
                         const collectionId = e.target.value;
                         if (!collectionId) return;
