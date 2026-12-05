@@ -129,7 +129,7 @@ export function AudioAnalysisPage() {
   const audioUrl = filename ? `/api/audio/file/${encodeURIComponent(filename)}` : null;
 
   return (
-    <div className={DS.page}>
+    <div className={DS.pageFull}>
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className={DS.pageTitle}>

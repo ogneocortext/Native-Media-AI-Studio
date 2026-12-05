@@ -16,6 +16,10 @@ export const DS = {
   page: "max-w-6xl mx-auto p-6 space-y-6",
   pageNarrow: "max-w-4xl mx-auto p-6 space-y-6",
   pageWide: "max-w-7xl mx-auto p-6 space-y-6",
+  // Data-dense pages on large monitors (owner's curved ultrawide): fluid to
+  // 1680px so analysis grids and chart panels use the screen instead of a
+  // laptop-width center strip. Opt-in per page; DS.page stays the default.
+  pageFull: "w-full max-w-[1680px] mx-auto p-6 space-y-6",
   section: "space-y-4",
   grid2: "grid grid-cols-1 md:grid-cols-2 gap-4",
   grid3: "grid grid-cols-1 md:grid-cols-3 gap-4",
