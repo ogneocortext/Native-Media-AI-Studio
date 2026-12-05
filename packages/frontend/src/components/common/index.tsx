@@ -13,48 +13,24 @@ export function StatusBadge({ status }: StatusBadgeProps) {
       case "connected":
       case "online":
       case "available":
-        return {
-          dot: "status-healthy",
-          text: "text-emerald-400 light:text-emerald-700",
-          bg: "bg-emerald-500/10 border-emerald-500/20",
-        };
+        return { dot: "bg-[var(--color-success)]", text: "text-[var(--color-success)]" };
       case "running":
       case "degraded":
       case "warning":
       case "busy":
-        return {
-          dot: "status-degraded",
-          text: "text-amber-400 light:text-amber-700",
-          bg: "bg-amber-500/10 border-amber-500/20",
-        };
+        return { dot: "bg-[var(--color-warning)]", text: "text-[var(--color-warning)]" };
       case "failed":
       case "offline":
       case "error":
       case "cancelled":
-        return {
-          dot: "status-offline",
-          text: "text-red-400 light:text-red-700",
-          bg: "bg-red-500/10 border-red-500/20",
-        };
+        return { dot: "bg-[var(--color-danger)]", text: "text-[var(--color-danger)]" };
       case "pending":
       case "queued":
-        return {
-          dot: "bg-sky-400",
-          text: "text-sky-400 light:text-sky-700",
-          bg: "bg-sky-500/10 border-sky-500/20",
-        };
+        return { dot: "bg-[var(--color-muted)]", text: "text-[var(--color-muted)]" };
       case "processing":
-        return {
-          dot: "bg-violet-400",
-          text: "text-violet-400 light:text-violet-700",
-          bg: "bg-violet-500/10 border-violet-500/20",
-        };
+        return { dot: "bg-[var(--color-primary)]", text: "text-[var(--color-primary)]" };
       default:
-        return {
-          dot: "bg-gray-400",
-          text: "text-gray-400 light:text-gray-600",
-          bg: "bg-gray-500/10 border-gray-500/20",
-        };
+        return { dot: "bg-[var(--color-muted)]", text: "text-[var(--color-muted)]" };
     }
   };
 
@@ -62,9 +38,9 @@ export function StatusBadge({ status }: StatusBadgeProps) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${style.bg} ${style.text}`}
+      className={`viz-badge inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${style.text}`}
     >
-      <span className={`status-dot ${style.dot}`} />
+      <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} />
       {status.replace("_", " ")}
     </span>
   );
@@ -80,11 +56,11 @@ export function ProgressBar({ progress, showPercentage = false, size = "md" }: P
   const heightClass = size === "sm" ? "h-1.5" : size === "lg" ? "h-3" : "h-2";
   return (
     <div className="flex items-center gap-3">
-      <div className={`progress-bar ${heightClass} flex-1`}>
-        <div className="progress-fill" style={{ width: `${Math.min(progress * 100, 100)}%` }} />
+      <div className={`progress-bar ${heightClass} flex-1 bg-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] rounded-full overflow-hidden`}>
+        <div className="progress-fill bg-[var(--color-primary)] rounded-full" style={{ width: `${Math.min(progress * 100, 100)}%` }} />
       </div>
       {showPercentage && (
-        <span className="text-xs text-muted font-medium min-w-[36px] text-right">
+        <span className="text-xs text-[var(--color-muted)] font-medium min-w-[36px] text-right">
           {Math.round(progress * 100)}%
         </span>
       )}
@@ -115,15 +91,15 @@ export function Card({
 }: CardProps) {
   return (
     <div
-      className={`card ${glow ? "card-glow" : ""} ${onClick ? "cursor-pointer" : ""} ${className}`}
+      className={`viz-glass ${glow ? "viz-glow-accent" : ""} rounded-xl p-4 ${onClick ? "viz-interactive cursor-pointer" : ""} ${className}`}
       style={style}
       onClick={onClick}
     >
       {title && (
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-3">
-            {icon && <span className="text-primary">{icon}</span>}
-            <h3 className="card-title text-base">{title}</h3>
+            {icon && <span className="text-[var(--color-primary)]">{icon}</span>}
+            <h3 className="card-title text-lg font-bold text-[var(--color-foreground)]">{title}</h3>
           </div>
           {headerActions && <div className="flex items-center gap-2">{headerActions}</div>}
         </div>
@@ -141,7 +117,7 @@ export function LoadingSpinner({ size = "md" }: LoadingSpinnerProps) {
   const sizeClasses = { sm: "w-4 h-4", md: "w-8 h-8", lg: "w-12 h-12" };
   return (
     <div
-      className={`${sizeClasses[size]} rounded-full border-2 border-primary/30 border-t-primary animate-spin-slow`}
+      className={`${sizeClasses[size]} rounded-full border-2 border-[color-mix(in_oklch,var(--color-primary)_30%_transparent)] border-t-[var(--color-primary)] animate-spin-slow`}
     />
   );
 }
@@ -178,11 +154,11 @@ interface EmptyStateProps {
 export function EmptyState({ title, description, icon, action, children }: EmptyStateProps) {
   return (
     <div className="text-center py-12 animate-fade-in">
-      {icon && <div className="mx-auto mb-4 text-muted/40 animate-float">{icon}</div>}
-      <p className="text-muted text-base font-medium">{title}</p>
-      {description && <p className="text-muted/70 text-sm mt-2 max-w-md mx-auto">{description}</p>}
+      {icon && <div className="mx-auto mb-4 text-[var(--color-muted)]/30 animate-float">{icon}</div>}
+      <p className="text-[var(--color-muted)] text-base font-medium">{title}</p>
+      {description && <p className="text-[var(--color-muted)]/70 text-sm mt-2 max-w-md mx-auto">{description}</p>}
       {action && (
-        <button onClick={action.onClick} className="btn btn-primary btn-sm mt-6">
+        <button onClick={action.onClick} className="viz-interactive viz-glass-accent btn-sm mt-6 text-[var(--color-text-inverse)]">
           {action.icon}
           {action.label}
         </button>
@@ -205,13 +181,13 @@ interface ErrorStateProps {
 export function ErrorState({ title, description, icon, retry }: ErrorStateProps) {
   return (
     <div className="text-center py-12 animate-fade-in" role="alert">
-      <div className="mx-auto mb-4 w-14 h-14 rounded-2xl bg-error/10 border border-error/20 flex items-center justify-center text-error">
+      <div className="mx-auto mb-4 w-14 h-14 rounded-2xl viz-glass-accent-2 flex items-center justify-center text-[var(--color-danger)]">
         {icon ?? <AlertCircle size={28} />}
       </div>
-      <p className="text-muted text-base font-medium">{title}</p>
-      {description && <p className="text-muted/70 text-sm mt-2 max-w-md mx-auto">{description}</p>}
+      <p className="text-[var(--color-foreground)] text-base font-medium">{title}</p>
+      {description && <p className="text-[var(--color-muted)]/70 text-sm mt-2 max-w-md mx-auto">{description}</p>}
       {retry && (
-        <button onClick={retry.onClick} className="btn btn-primary btn-sm mt-6">
+        <button onClick={retry.onClick} className="viz-interactive viz-glass-accent btn-sm mt-6 text-[var(--color-text-inverse)]">
           {retry.label}
         </button>
       )}

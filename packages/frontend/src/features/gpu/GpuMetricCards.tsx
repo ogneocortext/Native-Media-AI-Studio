@@ -31,13 +31,13 @@ export function GpuMetricCards({ snapshot, historyLength }: MetricCardsProps) {
 
   const thermalStatus = (() => {
     if (!snapshot.available)
-      return { text: "Unavailable", color: "text-muted", icon: null as ReactNode };
-    if (temp == null) return { text: "Sensor unavailable", color: "text-muted", icon: null };
-    if (temp >= 90) return { text: "Critical", color: "text-red-400", icon: null };
-    if (temp >= 80) return { text: "Hot", color: "text-orange-400", icon: null };
-    if (temp >= 70) return { text: "Warm", color: "text-amber-400", icon: null };
-    if (temp >= 50) return { text: "Normal", color: "text-emerald-400", icon: null };
-    return { text: "Cool", color: "text-emerald-400", icon: null };
+      return { text: "Unavailable", color: "text-[var(--color-muted)]", icon: null as ReactNode };
+    if (temp == null) return { text: "Sensor unavailable", color: "text-[var(--color-muted)]", icon: null };
+    if (temp >= 90) return { text: "Critical", color: "text-[var(--color-danger)]", icon: null };
+    if (temp >= 80) return { text: "Hot", color: "text-[var(--color-warning)]", icon: null };
+    if (temp >= 70) return { text: "Warm", color: "text-[var(--color-warning)]", icon: null };
+    if (temp >= 50) return { text: "Normal", color: "text-[var(--color-success)]", icon: null };
+    return { text: "Cool", color: "text-[var(--color-success)]", icon: null };
   })();
 
   const headroom = temp == null ? null : Math.max(0, THROTTLE_TEMP - temp);
@@ -48,7 +48,7 @@ export function GpuMetricCards({ snapshot, historyLength }: MetricCardsProps) {
       {/* Temperature */}
       <Card>
         <div className="flex items-center gap-2 mb-2">
-          <Thermometer size={14} className="text-rose-400" />
+          <Thermometer size={14} className="text-[var(--color-danger)]" />
           <span className="text-xs text-muted">Temperature</span>
           <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-muted">
             {historyLength} samples
@@ -66,7 +66,7 @@ export function GpuMetricCards({ snapshot, historyLength }: MetricCardsProps) {
       {/* VRAM */}
       <Card>
         <div className="flex items-center gap-2 mb-2">
-          <MemoryStick size={14} className="text-violet-400" />
+          <MemoryStick size={14} className="text-[var(--color-primary)]" />
           <span className="text-xs text-muted">VRAM</span>
           <span className="ml-auto text-[11px] text-muted tabular-nums">
             {formatMB(snapshot.memory_used_mb)}
@@ -100,32 +100,32 @@ export function GpuMetricCards({ snapshot, historyLength }: MetricCardsProps) {
             />
           </svg>
         </div>
-        <div className="mt-2 h-1.5 rounded-full bg-white/10 overflow-hidden relative">
+        <div className="mt-2 h-1.5 rounded-full bg-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] overflow-hidden relative">
           <div
             className="h-full rounded-full transition-all"
             style={{ width: `${Math.min(memPct, 100)}%`, background: getUsageColor(memPct) }}
           />
           <div
-            className="absolute top-0 bottom-0 w-0.5 bg-white/30"
+            className="absolute top-0 bottom-0 w-0.5 bg-[color-mix(in_oklch,var(--color-foreground)_30%_transparent)]"
             style={{ left: "75%" }}
             title="75% warn"
           />
         </div>
-        <p className="text-[11px] text-muted mt-1.5 flex items-center gap-1">
-          <Zap size={11} className="text-violet-400" /> {formatMB(snapshot.memory_free_mb)} free
+        <p className="text-[11px] text-[var(--color-muted)] mt-1.5 flex items-center gap-1">
+          <Zap size={11} className="text-[var(--color-primary)]" /> {formatMB(snapshot.memory_free_mb)} free
         </p>
       </Card>
 
       {/* GPU Utilization */}
       <Card>
         <div className="flex items-center gap-2 mb-2">
-          <Activity size={14} style={{ color: utilColor }} />
+          <Activity size={14} className="text-[var(--color-primary)]" style={{ color: utilColor }} />
           <span className="text-xs text-muted">GPU Utilization</span>
         </div>
         <p className="text-2xl font-bold" style={{ color: utilColor }}>
           {util == null ? "n/a" : `${util.toFixed(0)}%`}
         </p>
-        <div className="mt-2 h-1.5 rounded-full bg-white/10 overflow-hidden">
+        <div className="mt-2 h-1.5 rounded-full bg-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] overflow-hidden">
           <div
             className="h-full rounded-full transition-all"
             style={{ width: `${Math.min(util ?? 0, 100)}%`, background: utilColor }}
@@ -142,13 +142,13 @@ export function GpuMetricCards({ snapshot, historyLength }: MetricCardsProps) {
       {/* Thermal headroom */}
       <Card>
         <div className="flex items-center gap-2 mb-2">
-          <Activity size={14} className="text-amber-400" />
+          <Activity size={14} className="text-[var(--color-warning)]" />
           <span className="text-xs text-muted">Thermal Headroom</span>
           <span className="ml-auto text-[11px] text-muted tabular-nums">
             {headroom == null ? "—" : `${headroom.toFixed(0)}°C to throttle`}
           </span>
         </div>
-        <p className="text-2xl font-bold text-white">
+        <p className="text-2xl font-bold text-[var(--color-foreground)]">
           {temp == null
             ? "n/a"
             : temp >= 85
@@ -167,15 +167,15 @@ export function GpuMetricCards({ snapshot, historyLength }: MetricCardsProps) {
           }
         >
           <div
-            className={`h-1.5 flex-1 rounded-full ${zone === "cool" ? "bg-emerald-500" : "bg-emerald-500/25"}`}
+            className={`h-1.5 flex-1 rounded-full ${zone === "cool" ? "bg-[var(--color-success)]" : "bg-[color-mix(in_oklch,var(--color-success)_25%_transparent)]"}`}
             title="Cool zone (<65°C)"
           />
           <div
-            className={`h-1.5 flex-1 rounded-full ${zone === "hot" ? "bg-amber-500/30" : zone === "warm" ? "bg-amber-500" : "bg-white/10"}`}
+            className={`h-1.5 flex-1 rounded-full ${zone === "hot" ? "bg-[color-mix(in_oklch,var(--color-warning)_30%_transparent)]" : zone === "warm" ? "bg-[var(--color-warning)]" : "bg-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)]"}`}
             title="Warm zone (65–85°C)"
           />
           <div
-            className={`h-1.5 flex-1 rounded-full ${zone === "hot" ? "bg-red-500" : "bg-white/10"}`}
+            className={`h-1.5 flex-1 rounded-full ${zone === "hot" ? "bg-[var(--color-danger)]" : "bg-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)]"}`}
             title={`Hot zone (≥85°C, throttle at ${THROTTLE_TEMP}°C)`}
           />
         </div>

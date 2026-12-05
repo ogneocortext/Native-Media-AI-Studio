@@ -494,16 +494,16 @@ export function MusicVideoWizard() {
       case "analyze":
         if (error && !analysis) {
           return (
-            <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-6 text-center">
-              <AlertCircle size={32} className="text-red-400 mx-auto mb-3" />
-              <h3 className="text-lg font-bold text-red-200 mb-1">Analysis failed</h3>
-              <p className="text-sm text-red-300 mb-4">{error}</p>
+            <div className="viz-glass-accent-2 border border-[color-mix(in_oklch,var(--color-danger)_30%_transparent)] rounded-xl p-6 text-center">
+              <AlertCircle size={32} className="text-[var(--color-danger)] mx-auto mb-3" />
+              <h3 className="text-lg font-bold text-[var(--color-danger)] mb-1">Analysis failed</h3>
+              <p className="text-sm text-[color-mix(in_oklch,var(--color-danger)_70%_transparent)] mb-4">{error}</p>
               <button
                 onClick={() => {
                   setError(null);
                   void analyzeAudio();
                 }}
-                className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg text-sm font-medium"
+                className="viz-interactive viz-glass-accent px-4 py-2 rounded-lg text-xs font-medium"
               >
                 Try Again
               </button>
@@ -581,12 +581,12 @@ export function MusicVideoWizard() {
               <div key={step.id} className="flex items-center flex-1 min-w-0">
                 <div className="flex flex-col items-center flex-1 min-w-0 px-1">
                   <div
-                    className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold transition-all shrink-0 ${isComplete ? "bg-emerald-600 text-white shadow-lg shadow-emerald-600/20" : isActive ? "bg-violet-600 text-white ring-2 ring-violet-400/30 shadow-lg shadow-violet-600/20" : "bg-gray-700 text-gray-400"}`}
+                    className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold transition-all shrink-0 ${isComplete ? "bg-[var(--color-success)] text-[var(--color-text-inverse)] shadow-lg shadow-[color-mix(in_oklch,var(--color-success)_30%_transparent)]" : isActive ? "bg-[var(--color-primary)] text-[var(--color-text-inverse)] ring-2 ring-[color-mix(in_oklch,var(--color-primary)_30%_transparent)] shadow-lg shadow-[color-mix(in_oklch,var(--color-primary)_30%_transparent)]" : "bg-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] text-[var(--color-muted)]"}`}
                   >
                     {isComplete ? <Check size={16} strokeWidth={3} /> : <Icon size={16} />}
                   </div>
                   <span
-                    className={`text-[11px] md:text-xs mt-1.5 font-semibold truncate ${isActive ? "text-violet-300" : isComplete ? "text-emerald-400" : "text-gray-500"}`}
+                    className={`text-[11px] md:text-xs mt-1.5 font-semibold truncate ${isActive ? "text-[color-mix(in_oklch,var(--color-primary)_70%_transparent)]" : isComplete ? "text-[color-mix(in_oklch,var(--color-success)_70%_transparent)]" : "text-[var(--color-muted)]"}`}
                   >
                     {step.label}
                   </span>
@@ -639,7 +639,7 @@ export function MusicVideoWizard() {
         </div>
       )}
       {showMusicPrompt && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start justify-center p-4 overflow-auto">
+        <div className="fixed inset-0 z-50 bg-[color-mix(in_oklch,var(--color-foreground)_80%_transparent)] backdrop-blur-sm flex items-start justify-center p-4 overflow-auto">
           <div className="bg-gray-900 border border-gray-700 rounded-2xl max-w-5xl w-full my-8 shadow-2xl">
             <div className="flex items-center justify-between p-4 border-b border-gray-700">
               <h3 className="text-sm font-semibold text-white">Music Prompt Generator</h3>
@@ -661,34 +661,34 @@ export function MusicVideoWizard() {
         </div>
       )}
       {resumeDraft ? (
-        <div className="mb-4 p-3 bg-violet-500/12 border border-violet-500/35 rounded-lg text-violet-200 text-sm">
-          <p className="font-semibold text-violet-100 mb-1">
+        <div className="mb-4 p-3 viz-glass-accent border border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] rounded-lg text-[var(--color-text-inverse)] text-sm">
+          <p className="font-semibold text-[var(--color-text-inverse)] mb-1">
             Resume your music video "{resumeDraft.audioName ?? "untitled"}"?
           </p>
-          <p className="text-xs text-violet-200/90 mb-3">
+          <p className="text-xs text-[color-mix(in_oklch,var(--color-text-inverse)_80%_transparent)] mb-3">
             Step {STEPS.find((s) => s.id === resumeDraft.step)?.label ?? resumeDraft.step} is saved —
             pick the track again and we'll restore your style choices.
           </p>
           <button
             onClick={applyResumeDraft}
-            className="px-3 py-1.5 text-xs bg-violet-600 hover:bg-violet-500 rounded text-white font-medium"
+            className="viz-interactive viz-glass-accent px-3 py-1.5 text-xs rounded font-medium"
           >
             Resume
           </button>
           <button
             onClick={() => { setResumeDraft(null); clearWizardDraft(); }}
-            className="ml-2 px-3 py-1.5 text-xs text-violet-300 hover:text-white rounded border border-violet-500/50"
+            className="viz-interactive viz-glass ml-2 px-3 py-1.5 text-xs text-[var(--color-muted)] hover:text-[var(--color-foreground)] rounded border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]"
           >
             Start over
           </button>
         </div>
       ) : pendingHint && !audioFile && (
-        <div className="mb-4 p-3 bg-amber-500/12 border border-amber-500/35 rounded-lg text-amber-200 text-sm">
+        <div className="mb-4 p-3 viz-glass-accent border border-[color-mix(in_oklch,var(--color-warning)_45%_transparent)] rounded-lg text-[var(--color-warning)] text-sm">
           Last drop ("{pendingHint}") didn't survive a reload — drop the file again to continue.
         </div>
       )}
 
-      <div className="bg-gray-800 rounded-xl border border-gray-700 shadow-xl overflow-hidden">
+      <div className="viz-glass-raised rounded-xl border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] shadow-xl overflow-hidden">
         {renderStep()}
       </div>
 

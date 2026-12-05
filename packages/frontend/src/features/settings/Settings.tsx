@@ -218,12 +218,12 @@ export function Settings() {
     <div className="p-6">
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Settings</h1>
-          <p className="text-muted mt-1">Configure the application</p>
+          <h1 className="text-2xl font-bold text-[var(--color-foreground)]">Settings</h1>
+          <p className="text-[var(--color-muted)] mt-1">Configure the application</p>
         </div>
         {hasUnsavedChanges && (
-          <span className="flex items-center gap-1.5 text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-full">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+          <span className="flex items-center gap-1.5 text-xs text-[var(--color-warning)] bg-[color-mix(in_oklch,var(--color-warning)_10%_transparent)] border border-[color-mix(in_oklch,var(--color-warning)_20%_transparent)] px-2.5 py-1 rounded-full">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-warning)] animate-pulse" />
             Unsaved changes
           </span>
         )}
@@ -234,7 +234,7 @@ export function Settings() {
               setHasUnsavedChanges(false);
               setSaved(false);
             }}
-            className="text-xs px-2 py-1 text-amber-400 hover:text-amber-300 underline"
+            className="text-xs px-2 py-1 text-[var(--color-warning)] hover:text-[var(--color-warning)]/80 underline"
           >
             Reset
           </button>
@@ -244,11 +244,11 @@ export function Settings() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Error Banner */}
         {error && (
-          <div className="col-span-2 p-3 bg-red-900/20 border border-red-700/50 rounded-lg flex items-start gap-2 text-red-200 text-sm">
+          <div className="col-span-2 p-3 viz-glass-accent-2 border border-[color-mix(in_oklch,var(--color-danger)_30%_transparent)] rounded-lg flex items-start gap-2 text-[var(--color-danger)] text-sm">
             <span>{error}</span>
             <button
               onClick={() => setError(null)}
-              className="ml-auto text-red-300 hover:text-white text-xs"
+              className="ml-auto text-[var(--color-danger)] hover:text-[var(--color-danger)]/80 text-xs"
             >
               Dismiss
             </button>
@@ -284,13 +284,13 @@ export function Settings() {
                 </button>
               </div>
               {connectionTests[`comfyui-${settings.comfyui_url}`]?.status === "success" && (
-                <p className="text-xs text-emerald-400 mt-1 flex items-center gap-1">
+                <p className="text-xs text-[var(--color-success)] mt-1 flex items-center gap-1">
                   <CheckCircle2 size={12} />{" "}
                   {connectionTests[`comfyui-${settings.comfyui_url}`]?.message}
                 </p>
               )}
               {connectionTests[`comfyui-${settings.comfyui_url}`]?.status === "error" && (
-                <p className="text-xs text-red-400 mt-1 flex items-center gap-1">
+                <p className="text-xs text-[var(--color-danger)] mt-1 flex items-center gap-1">
                   <AlertCircle size={12} />{" "}
                   {connectionTests[`comfyui-${settings.comfyui_url}`]?.message}
                 </p>
@@ -300,7 +300,7 @@ export function Settings() {
               </p>
             </div>
 
-            <div className="flex items-center justify-between p-3 bg-background rounded-lg">
+            <div className="flex items-center justify-between p-3 viz-glass rounded-lg">
               <div className="flex items-center gap-3">
                 <Server size={20} className="text-muted" />
                 <div>
@@ -353,13 +353,13 @@ export function Settings() {
                 </button>
               </div>
               {connectionTests[`ollama-${settings.ollama_url}`]?.status === "success" && (
-                <p className="text-xs text-emerald-400 mt-1 flex items-center gap-1">
+                <p className="text-xs text-[var(--color-success)] mt-1 flex items-center gap-1">
                   <CheckCircle2 size={12} />{" "}
                   {connectionTests[`ollama-${settings.ollama_url}`]?.message}
                 </p>
               )}
               {connectionTests[`ollama-${settings.ollama_url}`]?.status === "error" && (
-                <p className="text-xs text-red-400 mt-1 flex items-center gap-1">
+                <p className="text-xs text-[var(--color-danger)] mt-1 flex items-center gap-1">
                   <AlertCircle size={12} />{" "}
                   {connectionTests[`ollama-${settings.ollama_url}`]?.message}
                 </p>
@@ -367,7 +367,7 @@ export function Settings() {
               <p className="text-xs text-muted mt-1">Base Ollama server for LLM text generation</p>
             </div>
 
-            <div className="flex items-center justify-between p-3 bg-background rounded-lg">
+            <div className="flex items-center justify-between p-3 viz-glass rounded-lg">
               <div className="flex items-center gap-3">
                 <Server size={20} className="text-muted" />
                 <div>
@@ -406,7 +406,7 @@ export function Settings() {
                     checked={settings.atomic_chat_enabled}
                     onChange={(e) => updateSetting("atomic_chat_enabled", e.target.checked)}
                   />
-                  <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                  <div className="w-11 h-6 bg-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[var(--color-foreground)] after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--color-primary)]"></div>
                 </label>
               </div>
               <div>
@@ -703,7 +703,7 @@ function NotificationPreferencesCard() {
                 })
               }
             />
-            <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+            <div className="w-11 h-6 bg-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[var(--color-foreground)] after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--color-primary)]"></div>
           </label>
         </div>
         {preferences.quietHours.enabled && (
@@ -737,7 +737,7 @@ function NotificationPreferencesCard() {
         )}
         <PushNotificationRow preferences={preferences} setPreferences={setPreferences} />
         <button
-          className={`btn w-full ${saved ? "btn-primary" : "btn-secondary"}`}
+          className={`btn w-full ${saved ? "viz-interactive viz-glass-accent" : "viz-interactive viz-glass"}`}
           onClick={handleSave}
         >
           {saved ? "Saved" : "Save notification preferences"}
@@ -767,7 +767,7 @@ function ToggleRow({
           checked={checked}
           onChange={onToggle}
         />
-        <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+        <div className="w-11 h-6 bg-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[var(--color-foreground)] after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--color-primary)]"></div>
       </label>
     </div>
   );

@@ -133,7 +133,7 @@ export function AudioAnalysisPage() {
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className={DS.pageTitle}>
-            <BarChart3 size={24} className="text-accent" />
+            <BarChart3 size={24} className="text-[var(--color-accent)]" />
             Audio Analysis
           </h1>
           <p className={DS.pageSubtitle}>
@@ -145,7 +145,7 @@ export function AudioAnalysisPage() {
             onClick={() => {
               if (audio.summary?.filename) void audio.ensure(audio.summary.filename, "sonara");
             }}
-            className="btn btn-ghost"
+            className="viz-interactive viz-glass btn-ghost"
             title="Refresh analysis"
           >
             <RefreshCw size={14} />
@@ -157,7 +157,7 @@ export function AudioAnalysisPage() {
       {!file && !libraryTrack && !audio.analysis && !error && (
         <div className={DS.card} style={{ borderStyle: "dashed" }}>
           <div className="text-center py-8">
-            <Film size={32} className="text-white/30 mx-auto mb-4" />
+            <Film size={32} className="text-[color-mix(in_oklch,var(--color-foreground)_30%_transparent)] mx-auto mb-4" />
             <h3 className={DS.cardTitle}>Analyze an audio track</h3>
             <p className={`${DS.textXs} mb-6`}>
               Upload an audio file or select one from your library to analyze
@@ -235,7 +235,7 @@ export function AudioAnalysisPage() {
 
       {/* Error Display */}
       {error && (
-        <div className="bg-red-900/30 border border-red-700 text-red-300 rounded-lg p-4 flex items-center gap-3">
+        <div className="viz-glass-accent-2 border border-[color-mix(in_oklch,var(--color-danger)_30%_transparent)] p-4 flex items-start gap-2 text-[var(--color-danger)] text-sm">
           <AlertCircle size={20} />
           <div>
             <p className="font-semibold">Error</p>
