@@ -41,6 +41,7 @@ import {
 import { useHealth } from "../../hooks";
 import { useHealthStore } from "../../state/healthStore";
 import { useNetworkMetrics } from "../../hooks/useNetworkMetrics";
+import { sseService } from "../../services/sseService";
 import {
   startComfyUI,
   stopComfyUI,
@@ -72,7 +73,6 @@ import { MemoryMetricsCard } from "../../components/MemoryMetricsCard";
 import { NetworkMetricsCard } from "../../components/NetworkMetricsCard";
 import { showToast } from "../../utils/toast";
 import { isHealthyAdapterStatus, isWarningAdapterStatus, isOptionalAdapter } from "./utils";
-import { sseService } from "../../services/sseService";
 
 /**
  * Section divider for the page's card groups (T-PLT-86): the step
@@ -175,6 +175,10 @@ export function HealthPage() {
   useEffect(() => {
     let everConnected = false;
     let lastSeq: number | null = null;
+    // Establish our own SSE connection — don't free-ride on other stores
+    // (healthStore, notificationStore, jobStore) that may unmount first,
+    // which would leave this card permanently "Disconnected / 0 B".
+    sseService.connect();
     const unsubState = sseService.onStateChange((connected) => {
       if (connected) {
         // A true→false→true cycle is a reconnect; the initial connect is not.
@@ -208,6 +212,7 @@ export function HealthPage() {
       unsubState();
       unsubMessage();
       clearInterval(uptimeTimer);
+      sseService.disconnect();
     };
   }, [
     nmConnect,
