@@ -125,7 +125,18 @@ async def extract_audio_from_video(body: ExtractAudioRequest) -> dict:
     if not src.is_relative_to(root) or ".." in Path(raw).parts:
         raise HTTPException(status_code=400, detail="Invalid source_path")
     if not src.exists() or not src.is_file():
-        raise HTTPException(status_code=404, detail=f"Source file not found: {body.source_path}")
+        # Echo the RESOLVED path, not the raw input: a relative source_path is
+        # resolved under output/, so "output/foo.mp4" becomes
+        # output/output/foo.mp4 -- a double-prefix that the raw string hides.
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                f"Source file not found: {body.source_path} "
+                f"(resolved to {src}). Relative paths are resolved under "
+                f"'output/', so pass either 'audio/x.mp4' or an absolute path "
+                f"under the project root."
+            ),
+        )
     if src.suffix.lower() not in (".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi"):
         raise HTTPException(status_code=400, detail=f"Not a video file: {src.name}")
 

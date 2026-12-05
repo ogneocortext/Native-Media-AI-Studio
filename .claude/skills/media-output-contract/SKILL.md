@@ -73,11 +73,42 @@ description: >-
 ## API pagination
 
 `GET /api/outputs` returns at most **500/page** (`limit` ≤ 500,
-`offset` paging, `total` in the response). The Media Library UI
-(`useMediaFiles`) paginates until `total` — any new consumer must do the
-same or it will silently truncate. `outputStore.fetchOutputs` defaults
-to `limit=500`; pass `file_type`, `search`, `date_from`, `date_to` for
-server-side filtering.
+`offset` paging, `total` in the response). The array key is **`outputs`**
+(not `items`) — the response shape is
+`{ outputs, total, images_count, videos_count, audio_count, models_3d_count }`,
+and each entry uses `filename` / `path` / `relative_path` (there is no
+`name` field). The Media Library UI (`useMediaFiles`) paginates until
+`total` — any new consumer must do the same or it will silently truncate.
+`outputStore.fetchOutputs` defaults to `limit=500`; pass `file_type`,
+`search`, `date_from`, `date_to` for server-side filtering.
+
+## Extracting audio from a video (the common "video -> library audio" flow)
+
+`POST /api/audio/extract` pulls a video's audio track into the library as
+`output/audio/video-extracted/<stem>.<ext>`. Two rules that are easy to
+get wrong:
+
+- **`source_path` is resolved under `output/`**, not the project root.
+  Pass `scratch/foo.mp4` (output-relative) or an absolute path under the
+  project root — never `output/scratch/foo.mp4`, which resolves to
+  `output/output/scratch/foo.mp4` and 404s. The 404 detail now echoes the
+  resolved absolute path so a double-prefix is visible.
+- **The source must live under the project root.** For a file outside the
+  repo (e.g. `C:\Users\...\Videos\Screen Recordings\`), stage it inside an
+  excluded dir first, then extract, then delete the stage:
+
+  ```powershell
+  $stage = "output\scratch\<DesiredName>.mp4"
+  New-Item -ItemType Directory -Force -Path (Split-Path $stage) | Out-Null
+  Copy-Item -LiteralPath "<external video>" -Destination $stage -Force
+  # POST /api/audio/extract  { "source_path": "scratch/<DesiredName>.mp4", "format": "original" }
+  Remove-Item -LiteralPath $stage -Force
+  ```
+
+  `output/scratch/` is scanner-excluded, so the staged video never appears
+  in the library — only the extracted audio does. `format="original"`
+  probes the codec and remuxes bit-for-bit (no quality loss); use
+  `"mp3"` + `bitrate` only when an mp3 is specifically wanted.
 
 ## Debugging "missing media"
 
