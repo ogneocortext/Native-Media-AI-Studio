@@ -46,13 +46,15 @@ without them.
 
 ## Build and run
 
-- Toolchain: Go 1.27 (every `tools/go-*/go.mod` agrees).
+- Toolchain: Go 1.27 (`tools/go-studio/go.mod`).
 - Build: from `tools/go-studio`, `go build -o ../../bin/go-studio.exe .`
 - Test: `go test ./...` in `tools/go-studio` (`main_test.go`).
 - Run: the `go-studio` service in `scripts/start-services.ps1` /
   `scripts/manage-servers.ps1`, which launches `bin\go-studio.exe`.
-- The five legacy modules (`tools/go-dashboard`, `go-media`, `go-worker`,
-  `go-gateway`, `go-ports`) are kept for reference. They are not run.
+- The five legacy sidecar modules (`go-dashboard`, `go-media`, `go-worker`,
+  `go-gateway`, `go-ports`) were consolidated into `go-studio` under
+  decision D70 and their source directories removed. Their ports and routes
+  are unchanged — go-studio hosts the same listeners.
 
 ## Configuration
 

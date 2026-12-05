@@ -22,7 +22,7 @@ param(
     [ValidateSet('start', 'stop', 'restart', 'status', 'health', 'update-comfyui')]
     [string]$Action,
 
-    [ValidateSet('all', 'backend', 'frontend', 'comfyui', 'video', 'go-studio', 'go-dashboard', 'go-media', 'go-worker', 'go-gateway', 'go-ports', 'atomic-chat', 'pocket', 'zonos3')]
+    [ValidateSet('all', 'backend', 'frontend', 'comfyui', 'video', 'go-studio', 'atomic-chat', 'pocket', 'zonos3')]
     [string[]]$Services = @('all'),
 
     [switch]$NoOrphanScan,
@@ -164,11 +164,11 @@ $ServiceConfig = @{
         LocalCmd = Join-Path -Path $env:LOCALAPPDATA -ChildPath 'Atomic Chat\Atomic-Chat.exe'
         LocalArgs = @()
     }
-    # go-studio (D70): one process hosting all six legacy loopback listeners
+    # go-studio (D70): one process hosting all eight loopback listeners
     # (dashboard 3847, media 3848, worker 3849, gateway 3850, ports 3851,
-    # watcher 3852).
-    # The five go-* entries below remain for status/stop of legacy binaries
-    # still running from before the consolidation.
+    # watcher 3852, mcp 3853, gpu 3854). The five legacy go-* binaries were
+    # consolidated into go-studio under D70; their source directories were
+    # removed and these listener names now refer to go-studio's ports.
     'go-studio' = @{
         Name = 'Go Studio'
         Port = $Ports.dashboard_port
@@ -176,47 +176,6 @@ $ServiceConfig = @{
         WorkingDir = $ProjectRoot
         LogFile = 'go-studio.log'
         LocalCmd = Join-Path $ProjectRoot 'bin\go-studio.exe'
-    }
-    'go-dashboard' = @{
-        Name = 'Go Dashboard'
-        Port = $Ports.dashboard_port
-        HealthPath = '/api/health'
-        WorkingDir = $ProjectRoot
-        LogFile = 'go-dashboard.log'
-        LocalCmd = Join-Path $ProjectRoot 'bin\go-dashboard.exe'
-    }
-    'go-media' = @{
-        Name = 'Go Media'
-        Port = $Ports.go_media_port
-        HealthPath = '/api/health'
-        WorkingDir = $ProjectRoot
-        LogFile = 'go-media.log'
-        LocalCmd = Join-Path $ProjectRoot 'bin\go-media.exe'
-        LocalArgs = @('--server', '--port', "$($Ports.go_media_port)")
-    }
-    'go-worker' = @{
-        Name = 'Go Worker'
-        Port = $Ports.go_worker_port
-        HealthPath = '/health'
-        WorkingDir = $ProjectRoot
-        LogFile = 'go-worker.log'
-        LocalCmd = Join-Path $ProjectRoot 'bin\go-worker.exe'
-    }
-    'go-gateway' = @{
-        Name = 'Go Gateway'
-        Port = $Ports.go_gateway_port
-        HealthPath = '/health'
-        WorkingDir = $ProjectRoot
-        LogFile = 'go-gateway.log'
-        LocalCmd = Join-Path $ProjectRoot 'bin\go-gateway.exe'
-    }
-    'go-ports' = @{
-        Name = 'Go Ports'
-        Port = $Ports.go_ports_port
-        HealthPath = '/api/health'
-        WorkingDir = $ProjectRoot
-        LogFile = 'go-ports.log'
-        LocalCmd = Join-Path $ProjectRoot 'bin\go-ports.exe'
     }
     pocket = @{
         Name = 'Pocket TTS'

@@ -83,9 +83,13 @@ Do **not** add languages speculatively. The project already has 3 active languag
 | MCP bridge gateway | Fan-out, auth, rate-limiting, timeouts with minimal per-connection memory |
 | Port/service supervisor | Tiny cross-compiled binaries (`go-ports`) for port checking instead of PowerShell |
 
-**Current state:** Go 1.27.0 is already installed and on PATH. All 5 Go sidecars built and registered: `go-dashboard` (:3847), `go-media` (:3848), `go-worker` (:3849), `go-gateway` (:3850), `go-ports` (:3851).
+**Current state:** Go 1.27.0 is already installed and on PATH. `go-studio`
+(consolidated binary, D70) hosts all eight loopback listeners:
+`dashboard` (:3847), `media` (:3848), `worker` (:3849), `gateway` (:3850),
+`ports` (:3851), `watcher` (:3852), `mcp` (:3853), `gpu` (:3854). The five
+legacy sidecar source directories were removed after consolidation.
 
-**Recommendation:** Add Go for infrastructure only. Keep FastAPI, audio analysis, ComfyUI, and Blender MCP in Python. See [[go-integration-2026]] for the full split-stack architecture and first deliverable (`go-dashboard`).
+**Recommendation:** Add Go for infrastructure only. Keep FastAPI, audio analysis, ComfyUI, and Blender MCP in Python. See [[go-integration-2026]] for the full split-stack architecture; the consolidated `go-studio` binary (D70) replaced the original `go-dashboard` as the first Go deliverable.
 
 **Why Go wins here:** Single static binary, ~10–20 MB RAM vs Python's 100–200 MB, goroutines handle 500+ concurrent SSE connections cheaply, and compile-time type safety catches integration bugs before they ship.
 
