@@ -171,8 +171,8 @@ export const useHealthStore = create<HealthState>((set, get) => ({
       adapters: health.adapters,
       lastUpdated: new Date(),
       error: null,
-      ffmpegBinary: health.ffmpeg,
-      ffprobeBinary: health.ffprobe,
+      ...(health.ffmpeg !== undefined ? { ffmpegBinary: health.ffmpeg } : {}),
+      ...(health.ffprobe !== undefined ? { ffprobeBinary: health.ffprobe } : {}),
     });
   },
 
@@ -263,16 +263,8 @@ export const useHealthStore = create<HealthState>((set, get) => ({
             ) ?? "unhealthy",
           adapters: (healthData.adapters as Record<string, AdapterHealth> | undefined) ?? {},
           timestamp: (healthData.timestamp as string | undefined) ?? new Date().toISOString(),
-          ffmpeg: (healthData.ffmpeg as FFmpegBinaryStatus | undefined) ?? {
-            found: false,
-            path: null,
-            version: null,
-          },
-          ffprobe: (healthData.ffprobe as FFmpegBinaryStatus | undefined) ?? {
-            found: false,
-            path: null,
-            version: null,
-          },
+          ffmpeg: (healthData.ffmpeg as FFmpegBinaryStatus | undefined),
+          ffprobe: (healthData.ffprobe as FFmpegBinaryStatus | undefined),
         };
 
         get().setHealth(health);
