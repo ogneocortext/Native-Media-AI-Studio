@@ -68,6 +68,95 @@ export function optionLabelForFile(f: LibraryFile & { optionLabel?: string }): s
   return displayNameForFile(f);
 }
 
+/**
+ * Track-dropdown organization (T-VIZ-70): the Visualizer's dropdown is a
+ * song picker, but the library also holds working audio — voice clips,
+ * chiptune test renders, slice experiments, QC candidates, chain-test
+ * outputs — that flooded the flat list (135 entries, about half of them
+ * not songs). The dropdown now shows songs grouped by source and leaves
+ * the working files out. Nothing is deleted or hidden globally: the
+ * file browser panel and every other page's selector still list
+ * everything; this grouping is only the Visualizer dropdown's view.
+ */
+export const WORKING_AUDIO_FOLDERS: ReadonlySet<string> = new Set([
+  "zonos3-spike", // ZONOS voice-test clips
+  "chorus-slice-experiment", // chorus slice experiment outputs
+  "vocal-treated", // treated vocal derivatives
+  "voice-inbox", // raw voice captures
+]);
+
+/**
+ * Working files that live among the songs (root and mastered folders).
+ * Matched against the hash-stripped lowercase filename, so a stacked
+ * content-hash prefix cannot smuggle a working file past the check.
+ */
+export function isWorkingAudioFile(f: LibraryFile): boolean {
+  if (WORKING_AUDIO_FOLDERS.has(f.folder ?? "")) return true;
+  const base = stripHashPrefixes(f.filename).toLowerCase();
+  if (base.startsWith("voice_")) return true; // voice clips (voice_maya_*)
+  // Chiptune / synth test renders
+  if (
+    base.startsWith("chiptune-demo") ||
+    base.startsWith("aba-demo") ||
+    base.startsWith("tetris-import") ||
+    base.startsWith("roland-test") ||
+    base.startsWith("fm-sweep")
+  )
+    return true;
+  if (base.startsWith("chorus-slice") || base.includes("_chorus_slice_")) return true;
+  if (base.includes("-chain-out")) return true; // mastering-chain experiments
+  if (base.startsWith("qc-")) return true; // QC candidates
+  if (base.startsWith("suno-polish-")) return true; // polish proofs / rebuilds
+  if (base.includes("-proof")) return true; // provenance proofs
+  return false;
+}
+
+export interface TrackDropdownGroup {
+  id: string;
+  label: string;
+  files: LibraryFile[];
+}
+
+const TRACK_DROPDOWN_GROUPS: { folder: string; id: string; label: string }[] = [
+  { folder: "", id: "songs", label: "Songs" },
+  { folder: "Suno-V6-Mini", id: "suno", label: "AI Generated — Suno" },
+  { folder: "mastered", id: "mastered", label: "Mastered" },
+  { folder: "video-extracted", id: "video-extracted", label: "Video Extracted" },
+];
+
+/**
+ * Partition library files into the dropdown's ordered groups, dropping
+ * working files. Within a group the library order is preserved (most
+ * recently modified first). A folder with no named group gets its own
+ * group under its folder name, after the named ones, so a new track
+ * source appears instead of silently vanishing.
+ */
+export function groupVisualizerTrackFiles(files: LibraryFile[]): TrackDropdownGroup[] {
+  const byFolder = new Map<string, LibraryFile[]>();
+  for (const f of files) {
+    if (isWorkingAudioFile(f)) continue;
+    const folder = f.folder ?? "";
+    const list = byFolder.get(folder);
+    if (list) list.push(f);
+    else byFolder.set(folder, [f]);
+  }
+  const groups: TrackDropdownGroup[] = [];
+  for (const g of TRACK_DROPDOWN_GROUPS) {
+    const list = byFolder.get(g.folder);
+    if (list && list.length > 0) {
+      groups.push({ id: g.id, label: g.label, files: list });
+      byFolder.delete(g.folder);
+    }
+  }
+  for (const folder of [...byFolder.keys()].sort()) {
+    const list = byFolder.get(folder);
+    if (list && list.length > 0) {
+      groups.push({ id: `folder-${folder}`, label: folder, files: list });
+    }
+  }
+  return groups;
+}
+
 /** Encode a backend file reference segment-wise (keeps folder slashes intact). */
 export function encodeAudioRef(ref: string): string {
   return ref

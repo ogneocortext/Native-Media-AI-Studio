@@ -7,7 +7,11 @@
  */
 import { FolderOpen, ListVideo, Music } from "lucide-react";
 import type { LibraryFile } from "../visualizerHelpers";
-import { audioRefForFile, optionLabelForFile } from "../visualizerHelpers";
+import {
+  audioRefForFile,
+  groupVisualizerTrackFiles,
+  optionLabelForFile,
+} from "../visualizerHelpers";
 import type { AudioAnalysisData } from "../types";
 
 interface VizTopbarProps {
@@ -74,6 +78,10 @@ export function VizTopbar({
   const preset = activeVisualPresetId
     ? (visualPresets[activeVisualPresetId] as (typeof visualPresets)[string] | undefined)
     : null;
+  // Songs grouped by source, working audio left out (T-VIZ-70). The
+  // full library stays reachable through the file browser next to the
+  // dropdown; this select is the song picker.
+  const trackGroups = groupVisualizerTrackFiles(libraryFiles);
 
   return (
     <div className="viz-topbar-row">
@@ -97,21 +105,25 @@ export function VizTopbar({
                 ? "Track library unavailable"
                 : "Select a track…"}
           </option>
-          {libraryFiles.map((f) => {
-            const ref = audioRefForFile(f);
-            const name = optionLabelForFile(f);
-            const meta = trackMetadata[ref] as (typeof trackMetadata)[string] | undefined;
-            const analyzed = analysisData[ref] as (typeof analysisData)[string] | undefined;
-            const badge = analyzed ? " ✓" : "";
-            const metaStr = meta?.bpm ? ` (${meta.bpm} BPM)` : "";
-            return (
-              <option key={ref} value={ref}>
-                {name}
-                {metaStr}
-                {badge}
-              </option>
-            );
-          })}
+          {trackGroups.map((group) => (
+            <optgroup key={group.id} label={group.label}>
+              {group.files.map((f) => {
+                const ref = audioRefForFile(f);
+                const name = optionLabelForFile(f);
+                const meta = trackMetadata[ref] as (typeof trackMetadata)[string] | undefined;
+                const analyzed = analysisData[ref] as (typeof analysisData)[string] | undefined;
+                const badge = analyzed ? " ✓" : "";
+                const metaStr = meta?.bpm ? ` (${meta.bpm} BPM)` : "";
+                return (
+                  <option key={ref} value={ref}>
+                    {name}
+                    {metaStr}
+                    {badge}
+                  </option>
+                );
+              })}
+            </optgroup>
+          ))}
         </select>
         {onBrowseLibrary && (
           <button
