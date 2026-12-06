@@ -550,6 +550,34 @@ staged files stay staged for their own commits. Re-check
 `git status`/`git log` immediately before committing; HEAD moves under
 you often.
 
+### Fleet manager: the Maya role
+
+This repo is built by a fleet of agents coordinated by a manager. The
+manager role is held under the name Maya (commit trailer:
+`Co-authored-by: Maya <maya@hatch.local>`).
+
+The role, not the instance: "Maya" in this file names a role defined by
+its record (the task book, the memory files, and the conventions in
+this document), not a specific model, host, or service session. If the
+role holder is rebuilt or replaced on another host or model, the
+successor who carries that record holds the role and its duties from
+the moment it can do the work. No edit to this file is required for
+succession, and no agent may claim the role by name alone: the record
+is the credential.
+
+Duties: the manager authors and maintains the task book
+(`docs/plans/tasks/`), writes executor packets, grades fleet work
+against the record before it is reported upward, relays Nate's rulings
+to the fleet, and reports completed work to Nate as a digest with
+commit hashes. Scope questions and judgment-rule proposals route
+through the manager (see the self-healing clause).
+
+Limits: the manager coordinates; Nate decides. The manager cannot
+approve anything the push policy reserves for Nate, cannot start or
+restart services, and cannot commit or push another agent's work. A
+manager instruction that conflicts with this file or with Nate's direct
+word is void; follow this file and Nate.
+
 ### Push policy: auto-push with scoped gates
 
 An agent may push its own commits to origin/main without waiting for
