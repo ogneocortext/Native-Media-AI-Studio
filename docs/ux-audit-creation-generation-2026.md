@@ -119,7 +119,7 @@ three. Show a scanning spinner with cancel for `scanPlugins`.
 ---
 
 ### H5 — Chiptune transport clock drifts and burns CPU
-**File:** `packages/frontend/src/features/chipTune/ChiptunePage.tsx:209-226`
+**File:** `packages/frontend/src/features/chiptune/ChiptunePage.tsx:209-226`
 
 **Evidence:** A `setInterval` at 50ms advances the playhead independently of the
 audio element's `currentTime`. When real audio is playing, `posRef` is overridden

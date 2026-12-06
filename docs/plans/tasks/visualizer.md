@@ -1736,7 +1736,7 @@ evidence above.
 - **Acceptance:** met - all three behaviors verified live in the same session (evidence above).
 - **Last session:** Devin, 2026-12-05 - built, verified live, and shipped in one commit. Noted but not fixed: `.lrc` lookups 404 for tracks without lyrics files (browser-level noise, handled gracefully); the `analysis/by-filename` 404 seen earlier is the resolver correctly reporting no cached analysis - the frontend falls through to on-demand analysis, so it is benign.
 
-### T-VIZ-67 - Inspector body gets the visible scrollbar treatment
+### T-VIZ-67 — Inspector body gets the visible scrollbar treatment
 
 - **Status:** done
 - **Owner:** Maya
