@@ -182,3 +182,54 @@ def _fake_exec_factory():
         return _Proc()
 
     return _exec
+
+
+# ---------------------------------------------------------------------------
+# Take windows (T-VID-62)
+# ---------------------------------------------------------------------------
+
+
+def test_take_window_none_without_declaration():
+    from app.services.beat_assembler import _take_window
+
+    # No start, planned == source -> whole clip, no window.
+    assert _take_window({"duration_seconds": 6.0}, 6.0) is None
+    # Planned longer than the source -> nothing to cut.
+    assert _take_window({"duration_seconds": 9.0}, 6.0) is None
+    # No planned duration and no start -> whole clip.
+    assert _take_window({}, 6.0) is None
+    # Unknown source duration -> never guess a window.
+    assert _take_window({"duration_seconds": 2.0}, 0.0) is None
+
+
+def test_take_window_shorter_planned_duration():
+    from app.services.beat_assembler import _take_window
+
+    # The drift-safe head of a 10 s generation: keep 3 s at native speed.
+    assert _take_window({"duration_seconds": 3.0}, 10.0) == (0.0, 3.0)
+
+
+def test_take_window_start_offset():
+    from app.services.beat_assembler import _take_window
+
+    # Start offset with no planned length -> start to end of source.
+    assert _take_window({"take_start_seconds": 2.0}, 10.0) == (2.0, 8.0)
+    # Start + planned length.
+    assert _take_window({"take_start_seconds": 2.0, "duration_seconds": 3.0}, 10.0) == (2.0, 3.0)
+    # Planned length is clamped to what the source has left.
+    assert _take_window({"take_start_seconds": 8.0, "duration_seconds": 5.0}, 10.0) == (8.0, 2.0)
+
+
+def test_take_window_start_beyond_source():
+    from app.services.beat_assembler import _take_window
+
+    assert _take_window({"take_start_seconds": 12.0}, 10.0) is None
+    # A negative start is clamped to 0, not an error.
+    assert _take_window({"take_start_seconds": -1.0, "duration_seconds": 4.0}, 10.0) == (0.0, 4.0)
+
+
+def test_take_window_within_epsilon_is_whole_clip():
+    from app.services.beat_assembler import _take_window
+
+    # 20 ms short of the source is a rounding difference, not a take.
+    assert _take_window({"duration_seconds": 5.98}, 6.0) is None

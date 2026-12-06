@@ -187,6 +187,125 @@ def _min_segment(edges: list[float]) -> float:
 
 
 # ---------------------------------------------------------------------------
+# Take windows (T-VID-62)
+# ---------------------------------------------------------------------------
+
+# A planned take within this many seconds of the source length counts as
+# "the whole clip" -- trimming for a sub-frame difference would only cost a
+# re-encode without changing the picture.
+_TAKE_EPSILON = 0.05
+
+
+def _take_start(shot: dict[str, Any]) -> float:
+    """The shot's declared take start offset in its source clip (>= 0)."""
+    raw = shot.get("take_start_seconds", 0.0)
+    try:
+        return max(0.0, float(raw))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _take_window(shot: dict[str, Any], source_duration: float) -> tuple[float, float] | None:
+    """The (start, length) window to cut from a shot's source clip, or None.
+
+    A window exists when the shot declares a nonzero ``take_start_seconds``
+    or a planned ``duration_seconds`` shorter than the probed source
+    duration: AI generations drift the longer they run, so the recipe keeps
+    a native-speed slice from the head instead of stretching the whole clip
+    to fill the slot (T-VID-62). The window is clamped to the source; a
+    window covering the whole source (within ``_TAKE_EPSILON``) is no window
+    at all. Pure decision logic -- no probing or ffmpeg happens here.
+    """
+    if source_duration <= 0:
+        return None
+    start = min(_take_start(shot), source_duration)
+    planned = _shot_duration(shot)
+    if planned > 0:
+        length = min(planned, source_duration - start)
+    else:
+        length = source_duration - start
+    if length <= 0:
+        return None
+    if start <= 0.0 and length >= source_duration - _TAKE_EPSILON:
+        return None
+    return (round(start, 3), round(length, 3))
+
+
+def _materialize_take_clip(ffmpeg: str, src: Path, start: float, length: float, dest: Path) -> None:
+    """Cut a native-speed take window out of ``src`` into ``dest``.
+
+    Input seek + ``-t`` with a full re-encode (h264/yuv420p; aac when the
+    source carries audio, per the module's ``_has_audio`` convention) --
+    NEVER a setpts/speed change: the take runs at the speed it was
+    generated at. Raises RuntimeError with ffmpeg's tail on failure so the
+    caller fails loudly.
+    """
+    cmd = [
+        ffmpeg,
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-ss",
+        f"{start:.3f}",
+        "-i",
+        str(src),
+        "-t",
+        f"{length:.3f}",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "fast",
+        "-crf",
+        "18",
+        "-pix_fmt",
+        "yuv420p",
+    ]
+    if _has_audio(src):
+        cmd += ["-c:a", "aac", "-b:a", "192k"]
+    else:
+        cmd += ["-an"]
+    cmd += ["-movflags", "+faststart", str(dest)]
+    proc = subprocess.run(cmd, capture_output=True, timeout=120)
+    if proc.returncode != 0 or not dest.exists():
+        err = proc.stderr.decode("utf-8", errors="replace")[-500:]
+        raise RuntimeError(f"Take-window trim failed for {src}: {err}")
+
+
+def _resolve_take_clips(
+    clips: list[Path],
+    manifest: list[dict[str, Any]],
+    work_dir: Path,
+) -> tuple[list[Path], list[dict[str, Any]]]:
+    """Materialize declared take windows; return (clips, take report).
+
+    Shots without a window keep their original clip path untouched, so a
+    manifest with no windows assembles exactly as before (T-VID-62).
+    Trimmed clips land in ``work_dir`` (created only when a window exists);
+    the caller owns removing it once assembly is done.
+    """
+    out_clips: list[Path] = []
+    takes: list[dict[str, Any]] = []
+    ffmpeg: str | None = None
+    for i, (clip, shot) in enumerate(zip(clips, manifest, strict=False)):
+        window = _take_window(shot, _probe_duration(clip))
+        if window is None:
+            out_clips.append(clip)
+            continue
+        if ffmpeg is None:
+            ffmpeg = shutil.which("ffmpeg")
+            if not ffmpeg:
+                raise RuntimeError("ffmpeg not found on PATH -- cannot cut take windows")
+            work_dir.mkdir(parents=True, exist_ok=True)
+        start, length = window
+        dest = work_dir / f"take_{i:02d}_{clip.stem}.mp4"
+        _materialize_take_clip(ffmpeg, clip, start, length, dest)
+        out_clips.append(dest)
+        takes.append({"index": i, "start": start, "length": length})
+    return out_clips, takes
+
+
+# ---------------------------------------------------------------------------
 # Join transitions (T-VID-56)
 # ---------------------------------------------------------------------------
 
@@ -493,6 +612,11 @@ async def assemble_beat_quantized(
     "phrase"`` snaps its start to the nearest phrase start when phrase data is
     supplied (T-VID-60).
 
+    A shot may declare a take window -- ``take_start_seconds`` plus its
+    planned ``duration_seconds`` as the take length -- in which case a
+    native-speed slice of its source clip is materialized before assembly
+    and the trimmed clip feeds every assembly path (T-VID-62).
+
     Returns assembly metadata dict.
     """
     resolved_engine = _resolve_engine(engine)
@@ -536,11 +660,22 @@ async def assemble_beat_quantized(
             raise FileNotFoundError(f"Rendered clip not found: {p}")
         clips.append(p)
 
+    # Take windows (T-VID-62): materialize any declared windows at native
+    # speed BEFORE assembly, so every downstream path (single-clip copy,
+    # concat, xfade chain) and all snapping/verification math see the same
+    # planned durations they always did. No windows -> clips untouched.
+    take_dir = out.parent / f".takes-{out.stem}"
+    clips, takes = _resolve_take_clips(clips, snapped_manifest, take_dir)
+
+    def _cleanup_takes() -> None:
+        if takes:
+            shutil.rmtree(take_dir, ignore_errors=True)
+
     if len(clips) == 1:
         # Single clip -- no transition needed
         try:
             shutil.copy2(clips[0], out)
-            return {
+            result: dict[str, Any] = {
                 "success": True,
                 "output_path": str(out),
                 "duration": _probe_duration(clips[0]),
@@ -549,8 +684,13 @@ async def assemble_beat_quantized(
                 "engine": resolved_engine,
                 "grid": grid_kind,
             }
+            if takes:
+                result["takes"] = takes
+            return result
         except Exception as exc:
             raise RuntimeError(f"Single-clip copy failed: {exc}") from exc
+        finally:
+            _cleanup_takes()
 
     # Multi-clip assembly. Per-join transitions decide the ffmpeg path: all
     # "cut" -> concat demuxer with stream copy (fast); any "xfade" -> a real
@@ -688,6 +828,7 @@ async def assemble_beat_quantized(
             except Exception:
                 pass
         logger.error("Beat assembly FFmpeg timed out for %s", out)
+        _cleanup_takes()
         return {
             "success": False,
             "output_path": str(out),
@@ -712,6 +853,7 @@ async def assemble_beat_quantized(
     if not ok:
         err = (stderr or b"").decode("utf-8", errors="replace")[-500:]
         logger.error("Beat assembly failed: %s", err)
+        _cleanup_takes()
         return {
             "success": False,
             "output_path": str(out),
@@ -722,7 +864,7 @@ async def assemble_beat_quantized(
             "grid": grid_kind,
         }
 
-    return {
+    result = {
         "success": True,
         "output_path": str(out),
         "duration": _probe_duration(out),
@@ -732,6 +874,10 @@ async def assemble_beat_quantized(
         "grid": grid_kind,
         "joins": placement,
     }
+    if takes:
+        result["takes"] = takes
+    _cleanup_takes()
+    return result
 
 
 def _probe_duration(path: Path) -> float:
