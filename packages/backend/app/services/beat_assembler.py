@@ -783,6 +783,7 @@ async def assemble_beat_quantized(
                 "-movflags",
                 "+faststart",
             ]
+        cmd.append(str(out))
     else:
         # Transition path: build an xfade (video) + acrossfade (audio) chain.
         # A "cut" join is rendered as a zero-length xfade (a hard cut) so the

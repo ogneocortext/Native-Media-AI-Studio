@@ -233,3 +233,53 @@ def test_take_window_within_epsilon_is_whole_clip():
 
     # 20 ms short of the source is a rounding difference, not a take.
     assert _take_window({"duration_seconds": 5.98}, 6.0) is None
+
+
+# ---------------------------------------------------------------------------
+# All-cut concat path (T-VID-63 regression)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_all_cut_concat_produces_output(tmp_path):
+    """An all-cut manifest must assemble via the concat path.
+
+    Regression for T-VID-63: the concat branches built their ffmpeg command
+    without ever appending the output path, so every all-cut assembly failed
+    with "At least one output file must be specified". Real ffmpeg, tiny
+    synthetic clips; skipped where ffmpeg/ffprobe are unavailable.
+    """
+    import shutil
+    import subprocess
+
+    from app.services import beat_assembler as ba
+
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        pytest.skip("ffmpeg/ffprobe not available")
+
+    clips = []
+    for i, color in enumerate(("red", "blue")):
+        p = tmp_path / f"cut{i}.mp4"
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-v", "error",
+                "-f", "lavfi", "-i", f"color=c={color}:s=320x240:r=24:d=1.5",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", str(p),
+            ],
+            check=True,
+        )
+        clips.append(p)
+
+    manifest = [
+        {"output_path": str(clips[0]), "duration_seconds": 1.5, "transition": "cut"},
+        {"output_path": str(clips[1]), "duration_seconds": 1.5},
+    ]
+    out = tmp_path / "all-cut-out.mp4"
+    result = await ba.assemble_beat_quantized(
+        shot_manifest=manifest,
+        output_path=str(out),
+        transition="cut",
+    )
+    assert result["success"] is True, result.get("error")
+    assert out.exists() and out.stat().st_size > 0
+    assert result["duration"] == pytest.approx(3.0, abs=0.35)
