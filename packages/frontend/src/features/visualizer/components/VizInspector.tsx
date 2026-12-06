@@ -67,7 +67,7 @@ export function VizInspector({ open, tab, onTabChange, panels, trackLoaded }: Vi
           );
         })}
       </div>
-      <div className="viz-inspector-body">
+      <div className="viz-inspector-body viz-scrollbar">
         {TABS.filter(({ id }) => panels[id] !== undefined).map(({ id, label, needsTrack }) => {
           const disabled = !!needsTrack && !trackLoaded;
           const content = panels[id];

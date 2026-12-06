@@ -1735,3 +1735,17 @@ evidence above.
 - **Verification:** `npx tsc --noEmit` clean; `npx eslint` clean on all four files; live Playwright probe (tools/probes/viz-liveqa-fixes.mjs): track pick stores the key, reload auto-restores the select value with no empty state, topbar "?" toggles open/closed, preferences PUT returns 200.
 - **Acceptance:** met - all three behaviors verified live in the same session (evidence above).
 - **Last session:** Devin, 2026-12-05 - built, verified live, and shipped in one commit. Noted but not fixed: `.lrc` lookups 404 for tracks without lyrics files (browser-level noise, handled gracefully); the `analysis/by-filename` 404 seen earlier is the resolver correctly reporting no cached analysis - the frontend falls through to on-demand analysis, so it is benign.
+
+### T-VIZ-67 - Inspector body gets the visible scrollbar treatment
+
+- **Status:** done
+- **Owner:** Maya
+- **Priority:** P3
+- **Estimate:** S
+- **Depends on:** none
+- **Goal:** Owner report 2026-12-06: the right Inspector on /render/visualizer looks clipped and broken. Measured live on the owner's tab: `.viz-inspector-body` does scroll (`overflow-y: auto`, roughly 2,300px of content in a roughly 920px frame, wheel test confirmed), but the global scrollbar styling in layout.css is a 6px thumb in border color on a transparent track, so at rest it reads as no scrollbar at all - no affordance, no position cue.
+- **What changed:** `VizInspector.tsx` - the inspector body now also carries the codebase's `viz-scrollbar` class (components.css: 8px thumb at ~35-40% text color, the pattern VizFooter and AudioTransport already use), so the scrollbar is visible at rest.
+- **Files:** packages/frontend/src/features/visualizer/components/VizInspector.tsx, docs/plans/tasks/visualizer.md (this entry)
+- **Verification:** the `viz-scrollbar` rules exist in components.css and are in live use by VizFooter/AudioTransport; the change is a class addition only, no CSS or behavior change. Live visual confirmation lands with the owner's next pull.
+- **Acceptance:** met for the code change; live glance pending the pull.
+- **Last session:** Maya, 2026-12-06 - diagnosed from the owner's live page plus a code read (global 6px border-colored thumb found in layout.css), fixed with the in-house pattern.
