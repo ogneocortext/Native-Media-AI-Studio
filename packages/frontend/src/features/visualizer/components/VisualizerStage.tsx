@@ -12,7 +12,14 @@
  * Props are the visualizer's existing state/hooks threaded through — this
  * component holds no state of its own.
  */
-import type { ComponentProps, Dispatch, MutableRefObject, SetStateAction } from "react";
+import type {
+  ComponentProps,
+  Dispatch,
+  DragEvent as ReactDragEvent,
+  MouseEvent as ReactMouseEvent,
+  MutableRefObject,
+  SetStateAction,
+} from "react";
 import { Canvas } from "@react-three/fiber";
 import { AudioFileBrowser } from "./AudioFileBrowser";
 import { VizEmptyState } from "./VizEmptyState";
@@ -211,8 +218,49 @@ export function VisualizerStage(props: VisualizerStageProps) {
     loadedPreset,
     handleClearPreset,
   } = props;
+  // Empty-state stage interactions live on the wrap: the UploadPrompt
+  // layer renders inert in quiet mode (see .viz-upload.quiet), so the
+  // hero's own buttons stay clickable and file drops / stage clicks are
+  // handled here, scoped to the empty state only.
+  const isEmptyState = !audioUrl && !currentFilename;
+  const stageInputActive = isEmptyState && !showAudioBrowser;
+  const handleStageDragOver = (e: ReactDragEvent<HTMLDivElement>) => {
+    if (!stageInputActive) return;
+    e.preventDefault();
+    e.currentTarget.classList.add("viz-drag-over");
+  };
+  const handleStageDragLeave = (e: ReactDragEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+      e.currentTarget.classList.remove("viz-drag-over");
+    }
+  };
+  const handleStageDrop = (e: ReactDragEvent<HTMLDivElement>) => {
+    if (!stageInputActive) return;
+    e.preventDefault();
+    e.currentTarget.classList.remove("viz-drag-over");
+    const file = e.dataTransfer.files[0] as File | undefined;
+    if (file) handleFile(file);
+  };
+  const handleStageClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (!stageInputActive) return;
+    // Clicks on the card's own controls (and any stage chrome) are
+    // theirs; a click anywhere else on the empty stage opens the
+    // picker, as the old upload layer did.
+    if ((e.target as Element).closest("button, a, input, select, textarea, [role='button']")) {
+      return;
+    }
+    document.getElementById("viz-file-input")?.click();
+  };
   return (
-    <div className="viz-canvas-wrap" ref={containerRef} onPointerMove={revealStageChrome}>
+    <div
+      className="viz-canvas-wrap"
+      ref={containerRef}
+      onPointerMove={revealStageChrome}
+      onDragOver={handleStageDragOver}
+      onDragLeave={handleStageDragLeave}
+      onDrop={handleStageDrop}
+      onClick={handleStageClick}
+    >
       {!audioUrl && !currentFilename && (
         <VizEmptyState
           libraryFiles={libraryFiles}

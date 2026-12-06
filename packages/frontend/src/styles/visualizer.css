@@ -148,6 +148,9 @@
    solid — no translucency, no backdrop effects. */
 .viz-empty-hero {
   position: relative;
+  /* Above the stage's upload layer (z-index 30): the hero carries the
+     empty state's own controls, so it wins the stacking and the clicks. */
+  z-index: 31;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -220,6 +223,13 @@
     var(--viz-elev-2),
     0 0 32px color-mix(in oklch, var(--viz-sunset-1) 22%, transparent),
     inset 0 1px 0 color-mix(in oklch, var(--viz-text-1) 7%, transparent);
+}
+
+/* Empty-state drag affordance: VisualizerStage toggles .viz-drag-over on
+   the wrap while a file drag is over the stage. */
+.viz-canvas-wrap.viz-drag-over .viz-empty-hero {
+  outline: 2px dashed color-mix(in oklch, var(--viz-accent) 65%, transparent);
+  outline-offset: -10px;
 }
 
 .viz-empty-icon {

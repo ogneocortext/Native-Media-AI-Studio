@@ -1345,6 +1345,10 @@
      the card - the T-PLT-104 blur, four checks in the finding. */
   background: transparent;
   backdrop-filter: none;
+  /* Inert in quiet mode: the empty-state hero carries the stage's
+     interactions (card buttons, wrap-level drag/drop and click), so
+     this layer must not intercept pointer events either. */
+  pointer-events: none;
 }
 .viz-upload.quiet.drag-over {
   background: color-mix(in oklch, var(--viz-bg-elevated) 78%, transparent);
