@@ -347,4 +347,6 @@ for AI agents.
 - Added `docs/knowledge-library/beat-synced-transitions-studio-process-2026.md` → `#production`
 
 - Added `docs/knowledge-library/transition-taxonomy-for-music-videos-2026.md` → `#creative`
+## 2026-12-06 — Knowledge library additions
+- Added `docs/knowledge-library/ai-music-video-production-stills-first-identity-animation-drift-and-the-short-take-recipe-2026.md` → `#production`
 

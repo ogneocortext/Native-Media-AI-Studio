@@ -474,3 +474,7 @@ When creating a music video, ensure:
 ---
 
 _This knowledge library should be updated as new tools and techniques emerge._
+
+## Related
+
+- [[ai-music-video-production-stills-first-identity-animation-drift-and-the-short-take-recipe-2026]] :see-also — AI Music Video Production: Stills-First Identity, Animation Drift, and the Short-Take Recipe
