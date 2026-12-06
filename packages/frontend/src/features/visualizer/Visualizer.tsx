@@ -80,7 +80,6 @@ import {
   visualizationStyleToPresetId,
   toAnalysisData,
   type LibraryFile,
-  selectVizMode,
 } from "./visualizerHelpers";
 
 // Mirrors ANALYSIS_SCHEMA_VERSION in backend app/api/audio_analysis.py —
@@ -301,9 +300,6 @@ export function Visualizer() {
   // the guard ref mirrors the visual-preset lock: a preset the user
   // picks by hand while a track is loading wins over auto-apply.
   const userPickedGenrePresetRef = useRef(false);
-  // Q4 — guard ref so a manual viz-mode pick mid-load is never clobbered by
-  // auto-apply on the next track. Mirrors userPickedGenrePresetRef.
-  const userPickedVizModeRef = useRef(false);
   // Monotonic lock so a manual preset click that happens while
   // handleSelectLibraryTrack is still awaiting ensureAnalysis() is not
   // clobbered by the pending auto-apply.
@@ -455,7 +451,6 @@ export function Visualizer() {
       state: {
         analysisData,
         trackMetadata,
-        vizMode,
         pendingTrack,
         currentFilename,
         libraryFiles,
@@ -482,7 +477,6 @@ export function Visualizer() {
         setBgColor,
         setMeshColor,
         setVisualizationStyle,
-        setVizMode,
         setLiveAudioData,
         setPendingTrack,
         setElapsed,
@@ -499,7 +493,6 @@ export function Visualizer() {
         lrcSyncLiveRef,
         audioElapsedRef,
         userPickedGenrePresetRef,
-        userPickedVizModeRef,
         visualPresetLockRef,
       },
       api: {
@@ -516,7 +509,6 @@ export function Visualizer() {
         visualizationStyleToPresetId,
         visualPresets,
         buildTunedPreset,
-        selectVizMode,
         toAnalysisData,
         resetClock,
         resetGraph,
@@ -533,7 +525,6 @@ export function Visualizer() {
       lrcSyncLiveRef,
       liveTimingRefs,
       loopRegionRef,
-      userPickedVizModeRef,
     },
     api: { audioClockRef, latencyRef },
   });
@@ -801,7 +792,6 @@ export function Visualizer() {
         analysisData={analysisData}
         vizMode={vizMode}
         setVizMode={setVizMode}
-        userPickedVizModeRef={userPickedVizModeRef}
         canvas2DMode={canvas2DMode}
         setCanvas2DMode={setCanvas2DMode}
         setShowTestPanel={setShowTestPanel}
@@ -859,10 +849,7 @@ export function Visualizer() {
         )}
         <VizToolbar
           vizMode={vizMode}
-          onSelectMode={(m) => {
-            userPickedVizModeRef.current = true;
-            setVizMode(m);
-          }}
+          onSelectMode={(m) => setVizMode(m)}
           vizComplexity={vizComplexity}
           setVizComplexity={setVizComplexity}
           visualsVisible={visualsVisible}

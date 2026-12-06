@@ -1721,6 +1721,7 @@ evidence above.
 - **Files:** packages/frontend/src/features/visualizer/viz-styles/ (per-style migrations), packages/frontend/src/features/visualizer/VisualizerScene.tsx (shell/treatment wiring), packages/frontend/src/features/visualizer/Visualizer.tsx (mode persistence across analysis completion; footer meter behavior on pause), docs/plans/tasks/visualizer.md (this entry)
 - **Acceptance:** styles migrate weakest-first, each passing the T-VIZ-51/52 capture-and-score grade before the next begins; the view mode stays where the user put it when track analysis completes (no unprompted switch back to 3D); footer meters on pause either decay honestly or the hold-last-values behavior is documented as deliberate in this entry.
 - **Last session:** Maya, 2026-12-05 — item created from the owner's approved overhaul pitch; the two loose ends in scope were observed live during the T-VIZ-61 acceptance check the same morning. Not started; waits on T-VIZ-63.
+- **Update (Maya, 2026-12-06):** the first loose end is closed by T-VIZ-68 — the Q4 mode auto-select is removed end to end, so the mode no longer switches itself back to 3D (or anywhere) when a track's analysis completes. The style migration and the paused-footer-meters loose end remain this item's scope.
 
 ### T-VIZ-66 — Live-QA fixes: preferences 405, dead "?" toggle, last-track restore
 
@@ -1749,3 +1750,17 @@ evidence above.
 - **Verification:** the `viz-scrollbar` rules exist in components.css and are in live use by VizFooter/AudioTransport; the change is a class addition only, no CSS or behavior change. Live visual confirmation lands with the owner's next pull.
 - **Acceptance:** met for the code change; live glance pending the pull.
 - **Last session:** Maya, 2026-12-06 - diagnosed from the owner's live page plus a code read (global 6px border-colored thumb found in layout.css), fixed with the in-house pattern.
+
+### T-VIZ-68 — Track changes no longer snap the viz mode (Q4 auto-select removed)
+
+- **Status:** done
+- **Owner:** Maya
+- **Priority:** P2
+- **Estimate:** S
+- **Depends on:** none
+- **Goal:** Owner report 2026-12-06, a long-standing complaint: selecting a track from the Media Library runs the stage through about three transitions as it snaps itself to a visualizer setting. Traced end to end in `useTrackSelection.handleSelectLibraryTrack`: the track starts in the user's current mode, the T-VIZ-45 preset bundle lands under its black cover fade once analysis resolves, and then the Q4 block fired `setVizMode` ~400ms later for a separate mode crossfade (auto-picked from the track's name/energy/BPM, defaulting to 3d). Worse, the manual-pick guard reset at every track pick, so a mode the user had chosen deliberately was overridden by the next track anyway. The mode is the user's setting, not a per-track decision — the principle already recorded in T-VIZ-65's loose ends.
+- **What changed:** the Q4 auto-select is removed end to end. `useTrackSelection.ts`: the delayed `setVizMode` block, the `selectVizMode` api collaborator, and the now-unused vizMode/setVizMode/userPickedVizModeRef plumbing are gone, with a comment recording why no mode write happens there. `visualizerHelpers.ts`: `selectVizMode` deleted (VIZ_MODE_PRIORITY stays; the VizMode type derives from it) along with its orphaned search-text imports. `selectVizMode.test.ts` deleted. `Visualizer.tsx`: the wiring (import, state/setters/refs/api literals, the toolbar's guard write) removed. `useVisualizerPlayback.ts` and `VizTestPanel.tsx`: the write-only `userPickedVizModeRef` removed with its writes. `README.md`: the stale selectVizMode rows removed. Unchanged: the per-track visual preset auto-apply (one covered transition, announced by toast) and the genre reactivity auto-apply.
+- **Files:** packages/frontend/src/features/visualizer/useTrackSelection.ts, packages/frontend/src/features/visualizer/visualizerHelpers.ts, packages/frontend/src/features/visualizer/Visualizer.tsx, packages/frontend/src/features/visualizer/useVisualizerPlayback.ts, packages/frontend/src/features/visualizer/components/VizTestPanel.tsx, packages/frontend/src/features/visualizer/README.md, packages/frontend/src/features/visualizer/selectVizMode.test.ts (deleted), docs/plans/tasks/visualizer.md (this entry, plus the T-VIZ-65 update note)
+- **Verification:** grep shows zero references to `selectVizMode` or `userPickedVizModeRef` left in src. `tsc --noEmit`: no errors in any touched file (the run carries only the two known sandbox-only RoomCanvas module absences from T-PLT-102/103). `eslint` clean on all five touched code files. `vitest run src/features/visualizer`: 595/595 pass. Live confirmation lands with the owner's next pull and track picks.
+- **Acceptance:** met for the code change — after the pull, selecting any track leaves the viz mode exactly where the user put it; the only transition left on a track change is the single preset cover fade.
+- **Last session:** Maya, 2026-12-06 — traced the chain from the owner's live report and removed the auto-select and its guard ref end to end.

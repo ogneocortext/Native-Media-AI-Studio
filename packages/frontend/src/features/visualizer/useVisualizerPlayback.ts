@@ -46,7 +46,6 @@ export interface UseVisualizerPlaybackOptions {
       sectionBounds: Map<string, { start: number; end: number }>;
     }>;
     loopRegionRef: React.MutableRefObject<{ start: number; end: number } | null>;
-    userPickedVizModeRef: React.MutableRefObject<boolean>;
   };
   api: {
     audioClockRef: React.RefObject<AudioClock>;
@@ -76,7 +75,6 @@ export function useVisualizerPlayback({
     lrcSyncLiveRef,
     liveTimingRefs,
     loopRegionRef,
-    userPickedVizModeRef,
   } = refs;
   const { audioClockRef, latencyRef } = api;
 
@@ -169,7 +167,6 @@ export function useVisualizerPlayback({
   }, []);
 
   const cycleVizMode = useCallback((dir: 1 | -1) => {
-    userPickedVizModeRef.current = true;
     setVizMode((m) => {
       const i = VIZ_MODE_ORDER.indexOf(m);
       return VIZ_MODE_ORDER[(i + dir + VIZ_MODE_ORDER.length) % VIZ_MODE_ORDER.length];

@@ -20,7 +20,6 @@ import { parseLrcContent } from "./lyricsParser";
 import type { LyricLine } from "./components/LyricOverlay";
 import type { AudioAnalysisData, AudioData } from "./types";
 import { DEFAULT_VIZ_PARAMS } from "./types";
-import type { VizMode } from "./visualizerHelpers";
 import type { LibraryFile } from "./visualizerHelpers";
 import type { ReactivityGenrePreset } from "./reactivityGenrePresets";
 import type { VisualPreset } from "./visualPresets";
@@ -54,12 +53,6 @@ export interface UseTrackSelectionApi {
   visualizationStyleToPresetId: (style: string) => string | null;
   visualPresets: Record<string, VisualPreset>;
   buildTunedPreset: (profile: TrackVisualProfile) => VisualPreset;
-  selectVizMode: (
-    cleanName: string,
-    kineticPreset: string | undefined,
-    energy: number,
-    realBpm: number | undefined,
-  ) => VizMode;
   toAnalysisData: (raw: unknown) => AudioAnalysisData | null;
   resetClock: () => void;
   resetGraph: () => void;
@@ -69,7 +62,6 @@ export interface UseTrackSelectionOptions {
   state: {
     analysisData: VisualizerState["analysisData"];
     trackMetadata: VisualizerState["trackMetadata"];
-    vizMode: VisualizerState["vizMode"];
     pendingTrack: VisualizerState["pendingTrack"];
     currentFilename: VisualizerState["currentFilename"];
     libraryFiles: LibraryFile[];
@@ -97,7 +89,6 @@ export interface UseTrackSelectionOptions {
     | "setBgColor"
     | "setMeshColor"
     | "setVisualizationStyle"
-    | "setVizMode"
     | "setLiveAudioData"
     | "setPendingTrack"
     | "setElapsed"
@@ -114,7 +105,6 @@ export interface UseTrackSelectionOptions {
     lrcSyncLiveRef: React.MutableRefObject<LrcSyncData | null>;
     audioElapsedRef: React.MutableRefObject<number>;
     userPickedGenrePresetRef: React.MutableRefObject<boolean>;
-    userPickedVizModeRef: React.MutableRefObject<boolean>;
     visualPresetLockRef: React.MutableRefObject<number>;
   };
   api: UseTrackSelectionApi;
@@ -140,7 +130,7 @@ export function useTrackSelection({
   refs,
   api,
 }: UseTrackSelectionOptions): UseTrackSelectionResult {
-  const { analysisData, trackMetadata, vizMode, pendingTrack, currentFilename, libraryFiles } = state;
+  const { analysisData, trackMetadata, pendingTrack, currentFilename, libraryFiles } = state;
   const {
     setError,
     setCurrentFilename,
@@ -163,7 +153,6 @@ export function useTrackSelection({
     setBgColor,
     setMeshColor,
     setVisualizationStyle,
-    setVizMode,
     setLiveAudioData,
     setPendingTrack,
     setElapsed,
@@ -180,7 +169,6 @@ export function useTrackSelection({
     lrcSyncLiveRef,
     audioElapsedRef,
     userPickedGenrePresetRef,
-    userPickedVizModeRef,
     visualPresetLockRef,
   } = refs;
   const {
@@ -197,7 +185,6 @@ export function useTrackSelection({
     visualizationStyleToPresetId,
     visualPresets,
     buildTunedPreset,
-    selectVizMode,
     toAnalysisData,
     resetClock,
     resetGraph,
@@ -328,15 +315,14 @@ export function useTrackSelection({
       // New track: an A-B loop from the previous track makes no sense.
       setLoopRegion(null);
       setLoopAnchor(null);
-      // New track: the manual genre-preset and viz-mode guards reset so
-      // auto-apply may run again (a pick made mid-load still wins — see
-      // below). Done via a helper: assigning `.current = false` inline
-      // would let TS narrow the refs to `false` for the rest of this
-      // callback and flag the mid-load guards as dead — they are not,
-      // because UI events can flip them during the awaits.
+      // New track: the manual genre-preset guard resets so auto-apply
+      // may run again (a pick made mid-load still wins — see below).
+      // Done via a helper: assigning `.current = false` inline would
+      // let TS narrow the ref to `false` for the rest of this callback
+      // and flag the mid-load guard as dead — it is not, because UI
+      // events can flip it during the awaits.
       const clearManualPickGuards = () => {
         userPickedGenrePresetRef.current = false;
-        userPickedVizModeRef.current = false;
       };
       clearManualPickGuards();
       const trackFolder = fileRef.includes("/") ? fileRef.slice(0, fileRef.lastIndexOf("/")) : "";
@@ -508,22 +494,11 @@ export function useTrackSelection({
         setKineticPreset(fallbackKineticId);
       }
 
-      // Q4 — auto-select the viz mode from the track's characteristics,
-      // falling back down VIZ_MODE_PRIORITY if the top choice isn't suitable.
-      // A manual pick made while loading wins (guard ref). Only set when it
-      // differs, to avoid a needless re-render / crossfade.
-      // Delayed ~400ms: the preset identity swap and the mode crossfade used
-      // to land in the same frame (double transition). Letting the preset
-      // fade finish first makes the mode swap its own clean beat.
-      if (!userPickedVizModeRef.current && !isStale()) {
-        const autoMode = selectVizMode(cleanName, undefined, energy, realBpm);
-        if (vizMode !== autoMode) {
-          window.setTimeout(() => {
-            if (isStale() || userPickedVizModeRef.current) return;
-            setVizMode(autoMode);
-          }, 400);
-        }
-      }
+      // The viz mode is NOT auto-selected on a track change: the mode
+      // stays where the user put it (owner ruling, T-VIZ-68). The old Q4
+      // auto-select snapped the mode ~400ms after every track pick,
+      // stacking a mode crossfade on top of the preset cover transition
+      // above — the multi-transition whiplash the owner kept reporting.
 
       // Store analysis for manual AI enrichment — user explicitly clicks "Enhance with AI"
       // (previous fire-and-forget auto-generation removed: it overwrote the visible preset silently)
@@ -554,7 +529,6 @@ export function useTrackSelection({
       setBgColor,
       setMeshColor,
       setVisualizationStyle,
-      setVizMode,
       ensureAnalysis,
       ensureAudioContext,
       showToast,
@@ -565,8 +539,6 @@ export function useTrackSelection({
       visualizationStyleToPresetId,
       visualPresets,
       buildTunedPreset,
-      selectVizMode,
-      vizMode,
       setModeFade,
     ],
   );

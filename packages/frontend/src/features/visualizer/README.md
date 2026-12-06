@@ -10,7 +10,6 @@ Audio-reactive visualization for the Native Media AI Studio: Canvas2D bars/wavef
 | `Canvas2DVisualizer.tsx` | Canvas2D renderer: bars, waveform, radial modes |
 | `ShaderVisualizer.tsx` | Shader-based visualizer: WebGL shaders, key-derived palettes |
 | `VisualizerScene.tsx` | Scene wrapper: Three.js integration for 3D visuals |
-| `selectVizMode.ts` | Viz mode selection: picks 2D/3D/shader based on energy, BPM, genre |
 | `sectionStateMachine.ts` | Section-driven visual changes: maps audio sections to visual presets |
 | `audioReactivityProcessor.ts` | Audio reactivity triad: attack/release/sensitivity per band |
 | `audioTiming.ts` | Audio clock: latency-corrected playback position, beat phase |
@@ -73,7 +72,7 @@ Audio-reactive visualization for the Native Media AI Studio: Canvas2D bars/wavef
 ## Tests
 
 Test files are colocated next to the modules they cover (`.test.ts`). Key test files:
-- `canvas2dModeBudget.test.ts`, `selectVizMode.test.ts`, `keyPalette.test.ts`
+- `canvas2dModeBudget.test.ts`, `keyPalette.test.ts`
 - `audioReactivityProcessor.test.ts`, `audioTiming.test.ts`
 - `liveSpectralFrame.test.ts`, `lyricsParser.test.ts`, `lyricsSync.test.ts`
 - `sectionStateMachine.test.ts`, `sectionHelpers.test.ts`

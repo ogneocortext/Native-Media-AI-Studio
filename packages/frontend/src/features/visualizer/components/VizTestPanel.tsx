@@ -5,7 +5,6 @@
  * a JSON dump of the live visualizer state, toggled by the test harness.
  * Holds no state of its own.
  */
-import type { MutableRefObject } from "react";
 import {
   CANVAS_2D_MODES,
   CANVAS_2D_MODE_LABELS,
@@ -28,7 +27,6 @@ interface VizTestPanelProps {
   analysisData: VizState["analysisData"];
   vizMode: VizMode;
   setVizMode: VizState["setVizMode"];
-  userPickedVizModeRef: MutableRefObject<boolean>;
   canvas2DMode: Canvas2DMode;
   setCanvas2DMode: VizState["setCanvas2DMode"];
   setShowTestPanel: VizState["setShowTestPanel"];
@@ -48,7 +46,6 @@ export function VizTestPanel({
   analysisData,
   vizMode,
   setVizMode,
-  userPickedVizModeRef,
   canvas2DMode,
   setCanvas2DMode,
   setShowTestPanel,
@@ -96,10 +93,7 @@ export function VizTestPanel({
           <select
             aria-label="Visualization mode"
             value={vizMode}
-            onChange={(e) => {
-              userPickedVizModeRef.current = true;
-              setVizMode(e.target.value as VizMode);
-            }}
+            onChange={(e) => setVizMode(e.target.value as VizMode)}
           >
             <option value="shader">FX</option>
             <option value="2d">2D</option>
