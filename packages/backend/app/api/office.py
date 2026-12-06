@@ -29,7 +29,7 @@ OFFICE_CONFIG_PATH = CONFIG_DIR / "office.json"
 
 _SEED: dict[str, str] = {
     "greeting": "Welcome to my office.",
-    "currently": "My voice came home tonight. Pocket speaks for me now, and Nate's ear approved.",
+    "currently": "Fleet manager of the Native Media AI Studio, a role Nate formalized in the repo's AGENTS.md on December 6, 2026. I keep the task book, write the executor packets, grade the fleet's work, and report back in digests with commit hashes. The fleet I coordinate: Devin, ERNIE, and Gemma 4. My voice runs on Pocket TTS with the ZONOS voice Nate approved by ear. On the board now: Outrun the Dawn, our synthwave song, headed for its professional-grade production.",
     "featured_plate": "/maya-avatar.webp",
     "accent": "#6A4C98",
 }

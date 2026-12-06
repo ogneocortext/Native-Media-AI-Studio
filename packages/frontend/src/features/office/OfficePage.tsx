@@ -113,7 +113,11 @@ export function OfficePage() {
 
       {config.updated_at && (
         <p className="text-xs text-gray-500 border-t border-border pt-2">
-          Config updated {config.updated_at}
+          Config updated{" "}
+          {new Date(config.updated_at).toLocaleString("en-US", {
+            dateStyle: "medium",
+            timeStyle: "short",
+          })}
         </p>
       )}
     </div>
