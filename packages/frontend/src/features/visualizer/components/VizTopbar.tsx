@@ -190,6 +190,7 @@ export function VizTopbar({
           <button
             onClick={onToggleShortcuts}
             className={`viz-icon-btn ${shortcutsOpen ? "active" : ""}`}
+            data-viz-overlay-toggle="shortcuts"
             aria-label="Keyboard shortcuts"
             aria-expanded={shortcutsOpen}
             title="Keyboard shortcuts — press ? or H"

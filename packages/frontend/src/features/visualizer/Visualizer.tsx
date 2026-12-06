@@ -457,6 +457,7 @@ export function Visualizer() {
         trackMetadata,
         vizMode,
         pendingTrack,
+        currentFilename,
         libraryFiles,
       },
       setters: {

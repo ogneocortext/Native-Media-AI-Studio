@@ -2,7 +2,7 @@
  * Frontend client for /api/data — prompts, visuals, sessions, preferences, tracks.
  */
 
-import { getJson, postJson, deleteJson, fetchJson } from "./typed-fetch";
+import { getJson, postJson, putJson, deleteJson, fetchJson } from "./typed-fetch";
 import type {
   StoredPrompt,
   AIVisualRecord,
@@ -134,7 +134,7 @@ export async function setPreference(
   value: unknown,
   category = "general",
 ): Promise<void> {
-  await postJson<void>(`${BASE}/preferences/${key}`, { value, category }, { timeout: 30000 });
+  await putJson<void>(`${BASE}/preferences/${key}`, { value, category }, { timeout: 30000 });
 }
 
 /**

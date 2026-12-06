@@ -28,6 +28,9 @@ import type { TrackVisualProfile } from "./trackVisualProfiles";
 import type { VisualizerState, VisualizerStateSetters } from "./useVisualizerState";
 import type { LrcSyncData } from "./useLrcSync";
 import { consumePendingTrack } from "../../utils/pendingTrack";
+
+/** localStorage key for the last-selected library track (session restore). */
+const LAST_TRACK_KEY = "viz:lastTrack";
 import type { ToastOptions, ToastType } from "../../utils/toast";
 
 // Function-typed properties (not method shorthand) so destructuring `api`
@@ -68,6 +71,7 @@ export interface UseTrackSelectionOptions {
     trackMetadata: VisualizerState["trackMetadata"];
     vizMode: VisualizerState["vizMode"];
     pendingTrack: VisualizerState["pendingTrack"];
+    currentFilename: VisualizerState["currentFilename"];
     libraryFiles: LibraryFile[];
   };
   setters: Pick<
@@ -136,7 +140,7 @@ export function useTrackSelection({
   refs,
   api,
 }: UseTrackSelectionOptions): UseTrackSelectionResult {
-  const { analysisData, trackMetadata, vizMode, pendingTrack, libraryFiles } = state;
+  const { analysisData, trackMetadata, vizMode, pendingTrack, currentFilename, libraryFiles } = state;
   const {
     setError,
     setCurrentFilename,
@@ -308,6 +312,11 @@ export function useTrackSelection({
       setError(null);
       resetAudioDerivedState();
       setCurrentFilename(fileRef);
+      try {
+        localStorage.setItem(LAST_TRACK_KEY, fileRef);
+      } catch {
+        /* storage unavailable (private mode) — restore just won't happen */
+      }
       // Segment-wise encoding keeps subfolder slashes intact for :path routes.
       setAudioUrl(`/api/audio/file/${encodeAudioRef(fileRef)}`);
       setDemoEnabled(false);
@@ -590,6 +599,35 @@ export function useTrackSelection({
     void handleSelectLibraryTrack(match ? audioRefForFile(match) : pendingTrack);
     setPendingTrack(null);
   }, [pendingTrack, libraryFiles]);
+
+  // Last-track restore: a fresh visit with no pending handoff and nothing
+  // selected re-selects the last library track once the library loads, so
+  // returning users land on their music instead of the empty state. Only
+  // fires when the stored ref still resolves to a library file — a deleted
+  // track is skipped silently. Runs at most once per mount.
+  const lastTrackRestoreRef = useRef(false);
+  useEffect(() => {
+    if (
+      lastTrackRestoreRef.current ||
+      pendingTrack ||
+      currentFilename ||
+      libraryFiles.length === 0
+    ) {
+      return;
+    }
+    lastTrackRestoreRef.current = true;
+    let last: string | null = null;
+    try {
+      last = localStorage.getItem(LAST_TRACK_KEY);
+    } catch {
+      /* storage unavailable — skip restore */
+    }
+    if (!last) return;
+    const match = libraryFiles.find(
+      (f) => audioRefForFile(f) === last || f.filename === last,
+    );
+    if (match) void handleSelectLibraryTrack(audioRefForFile(match));
+  }, [pendingTrack, currentFilename, libraryFiles, handleSelectLibraryTrack, audioRefForFile]);
 
   return {
     handleFile,

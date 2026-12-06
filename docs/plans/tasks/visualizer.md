@@ -1721,3 +1721,17 @@ evidence above.
 - **Files:** packages/frontend/src/features/visualizer/viz-styles/ (per-style migrations), packages/frontend/src/features/visualizer/VisualizerScene.tsx (shell/treatment wiring), packages/frontend/src/features/visualizer/Visualizer.tsx (mode persistence across analysis completion; footer meter behavior on pause), docs/plans/tasks/visualizer.md (this entry)
 - **Acceptance:** styles migrate weakest-first, each passing the T-VIZ-51/52 capture-and-score grade before the next begins; the view mode stays where the user put it when track analysis completes (no unprompted switch back to 3D); footer meters on pause either decay honestly or the hold-last-values behavior is documented as deliberate in this entry.
 - **Last session:** Maya, 2026-12-05 — item created from the owner's approved overhaul pitch; the two loose ends in scope were observed live during the T-VIZ-61 acceptance check the same morning. Not started; waits on T-VIZ-63.
+
+### T-VIZ-66 — Live-QA fixes: preferences 405, dead "?" toggle, last-track restore
+
+- **Status:** done
+- **Owner:** Devin
+- **Priority:** P2
+- **Estimate:** S
+- **Depends on:** none
+- **Goal:** Owner ask 2026-12-05: drive /render/visualizer in a real browser, fix what breaks, reduce friction. Three confirmed defects fixed in one pass.
+- **What changed:** (1) `services/api/data.ts` - `setPreference` sent POST but `PUT /api/data/preferences/{key}` is the only route, so every FX-defaults write 405'd silently (`.catch(() => {})` swallowed it); now uses `putJson`. Verified live: the app fired `PUT /api/data/preferences/visualizer_fx_defaults -> 200` on track select. (2) `VizTopbar.tsx` - the topbar "?" button lacked `data-viz-overlay-toggle`, so the click-away dismisser closed the overlay on mousedown and the click handler reopened it: the button could open the shortcuts menu but never close it. Attribute added; live check reads open -> closed -> open. (3) `useTrackSelection.ts` + `Visualizer.tsx` - last-track restore: `handleSelectLibraryTrack` persists the ref to `localStorage["viz:lastTrack"]`, and a mount effect re-selects it once the library loads (only when no pending handoff, nothing selected, and the ref still resolves to a library file - a deleted track is skipped). Returning users now land on their music instead of the empty state.
+- **Files:** packages/frontend/src/services/api/data.ts, packages/frontend/src/features/visualizer/components/VizTopbar.tsx, packages/frontend/src/features/visualizer/useTrackSelection.ts, packages/frontend/src/features/visualizer/Visualizer.tsx, docs/plans/tasks/visualizer.md (this entry)
+- **Verification:** `npx tsc --noEmit` clean; `npx eslint` clean on all four files; live Playwright probe (tools/probes/viz-liveqa-fixes.mjs): track pick stores the key, reload auto-restores the select value with no empty state, topbar "?" toggles open/closed, preferences PUT returns 200.
+- **Acceptance:** met - all three behaviors verified live in the same session (evidence above).
+- **Last session:** Devin, 2026-12-05 - built, verified live, and shipped in one commit. Noted but not fixed: `.lrc` lookups 404 for tracks without lyrics files (browser-level noise, handled gracefully); the `analysis/by-filename` 404 seen earlier is the resolver correctly reporting no cached analysis - the frontend falls through to on-demand analysis, so it is benign.
