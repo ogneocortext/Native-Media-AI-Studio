@@ -37,7 +37,8 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 
 ## ✅ Completed Migrations
 
-### 🎬 Production Pipeline (25/25 completed) ✅
+### 🎬 Production Pipeline (26/26 completed) ✅
+- ✅ `ai-music-video-production-stills-first-identity-animation-drift-and-the-short-take-recipe-2026.md`  → `#production`
 - ✅ `beat-synced-transitions-studio-process-2026.md`  → `#production`
 - ✅ `cheap-character-animation-lanes-while-musetalk-is-down-2026.md`  → `#production`
 

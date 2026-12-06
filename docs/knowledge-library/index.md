@@ -28,6 +28,7 @@ date: 2026-09-30
 ## 🗂️ Library Structure
 
 ### 🎬 Production Pipeline (Workflow & Creative)
+- [[ai-music-video-production-stills-first-identity-animation-drift-and-the-short-take-recipe-2026|AI Music Video Production: Stills-First Identity, Animation Drift, and the Short-Take Recipe]] — AI Music Video Production: Stills-First Identity, Animation Drift, and the Short-Take Recipe
 - [[beat-synced-transitions-studio-process-2026|Beat Transition Process]] — Beat-Synced Transitions — Studio Process
 - [[cheap-character-animation-lanes-while-musetalk-is-down-2026|Cheap Character Animation Lanes While MuseTalk Is Down]] — Cheap Character Animation Lanes While MuseTalk Is Down
 
@@ -257,7 +258,7 @@ date: 2026-09-30
 
 || Tag Category | Description | Documents |
 ||--------------|-------------|-----------|
-|| `#production/*` | Production workflow & creative guides | 25 documents |
+|| `#production/*` | Production workflow & creative guides | 26 documents |
 || `#technical/*` | System implementation & code | 68 documents |
 || `#platform/*` | Platform-specific integrations | 16 documents |
 || `#creative/*` | Design, effects & visualization | 25 documents |
