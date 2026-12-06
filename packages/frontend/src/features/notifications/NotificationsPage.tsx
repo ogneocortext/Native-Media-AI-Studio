@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { BellOff, CheckCheck, Trash2 } from "lucide-react";
+import { BellOff, CheckCheck, Clock, Trash2 } from "lucide-react";
 import { useNotificationStore } from "../../state/notificationStore";
 import type { NotificationItem } from "../../state/notificationStore";
 import { describeNotification, normalizeJobEvent } from "../../state/notificationFormat";
@@ -18,6 +18,10 @@ const DETAIL_KEYS = [
   "error",
 ];
 
+function asString(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value : null;
+}
+
 function summaryDetails(item: NotificationItem): string[] {
   const data = item.data;
   if (!data) return [];
@@ -30,6 +34,25 @@ function summaryDetails(item: NotificationItem): string[] {
     if (job.progress != null) out.push(`progress: ${Math.round(job.progress * 100)}%`);
     if (job.outputPath) out.push(`output: ${job.outputPath}`);
     if (job.error) out.push(`error: ${job.error}`);
+    return out;
+  }
+
+  // Health events: the title already states the overall status, so repeating
+  // "status: healthy" is noise. Surface the actionable part instead — any
+  // adapter that is not online/healthy (e.g. "comfyui: offline").
+  if (item.type === "system.health_changed" || item.type === "health_update") {
+    const adapters = data.adapters;
+    if (adapters && typeof adapters === "object" && !Array.isArray(adapters)) {
+      for (const [name, value] of Object.entries(adapters as Record<string, unknown>)) {
+        const status =
+          value && typeof value === "object"
+            ? asString((value as Record<string, unknown>).status)
+            : asString(value);
+        if (status && status !== "online" && status !== "healthy") {
+          out.push(`${name}: ${status}`);
+        }
+      }
+    }
     return out;
   }
 
@@ -50,10 +73,26 @@ function summaryDetails(item: NotificationItem): string[] {
   return out;
 }
 
-function priorityIcon(item: NotificationItem): "urgent" | "high" | "normal" {
-  if (item.priority === "urgent") return "urgent";
-  if (item.priority === "high") return "high";
-  return "normal";
+function priorityClass(item: NotificationItem): NotificationItem["priority"] {
+  // Emit the real priority so the CSS variant applies. layout.css defines
+  // --urgent/--high/--medium/--low; the old "normal" mapped to no class.
+  return item.priority;
+}
+
+/** Compact "time since" for the list; falls back to an absolute date for
+ * anything older than a week or unparseable. */
+function formatRelative(iso: string): string {
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return iso;
+  const seconds = Math.round((Date.now() - then) / 1000);
+  if (seconds < 45) return "just now";
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.round(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(iso).toLocaleDateString();
 }
 
 export function NotificationsPage() {
@@ -90,7 +129,11 @@ export function NotificationsPage() {
           </button>
           <button
             className="btn btn-secondary"
-            onClick={clearAll}
+            onClick={() => {
+              if (window.confirm("Clear all notifications from this list? This cannot be undone.")) {
+                clearAll();
+              }
+            }}
             disabled={items.length === 0}
             title="Remove all notifications from this list"
           >
@@ -110,7 +153,7 @@ export function NotificationsPage() {
           </div>
         )}
         {items.map((item) => {
-          const priority = priorityIcon(item);
+          const priority = priorityClass(item);
           const described = describeNotification({ type: item.type, data: item.data });
           const summary = summaryDetails(item);
           return (
@@ -122,8 +165,11 @@ export function NotificationsPage() {
                 <div className="notification-item-full-head">
                   <span className="notification-item-type-chip">{item.type ?? "event"}</span>
                   {item.timestamp && (
-                    <span className="notification-item-meta">
-                      {new Date(item.timestamp).toLocaleString()}
+                    <span
+                      className="notification-item-meta"
+                      title={new Date(item.timestamp).toLocaleString()}
+                    >
+                      <Clock size={11} aria-hidden /> {formatRelative(item.timestamp)}
                     </span>
                   )}
                 </div>
