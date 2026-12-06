@@ -128,8 +128,10 @@ $ServiceConfig = @{
         # Fallback when package manager path has spaces: run vite directly via node
         NodeScript = Join-Path -Path $ProjectRoot -ChildPath 'packages', 'frontend', 'node_modules', 'vite', 'bin', 'vite.js'
         NodeArgs = @('--port', "$($Ports.frontend_port)")
-        # Frontend needs more time for Vite dependency optimization (can take 45-60s on first run)
-        MaxWaitSeconds = 60
+        # Frontend needs more time for Vite dependency optimization. Measured
+        # 2026-12-06: cold Vite start took 116s, over the old 60s window, so a
+        # healthy frontend was reported as "did not open port".
+        MaxWaitSeconds = 180
     }
     comfyui = @{
         Name = 'ComfyUI'
@@ -139,6 +141,11 @@ $ServiceConfig = @{
         WorkingDir = 'D:\Backup of Important Data for Windows 11 Upgrade\ComfyUI'
         Args = @('main.py', '--port', "$($Ports.comfyui_port)", '--vram-headroom', '2', '--preview-method', 'none', '--disable-smart-memory', '--disable-pinned-memory', '--use-split-cross-attention')
         LogFile = 'comfyui.log'
+        # Cold start is slow: ComfyUI-Manager prestartup alone is ~22s, then
+        # custom-node import + torch/cuda init. Measured 2026-12-06: ~4 min to
+        # bind loopback. The old 15s default reported "did not open port" while
+        # ComfyUI was still legitimately loading, which reads as a failed start.
+        MaxWaitSeconds = 300
     }
     video = @{
         Name = 'Video Editor'
@@ -597,7 +604,7 @@ function Start-StudioService {
     $maxWait = $config.MaxWaitSeconds ?? 15
     $portOpened = Wait-ForPort -Port $port -Name $config.Name -MaxSeconds $maxWait
     if (-not $portOpened) {
-        Write-Warn "$($config.Name) did not open port $($config.Port) within 15s"
+        Write-Warn "$($config.Name) did not open port $($config.Port) within $maxWait s"
         return
     }
 
