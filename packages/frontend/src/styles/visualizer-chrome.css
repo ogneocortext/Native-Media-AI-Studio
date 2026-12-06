@@ -1338,7 +1338,13 @@
   color: var(--viz-text-3);
 }
 .viz-upload.quiet {
-  background: color-mix(in oklch, var(--viz-bg-base) 58%, transparent);
+  /* Quiet is the empty state's drop layer only, and it must not wash or
+     blur the hero beneath it: this layer sits at z-index 30 over the
+     empty-state card (z-index 1 in the wrap's stacking context), so its
+     old backdrop-filter blur(4px) and 58% wash were blurring and dimming
+     the card - the T-PLT-104 blur, four checks in the finding. */
+  background: transparent;
+  backdrop-filter: none;
 }
 .viz-upload.quiet.drag-over {
   background: color-mix(in oklch, var(--viz-bg-elevated) 78%, transparent);
