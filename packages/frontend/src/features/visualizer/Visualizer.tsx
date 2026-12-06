@@ -52,7 +52,6 @@ import { VizTopbar } from "./components/VizTopbar";
 import { VizToolbar } from "./components/VizToolbar";
 import { useVisualizerTrackEffects } from "./useVisualizerTrackEffects";
 import { VizAudioBar } from "./components/VizAudioBar";
-import { matchReactivityGenrePreset } from "./reactivityGenrePresets";
 import { VizInspectorPanels } from "./components/VizInspectorPanels";
 import { VisualizerStage } from "./components/VisualizerStage";
 import { VizTestPanel } from "./components/VizTestPanel";
@@ -60,9 +59,8 @@ import { VizExportModal } from "./components/VizExportModal";
 import { AnimationDemo } from "./components/AnimationDemo";
 import { TheatreStudioPanel } from "./components/TheatreStudioPanel";
 import { showToast } from "../../utils/toast";
-import { visualPresets, selectVisualPreset } from "./visualPresets";
+import { visualPresets } from "./visualPresets";
 import { resolveTrackVisualProfile, buildTunedPreset } from "./trackVisualProfiles";
-import { selectPresetForTrack } from "./components/KineticPresets";
 import { buildStoryboard, getStoryState } from "./storyboard";
 import { useMCPContextSync } from "./useMCPContextSync";
 import { useVisualizerRecording } from "./useVisualizerRecording";
@@ -77,7 +75,6 @@ import {
   audioRefForFile,
   cleanTrackName,
   encodeAudioRef,
-  visualizationStyleToPresetId,
   toAnalysisData,
   type LibraryFile,
 } from "./visualizerHelpers";
@@ -198,6 +195,8 @@ export function Visualizer() {
     setPerceptualScale,
     loadedPreset,
     setLoadedPreset,
+    trackLookOffer,
+    setTrackLookOffer,
     // Library / analysis / stem data (moved out of local state)
     csvContent,
     setCsvContent,
@@ -295,16 +294,6 @@ export function Visualizer() {
   // inline 12-member union that had already drifted from the picker's list (it
   // was missing `aurora`), which is how an implemented, budgeted mode ended up
   // unreachable from the UI.
-  // Single source of truth for which visual preset is currently active (fixes
-  // Plan 2.3 — genre reactivity presets. The active chip highlight;
-  // the guard ref mirrors the visual-preset lock: a preset the user
-  // picks by hand while a track is loading wins over auto-apply.
-  const userPickedGenrePresetRef = useRef(false);
-  // Monotonic lock so a manual preset click that happens while
-  // handleSelectLibraryTrack is still awaiting ensureAnalysis() is not
-  // clobbered by the pending auto-apply.
-  const visualPresetLockRef = useRef(0);
-
   const { focusMode, toggleFocusMode, autoPlay, toggleAutoPlay } = useUIStore();
 
   // WebGPU detection — prefer WebGPURenderer when available (r185 TSL-native path)
@@ -469,10 +458,6 @@ export function Visualizer() {
         setLyrics,
         setLyricsVisible,
         setKineticPreset,
-        setReactivityTriad,
-        setFrequencyFocus,
-        setReactivityGain,
-        setActiveGenrePresetId,
         setVizParams,
         setBgColor,
         setMeshColor,
@@ -481,7 +466,7 @@ export function Visualizer() {
         setPendingTrack,
         setElapsed,
         setAnalysisData,
-        setModeFade,
+        setTrackLookOffer,
       },
       refs: {
         audioElRef,
@@ -492,8 +477,6 @@ export function Visualizer() {
         last3DUiUpdateRef,
         lrcSyncLiveRef,
         audioElapsedRef,
-        userPickedGenrePresetRef,
-        visualPresetLockRef,
       },
       api: {
         ensureAnalysis,
@@ -502,11 +485,7 @@ export function Visualizer() {
         encodeAudioRef,
         audioRefForFile,
         showToast,
-        selectPresetForTrack,
-        matchReactivityGenrePreset,
         resolveTrackVisualProfile,
-        selectVisualPreset,
-        visualizationStyleToPresetId,
         visualPresets,
         buildTunedPreset,
         toAnalysisData,
@@ -532,6 +511,7 @@ export function Visualizer() {
   const {
     handleGenrePresetSelect,
     handleVisualPresetSelect,
+    handleApplyTrackLook,
     handlePresetLoaded,
     handleClearPreset,
     handleEnhanceWithAI,
@@ -540,7 +520,6 @@ export function Visualizer() {
       currentFilename,
       currentAnalysisData,
       csvContent,
-      vizMode,
       aiEnhancing,
     },
     setters: {
@@ -549,7 +528,6 @@ export function Visualizer() {
       setFrequencyFocus,
       setReactivityGain,
       setActiveVisualPresetId,
-      setVizMode,
       setVizParams,
       setBgColor,
       setMeshColor,
@@ -558,10 +536,9 @@ export function Visualizer() {
       setLoadedPreset,
       setAiEnhancing,
       setError,
+      setTrackLookOffer,
     },
     refs: {
-      userPickedGenrePresetRef,
-      visualPresetLockRef,
       vizParamsRef,
     },
   });
@@ -1011,6 +988,9 @@ export function Visualizer() {
           gpuResult={gpuResult}
           loadedPreset={loadedPreset}
           handleClearPreset={handleClearPreset}
+          trackLookOffer={trackLookOffer}
+          onApplyTrackLook={handleApplyTrackLook}
+          onDismissTrackLook={() => setTrackLookOffer(null)}
           activeVisualPresetId={activeVisualPresetId}
           handleVisualPresetSelect={handleVisualPresetSelect}
           setVizMode={setVizMode}

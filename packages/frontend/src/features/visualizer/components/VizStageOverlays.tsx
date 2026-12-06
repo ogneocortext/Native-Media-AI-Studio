@@ -7,7 +7,7 @@
  * the latency/stats panel. Holds no state of its own.
  */
 import type { MutableRefObject } from "react";
-import { Wand2 } from "lucide-react";
+import { Wand2, X } from "lucide-react";
 import { KineticLyricOverlay } from "./KineticLyricOverlay";
 import { BuilderFigure } from "./BuilderFigure";
 import { QuickPresetBar } from "./QuickPresetBar";
@@ -31,6 +31,10 @@ export interface VizStageOverlaysProps {
   // AI preset chip
   loadedPreset: VizState["loadedPreset"];
   handleClearPreset: () => void;
+  // Tuned-look offer (T-VIZ-69)
+  trackLookOffer: VizState["trackLookOffer"];
+  onApplyTrackLook: (profileId: string) => void;
+  onDismissTrackLook: () => void;
   // Kinetic lyrics + letterbox + builder
   lyrics: LyricLine[];
   elapsed: VizState["elapsed"];
@@ -62,6 +66,9 @@ export function VizStageOverlays({
   canvas2DMode,
   loadedPreset,
   handleClearPreset,
+  trackLookOffer,
+  onApplyTrackLook,
+  onDismissTrackLook,
   lyrics,
   elapsed,
   lyricsVisible,
@@ -95,6 +102,29 @@ export function VizStageOverlays({
           >
             <Wand2 size={10} />
             <span className="viz-style-name">{loadedPreset.name}</span>
+          </button>
+        </div>
+      )}
+      {/* Tuned-look offer: a tuned profile exists for this track. It is
+          an offer, never an auto-apply (T-VIZ-69) — Apply is the only
+          way the profile's look reaches the stage. */}
+      {trackLookOffer && (
+        <div className="viz-look-offer-row">
+          <span className="viz-look-offer-label">
+            Tuned visuals for "{trackLookOffer.title}"
+          </span>
+          <button
+            className="viz-style-btn viz-look-offer-apply"
+            onClick={() => onApplyTrackLook(trackLookOffer.profileId)}
+          >
+            Apply
+          </button>
+          <button
+            className="viz-style-btn viz-look-offer-dismiss"
+            aria-label="Dismiss tuned visuals offer"
+            onClick={onDismissTrackLook}
+          >
+            <X size={10} />
           </button>
         </div>
       )}

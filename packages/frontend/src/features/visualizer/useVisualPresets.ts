@@ -4,13 +4,16 @@
  * Extracted from Visualizer.tsx (T-VIZ-12). Owns everything that happens
  * when a preset is chosen or generated:
  *
- * - `handleGenrePresetSelect` — reactivity genre preset (guard ref:
- *   a manual pick while a track loads wins over auto-apply),
+ * - `handleGenrePresetSelect` — reactivity genre preset (manual only;
+ *   track picks never touch reactivity, T-VIZ-69),
  * - `applyPreset` — applies a VisualPreset to vizParams/bg/mesh/style,
  *   track-aware multipliers, postfx clamping and kinetic mapping,
  *   never mutating the shared catalog,
  * - `handleVisualPresetSelect` / `handlePresetLoaded` — catalog preset
- *   selection with the monotonic lock that preserves manual picks,
+ *   selection; a manual pick on a loaded track is remembered as that
+ *   track's look (trackLookMemory) and restored on later picks,
+ * - `handleApplyTrackLook` — applies a track's tuned profile when the
+ *   user accepts the stage offer, and remembers it for that track,
  * - `handleClearPreset` — resets to defaults,
  * - `handleEnhanceWithAI` — Ollama-backed preset generation from the
  *   current track's analysis.
@@ -24,8 +27,13 @@ import { getVisualizationForTrack } from "./trackConceptAnalyzer";
 import type { AudioAnalysisData, VizParams } from "./types";
 import { DEFAULT_VIZ_PARAMS } from "./types";
 import type { ReactivityGenrePreset } from "./reactivityGenrePresets";
-import type { VizMode } from "./visualizerHelpers";
 import type { VisualizationStyle } from "./trackConceptAnalyzer";
+import {
+  trackVisualProfiles,
+  buildTunedPreset,
+  type TrackVisualProfile,
+} from "./trackVisualProfiles";
+import { rememberTrackLook, forgetTrackLook } from "./trackLookMemory";
 import type {
   AudioReactivityConfig,
   ColorTheme,
@@ -43,7 +51,6 @@ export interface UseVisualPresetsOptions {
     currentFilename: string | null;
     currentAnalysisData: AudioAnalysisData | null;
     csvContent: string;
-    vizMode: VizMode;
     aiEnhancing: boolean;
   };
   setters: Pick<
@@ -53,7 +60,6 @@ export interface UseVisualPresetsOptions {
     | "setFrequencyFocus"
     | "setReactivityGain"
     | "setActiveVisualPresetId"
-    | "setVizMode"
     | "setVizParams"
     | "setBgColor"
     | "setMeshColor"
@@ -62,10 +68,9 @@ export interface UseVisualPresetsOptions {
     | "setLoadedPreset"
     | "setAiEnhancing"
     | "setError"
+    | "setTrackLookOffer"
   >;
   refs: {
-    userPickedGenrePresetRef: React.MutableRefObject<boolean>;
-    visualPresetLockRef: React.MutableRefObject<number>;
     vizParamsRef: React.MutableRefObject<VizParams>;
   };
 }
@@ -90,6 +95,7 @@ export interface UseVisualPresetsResult {
   handleGenrePresetSelect: (preset: ReactivityGenrePreset) => void;
   applyPreset: (preset: VisualPreset, trackAnalysis?: AudioAnalysisData | null) => void;
   handleVisualPresetSelect: (presetId: string) => void;
+  handleApplyTrackLook: (profileId: string) => void;
   handlePresetLoaded: (preset: VisualPreset) => void;
   handleClearPreset: () => void;
   handleEnhanceWithAI: () => Promise<void>;
@@ -100,14 +106,13 @@ export function useVisualPresets({
   setters,
   refs,
 }: UseVisualPresetsOptions): UseVisualPresetsResult {
-  const { currentFilename, currentAnalysisData, csvContent, vizMode, aiEnhancing } = state;
+  const { currentFilename, currentAnalysisData, csvContent, aiEnhancing } = state;
   const {
     setActiveGenrePresetId,
     setReactivityTriad,
     setFrequencyFocus,
     setReactivityGain,
     setActiveVisualPresetId,
-    setVizMode,
     setVizParams,
     setBgColor,
     setMeshColor,
@@ -116,14 +121,14 @@ export function useVisualPresets({
     setLoadedPreset,
     setAiEnhancing,
     setError,
+    setTrackLookOffer,
   } = setters;
-  const { userPickedGenrePresetRef, visualPresetLockRef, vizParamsRef } = refs;
+  const { vizParamsRef } = refs;
 
-  // Plan 2.3 — genre reactivity presets. The active chip highlight;
-  // the guard ref mirrors the visual-preset lock: a preset the user
-  // picks by hand while a track is loading wins over auto-apply.
+  // Plan 2.3 — genre reactivity presets: manual selection only. Track
+  // picks used to auto-apply these from the track name; that whole
+  // auto-apply chain was removed in T-VIZ-69.
   const handleGenrePresetSelect = useCallback((preset: ReactivityGenrePreset) => {
-    userPickedGenrePresetRef.current = true;
     setReactivityTriad(preset.triad);
     setFrequencyFocus(preset.focus);
     setReactivityGain(preset.gain);
@@ -276,7 +281,6 @@ export function useVisualPresets({
       // distinct from the aiPresetCatalog VisualPreset imported above.
       const preset = visualPresets[presetId] as TrackVisualPreset | undefined;
       if (!preset) return;
-      visualPresetLockRef.current++;
       setActiveVisualPresetId(presetId);
       // Batch all visual updates together so the 3D scene sees a single
       // consistent transition instead of 5 intermediate renders.
@@ -285,13 +289,47 @@ export function useVisualPresets({
       // made the Lyric Animation list light up a *different* name (e.g.
       // visual "Trap Metal" -> lyric "Dubstep Impact") and looked like
       // "multiple presets selected automatically".
+      // Also does NOT touch vizMode: applying a look never moves the
+      // user's mode (T-VIZ-69 — the old forced switch to "3d" was the
+      // same auto-decide behavior as the track-pick mode snap).
       setVizParams({ ...DEFAULT_VIZ_PARAMS, ...preset.vizParams });
       setBgColor(preset.bgColor);
       setMeshColor(preset.meshColor);
       setVisualizationStyle(preset.visualizationStyle);
-      if (vizMode !== "3d") setVizMode("3d");
+      // Remember the pick as this track's look: the next time the
+      // track is selected, the look is restored as part of the pick.
+      if (currentFilename) {
+        rememberTrackLook(currentFilename, { kind: "preset", presetId });
+      }
     },
-    [vizMode],
+    [currentFilename],
+  );
+
+  // Accept the stage's tuned-profile offer (T-VIZ-69): apply the tuned
+  // bundle in one batch, remember it as this track's look, and clear
+  // the offer. This is the ONLY path that applies a tuned profile —
+  // track selection itself never does.
+  const handleApplyTrackLook = useCallback(
+    (profileId: string) => {
+      const profile = trackVisualProfiles[profileId] as TrackVisualProfile | undefined;
+      const base = profile
+        ? (visualPresets[profile.basePresetId] as TrackVisualPreset | undefined)
+        : undefined;
+      setTrackLookOffer(null);
+      if (!profile || !base) return;
+      const preset = buildTunedPreset(profile);
+      setKineticPreset(preset.kineticPreset);
+      setVizParams({ ...DEFAULT_VIZ_PARAMS, ...preset.vizParams });
+      setBgColor(preset.bgColor);
+      setMeshColor(preset.meshColor);
+      setVisualizationStyle(preset.visualizationStyle);
+      setActiveVisualPresetId(profile.basePresetId);
+      if (currentFilename) {
+        rememberTrackLook(currentFilename, { kind: "tuned", profileId });
+      }
+      showToast(`Applied tuned visuals for "${profile.title}"`, "success");
+    },
+    [currentFilename],
   );
 
   const handlePresetLoaded = useCallback(
@@ -308,7 +346,10 @@ export function useVisualPresets({
     setBgColor("#050505");
     setMeshColor("#6366f1");
     setKineticPreset("cinematic");
-  }, []);
+    // Clearing is also a decision about this track: forget its
+    // remembered look so the next pick doesn't resurrect it.
+    if (currentFilename) forgetTrackLook(currentFilename);
+  }, [currentFilename]);
 
   const handleEnhanceWithAI = useCallback(async () => {
     if (!currentAnalysisData || aiEnhancing) return;
@@ -364,6 +405,7 @@ export function useVisualPresets({
     handleGenrePresetSelect,
     applyPreset,
     handleVisualPresetSelect,
+    handleApplyTrackLook,
     handlePresetLoaded,
     handleClearPreset,
     handleEnhanceWithAI,

@@ -217,6 +217,9 @@ export function VisualizerStage(props: VisualizerStageProps) {
     renderStats,
     loadedPreset,
     handleClearPreset,
+    trackLookOffer,
+    onApplyTrackLook,
+    onDismissTrackLook,
   } = props;
   // Empty-state stage interactions live on the wrap: the UploadPrompt
   // layer renders inert in quiet mode (see .viz-upload.quiet), so the
@@ -444,6 +447,9 @@ export function VisualizerStage(props: VisualizerStageProps) {
         canvas2DMode={canvas2DMode}
         loadedPreset={loadedPreset}
         handleClearPreset={handleClearPreset}
+        trackLookOffer={trackLookOffer}
+        onApplyTrackLook={onApplyTrackLook}
+        onDismissTrackLook={onDismissTrackLook}
         lyrics={lyrics}
         elapsed={elapsed}
         lyricsVisible={lyricsVisible}

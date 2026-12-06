@@ -121,6 +121,9 @@ export interface VisualizerState {
   visualizationStyle: VisualizationStyle;
   perceptualScale: PerceptualScale | undefined;
   loadedPreset: VisualPreset | null;
+  /** A tuned profile exists for the current track and is being OFFERED
+   *  on the stage (T-VIZ-69) — never auto-applied. Null when no offer. */
+  trackLookOffer: { profileId: string; title: string } | null;
 }
 
 type Setter<T> = (value: T | ((prev: T) => T)) => void;
@@ -182,6 +185,7 @@ export interface VisualizerStateSetters {
   setVisualizationStyle: Setter<VisualizationStyle>;
   setPerceptualScale: Setter<PerceptualScale | undefined>;
   setLoadedPreset: Setter<VisualizerState["loadedPreset"]>;
+  setTrackLookOffer: Setter<VisualizerState["trackLookOffer"]>;
 }
 
 export function useVisualizerState() {
@@ -320,6 +324,7 @@ export function useVisualizerState() {
   const [rendererBackend, setRendererBackend] = useState("");
   const [modeFade, setModeFade] = useState(0);
   const [loadedPreset, setLoadedPreset] = useState<VisualPreset | null>(null);
+  const [trackLookOffer, setTrackLookOffer] = useState<VisualizerState["trackLookOffer"]>(null);
 
   const lastBeatIdxRef = useRef(-1);
   const lastBeatAtRef = useRef(0);
@@ -425,6 +430,7 @@ export function useVisualizerState() {
     visualizationStyle,
     perceptualScale,
     loadedPreset,
+    trackLookOffer,
     lastBeatIdxRef,
     lastBeatAtRef,
     lastAudioDataAtRef,
@@ -487,5 +493,6 @@ export function useVisualizerState() {
     setVisualizationStyle,
     setPerceptualScale,
     setLoadedPreset,
+    setTrackLookOffer,
   } as VisualizerState & VisualizerStateSetters;
 }

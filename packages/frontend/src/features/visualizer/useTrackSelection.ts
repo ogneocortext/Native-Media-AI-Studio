@@ -6,9 +6,12 @@
  * pending-track handoff) and that track being ready to render:
  *
  * - resolving the file ref + object URL,
- * - kicking off (or reusing) stem/tempo analysis,
+ * - kicking off (or reusing) stem/tempo analysis (beat sync only —
+ *   nothing visual waits on it or reacts to it),
  * - loading LRC lyrics,
- * - auto-selecting kinetic preset, genre reactivity preset and visual preset,
+ * - restoring the look the user previously applied to this track
+ *   (trackLookMemory), or offering the track's tuned profile on the
+ *   stage when one exists — a track pick never auto-selects a look,
  * - resetting per-track derived audio state so stale beats/peaks/lyrics
  *   never linger on the canvas.
  *
@@ -21,9 +24,9 @@ import type { LyricLine } from "./components/LyricOverlay";
 import type { AudioAnalysisData, AudioData } from "./types";
 import { DEFAULT_VIZ_PARAMS } from "./types";
 import type { LibraryFile } from "./visualizerHelpers";
-import type { ReactivityGenrePreset } from "./reactivityGenrePresets";
 import type { VisualPreset } from "./visualPresets";
-import type { TrackVisualProfile } from "./trackVisualProfiles";
+import { trackVisualProfiles, type TrackVisualProfile } from "./trackVisualProfiles";
+import { readTrackLook } from "./trackLookMemory";
 import type { VisualizerState, VisualizerStateSetters } from "./useVisualizerState";
 import type { LrcSyncData } from "./useLrcSync";
 import { consumePendingTrack } from "../../utils/pendingTrack";
@@ -41,16 +44,7 @@ export interface UseTrackSelectionApi {
   encodeAudioRef: (fileRef: string) => string;
   audioRefForFile: (file: LibraryFile) => string;
   showToast: (message: string, typeOrOptions?: ToastType | ToastOptions) => void;
-  selectPresetForTrack: (cleanName: string, energy: number) => string;
-  matchReactivityGenrePreset: (names: string[]) => ReactivityGenrePreset | null;
   resolveTrackVisualProfile: (cleanName: string) => TrackVisualProfile | null;
-  selectVisualPreset: (
-    cleanName: string,
-    kineticPreset: string | undefined,
-    energy: number,
-    realBpm: number | undefined,
-  ) => string;
-  visualizationStyleToPresetId: (style: string) => string | null;
   visualPresets: Record<string, VisualPreset>;
   buildTunedPreset: (profile: TrackVisualProfile) => VisualPreset;
   toAnalysisData: (raw: unknown) => AudioAnalysisData | null;
@@ -81,10 +75,6 @@ export interface UseTrackSelectionOptions {
     | "setLyrics"
     | "setLyricsVisible"
     | "setKineticPreset"
-    | "setReactivityTriad"
-    | "setFrequencyFocus"
-    | "setReactivityGain"
-    | "setActiveGenrePresetId"
     | "setVizParams"
     | "setBgColor"
     | "setMeshColor"
@@ -93,7 +83,7 @@ export interface UseTrackSelectionOptions {
     | "setPendingTrack"
     | "setElapsed"
     | "setAnalysisData"
-    | "setModeFade"
+    | "setTrackLookOffer"
   >;
   refs: {
     audioElRef: React.MutableRefObject<HTMLAudioElement | null>;
@@ -104,8 +94,6 @@ export interface UseTrackSelectionOptions {
     last3DUiUpdateRef: React.MutableRefObject<number>;
     lrcSyncLiveRef: React.MutableRefObject<LrcSyncData | null>;
     audioElapsedRef: React.MutableRefObject<number>;
-    userPickedGenrePresetRef: React.MutableRefObject<boolean>;
-    visualPresetLockRef: React.MutableRefObject<number>;
   };
   api: UseTrackSelectionApi;
 }
@@ -145,10 +133,6 @@ export function useTrackSelection({
     setLyrics,
     setLyricsVisible,
     setKineticPreset,
-    setReactivityTriad,
-    setFrequencyFocus,
-    setReactivityGain,
-    setActiveGenrePresetId,
     setVizParams,
     setBgColor,
     setMeshColor,
@@ -157,7 +141,7 @@ export function useTrackSelection({
     setPendingTrack,
     setElapsed,
     setAnalysisData,
-    setModeFade,
+    setTrackLookOffer,
   } = setters;
   const {
     audioElRef,
@@ -168,8 +152,6 @@ export function useTrackSelection({
     last3DUiUpdateRef,
     lrcSyncLiveRef,
     audioElapsedRef,
-    userPickedGenrePresetRef,
-    visualPresetLockRef,
   } = refs;
   const {
     ensureAnalysis,
@@ -178,11 +160,7 @@ export function useTrackSelection({
     encodeAudioRef,
     audioRefForFile,
     showToast,
-    selectPresetForTrack,
-    matchReactivityGenrePreset,
     resolveTrackVisualProfile,
-    selectVisualPreset,
-    visualizationStyleToPresetId,
     visualPresets,
     buildTunedPreset,
     toAnalysisData,
@@ -281,13 +259,14 @@ export function useTrackSelection({
       objectUrlRef.current = url;
       resetAudioDerivedState();
       setCurrentFilename(null);
+      setTrackLookOffer(null);
       setAudioUrl(url);
       setDemoEnabled(false);
       setIsPaused(false);
       // Ensure shared AudioContext exists so stems can reuse it.
       void ensureAudioContext();
     },
-    [resetAudioDerivedState, ensureAudioContext],
+    [resetAudioDerivedState, ensureAudioContext, setTrackLookOffer],
   );
 
   const handleSelectLibraryTrack = useCallback(
@@ -295,8 +274,8 @@ export function useTrackSelection({
       if (!fileRef) return;
       const requestId = ++trackRequestRef.current;
       const isStale = () => requestId !== trackRequestRef.current;
-      const presetLockAtStart = visualPresetLockRef.current;
       setError(null);
+      setTrackLookOffer(null);
       resetAudioDerivedState();
       setCurrentFilename(fileRef);
       try {
@@ -310,26 +289,52 @@ export function useTrackSelection({
       setIsPaused(false);
       // Ensure shared AudioContext exists before stems can load.
       void ensureAudioContext();
-      // New track: clear manual preset lock so auto-apply is allowed to run.
-      setActiveVisualPresetId(null);
       // New track: an A-B loop from the previous track makes no sense.
       setLoopRegion(null);
       setLoopAnchor(null);
-      // New track: the manual genre-preset guard resets so auto-apply
-      // may run again (a pick made mid-load still wins — see below).
-      // Done via a helper: assigning `.current = false` inline would
-      // let TS narrow the ref to `false` for the rest of this callback
-      // and flag the mid-load guard as dead — it is not, because UI
-      // events can flip it during the awaits.
-      const clearManualPickGuards = () => {
-        userPickedGenrePresetRef.current = false;
-      };
-      clearManualPickGuards();
       const trackFolder = fileRef.includes("/") ? fileRef.slice(0, fileRef.lastIndexOf("/")) : "";
       const cleanName = cleanTrackName(fileRef);
       // Lyrics fetch runs concurrently with analysis — presets used to wait
       // on the slow sequential path (analysis → lyrics) before applying.
       const lyricsPromise = parseLyricsForTrack(cleanName, trackFolder);
+      // Look resolution (T-VIZ-69): a track pick never decides a look.
+      // A look the user applied to this track before is restored as
+      // part of the pick — their own recorded choice, landing with the
+      // track change itself. A tuned profile that has never been
+      // applied is offered on the stage instead of applied. No
+      // remembered look and no profile: the current look persists.
+      const applyLookBundle = (preset: VisualPreset, activeId: string) => {
+        setKineticPreset(preset.kineticPreset);
+        setVizParams({ ...DEFAULT_VIZ_PARAMS, ...preset.vizParams });
+        setBgColor(preset.bgColor);
+        setMeshColor(preset.meshColor);
+        setVisualizationStyle(preset.visualizationStyle);
+        setActiveVisualPresetId(activeId);
+      };
+      const remembered = readTrackLook(fileRef);
+      let lookRestored = false;
+      if (remembered?.kind === "tuned") {
+        const profile = trackVisualProfiles[remembered.profileId] as
+          | TrackVisualProfile
+          | undefined;
+        const base = profile
+          ? (visualPresets[profile.basePresetId] as VisualPreset | undefined)
+          : undefined;
+        if (profile && base) {
+          applyLookBundle(buildTunedPreset(profile), profile.basePresetId);
+          lookRestored = true;
+        }
+      } else if (remembered?.kind === "preset") {
+        const preset = visualPresets[remembered.presetId] as VisualPreset | undefined;
+        if (preset) {
+          applyLookBundle(preset, remembered.presetId);
+          lookRestored = true;
+        }
+      }
+      if (!lookRestored) {
+        const profile = resolveTrackVisualProfile(cleanName);
+        if (profile) setTrackLookOffer({ profileId: profile.id, title: profile.title });
+      }
       // Record index signatures don't include `undefined` (no
       // noUncheckedIndexedAccess), but a missing key really can be absent —
       // widen the lookup so the null checks below stay meaningful.
@@ -377,128 +382,21 @@ export function useTrackSelection({
       setLyrics(trackLyrics);
       setLyricsVisible(trackLyrics.length > 0);
 
-      const energy = analysis?.energy_curve.length
-        ? analysis.energy_curve.reduce((a, b) => a + b, 0) / analysis.energy_curve.length
-        : 0.5;
-      // Kinetic preset resolution happens ONCE below: the visual preset
-      // bundle carries its own kineticPreset and used to overwrite an
-      // earlier standalone write — two systems fighting in one batch.
-      // This heuristic (genre match + confident backend suggestion) is the
-      // fallback for when no visual preset applies.
-      let fallbackKineticId = selectPresetForTrack(cleanName, energy);
-      if (
-        fallbackKineticId === "cinematic" &&
-        analysis?.suggested_kinetic_preset &&
-        (analysis.suggested_kinetic_preset_confidence ?? 0) > 0.6
-      ) {
-        fallbackKineticId = analysis.suggested_kinetic_preset;
-      }
-      if (isStale()) return;
-
-      // Plan 2.3 — auto-select a genre reactivity preset from the
-      // track name (the same signal the kinetic auto-select uses).
-      // Guard: a preset the user picked by hand while analysis was
-      // loading wins over the auto-apply.
-      if (!userPickedGenrePresetRef.current) {
-        const genrePreset = matchReactivityGenrePreset([cleanName]);
-        if (genrePreset) {
-          setReactivityTriad(genrePreset.triad);
-          setFrequencyFocus(genrePreset.focus);
-          setReactivityGain(genrePreset.gain);
-          setActiveGenrePresetId(genrePreset.id);
-        } else {
-          setActiveGenrePresetId(null);
-        }
-      }
-
-      // Auto-apply optimized visual preset based on track characteristics.
-      // Track-specific tuned profiles (trackVisualProfiles.ts) win over the
-      // generic genre/energy/BPM guess; unknown tracks fall back to
-      // selectVisualPreset(). Guard: if the user manually picked a preset
-      // while we were awaiting ensureAnalysis()/parseLyrics, do not clobber
-      // that choice.
-      const trackProfile = resolveTrackVisualProfile(cleanName);
-      let visualPresetId = selectVisualPreset(cleanName, undefined, energy, realBpm);
-      let usedBackendVisualFallback = false;
-      // Backend decision-model fallback: when no tuned profile exists and the
-      // generic selector returned the balanced default, promote a confident
-      // backend visualization suggestion onto a matching preset.
-      if (
-        !trackProfile &&
-        visualPresetId === "balanced" &&
-        analysis?.suggested_visualization &&
-        (analysis.suggested_visualization_confidence ?? 0) > 0.55
-      ) {
-        const styleMapped = visualizationStyleToPresetId(analysis.suggested_visualization);
-        // Record index signatures hide `undefined` — annotate so the
-        // existence check below stays meaningful (missing keys are real).
-        const mappedPreset: VisualPreset | undefined = styleMapped
-          ? visualPresets[styleMapped]
-          : undefined;
-        if (styleMapped && mappedPreset) {
-          visualPresetId = styleMapped;
-          usedBackendVisualFallback = true;
-        }
-      }
-      // `visualPresets[...]` can really miss — widen the expression itself
-      // (a `T | undefined` annotation alone is narrowed back to `T`).
-      let visualPreset = visualPresets[visualPresetId] as VisualPreset | undefined;
-      let tunedTitle: string | null = null;
-      const tunedBasePreset: VisualPreset | undefined = trackProfile
-        ? visualPresets[trackProfile.basePresetId]
-        : undefined;
-      if (trackProfile && tunedBasePreset) {
-        visualPreset = buildTunedPreset(trackProfile);
-        visualPresetId = trackProfile.basePresetId;
-        tunedTitle = trackProfile.title;
-      }
-      if (visualPreset) {
-        if (visualPresetLockRef.current !== presetLockAtStart || isStale()) {
-          // Skip auto-apply: user manually picked a preset while we were awaiting analysis/lyrics.
-        } else {
-          // Two-phase cover transition (T-VIZ-45): the old code applied the
-          // whole bundle and pulsed the fade in ONE batch — the black cover
-          // started fading in the same frame the new style/colors mounted,
-          // so it never actually covered the swap and every track change
-          // read as a hard cut ("whiplash"). Now: cover fully (~380ms > the
-          // 300ms CSS fade-in), apply the bundle under full black, then
-          // reveal. The style swap is a remount — only a real cover hides it.
-          setModeFade(1);
-          window.setTimeout(() => {
-            if (isStale() || visualPresetLockRef.current !== presetLockAtStart) return;
-            // One kinetic write: the preset bundle's own kineticPreset wins;
-            // the genre heuristic is only the fallback when no preset applies.
-            setKineticPreset(visualPreset.kineticPreset);
-            setVizParams({ ...DEFAULT_VIZ_PARAMS, ...visualPreset.vizParams });
-            setBgColor(visualPreset.bgColor);
-            setMeshColor(visualPreset.meshColor);
-            setVisualizationStyle(visualPreset.visualizationStyle);
-            setActiveVisualPresetId(visualPresetId);
-            // Let the swap commit a frame under full cover, then reveal.
-            window.setTimeout(() => {
-              if (!isStale()) setModeFade(0);
-            }, 80);
-          }, 380);
-          showToast(
-            tunedTitle
-              ? `Applied tuned visuals for "${tunedTitle}" (based on ${visualPreset.name})`
-              : usedBackendVisualFallback
-                ? `Applied "${visualPreset.name}" preset — ${visualPreset.description} (suggested by analysis)`
-                : `Applied "${visualPreset.name}" preset — ${visualPreset.description}`,
-            "info",
-          );
-        }
-      } else {
-        // No catalog preset resolved — still apply the kinetic fallback
-        // (previously written unconditionally before the preset block).
-        setKineticPreset(fallbackKineticId);
-      }
+      // Analysis now serves beat sync only. Nothing visual is decided
+      // from it here — no genre reactivity match, no preset guess, no
+      // backend-suggestion promotion (T-VIZ-69 removed the whole
+      // auto-apply chain; looks change only when the user applies one).
+      // (The auto-apply chain that used to decide a look here — tuned
+      // profile, backend suggestion, generic guess, kinetic fallback,
+      // all under a cover fade — is gone. See the look resolution at
+      // the top of this callback.)
 
       // The viz mode is NOT auto-selected on a track change: the mode
       // stays where the user put it (owner ruling, T-VIZ-68). The old Q4
       // auto-select snapped the mode ~400ms after every track pick,
-      // stacking a mode crossfade on top of the preset cover transition
-      // above — the multi-transition whiplash the owner kept reporting.
+      // stacking a mode crossfade on top of the old preset cover
+      // transition — the multi-transition whiplash the owner kept
+      // reporting.
 
       // Store analysis for manual AI enrichment — user explicitly clicks "Enhance with AI"
       // (previous fire-and-forget auto-generation removed: it overwrote the visible preset silently)
@@ -521,25 +419,17 @@ export function useTrackSelection({
       setLyrics,
       setLyricsVisible,
       setKineticPreset,
-      setReactivityTriad,
-      setFrequencyFocus,
-      setReactivityGain,
-      setActiveGenrePresetId,
       setVizParams,
       setBgColor,
       setMeshColor,
       setVisualizationStyle,
+      setTrackLookOffer,
       ensureAnalysis,
       ensureAudioContext,
       showToast,
-      selectPresetForTrack,
-      matchReactivityGenrePreset,
       resolveTrackVisualProfile,
-      selectVisualPreset,
-      visualizationStyleToPresetId,
       visualPresets,
       buildTunedPreset,
-      setModeFade,
     ],
   );
 

@@ -485,6 +485,39 @@
   z-index: 40;
 }
 
+/* --- Tuned-look offer row (T-VIZ-69) ---
+   Sits above the AI preset row, same bottom-left corner. The label is
+   a quiet chip; Apply carries the accent so the one action reads first. */
+.viz-look-offer-row {
+  position: absolute;
+  bottom: 4.75rem;
+  left: 1.5rem;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.viz-look-offer-label {
+  padding: 0.5625rem 0.9375rem;
+  background: rgba(10, 10, 18, 0.72);
+  border: 1px solid var(--border-color);
+  border-radius: 2rem;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.viz-look-offer-apply {
+  background: var(--viz-accent-2);
+  border-color: var(--viz-accent-2);
+  color: #0a0a12;
+}
+
+.viz-look-offer-dismiss {
+  padding: 0.5625rem 0.625rem;
+}
+
 .viz-style-btn {
   display: inline-flex;
   align-items: center;
@@ -901,6 +934,7 @@
    reveals them again; the playhead stays — it is the seek surface. */
 .viz-latency-panel,
 .viz-ai-preset-row,
+.viz-look-offer-row,
 .viz-bottombar {
   transition: opacity 0.3s ease;
 }
@@ -909,6 +943,7 @@
 
 .viz-chrome-hidden .viz-latency-panel,
 .viz-chrome-hidden .viz-ai-preset-row,
+.viz-chrome-hidden .viz-look-offer-row,
 .viz-chrome-hidden .viz-bottombar {
   opacity: 0;
   pointer-events: none;

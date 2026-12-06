@@ -1,16 +1,19 @@
 /**
  * Track Visual Profiles — tuned visualization presets for known tracks.
  *
- * The generic `selectVisualPreset()` (visualPresets.ts) guesses from
- * genre/energy/BPM. That is fine for unknown tracks, but for the studio's
- * own catalog we have measured analyzer data (tempo, key, sub-bass share,
- * spectral centroid, stereo image) plus knowledge of each track's intent.
- * These profiles tune a base preset per track from that evidence instead
- * of the generic guess.
+ * A generic auto-selector used to guess a preset from genre/energy/BPM
+ * on every track pick; T-VIZ-69 removed that whole auto-apply chain —
+ * track selection never decides a look now. For the studio's own
+ * catalog we have measured analyzer data (tempo, key, sub-bass share,
+ * spectral centroid, stereo image) plus knowledge of each track's
+ * intent. These profiles tune a base preset per track from that
+ * evidence, and reach the stage only as an offer the user accepts
+ * (or as the restore of a look the user applied before).
  *
  * Each profile records:
- *  - `genericPick`: what selectVisualPreset() would have chosen, so agents
- *    can see whether the profile confirms or overrides the generic logic;
+ *  - `genericPick`: what the former generic auto-selector would have
+ *    chosen, so agents can see whether the profile confirms or
+ *    overrides the generic logic;
  *  - `analysis`: the measured snapshot that motivated the tuning (numbers,
  *    not vibes — see `measuredAt`/`notes` for provenance);
  *  - `why`: the reasoning to preserve when extending this file.
@@ -52,7 +55,7 @@ export interface TrackVisualProfile {
   matchFragments: string[];
   /** Base preset id from visualPresets.ts that this profile tunes. */
   basePresetId: string;
-  /** What selectVisualPreset() would pick without this profile. */
+  /** What the former generic auto-selector would pick without this profile. */
   genericPick: string;
   analysis: TrackAnalysisSnapshot;
   /** Overrides merged over the base preset's vizParams (catalog never mutated). */
@@ -308,7 +311,7 @@ function squashTrackName(name: string): string {
  * Resolve the tuned profile for a track name (clean filename or title).
  * Longest fragment wins, so "patchnotesv35" beats "patchnotes" and
  * "unproductivevalleyphonk" beats "unproductive". Returns null for
- * unknown tracks — callers fall back to selectVisualPreset().
+ * unknown tracks — the caller then leaves the current look untouched.
  */
 export function resolveTrackVisualProfile(trackName: string): TrackVisualProfile | null {
   const squashed = squashTrackName(trackName);
