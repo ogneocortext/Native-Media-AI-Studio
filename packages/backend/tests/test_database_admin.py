@@ -70,7 +70,7 @@ async def test_overview_reports_schema_and_inventory(client):
 async def test_overview_row_counts_are_exact(client):
     """A counted table must report the real number of rows, not an estimate."""
     _insert_log_event(1_700_000_000_000, message="counted")
-    res = await client.get("/api/database/overview")
+    res = await client.get("/api/database/overview?include_counts=true")
     tables = {t["name"]: t for t in res.json()["tables"]}
     assert tables["log_events"]["rows"] == 1
     assert tables["log_events"]["type"] == "table"
