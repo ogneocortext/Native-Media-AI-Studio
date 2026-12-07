@@ -30,7 +30,14 @@ describe("sectionKind and cutRateBand", () => {
     expect(sectionKind("Chorus 1")).toBe("chorus");
     expect(sectionKind("Bridge")).toBe("bridge");
     expect(sectionKind("Verse 2")).toBe("verse");
-    expect(sectionKind("Intro")).toBe("other");
+    expect(sectionKind("Interlude")).toBe("other");
+  });
+
+  it("maps the section names real boards use onto the bands", () => {
+    expect(sectionKind("Drop 01")).toBe("chorus");
+    expect(sectionKind("Build")).toBe("verse");
+    expect(sectionKind("Intro")).toBe("bridge");
+    expect(sectionKind("Outro")).toBe("bridge");
   });
 
   it("carries the process cut-rate bands", () => {
@@ -53,7 +60,11 @@ describe("scenePacing", () => {
   });
 
   it("leaves unbanded sections alone", () => {
-    expect(scenePacing(scene({ section: "Intro", start: 0, end: 30 })).status).toBe("unbanded");
+    expect(scenePacing(scene({ section: "Interlude", start: 0, end: 30 })).status).toBe("unbanded");
+  });
+
+  it("bands a held intro as long against the bridge band", () => {
+    expect(scenePacing(scene({ section: "Intro", start: 0, end: 30 })).status).toBe("long");
   });
 });
 

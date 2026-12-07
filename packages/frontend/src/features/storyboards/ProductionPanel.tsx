@@ -111,8 +111,9 @@ export function ProductionPanel({
             })}
           </div>
           <p className="text-[10px] text-gray-500 mt-1.5">
-            Verses hold 2-6s, choruses cut 0.5-3s, bridges hold 4-10s. A long scene is covered by
-            cutting between native-speed takes, never by stretching one.
+            Verses hold 2-6s (builds count as verses), choruses cut 0.5-3s (drops count as
+            choruses), bridges hold 4-10s (intros and outros count as bridges). A long scene is
+            covered by cutting between native-speed takes, never by stretching one.
           </p>
         </div>
 

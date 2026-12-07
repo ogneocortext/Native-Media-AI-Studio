@@ -21,9 +21,13 @@ export type SectionKind = "verse" | "chorus" | "bridge" | "other";
 
 export function sectionKind(section: string): SectionKind {
   const name = section.toLowerCase();
-  if (name.includes("chorus")) return "chorus";
-  if (name.includes("bridge")) return "bridge";
-  if (name.includes("verse")) return "verse";
+  // Aliases from the boards the owner actually writes: a drop cuts like
+  // a chorus, a build holds like a verse, and intros/outros hold like a
+  // bridge. Without them most real sections landed in "other" and the
+  // pacing readout reported "no band" for five of six scenes.
+  if (name.includes("chorus") || name.includes("drop")) return "chorus";
+  if (name.includes("bridge") || name.includes("intro") || name.includes("outro")) return "bridge";
+  if (name.includes("verse") || name.includes("build")) return "verse";
   return "other";
 }
 
