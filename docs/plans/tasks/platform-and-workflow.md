@@ -3045,3 +3045,16 @@ Rules: `docs/plans/tasks/README.md`
 - **Verification:** `pip check` clean (one opentelemetry semantic-conventions conflict appeared mid-upgrade and was fixed by bumping the instrumentation trio to 0.67b1); `ruff check packages/backend/app` clean under ruff 0.17.6; `pnpm type-check` clean under lucide-react 1.84; backend pytest suite run under the upgraded env: 272 passed, 3 failed - all 3 verified PRE-EXISTING on main and unrelated to the upgrades (test_analysis_schema_version asserts ANALYSIS_SCHEMA_VERSION==3 but audio_analysis.py is at 4 after the audio-analysis work; test_database_admin expects log_events rows==1 in a fresh migrated DB; test_beat_assembler hits asyncio subprocess NotImplementedError on Windows, stdlib behavior no upgraded package touches).
 - **Acceptance:** met - every upgraded package is patch/minor, no majors, ML/CUDA/ComfyUI stack untouched, env consistent (pip check clean), failures proven unrelated.
 - **Last session:** Devin, 2026-12-07 — applied via docs/scratch/_pip_safe_upgrade.py + _pip_do_upgrade.py; committed via commit-paths.py.
+### T-PLT-112—Dependency sweep round 3: majors pass on the backend env
+- **Status:** done
+- **Owner:** Devin
+- **Priority:** P2
+- **Estimate:** S
+- **Files:** docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Depends on:** T-PLT-111 (the filtered safe-upgrade pass this extends)
+- **Goal:** Owner overrode the majors deferral: "these should probably get updated" (mcp 2.x, SQLAlchemy 2.1, cryptography 51, pycryptodome 4, python-dateutil 4, attrs 26, multidict 7).
+- **What changed (D:\py-envs\nma-studio-cuda, machine-local):** SQLAlchemy 2.0.54->2.1.10, cryptography 50.0.1->51.0.1, pycryptodome 3.23.0->4.7.0, python-dateutil 3.0.0->4.0.0, multidict 6.8.0->7.2.1, mcp-for-blender 2.0.0->2.5.0 (bumped together with mcp for pair consistency). TWO majors did NOT land, both verified blocked: mcp stays 1.30.0 because mcp-for-blender 2.5.0 (latest) still declares mcp<2,>=1.26.0 - upgrading mcp alone would break the Blender MCP bridge; attrs 26.1.0 was installed then REVERTED to 25.4.0 because stretchable 1.1.8 (latest, required by pictex) pins attrs<26.0 - pip check is clean again.
+- **Verification:** `pip check` clean after the attrs revert; backend pytest under the upgraded env: 502 passed / 2 failed - test_beat_assembler is the known pre-existing Windows asyncio-subprocess failure, test_ollama_live failed once under xdist but PASSED in isolation (live-server timing flake, not a regression). Backend restarted via manage-servers.ps1; fresh uvicorn processes at 1:19 AM, GET /api/health -> 200.
+- **Acceptance:** met - every major that could land did land; the two blocked ones have verified dependency constraints, not guesses.
+- **Remaining deferred:** torch/CUDA stack, transformers/diffusers/kornia/onnxruntime/opencv/skia-python (ML), comfyui-*/comfy-* (comfyui-cuda env owns), mcp 2.x (blocked by mcp-for-blender), attrs 26 (blocked by stretchable), animejs 5 beta, Node/pnpm toolchain triple-pin.
+- **Last session:** Devin, 2026-12-07 — applied, attrs reverted, backend restarted and healthy; no repo files changed (env is machine-local).
