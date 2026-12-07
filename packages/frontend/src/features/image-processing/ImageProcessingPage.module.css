@@ -1,0 +1,388 @@
+/* ============================================================
+   IMAGE PROCESSING PAGE — styles
+   Clean card-based layout using the shared design system tokens.
+   Left column: input image + processing options.
+   Right column: result preview + download.
+   ============================================================ */
+
+.imagePage {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 100vh;
+  background: var(--bg-primary);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.subtitle {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+  margin: 0;
+}
+
+.breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-elevated);
+  color: var(--color-muted);
+  text-decoration: none;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.breadcrumb:hover {
+  border-color: var(--color-primary);
+  color: var(--color-foreground);
+  background: color-mix(in oklch, var(--color-primary) 5%, transparent);
+}
+
+/* ── Main workflow card ── */
+
+.workflowCard {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 800px;
+}
+
+/* ── Source & Options ── */
+
+.sourceSection {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.workflowHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.workflowTitle {
+  font-size: 1rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-foreground);
+}
+
+.workflowSubtitle {
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+.pathField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pathInput {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  color: var(--color-foreground);
+  font-size: 0.875rem;
+  font-family: var(--font-sans);
+}
+
+.pathInput:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.imageDropZone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+  border: 2px dashed var(--border-color);
+  border-radius: 10px;
+  background: color-mix(in oklch, var(--color-foreground) 5%, transparent);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.imageDropZone:hover {
+  border-color: var(--color-primary);
+  background: color-mix(in oklch, var(--color-primary) 8%, transparent);
+}
+
+.selectedImage {
+  max-width: 100%;
+  max-height: 200px;
+  border-radius: 8px;
+  object-fit: contain;
+  margin-bottom: 12px;
+}
+
+.changeButton {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 6px;
+  background: var(--color-primary);
+  color: white;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.changeButton:hover {
+  opacity: 0.9;
+}
+
+.hint {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  font-style: italic;
+  margin-top: 4px;
+}
+
+/* ── Options ── */
+
+.optionsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.optionGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fieldLabel {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-foreground);
+  margin-bottom: 6px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.styleSelector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.styleBtn {
+  padding: 8px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  color: var(--color-foreground);
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.styleBtn:hover {
+  border-color: var(--color-primary);
+  background: color-mix(in oklch, var(--color-primary) 5%, transparent);
+}
+
+.styleBtn.active {
+  border-color: var(--color-primary);
+  background: color-mix(in oklch, var(--color-primary) 12%, transparent);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.textInput,
+.numberInput,
+.rangeInput {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  color: var(--color-foreground);
+  font-size: 0.875rem;
+  font-family: var(--font-sans);
+}
+
+.textInput:focus,
+.numberInput:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.rangeInput {
+  cursor: pointer;
+  accent-color: var(--color-primary);
+}
+
+.sliderValue {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-primary);
+  margin-left: 8px;
+}
+
+.upscaleButton {
+  width: 100%;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: white;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+}
+
+.upscaleButton:hover:not(:disabled) {
+  opacity: 0.9;
+  box-shadow: 0 0 20px color-mix(in oklch, var(--color-primary) 40%, transparent);
+}
+
+.upscaleButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.processingNotice {
+  font-size: 0.8125rem;
+  color: var(--color-primary);
+  font-weight: 500;
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ── Error banner ── */
+
+.errorBanner {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: color-mix(in oklch, var(--color-danger) 12%, transparent);
+  border: 1px solid color-mix(in oklch, var(--color-danger) 30%, transparent);
+  color: var(--color-error-text);
+  font-size: 0.875rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Result panel ── */
+
+.resultPanel {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.resultImage {
+  max-width: 100%;
+  max-height: 320px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-primary);
+  object-fit: contain;
+}
+
+.imageContainer {
+  max-width: 100%;
+  max-height: 340px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.downloadButton {
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-accent);
+  color: white;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 4px;
+  transition: all 0.2s ease;
+}
+
+.downloadButton:hover {
+  opacity: 0.9;
+}
+
+/* ── Responsive ── */
+
+@media (max-width: 768px) {
+  .imagePage {
+    padding: 16px;
+  }
+
+  .workflowCard {
+    padding: 16px;
+  }
+
+  .imageDropZone {
+    min-height: 200px;
+  }
+
+  .selectedImage {
+    max-height: 160px;
+  }
+}

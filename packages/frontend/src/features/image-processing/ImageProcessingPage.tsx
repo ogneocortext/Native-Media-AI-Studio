@@ -25,12 +25,22 @@
  * audio cover art) are generated via `POST /api/media/thumbnail` (FFmpeg)
  * and rendered by `FileCard` in the media library.
  */
-
-import { useState, useRef } from "react";
+import { useRef, useState } from "react";
 import { ArrowLeft, Wand2, Upload } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { getApiBase, fetchWithTimeout } from "@/services/api/core";
+import styles from "./ImageProcessingPage.module.css";
+
+const processingStyles = [
+  { id: "waveform", label: "Waveform" },
+  { id: "spectrogram", label: "Spectrogram" },
+  { id: "radial", label: "Radial" },
+  { id: "constellation", label: "Constellation" },
+  { id: "aurora", label: "Aurora" },
+  { id: "particles", label: "Particles" },
+  { id: "lissajous", label: "Lissajous" },
+];
 
 export function ImageProcessingPage() {
   const [image, setImage] = useState<string | null>(null);
@@ -66,6 +76,7 @@ export function ImageProcessingPage() {
 
     setProcessing(true);
     setError(null);
+    setResult(null);
 
     try {
       const formData = new FormData();
@@ -89,13 +100,13 @@ export function ImageProcessingPage() {
         const err = (await res
           .json()
           .catch(() => ({ detail: "Processing failed" }))) as { detail?: string };
-        throw new Error(err.detail ?? "Image processing failed");
+        throw new Error(err.detail ?? "Processing failed");
       }
 
       const data = (await res.json()) as { output_path?: string };
       setResult(data.output_path ?? null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Image processing failed");
+      setError(err instanceof Error ? err.message : "Processing failed");
     } finally {
       setProcessing(false);
     }
@@ -109,79 +120,79 @@ export function ImageProcessingPage() {
     link.click();
   };
 
-  const processingStyles = [
-    { id: "waveform", label: "Waveform" },
-    { id: "spectrogram", label: "Spectrogram" },
-    { id: "radial", label: "Radial" },
-    { id: "constellation", label: "Constellation" },
-    { id: "aurora", label: "Aurora" },
-    { id: "particles", label: "Particles" },
-    { id: "lissajous", label: "Lissajous" },
-  ];
-
   return (
-    <div className="page">
-      <div className="page-header">
-        <Link to="/library" className="breadcrumb">
+    <div className={styles.imagePage}>
+      <header className={styles.header}>
+        <Link to="/library" className={styles.breadcrumb}>
           <ArrowLeft size={16} />
           <span>Media Library</span>
         </Link>
-        <div className="page-title">
+        <div className={styles.titleRow}>
           <Wand2 size={20} />
-          <span>Image Processing</span>
+          <span className={styles.title}>Image Processing</span>
         </div>
-        <p className="page-subtitle">
+        <p className={styles.subtitle}>
           Apply AI-powered image processing effects using Pillow 13.0. Beat-synced processing,
           EQ-reactive filters, and more.
         </p>
-      </div>
+      </header>
 
-      <div className="page-body">
-        <div className="processing-panel">
-          <div className="panel-section">
-            <h3>Input Image</h3>
-            <div
-              className="image-drop-zone"
-              role="button"
-              tabIndex={0}
-              onClick={() => fileInputRef.current?.click()}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") fileInputRef.current?.click();
-              }}
-            >
-              {image ? (
-                <>
-                  <img src={image} alt="Selected image" className="selected-image" />
-                  <button className="btn-change" onClick={() => fileInputRef.current?.click()}>
-                    Change Image
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Upload size={32} />
-                  <p>Click to upload an image</p>
-                  <p className="hint">Supports PNG, JPG, WEBP</p>
-                </>
-              )}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleImageChange}
-                style={{ display: "none" }}
-              />
+      <div className={styles.workflowCard}>
+        {/* Source & Input */}
+        <div className={styles.sourceSection}>
+          <div className={styles.workflowHeader}>
+            <div className={styles.workflowTitle}>
+              <Wand2 size={16} />
+              <span>Input Image</span>
             </div>
+            <span className={styles.workflowSubtitle}>
+              Select an image file to process
+            </span>
           </div>
 
-          <div className="panel-section">
-            <h3>Processing Options</h3>
-            <div className="option-group">
-              <label>Processing Style</label>
-              <div className="style-selector">
+          <div className={styles.imageDropZone}
+                role="button"
+                tabIndex={0}
+                onClick={() => fileInputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") fileInputRef.current?.click();
+                }}
+          >
+            {image ? (
+              <>
+                <img src={image} alt="Selected image" className={styles.selectedImage} />
+                <button
+                  className={styles.changeButton}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  Change Image
+                </button>
+              </>
+            ) : (
+              <>
+                <Upload size={32} />
+                <p>Click to upload an image</p>
+                <p className={styles.hint}>Supports PNG, JPG, WEBP</p>
+              </>
+            )}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleImageChange}
+              style={{ display: "none" }}
+            />
+          </div>
+
+          {/* Processing Options */}
+          <div className={styles.optionsSection}>
+            <div className={styles.optionGroup}>
+              <label className={styles.fieldLabel}>Processing Style</label>
+              <div className={styles.styleSelector}>
                 {processingStyles.map((s) => (
                   <button
                     key={s.id}
-                    className={`style-btn ${style === s.id ? "active" : ""}`}
+                    className={`${styles.styleBtn} ${style === s.id ? styles.active : ""}`}
                     onClick={() => setStyle(s.id)}
                   >
                     {s.label}
@@ -190,67 +201,96 @@ export function ImageProcessingPage() {
               </div>
             </div>
 
-            <div className="option-group">
-              <label>Style / Prompt</label>
+            <div className={styles.optionGroup}>
+              <label className={styles.fieldLabel}>Style / Prompt</label>
               <input
                 type="text"
+                className={styles.textInput}
                 value={lyrics}
                 onChange={(e) => setLyrics(e.target.value)}
                 placeholder="e.g. cinematic, neon, vintage, cinematic lighting"
               />
             </div>
 
-            <div className="option-group">
-              <label>Seed</label>
+            <div className={styles.optionGroup}>
+              <div className="flex items-center justify-between">
+                <label className={styles.fieldLabel}>Seed</label>
+                <span className={styles.sliderValue}>{seed}</span>
+              </div>
               <input
                 type="number"
+                className={styles.numberInput}
                 value={seed ?? ""}
                 onChange={(e) => setSeed(parseInt(e.target.value, 10))}
               />
-              <label>CFG Scale</label>
+            </div>
+
+            <div className={styles.optionGroup}>
+              <div className="flex items-center justify-between">
+                <label className={styles.fieldLabel}>CFG Scale</label>
+                <span className={styles.sliderValue}>{cfgScale}</span>
+              </div>
               <input
                 type="range"
+                className={styles.rangeInput}
                 min="1"
                 max="20"
                 step="0.1"
                 value={cfgScale}
                 onChange={(e) => setCfgScale(parseFloat(e.target.value))}
               />
-              <span className="slider-value">{cfgScale}</span>
-              <label>Inference Steps</label>
+            </div>
+
+            <div className={styles.optionGroup}>
+              <div className="flex items-center justify-between">
+                <label className={styles.fieldLabel}>Inference Steps</label>
+                <span className={styles.sliderValue}>{inferenceSteps}</span>
+              </div>
               <input
                 type="number"
+                className={styles.numberInput}
                 value={inferenceSteps}
                 onChange={(e) => setInferenceSteps(parseInt(e.target.value, 10))}
               />
             </div>
-          </div>
 
-          <div className="panel-section">
             <button
-              className="btn btn-primary"
+              className={styles.upscaleButton}
               onClick={() => void handleGenerate()}
               disabled={processing || !image}
             >
               {processing ? "Processing..." : "Generate Image"}
             </button>
+            {processing && (
+              <p className={styles.processingNotice}>Processing with Pillow 13.0…</p>
+            )}
           </div>
         </div>
-
-        {error && <div className="error-banner">{error}</div>}
-
-        {result && (
-          <div className="result-panel">
-            <h3>Result</h3>
-            <div className="image-container">
-              <img src={result} alt="Processed image" />
-            </div>
-            <button className="btn btn-primary" onClick={handleDownload}>
-              Download Image
-            </button>
-          </div>
-        )}
       </div>
+
+      {error && <div className={styles.errorBanner}>{error}</div>}
+
+      {result && (
+        <div className={styles.resultPanel}>
+          <div className={styles.workflowHeader}>
+            <div className={styles.workflowTitle}>
+              <Wand2 size={16} />
+              <span>Result</span>
+            </div>
+          </div>
+
+          <div className={styles.imageContainer}>
+            <img src={result} alt="Processed image" />
+          </div>
+
+          <button
+            className={styles.downloadButton}
+            onClick={handleDownload}
+          >
+            Download Image
+          </button>
+        </div>
+      )}
     </div>
   );
 }
