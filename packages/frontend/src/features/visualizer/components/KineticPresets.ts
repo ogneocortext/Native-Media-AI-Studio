@@ -12,7 +12,7 @@
  * - Cinematic: Dramatic, orchestral swells
  */
 
-import { animate } from "animejs";
+import { animate, spring } from "animejs";
 import { includesToken, normalizeSearchText } from "../visualPresets";
 
 export interface LyricLine {
@@ -70,9 +70,7 @@ const phonkPreset: KineticPreset = {
   },
   beatAnimation: (el) => {
     animate(el, {
-      translateX: [0, -3, 3, -2, 2, 0],
-      duration: 100,
-      ease: "linear",
+      translateX: spring({ bounce: 0.4 }).stretch(100),
     });
   },
 };
@@ -175,9 +173,7 @@ const gfunkPreset: KineticPreset = {
   },
   beatAnimation: (el) => {
     animate(el, {
-      translateY: [0, -8, 0],
-      duration: 200,
-      ease: "outQuad",
+      translateY: spring({ bounce: 0.4 }).stretch(200),
     });
   },
 };
@@ -211,9 +207,7 @@ const grimePreset: KineticPreset = {
   },
   beatAnimation: (el) => {
     animate(el, {
-      scale: [1, 1.15, 1],
-      duration: 80,
-      ease: "linear",
+      scale: spring({ bounce: 0.4 }).stretch(80),
     });
   },
 };
@@ -246,10 +240,8 @@ const dubstepPreset: KineticPreset = {
   },
   beatAnimation: (el) => {
     animate(el, {
-      scale: [1, 1.3, 1],
-      translateX: [0, -5, 5, -3, 3, 0],
-      duration: 150,
-      ease: "linear",
+      scale: spring({ bounce: 0.4 }).stretch(150),
+      translateX: spring({ bounce: 0.3 }).stretch(150),
     });
   },
 };
@@ -351,10 +343,8 @@ const wavyPreset: KineticPreset = {
   beatAnimation: (el) => {
     const charElements = el.querySelectorAll(".char");
     animate(charElements, {
-      scale: [1, 1.3, 1],
-      duration: 150,
+      scale: spring({ bounce: 0.4 }).stretch(150),
       delay: (_el, i) => (i ?? 0) * 20,
-      ease: "outQuad",
     });
   },
 };
@@ -395,10 +385,8 @@ const rainingPreset: KineticPreset = {
   beatAnimation: (el) => {
     const charElements = el.querySelectorAll(".char");
     animate(charElements, {
-      translateY: [0, -10, 0],
-      duration: 200,
+      translateY: spring({ bounce: 0.4 }).stretch(200),
       delay: (_el, i) => (i ?? 0) * 15,
-      ease: "outQuad",
     });
   },
 };
@@ -434,10 +422,8 @@ const flip3dPreset: KineticPreset = {
   },
   beatAnimation: (el) => {
     animate(el, {
-      rotateY: [0, 10, -10, 0],
-      scale: [1, 1.1, 1],
-      duration: 200,
-      ease: "outQuad",
+      rotateY: spring({ bounce: 0.4 }).stretch(200),
+      scale: spring({ bounce: 0.3 }).stretch(200),
     });
   },
 };
@@ -479,11 +465,9 @@ const explodePreset: KineticPreset = {
   beatAnimation: (el) => {
     const charEls = el.querySelectorAll(".char");
     animate(charEls, {
-      translateX: () => Math.random() * 20 - 10,
-      translateY: () => Math.random() * 20 - 10,
-      scale: [1, 1.2, 1],
-      duration: 150,
-      ease: "outQuad",
+      translateX: spring({ bounce: 0.4 }).stretch(150),
+      translateY: spring({ bounce: 0.4 }).stretch(150),
+      scale: spring({ bounce: 0.3 }).stretch(150),
     });
   },
 };
@@ -552,9 +536,7 @@ const clipUpPreset: KineticPreset = {
   },
   beatAnimation: (el) => {
     animate(el, {
-      translateY: [0, -6, 0],
-      duration: 200,
-      ease: "outQuad",
+      translateY: spring({ bounce: 0.4 }).stretch(200),
     });
   },
 };
@@ -568,7 +550,7 @@ export function animateWordsOnBeat(_el: HTMLElement, words: HTMLElement[], curre
   words.forEach((wordEl, idx) => {
     if (idx === currentWordIdx) {
       animate(wordEl, {
-        scale: [1, 1.2, 1],
+        scale: spring({ bounce: 0.4 }).stretch(200),
         textShadow: [
           "0 0 8px currentColor",
           "0 0 24px currentColor, 0 0 48px currentColor",
