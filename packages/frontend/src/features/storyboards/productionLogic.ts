@@ -1,0 +1,164 @@
+/**
+ * Production logic for the storyboard board (T-VID-65): the v2 music
+ * video process as computable checks, distilled from the Outrun the Dawn
+ * production and the craft research folded into the pipeline.
+ *
+ * - Cut rates by section: verses hold 2-6 s shots, choruses cut on
+ *   downbeats at 0.5-3 s, bridges hold 4-10 s. A scene outside its
+ *   section's band is flagged, never silently padded with held frames.
+ * - Native speed only: a scene window is covered when its keeper takes
+ *   sum to at least the window length, so the edit cuts between
+ *   native-speed takes (or trims one) instead of stretching a clip
+ *   across the phrase (the v1 judder failure).
+ * - Pipeline gates: song map, locked references, approved stills,
+ *   selected takes, planned grade. A gate reports done plus the counts
+ *   behind it, so the board shows what is actually left.
+ */
+
+import type { BoardScene, StoryboardBoard } from "./boardTypes";
+
+export type SectionKind = "verse" | "chorus" | "bridge" | "other";
+
+export function sectionKind(section: string): SectionKind {
+  const name = section.toLowerCase();
+  if (name.includes("chorus")) return "chorus";
+  if (name.includes("bridge")) return "bridge";
+  if (name.includes("verse")) return "verse";
+  return "other";
+}
+
+export interface CutRateBand {
+  min: number;
+  max: number;
+}
+
+export function cutRateBand(kind: SectionKind): CutRateBand | null {
+  switch (kind) {
+    case "verse":
+      return { min: 2, max: 6 };
+    case "chorus":
+      return { min: 0.5, max: 3 };
+    case "bridge":
+      return { min: 4, max: 10 };
+    case "other":
+      return null;
+  }
+}
+
+export type PacingStatus = "in-band" | "long" | "short" | "unbanded";
+
+export interface ScenePacing {
+  duration: number;
+  band: CutRateBand | null;
+  status: PacingStatus;
+}
+
+export function scenePacing(scene: BoardScene): ScenePacing {
+  const duration = Math.max(0, scene.end - scene.start);
+  const band = cutRateBand(sectionKind(scene.section));
+  if (!band) return { duration, band, status: "unbanded" };
+  if (duration > band.max) return { duration, band, status: "long" };
+  if (duration < band.min) return { duration, band, status: "short" };
+  return { duration, band, status: "in-band" };
+}
+
+export interface KeeperStats {
+  takes: number;
+  keepers: number;
+  keeperSeconds: number;
+  windowSeconds: number;
+  /** Keeper material at native speed can fill the window. */
+  covered: boolean;
+  /** True when any keeper has not had its crop-level check. */
+  uncheckedKeepers: boolean;
+}
+
+export function keeperStats(scene: BoardScene): KeeperStats {
+  const takes = scene.production?.takes ?? [];
+  const keepers = takes.filter((take) => take.verdict === "keeper");
+  const keeperSeconds = keepers.reduce(
+    (sum, take) => sum + (typeof take.duration === "number" ? take.duration : 0),
+    0,
+  );
+  const windowSeconds = Math.max(0, scene.end - scene.start);
+  return {
+    takes: takes.length,
+    keepers: keepers.length,
+    keeperSeconds,
+    windowSeconds,
+    covered: keepers.length > 0 && keeperSeconds >= windowSeconds,
+    uncheckedKeepers: keepers.some((take) => !take.crop_checked),
+  };
+}
+
+export interface ProductionGate {
+  id: "song-map" | "references" | "stills" | "takes" | "grade";
+  label: string;
+  done: boolean;
+  detail: string;
+}
+
+export function boardGates(board: StoryboardBoard): ProductionGate[] {
+  const scenes = board.scenes;
+  const timed = scenes.length > 0 && scenes.every((scene) => scene.end > scene.start);
+  const songMapDone =
+    typeof board.bpm === "number" && (board.beat_times?.length ?? 0) > 0 && timed;
+
+  const references = board.production?.references ?? [];
+  const approvedRefs = references.filter((entry) => entry.status === "approved").length;
+  const referencesDone = references.length > 0 && approvedRefs === references.length;
+
+  const approvedStills = scenes.filter(
+    (scene) => scene.production?.still_status === "approved",
+  ).length;
+  const stillsDone = scenes.length > 0 && approvedStills === scenes.length;
+
+  const scenesWithKeepers = scenes.filter((scene) => keeperStats(scene).keepers > 0).length;
+  const takesDone = scenes.length > 0 && scenesWithKeepers === scenes.length;
+
+  const lut = board.production?.grade?.lut ?? "";
+  const gradeDone = lut.trim() !== "";
+
+  return [
+    {
+      id: "song-map",
+      label: "Song map",
+      done: songMapDone,
+      detail:
+        typeof board.bpm === "number"
+          ? `${Math.round(board.bpm)} BPM, ${board.beat_times?.length ?? 0} beats, ${scenes.length} scenes`
+          : "BPM and beat grid not on the board yet",
+    },
+    {
+      id: "references",
+      label: "References locked",
+      done: referencesDone,
+      detail:
+        references.length === 0
+          ? "No reference set yet"
+          : `${approvedRefs}/${references.length} approved`,
+    },
+    {
+      id: "stills",
+      label: "Stills approved",
+      done: stillsDone,
+      detail: `${approvedStills}/${scenes.length} scenes`,
+    },
+    {
+      id: "takes",
+      label: "Takes selected",
+      done: takesDone,
+      detail: `${scenesWithKeepers}/${scenes.length} scenes have a keeper`,
+    },
+    {
+      id: "grade",
+      label: "Grade planned",
+      done: gradeDone,
+      detail: gradeDone
+        ? board.production?.grade?.evolving
+          ? "Evolving grade, LUT set"
+          : "Single LUT set"
+        : "No hero LUT named yet",
+    },
+  ];
+}

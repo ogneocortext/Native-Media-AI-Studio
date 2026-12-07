@@ -8,8 +8,9 @@
  */
 
 import { useId } from "react";
-import type { BoardCharacter, BoardLocks, BoardScene } from "./boardTypes";
+import type { BoardCharacter, BoardLocks, BoardReferenceEntry, BoardScene } from "./boardTypes";
 import { lockSummary } from "./BoardLocksEditor";
+import { SceneProductionEditor } from "./SceneProductionEditor";
 
 const inputCls =
   "w-full bg-gray-900/60 border border-gray-700/60 rounded px-2 py-1 text-[11px] text-gray-200 focus:outline-none focus:border-purple-500/60";
@@ -34,11 +35,13 @@ export function SceneEditor({
   scene,
   locks,
   characters,
+  references,
   onChange,
 }: {
   scene: BoardScene;
   locks?: BoardLocks;
   characters?: BoardCharacter[];
+  references?: BoardReferenceEntry[];
   onChange: (patch: Partial<BoardScene>) => void;
 }) {
   const characterListId = useId();
@@ -167,6 +170,7 @@ export function SceneEditor({
       <Field label="Blender / 3D note">
         <input type="text" value={scene.blender ?? ""} onChange={setText("blender")} className={inputCls} />
       </Field>
+      <SceneProductionEditor scene={scene} references={references} onChange={onChange} />
     </div>
   );
 }

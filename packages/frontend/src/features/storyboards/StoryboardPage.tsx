@@ -56,6 +56,7 @@ import {
   formatBoardTimecode,
   type BoardCharacter,
   type BoardLocks,
+  type BoardProduction,
   type BoardScene,
   type StoryboardBoard,
 } from "./boardTypes";
@@ -63,6 +64,7 @@ import { SceneEditor } from "./SceneEditor";
 import { BoardLocksEditor } from "./BoardLocksEditor";
 import { BoardCharactersEditor } from "./BoardCharactersEditor";
 import { BoardTimelineStrip } from "./BoardTimelineStrip";
+import { ProductionPanel } from "./ProductionPanel";
 import { FilmingRoom } from "./FilmingRoom";
 import { FrameStripPanel } from "./FrameStripPanel";
 import { useStoryboardBoard } from "./useStoryboardBoard";
@@ -143,6 +145,8 @@ export function StoryboardPage() {
     handleSceneEdit,
     handleLocksEdit,
     handleCharactersEdit,
+    handleProductionEdit,
+    handleScenesEdit,
     handleSaveBoard,
   } = useStoryboardBoard(selected?.name ?? null);
 
@@ -645,6 +649,8 @@ export function StoryboardPage() {
             onSceneEdit={handleSceneEdit}
             onLocksEdit={handleLocksEdit}
             onCharactersEdit={handleCharactersEdit}
+            onProductionEdit={handleProductionEdit}
+            onScenesEdit={handleScenesEdit}
             onSaveBoard={() => void handleSaveBoard()}
             savingBoard={savingBoard}
             boardDirty={boardDirty}
@@ -928,6 +934,8 @@ function StoryboardDetail({
   onSceneEdit,
   onLocksEdit,
   onCharactersEdit,
+  onProductionEdit,
+  onScenesEdit,
   onSaveBoard,
   savingBoard,
   boardDirty,
@@ -942,6 +950,8 @@ function StoryboardDetail({
   onSceneEdit: (idx: number, patch: Partial<BoardScene>) => void;
   onLocksEdit: (patch: Partial<BoardLocks>) => void;
   onCharactersEdit: (characters: BoardCharacter[]) => void;
+  onProductionEdit: (patch: Partial<BoardProduction>) => void;
+  onScenesEdit: (scenes: BoardScene[]) => void;
   onSaveBoard: () => void;
   savingBoard: boolean;
   boardDirty: boolean;
@@ -967,12 +977,48 @@ function StoryboardDetail({
   const activeBoardScene =
     board && activeScene !== null ? board.scenes[activeScene] : undefined;
 
+  // Scene management (T-VID-65): a new scene starts where the board
+  // currently ends, so the store's no-overlap rule holds by construction.
+  // Deleting leaves a timing gap, which the store allows; the owner
+  // re-times neighbours in the scene editor.
+  const handleAddScene = () => {
+    if (!board) return;
+    const lastEnd = board.scenes.reduce((max, scene) => Math.max(max, scene.end), 0);
+    const ids = new Set(board.scenes.map((scene) => scene.id));
+    let n = board.scenes.length + 1;
+    while (ids.has(`scene-${n}`)) n += 1;
+    const next: BoardScene = {
+      id: `scene-${n}`,
+      section: "Verse",
+      start: lastEnd,
+      end: lastEnd + 4,
+      lyric_lines: [],
+      visual: "",
+    };
+    onScenesEdit([...board.scenes, next]);
+    onSelectScene(board.scenes.length);
+  };
+
+  const handleDeleteScene = (idx: number) => {
+    if (!board) return;
+    onScenesEdit(board.scenes.filter((_, i) => i !== idx));
+    onSelectScene(null);
+  };
+
   return (
     <div className="flex h-full overflow-hidden">
       {scenes.length > 0 && (
         <div className="w-72 bg-[#0e0e16] border-r border-gray-800 overflow-y-auto shrink-0">
-          <div className="p-3 border-b border-gray-800">
+          <div className="p-3 border-b border-gray-800 flex items-center justify-between">
             <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Scenes</h3>
+            {board && (
+              <button
+                onClick={handleAddScene}
+                className="px-2 py-1 bg-purple-900/30 hover:bg-purple-900/50 text-purple-300 rounded text-[10px] font-medium"
+              >
+                Add scene
+              </button>
+            )}
           </div>
           {scenes.map((scene, idx) => (
             <div
@@ -1037,8 +1083,20 @@ function StoryboardDetail({
                       scene={activeBoardScene}
                       locks={board?.locks}
                       characters={board?.characters}
+                      references={board?.production?.references}
                       onChange={(patch) => onSceneEdit(idx, patch)}
                     />
+                  )}
+                  {activeBoardScene && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteScene(idx);
+                      }}
+                      className="mt-2 px-2 py-1 text-[10px] text-red-300 bg-red-900/30 hover:bg-red-900/50 rounded"
+                    >
+                      Delete scene
+                    </button>
                   )}
                 </div>
               )}
@@ -1107,6 +1165,7 @@ function StoryboardDetail({
         {board && (
           <BoardCharactersEditor characters={board.characters} onChange={onCharactersEdit} />
         )}
+        {board && <ProductionPanel board={board} onChange={onProductionEdit} />}
         {board && (
           <BoardTimelineStrip board={board} activeScene={activeScene} onSelectScene={onSelectScene} />
         )}

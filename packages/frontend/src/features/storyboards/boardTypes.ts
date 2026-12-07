@@ -40,10 +40,74 @@ export interface BoardMotion {
   keyframes: BoardMotionKeyframe[];
 }
 
+/**
+ * Production state (T-VID-65): the v2 music-video process carried on the
+ * board itself, so the page runs the pipeline instead of just describing
+ * shots. Stills are approved before motion, references are locked once
+ * and reused in the same order on every scene, takes are selected (never
+ * stretched), and one grade plan finishes the film. All fields are
+ * optional and additive: boards authored before this carry none of it,
+ * and the backend store round-trips the extra keys untouched.
+ */
+export type ReferenceStatus = "missing" | "present" | "approved";
+
+export interface BoardReferenceEntry {
+  id: string;
+  label: string;
+  kind: "character" | "vehicle" | "location" | "style" | "prop" | "other";
+  path?: string;
+  status: ReferenceStatus;
+  [key: string]: unknown;
+}
+
+export interface BoardGradePlan {
+  lut?: string;
+  /** Hero LUT strength in percent; the process range is 50-80. */
+  strength?: number;
+  /** True when the grade evolves across the song instead of one fixed look. */
+  evolving?: boolean;
+  notes?: string;
+  [key: string]: unknown;
+}
+
+export interface BoardProduction {
+  /** Named song-engine preset (T-VID-64), e.g. "suno-3min". */
+  preset?: string;
+  references?: BoardReferenceEntry[];
+  grade?: BoardGradePlan;
+  [key: string]: unknown;
+}
+
+export type StillStatus = "none" | "drafted" | "approved";
+export type TakeVerdict = "unreviewed" | "keeper" | "discard";
+
+export interface BoardTake {
+  id: string;
+  file: string;
+  duration?: number;
+  verdict?: TakeVerdict;
+  /** Crop-level check done (small print drifts even when big shapes hold). */
+  crop_checked?: boolean;
+  notes?: string;
+  [key: string]: unknown;
+}
+
+export interface BoardSceneProduction {
+  still_status?: StillStatus;
+  still_image?: string;
+  /** Era/grade marker for an evolving grade, e.g. "1986" or "2026". */
+  grade_stage?: string;
+  /** Reference entry ids this scene uses, in the board's canonical order. */
+  ref_order?: string[];
+  takes?: BoardTake[];
+  [key: string]: unknown;
+}
+
 export interface BoardScene {
   id: string;
   camera?: BoardCameraDict;
   motion?: BoardMotion;
+  production?: BoardSceneProduction;
   section: string;
   title?: string;
   start: number;
@@ -110,6 +174,7 @@ export interface StoryboardBoard {
   duration: number;
   locks?: BoardLocks;
   characters?: BoardCharacter[];
+  production?: BoardProduction;
   fps?: number | null;
   bpm?: number | null;
   beat_times?: number[];

@@ -7,7 +7,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getStoryboardBoard, saveStoryboardBoard } from "../../services/api/storyboards";
-import type { BoardCharacter, BoardLocks, BoardScene, StoryboardBoard } from "./boardTypes";
+import type {
+  BoardCharacter,
+  BoardLocks,
+  BoardProduction,
+  BoardScene,
+  StoryboardBoard,
+} from "./boardTypes";
 
 export function useStoryboardBoard(slug: string | null) {
   const [board, setBoard] = useState<StoryboardBoard | null>(null);
@@ -62,6 +68,24 @@ export function useStoryboardBoard(slug: string | null) {
     setBoardSaved(false);
   }, []);
 
+  const handleProductionEdit = useCallback((patch: Partial<BoardProduction>) => {
+    setBoard((prev) => {
+      if (!prev) return prev;
+      return { ...prev, production: { ...(prev.production ?? {}), ...patch } };
+    });
+    setBoardDirty(true);
+    setBoardSaved(false);
+  }, []);
+
+  const handleScenesEdit = useCallback((scenes: BoardScene[]) => {
+    setBoard((prev) => {
+      if (!prev) return prev;
+      return { ...prev, scenes };
+    });
+    setBoardDirty(true);
+    setBoardSaved(false);
+  }, []);
+
   const handleCharactersEdit = useCallback((characters: BoardCharacter[]) => {
     setBoard((prev) => {
       if (!prev) return prev;
@@ -96,6 +120,8 @@ export function useStoryboardBoard(slug: string | null) {
     handleSceneEdit,
     handleLocksEdit,
     handleCharactersEdit,
+    handleProductionEdit,
+    handleScenesEdit,
     handleSaveBoard,
   };
 }
