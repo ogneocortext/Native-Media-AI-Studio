@@ -90,6 +90,11 @@ async def _run_hyperframes_async(args: list[str], cwd: Path | None = None) -> di
     leaf helper for exactly this (services/subprocess_runner.py).
     """
     cmd = _hyperframes_cmd(args)
+    env = os.environ.copy()
+    # pnpm verifies node_modules before `exec` and prompts to purge on any
+    # drift; with no TTY that prompt hangs the subprocess forever (the
+    # 75 s status-endpoint hang). CI=true makes pnpm resolve non-interactively.
+    env["CI"] = "true"
     try:
         proc = await run_subprocess_thread(
             cmd,
@@ -100,7 +105,7 @@ async def _run_hyperframes_async(args: list[str], cwd: Path | None = None) -> di
             text=True,
             timeout=600,
             check=False,
-            env=os.environ.copy(),
+            env=env,
         )
         return {
             "cmd": cmd,
@@ -177,6 +182,8 @@ async def hyperframes_status() -> dict[str, Any]:
     cli_exists = True
     version = "unknown"
     try:
+        env = os.environ.copy()
+        env["CI"] = "true"  # see _run_hyperframes_async — never block on pnpm prompts
         proc = await run_subprocess_thread(
             _hyperframes_cmd(["--version"]),
             encoding="utf-8",
@@ -186,7 +193,7 @@ async def hyperframes_status() -> dict[str, Any]:
             timeout=30,
             check=False,
             cwd=str(HYPERFRAMES_PROJECT),
-            env=os.environ.copy(),
+            env=env,
         )
         if proc.returncode == 0:
             version = proc.stdout.strip()
@@ -226,6 +233,7 @@ async def hyperframes_preview() -> dict[str, Any]:
     """Start the HyperFrames preview server and return its URL."""
     HYPERFRAMES_CACHE_DIR.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
+    env["CI"] = "true"  # see _run_hyperframes_async — never block on pnpm prompts
     env["HYPERFRAMES_EXTRACT_CACHE_DIR"] = str(HYPERFRAMES_CACHE_DIR)
     try:
         proc = await run_subprocess_thread(
