@@ -136,6 +136,10 @@ def transcribe_audio(
         language=language,
         vad_filter=True,  # Voice Activity Detection - skips silence
         beam_size=5,
+        # Word-level timestamps are what the frontend's word-highlight
+        # (WordHighlight) and result_to_word_level_lrc consume; without this
+        # flag segment.words is always empty and no karaoke timing exists.
+        word_timestamps=True,
     )
 
     result = {
@@ -257,6 +261,16 @@ def get_audio_path(filename: str) -> Path | None:
     for p in search_paths:
         if p.is_file():
             return p
+    # Recursive fallback: the audio library lists tracks that live in
+    # subdirectories (e.g. output/audio/video-extracted/), and the file
+    # server resolves a bare basename there. Without this, such a track can
+    # be played but not transcribed (404). Require a unique match so an
+    # ambiguous basename is never guessed.
+    audio_root = PROJECT_ROOT / "output" / "audio"
+    if audio_root.is_dir():
+        matches = [p for p in audio_root.rglob(name.name) if p.is_file()]
+        if len(matches) == 1:
+            return matches[0]
     return None
 
 
