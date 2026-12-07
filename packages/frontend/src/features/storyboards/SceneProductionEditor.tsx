@@ -104,6 +104,12 @@ export function SceneProductionEditor({
           times that.
         </p>
       )}
+      {(!references || references.length === 0) && (
+        <p className="text-[10px] text-gray-500">
+          No reference set on this board yet. Add the locked set in the Production panel; scenes
+          attach from it here, in board order.
+        </p>
+      )}
       {references && references.length > 0 && (
         <div>
           <span className={labelCls}>References used (board order is the attach order)</span>
