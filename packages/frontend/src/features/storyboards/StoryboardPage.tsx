@@ -69,6 +69,8 @@ import { ProductionPanel } from "./ProductionPanel";
 import { FilmingRoom } from "./FilmingRoom";
 import { FrameStripPanel } from "./FrameStripPanel";
 import { useStoryboardBoard } from "./useStoryboardBoard";
+import { getStoryboardBoard } from "../../services/api/storyboards";
+import { boardProductionSummary, type BoardProductionSummary } from "./productionLogic";
 import { useAudioLibrary } from "../../hooks/useAudioLibrary";
 import { EmptySection } from "../../components/common";
 
@@ -132,6 +134,12 @@ export function StoryboardPage() {
   const [trackMetadata, setTrackMetadata] = useState<
     Record<string, TrackMetadata | undefined>
   >({});
+  // Production state per board for the list cards (T-VID-66): a key
+  // exists only for boards the store actually has; a failed fetch just
+  // leaves the card without its status row.
+  const [boardSummaries, setBoardSummaries] = useState<
+    Record<string, BoardProductionSummary | undefined>
+  >({});
   const [compileResult, setCompileResult] = useState<CompileStoryboardResponse | null>(null);
   const [compiling, setCompiling] = useState(false);
   const [compileError, setCompileError] = useState<string | null>(null);
@@ -156,6 +164,24 @@ export function StoryboardPage() {
       .then(setTrackLyricsData)
       .catch(() => setTrackLyricsData([]))
       .finally(() => setTracksLoading(false));
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    STORYBOARDS.forEach((s) => {
+      getStoryboardBoard(s.name)
+        .then((data) => {
+          if (!cancelled) {
+            setBoardSummaries((prev) => ({ ...prev, [s.name]: boardProductionSummary(data) }));
+          }
+        })
+        .catch(() => {
+          void 0;
+        });
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Match storyboards to library tracks and fetch their metadata
@@ -677,6 +703,7 @@ export function StoryboardPage() {
           <StoryboardGrid
             storyboards={filtered}
             trackMetadata={trackMetadata}
+            boardSummaries={boardSummaries}
             libraryLoading={libraryLoading}
             query={query}
             onSearch={setQuery}
@@ -811,6 +838,7 @@ function TracksTab({
 function StoryboardGrid({
   storyboards,
   trackMetadata,
+  boardSummaries,
   libraryLoading,
   query,
   onSearch,
@@ -820,6 +848,7 @@ function StoryboardGrid({
 }: {
   storyboards: StoryboardFile[];
   trackMetadata: Record<string, TrackMetadata | undefined>;
+  boardSummaries: Record<string, BoardProductionSummary | undefined>;
   libraryLoading?: boolean;
   query: string;
   onSearch: (q: string) => void;
@@ -844,6 +873,7 @@ function StoryboardGrid({
           // Metadata only exists for storyboards whose track matched a
           // library entry - unmatched boards have no key at all.
           const meta = trackMetadata[s.name];
+          const summary = boardSummaries[s.name];
           return (
             <div
               key={s.name}
@@ -888,6 +918,20 @@ function StoryboardGrid({
                   <span className="text-gray-600 italic">Track not in library</span>
                 )}
               </div>
+              {summary && (
+                <div className="flex items-center gap-3 mb-4 text-xs text-gray-400">
+                  <span className="text-purple-300">
+                    {summary.gatesDone}/{summary.gatesTotal} gates closed
+                  </span>
+                  <span>{summary.scenes} scenes</span>
+                  <span>
+                    stills {summary.stillsApproved}/{summary.scenes}
+                  </span>
+                  <span>
+                    keepers {summary.scenesWithKeepers}/{summary.scenes}
+                  </span>
+                </div>
+              )}
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => onSelect(s)}

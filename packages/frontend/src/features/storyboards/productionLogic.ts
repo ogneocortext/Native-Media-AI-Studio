@@ -166,3 +166,29 @@ export function boardGates(board: StoryboardBoard): ProductionGate[] {
     },
   ];
 }
+
+export interface BoardProductionSummary {
+  gatesDone: number;
+  gatesTotal: number;
+  scenes: number;
+  stillsApproved: number;
+  scenesWithKeepers: number;
+}
+
+/**
+ * The board list card's one-line production state (T-VID-66): how far
+ * this board actually is through the pipeline, computed from the same
+ * gates and scene records the detail view shows.
+ */
+export function boardProductionSummary(board: StoryboardBoard): BoardProductionSummary {
+  const gates = boardGates(board);
+  return {
+    gatesDone: gates.filter((gate) => gate.done).length,
+    gatesTotal: gates.length,
+    scenes: board.scenes.length,
+    stillsApproved: board.scenes.filter(
+      (scene) => scene.production?.still_status === "approved",
+    ).length,
+    scenesWithKeepers: board.scenes.filter((scene) => keeperStats(scene).keepers > 0).length,
+  };
+}

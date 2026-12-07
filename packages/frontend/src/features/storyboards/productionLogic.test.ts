@@ -1,6 +1,13 @@
 import { describe, it, expect } from "vitest";
 import type { BoardScene, StoryboardBoard } from "./boardTypes";
-import { boardGates, cutRateBand, keeperStats, scenePacing, sectionKind } from "./productionLogic";
+import {
+  boardGates,
+  boardProductionSummary,
+  cutRateBand,
+  keeperStats,
+  scenePacing,
+  sectionKind,
+} from "./productionLogic";
 
 function scene(partial: Partial<BoardScene>): BoardScene {
   return {
@@ -124,6 +131,27 @@ describe("boardGates", () => {
     expect(gates.find((gate) => gate.id === "takes")?.done).toBe(false);
     const all = boardGates(board({ scenes: [withKeeper] }));
     expect(all.find((gate) => gate.id === "takes")?.done).toBe(true);
+  });
+
+  it("summarizes production state for the board list card", () => {
+    const summary = boardProductionSummary(
+      board({
+        scenes: [
+          scene({
+            production: {
+              still_status: "approved",
+              takes: [{ id: "t1", file: "a.mp4", duration: 5, verdict: "keeper" }],
+            },
+          }),
+          scene({ id: "s2" }),
+        ],
+      }),
+    );
+    expect(summary.scenes).toBe(2);
+    expect(summary.stillsApproved).toBe(1);
+    expect(summary.scenesWithKeepers).toBe(1);
+    expect(summary.gatesTotal).toBe(5);
+    expect(summary.gatesDone).toBe(0);
   });
 
   it("closes references and grade from the production record", () => {
