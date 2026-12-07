@@ -180,6 +180,7 @@ minimumReleaseAgeExclude:
 - 'prettier@3.10.2'
 - 'remotion@4.0.548'
 - 'undici@7.30.5'
+- 'animejs@5.0.0'
 # Known-tolerated peer mismatches (verified 2026-11-06). Each entry is
 # scoped to the dependent package so unrelated deps keep honest warnings.
 peerDependencyRules:
