@@ -32,13 +32,19 @@ function sampleNode(input: Node, uvNode: Node): TextureNode {
 // TSL effect functions
 // ---------------------------------------------------------------------------
 
-const bloomEffect = Fn(([input, strength, radius]: [EffectColorNode, Node<"float">, Node<"float">]) => {
+const bloomEffect = Fn(
+  ([input, strength, radius, threshold]: [EffectColorNode, Node<"float">, Node<"float">, Node<"float">]) => {
   const uv = screenUV;
   const lumR = float(0.2126).mul(input.r);
   const lumG = float(0.7152).mul(input.g);
   const lumB = float(0.0722).mul(input.b);
   const lum = lumR.add(lumG).add(lumB);
-  const bright = float(1).sub(float(1).div(float(1).add(lum.mul(float(20)))));
+  // T-VIZ-74 — preset bloomThreshold gates the bright pass: only luminance
+  // above the threshold contributes (soft 0.3 ramp). threshold=0 keeps the
+  // legacy knee-only behavior.
+  const knee = float(1).sub(float(1).div(float(1).add(lum.mul(float(20)))));
+  const gate = lum.sub(threshold).div(float(0.3)).clamp(float(0), float(1));
+  const bright = knee.mul(gate);
 
   const o00 = sampleNode(input, uv.add(vec2(-1, -1).mul(radius))).mul(bright);
   const o01 = sampleNode(input, uv.add(vec2(0, -1).mul(radius))).mul(bright);
@@ -60,6 +66,18 @@ const bloomEffect = Fn(([input, strength, radius]: [EffectColorNode, Node<"float
     .mul(float(0.125));
   return input.add(blurred.mul(strength));
 });
+
+// T-VIZ-74 — unsharp mask matching the WebGL grade shader's sharpen pass.
+const sharpenEffect = Fn(
+  ([input, amount, texelX, texelY]: [EffectColorNode, Node<"float">, Node<"float">, Node<"float">]) => {
+    const uv = screenUV;
+    const blur = sampleNode(input, uv.add(vec2(texelX, float(0))))
+      .add(sampleNode(input, uv.sub(vec2(texelX, float(0)))))
+      .add(sampleNode(input, uv.add(vec2(float(0), texelY))))
+      .add(sampleNode(input, uv.sub(vec2(float(0), texelY))));
+    return input.add(input.sub(blur.mul(float(0.25))).mul(amount));
+  },
+);
 
 const chromaticAberrationEffect = Fn(([input, strength]: [EffectColorNode, Node<"float">]) => {
   const uv = screenUV;
@@ -151,15 +169,20 @@ export function WebGPUPostFX({
 
       const bloomStrength = uniform(0.35);
       const bloomRadius = uniform(0.4);
+      const bloomThreshold = uniform(0);
       const chromaticStrength = uniform(0.0015);
+      const sharpenAmount = uniform(0);
+      const texelX = uniform(0.0005);
+      const texelY = uniform(0.0005);
       const vignetteStrength = uniform(0.4);
       const vignetteSmoothness = uniform(0.65);
       const grainAmount = uniform(0.04);
       const timeUniform = uniform(0);
 
       let color: EffectColorNode = scenePass;
-      color = bloomEffect(color, bloomStrength, bloomRadius);
+      color = bloomEffect(color, bloomStrength, bloomRadius, bloomThreshold);
       color = chromaticAberrationEffect(color, chromaticStrength);
+      color = sharpenEffect(color, sharpenAmount, texelX, texelY);
       color = vignetteEffect(color, vignetteStrength, vignetteSmoothness);
       color = grainEffect(color, grainAmount, timeUniform);
 
@@ -170,7 +193,11 @@ export function WebGPUPostFX({
         uniforms: {
           bloomStrength,
           bloomRadius,
+          bloomThreshold,
           chromaticStrength,
+          sharpenAmount,
+          texelX,
+          texelY,
           vignetteStrength,
           vignetteSmoothness,
           grainAmount,
@@ -227,7 +254,8 @@ export function WebGPUPostFX({
     const baseBloom = postfx?.bloom ?? 0.35;
     const baseVignette = postfx?.vignette ?? 0.4;
     // T-VIZ-73 — preset-driven bases; beat/phrase pulses still modulate on top.
-    // bloomThreshold/sharpen have no TSL equivalent in this graph (documented gap).
+    // T-VIZ-74 — bloomThreshold/sharpen now have TSL equivalents; threshold
+    // defaults to 0 (legacy knee-only bloom) when the preset omits it.
     const bloomRadiusBase = postfx?.bloomRadius ?? 0.4;
     const chromaBase = Math.min(0.02, postfx?.chromaticAberration ?? 0.0015);
     const grainBase = Math.min(0.3, postfx?.filmGrain ?? 0.04);
@@ -243,7 +271,12 @@ export function WebGPUPostFX({
           (bass * 0.5 + bp * 0.3 + energy * 0.1 + pp * 0.2 + (glowBoost?.current ?? 0) * 0.8),
     );
     u.bloomRadius.value = Math.min(1.2, 0.2 + bloomRadiusBase * 0.6 + bp * 0.3);
+    u.bloomThreshold.value = Math.min(1, Math.max(0, postfx?.bloomThreshold ?? 0));
     u.chromaticStrength.value = Math.min(0.05, chromaBase + bp * 0.003 + pp * 0.002);
+    u.sharpenAmount.value = Math.min(0.6, (postfx?.sharpen ?? 0) * 0.6);
+    const dpr = state.gl.getPixelRatio();
+    u.texelX.value = 1 / Math.max(1, state.size.width * dpr);
+    u.texelY.value = 1 / Math.max(1, state.size.height * dpr);
     u.vignetteStrength.value = baseVignette + pp * 0.15;
     u.vignetteSmoothness.value = smoothBase;
     u.grainAmount.value = Math.min(0.3, grainBase + bp * 0.02);

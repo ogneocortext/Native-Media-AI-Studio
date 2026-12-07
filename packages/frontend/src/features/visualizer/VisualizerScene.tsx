@@ -149,6 +149,11 @@ function AiPresetCamera({
   const pulseEnv = useRef(0);
   const flashEnv = useRef(0);
   const prevFov = useRef<number | null>(null);
+  // T-VIZ-74 — preset audioReactivity.smoothing/beatDecay shape the band and
+  // beat envelopes every preset channel consumes (camera, group, glow->bloom).
+  const smoothRef = useRef({ bass: 0, mid: 0, treble: 0 });
+  const beatEnvRef = useRef(0);
+  const lastTRef = useRef(0);
 
   useEffect(() => {
     prevFov.current = camera.fov;
@@ -163,9 +168,24 @@ function AiPresetCamera({
   useFrame((state) => {
     const d = audioData.current;
     const t = audioElapsedRef?.current ?? state.clock.elapsedTime;
+    const dt = Math.min(0.1, Math.max(0, t - lastTRef.current));
+    lastTRef.current = t;
+
+    // smoothing (0-1): higher = heavier one-pole smoothing on band levels.
+    const smoothing = Math.min(0.95, Math.max(0, ar?.smoothing ?? 0.8));
+    const k = 1 - smoothing * 0.9;
+    const sm = smoothRef.current;
+    sm.bass += (d.bass - sm.bass) * k;
+    sm.mid += (d.mid - sm.mid) * k;
+    sm.treble += (d.treble - sm.treble) * k;
+    // beatDecay (0-1): fraction of the beat envelope lost per 250 ms.
+    const beatDecay = Math.min(1, Math.max(0, ar?.beatDecay ?? 0.5));
+    beatEnvRef.current = d.beat
+      ? 1
+      : Math.max(0, beatEnvRef.current - (beatDecay * dt) / 0.25);
 
     // audioReactivity: each band/beat maps to one effect channel.
-    const bandLevels = [d.bass, d.mid, d.treble];
+    const bandLevels = [sm.bass, sm.mid, sm.treble];
     const bandFx = [ar?.bass, ar?.mid, ar?.treble];
     let shake = 0;
     let zoom = 0;
@@ -181,7 +201,7 @@ function AiPresetCamera({
       else if (eff === "scale") scaleFx = Math.max(scaleFx, v);
       else if (eff === "glow") glow = Math.max(glow, v);
     });
-    const beat = d.beat ? 1 : 0;
+    const beat = beatEnvRef.current;
     if (ar?.beat === "shake") shake = Math.max(shake, beat);
     if (ar?.beat === "zoom") zoom = Math.max(zoom, beat);
     if (ar?.beat === "pulse") pulse = Math.max(pulse, beat);

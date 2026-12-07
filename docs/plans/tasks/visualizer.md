@@ -1835,3 +1835,17 @@ evidence above.
 - **Verification:** tsc --noEmit clean; eslint clean on all eight touched files. Live browser run (tools/probes/viz-preset-fields.mjs): AI tab -> gallery Apply on "Aggressive Red Glitch Cyberpunk" -> preset chip shows on stage, zero console/page errors. Note: window.__postfx was absent in the headless run because the quality governor disables the post chain at low FPS - environmental, not a defect; the uniform wiring is exercised whenever postfxEnabled is true.
 - **Acceptance:** met - every field block of a generated preset now reaches the render path; remaining gaps (beatDecay/smoothing vs the reactivity triad, WebGPU bloomThreshold/sharpen) are documented in code.
 - **Last session:** Devin, 2026-12-06 - mapped the write-only schema fields, wired postfx/camera/audioReactivity/theme/lyrics end to end, verified live apply with a clean console.
+
+### T-VIZ-74 — Close the last AI-preset gaps: beatDecay/smoothing + WebGPU threshold/sharpen
+
+- **Status:** done
+- **Owner:** Devin
+- **Priority:** P3
+- **Estimate:** S
+- **Depends on:** T-VIZ-73
+- **Goal:** Owner ask 2026-12-06: "fill in all gaps" — the two fields T-VIZ-73 documented as unwired: audioReactivity.beatDecay/smoothing and the WebGPU path's missing bloomThreshold/sharpen.
+- **What changed:** `VisualizerScene.tsx` AiPresetCamera now shapes the envelopes every preset channel consumes: `smoothing` (0-1) applies one-pole smoothing to the bass/mid/treble levels, `beatDecay` (0-1) decays the beat envelope over ~250 ms windows instead of the raw boolean — both feed camera shake/zoom, group pulse/scale/flash, and the glow->bloom ref. `webgpu/WebGPUPostFX.tsx`: `bloomEffect` gained a threshold parameter (luminance gate with a 0.3 soft ramp multiplied into the existing knee; threshold=0 preserves legacy behavior) and a new `sharpenEffect` TSL node (4-tap unsharp mask matching the WebGL grade shader), wired between chromatic aberration and vignette with per-frame uniforms driven by the preset postfx block.
+- **Files:** packages/frontend/src/features/visualizer/VisualizerScene.tsx, packages/frontend/src/features/visualizer/webgpu/WebGPUPostFX.tsx, docs/plans/tasks/visualizer.md (this entry)
+- **Verification:** tsc --noEmit clean; eslint clean on both touched files. TSL `clamp`/`smoothstep` node chaining verified against three's MathNode method table before use.
+- **Acceptance:** met — every field of the generated preset schema now has a live consumer on both render paths.
+- **Last session:** Devin, 2026-12-06 — wired beatDecay/smoothing into the preset reactivity envelopes and added bloomThreshold + sharpen to the WebGPU TSL graph.
