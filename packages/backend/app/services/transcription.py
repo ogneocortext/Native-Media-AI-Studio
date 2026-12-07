@@ -171,6 +171,65 @@ def transcribe_audio(
     return result
 
 
+def pair_lyrics_to_beats(
+    segments: list[dict],
+    beats: list[float] | None = None,
+    sections: list[dict] | None = None,
+    tolerance: float = 0.15,
+    phrase_gap: float = 1.0,
+) -> list[dict]:
+    """Pair transcript segments with the beat grid and section boundaries.
+
+    Mirrors the frontend ``packages/frontend/src/shared/timingPairing.ts`` so
+    the backend TimingContract and the live UI agree on where phrases start
+    and which line entrances are beat-snapped. Returns new dicts; inputs are
+    untouched.
+
+    Each output row: ``{text, start, end, phraseStart, snapped[, section]
+    [, words]}``.
+    """
+    if not segments:
+        return []
+    section_starts = [float(s["start"]) for s in (sections or []) if "start" in s]
+    targets = [float(b) for b in (beats or [])] + section_starts
+    out: list[dict] = []
+    prev_end = float("-inf")
+    prev_section: str | None = None
+    for i, seg in enumerate(segments):
+        start = float(seg.get("start", 0.0))
+        end = float(seg.get("end", start))
+        section = seg.get("section")
+        section_changed = i > 0 and (section or "") != (prev_section or "")
+        phrase_start = i == 0 or (start - prev_end > phrase_gap) or section_changed
+        snapped = False
+        if targets:
+            best: float | None = None
+            best_d = tolerance
+            for t in targets:
+                d = abs(t - start)
+                if d <= best_d:
+                    best_d = d
+                    best = t
+            if best is not None and best != start:
+                start = best
+                snapped = True
+        row: dict = {
+            "text": seg.get("text", ""),
+            "start": round(start, 3),
+            "end": round(end, 3),
+            "phraseStart": phrase_start,
+            "snapped": snapped,
+        }
+        if section:
+            row["section"] = section
+        if seg.get("words"):
+            row["words"] = seg["words"]
+        out.append(row)
+        prev_end = end
+        prev_section = section
+    return out
+
+
 def result_to_lrc(result: dict) -> str:
     """Convert transcription result to LRC (lyric) format.
 

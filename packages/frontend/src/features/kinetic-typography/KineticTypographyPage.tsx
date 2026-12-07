@@ -52,6 +52,7 @@ import { LyricsEditorModal } from "./components/LyricsEditorModal";
 import { KineticTransport } from "./components/KineticTransport";
 import { PresetSelector, type VisualPreset } from "../visualizer/PresetSelector";
 import { consumePendingTrack } from "../../utils/pendingTrack";
+import { pairLyricsToBeats } from "../../shared/timingPairing";
 import { generateKineticVideo, type KineticVideoResponse } from "../../services/api";
 import { fetchWithTimeout } from "../../services/api/core";
 
@@ -255,11 +256,25 @@ export function KineticTypographyPage() {
     ? `/api/audio/file/${encodeURIComponent(selectedTrack.filename)}`
     : null;
 
+  // Pair the raw lyrics with the analyzed beat grid and section boundaries so
+  // phrase starts and line entrances land on the music's transitions rather
+  // than at Whisper's raw timestamps. Derived (not stored) so the editor keeps
+  // editing the raw transcription and there is no re-pair effect loop.
+  const pairedLyrics = useMemo(
+    () =>
+      pairLyricsToBeats(
+        lyrics,
+        selectedTrack?.beatTimes ?? [],
+        selectedTrack?.sections ?? [],
+      ),
+    [lyrics, selectedTrack?.beatTimes, selectedTrack?.sections],
+  );
+
   // In demo mode (no track chosen) the sample lyrics stand in. When a real
   // track is selected but has no lyrics, show an explicit placeholder rather
   // than the sample lines, which would read as the track's own lyrics.
   const previewLines: LyricLine[] =
-    selectedTrack && lyricsSource === "none" ? [] : lyrics;
+    selectedTrack && lyricsSource === "none" ? [] : pairedLyrics;
 
   // Compute current line and its index for distance-based effects
   const currentLineIndex = previewLines.findIndex((l) => elapsed >= l.start && elapsed < l.end);
@@ -788,7 +803,7 @@ export function KineticTypographyPage() {
         audio_filename: selectedTrack.filename,
         duration: selectedTrack.duration ?? 60,
         preset_id: activePreset,
-        lyrics: lyrics,
+        lyrics: pairedLyrics,
         prompt: `Kinetic typography lyric video with ${activePreset} preset`,
       });
       // The endpoint queues a render job — poll /api/jobs/{id} like the
@@ -833,7 +848,7 @@ export function KineticTypographyPage() {
       setVideoJobStatus(null);
       setIsGeneratingVideo(false);
     }
-  }, [selectedTrack, activePreset, lyrics]);
+  }, [selectedTrack, activePreset, pairedLyrics]);
 
   const togglePlay = useCallback(() => {
     if (audioRef.current) {

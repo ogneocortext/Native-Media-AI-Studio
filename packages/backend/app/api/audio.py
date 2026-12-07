@@ -1230,6 +1230,26 @@ async def get_timing_metadata(filename: str):
         raise HTTPException(
             status_code=404, detail="No timing metadata found -- run audio analysis first"
         )
+    # Fold the transcript into the contract as paired lyrics, so one document
+    # is the single source for beats + sections + words (phrase starts snapped
+    # to the beat grid / section boundaries). Absent transcript -> no lyrics.
+    try:
+        from ..services.transcription import get_transcript_path, pair_lyrics_to_beats
+
+        transcript_path = get_transcript_path(filename)
+        if transcript_path.exists():
+            transcript = json.loads(transcript_path.read_text(encoding="utf-8"))
+            beats = [b.get("time") for b in tc.get("beats", []) if "time" in b]
+            tc = {
+                **tc,
+                "lyrics": pair_lyrics_to_beats(
+                    transcript.get("segments", []),
+                    beats,
+                    tc.get("sections", []),
+                ),
+            }
+    except Exception:  # noqa: BLE001 - contract must not fail on a bad transcript
+        pass
     return tc
 
 
