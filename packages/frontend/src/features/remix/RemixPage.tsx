@@ -1,5 +1,5 @@
 /**
- * RemixPage - standalone page for building mashups from stems of different songs.
+ * RemixPage — standalone page for building mashups from stems of different songs.
  *
  * RemixPanel was previously only reachable from inside the Visualizer ("Stem
  * Mixer"), so it was effectively hidden from anyone who didn't already know to
@@ -7,7 +7,7 @@
  * users can discover and use the mashup feature directly.
  *
  * The panel itself is unchanged; this page only adds a header, a back-to-library
- * breadcrumb, and a full-width layout.
+ * breadcrumb, and a full-width layout with clean visual hierarchy.
  *
  * Track handoff: Media Library's LineagePanel and the Visualizer's Remix
  * Studio links both arrive here via `setPendingTrack` + `setPendingRemixOpen`
@@ -20,6 +20,7 @@ import { ArrowLeft, Wand2 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { clearPendingTrack, peekPendingTrack, setPendingTrack } from "../../utils/pendingTrack";
+import styles from "./RemixPage.module.css";
 
 export function RemixPage() {
   const navigate = useNavigate();
@@ -43,26 +44,26 @@ export function RemixPage() {
   };
 
   return (
-    <div className="page">
-      <div className="page-header">
-        <Link to="/library" className="breadcrumb">
+    <div className={styles.remixPage}>
+      <header className={styles.header}>
+        <Link to="/library" className={styles.breadcrumb}>
           <ArrowLeft size={16} />
           <span>Media Library</span>
         </Link>
-        <div className="page-title">
+        <div className={styles.titleRow}>
           <Wand2 size={20} />
-          <span>Remix / Mashup</span>
+          <span className={styles.title}>Remix / Mashup</span>
         </div>
-        <p className="page-subtitle">
-          Build a mashup from stems of different songs - drums from one track, vocals from another.
+        <p className={styles.subtitle}>
+          Build a mashup from stems of different songs — drums from one track, vocals from another.
           Key shifts are explicit; detected keys are shown as unreliable advisories only.
         </p>
         {pendingTrack && (
-          <div className="mt-2 flex items-center gap-3">
+          <div className={styles.pendingBar}>
             <button
               type="button"
               onClick={openInVisualizer}
-              className="text-xs text-violet-300/80 hover:text-violet-200 underline underline-offset-2"
+              className={styles.pendingButton}
               title={`Preview "${pendingTrack}" in the Visualizer`}
             >
               Open in Visualizer →
@@ -70,20 +71,25 @@ export function RemixPage() {
             <button
               type="button"
               onClick={dismissPendingTrack}
-              className="text-xs text-gray-400 hover:text-gray-200 underline underline-offset-2"
+              className={styles.pendingDismiss}
               title={`Dismiss pending track "${pendingTrack}"`}
             >
               Dismiss
             </button>
           </div>
         )}
-      </div>
-      <div className="page-body">
+      </header>
+
+      <main className={styles.main}>
         {/* The panel defaults collapsed for the Visualizer's inspector
             stack; on this page it IS the content, so it gets its own
             collapse key and starts open. */}
-        <RemixPanel currentTrack={pendingTrack} panelId="remix-page" defaultOpen />
-      </div>
+        <div className={styles.panelWrapper}>
+          <RemixPanel currentTrack={pendingTrack} panelId="remix-page" defaultOpen />
+        </div>
+      </main>
     </div>
   );
 }
+
+export default RemixPage;
