@@ -136,6 +136,15 @@ export function VizStageOverlays({
         beat={liveAudioData.beat}
         lrcSync={lrcSync}
         audioAmplitude={liveAudioData.energy}
+        lyricConfig={
+          loadedPreset
+            ? {
+                ...loadedPreset.lyrics,
+                textColor: loadedPreset.theme.text,
+                glowColor: loadedPreset.theme.glow,
+              }
+            : undefined
+        }
       />
       {/* Storyboard grammar: letterbox bars on cinematic beats.
               Act title cards are storyboard-building UI, not visualization —

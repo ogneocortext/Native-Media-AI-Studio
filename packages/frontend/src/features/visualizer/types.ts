@@ -164,6 +164,13 @@ export interface VizParams {
     glitch: number;
     /** T-VIZ-24 — kaleidoscope mirror pass: fold count + base intensity (0 = off) */
     kaleido?: { fold?: number; intensity?: number };
+    /** AI-preset postfx fields (T-VIZ-73) — all optional, clamped at apply time */
+    bloomRadius?: number;
+    bloomThreshold?: number;
+    chromaticAberration?: number;
+    filmGrain?: number;
+    vignetteRadius?: number;
+    sharpen?: number;
   };
   /** Mesh color for LRC-driven section changes */
   meshColor?: string;

@@ -342,6 +342,7 @@ export function VisualizerStage(props: VisualizerStageProps) {
             }
           }}
           visualizationStyle={visualizationStyle}
+          aiPreset={loadedPreset}
           vizParams={vizParams}
           bgColor={bgColor}
           meshColor={meshColor}

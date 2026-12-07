@@ -37,7 +37,9 @@ import type { LyricLine } from "./components/LyricOverlay";
 import { getSectionIntensity } from "./sectionHelpers";
 import { updateTrackFeatures } from "./trackFeatures";
 import { VISUALIZATION_OPTIONS } from "./trackConceptAnalyzer";
+import { getConfigAtTime, type VisualPreset as AiVisualPreset } from "./aiPresetCatalog";
 import type { AudioData, VisualizerSceneProps } from "./types";
+import type { Group, PerspectiveCamera } from "three";
 
 // ---------------------------------------------------------------------------
 // PostFX selector — chooses TSL (WebGPU) or GLSL (WebGL) pipeline
@@ -48,6 +50,7 @@ function PostFXSelector({
   lrcSyncRef,
   prefersReducedMotion,
   postfx,
+  glowBoost,
 }: {
   audioData: React.MutableRefObject<AudioData>;
   lrcSync?: { isPhraseStart: boolean; currentSection: string } | null;
@@ -58,7 +61,15 @@ function PostFXSelector({
     vignette?: number;
     glitch?: number;
     kaleido?: { fold?: number; intensity?: number };
+    bloomRadius?: number;
+    bloomThreshold?: number;
+    chromaticAberration?: number;
+    filmGrain?: number;
+    vignetteRadius?: number;
+    sharpen?: number;
   } | null;
+  /** T-VIZ-73 — preset audioReactivity "glow" bands boost bloom through this ref */
+  glowBoost?: React.MutableRefObject<number>;
 }) {
   const { gl } = useThree();
   const isWebGPU = isWebGPURendererInstance(gl);
@@ -69,6 +80,7 @@ function PostFXSelector({
         lrcSync={lrcSync}
         lrcSyncRef={lrcSyncRef}
         postfx={postfx}
+        glowBoost={glowBoost}
       />
     );
   }
@@ -79,6 +91,7 @@ function PostFXSelector({
       lrcSyncRef={lrcSyncRef}
       safeMode={prefersReducedMotion}
       postfx={postfx}
+      glowBoost={glowBoost}
     />
   );
 }
@@ -105,6 +118,116 @@ function DesignedWorldCamera() {
   return null;
 }
 
+// ---------------------------------------------------------------------------
+// AI-preset camera + audio-reactivity rig (T-VIZ-73)
+// ---------------------------------------------------------------------------
+// Consumes the parts of a generated VisualPreset that previously landed in
+// `_trackAlignment` unread: camera keyframes/mode/fov and the per-band
+// audioReactivity effect map. In "orbit" mode the rig leaves the camera to
+// OrbitControls but still applies fov + band effects; keyframe modes
+// (fixed/flythrough/handheld) own the camera while OrbitControls is unmounted.
+function AiPresetCamera({
+  preset,
+  audioData,
+  audioElapsedRef,
+  vizGroupRef,
+  glowRef,
+}: {
+  preset: AiVisualPreset;
+  audioData: React.MutableRefObject<AudioData>;
+  audioElapsedRef?: React.MutableRefObject<number>;
+  vizGroupRef: React.MutableRefObject<Group | null>;
+  glowRef: React.MutableRefObject<number>;
+}) {
+  const camera = useThree((s) => s.camera) as PerspectiveCamera;
+  const cam = preset.camera as AiVisualPreset["camera"] | undefined;
+  const mode = cam?.mode ?? "orbit";
+  const fov = cam?.fov ?? 60;
+  const keyframes = cam?.keyframes ?? [];
+  const ar = preset.audioReactivity as AiVisualPreset["audioReactivity"] | undefined;
+  const drives = mode !== "orbit" && keyframes.length > 0;
+  const pulseEnv = useRef(0);
+  const flashEnv = useRef(0);
+  const prevFov = useRef<number | null>(null);
+
+  useEffect(() => {
+    prevFov.current = camera.fov;
+    return () => {
+      camera.fov = prevFov.current ?? 55;
+      camera.position.set(0, 0, 7);
+      camera.lookAt(0, 0, 0);
+      camera.updateProjectionMatrix();
+    };
+  }, [camera]);
+
+  useFrame((state) => {
+    const d = audioData.current;
+    const t = audioElapsedRef?.current ?? state.clock.elapsedTime;
+
+    // audioReactivity: each band/beat maps to one effect channel.
+    const bandLevels = [d.bass, d.mid, d.treble];
+    const bandFx = [ar?.bass, ar?.mid, ar?.treble];
+    let shake = 0;
+    let zoom = 0;
+    let pulse = 0;
+    let scaleFx = 0;
+    let glow = 0;
+    let flash = 0;
+    bandFx.forEach((eff, i) => {
+      const v = bandLevels[i];
+      if (eff === "shake") shake = Math.max(shake, v);
+      else if (eff === "zoom") zoom = Math.max(zoom, v);
+      else if (eff === "pulse") pulse = Math.max(pulse, v);
+      else if (eff === "scale") scaleFx = Math.max(scaleFx, v);
+      else if (eff === "glow") glow = Math.max(glow, v);
+    });
+    const beat = d.beat ? 1 : 0;
+    if (ar?.beat === "shake") shake = Math.max(shake, beat);
+    if (ar?.beat === "zoom") zoom = Math.max(zoom, beat);
+    if (ar?.beat === "pulse") pulse = Math.max(pulse, beat);
+    if (ar?.beat === "flash") flash = Math.max(flash, beat);
+
+    glowRef.current = glow;
+    pulseEnv.current = Math.max(pulseEnv.current * 0.9, pulse);
+    flashEnv.current = Math.max(flashEnv.current * 0.85, flash);
+
+    // Visualization group: pulse/scale breathe the whole scene; flash rolls it.
+    const g = vizGroupRef.current;
+    if (g) {
+      g.scale.setScalar(1 + pulseEnv.current * 0.05 + scaleFx * 0.12);
+      g.rotation.z = flashEnv.current * 0.02 * Math.sin(state.clock.elapsedTime * 45);
+    }
+
+    // FOV: preset base minus zoom punch and a touch of pulse breathing.
+    const targetFov = Math.min(
+      100,
+      Math.max(30, fov - zoom * 8 - pulseEnv.current * 2),
+    );
+    if (Math.abs(camera.fov - targetFov) > 0.01) {
+      camera.fov = targetFov;
+      camera.updateProjectionMatrix();
+    }
+
+    if (!drives) return;
+
+    let px = keyframes[0].position;
+    let tx = keyframes[0].target;
+    if (mode !== "fixed" && keyframes.length > 1) {
+      const cfg = getConfigAtTime(preset, t);
+      px = cfg.camera.position;
+      tx = cfg.camera.target;
+    }
+    const handheld = mode === "handheld" ? 0.04 : 0;
+    camera.position.set(
+      px[0] + Math.sin(t * 1.7) * handheld + (Math.random() - 0.5) * shake * 0.3,
+      px[1] + Math.sin(t * 2.3 + 1.3) * handheld + (Math.random() - 0.5) * shake * 0.3,
+      px[2] + (Math.random() - 0.5) * shake * 0.2,
+    );
+    camera.lookAt(tx[0], tx[1], tx[2]);
+  });
+  return null;
+}
+
 interface Props extends VisualizerSceneProps {
   /** LRC lyric data for phrase-synchronized visuals */
   lyrics?: LyricLine[];
@@ -118,6 +241,8 @@ interface Props extends VisualizerSceneProps {
   postfxEnabled?: boolean;
   /** Character layer toggle — shows the rigged hero_dj in the 3D scene */
   characterVisible?: boolean;
+  /** T-VIZ-73 — full AI preset; camera/audioReactivity/lyrics blocks become live */
+  aiPreset?: AiVisualPreset | null;
 }
 
 export function VisualizerScene({
@@ -143,6 +268,7 @@ export function VisualizerScene({
   active = true,
   postfxEnabled = true,
   characterVisible = false,
+  aiPreset = null,
   sampleAudio,
   stems,
 }: Props) {
@@ -286,6 +412,16 @@ export function VisualizerScene({
       ? { ...vizParams.postfx, kaleido: { ...(vizParams.postfx.kaleido ?? {}), intensity: 0 } }
       : vizParams.postfx;
 
+  // T-VIZ-73 — preset camera/audioReactivity wiring.
+  const reactiveVizRef = useRef<Group | null>(null);
+  const aiGlowRef = useRef(0);
+  const aiPresetCamera = aiPreset?.camera;
+  const aiDrivesCamera =
+    !!aiPresetCamera &&
+    aiPresetCamera.mode !== "orbit" &&
+    Array.isArray(aiPresetCamera.keyframes) &&
+    aiPresetCamera.keyframes.length > 0;
+
   return (
     <group visible={active}>
       <>
@@ -347,7 +483,7 @@ export function VisualizerScene({
           color={meshColor}
         />
 
-        {renderVisualization()}
+        <group ref={reactiveVizRef}>{renderVisualization()}</group>
 
         {/* Rigged hero_dj — the 3D-lane character (replaces the 2D
             BuilderFigure silhouette, which stays for 2D/FX modes). */}
@@ -373,11 +509,33 @@ export function VisualizerScene({
             lrcSyncRef={lrcSyncLiveRef}
             prefersReducedMotion={prefersReducedMotion}
             postfx={effectivePostfx}
+            glowBoost={aiGlowRef}
           />
         )}
 
         {designedWorld ? (
           <DesignedWorldCamera />
+        ) : aiPreset ? (
+          <>
+            <AiPresetCamera
+              preset={aiPreset}
+              audioData={audioData}
+              audioElapsedRef={audioElapsedRef}
+              vizGroupRef={reactiveVizRef}
+              glowRef={aiGlowRef}
+            />
+            {!aiDrivesCamera && (
+              <OrbitControls
+                enablePan={false}
+                enableZoom={true}
+                minDistance={3}
+                maxDistance={15}
+                autoRotate={false}
+                dampingFactor={0.05}
+                enableDamping
+              />
+            )}
+          </>
         ) : (
           <OrbitControls
             enablePan={false}

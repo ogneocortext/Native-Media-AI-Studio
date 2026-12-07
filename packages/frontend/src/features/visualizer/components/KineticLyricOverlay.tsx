@@ -28,6 +28,17 @@ interface Props {
   } | null;
   /** Real-time audio amplitude (0..1) for lyric pulse reactivity */
   audioAmplitude?: number;
+  /** T-VIZ-73 — AI preset lyric config: typography/glow overrides from the
+   * generated preset's `lyrics` block plus theme text/glow colors. */
+  lyricConfig?: {
+    fontSize?: number;
+    fontWeight?: number;
+    letterSpacing?: number;
+    glowIntensity?: number;
+    beatReact?: boolean;
+    textColor?: string;
+    glowColor?: string;
+  } | null;
 }
 
 export function KineticLyricOverlay({
@@ -38,6 +49,7 @@ export function KineticLyricOverlay({
   beat,
   lrcSync,
   audioAmplitude = 0,
+  lyricConfig,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const prevLineRef = useRef<LyricLine | null>(null);
@@ -196,6 +208,13 @@ export function KineticLyricOverlay({
   // below the current line.
   const nextLineToShow = isGapPreview ? null : nextLine;
 
+  // T-VIZ-73 — generated-preset lyric styling (typography, glow, text color).
+  const lc = lyricConfig ?? undefined;
+  const lyricTextColor = lc?.textColor ?? "#f1f5f9";
+  const lyricGlowColor = lc?.glowColor ?? colors.glow;
+  const lyricGlowMul = 0.4 + (lc?.glowIntensity ?? 0.7);
+  const beatReact = lc?.beatReact !== false;
+
   // 2026 premium layout: lower-third, cinematic, backdrop for readability over busy visuals
   return (
     <div
@@ -252,15 +271,15 @@ export function KineticLyricOverlay({
       <div
         className={`kinetic-active-line ${phrasePulse ? "phrase-pulse" : ""} ${isGapPreview ? "gap-preview" : ""}`}
         style={{
-          color: "#f1f5f9",
-          fontSize: "1.65rem",
-          fontWeight: 750,
+          color: lyricTextColor,
+          fontSize: lc?.fontSize ? `${lc.fontSize / 16}rem` : "1.65rem",
+          fontWeight: lc?.fontWeight ?? 750,
           lineHeight: 1.25,
-          letterSpacing: "-0.02em",
+          letterSpacing: lc?.letterSpacing != null ? `${lc.letterSpacing}em` : "-0.02em",
           filter: `brightness(${isGapPreview ? 0.92 : 1})`,
-          transform: `scale(${1 + features.onset * 0.08 + (phrasePulse ? 0.03 : 0)})`,
+          transform: `scale(${1 + features.onset * 0.08 + (phrasePulse && beatReact ? 0.03 : 0)})`,
           transition: "transform 0.12s ease-out, filter 0.18s ease-out",
-          textShadow: `0 2px 16px rgba(0,0,0,0.85), 0 0 ${10 + features.energy * 20}px ${colors.glow}, 0 0 ${20 + features.energy * 28}px ${colors.energy}40`,
+          textShadow: `0 2px 16px rgba(0,0,0,0.85), 0 0 ${(10 + features.energy * 20) * lyricGlowMul}px ${lyricGlowColor}, 0 0 ${20 + features.energy * 28}px ${colors.energy}40`,
         }}
         ref={(el) => {
           if (el) {

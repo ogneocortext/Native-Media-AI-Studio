@@ -233,7 +233,22 @@ export function useVisualPresets({
         ),
         fogDensity: clampNum(vignetteStrength * 0.02, 0, 0.1, prev.fogDensity),
         fogEnabled: vignetteStrength > 0.3,
-        postfx: { bloom: bloomIntensity, vignette: vignetteStrength, glitch: glitchAmount },
+        // T-VIZ-73 — theme.secondary drives scene ambient light; text/accent/glow
+        // ride on loadedPreset.theme for DOM overlays (KineticLyricOverlay).
+        ambientColor: theme?.secondary ?? prev.ambientColor,
+        postfx: {
+          bloom: bloomIntensity,
+          vignette: vignetteStrength,
+          glitch: glitchAmount,
+          // T-VIZ-73 — the rest of the generated postfx block now reaches
+          // the render chain instead of being dropped.
+          bloomRadius: clampNum(postfx.bloomRadius, 0, 1, 0.55),
+          bloomThreshold: clampNum(postfx.bloomThreshold, 0, 1, 0.85),
+          chromaticAberration: clampNum(postfx.chromaticAberration, 0, 0.02, 0),
+          filmGrain: clampNum(postfx.filmGrain, 0, 1, 0.05),
+          vignetteRadius: clampNum(postfx.vignetteRadius, 0, 3, 1),
+          sharpen: clampNum(postfx.sharpen, 0, 1, 0),
+        },
       }));
 
       // Map lyric animation style → kinetic preset

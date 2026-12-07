@@ -189,8 +189,11 @@ const FinalGradeShader = {
   uniforms: {
     tDiffuse: { value: null as THREE.Texture | null },
     uVignette: { value: 0.35 },
+    uVignetteInner: { value: 0.35 },
     uGrain: { value: 0.05 },
     uAberration: { value: 0.0014 },
+    uSharpen: { value: 0 },
+    uTexel: { value: new THREE.Vector2(1 / 1920, 1 / 1080) },
     uTime: { value: 0 },
     uKnee: { value: 1.0 },
     uCeilSlope: { value: 0.48 },
@@ -201,7 +204,8 @@ const FinalGradeShader = {
   `,
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse;
-    uniform float uVignette, uGrain, uAberration, uTime, uKnee, uCeilSlope;
+    uniform float uVignette, uVignetteInner, uGrain, uAberration, uSharpen, uTime, uKnee, uCeilSlope;
+    uniform vec2 uTexel;
     varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     void main(){
@@ -212,12 +216,20 @@ const FinalGradeShader = {
       col.r = texture(tDiffuse, vUv + off).r;
       col.g = texture(tDiffuse, vUv).g;
       col.b = texture(tDiffuse, vUv - off).b;
+      // Unsharp mask — T-VIZ-73, driven by postfx.sharpen (0 = skipped)
+      if (uSharpen > 0.001) {
+        vec3 blur = (texture(tDiffuse, vUv + vec2(uTexel.x, 0.0)).rgb
+          + texture(tDiffuse, vUv - vec2(uTexel.x, 0.0)).rgb
+          + texture(tDiffuse, vUv + vec2(0.0, uTexel.y)).rgb
+          + texture(tDiffuse, vUv - vec2(0.0, uTexel.y)).rgb) * 0.25;
+        col += (col - blur) * uSharpen;
+      }
       float m = max(col.r, max(col.g, col.b));
       if (m > uKnee) {
         float mc = uKnee + (m - uKnee) / (1.0 + (m - uKnee) * uCeilSlope);
         col *= mc / m;
       }
-      col *= 1.0 - uVignette * smoothstep(0.35, 0.95, d);
+      col *= 1.0 - uVignette * smoothstep(uVignetteInner, 0.95, d);
       col += (hash(vUv * vec2(1917.0, 1031.0)) - 0.5) * uGrain;
       gl_FragColor = vec4(col, 1.0);
     }
@@ -269,6 +281,7 @@ export function PostFX({
   lrcSyncRef,
   safeMode = false,
   postfx,
+  glowBoost,
 }: {
   audioData: React.MutableRefObject<AudioData>;
   lrcSync?: { isPhraseStart: boolean; currentSection: string } | null;
@@ -279,7 +292,15 @@ export function PostFX({
     vignette?: number;
     glitch?: number;
     kaleido?: { fold?: number; intensity?: number };
+    bloomRadius?: number;
+    bloomThreshold?: number;
+    chromaticAberration?: number;
+    filmGrain?: number;
+    vignetteRadius?: number;
+    sharpen?: number;
   } | null;
+  /** T-VIZ-73 — preset audioReactivity "glow" bands add bloom headroom */
+  glowBoost?: React.MutableRefObject<number>;
 }) {
   const { gl, scene, camera, size } = useThree();
   const beatPulse = useRef(0);
@@ -350,6 +371,10 @@ export function PostFX({
     const bloomCap = safeMode ? 0.55 : 0.9;
     const baseBloom = postfx?.bloom ?? 0.22;
     const baseVignette = postfx?.vignette ?? 0.35;
+    // T-VIZ-73 — preset-driven bloom shape + grade uniforms (all optional;
+    // absent fields keep the pre-T-VIZ-62 tuned defaults).
+    fx.bloom.radius = postfx?.bloomRadius ?? 0.55;
+    fx.bloom.threshold = postfx?.bloomThreshold ?? 0.85;
     fx.bloom.strength = Math.min(
       bloomCap,
       0.02 +
@@ -357,12 +382,24 @@ export function PostFX({
           (bass * 0.6 +
             beatPulse.current * beatGain +
             energy * 0.15 +
-            phrasePulse.current * phraseGain),
+            phrasePulse.current * phraseGain +
+            (glowBoost?.current ?? 0) * 0.8),
     );
     fx.grade.uniforms.uTime.value = state.clock.elapsedTime;
+    const gu = fx.grade.uniforms;
+    gu.uAberration.value = Math.min(0.02, postfx?.chromaticAberration ?? 0.0014);
+    gu.uGrain.value = Math.min(0.3, postfx?.filmGrain ?? 0.05);
+    // vignetteRadius (0-3) maps to the clear-center edge: bigger radius = the
+    // vignette reaches further inward. Unset keeps the legacy 0.35 edge.
+    gu.uVignetteInner.value =
+      postfx?.vignetteRadius != null
+        ? Math.min(0.85, Math.max(0.08, 1.0 - postfx.vignetteRadius * 0.5))
+        : 0.35;
+    gu.uSharpen.value = Math.min(0.6, (postfx?.sharpen ?? 0) * 0.6);
+    (gu.uTexel.value as THREE.Vector2).set(1 / Math.max(1, w), 1 / Math.max(1, h));
     // Phrase-driven vignette pulse via uniform (subtle; damped in safe mode)
     const vignettePulse = safeMode ? phrasePulse.current * 0.08 : phrasePulse.current * 0.2;
-    fx.grade.uniforms.uVignette.value =
+    gu.uVignette.value =
       phrasePulse.current > 0.1 ? baseVignette + vignettePulse : baseVignette;
     // T-VIZ-24 — kaleidoscope intensity: preset base (postfx.kaleido) modulated
     // by section energy (build vs drop) and the T-VIZ-16 onset envelope, then

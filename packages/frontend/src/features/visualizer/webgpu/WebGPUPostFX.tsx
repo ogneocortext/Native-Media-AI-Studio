@@ -13,7 +13,7 @@
  */
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { useMemo, useRef, useEffect } from "react";
+import { useMemo, useRef, useEffect, type MutableRefObject } from "react";
 import { Fn, float, uniform, vec2, vec3, pass, renderOutput, screenUV, texture } from "three/tsl";
 import type { Node, PassNode, TextureNode } from "three/webgpu";
 
@@ -122,10 +122,24 @@ interface WebGPUPostFXProps {
     vignette?: number;
     glitch?: number;
     kaleido?: { fold?: number; intensity?: number };
+    bloomRadius?: number;
+    bloomThreshold?: number;
+    chromaticAberration?: number;
+    filmGrain?: number;
+    vignetteRadius?: number;
+    sharpen?: number;
   } | null;
+  /** T-VIZ-73 — preset audioReactivity "glow" bands add bloom headroom */
+  glowBoost?: MutableRefObject<number>;
 }
 
-export function WebGPUPostFX({ audioData, lrcSync, lrcSyncRef, postfx }: WebGPUPostFXProps) {
+export function WebGPUPostFX({
+  audioData,
+  lrcSync,
+  lrcSyncRef,
+  postfx,
+  glowBoost,
+}: WebGPUPostFXProps) {
   const { gl, scene, camera } = useThree();
   const beatPulse = useRef(0);
   const phrasePulse = useRef(0);
@@ -212,15 +226,27 @@ export function WebGPUPostFX({ audioData, lrcSync, lrcSyncRef, postfx }: WebGPUP
     const pp = phrasePulse.current;
     const baseBloom = postfx?.bloom ?? 0.35;
     const baseVignette = postfx?.vignette ?? 0.4;
+    // T-VIZ-73 — preset-driven bases; beat/phrase pulses still modulate on top.
+    // bloomThreshold/sharpen have no TSL equivalent in this graph (documented gap).
+    const bloomRadiusBase = postfx?.bloomRadius ?? 0.4;
+    const chromaBase = Math.min(0.02, postfx?.chromaticAberration ?? 0.0015);
+    const grainBase = Math.min(0.3, postfx?.filmGrain ?? 0.04);
+    const smoothBase =
+      postfx?.vignetteRadius != null
+        ? Math.min(1, Math.max(0.2, 1.2 - postfx.vignetteRadius * 0.4))
+        : 0.65;
 
     u.bloomStrength.value = Math.min(
       0.9,
-      0.02 + baseBloom * (bass * 0.5 + bp * 0.3 + energy * 0.1 + pp * 0.2),
+      0.02 +
+        baseBloom *
+          (bass * 0.5 + bp * 0.3 + energy * 0.1 + pp * 0.2 + (glowBoost?.current ?? 0) * 0.8),
     );
-    u.bloomRadius.value = 0.3 + bp * 0.3;
-    u.chromaticStrength.value = 0.001 + bp * 0.003 + pp * 0.002;
+    u.bloomRadius.value = Math.min(1.2, 0.2 + bloomRadiusBase * 0.6 + bp * 0.3);
+    u.chromaticStrength.value = Math.min(0.05, chromaBase + bp * 0.003 + pp * 0.002);
     u.vignetteStrength.value = baseVignette + pp * 0.15;
-    u.grainAmount.value = 0.03 + bp * 0.02;
+    u.vignetteSmoothness.value = smoothBase;
+    u.grainAmount.value = Math.min(0.3, grainBase + bp * 0.02);
     u.timeUniform.value = state.clock.elapsedTime;
   });
 
