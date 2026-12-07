@@ -246,6 +246,10 @@ export function KineticTypographyPage() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const lastBeatIdxRef = useRef(-1);
   const pendingTrackRef = useRef<string | null>(null);
+  // Tracks which filenames have already had their LRC file probed (and not
+  // found), so the late csvContent/libraryTracks retry doesn't re-request the
+  // same missing .lrc files and flood the console with 404s.
+  const lrcAttemptedRef = useRef<Set<string>>(new Set());
   const preset =
     (kineticPresets as Record<string, KineticPreset | undefined>)[activePreset] ??
     kineticPresets.cinematic;
@@ -514,33 +518,39 @@ export function KineticTypographyPage() {
       // Try bundled LRC file (prefer over CSV when available).
       // Public dir first (/audio/*.lrc in vite public), then the backend's
       // audio file endpoint — mirrors Visualizer.tsx's fallback chain.
-      try {
-        // Try exact track name first, then with spaces normalized
-        const candidates = [
-          `${trackName}.lrc`,
-          `${trackName.replace(/[^a-z0-9]+/gi, " ").trim()}.lrc`,
-        ];
-        const sources = [
-          (f: string) => `/audio/${encodeURIComponent(f)}`,
-          (f: string) => `/api/audio/file/${encodeURIComponent(f)}`,
-        ];
-        for (const lrcFile of candidates) {
-          for (const toUrl of sources) {
-            const lrcResponse = await fetch(toUrl(lrcFile));
-            if (lrcResponse.ok) {
-              const lrcContent = await lrcResponse.text();
-              const lrcLines = parseLrc(lrcContent);
-              if (lrcLines.length > 0) {
-                setLyrics(lrcLines);
-                setLyricsData(legacyToLyricsData(lrcLines));
-                setLyricsSource("lrc");
-                return;
+      // LRC files never appear magically, so if we already probed this track
+      // and found nothing, skip re-requesting (avoids duplicate 404s when the
+      // late csvContent/libraryTracks retry re-runs this chain).
+      if (!lrcAttemptedRef.current.has(filename)) {
+        lrcAttemptedRef.current.add(filename);
+        try {
+          // Try exact track name first, then with spaces normalized
+          const candidates = [
+            `${trackName}.lrc`,
+            `${trackName.replace(/[^a-z0-9]+/gi, " ").trim()}.lrc`,
+          ];
+          const sources = [
+            (f: string) => `/audio/${encodeURIComponent(f)}`,
+            (f: string) => `/api/audio/file/${encodeURIComponent(f)}`,
+          ];
+          for (const lrcFile of candidates) {
+            for (const toUrl of sources) {
+              const lrcResponse = await fetch(toUrl(lrcFile));
+              if (lrcResponse.ok) {
+                const lrcContent = await lrcResponse.text();
+                const lrcLines = parseLrc(lrcContent);
+                if (lrcLines.length > 0) {
+                  setLyrics(lrcLines);
+                  setLyricsData(legacyToLyricsData(lrcLines));
+                  setLyricsSource("lrc");
+                  return;
+                }
               }
             }
           }
+        } catch {
+          // No LRC file found, try CSV
         }
-      } catch {
-        // No LRC file found, try CSV
       }
 
       // Track-lyrics library: the user's own tracks with no LRC — match by
