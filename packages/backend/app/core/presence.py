@@ -1,4 +1,4 @@
-"""Presence v1.4 — roster, activity labels, restart backfill, git commits, journal.
+"""Presence v1.6 — roster, activity labels, restart backfill, git commits, journal, seat attestations.
 
 ``compute_presence()`` reads the roster from ``config/logging.json`` ->
 ``presence`` (``core.logging_settings``) and returns, for each person:
@@ -11,6 +11,13 @@
   Commit-source people are ``active`` while a matching commit is inside
   their active window, then ``recent``, then ``away`` -- no session, and
   the entrance toast stays traffic-only.
+- A commit-source person flagged ``seat`` (the Kilo seat) gets its pill
+  label from a live model attestation instead of the config string:
+  commit trailers name the seat, never the model driving it, so the
+  model cannot be derived from git. The seat attests (see the seat
+  section below); while the attestation is fresh the label is the
+  model, and once it lapses the label falls back to the seat name --
+  the pill never shows a model that rotated out (T-PLT-108).
 
 The presence and traffic-polling endpoints are excluded from the computation for
 EVERY client so polling can never make an identity look present. The backend
@@ -53,6 +60,7 @@ _SELF_PATHS = frozenset(
         "/api/logs/presence",
         "/api/logs/traffic",
         "/api/logs/presence/check-in",
+        "/api/logs/presence/seat",
         "/api/logs/presence/journal",
     }
 )
@@ -416,6 +424,164 @@ def _live_workshop(person: dict[str, Any], now: float) -> dict[str, Any] | None:
 
 
 # --------------------------------------------------------------------------- #
+# seat model attestations (T-PLT-108)
+# --------------------------------------------------------------------------- #
+
+_SEAT_FILE = "presence-seat.json"
+_SEAT_TTL_SECONDS = 14400.0
+
+_seat_cache: dict[str, Any] = {"key": None, "data": {}}
+_seat_lock = threading.Lock()
+
+
+def _seat_path() -> Path:
+    return LOG_DIR / _SEAT_FILE
+
+
+def _seat_ttl(person: dict[str, Any]) -> float:
+    try:
+        return float(person.get("seat_window_seconds", _SEAT_TTL_SECONDS))
+    except (TypeError, ValueError):
+        return _SEAT_TTL_SECONDS
+
+
+def _seat_person(person_id: str) -> dict[str, Any] | None:
+    """The configured person with this id when it is a seat, else None."""
+    needle = person_id.strip().lower()
+    if not needle:
+        return None
+    for person in logging_settings.presence().get("people", []):
+        if not isinstance(person, dict) or not person.get("seat"):
+            continue
+        pid = str(person.get("id") or person.get("name", "")).strip().lower()
+        if pid == needle:
+            return person
+    return None
+
+
+def _read_seat_file() -> dict[str, dict[str, Any]]:
+    """All seat attestations on disk, cached on the file's stat key.
+
+    Malformed content degrades to {} -- a bad attestation file must
+    never break the presence snapshot, only lose the label claim.
+    """
+    path = _seat_path()
+    try:
+        st = path.stat()
+        cache_key = (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return {}
+    with _seat_lock:
+        if _seat_cache["key"] == cache_key:
+            return _seat_cache["data"]
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        raw = {}
+    data: dict[str, dict[str, Any]] = {}
+    if isinstance(raw, dict):
+        for key, rec in raw.items():
+            if not (isinstance(rec, dict) and isinstance(rec.get("model"), str)):
+                continue
+            try:
+                updated = float(rec.get("updated_ts", 0.0))
+            except (TypeError, ValueError):
+                continue
+            data[str(key)] = {"model": rec["model"], "updated_ts": updated}
+    with _seat_lock:
+        _seat_cache["key"] = cache_key
+        _seat_cache["data"] = data
+    return data
+
+
+def _write_seat_file(data: dict[str, dict[str, Any]]) -> bool:
+    try:
+        _seat_path().write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    except OSError:
+        return False
+    with _seat_lock:
+        _seat_cache["key"] = None  # force a re-read on next access
+        _seat_cache["data"] = data
+    return True
+
+
+def set_seat_model(
+    person_id: str,
+    model: str | None,
+    now: float | None = None,
+) -> dict[str, Any] | None:
+    """Attest which model currently drives a configured seat.
+
+    Commit trailers name the seat, never the model (every Kilo-seat
+    commit signs "Kilo"), so the model cannot be derived from git. The
+    seat attests instead -- the workshop check-in pattern, except the
+    record is file-backed so it survives backend restarts. It is
+    honoured only inside the person's ``seat_window_seconds``; past
+    that window the pill falls back to the seat name, never a stale
+    model name. Returns the stored record, or None when the id names
+    no configured seat or the model is empty.
+    """
+    person = _seat_person(person_id)
+    if person is None:
+        return None
+    cleaned = (model or "").strip()
+    if not cleaned:
+        return None
+    if now is None:
+        now = time.time()
+    pid = str(person.get("id") or person.get("name", ""))
+    data = dict(_read_seat_file())
+    record = {"model": cleaned, "updated_ts": now}
+    data[pid] = record
+    if not _write_seat_file(data):
+        return None
+    return {"person": pid, **record}
+
+
+def clear_seat_model(person_id: str) -> bool:
+    """Drop a seat's attestation now instead of letting it expire."""
+    person = _seat_person(person_id)
+    if person is None:
+        return False
+    pid = str(person.get("id") or person.get("name", ""))
+    data = dict(_read_seat_file())
+    if pid not in data:
+        return False
+    del data[pid]
+    return _write_seat_file(data)
+
+
+def _live_seat_model(person: dict[str, Any], now: float) -> str | None:
+    """The seat's attested model while its attestation is fresh."""
+    pid = str(person.get("id") or person.get("name", ""))
+    record = _read_seat_file().get(pid)
+    if record is None:
+        return None
+    if now - float(record["updated_ts"]) > _seat_ttl(person):
+        return None
+    return str(record["model"]) or None
+
+
+def _apply_seat_label(person: dict[str, Any], entry: dict[str, Any], now: float) -> None:
+    """Resolve a seat person's pill label from its live attestation.
+
+    Fresh attestation: the label is the model (the sublabel stays the
+    configured "via <host>"). No live attestation: the label falls
+    back to the seat name and the sublabel to the role, so the pill
+    never shows a model that rotated out.
+    """
+    if not person.get("seat"):
+        return
+    model = _live_seat_model(person, now)
+    entry["seat_model"] = model
+    if model:
+        entry["label"] = model
+    else:
+        entry["label"] = str(person.get("name", ""))
+        entry["sublabel"] = str(person.get("role", ""))
+
+
+# --------------------------------------------------------------------------- #
 # people
 # --------------------------------------------------------------------------- #
 
@@ -529,7 +695,9 @@ def _commit_person(person: dict[str, Any], now: float) -> dict[str, Any]:
     match = str(person.get("commit_match", ""))
     hit = _match_commit(match, _git_commits_cached()) if match else None
     if hit is None:
-        return _away(person, "commits")
+        entry = _away(person, "commits")
+        _apply_seat_label(person, entry, now)
+        return entry
     seconds_since = max(0.0, now - hit["ts"])
     if seconds_since <= active_window:
         state = "active"
@@ -549,13 +717,14 @@ def _commit_person(person: dict[str, Any], now: float) -> dict[str, Any]:
             "commit_hash": hit["hash"],
         }
     )
+    _apply_seat_label(person, entry, now)
     return entry
 
 
 def compute_presence(now: float | None = None) -> dict[str, Any]:
-    """Return ``{"version": "1.4", "people": [...]}`` in config order."""
+    """Return ``{"version": "1.6", "people": [...]}`` in config order."""
     cfg = logging_settings.presence()
-    version = str(cfg.get("version", "1.4"))
+    version = str(cfg.get("version", "1.6"))
     session_gap = float(cfg.get("session_gap_seconds", 900))
     if now is None:
         now = datetime.now(tz=UTC).timestamp()

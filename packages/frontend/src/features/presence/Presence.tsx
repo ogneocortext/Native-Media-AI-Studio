@@ -16,9 +16,10 @@
  *
  * Per-worker label / sublabel / note / unavailable come from the presence
  * config (config/logging.json -> presence.people), so editing that file and
- * reloading updates the badges with no code change. The Kilo worker's label is
- * the current-model field (the model currently loaded in Kilo); it is read
- * from config, never hardcoded here.
+ * reloading updates the badges with no code change. A seat worker's label
+ * (the Kilo seat) is the exception: the backend resolves it from the seat's
+ * live model attestation while one is fresh, and falls back to the seat
+ * name when none is, so the badge never shows a model that rotated out.
  *
  * Tooltip: "<Label> · <sublabel> · <status text>", each element exactly once.
  */

@@ -71,7 +71,7 @@
     "limit": 20000
   },
   "presence": {
-    "version": "1.5",
+    "version": "1.6",
     "session_gap_seconds": 900,
     "people": [
       {
@@ -96,8 +96,10 @@
       },
       {
         "id": "kilo",
-        "label": "Nemotron 3.5 Super VL",
+        "label": "Kilo",
         "sublabel": "via Kilo",
+        "seat": true,
+        "seat_window_seconds": 14400,
         "note": null,
         "unavailable": false,
         "name": "Kilo",

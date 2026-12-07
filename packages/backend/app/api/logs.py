@@ -31,6 +31,14 @@ class PresenceCheckInRequest(BaseModel):
     end: bool = False
 
 
+class PresenceSeatRequest(BaseModel):
+    """Request body for the presence seat attestation."""
+
+    person: str
+    model: str | None = None
+    end: bool = False
+
+
 _VALID_FRONTEND_LEVELS = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
 _MAX_FRONTEND_ENTRIES = 100
 _MAX_FRONTEND_MESSAGE = 2000
@@ -121,6 +129,48 @@ def presence_check_in(body: PresenceCheckInRequest, request: Request) -> dict:
             "activity": record["activity"],
             "model": record["model"],
             "since_ts": datetime.fromtimestamp(record["started_ts"], tz=UTC).isoformat(),
+        },
+    }
+
+
+@router.post("/presence/seat", response_model=dict)
+def presence_seat(body: PresenceSeatRequest, request: Request) -> dict:
+    """Attest which model currently drives a presence seat (T-PLT-108).
+
+    Commit trailers name the seat, never the model, so the seat pill's
+    label cannot be derived from git; the seat attests from the machine
+    it runs on instead. Only loopback callers are accepted: the seat
+    and the backend share the machine, and remote callers arrive with
+    their real peer IP (the tailscale serve proxy overwrites
+    X-Forwarded-For), so they cannot claim to be local. The attestation
+    expires on its own after the seat's configured window, and POSTing
+    with ``end=true`` clears it at once. Declared before ``/{log_name}``
+    so the catch-all cannot shadow it.
+    """
+    from datetime import UTC, datetime
+
+    from ..core.presence import clear_seat_model, set_seat_model
+
+    client_ip = traffic_log.client_ip_from(request)
+    if client_ip not in ("127.0.0.1", "::1"):
+        raise HTTPException(
+            status_code=403,
+            detail="Seat attestation is accepted from the local machine only.",
+        )
+    if body.end:
+        return {"ok": clear_seat_model(body.person), "seat": None}
+    record = set_seat_model(body.person, (body.model or "")[:80] or None)
+    if record is None:
+        raise HTTPException(
+            status_code=404,
+            detail="No configured presence seat with that id.",
+        )
+    return {
+        "ok": True,
+        "seat": {
+            "person": record["person"],
+            "model": record["model"],
+            "updated_ts": datetime.fromtimestamp(record["updated_ts"], tz=UTC).isoformat(),
         },
     }
 
