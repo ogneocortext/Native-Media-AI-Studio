@@ -1,0 +1,409 @@
+/* ============================================================
+   UPSCALE PAGE — styles
+   Clean card-based layout using the shared design system tokens.
+   ============================================================ */
+
+.upscalePage {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 100vh;
+  background: var(--bg-primary);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.subtitle {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+  margin: 0;
+}
+
+.breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-elevated);
+  color: var(--color-muted);
+  text-decoration: none;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.breadcrumb:hover {
+  border-color: var(--color-primary);
+  color: var(--color-foreground);
+  background: color-mix(in oklch, var(--color-primary) 5%, transparent);
+}
+
+/* ── Main workflow card ── */
+
+.workflowCard {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 720px;
+}
+
+.workflowHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.workflowTitle {
+  font-size: 1rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-foreground);
+}
+
+.workflowSubtitle {
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+.sourceSection {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 20px;
+}
+
+.sourceControls {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pathField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pathInput {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  color: var(--color-foreground);
+  font-size: 0.875rem;
+  font-family: var(--font-sans);
+}
+
+.pathInput:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.pickerSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.librarySelect {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  color: var(--color-foreground);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.librarySelect:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.previewImage {
+  max-width: 100%;
+  max-height: 240px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-primary);
+  object-fit: contain;
+}
+
+.previewPlaceholder {
+  width: 100%;
+  height: 240px;
+  border-radius: 8px;
+  border: 2px dashed var(--border-color);
+  background: color-mix(in oklch, var(--color-foreground) 5%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-style: italic;
+}
+
+.hint {
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+  font-style: italic;
+  margin-top: 6px;
+}
+
+/* ── Options ── */
+
+.optionsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.optionGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.optionLabel {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+
+.modelSelect,
+.scaleSelect {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  color: var(--color-foreground);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.modelSelect:focus,
+.scaleSelect:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.scaleToggle {
+  display: flex;
+  gap: 8px;
+}
+
+.scaleBtn {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  color: var(--color-foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.scaleBtn:hover {
+  border-color: var(--color-primary);
+  background: color-mix(in oklch, var(--color-primary) 5%, transparent);
+}
+
+.scaleBtn.active {
+  border-color: var(--color-primary);
+  background: color-mix(in oklch, var(--color-primary) 12%, transparent);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.upscaleBtn {
+  width: 100%;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: white;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+}
+
+.upscaleBtn:hover:not(:disabled) {
+  opacity: 0.9;
+  box-shadow: 0 0 20px color-mix(in oklch, var(--color-primary) 40%, transparent);
+}
+
+.upscaleBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.processingNotice {
+  font-size: 0.8125rem;
+  color: var(--color-primary);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+/* ── Result panel ── */
+
+.resultPanel {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 24px;
+  max-width: 800px;
+  align-items: start;
+}
+
+.resultImage {
+  max-width: 100%;
+  max-height: 400px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-primary);
+  object-fit: contain;
+}
+
+.resultMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.metaRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.875rem;
+}
+
+.metaRow:last-child {
+  border-bottom: none;
+}
+
+.metaLabel {
+  color: var(--color-muted);
+}
+
+.metaValue {
+  color: var(--color-foreground);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  word-break: break-all;
+}
+
+.engineNotice {
+  font-size: 0.8125rem;
+  color: var(--color-warning);
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: color-mix(in oklch, var(--color-warning) 10%, transparent);
+  border: 1px solid color-mix(in oklch, var(--color-warning) 30%, transparent);
+}
+
+.warnings {
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+  margin-top: 8px;
+}
+
+.downloadBtn {
+  width: 100%;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-accent);
+  color: white;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+  transition: all 0.2s ease;
+}
+
+.downloadBtn:hover {
+  opacity: 0.9;
+}
+
+/* ── Error banner ── */
+
+.errorBanner {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: color-mix(in oklch, var(--color-danger) 12%, transparent);
+  border: 1px solid color-mix(in oklch, var(--color-danger) 30%, transparent);
+  color: var(--color-error-text);
+  font-size: 0.875rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Responsive ── */
+
+@media (max-width: 768px) {
+  .upscalePage {
+    padding: 16px;
+  }
+
+  .sourceSection {
+    grid-template-columns: 1fr;
+  }
+
+  .resultPanel {
+    grid-template-columns: 1fr;
+  }
+}

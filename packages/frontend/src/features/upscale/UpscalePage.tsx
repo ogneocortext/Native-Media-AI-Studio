@@ -23,6 +23,7 @@ import {
   comfyStatusLabel,
   useComfyActiveProgress,
 } from "@/hooks/useComfyActiveProgress";
+import styles from "./UpscalePage.module.css";
 
 type UpscaleModel = "4x-UltraSharp.pth" | "4x-ClearRealityV1.safetensors";
 
@@ -42,14 +43,12 @@ export function UpscalePage() {
   const [scale, setScale] = useState<2 | 4>(4);
 
   const [libraryImages, setLibraryImages] = useState<{ value: string; label: string }[]>([]);
-  const [libraryLoading, setLibraryLoading] = useState(false);
 
   // Media Library picker, fed by the same GET /api/outputs listing the
   // Media Library page uses (see features/media-library/hooks/useMediaFiles),
   // filtered to image files only.
   useEffect(() => {
     const load = async () => {
-      setLibraryLoading(true);
       try {
         const base = getApiBase();
         const PAGE = 500;
@@ -91,8 +90,6 @@ export function UpscalePage() {
         setLibraryImages(pictures);
       } catch (e) {
         console.error("Failed to load media library images:", e);
-      } finally {
-        setLibraryLoading(false);
       }
     };
     void load();
@@ -154,31 +151,37 @@ export function UpscalePage() {
   };
 
   return (
-    <div className="page">
-      <div className="page-header">
-        <Link to="/library" className="breadcrumb">
+    <div className={styles.upscalePage}>
+      <header className={styles.header}>
+        <Link to="/library" className={styles.breadcrumb}>
           <ArrowLeft size={16} />
           <span>Media Library</span>
         </Link>
-        <div className="page-title">
+        <div className={styles.titleRow}>
           <Maximize2 size={20} />
-          <span>Upscale</span>
+          <span className={styles.title}>Upscale</span>
         </div>
-        <p className="page-subtitle">
+        <p className={styles.subtitle}>
           Upscale images 2x or 4x for 4K export without 4K render cost. Uses ComfyUI AI upscaling
           when reachable, otherwise an FFmpeg lanczos resize. The result panel states which engine
           ran.
         </p>
-      </div>
+      </header>
 
-      <div className="page-body">
-        <div className="processing-panel">
-          <div className="panel-section">
-            <h3>
-              <ImageIcon size={18} />
-              Image Source
-            </h3>
-            <div className="image-source">
+      <div className={styles.workflowCard}>
+        <div className={styles.workflowHeader}>
+          <div className={styles.workflowTitle}>
+            <ImageIcon size={16} />
+            <span>Image Source</span>
+          </div>
+          <span className={styles.workflowSubtitle}>
+            Select an image from your Media Library or enter a path
+          </span>
+        </div>
+
+        <div className={styles.sourceSection}>
+          <div className={styles.sourceControls}>
+            <div className={styles.pathField}>
               <input
                 type="text"
                 value={image ?? ""}
@@ -188,38 +191,48 @@ export function UpscalePage() {
                   setResult(null);
                 }}
                 placeholder="Path or bare filename, e.g. images/photo.png"
+                className={styles.pathInput}
               />
-              {libraryLoading ? (
-                <span>loading library...</span>
-              ) : (
-                <select
-                  value=""
-                  onChange={(e) => void handleLibraryPick(e.target.value)}
-                  aria-label="Pick an image from the Media Library"
-                >
-                  <option value="">Pick from Media Library</option>
-                  {libraryImages.map((item) => (
-                    <option key={item.value} value={item.value}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-              )}
             </div>
-            {previewSrc && <img src={previewSrc} alt="Selected image" className="selected-image" />}
+
+            <div className={styles.pickerSection}>
+              <label className={styles.optionLabel}>Media Library</label>
+              <select
+                className={styles.librarySelect}
+                onChange={(e) => void handleLibraryPick(e.target.value)}
+                aria-label="Pick an image from the Media Library"
+              >
+                <option value="">Pick from Media Library</option>
+                {libraryImages.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {previewSrc ? (
+              <img src={previewSrc} alt="Selected image" className={styles.previewImage} />
+            ) : (
+              <div className={styles.previewPlaceholder}>
+                No image selected — pick one above to preview
+              </div>
+            )}
+
             {image && !previewSrc && (
-              <p className="hint">
+              <p className={styles.hint}>
                 No preview available for bare filenames; the backend resolves them against
                 output/images.
               </p>
             )}
           </div>
 
-          <div className="panel-section">
-            <h3>Options</h3>
-            <div className="option-group">
-              <label>Model</label>
+          {/* Options */}
+          <div className={styles.optionsSection}>
+            <div className={styles.optionGroup}>
+              <label className={styles.optionLabel}>Model</label>
               <select
+                className={styles.modelSelect}
                 value={model}
                 onChange={(e) => setModel(e.target.value as UpscaleModel)}
                 aria-label="Upscale model"
@@ -232,92 +245,93 @@ export function UpscalePage() {
               </select>
             </div>
 
-            <div className="option-group">
-              <label>Scale</label>
-              <div className="scale-toggle">
+            <div className={styles.optionGroup}>
+              <label className={styles.optionLabel}>Scale</label>
+              <div className={styles.scaleToggle}>
                 <button
                   aria-pressed={scale === 2}
-                  className={`scale-btn ${scale === 2 ? "active" : ""}`}
+                  className={`${styles.scaleBtn} ${scale === 2 ? styles.active : ""}`}
                   onClick={() => setScale(2)}
                 >
                   2x
                 </button>
                 <button
                   aria-pressed={scale === 4}
-                  className={`scale-btn ${scale === 4 ? "active" : ""}`}
+                  className={`${styles.scaleBtn} ${scale === 4 ? styles.active : ""}`}
                   onClick={() => setScale(4)}
                 >
                   4x
                 </button>
               </div>
             </div>
-          </div>
 
-          <div className="panel-section">
             <button
-              className="btn btn-primary"
+              className={styles.upscaleBtn}
               onClick={() => void handleUpscale()}
               disabled={processing || !image}
             >
-              {processing ? "Upscaling..." : "Upscale Image"}
+              {processing ? "Upscaling…" : "Upscale Image"}
             </button>
             {processing && (
-              <p className="hint" style={{ marginTop: "0.5rem" }}>
-                {comfyStatusLabel(jobProgress)}
-              </p>
+              <p className={styles.processingNotice}>{comfyStatusLabel(jobProgress)}</p>
             )}
           </div>
         </div>
-
-        {error && <div className="error-banner">{error}</div>}
-
-        {result && (
-          <div className="result-panel">
-            <h3>Result</h3>
-            {(result.relative_path ?? result.output_path) && (
-              <div className="image-container">
-                <img
-                  src={getOutputUrl(result.relative_path ?? result.output_path)}
-                  alt="Upscaled image"
-                />
-              </div>
-            )}
-            <div className="result-meta">
-              <p>
-                <strong>Engine:</strong> {result.engine}
-              </p>
-              <p>
-                <strong>Model:</strong> {result.model}
-              </p>
-              <p>
-                <strong>Scale:</strong> {result.scale}x
-              </p>
-              <p>
-                <strong>Elapsed:</strong> {result.elapsed_s}s
-              </p>
-              {result.engine === "ffmpeg" && (
-                <p className="engine-notice">
-                  This was a lanczos resize (FFmpeg fallback), not an AI upscale.
-                </p>
-              )}
-              {result.warnings.length > 0 && (
-                <p className="warnings">{result.warnings.join(" · ")}</p>
-              )}
-              <p className="output-path">{result.output_path}</p>
-              {result.relative_path && (
-                <a
-                  href={getOutputUrl(result.relative_path)}
-                  download
-                  onClick={handleDownload}
-                  className="btn btn-primary"
-                >
-                  Download
-                </a>
-              )}
-            </div>
-          </div>
-        )}
       </div>
+
+      {error && <div className={styles.errorBanner}>{error}</div>}
+
+      {result && (
+        <div className={styles.resultPanel}>
+          {(result.relative_path ?? result.output_path) && (
+            <img
+              src={getOutputUrl(result.relative_path ?? result.output_path)}
+              alt="Upscaled image"
+              className={styles.resultImage}
+            />
+          )}
+          <div className={styles.resultMeta}>
+            <div className={styles.metaRow}>
+              <span className={styles.metaLabel}>Engine</span>
+              <span className={styles.metaValue}>{result.engine}</span>
+            </div>
+            <div className={styles.metaRow}>
+              <span className={styles.metaLabel}>Model</span>
+              <span className={styles.metaValue}>{result.model}</span>
+            </div>
+            <div className={styles.metaRow}>
+              <span className={styles.metaLabel}>Scale</span>
+              <span className={styles.metaValue}>{result.scale}x</span>
+            </div>
+            <div className={styles.metaRow}>
+              <span className={styles.metaLabel}>Elapsed</span>
+              <span className={styles.metaValue}>{result.elapsed_s}s</span>
+            </div>
+            {result.engine === "ffmpeg" && (
+              <p className={styles.engineNotice}>
+                This was a lanczos resize (FFmpeg fallback), not an AI upscale.
+              </p>
+            )}
+            {result.warnings.length > 0 && (
+              <p className={styles.warnings}>{result.warnings.join(" · ")}</p>
+            )}
+            <div className={styles.metaRow}>
+              <span className={styles.metaLabel}>Output</span>
+              <span className={styles.metaValue}>{result.output_path}</span>
+            </div>
+            {result.relative_path && (
+              <a
+                className={styles.downloadBtn}
+                href={getOutputUrl(result.relative_path)}
+                download={result.relative_path.split("/").pop() ?? "upscaled.png"}
+                onClick={handleDownload}
+              >
+                Download
+              </a>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
