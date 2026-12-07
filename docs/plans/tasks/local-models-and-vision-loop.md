@@ -498,3 +498,11 @@ Rules: `docs/plans/tasks/README.md`
   `_supports_tools` verified per-model; test_ollama_live 10/10.
 - **Last session:** Devin, 2026-11-25 — implemented, live-verified,
   committed.
+
+### T-MOD-16 — Ollama model list grouped by role (AI Tools page)
+- **Status:** done
+- **Owner:** Maya
+- **Goal:** the Ollama Models list on the AI Tools page (and the full management page, which renders the same component) was one flat run in API order with no grouping, sort, or filter, so picking a model meant reading every row's capability dots. Group the installed list by the job each model does: Multimodal chat (vision plus chat-side capabilities), Vision specialists (vision-first names like -vl / moondream / llava, or vision with no chat-side capability), Text chat, Cloud, and Other (embedding and task-only models land here instead of vanishing). Inside each group, lightest first by VRAM estimate, since VRAM is the binding constraint on the owner's 8 GB card. Empty groups do not render.
+- **Files:** packages/frontend/src/features/ai-tools/modelCategories.ts + modelCategories.test.ts (new: modelCategoryId, groupModelsByRole, isCloudModelName), OllamaModelManager.tsx (grouped rendering; its local cloud check now shares isCloudModelName), docs/plans/tasks/local-models-and-vision-loop.md (this entry)
+- **Acceptance:** the classifier is pure and unit-tested against the owner's real installed library (10 models on 2026-12-07: multimodal 5, vision 2, text 2, cloud 1); vitest green; tsc clean apart from the two known sandbox RoomCanvas module absences; eslint clean. Live check after pull: the AI Tools Model tab shows the four group headings with counts and the same order the tests assert.
+- **Last session:** Maya, 2026-12-07 — built at the owner's direction (he picked role over family grouping). One catch during the build: Ollama spells hosted models two ways, glm-5.3:cloud and gpt-oss:120b-cloud; the page's cloud check only knew the first, so the classifier recognizes both and the manager's badge/delete gating now uses the same test.

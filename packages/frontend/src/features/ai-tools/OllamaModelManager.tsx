@@ -18,6 +18,7 @@ import {
 import { DS } from "../../styles/designSystem";
 import { formatSize } from "../../utils/format";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
+import { groupModelsByRole, isCloudModelName } from "./modelCategories";
 
 const rowLabel = (label: string, count: number) => (
   <div className={`${DS.flexBetween} mb-1 text-xs text-muted uppercase tracking-wider font-semibold`}>
@@ -27,7 +28,7 @@ const rowLabel = (label: string, count: number) => (
 );
 
 function isCloudModel(name: string): boolean {
-  return name.includes(":cloud");
+  return isCloudModelName(name);
 }
 
 export function OllamaModelManager({
@@ -126,8 +127,12 @@ export function OllamaModelManager({
             No Ollama models installed. Pull one below.
           </p>
         ) : (
-          <div className="space-y-1">
-            {models.map((m) => {
+          <div className="space-y-3">
+            {groupModelsByRole(models).map((group) => (
+              <div key={group.category.id}>
+                {rowLabel(group.category.label, group.models.length)}
+                <div className="space-y-1">
+                  {group.models.map((m) => {
               const cloud = isCloudModel(m.name);
               const verified = m.verified === true;
               const brokenReason = m.broken_reason;
@@ -193,8 +198,11 @@ export function OllamaModelManager({
                     </button>
                   )}
                 </div>
-              );
-            })}
+                  );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
         )}
         {deleteError && (
