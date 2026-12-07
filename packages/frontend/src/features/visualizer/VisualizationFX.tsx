@@ -115,8 +115,8 @@ export interface StreakTSLUniforms {
 }
 
 /** Read the `{ uniforms }` bag the TSL factories stash on `material.userData`. */
-function tslUniforms<U>(mat: { userData: Record<string, unknown> }): U | undefined {
-  const bag = mat.userData as { uniforms?: U } | undefined;
+function tslUniforms(mat: { userData: Record<string, unknown> }): unknown {
+  const bag = mat.userData as { uniforms?: unknown } | undefined;
   return bag?.uniforms;
 }
 
@@ -837,7 +837,7 @@ export function updateTerrainMaterialTSL(
   glow: number,
   tint?: TerrainTint,
 ) {
-  const u = tslUniforms<TerrainTSLUniforms>(mat);
+  const u = tslUniforms(mat) as TerrainTSLUniforms | undefined;
   if (!u) return;
   u.uTime.value = t;
   u.uBass.value = audio.bass;
@@ -931,7 +931,7 @@ export function updateAudioReactiveMaterialTSL(
   audio: { bass: number; mid: number; treble: number; energy?: number },
   glow: number,
 ) {
-  const u = tslUniforms<AudioReactiveTSLUniforms>(mat);
+  const u = tslUniforms(mat) as AudioReactiveTSLUniforms | undefined;
   if (!u) return;
   u.uBass.value = audio.bass;
   u.uMid.value = audio.mid;
@@ -1004,7 +1004,7 @@ export function updateStreakMaterialTSL(
   mat: StreakTSLMaterial,
   audio: { bass: number; mid: number; treble: number; energy?: number },
 ) {
-  const u = tslUniforms<StreakTSLUniforms>(mat);
+  const u = tslUniforms(mat) as StreakTSLUniforms | undefined;
   if (!u) return;
   u.uBass.value = audio.bass;
   u.uTreble.value = audio.treble;

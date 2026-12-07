@@ -121,11 +121,10 @@ export const queryKeys = {
 export function createQueryOptions<
   TQueryKey extends QueryKey,
   TData,
-  TSchema extends z.ZodSchema<TData>
 >(options: {
   queryKey: TQueryKey;
   queryFn: () => Promise<unknown>;
-  schema: TSchema;
+  schema: z.ZodSchema<TData>;
   staleTime?: number;
   gcTime?: number;
   retry?: number | boolean;
@@ -163,7 +162,7 @@ function validateOrThrow<T>(schema: z.ZodSchema<T>, data: unknown): T {
  * Convert UseQueryOptions to UseSuspenseQueryOptions by removing
  * unsupported options (enabled, throwOnError, placeholderData).
  */
-function toSuspenseOptions<TData, _TError, TQueryKey extends QueryKey>(
+function toSuspenseOptions<TData, TQueryKey extends QueryKey>(
   options: UseQueryOptions<TData, Error, TData, TQueryKey>
 ): UseSuspenseQueryOptions<TData, Error, TData, TQueryKey> {
   /* eslint-disable @typescript-eslint/no-unused-vars */

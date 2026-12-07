@@ -127,12 +127,11 @@ export function useOptimisticMutation<
   TData,
   TVariables,
   TQueryData,
-  TError = Error
 >(options: {
   mutationFn: (variables: TVariables) => Promise<TData>;
   optimisticUpdate: OptimisticUpdate<TQueryData, TVariables>;
   queryKey: readonly unknown[];
-  onSettled?: (data: TData | undefined, error: TError | null, variables: TVariables) => void;
+  onSettled?: (data: TData | undefined, error: Error | null, variables: TVariables) => void;
 }) {
   const queryClient = useQueryClient();
   

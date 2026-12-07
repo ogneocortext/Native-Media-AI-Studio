@@ -99,9 +99,9 @@ export async function fetchJson<T>(
 /**
  * Type-safe POST with JSON body.
  */
-export async function postJson<T, B = unknown>(
+export async function postJson<T>(
   url: string,
-  body: B,
+  body: unknown,
   options?: Omit<RequestInit, "method" | "body"> & { timeout?: number },
   endpointName?: string
 ): Promise<T> {
@@ -154,9 +154,9 @@ export async function deleteJson<T>(
 /**
  * Type-safe PUT request with JSON body.
  */
-export async function putJson<T, B = unknown>(
+export async function putJson<T>(
   url: string,
-  body: B,
+  body: unknown,
   options?: Omit<RequestInit, "method" | "body"> & { timeout?: number },
   endpointName?: string
 ): Promise<T> {

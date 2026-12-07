@@ -73,6 +73,11 @@ export default defineConfig(
       // stylisticTypeChecked — all `error` since T-LINT-01 took the
       // codebase to zero warnings. Run `eslint --fix` for the auto-fixable
       // ones (consistent-type-imports, prefer-nullish-coalescing, etc.).
+      // typescript-eslint 8.74.0 additions — enabled incrementally as the
+      // codebase is brought into compliance:
+      //   - strict-boolean-expressions: no === true / !== false on booleans
+      //   - prefer-as-const: arrays/objects that never mutate
+      //   - no-unnecessary-type-parameters: unused generic type parameters
       "@typescript-eslint/array-type": "error",
       "@typescript-eslint/await-thenable": "error",
       "@typescript-eslint/consistent-generic-constructors": "error",
@@ -115,6 +120,14 @@ export default defineConfig(
       "@typescript-eslint/restrict-template-expressions": "error",
       "@typescript-eslint/switch-exhaustiveness-check": "error",
       "@typescript-eslint/unified-signatures": "error",
+      // New in typescript-eslint 8.74.0 — enabled incrementally:
+      //   - prefer-as-const: arrays/objects that never mutate
+      //   - no-unnecessary-type-parameters: unused generic type parameters
+      // strict-boolean-expressions is intentionally NOT enabled: the codebase
+      // has hundreds of nullable-value conditionals that would require
+      // wholesale refactoring, and it provides limited safety value.
+      "@typescript-eslint/prefer-as-const": "error",
+      "@typescript-eslint/no-unnecessary-type-parameters": "error",
     },
   },
 
