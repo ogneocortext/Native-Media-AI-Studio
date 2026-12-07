@@ -330,6 +330,26 @@
   cursor: not-allowed;
 }
 
+.transcribeBtnExisting {
+  background: var(--color-accent);
+}
+
+.transcribeBtnExisting:hover:not(:disabled) {
+  opacity: 0.9;
+  box-shadow: 0 0 20px color-mix(in oklch, var(--color-accent) 40%, transparent);
+}
+
+.transcribeGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.transcribeGroup .select {
+  width: 100%;
+}
+
 .btn {
   width: 100%;
   padding: 10px 14px;

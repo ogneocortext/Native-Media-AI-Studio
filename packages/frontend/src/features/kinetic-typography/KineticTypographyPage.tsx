@@ -27,6 +27,7 @@ import {
   ensureAnalysis,
   transcribeAudio,
   getLyricsByFilename,
+  getTranscription,
   type AudioAnalysisResult,
 } from "../../services/api";
 import { useAudioLibrary } from "../../hooks/useAudioLibrary";
@@ -62,6 +63,22 @@ const SAMPLE_LYRICS: LyricLine[] = [
   { start: 30, end: 40, text: "Forever burning, never fade", section: "CHORUS" },
   { start: 40, end: 50, text: "The rhythm pulls us higher still", section: "BRIDGE" },
   { start: 50, end: 60, text: "We are the fire, we are the night", section: "FINAL CHORUS" },
+];
+
+// Transcription language options — "auto" lets Whisper auto-detect
+const TRANSCRIPTION_LANGUAGES: { value: string; label: string }[] = [
+  { value: "auto", label: "Auto-detect" },
+  { value: "en", label: "English" },
+  { value: "es", label: "Spanish" },
+  { value: "fr", label: "French" },
+  { value: "de", label: "German" },
+  { value: "it", label: "Italian" },
+  { value: "pt", label: "Portuguese" },
+  { value: "ru", label: "Russian" },
+  { value: "ja", label: "Japanese" },
+  { value: "ko", label: "Korean" },
+  { value: "zh", label: "Chinese" },
+  { value: "ar", label: "Arabic" },
 ];
 
 interface TrackInfo {
@@ -167,6 +184,8 @@ export function KineticTypographyPage() {
   const [csvContent, setCsvContent] = useState<string>("");
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [transcriptionStatus, setTranscriptionStatus] = useState<string>("");
+  const [transcriptionLanguage, setTranscriptionLanguage] = useState<string>("auto");
+  const [hasCachedTranscript, setHasCachedTranscript] = useState<boolean | null>(null);
   const [showLyricsEditor, setShowLyricsEditor] = useState(false);
   const [lyricsData, setLyricsData] = useState(createDefaultLyricsData());
   const [visualPresetId, setVisualPresetId] = useState("default");
@@ -408,7 +427,7 @@ export function KineticTypographyPage() {
 
   // Parse lyrics from CSV for a track (fallback)
   const loadLyricsForTrack = useCallback(
-    async (trackName: string, filename: string, duration: number) => {
+    async (trackName: string, filename: string, duration: number): Promise<boolean> => {
       setLyricsNotice(null);
       try {
         const dbLyrics = await getLyricsByFilename(filename);
@@ -421,7 +440,7 @@ export function KineticTypographyPage() {
           setLyrics(lines);
           setLyricsData(legacyToLyricsData(lines));
           setLyricsSource("database");
-          return;
+          return true;
         }
       } catch {
         // No database lyrics found, try LRC
@@ -448,7 +467,7 @@ export function KineticTypographyPage() {
                   setLyrics(lrcLines);
                   setLyricsData(legacyToLyricsData(lrcLines));
                   setLyricsSource("lrc");
-                  return;
+                  return true;
                 }
               }
             }
@@ -467,7 +486,7 @@ export function KineticTypographyPage() {
             setLyrics(libraryLines);
             setLyricsData(legacyToLyricsData(libraryLines));
             setLyricsSource("track-lyrics");
-            return;
+            return true;
           }
         } catch {
           // Library fetch failed — fall through to CSV
@@ -479,11 +498,13 @@ export function KineticTypographyPage() {
         setLyrics(parsedLyrics);
         setLyricsData(legacyToLyricsData(parsedLyrics));
         setLyricsSource("csv");
+        return true;
       } else {
         setLyricsSource("none");
         setLyricsNotice(
           "No lyrics found for this track - you can edit them manually or transcribe.",
         );
+        return false;
       }
     },
     [csvContent],
@@ -496,35 +517,50 @@ export function KineticTypographyPage() {
   }, []);
 
   // Transcribe audio and load synced lyrics.
-  const handleTranscribe = useCallback(async (filename: string) => {
-    setIsTranscribing(true);
-    setTranscriptionStatus("Starting transcription...");
-    try {
-      setTranscriptionStatus("Transcribing with Whisper...");
-      const result = await transcribeAudio(filename);
-      const segments = (result as { segments?: LyricLine[] }).segments;
-      if (segments && segments.length > 0) {
-        const lines: LyricLine[] = segments.map((l) => ({
-          start: l.start,
-          end: l.end,
-          text: l.text,
-          words: l.words,
-          section: (l as { section?: string }).section ?? "VERSE",
-        }));
-        setLyrics(lines);
-        setLyricsData(legacyToLyricsData(lines));
-        setLyricsSource("database");
-        setTranscriptionStatus(`Transcribed ${lines.length} lines (edit to refine)`);
-      } else {
-        setTranscriptionStatus("Transcription returned no lyrics");
+  const handleTranscribe = useCallback(
+    async (
+      filename: string,
+      language: string = transcriptionLanguage,
+      beatTimes: number[] = selectedTrack?.beatTimes ?? [],
+      sections: { type: string; start: number; end: number; energy: number }[] =
+        selectedTrack?.sections ?? [],
+    ) => {
+      setIsTranscribing(true);
+      setTranscriptionStatus("Starting transcription...");
+      try {
+        setTranscriptionStatus("Transcribing with Whisper...");
+        const result = await transcribeAudio(filename, language);
+        const segments = (result as { segments?: LyricLine[] }).segments;
+        if (segments && segments.length > 0) {
+          const lines: LyricLine[] = segments.map((l) => ({
+            start: l.start,
+            end: l.end,
+            text: l.text,
+            words: l.words,
+            section: (l as { section?: string }).section ?? "VERSE",
+          }));
+          // Pair transcribed lines with the beat grid and section boundaries
+          // so phrase starts snap to musical transitions immediately.
+          const paired = pairLyricsToBeats(lines, beatTimes, sections);
+          setLyrics(paired);
+          setLyricsData(legacyToLyricsData(paired));
+          setLyricsSource("database");
+          setTranscriptionStatus(
+            `Transcribed ${paired.length} lines (paired to ${beatTimes.length} beats)`,
+          );
+          setHasCachedTranscript(true);
+        } else {
+          setTranscriptionStatus("Transcription returned no lyrics");
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        setTranscriptionStatus(`Transcription failed: ${msg}`);
+      } finally {
+        setIsTranscribing(false);
       }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setTranscriptionStatus(`Transcription failed: ${msg}`);
-    } finally {
-      setIsTranscribing(false);
-    }
-  }, []);
+    },
+    [transcriptionLanguage, selectedTrack?.beatTimes, selectedTrack?.sections],
+  );
 
   const trackRequestRef = useRef(0);
   const handleTrackSelect = useCallback(
@@ -572,16 +608,63 @@ export function KineticTypographyPage() {
             const presetId = selectPresetForTrack(file.name, energy);
             setActivePreset(presetId);
           }
-          void loadLyricsForTrack(file.name, filename, analysis.duration_seconds || 60);
-        }
-      } catch {
+          const hasLyrics = await loadLyricsForTrack(
+            file.name,
+            filename,
+            analysis.duration_seconds || 60,
+          );
+          if (trackRequestRef.current !== requestId) return;
+          if (!hasLyrics) {
+            // Check for a cached transcript before auto-transcribing
+            try {
+              const transcript = await getTranscription(filename);
+              if (transcript.segments.length) {
+                const lines: LyricLine[] = transcript.segments.map((l) => ({
+                  start: l.start,
+                  end: l.end,
+                  text: l.text,
+                  words: l.words,
+                  section: (l as { section?: string }).section ?? "VERSE",
+                }));
+                const paired = pairLyricsToBeats(
+                  lines,
+                  trackInfo.beatTimes ?? [],
+                  trackInfo.sections ?? [],
+                );
+                setLyrics(paired);
+                setLyricsData(legacyToLyricsData(paired));
+                setLyricsSource("database");
+                setTranscriptionStatus(
+                  `Loaded cached transcript (${paired.length} lines)`,
+                );
+                setHasCachedTranscript(true);
+              } else {
+                void handleTranscribe(
+                  filename,
+                  transcriptionLanguage,
+                  trackInfo.beatTimes,
+                  trackInfo.sections,
+                );
+              }
+              } catch {
+                // No cached transcript — auto-transcribe
+                void handleTranscribe(
+                  filename,
+                  transcriptionLanguage,
+                  trackInfo.beatTimes,
+                  trackInfo.sections,
+                );
+              }
+            }
+          }
+        } catch {
         if (trackRequestRef.current !== requestId) return;
         setSelectedTrack({ ...file, duration: 60 });
       } finally {
         if (trackRequestRef.current === requestId) setIsLoadingAnalysis(false);
       }
     },
-    [libraryFiles, autoPreset, loadLyricsForTrack],
+    [libraryFiles, autoPreset, loadLyricsForTrack, getTranscription, pairLyricsToBeats, handleTranscribe, transcriptionLanguage],
   );
 
   const handleLibraryTrackSelect = useCallback(
@@ -901,21 +984,53 @@ export function KineticTypographyPage() {
                         : "CSV fallback"}
                 </span>
               )}
-              <button
-                className={styles.transcribeBtn}
-                onClick={() => void handleTranscribe(selectedTrack.filename)}
-                disabled={isTranscribing}
-              >
-                {isTranscribing ? (
-                  <>
-                    <Loader2 size={12} className={styles.spin} /> Transcribing…
-                  </>
-                ) : (
-                  <>
-                    <Mic size={12} /> Transcribe
-                  </>
+              {/* Language selector + transcribe controls */}
+              <div className={styles.transcribeGroup}>
+                <label className={styles.fieldLabel}>Transcribe language</label>
+                <select
+                  className={styles.select}
+                  value={transcriptionLanguage}
+                  onChange={(e) => setTranscriptionLanguage(e.target.value)}
+                  disabled={isTranscribing}
+                >
+                  {TRANSCRIPTION_LANGUAGES.map((l) => (
+                    <option key={l.value} value={l.value}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  className={`${styles.transcribeBtn} ${hasCachedTranscript ? styles.transcribeBtnExisting : ""}`}
+                  onClick={() =>
+                    void handleTranscribe(
+                      selectedTrack.filename,
+                      transcriptionLanguage,
+                      selectedTrack.beatTimes ?? [],
+                      selectedTrack.sections ?? [],
+                    )
+                  }
+                  disabled={isTranscribing || !selectedTrack}
+                >
+                  {isTranscribing ? (
+                    <>
+                      <Loader2 size={12} className={styles.spin} /> Transcribing…
+                    </>
+                  ) : hasCachedTranscript ? (
+                    <>
+                      <Mic size={12} /> Re-transcribe
+                    </>
+                  ) : (
+                    <>
+                      <Mic size={12} /> Transcribe
+                    </>
+                  )}
+                </button>
+                {hasCachedTranscript && (
+                  <span className={styles.transcriptionStatus}>
+                    ✓ Cached transcript available
+                  </span>
                 )}
-              </button>
+              </div>
               <button className={styles.btn} onClick={() => setShowLyricsEditor(true)}>
                 <Edit3 size={12} /> Edit Lyrics
               </button>
