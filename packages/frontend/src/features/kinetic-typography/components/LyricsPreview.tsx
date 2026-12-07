@@ -1,0 +1,175 @@
+/**
+ * LyricsPreview — the center preview stage of Kinetic Typography.
+ *
+ * Purely presentational: renders the lyric lines, section labels, bass
+ * visualizer bar, and word-level karaoke highlighting. The parent owns all
+ * state (elapsed, current line, styling) and passes it down as props.
+ * A forwarded `previewRef` lets the parent run beat animations on the stage.
+ */
+import { useEffect } from "react";
+import type { LyricLine } from "../../visualizer/components/KineticPresets";
+
+interface LyricsPreviewProps {
+  lines: LyricLine[];
+  currentLineIndex: number;
+  currentLine: LyricLine | null;
+  fontSize: number;
+  glowIntensity: number;
+  currentColor: string;
+  showSectionLabel: boolean;
+  elapsed: number;
+  previewRef: React.RefObject<HTMLDivElement | null>;
+}
+
+/** Karaoke-style word highlighting within a single line. */
+function WordHighlightInline({
+  line,
+  time,
+  color,
+  glowIntensity,
+}: {
+  line: LyricLine;
+  time: number;
+  color: string;
+  glowIntensity: number;
+}) {
+  if (!line.words || line.words.length === 0) {
+    return <>{line.text}</>;
+  }
+
+  return (
+    <>
+      {line.words.map((word: { word: string; start: number; end: number }, i: number) => {
+        const isPast = time >= word.end;
+        const isCurrent = time >= word.start && time < word.end;
+
+        return (
+          <span key={i}>
+            <span
+              className={`kt-word ${isCurrent ? "current" : ""} ${isPast ? "past" : ""}`}
+              style={{
+                color: isPast || isCurrent ? color : `${color}60`,
+                textShadow:
+                  isCurrent && glowIntensity > 0
+                    ? `0 0 ${18 * glowIntensity}px ${color}, 0 0 ${36 * glowIntensity}px ${color}80`
+                    : "none",
+                transition: "color 0.12s ease, text-shadow 0.12s ease",
+              }}
+            >
+              {word.word}
+            </span>
+            {i < (line.words?.length ?? 0) - 1 ? " " : ""}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+export function LyricsPreview({
+  lines,
+  currentLineIndex,
+  currentLine,
+  fontSize,
+  glowIntensity,
+  currentColor,
+  showSectionLabel,
+  elapsed,
+  previewRef,
+}: LyricsPreviewProps) {
+  // Auto-scroll lyrics to keep current line centered.
+  useEffect(() => {
+    const wrapper = previewRef.current;
+    if (!wrapper || currentLineIndex < 0) return;
+    const scroller = wrapper.querySelector<HTMLElement>(".kt-preview-lines");
+    const activeEl = wrapper.querySelector<HTMLElement>(
+      `[data-line-index="${currentLineIndex}"]`,
+    );
+    if (!scroller || !activeEl) return;
+    const targetScroll =
+      activeEl.offsetTop -
+      scroller.offsetTop -
+      scroller.clientHeight / 2 +
+      activeEl.offsetHeight / 2;
+    scroller.scrollTo({ top: Math.max(0, targetScroll), behavior: "smooth" });
+  }, [currentLineIndex]);
+
+  const lineColor = (idx: number) => {
+    const isPast = currentLineIndex >= 0 && idx < currentLineIndex;
+    const isCurrent = idx === currentLineIndex;
+    if (isCurrent) return currentColor;
+    if (isPast) return `${currentColor}60`;
+    return "#52525b";
+  };
+
+  const lineStyle = (idx: number) => {
+    const distance = currentLineIndex >= 0 ? Math.abs(idx - currentLineIndex) : 99;
+    const opacity =
+      distance === 0 ? 1 : distance <= 1 ? 0.55 : distance <= 2 ? 0.25 : 0.08;
+    const scale = distance === 0 ? 1 : distance <= 1 ? 0.97 : 0.94;
+    const filter =
+      distance >= 3 ? "blur(2px)" : distance === 2 ? "blur(1px)" : "none";
+    const isCurrent = idx === currentLineIndex;
+    return {
+      color: lineColor(idx),
+      fontSize: `${fontSize * scale}px`,
+      opacity,
+      filter,
+      textShadow:
+        isCurrent && glowIntensity > 0
+          ? `0 0 ${20 * glowIntensity}px ${currentColor}, 0 0 ${40 * glowIntensity}px ${currentColor}40`
+          : "none",
+      transition:
+        "opacity 0.35s ease, transform 0.35s ease, filter 0.35s ease, color 0.35s ease, font-size 0.2s ease",
+    };
+  };
+
+  return (
+    <div className="kt-preview-stage" ref={previewRef}>
+      <div className="kt-preview-bg">
+        <div className="kt-preview-grid" />
+        <div className="kt-audio-bass">
+          <div className="kt-bass-bar" />
+        </div>
+      </div>
+
+      <div className="kt-preview-lyrics">
+        {showSectionLabel && currentLine && (
+          <div className="kt-preview-section" style={{ color: currentColor }}>
+            {currentLine.section}
+          </div>
+        )}
+        <div className="kt-preview-lines">
+          {lines.length === 0 && (
+            <div className="kt-preview-line kt-preview-line--empty">
+              No lyrics for this track — transcribe or edit to add them
+            </div>
+          )}
+          {lines.map((line, idx) => {
+            const isCurrent = idx === currentLineIndex;
+            const isPast = currentLineIndex >= 0 && idx < currentLineIndex;
+            return (
+              <div
+                key={idx}
+                data-line-index={idx}
+                className={`kt-preview-line ${isCurrent ? "kt-preview-line--active" : ""} ${isPast ? "kt-preview-line--past" : ""}`}
+                style={lineStyle(idx)}
+              >
+                {line.words && line.words.length > 0 ? (
+                  <WordHighlightInline
+                    line={line}
+                    time={elapsed}
+                    color={lineColor(idx)}
+                    glowIntensity={isCurrent ? glowIntensity : 0}
+                  />
+                ) : (
+                  line.text
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -6,18 +6,13 @@
  * (beats/sections), chooses a kinetic preset, edits the lyric lines, and
  * renders through the video backend.
  *
+ * Layout: 3-column grid (track select | preview | presets + style) with a
+ * transport bar across the bottom. All kt-* styling lives in
+ * KineticTypography.module.css.
+ *
  * Audio-library rule (AGENTS.md D16): this page reads the track list from
  * useAudioLibrary() only. Do NOT call listAudioFiles() from this component —
- * that function has exactly one caller (the store). Six pages used to each call
- * listAudioFiles() with their own hash-stripping regex; two regexes leaked a
- * raw sha256[:8] prefix into 12 of 58 rows, so names rendered with a visible
- * hash. Render optionLabel and never re-derive a track name with a local regex.
- *
- * Backend endpoints used (see services/api): audio file listing, stem
- * separation, analysis lookup, and /api/video/generate-section for rendering.
- * Audio analysis results carry ANALYSIS_SCHEMA_VERSION (currently 2 in
- * backend app/api/audio_analysis.py); treat results below the current schema
- * as stale rather than serving them forever.
+ * that function has exactly one caller (the store).
  */
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Play, Pause, Type, RotateCcw, Mic, Loader2, Edit3, Film, ChevronDown } from "lucide-react";
@@ -49,57 +44,14 @@ import {
   type TrackLyricsIndexEntry,
 } from "../../data/trackLyrics";
 import { LyricsEditorModal } from "./components/LyricsEditorModal";
-import { KineticTransport } from "./components/KineticTransport";
+import { LyricsPreview } from "./components/LyricsPreview";
+import { TransportBar } from "./components/TransportBar";
 import { PresetSelector, type VisualPreset } from "../visualizer/PresetSelector";
 import { consumePendingTrack } from "../../utils/pendingTrack";
 import { pairLyricsToBeats } from "../../shared/timingPairing";
 import { generateKineticVideo, type KineticVideoResponse } from "../../services/api";
 import { fetchWithTimeout } from "../../services/api/core";
-
-// Word-level highlight component for karaoke-style display
-function WordHighlight({
-  line,
-  time,
-  color,
-  glowIntensity,
-}: {
-  line: LyricLine;
-  time: number;
-  color: string;
-  glowIntensity: number;
-}) {
-  if (!line.words || line.words.length === 0) {
-    return <>{line.text}</>;
-  }
-
-  return (
-    <>
-      {line.words.map((word, i) => {
-        const isPast = time >= word.end;
-        const isCurrent = time >= word.start && time < word.end;
-
-        return (
-          <span key={i}>
-            <span
-              className={`kt-word ${isCurrent ? "current" : ""} ${isPast ? "past" : ""}`}
-              style={{
-                color: isPast || isCurrent ? color : `${color}60`,
-                textShadow:
-                  isCurrent && glowIntensity > 0
-                    ? `0 0 ${18 * glowIntensity}px ${color}, 0 0 ${36 * glowIntensity}px ${color}80`
-                    : "none",
-                transition: "color 0.12s ease, text-shadow 0.12s ease",
-              }}
-            >
-              {word.word}
-            </span>
-            {i < (line.words?.length ?? 0) - 1 ? " " : ""}
-          </span>
-        );
-      })}
-    </>
-  );
-}
+import styles from "./KineticTypography.module.css";
 
 // Sample lyrics for preview when no track is selected
 const SAMPLE_LYRICS: LyricLine[] = [
@@ -148,7 +100,7 @@ function findBeatIndex(beatTimes: number[], time: number): number {
   return minDist < 0.1 ? closest : -1;
 }
 
-// Helper: m:ss time display
+
 // Normalize a track name for matching against the track-lyrics library
 function normalizeTrackName(s: string): string {
   return (s || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
@@ -198,21 +150,12 @@ export function KineticTypographyPage() {
   const [showSectionLabel, setShowSectionLabel] = useState(true);
   const [beatPulse, setBeatPulse] = useState(true);
   const [selectedTrack, setSelectedTrack] = useState<TrackInfo | null>(null);
-  // Shared media-library source: deduplicated, display-name-tagged, and loaded
-  // once for the whole app rather than per page.
   const { entries: audioLibrary, isLoading: audioLibraryLoading } = useAudioLibrary();
   const libraryFiles = useMemo<TrackInfo[]>(
     () => audioLibrary.map((f) => ({ filename: f.filename, name: f.optionLabel })),
     [audioLibrary],
   );
-  // Grouped for rendering: a track and its preset variants become one
-  // <optgroup> instead of interleaved rows. Built from `audioLibrary` rather than
-  // `libraryFiles` because the grouping needs the filename plus the computed
-  // label, and deriving it here keeps the flat `libraryFiles` list intact for
-  // every other consumer on this page.
   const libraryGroups = useMemo(() => groupAudioEntries(audioLibrary), [audioLibrary]);
-  // Track-lyrics library: the user's own tracks with lyrics but no LRC.
-  // Selecting one previews kinetic typography in demo mode (estimated timing).
   const [libraryTracks, setLibraryTracks] = useState<TrackLyricsIndexEntry[]>([]);
   const libraryTracksRef = useRef<TrackLyricsIndexEntry[]>([]);
   const [selectedLibraryTrackId, setSelectedLibraryTrackId] = useState<string | null>(null);
@@ -246,14 +189,10 @@ export function KineticTypographyPage() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const lastBeatIdxRef = useRef(-1);
   const pendingTrackRef = useRef<string | null>(null);
-  // Tracks which filenames have already had their LRC file probed (and not
-  // found), so the late csvContent/libraryTracks retry doesn't re-request the
-  // same missing .lrc files and flood the console with 404s.
   const lrcAttemptedRef = useRef<Set<string>>(new Set());
   const preset =
     (kineticPresets as Record<string, KineticPreset | undefined>)[activePreset] ??
     kineticPresets.cinematic;
-  const lyricsContainerRef = useRef<HTMLDivElement>(null);
 
   // Audio URL for selected track
   const audioUrl = selectedTrack
@@ -286,7 +225,6 @@ export function KineticTypographyPage() {
 
   // Load library files and normalized lyrics CSV
   useEffect(() => {
-    // Load the track-lyrics library index (user's own tracks, no LRC needed)
     fetchTrackLyricsIndex()
       .then((idx) => {
         const complete = (idx as { tracks?: TrackLyricsIndexEntry[] }).tracks?.filter(
@@ -298,12 +236,10 @@ export function KineticTypographyPage() {
       .catch(() => {
         void 0;
       });
-    // Load normalized lyrics CSV (fallback to legacy if not found)
     fetch("/track-lyrics-normalized.csv")
       .then(async (r) => r.text())
       .then(setCsvContent)
       .catch(() => {
-        // Fallback to legacy CSV
         fetch("/track-prompts-lyrics.csv")
           .then(async (r) => r.text())
           .then(setCsvContent)
@@ -317,7 +253,6 @@ export function KineticTypographyPage() {
   useEffect(() => {
     const pending = consumePendingTrack();
     if (!pending) return;
-    // Store in ref so we can match it once libraryFiles loads
     pendingTrackRef.current = pending;
   }, []);
 
@@ -345,10 +280,6 @@ export function KineticTypographyPage() {
   }, [audioUrl]);
 
   // Demo-mode playback — advance elapsed on a timer when no audio element exists.
-  // Without this, Play in "Demo Mode (Sample Lyrics)" toggles state but the
-  // preview never advances because nothing drives `elapsed`.
-  // Playback duration: real audio track first, then the lyric-library
-  // preview track (estimated timing), then the 60s demo default.
   const playbackDuration = selectedTrack?.duration ?? libraryTrackDuration ?? 60;
   const demoDuration = playbackDuration;
   const elapsedRef = useRef(elapsed);
@@ -394,17 +325,18 @@ export function KineticTypographyPage() {
     }
   }, [volume, isMuted, audioUrl]);
 
-  // Beat detection from analysis data
+  // Beat detection from analysis data — pulses the active line and bass bar.
   useEffect(() => {
-    if (!beatPulse || !isPlaying || !selectedTrack?.beatTimes) return;
+    if (!beatPulse || !isPlaying || !selectedTrack?.beatTimes || !previewRef.current) return;
     const idx = findBeatIndex(selectedTrack.beatTimes, elapsed);
     if (idx >= 0 && idx !== lastBeatIdxRef.current) {
       lastBeatIdxRef.current = idx;
-      const lineEl = previewRef.current?.querySelector(".kt-preview-line--active");
+      const wrapper = previewRef.current;
+      const lineEl = wrapper.querySelector(".kt-preview-line--active");
       if (lineEl && preset.beatAnimation) {
         preset.beatAnimation(lineEl as HTMLElement);
       }
-      const bassEl = previewRef.current?.querySelector(".kt-bass-bar");
+      const bassEl = wrapper.querySelector(".kt-bass-bar");
       if (bassEl) {
         const el = bassEl as HTMLElement;
         el.style.transform = "scaleY(1.25)";
@@ -414,7 +346,7 @@ export function KineticTypographyPage() {
         }, 100);
       }
     }
-  }, [elapsed, beatPulse, isPlaying, selectedTrack, preset]);
+  }, [elapsed, beatPulse, isPlaying, selectedTrack, preset, previewRef]);
 
   // Keyboard shortcuts (disabled while the lyrics editor modal is open)
   useEffect(() => {
@@ -428,7 +360,6 @@ export function KineticTypographyPage() {
         target?.isContentEditable
       )
         return;
-      // Space on a focused button already activates it — don't double-toggle.
       if (e.code === "Space" && target instanceof HTMLButtonElement) return;
       if (e.code === "Space") {
         e.preventDefault();
@@ -463,45 +394,26 @@ export function KineticTypographyPage() {
     return () => window.removeEventListener("keydown", handler);
   }, [seekTo, showLyricsEditor]);
 
-  // Trigger enter animation on line change (animate the newly active line)
+  // Trigger enter animation on line change
   const prevLineRef = useRef<LyricLine | null>(null);
-  const prevLineIndexRef = useRef<number>(-1);
   useEffect(() => {
     if (currentLine && currentLine !== prevLineRef.current) {
       prevLineRef.current = currentLine;
-      prevLineIndexRef.current = currentLineIndex;
       const el = previewRef.current?.querySelector(".kt-preview-line--active");
-      if (el) preset.enterAnimation(el as HTMLElement);
+      if (el) {
+        preset.enterAnimation(el as HTMLElement);
+      }
     }
   }, [currentLine, currentLineIndex, preset]);
-
-  // Auto-scroll lyrics to keep current line centered.
-  // The scrollable element is .kt-preview-lines (overflow-y: auto);
-  // offsets are measured against their common offset parent.
-  useEffect(() => {
-    const wrapper = lyricsContainerRef.current;
-    if (!wrapper || currentLineIndex < 0) return;
-    const scroller = wrapper.querySelector<HTMLElement>(".kt-preview-lines");
-    const activeEl = wrapper.querySelector<HTMLElement>(`[data-line-index="${currentLineIndex}"]`);
-    if (!scroller || !activeEl) return;
-    const targetScroll =
-      activeEl.offsetTop -
-      scroller.offsetTop -
-      scroller.clientHeight / 2 +
-      activeEl.offsetHeight / 2;
-    scroller.scrollTo({ top: Math.max(0, targetScroll), behavior: "smooth" });
-  }, [currentLineIndex, lyrics]);
 
   // Parse lyrics from CSV for a track (fallback)
   const loadLyricsForTrack = useCallback(
     async (trackName: string, filename: string, duration: number) => {
       setLyricsNotice(null);
-      // First try to load from database
       try {
         const dbLyrics = await getLyricsByFilename(filename);
         const dbLines = (dbLyrics as { lines?: LyricLine[] }).lines;
         if (dbLines && dbLines.length > 0) {
-          // Ensure section is always a string
           const lines: LyricLine[] = dbLines.map((l) => ({
             ...l,
             section: (l as { section?: string }).section ?? "VERSE",
@@ -515,16 +427,9 @@ export function KineticTypographyPage() {
         // No database lyrics found, try LRC
       }
 
-      // Try bundled LRC file (prefer over CSV when available).
-      // Public dir first (/audio/*.lrc in vite public), then the backend's
-      // audio file endpoint — mirrors Visualizer.tsx's fallback chain.
-      // LRC files never appear magically, so if we already probed this track
-      // and found nothing, skip re-requesting (avoids duplicate 404s when the
-      // late csvContent/libraryTracks retry re-runs this chain).
       if (!lrcAttemptedRef.current.has(filename)) {
         lrcAttemptedRef.current.add(filename);
         try {
-          // Try exact track name first, then with spaces normalized
           const candidates = [
             `${trackName}.lrc`,
             `${trackName.replace(/[^a-z0-9]+/gi, " ").trim()}.lrc`,
@@ -553,8 +458,6 @@ export function KineticTypographyPage() {
         }
       }
 
-      // Track-lyrics library: the user's own tracks with no LRC — match by
-      // normalized title and use the library's estimated timing.
       const libraryEntry = findLibraryTrack(trackName, libraryTracksRef.current);
       if (libraryEntry) {
         try {
@@ -571,7 +474,6 @@ export function KineticTypographyPage() {
         }
       }
 
-      // Fallback to CSV parsing
       const parsedLyrics = parseLyricsFromCsv(csvContent, trackName, duration);
       if (parsedLyrics.length > 0) {
         setLyrics(parsedLyrics);
@@ -589,24 +491,17 @@ export function KineticTypographyPage() {
 
   // Apply visual preset to current settings
   const applyVisualPreset = useCallback((preset: VisualPreset) => {
-    // Apply lyric animation settings
     setFontSize(preset.lyrics.fontSize);
     setGlowIntensity(preset.lyrics.glowIntensity);
-    // Store preset for use by visualizer
-    // (In a full implementation, this would update a context or emit an event)
   }, []);
 
   // Transcribe audio and load synced lyrics.
-  // transcribeAudio() already returns word-timed segments — use them directly
-  // instead of a second fetch (the old /transcript/lyrics endpoint doesn't exist).
   const handleTranscribe = useCallback(async (filename: string) => {
     setIsTranscribing(true);
     setTranscriptionStatus("Starting transcription...");
-
     try {
       setTranscriptionStatus("Transcribing with Whisper...");
       const result = await transcribeAudio(filename);
-
       const segments = (result as { segments?: LyricLine[] }).segments;
       if (segments && segments.length > 0) {
         const lines: LyricLine[] = segments.map((l) => ({
@@ -637,15 +532,11 @@ export function KineticTypographyPage() {
       const file = libraryFiles.find((f) => f.filename === filename);
       if (!file) return;
 
-      // Leaving lyric-library mode: an audio file takes over playback
       setSelectedLibraryTrackId(null);
       setLibraryTrackDuration(null);
 
-      // Guard against out-of-order responses when switching tracks quickly:
-      // only the latest request may update state.
       const requestId = ++trackRequestRef.current;
 
-      // Pause current audio
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current.currentTime = 0;
@@ -659,7 +550,6 @@ export function KineticTypographyPage() {
       setLyricsNotice(null);
 
       try {
-        // Ensure analysis exists (runs if not cached)
         const result = await ensureAnalysis(filename);
         if (trackRequestRef.current !== requestId) return;
         const analysis = result.analysis as AudioAnalysisResult | undefined;
@@ -682,12 +572,10 @@ export function KineticTypographyPage() {
             const presetId = selectPresetForTrack(file.name, energy);
             setActivePreset(presetId);
           }
-          // Load lyrics from database (or CSV fallback)
           void loadLyricsForTrack(file.name, filename, analysis.duration_seconds || 60);
         }
       } catch {
         if (trackRequestRef.current !== requestId) return;
-        // Fallback to basic info
         setSelectedTrack({ ...file, duration: 60 });
       } finally {
         if (trackRequestRef.current === requestId) setIsLoadingAnalysis(false);
@@ -696,9 +584,6 @@ export function KineticTypographyPage() {
     [libraryFiles, autoPreset, loadLyricsForTrack],
   );
 
-  // Select a track from the track-lyrics library (no audio file).
-  // Loads the library lyrics with estimated timing and previews them in
-  // demo mode — the demo timer drives `elapsed` since there is no audio.
   const handleLibraryTrackSelect = useCallback(
     async (id: string) => {
       if (!id) {
@@ -709,10 +594,8 @@ export function KineticTypographyPage() {
       const entry = libraryTracks.find((e) => e.id === id);
       if (!entry) return;
 
-      // Guard against out-of-order responses when switching tracks quickly
       const requestId = ++trackRequestRef.current;
 
-      // Stop any playing audio — library tracks have no audio file
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current.currentTime = 0;
@@ -747,9 +630,6 @@ export function KineticTypographyPage() {
     [libraryTracks],
   );
 
-  // If the lyrics CSV or the track-lyrics index finished loading after a
-  // track was selected (all load in parallel on mount), retry the fallback
-  // chain once instead of leaving stale sample lyrics with source "none".
   useEffect(() => {
     if ((csvContent || libraryTracks.length > 0) && selectedTrack && lyricsSource === "none") {
       void loadLyricsForTrack(
@@ -760,8 +640,6 @@ export function KineticTypographyPage() {
     }
   }, [csvContent, libraryTracks.length, selectedTrack, lyricsSource, loadLyricsForTrack]);
 
-  // When library files load, check for pending track from Audio Analysis
-  // or auto-select the first real track
   useEffect(() => {
     if (pendingTrackRef.current && libraryFiles.length > 0) {
       const match = libraryFiles.find((f) => f.filename === pendingTrackRef.current);
@@ -771,8 +649,6 @@ export function KineticTypographyPage() {
         return;
       }
     }
-    // Auto-select first real track when library loads and nothing is selected
-    // (a lyric-library preview selection also counts as "something selected")
     if (!selectedTrack && !selectedLibraryTrackId && libraryFiles.length > 0) {
       void handleTrackSelect(libraryFiles[0].filename);
     }
@@ -799,7 +675,7 @@ export function KineticTypographyPage() {
   }, []);
 
   const toggleSection = useCallback((key: string) => {
-    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key]}));
   }, []);
 
   const handleGenerateVideo = useCallback(async () => {
@@ -816,8 +692,6 @@ export function KineticTypographyPage() {
         lyrics: pairedLyrics,
         prompt: `Kinetic typography lyric video with ${activePreset} preset`,
       });
-      // The endpoint queues a render job — poll /api/jobs/{id} like the
-      // music-video wizard does until it completes or fails.
       if (result.job_id && !result.output_path) {
         const jobId = result.job_id;
         const started = Date.now();
@@ -881,8 +755,16 @@ export function KineticTypographyPage() {
   };
   const currentColor = currentLine ? sectionColors[currentLine.section] || "#a5b4fc" : "#a5b4fc";
 
+  // Status badge color based on lyrics source
+  const statusColor =
+    lyricsSource === "lrc"
+      ? "text-emerald-400"
+      : lyricsSource === "database"
+        ? "text-blue-400"
+        : "text-amber-400";
+
   return (
-    <div className="kt-page">
+    <div className={styles.page}>
       {/* Hidden audio element for real playback */}
       {audioUrl && (
         <audio
@@ -890,320 +772,196 @@ export function KineticTypographyPage() {
           src={audioUrl}
           crossOrigin="anonymous"
           preload="auto"
-          className="kt-audio-hidden"
+          className={styles.audioHidden}
         />
       )}
 
-      <header className="kt-header">
-        <div className="kt-title-row">
-          <Type size={22} className="kt-title-icon" />
+      <header className={styles.header}>
+        <div className={styles.titleRow}>
+          <Type size={20} className={styles.titleIcon} />
           <div>
-            <h1 className="kt-title">Kinetic Typography</h1>
-            <p className="kt-subtitle">Configure animated lyric visuals for your tracks</p>
+            <h1 className={styles.pageTitle}>Kinetic Typography</h1>
+            <p className={styles.pageSubtitle}>Configure animated lyric visuals for your tracks</p>
           </div>
         </div>
-        <div className="kt-header-actions">
-          {isLoadingAnalysis && <span className="kt-loading-badge">Loading analysis...</span>}
-          <button className="kt-btn kt-btn-primary" onClick={togglePlay}>
+        <div className={styles.headerActions}>
+          {isLoadingAnalysis && <span className={styles.loadingBadge}>Loading analysis…</span>}
+          <button className={styles.btnPrimary} onClick={togglePlay}>
             {isPlaying ? <Pause size={14} /> : <Play size={14} />}
-            {isPlaying ? "Pause" : "Play"}
+            <span>{isPlaying ? "Pause" : "Play"}</span>
+          </button>
+          <button
+            className={styles.btn}
+            onClick={() => void handleGenerateVideo()}
+            disabled={isGeneratingVideo || !selectedTrack}
+          >
+            {isGeneratingVideo ? (
+              <>
+                <Loader2 size={12} className={styles.spin} /> Generating…
+              </>
+            ) : (
+              <>
+                <Film size={12} /> Generate Lyric Video
+              </>
+            )}
           </button>
         </div>
       </header>
 
-      <div className="kt-content">
-        {/* Preview Panel */}
-        <div className="kt-preview-panel" ref={previewRef}>
-          <div className="kt-preview-stage">
-            <div className="kt-preview-bg">
-              <div className="kt-preview-grid" />
-              {/* Audio visualizer bars */}
-              <div className="kt-audio-bass">
-                <div
-                  className="kt-bass-bar"
-                  style={{
-                    height: `${Math.min(100, (selectedTrack?.energy ?? 0.5) * 100 * (isPlaying ? 1.2 : 0.3))}%`,
-                  }}
-                />
-              </div>
-            </div>
-            <div className="kt-preview-lyrics" ref={lyricsContainerRef}>
-              {showSectionLabel && currentLine && (
-                <div className="kt-preview-section" style={{ color: currentColor }}>
-                  {currentLine.section}
-                </div>
-              )}
-              <div className="kt-preview-lines">
-                {previewLines.length === 0 && selectedTrack && (
-                  <div className="kt-preview-line kt-preview-line--empty">
-                    No lyrics for this track — transcribe or edit to add them
-                  </div>
-                )}
-                {previewLines.map((line, idx) => {
-                  const isCurrent = idx === currentLineIndex;
-                  const distance = currentLineIndex >= 0 ? Math.abs(idx - currentLineIndex) : 99;
-                  const opacity =
-                    distance === 0 ? 1 : distance <= 1 ? 0.55 : distance <= 2 ? 0.25 : 0.08;
-                  const scale = distance === 0 ? 1 : distance <= 1 ? 0.97 : 0.94;
-                  const filter =
-                    distance >= 3 ? "blur(2px)" : distance === 2 ? "blur(1px)" : "none";
-                  const isPast = currentLineIndex >= 0 && idx < currentLineIndex;
-                  const lineColor = isCurrent
-                    ? currentColor
-                    : isPast
-                      ? `${currentColor}60`
-                      : "#52525b";
-                  return (
-                    <div
-                      key={idx}
-                      data-line-index={idx}
-                      className={`kt-preview-line ${isCurrent ? "kt-preview-line--active" : ""} ${isPast ? "kt-preview-line--past" : ""}`}
-                      style={{
-                        color: lineColor,
-                        fontSize: `${fontSize * scale}px`,
-                        opacity,
-                        filter,
-                        textShadow:
-                          isCurrent && glowIntensity > 0
-                            ? `0 0 ${20 * glowIntensity}px ${currentColor}, 0 0 ${40 * glowIntensity}px ${currentColor}40`
-                            : "none",
-                        transition:
-                          "opacity 0.35s ease, transform 0.35s ease, filter 0.35s ease, color 0.35s ease, font-size 0.2s ease",
-                      }}
-                    >
-                      {line.words && line.words.length > 0 ? (
-                        <WordHighlight
-                          line={line}
-                          time={elapsed}
-                          color={lineColor}
-                          glowIntensity={isCurrent ? glowIntensity : 0}
-                        />
-                      ) : (
-                        line.text ||
-                        (selectedTrack ? "Press Play to start" : "Select a track and press Play")
+      {/* Left: Track Selection */}
+      <div className={styles.left}>
+          <div className={styles.section}>
+            <label className={styles.fieldLabel}>Track</label>
+            <select
+              id="kt-track-select"
+              className={styles.select}
+              aria-label="Select track"
+              value={selectedTrack?.filename ?? ""}
+              onChange={(e) => {
+                if (e.target.value) {
+                  void handleTrackSelect(e.target.value);
+                } else {
+                  setSelectedTrack(null);
+                }
+              }}
+            >
+              <option value="">Demo Mode (Sample Lyrics)</option>
+              {libraryGroups.map((g) => (
+                <optgroup key={g.name} label={g.label}>
+                  {g.source && (
+                    <option key={g.source.filename} value={g.source.filename}>
+                      {g.source.optionLabel}
+                    </option>
+                  )}
+                  {g.variants.map((v) => (
+                    <option key={v.filename} value={v.filename}>
+                      {variantLabel(
+                        parseVariantName(v.filename) ?? { source: g.name, preset: v.filename },
                       )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            {!audioLibraryLoading && libraryFiles.length === 0 && (
+              <span className={styles.status}>
+                No audio in the library yet — upload a track from Audio Analysis to enable real
+                playback.
+              </span>
+            )}
+            <label className={styles.fieldLabel}>Your tracks (lyric library)</label>
+            <select
+              id="kt-lyrics-library-select"
+              className={styles.select}
+              aria-label="Select a track from the lyric library"
+              value={selectedLibraryTrackId ?? ""}
+              onChange={(e) => void handleLibraryTrackSelect(e.target.value)}
+            >
+              <option value="">None — use audio library above</option>
+              {libraryTracks.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {`${t.title}${t.bpm ? ` · ${t.bpm} BPM` : ""}${t.durationSec ? ` · ${Math.round(t.durationSec)}s` : ""}`}
+                </option>
+              ))}
+            </select>
+            {libraryTracks.length === 0 && (
+              <span className={styles.status}>
+                Lyric library is empty or unreachable — check /track-lyrics/index.json.
+              </span>
+            )}
           </div>
 
-          <KineticTransport
-            isPlaying={isPlaying}
+          {selectedTrack && (
+            <div className={styles.section}>
+              <div className={styles.metaGrid}>
+                {selectedTrack.bpm && (
+                  <span className={styles.badge}>{selectedTrack.bpm} BPM</span>
+                )}
+                {selectedTrack.duration && (
+                  <span className={styles.badge}>{Math.round(selectedTrack.duration)}s</span>
+                )}
+                {selectedTrack.energy && (
+                  <span className={styles.badge}>
+                    Energy {(selectedTrack.energy * 100).toFixed(0)}%
+                  </span>
+                )}
+                {selectedTrack.beatTimes && (
+                  <span className={styles.badge}>{selectedTrack.beatTimes.length} beats</span>
+                )}
+              </div>
+              {lyricsSource !== "none" && lyricsSource !== "loading" && (
+                <span className={`${styles.transcriptionStatus} ${statusColor}`}>
+                  Lyrics:{" "}
+                  {lyricsSource === "lrc"
+                    ? "LRC file"
+                    : lyricsSource === "database"
+                      ? "Saved lyrics"
+                      : lyricsSource === "track-lyrics"
+                        ? "Track library (estimated timing)"
+                        : "CSV fallback"}
+                </span>
+              )}
+              <button
+                className={styles.transcribeBtn}
+                onClick={() => void handleTranscribe(selectedTrack.filename)}
+                disabled={isTranscribing}
+              >
+                {isTranscribing ? (
+                  <>
+                    <Loader2 size={12} className={styles.spin} /> Transcribing…
+                  </>
+                ) : (
+                  <>
+                    <Mic size={12} /> Transcribe
+                  </>
+                )}
+              </button>
+              <button className={styles.btn} onClick={() => setShowLyricsEditor(true)}>
+                <Edit3 size={12} /> Edit Lyrics
+              </button>
+            </div>
+          )}
+
+          {selectedTrack && lyricsNotice && (
+            <span className={`${styles.transcriptionStatus} text-amber-400`}>
+              {lyricsNotice}
+            </span>
+          )}
+          {transcriptionStatus && (
+            <span className={styles.transcriptionStatus}>{transcriptionStatus}</span>
+          )}
+        </div>
+
+        {/* Center: Preview Stage */}
+        <div className={styles.center}>
+          <LyricsPreview
+            lines={previewLines}
+            currentLineIndex={currentLineIndex}
+            currentLine={currentLine}
+            fontSize={fontSize}
+            glowIntensity={glowIntensity}
+            currentColor={currentColor}
+            showSectionLabel={showSectionLabel}
             elapsed={elapsed}
-            elapsedRef={elapsedRef}
-            playbackDuration={playbackDuration}
-            isMuted={isMuted}
-            volume={volume}
-            onTogglePlay={togglePlay}
-            onSeek={seekTo}
-            onToggleMute={() => setIsMuted((m) => !m)}
-            onVolumeChange={(v) => {
-              setVolume(v);
-              setIsMuted(false);
-            }}
+            previewRef={previewRef}
           />
         </div>
 
-        {/* Controls Panel */}
-        <div className="kt-controls">
-          {/* Track Selector */}
-          <div className="kt-section-collapsible">
+        {/* Right: Presets + Style Controls */}
+        <div className={styles.right}>
+          {/* Animation Preset */}
+          <div className={styles.sectionCollapsible}>
             <button
-              className="kt-section-toggle"
-              data-open={openSections.track ? "true" : "false"}
-              onClick={() => toggleSection("track")}
-            >
-              <ChevronDown size={12} />
-              <span>Track Selection</span>
-            </button>
-            <div className="kt-section-body" data-open={openSections.track ? "true" : "false"}>
-              <div className="kt-section">
-                <label className="kt-field-label" htmlFor="kt-track-select">
-                  Track
-                </label>
-                <select
-                  id="kt-track-select"
-                  className="kt-select"
-                  aria-label="Select track"
-                  value={selectedTrack?.filename ?? ""}
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      void handleTrackSelect(e.target.value);
-                    } else {
-                      setSelectedTrack(null);
-                    }
-                  }}
-                >
-                  <option value="">Demo Mode (Sample Lyrics)</option>
-                  {/* Grouped: a track heads its own block and its preset
-                      variants nest under it, so the list stays navigable once
-                      variants exist. A group with no original (the source was
-                      deleted) still renders its variants. */}
-                  {libraryGroups.map((g) => (
-                    <optgroup key={g.name} label={g.label}>
-                      {g.source && (
-                        <option key={g.source.filename} value={g.source.filename}>
-                          {g.source.optionLabel}
-                        </option>
-                      )}
-                      {g.variants.map((v) => (
-                        <option key={v.filename} value={v.filename}>
-                          {variantLabel(
-                            parseVariantName(v.filename) ?? { source: g.name, preset: v.filename },
-                          )}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-                {!audioLibraryLoading && libraryFiles.length === 0 && (
-                  <span className="kt-transcription-status">
-                    No audio in the library yet — upload a track from Audio Analysis to enable real
-                    playback.
-                  </span>
-                )}
-                <label className="kt-field-label" htmlFor="kt-lyrics-library-select">
-                  Your tracks (lyric library)
-                </label>
-                <select
-                  id="kt-lyrics-library-select"
-                  className="kt-select"
-                  aria-label="Select a track from the lyric library"
-                  value={selectedLibraryTrackId ?? ""}
-                  onChange={(e) => void handleLibraryTrackSelect(e.target.value)}
-                >
-                  <option value="">None — use audio library above</option>
-                  {libraryTracks.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {`${t.title}${t.bpm ? ` · ${t.bpm} BPM` : ""}${t.durationSec ? ` · ${Math.round(t.durationSec)}s` : ""}`}
-                    </option>
-                  ))}
-                </select>
-                {libraryTracks.length === 0 && (
-                  <span className="kt-transcription-status">
-                    Lyric library is empty or unreachable — check /track-lyrics/index.json.
-                  </span>
-                )}
-                {selectedLibraryTrackId && lyricsSource !== "loading" && (
-                  <span className="kt-transcription-status text-amber-400">
-                    Lyrics: track-lyrics library (estimated timing — no LRC)
-                  </span>
-                )}
-                {selectedTrack && (
-                  <div className="kt-track-meta">
-                    {selectedTrack.bpm && <span className="kt-badge">{selectedTrack.bpm} BPM</span>}
-                    {selectedTrack.duration && (
-                      <span className="kt-badge">{Math.round(selectedTrack.duration)}s</span>
-                    )}
-                    {selectedTrack.energy && (
-                      <span className="kt-badge">
-                        Energy {(selectedTrack.energy * 100).toFixed(0)}%
-                      </span>
-                    )}
-                    {selectedTrack.beatTimes && (
-                      <span className="kt-badge">{selectedTrack.beatTimes.length} beats</span>
-                    )}
-                  </div>
-                )}
-                {selectedTrack && lyricsSource !== "none" && lyricsSource !== "loading" && (
-                  <span
-                    className={`kt-transcription-status ${lyricsSource === "lrc" ? "text-emerald-400" : lyricsSource === "database" ? "text-blue-400" : "text-amber-400"}`}
-                  >
-                    Lyrics:{" "}
-                    {lyricsSource === "lrc"
-                      ? "LRC file"
-                      : lyricsSource === "database"
-                        ? "Saved lyrics"
-                        : lyricsSource === "track-lyrics"
-                          ? "Track library (estimated timing)"
-                          : "CSV fallback"}
-                  </span>
-                )}
-                {selectedTrack && (
-                  <button
-                    className="kt-transcribe-btn"
-                    onClick={() => void handleTranscribe(selectedTrack.filename)}
-                    disabled={isTranscribing}
-                  >
-                    {isTranscribing ? (
-                      <>
-                        <Loader2 size={12} className="kt-spin" /> Transcribing...
-                      </>
-                    ) : (
-                      <>
-                        <Mic size={12} /> Transcribe
-                      </>
-                    )}
-                  </button>
-                )}
-                {selectedTrack && (
-                  <button className="kt-transcribe-btn" onClick={() => setShowLyricsEditor(true)}>
-                    <>
-                      <Edit3 size={12} /> Edit Lyrics
-                    </>
-                  </button>
-                )}
-                {selectedTrack && (
-                  <button
-                    className="kt-btn kt-btn-primary"
-                    onClick={() => void handleGenerateVideo()}
-                    disabled={isGeneratingVideo}
-                  >
-                    {isGeneratingVideo ? (
-                      <>
-                        <Loader2 size={12} className="kt-spin" /> Generating...
-                      </>
-                    ) : (
-                      <>
-                        <Film size={12} /> Generate Lyric Video
-                      </>
-                    )}
-                  </button>
-                )}
-                {videoJob && (
-                  <span className="kt-transcription-status text-emerald-400">
-                    {videoJob.message ?? `Queued job ${videoJob.job_id?.slice(0, 8)}`}
-                  </span>
-                )}
-                {videoJobStatus && (
-                  <span className="kt-transcription-status">{videoJobStatus}</span>
-                )}
-                {videoJobError && (
-                  <span className="kt-transcription-status text-red-400">
-                    {videoJobError}{" "}
-                    <button
-                      className="underline hover:text-red-300"
-                      onClick={() => void handleGenerateVideo()}
-                    >
-                      Retry
-                    </button>
-                  </span>
-                )}
-                {selectedTrack && lyricsNotice && (
-                  <span className="kt-transcription-status text-amber-400">{lyricsNotice}</span>
-                )}
-                {transcriptionStatus && (
-                  <span className="kt-transcription-status">{transcriptionStatus}</span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Preset Selector */}
-          <div className="kt-section-collapsible">
-            <button
-              className="kt-section-toggle"
+              className={styles.sectionToggle}
               data-open={openSections.preset ? "true" : "false"}
               onClick={() => toggleSection("preset")}
             >
               <ChevronDown size={12} />
               <span>Animation Preset</span>
             </button>
-            <div className="kt-section-body" data-open={openSections.preset ? "true" : "false"}>
-              <div className="kt-section">
-                <label className="kt-auto-toggle">
+            <div className={styles.sectionBody} data-open={openSections.preset ? "true" : "false"}>
+              <div className={styles.section}>
+                <label className={styles.autoToggle}>
                   <input
                     type="checkbox"
                     checked={autoPreset}
@@ -1211,22 +969,24 @@ export function KineticTypographyPage() {
                   />
                   Auto
                 </label>
-                <div className="kt-preset-grid">
+                <div className={styles.presetGrid}>
                   {kineticPresetList.map((p) => (
                     <button
                       key={p.id}
-                      className={`kt-preset-card ${activePreset === p.id ? "active" : ""}`}
+                      className={`${styles.presetCard} ${
+                        activePreset === p.id ? styles.active : ""
+                      }`}
                       onClick={() => handlePresetChange(p.id)}
                       aria-pressed={activePreset === p.id}
                     >
-                      <span className="kt-preset-name">
-                        {activePreset === p.id && <span className="kt-preset-check">✓ </span>}
+                      <span className={styles.presetName}>
+                        {activePreset === p.id && <span className={styles.presetCheck}>✓</span>}
                         {p.name}
                       </span>
-                      <span className="kt-preset-desc">{p.description}</span>
-                      <div className="kt-preset-genres">
+                      <span className={styles.presetDesc}>{p.description}</span>
+                      <div className={styles.presetGenres}>
                         {p.genres.slice(0, 3).map((g) => (
-                          <span key={g} className="kt-preset-genre">
+                          <span key={g} className={styles.presetGenre}>
                             {g}
                           </span>
                         ))}
@@ -1239,9 +999,9 @@ export function KineticTypographyPage() {
           </div>
 
           {/* Visual Preset Selector */}
-          <div className="kt-section-collapsible">
+          <div className={styles.sectionCollapsible}>
             <button
-              className="kt-section-toggle"
+              className={styles.sectionToggle}
               data-open={openSections.visualPreset ? "true" : "false"}
               onClick={() => toggleSection("visualPreset")}
             >
@@ -1249,10 +1009,10 @@ export function KineticTypographyPage() {
               <span>Visual Preset</span>
             </button>
             <div
-              className="kt-section-body"
+              className={styles.sectionBody}
               data-open={openSections.visualPreset ? "true" : "false"}
             >
-              <div className="kt-section">
+              <div className={styles.section}>
                 <PresetSelector
                   currentPresetId={visualPresetId}
                   onSelect={(preset) => {
@@ -1267,18 +1027,18 @@ export function KineticTypographyPage() {
           </div>
 
           {/* Style Controls */}
-          <div className="kt-section-collapsible">
+          <div className={styles.sectionCollapsible}>
             <button
-              className="kt-section-toggle"
+              className={styles.sectionToggle}
               data-open={openSections.style ? "true" : "false"}
               onClick={() => toggleSection("style")}
             >
               <ChevronDown size={12} />
               <span>Style</span>
             </button>
-            <div className="kt-section-body" data-open={openSections.style ? "true" : "false"}>
-              <div className="kt-section">
-                <div className="kt-slider-row">
+            <div className={styles.sectionBody} data-open={openSections.style ? "true" : "false"}>
+              <div className={styles.section}>
+                <div className={styles.sliderRow}>
                   <label>Size</label>
                   <input
                     type="range"
@@ -1287,9 +1047,9 @@ export function KineticTypographyPage() {
                     value={fontSize}
                     onChange={(e) => setFontSize(parseInt(e.target.value))}
                   />
-                  <span className="kt-slider-val">{fontSize}px</span>
+                  <span className={styles.sliderVal}>{fontSize}px</span>
                 </div>
-                <div className="kt-slider-row">
+                <div className={styles.sliderRow}>
                   <label>Glow</label>
                   <input
                     type="range"
@@ -1299,25 +1059,25 @@ export function KineticTypographyPage() {
                     value={glowIntensity}
                     onChange={(e) => setGlowIntensity(parseFloat(e.target.value))}
                   />
-                  <span className="kt-slider-val">{(glowIntensity * 100).toFixed(0)}%</span>
+                  <span className={styles.sliderVal}>{(glowIntensity * 100).toFixed(0)}%</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Display Options */}
-          <div className="kt-section-collapsible">
+          <div className={styles.sectionCollapsible}>
             <button
-              className="kt-section-toggle"
+              className={styles.sectionToggle}
               data-open={openSections.display ? "true" : "false"}
               onClick={() => toggleSection("display")}
             >
               <ChevronDown size={12} />
               <span>Display</span>
             </button>
-            <div className="kt-section-body" data-open={openSections.display ? "true" : "false"}>
-              <div className="kt-section">
-                <label className="kt-toggle">
+            <div className={styles.sectionBody} data-open={openSections.display ? "true" : "false"}>
+              <div className={styles.section}>
+                <label className={styles.toggle}>
                   <input
                     type="checkbox"
                     checked={showSectionLabel}
@@ -1325,7 +1085,7 @@ export function KineticTypographyPage() {
                   />
                   <span>Show section labels</span>
                 </label>
-                <label className="kt-toggle">
+                <label className={styles.toggle}>
                   <input
                     type="checkbox"
                     checked={beatPulse}
@@ -1338,26 +1098,21 @@ export function KineticTypographyPage() {
           </div>
 
           {/* Preset Details */}
-          <div className="kt-section-collapsible">
+          <div className={styles.sectionCollapsible}>
             <button
-              className="kt-section-toggle"
+              className={styles.sectionToggle}
               data-open={openSections.presetDetails ? "true" : "false"}
               onClick={() => toggleSection("presetDetails")}
             >
               <ChevronDown size={12} />
               <span>Active Preset: {preset.name}</span>
             </button>
-            <div
-              className="kt-section-body"
-              data-open={openSections.presetDetails ? "true" : "false"}
-            >
-              <div className="kt-section">
-                <p className="kt-preset-detail">{preset.description}</p>
-                <div className="kt-preset-genres">
+            <div className={styles.sectionBody} data-open={openSections.presetDetails ? "true" : "false"}>
+              <div className={styles.section}>
+                <p className={styles.presetDetail}>{preset.description}</p>
+                <div className={styles.presetGenres}>
                   {preset.genres.map((g) => (
-                    <span key={g} className="kt-preset-genre">
-                      {g}
-                    </span>
+                    <span key={g} className={styles.presetGenre}>{g}</span>
                   ))}
                 </div>
               </div>
@@ -1365,10 +1120,28 @@ export function KineticTypographyPage() {
           </div>
 
           {/* Reset */}
-          <button className="kt-reset-btn" onClick={resetSettings}>
+          <button className={styles.resetBtn} onClick={resetSettings}>
             <RotateCcw size={14} /> Reset All
           </button>
         </div>
+
+      {/* Transport Bar */}
+      <div className={styles.transport}>
+      <TransportBar
+        isPlaying={isPlaying}
+        elapsed={elapsed}
+        duration={playbackDuration}
+        volume={volume}
+        onTogglePlay={togglePlay}
+        onSeek={seekTo}
+        onVolumeChange={(v) => {
+          setVolume(v);
+          setIsMuted(false);
+        }}
+        videoJob={videoJob}
+        videoJobStatus={videoJobStatus}
+        videoJobError={videoJobError}
+      />
       </div>
 
       {/* Lyrics Editor Modal */}
@@ -1378,7 +1151,6 @@ export function KineticTypographyPage() {
         lyricsData={lyricsData}
         onSave={(data) => {
           setLyricsData(data);
-          // Convert to legacy format for the current display
           const legacyLines = lyricsDataToLegacy(data);
           setLyrics(legacyLines);
         }}
@@ -1386,7 +1158,6 @@ export function KineticTypographyPage() {
         currentTime={elapsed}
         isPlaying={isPlaying}
         onCaptureTime={(_type) => {
-          // Return the current playback time for capture
           return elapsed;
         }}
       />
