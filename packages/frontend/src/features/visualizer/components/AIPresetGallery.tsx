@@ -196,6 +196,11 @@ export function AIPresetGallery({ onApplyPreset, refreshKey }: AIPresetGalleryPr
                 <span className="viz-gallery-card-style">{p.visualization_style}</span>
               </div>
               <div className="viz-gallery-card-name">{p.preset_name}</div>
+              {p.track_name && (
+                <div className="viz-gallery-card-track" title={p.track_name}>
+                  {p.track_name}
+                </div>
+              )}
               <div className="viz-gallery-card-prompt" title={p.prompt}>
                 {p.prompt.slice(0, 80)}
                 {p.prompt.length > 80 ? "..." : ""}

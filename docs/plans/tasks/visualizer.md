@@ -1793,3 +1793,17 @@ evidence above.
 - **Verification:** the classifier was validated in Python against the live 135-file library before the TS was written: Songs 40 / Suno 21 / Mastered 4 / Video Extracted 4 kept, 66 working files excluded, with the kept Songs list eyeballed track by track (the full NeoCortext catalog, no working file in, no song out). `tsc --noEmit`: no errors in touched files (only the two known sandbox RoomCanvas absences). `eslint` clean on the three touched files. `vitest run src/features/visualizer`: 602/602 pass (7 new grouping tests with real-library fixture names). Live confirmation lands with the owner's next pull.
 - **Acceptance:** met for the code change — after the pull, the dropdown shows 69 songs in four labeled groups instead of 135 mixed files.
 - **Last session:** Maya, 2026-12-06 — measured the live library, built the grouping + exclusion helper with tests, wired the topbar select to optgroups.
+
+### T-VIZ-71 — AI preset gallery: upsert on save + track name on cards
+
+- **Status:** done
+- **Owner:** Devin
+- **Priority:** P2
+- **Estimate:** S
+- **Depends on:** none
+- **Goal:** Owner follow-up to T-VIZ-66: the AI presets tab showed duplicate rows ("Aggressive Red Phonk Glitch" twice). Root cause found in `core/presets.py`: all three `save_visualization_preset` callers pass a deterministic `track_hash` but no `id`, so every save minted a fresh UUID and `INSERT OR REPLACE` never replaced — each "Enhance with AI" run inserted a new row. Live DB confirmed: 9 rows, 3 same-hash duplicate groups.
+- **What changed:** `presets.py` — `save_visualization_preset` now derives the row id from `track_hash` when the caller supplies no explicit `id` (explicit id still wins, uuid remains the last resort), so all three generation paths upsert on their content hash. `INSERT OR REPLACE` also no longer resets `usage_count`/`last_used` on re-save (created_at was already preserved; stats now carried over too). `AIPresetGallery.tsx` — each card now shows `track_name` under the preset name, so presets that legitimately share a name (different prompts/tracks → different hashes) are distinguishable.
+- **Files:** packages/backend/app/core/presets.py, packages/frontend/src/features/visualizer/components/AIPresetGallery.tsx, docs/plans/tasks/visualizer.md (this entry)
+- **Verification:** ruff clean on presets.py; tsc --noEmit clean; eslint clean on the gallery. Live DB proof: two saves with the same track_hash produced exactly one row (id == hash, latest preset_name won, usage_count preserved at 5); test row deleted afterwards. Pre-existing duplicate rows in the DB are untouched — deduping them is a data decision for the owner.
+- **Acceptance:** met — re-running an enhancement can no longer pile up same-hash rows, and cards identify their track.
+- **Last session:** Devin, 2026-12-06 — diagnosed from the live DB (3 duplicate hash groups), fixed the id derivation + stat preservation, added the track-name line, verified with a save/replace round-trip.

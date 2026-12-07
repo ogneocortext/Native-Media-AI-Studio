@@ -18,16 +18,28 @@ if TYPE_CHECKING:
 
 
 def save_visualization_preset(preset: dict) -> str:
-    """Save a visualization preset to the database."""
-    preset_id = preset.get("id", str(uuid.uuid4()))
+    """Save a visualization preset to the database.
+
+    Rows upsert on ``track_hash`` when the caller supplies no explicit ``id``:
+    every generation path passes a deterministic content hash, so re-running
+    the same enhancement replaces its row instead of piling up duplicates.
+    """
+    preset_id = preset.get("id") or preset.get("track_hash") or str(uuid.uuid4())
     now = datetime.now().isoformat()
 
     with get_db() as conn:
         existing = conn.execute(
-            "SELECT created_at FROM visualization_presets WHERE id = ?",
+            "SELECT created_at, usage_count, last_used FROM visualization_presets WHERE id = ?",
             (preset_id,),
         ).fetchone()
         created_at = existing["created_at"] if existing else now
+        # INSERT OR REPLACE would otherwise reset stats on every re-save.
+        usage_count = (
+            preset["usage_count"]
+            if "usage_count" in preset
+            else (existing["usage_count"] if existing else 0)
+        )
+        last_used = preset.get("last_used") or (existing["last_used"] if existing else None)
 
         conn.execute(
             """
@@ -52,8 +64,8 @@ def save_visualization_preset(preset: dict) -> str:
                 preset.get("bpm", 120),
                 preset.get("energy_level", "medium"),
                 preset.get("is_unique", True),
-                preset.get("usage_count", 0),
-                preset.get("last_used"),
+                usage_count,
+                last_used,
                 created_at,
                 now,
             ),
