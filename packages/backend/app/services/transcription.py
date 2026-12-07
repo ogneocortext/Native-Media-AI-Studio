@@ -24,6 +24,7 @@ import json
 import logging
 import os
 import re
+import threading
 from pathlib import Path
 
 from ..core.config import PROJECT_ROOT
@@ -51,6 +52,7 @@ DEFAULT_MODEL_SIZE = os.getenv("WHISPER_MODEL_SIZE", "large-v3-turbo")
 
 _model = None
 _model_size: str | None = None
+_model_lock = threading.Lock()
 
 
 # ---------------------------------------------------------------------------
@@ -106,26 +108,80 @@ def _whisper_device_config() -> tuple[str, str]:
 
 
 def get_model(model_size: str = DEFAULT_MODEL_SIZE):
-    """Lazy-load the Whisper model."""
+    """Lazy-load the Whisper model.
+
+    Thread-safe: ``transcribe_audio`` runs via ``asyncio.to_thread``, so
+    multiple coroutines can call this from different threads simultaneously.
+    The lock prevents duplicate model loads.
+    """
     global _model, _model_size
     if _model is None or _model_size != model_size:
-        try:
-            from faster_whisper import WhisperModel
-        except ImportError as exc:
-            raise RuntimeError(
-                "faster-whisper not installed. Run: pip install faster-whisper"
-            ) from exc
-
-        _register_nvidia_dll_dirs()
-        device, compute_type = _whisper_device_config()
-
-        logger.info(f"Loading Whisper model '{model_size}' on {device} ({compute_type})")
-        _model = WhisperModel(model_size, device=device, compute_type=compute_type)
-        _model_size = model_size
+        with _model_lock:
+            _load_if_needed(model_size)
     return _model
 
 
-# ---------------------------------------------------------------------------
+def _load_if_needed(model_size: str) -> None:
+    """Load the model if it isn't already the requested version.
+
+    Caller must hold ``_model_lock``. Extracted into its own function to keep
+    ``get_model``'s nesting depth shallow for the nesting-depth gate.
+    """
+    global _model, _model_size
+    if _model is None or _model_size != model_size:
+        _model = _load_model(model_size)
+        _model_size = model_size
+
+
+def _load_model(model_size: str):
+    """Load the Whisper model (caller must hold _model_lock).
+
+    Extracted into its own function to keep ``get_model``'s nesting shallow
+    for the nesting-depth gate.
+    """
+    from faster_whisper import WhisperModel
+
+    _register_nvidia_dll_dirs()
+    device, compute_type = _whisper_device_config()
+
+    logger.info(
+        f"Loading Whisper model '{model_size}' on {device} ({compute_type})"
+    )
+    return WhisperModel(model_size, device=device, compute_type=compute_type)
+
+
+def unload_model() -> None:
+    """Unload the Whisper model to free VRAM.
+
+    Safe to call from any thread. After unloading, the next call to
+    ``get_model`` will reload the model (paying the load cost again).
+    Callers that need guaranteed GPU availability (e.g. ComfyUI renders)
+    should call this when they no longer need transcription.
+    """
+    global _model, _model_size
+    with _model_lock:
+        if _model is not None:
+            logger.info("Unloading Whisper model to free VRAM")
+            _model = None
+            _model_size = None
+
+
+def is_model_loaded() -> bool:
+    """Return True if a Whisper model is currently loaded in VRAM."""
+    with _model_lock:
+        return _model is not None
+
+
+def get_loaded_model_name() -> str | None:
+    """Return the currently loaded Whisper model name, or None if none loaded.
+
+    Used by the VRAM manager to account for Whisper's VRAM footprint when
+    deciding whether to offload Ollama models.
+    """
+    with _model_lock:
+        return _model_size
+
+
 # Transcription logic
 # ---------------------------------------------------------------------------
 
