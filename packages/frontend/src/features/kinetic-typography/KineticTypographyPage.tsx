@@ -255,9 +255,15 @@ export function KineticTypographyPage() {
     ? `/api/audio/file/${encodeURIComponent(selectedTrack.filename)}`
     : null;
 
+  // In demo mode (no track chosen) the sample lyrics stand in. When a real
+  // track is selected but has no lyrics, show an explicit placeholder rather
+  // than the sample lines, which would read as the track's own lyrics.
+  const previewLines: LyricLine[] =
+    selectedTrack && lyricsSource === "none" ? [] : lyrics;
+
   // Compute current line and its index for distance-based effects
-  const currentLineIndex = lyrics.findIndex((l) => elapsed >= l.start && elapsed < l.end);
-  const currentLine = currentLineIndex >= 0 ? lyrics[currentLineIndex] : null;
+  const currentLineIndex = previewLines.findIndex((l) => elapsed >= l.start && elapsed < l.end);
+  const currentLine = currentLineIndex >= 0 ? previewLines[currentLineIndex] : null;
 
   // Load library files and normalized lyrics CSV
   useEffect(() => {
@@ -903,7 +909,12 @@ export function KineticTypographyPage() {
                 </div>
               )}
               <div className="kt-preview-lines">
-                {lyrics.map((line, idx) => {
+                {previewLines.length === 0 && selectedTrack && (
+                  <div className="kt-preview-line kt-preview-line--empty">
+                    No lyrics for this track — transcribe or edit to add them
+                  </div>
+                )}
+                {previewLines.map((line, idx) => {
                   const isCurrent = idx === currentLineIndex;
                   const distance = currentLineIndex >= 0 ? Math.abs(idx - currentLineIndex) : 99;
                   const opacity =
