@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -36,7 +37,7 @@ HYPERFRAMES_PROJECT = (
 # Pre-install hyperframes once:  pnpm add -D hyperframes@<version>
 # (or `pnpm exec hyperframes` if it is already a workspace dependency).
 HYPERFRAMES_CLI = "pnpm"
-HYPERFRAMES_VERSION = "0.8.73"  # pin to the version tested against this tree
+HYPERFRAMES_VERSION = "0.10.18"  # pin to the version tested against this tree
 HYPERFRAMES_CACHE_DIR = Path("D:/hyperframes-cache")
 
 # Resolve the npx binary (Windows keeps it under APPDATA/npm).
@@ -196,7 +197,10 @@ async def hyperframes_status() -> dict[str, Any]:
             env=env,
         )
         if proc.returncode == 0:
-            version = proc.stdout.strip()
+            # `pnpm exec` can prefix the version with install noise; keep
+            # only the first semver-looking token.
+            m = re.search(r"\d+\.\d+\.\d+", proc.stdout or "")
+            version = m.group(0) if m else proc.stdout.strip()
         else:
             cli_exists = False
     except Exception:

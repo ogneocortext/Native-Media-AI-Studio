@@ -1,2 +1,4 @@
 allowBuilds:
-  esbuild@0.25.12: true
+  esbuild: true
+minimumReleaseAgeExclude:
+  - hyperframes@0.10.18
