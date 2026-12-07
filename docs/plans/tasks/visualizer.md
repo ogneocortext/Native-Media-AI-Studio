@@ -1807,3 +1807,17 @@ evidence above.
 - **Verification:** ruff clean on presets.py; tsc --noEmit clean; eslint clean on the gallery. Live DB proof: two saves with the same track_hash produced exactly one row (id == hash, latest preset_name won, usage_count preserved at 5); test row deleted afterwards. Pre-existing duplicate rows in the DB are untouched — deduping them is a data decision for the owner.
 - **Acceptance:** met — re-running an enhancement can no longer pile up same-hash rows, and cards identify their track.
 - **Last session:** Devin, 2026-12-06 — diagnosed from the live DB (3 duplicate hash groups), fixed the id derivation + stat preservation, added the track-name line, verified with a save/replace round-trip.
+### T-VIZ-72 — AI preset templates: one-click style prompts
+
+- **Status:** done
+- **Owner:** Devin
+- **Priority:** P3
+- **Estimate:** S
+- **Depends on:** none
+- **Goal:** Owner ask 2026-12-06: "can ollama be prompted to generate new ones with preset templates so i don't have to think of a way to prompt it." The AI panel only had a free-text box, so every generation started from a blank prompt.
+- **What changed:** `AIVisualizerPrompt.tsx` — a `STYLE_TEMPLATES` set (10 curated prompts spanning phonk, lofi, synthwave, cosmic, trap, neon, acoustic, drum & bass, VHS horror, kawaii pop, each written in the preset schema's vocabulary) rendered as chips under the description box; clicking one fills the textarea (still editable before Generate), and a shuffle button fills a random one. `visualizer-chrome.css` — `.viz-ai-templates` / `.viz-ai-template-chip` styles matching the panel's purple theme.
+- **Files:** packages/frontend/src/features/visualizer/components/AIVisualizerPrompt.tsx, packages/frontend/src/styles/visualizer-chrome.css, docs/plans/tasks/visualizer.md (this entry)
+- **Verification:** tsc --noEmit clean; eslint clean. Backend generation itself verified live earlier the same session: POST /api/integrations/ollama/visualizer with gemma4:e2b-it-qat returned schema-valid JSON in ~70s.
+- **Acceptance:** met — the AI panel offers one-click prompts; a generation no longer requires inventing a description.
+- **Last session:** Devin, 2026-12-06 — answered the "do AI visualizations work" question with a live generation (works, but ~half the schema is decorative — see notes), then shipped the template chips.
+- **Notes (not fixed here):** `applyPreset` consumes only part of the generated schema — camera.*, audioReactivity.*, theme.secondary/accent/text/glow, most postfx fields (bloomRadius/Threshold, chromaticAberration, filmGrain, vignetteRadius, sharpen) and most lyrics fields are generated but never applied (`_trackAlignment` is write-only). The visualizer.style enum is also coarse (6 values) so e.g. "synthwave grid" lands as galaxy→cosmic. Candidates for a future task if the owner wants generated presets to drive more of the scene.

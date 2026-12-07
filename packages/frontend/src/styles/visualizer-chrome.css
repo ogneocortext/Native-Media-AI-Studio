@@ -855,6 +855,33 @@
 .viz-ai-input::placeholder {
   color: rgba(255, 255, 255, 0.3);
 }
+.viz-ai-templates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding: 0 1rem 0.6rem;
+}
+.viz-ai-template-chip {
+  padding: 0.2rem 0.5rem;
+  background: rgba(168, 85, 247, 0.08);
+  border: 1px solid rgba(168, 85, 247, 0.18);
+  border-radius: 999px;
+  font-size: 0.62rem;
+  color: #a78bfa;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.12s;
+}
+.viz-ai-template-chip:hover {
+  background: rgba(168, 85, 247, 0.18);
+  border-color: rgba(168, 85, 247, 0.4);
+  color: #e9d5ff;
+}
+.viz-ai-template-shuffle {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.45rem;
+}
 .viz-ai-controls {
   display: flex;
   align-items: center;

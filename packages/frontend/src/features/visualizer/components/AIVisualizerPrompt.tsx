@@ -13,6 +13,7 @@ import {
   Zap,
   Palette,
   Code2,
+  Shuffle,
 } from "lucide-react";
 import {
   generateVisualizerPreset,
@@ -25,6 +26,64 @@ import type { VisualPreset } from "../aiPresetCatalog";
 import { AIPresetGallery } from "./AIPresetGallery";
 
 const TOOL_CAPABLE_MODELS = ["llama3.1:8b", "gemma4:e2b-it-qat", "qwen3.5:4b"];
+
+/**
+ * One-click style prompts — each fills the description box with a phrase
+ * tuned to the preset schema's vocabulary (style names, moods, reactivity).
+ * The user can still edit before generating; Shuffle picks one at random.
+ */
+const STYLE_TEMPLATES: { label: string; prompt: string }[] = [
+  {
+    label: "Phonk Grid",
+    prompt:
+      "dark phonk cyberpunk — aggressive red glitch, screen shake on the beat, synthwave grid, high energy",
+  },
+  {
+    label: "Lo-fi Study",
+    prompt:
+      "calm lo-fi chill — warm analog colors, slow waveform, gentle pulse, low intensity, cozy",
+  },
+  {
+    label: "Synthwave Outrun",
+    prompt:
+      "synthwave outrun — neon pink and cyan, retro perspective grid, pulsing beat, 80s airbrush sunset",
+  },
+  {
+    label: "Cosmic Drift",
+    prompt:
+      "ambient space drift — deep galaxy particles, slow rotation, cool blues and purples, minimal and vast",
+  },
+  {
+    label: "Trap Heavy",
+    prompt:
+      "trap hip-hop — heavy 808 bass shake, dark metallic particles, slow menacing zoom on the beat",
+  },
+  {
+    label: "Neon Rain",
+    prompt:
+      "cyberpunk neon rain — magenta and cyan glow, glitch postfx, falling rain-like particles, moody",
+  },
+  {
+    label: "Acoustic Warm",
+    prompt:
+      "acoustic folk — warm earthy tones, soft waveform, gentle motion, fingerpicked intimacy",
+  },
+  {
+    label: "Drum & Bass",
+    prompt:
+      "drum and bass — fast breakbeat energy, electric blue and orange, rapid particle bursts on the breaks",
+  },
+  {
+    label: "VHS Horror",
+    prompt:
+      "analog horror — grainy VHS static, desaturated green, slow dread, glitch artifacts, unsettling",
+  },
+  {
+    label: "Kawaii Pop",
+    prompt:
+      "cute pastel pop — soft pink and mint, bouncy particles, playful rotation, bright and bubbly",
+  },
+];
 
 interface TrackMeta {
   bpm?: number;
@@ -212,6 +271,30 @@ export function AIVisualizerPrompt({
           }}
           rows={3}
         />
+      </div>
+
+      <div className="viz-ai-templates">
+        {STYLE_TEMPLATES.map((t) => (
+          <button
+            key={t.label}
+            className="viz-ai-template-chip"
+            title={t.prompt}
+            onClick={() => setDescription(t.prompt)}
+          >
+            {t.label}
+          </button>
+        ))}
+        <button
+          className="viz-ai-template-chip viz-ai-template-shuffle"
+          title="Fill a random style prompt"
+          aria-label="Random style prompt"
+          onClick={() => {
+            const pick = STYLE_TEMPLATES[Math.floor(Math.random() * STYLE_TEMPLATES.length)];
+            setDescription(pick.prompt);
+          }}
+        >
+          <Shuffle size={11} />
+        </button>
       </div>
 
       <div className="viz-ai-controls">
