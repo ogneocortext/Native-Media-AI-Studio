@@ -81,6 +81,18 @@ const TRANSCRIPTION_LANGUAGES: { value: string; label: string }[] = [
   { value: "ar", label: "Arabic" },
 ];
 
+// In-memory transcript cache keyed by filename. Avoids re-fetching the same
+// transcript JSON when navigating back to a track that was already transcribed.
+const transcriptCache = new Map<string, Awaited<ReturnType<typeof getTranscription>>>();
+
+async function getCachedTranscription(filename: string) {
+  const cached = transcriptCache.get(filename);
+  if (cached) return cached;
+  const result = await getTranscription(filename);
+  transcriptCache.set(filename, result);
+  return result;
+}
+
 interface TrackInfo {
   filename: string;
   name: string;
@@ -617,7 +629,7 @@ export function KineticTypographyPage() {
           if (!hasLyrics) {
             // Check for a cached transcript before auto-transcribing
             try {
-              const transcript = await getTranscription(filename);
+              const transcript = await getCachedTranscription(filename);
               if (transcript.segments.length) {
                 const lines: LyricLine[] = transcript.segments.map((l) => ({
                   start: l.start,
@@ -664,7 +676,7 @@ export function KineticTypographyPage() {
         if (trackRequestRef.current === requestId) setIsLoadingAnalysis(false);
       }
     },
-    [libraryFiles, autoPreset, loadLyricsForTrack, getTranscription, pairLyricsToBeats, handleTranscribe, transcriptionLanguage],
+    [libraryFiles, autoPreset, loadLyricsForTrack, getCachedTranscription, pairLyricsToBeats, handleTranscribe, transcriptionLanguage],
   );
 
   const handleLibraryTrackSelect = useCallback(

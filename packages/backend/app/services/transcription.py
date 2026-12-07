@@ -19,6 +19,8 @@ Usage:
     GET /api/audio/transcript/lrc/{filename}
 """
 
+import asyncio
+import json
 import logging
 import os
 import re
@@ -49,6 +51,18 @@ DEFAULT_MODEL_SIZE = os.getenv("WHISPER_MODEL_SIZE", "large-v3-turbo")
 
 _model = None
 _model_size: str | None = None
+
+
+# ---------------------------------------------------------------------------
+# In-flight transcription deduplication
+# ---------------------------------------------------------------------------
+#
+# Multiple concurrent requests for the same filename must not launch
+# duplicate GPU jobs. _inflight maps filename -> asyncio.Task so every
+# caller awaits the same running transcription. Completed tasks are
+# removed from the map so a later request re-runs (the stored JSON is
+# the cache for already-done work).
+_inflight: dict[str, asyncio.Task] = {}
 
 
 def _register_nvidia_dll_dirs() -> None:
@@ -337,3 +351,78 @@ def get_transcript_path(filename: str) -> Path:
     """Get path for stored transcription JSON (sanitized, no traversal)."""
     safe_name = re.sub(r"[^\w\-.]", "_", filename)
     return TRANSCRIPT_DIR / f"{safe_name}.json"
+
+
+# ---------------------------------------------------------------------------
+# In-flight transcription deduplication
+# ---------------------------------------------------------------------------
+#
+# Multiple concurrent POST /transcribe requests for the same filename must
+# not launch duplicate GPU jobs. _inflight maps filename -> asyncio.Task so
+# every caller awaits the same running transcription. Completed tasks are
+# removed from the map so a later request re-runs (the stored JSON is the
+# cache for already-done work).
+_inflight: dict[str, asyncio.Task] = {}
+
+
+async def transcribe_audio_async(
+    filename: str,
+    audio_path: str,
+    language: str | None = None,
+    model_size: str = DEFAULT_MODEL_SIZE,
+) -> dict:
+    """Transcribe audio with in-flight deduplication and cache validation.
+
+    Concurrent calls for the same filename share the same running task, so
+    the GPU is never asked to transcribe the same file twice at once.
+
+    If a valid cached transcript exists (audio mtime unchanged), it is
+    returned immediately without launching a new GPU job. The audio file's
+    mtime is stored in the result under ``audio_mtime_ns`` so that a later
+    request can detect when the source audio has changed and re-transcribe.
+
+    Returns the transcript dict (with ``filename`` and ``audio_mtime_ns``
+    keys added).
+    """
+    # 1. Check in-flight first - another request may already be transcribing
+    if filename in _inflight:
+        return await _inflight[filename]
+
+    # 2. Check cache - if transcript exists and audio mtime matches, return it
+    transcript_path = get_transcript_path(filename)
+    if transcript_path.exists():
+        try:
+            audio_stat = Path(audio_path).stat()
+            cached = json.loads(transcript_path.read_text())
+            if cached.get("audio_mtime_ns") == audio_stat.st_mtime_ns:
+                return cached
+        except (OSError, json.JSONDecodeError, KeyError):
+            pass
+
+    # 3. Launch new transcription task
+    async def _run() -> dict:
+        result = await asyncio.to_thread(
+            transcribe_audio,
+            audio_path,
+            language,
+            model_size,
+        )
+        result["filename"] = filename
+        # Store audio mtime for cache invalidation on next request
+        try:
+            result["audio_mtime_ns"] = Path(audio_path).stat().st_mtime_ns
+        except OSError:
+            pass
+        # Persist to disk
+        try:
+            transcript_path.write_text(json.dumps(result, indent=2))
+        except OSError as exc:
+            logger.warning(f"Failed to persist transcript for {filename}: {exc}")
+        return result
+
+    task = asyncio.create_task(_run())
+    _inflight[filename] = task
+    try:
+        return await task
+    finally:
+        _inflight.pop(filename, None)
