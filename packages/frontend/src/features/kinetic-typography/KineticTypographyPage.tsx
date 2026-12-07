@@ -14,8 +14,18 @@
  * useAudioLibrary() only. Do NOT call listAudioFiles() from this component —
  * that function has exactly one caller (the store).
  */
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { Play, Pause, Type, RotateCcw, Mic, Loader2, Edit3, Film, ChevronDown } from "lucide-react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import {
+  Play,
+  Pause,
+  Type,
+  RotateCcw,
+  Mic,
+  Loader2,
+  Edit3,
+  Film,
+  ChevronDown,
+} from "lucide-react";
 import {
   kineticPresets,
   kineticPresetList,
@@ -53,6 +63,13 @@ import { pairLyricsToBeats } from "../../shared/timingPairing";
 import { generateKineticVideo, type KineticVideoResponse } from "../../services/api";
 import { fetchWithTimeout } from "../../services/api/core";
 import styles from "./KineticTypography.module.css";
+
+// ── Constants ─────────────────────────────────────────────────────────
+
+const DEFAULT_DEMO_DURATION = 60;
+const DEFAULT_FONT_SIZE = 40;
+const DEFAULT_GLOW_INTENSITY = 0.7;
+const SEEK_STEP_SECONDS = 5;
 
 // Sample lyrics for preview when no track is selected
 const SAMPLE_LYRICS: LyricLine[] = [
@@ -93,6 +110,10 @@ async function getCachedTranscription(filename: string) {
   return result;
 }
 
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
 interface TrackInfo {
   filename: string;
   name: string;
@@ -104,7 +125,6 @@ interface TrackInfo {
   sections?: { type: string; start: number; end: number; energy: number }[];
 }
 
-// Shape of GET /api/jobs/{id} while a kinetic render is in flight.
 interface KineticJobStatus {
   status?: string;
   progress?: number;
@@ -114,7 +134,11 @@ interface KineticJobStatus {
   error?: string | null;
 }
 
-// Helper: find the closest beat time index for a given time
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+/** Find the closest beat time index for a given time. */
 function findBeatIndex(beatTimes: number[], time: number): number {
   if (beatTimes.length === 0) return -1;
   let closest = -1;
@@ -129,15 +153,16 @@ function findBeatIndex(beatTimes: number[], time: number): number {
   return minDist < 0.1 ? closest : -1;
 }
 
-
-// Normalize a track name for matching against the track-lyrics library
+/** Normalize a track name for matching against the track-lyrics library. */
 function normalizeTrackName(s: string): string {
   return (s || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
 
-// Find a track-lyrics library entry for an audio track name.
-// Exact normalized id/title match wins; otherwise the most specific
-// (longest) entry whose id/title contains or is contained in the name.
+/**
+ * Find a track-lyrics library entry for an audio track name.
+ * Exact normalized id/title match wins; otherwise the most specific
+ * (longest) entry whose id/title contains or is contained in the name.
+ */
 function findLibraryTrack(
   name: string,
   entries: TrackLyricsIndexEntry[],
@@ -169,22 +194,41 @@ function findLibraryTrack(
   return best;
 }
 
+/** Section color map — keeps section → color mapping in one place. */
+const SECTION_COLORS: Record<string, string> = {
+  INTRO: "#818cf8",
+  VERSE: "#60a5fa",
+  CHORUS: "#c084fc",
+  BRIDGE: "#f59e0b",
+  "FINAL CHORUS": "#f472b6",
+};
+
+function sectionColor(section: string | undefined): string {
+  return section ? SECTION_COLORS[section] ?? "#a5b4fc" : "#a5b4fc";
+}
+
+/** Status badge color based on lyrics source. */
+function statusColorFor(source: string): string {
+  return source === "lrc"
+    ? "text-emerald-400"
+    : source === "database"
+    ? "text-blue-400"
+    : "text-amber-400";
+}
+
 export function KineticTypographyPage() {
+  // ─── State ──────────────────────────────────────────────────────────
+
   const [activePreset, setActivePreset] = useState("cinematic");
   const [isPlaying, setIsPlaying] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [lyrics, setLyrics] = useState<LyricLine[]>(SAMPLE_LYRICS);
-  const [fontSize, setFontSize] = useState(40);
-  const [glowIntensity, setGlowIntensity] = useState(0.7);
+  const [fontSize, setFontSize] = useState(DEFAULT_FONT_SIZE);
+  const [glowIntensity, setGlowIntensity] = useState(DEFAULT_GLOW_INTENSITY);
   const [showSectionLabel, setShowSectionLabel] = useState(true);
   const [beatPulse, setBeatPulse] = useState(true);
   const [selectedTrack, setSelectedTrack] = useState<TrackInfo | null>(null);
   const { entries: audioLibrary, isLoading: audioLibraryLoading } = useAudioLibrary();
-  const libraryFiles = useMemo<TrackInfo[]>(
-    () => audioLibrary.map((f) => ({ filename: f.filename, name: f.optionLabel })),
-    [audioLibrary],
-  );
-  const libraryGroups = useMemo(() => groupAudioEntries(audioLibrary), [audioLibrary]);
   const [libraryTracks, setLibraryTracks] = useState<TrackLyricsIndexEntry[]>([]);
   const libraryTracksRef = useRef<TrackLyricsIndexEntry[]>([]);
   const [selectedLibraryTrackId, setSelectedLibraryTrackId] = useState<string | null>(null);
@@ -216,19 +260,38 @@ export function KineticTypographyPage() {
     presetDetails: false,
   });
 
+  // ─── Refs ───────────────────────────────────────────────────────────
+
   const previewRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const lastBeatIdxRef = useRef(-1);
   const pendingTrackRef = useRef<string | null>(null);
   const lrcAttemptedRef = useRef<Set<string>>(new Set());
-  const preset =
-    (kineticPresets as Record<string, KineticPreset | undefined>)[activePreset] ??
-    kineticPresets.cinematic;
+  const elapsedRef = useRef(elapsed);
+  const demoBaseRef = useRef(0);
+  const trackRequestRef = useRef(0);
 
-  // Audio URL for selected track
+  const elapsedRefCurrent = useRef(elapsed);
+  elapsedRefCurrent.current = elapsed;
+
+  // ─── Derived state ────────────────────────────────────────────────
+
+  const libraryFiles = useMemo<TrackInfo[]>(
+    () => audioLibrary.map((f) => ({ filename: f.filename, name: f.optionLabel })),
+    [audioLibrary],
+  );
+
+  const libraryGroups = useMemo(() => groupAudioEntries(audioLibrary), [audioLibrary]);
+
   const audioUrl = selectedTrack
     ? `/api/audio/file/${encodeURIComponent(selectedTrack.filename)}`
     : null;
+
+  const playbackDuration = selectedTrack?.duration ?? libraryTrackDuration ?? DEFAULT_DEMO_DURATION;
+
+  const preset =
+    (kineticPresets as Record<string, KineticPreset | undefined>)[activePreset] ??
+    kineticPresets.cinematic;
 
   // Pair the raw lyrics with the analyzed beat grid and section boundaries so
   // phrase starts and line entrances land on the music's transitions rather
@@ -250,9 +313,27 @@ export function KineticTypographyPage() {
   const previewLines: LyricLine[] =
     selectedTrack && lyricsSource === "none" ? [] : pairedLyrics;
 
-  // Compute current line and its index for distance-based effects
   const currentLineIndex = previewLines.findIndex((l) => elapsed >= l.start && elapsed < l.end);
   const currentLine = currentLineIndex >= 0 ? previewLines[currentLineIndex] : null;
+
+  const currentColor = sectionColor(currentLine?.section);
+
+  // Unified seek — works for real audio and demo-mode timer playback.
+  const seekTo = useCallback(
+    (t: number) => {
+      const clamped = Math.max(0, Math.min(t, playbackDuration));
+      if (audioRef.current) {
+        audioRef.current.currentTime = clamped;
+      } else {
+        elapsedRef.current = clamped;
+        if (isPlaying) demoBaseRef.current = performance.now() - clamped * 1000;
+      }
+      setElapsed(clamped);
+    },
+    [isPlaying, playbackDuration],
+  );
+
+  // ─── Effects ────────────────────────────────────────────────────────
 
   // Load library files and normalized lyrics CSV
   useEffect(() => {
@@ -311,19 +392,12 @@ export function KineticTypographyPage() {
   }, [audioUrl]);
 
   // Demo-mode playback — advance elapsed on a timer when no audio element exists.
-  const playbackDuration = selectedTrack?.duration ?? libraryTrackDuration ?? 60;
-  const demoDuration = playbackDuration;
-  const elapsedRef = useRef(elapsed);
-  const demoBaseRef = useRef(0);
-  useEffect(() => {
-    elapsedRef.current = elapsed;
-  }, [elapsed]);
   useEffect(() => {
     if (!isPlaying || audioUrl) return;
     demoBaseRef.current = performance.now() - elapsedRef.current * 1000;
     const timer = window.setInterval(() => {
       const t = (performance.now() - demoBaseRef.current) / 1000;
-      if (t >= demoDuration) {
+      if (t >= DEFAULT_DEMO_DURATION) {
         setElapsed(0);
         setIsPlaying(false);
       } else {
@@ -332,22 +406,7 @@ export function KineticTypographyPage() {
       }
     }, 100);
     return () => window.clearInterval(timer);
-  }, [isPlaying, audioUrl, demoDuration]);
-
-  // Unified seek — works for real audio and demo-mode timer playback.
-  const seekTo = useCallback(
-    (t: number) => {
-      const clamped = Math.max(0, Math.min(t, playbackDuration));
-      if (audioRef.current) {
-        audioRef.current.currentTime = clamped;
-      } else {
-        elapsedRef.current = clamped;
-        if (isPlaying) demoBaseRef.current = performance.now() - clamped * 1000;
-      }
-      setElapsed(clamped);
-    },
-    [isPlaying, playbackDuration],
-  );
+  }, [isPlaying, audioUrl]);
 
   // Sync volume (re-applied when the audio element remounts on track change)
   useEffect(() => {
@@ -379,6 +438,18 @@ export function KineticTypographyPage() {
     }
   }, [elapsed, beatPulse, isPlaying, selectedTrack, preset, previewRef]);
 
+  // Trigger enter animation on line change
+  const prevLineRef = useRef<LyricLine | null>(null);
+  useEffect(() => {
+    if (currentLine && currentLine !== prevLineRef.current) {
+      prevLineRef.current = currentLine;
+      const el = previewRef.current?.querySelector(".kt-preview-line--active");
+      if (el) {
+        preset.enterAnimation(el as HTMLElement);
+      }
+    }
+  }, [currentLine, currentLineIndex, preset]);
+
   // Keyboard shortcuts (disabled while the lyrics editor modal is open)
   useEffect(() => {
     if (showLyricsEditor) return;
@@ -406,11 +477,11 @@ export function KineticTypographyPage() {
       }
       if (e.code === "ArrowLeft") {
         e.preventDefault();
-        seekTo(elapsedRef.current - 5);
+        seekTo(elapsedRef.current - SEEK_STEP_SECONDS);
       }
       if (e.code === "ArrowRight") {
         e.preventDefault();
-        seekTo(elapsedRef.current + 5);
+        seekTo(elapsedRef.current + SEEK_STEP_SECONDS);
       }
       if (e.code === "KeyR") {
         e.preventDefault();
@@ -425,17 +496,7 @@ export function KineticTypographyPage() {
     return () => window.removeEventListener("keydown", handler);
   }, [seekTo, showLyricsEditor]);
 
-  // Trigger enter animation on line change
-  const prevLineRef = useRef<LyricLine | null>(null);
-  useEffect(() => {
-    if (currentLine && currentLine !== prevLineRef.current) {
-      prevLineRef.current = currentLine;
-      const el = previewRef.current?.querySelector(".kt-preview-line--active");
-      if (el) {
-        preset.enterAnimation(el as HTMLElement);
-      }
-    }
-  }, [currentLine, currentLineIndex, preset]);
+  // ─── Callbacks ──────────────────────────────────────────────────────
 
   // Parse lyrics from CSV for a track (fallback)
   const loadLyricsForTrack = useCallback(
@@ -574,14 +635,10 @@ export function KineticTypographyPage() {
     [transcriptionLanguage, selectedTrack?.beatTimes, selectedTrack?.sections],
   );
 
-  const trackRequestRef = useRef(0);
   const handleTrackSelect = useCallback(
     async (filename: string) => {
       const file = libraryFiles.find((f) => f.filename === filename);
       if (!file) return;
-
-      setSelectedLibraryTrackId(null);
-      setLibraryTrackDuration(null);
 
       const requestId = ++trackRequestRef.current;
 
@@ -658,25 +715,33 @@ export function KineticTypographyPage() {
                   trackInfo.sections,
                 );
               }
-              } catch {
-                // No cached transcript — auto-transcribe
-                void handleTranscribe(
-                  filename,
-                  transcriptionLanguage,
-                  trackInfo.beatTimes,
-                  trackInfo.sections,
-                );
-              }
+            } catch {
+              // No cached transcript — auto-transcribe
+              void handleTranscribe(
+                filename,
+                transcriptionLanguage,
+                trackInfo.beatTimes,
+                trackInfo.sections,
+              );
             }
           }
-        } catch {
+        }
+      } catch {
         if (trackRequestRef.current !== requestId) return;
         setSelectedTrack({ ...file, duration: 60 });
       } finally {
         if (trackRequestRef.current === requestId) setIsLoadingAnalysis(false);
       }
     },
-    [libraryFiles, autoPreset, loadLyricsForTrack, getCachedTranscription, pairLyricsToBeats, handleTranscribe, transcriptionLanguage],
+    [
+      libraryFiles,
+      autoPreset,
+      loadLyricsForTrack,
+      getCachedTranscription,
+      pairLyricsToBeats,
+      handleTranscribe,
+      transcriptionLanguage,
+    ],
   );
 
   const handleLibraryTrackSelect = useCallback(
@@ -725,6 +790,7 @@ export function KineticTypographyPage() {
     [libraryTracks],
   );
 
+  // Auto-load lyrics when CSV/library data becomes available for the selected track
   useEffect(() => {
     if ((csvContent || libraryTracks.length > 0) && selectedTrack && lyricsSource === "none") {
       void loadLyricsForTrack(
@@ -735,6 +801,7 @@ export function KineticTypographyPage() {
     }
   }, [csvContent, libraryTracks.length, selectedTrack, lyricsSource, loadLyricsForTrack]);
 
+  // Auto-select pending track
   useEffect(() => {
     if (pendingTrackRef.current && libraryFiles.length > 0) {
       const match = libraryFiles.find((f) => f.filename === pendingTrackRef.current);
@@ -755,8 +822,8 @@ export function KineticTypographyPage() {
   }, []);
 
   const resetSettings = useCallback(() => {
-    setFontSize(40);
-    setGlowIntensity(0.7);
+    setFontSize(DEFAULT_FONT_SIZE);
+    setGlowIntensity(DEFAULT_GLOW_INTENSITY);
     setShowSectionLabel(true);
     setBeatPulse(true);
     setActivePreset("cinematic");
@@ -770,7 +837,7 @@ export function KineticTypographyPage() {
   }, []);
 
   const toggleSection = useCallback((key: string) => {
-    setOpenSections((prev) => ({ ...prev, [key]: !prev[key]}));
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
   }, []);
 
   const handleGenerateVideo = useCallback(async () => {
@@ -841,22 +908,7 @@ export function KineticTypographyPage() {
     }
   }, []);
 
-  const sectionColors: Record<string, string> = {
-    INTRO: "#818cf8",
-    VERSE: "#60a5fa",
-    CHORUS: "#c084fc",
-    BRIDGE: "#f59e0b",
-    "FINAL CHORUS": "#f472b6",
-  };
-  const currentColor = currentLine ? sectionColors[currentLine.section] || "#a5b4fc" : "#a5b4fc";
-
-  // Status badge color based on lyrics source
-  const statusColor =
-    lyricsSource === "lrc"
-      ? "text-emerald-400"
-      : lyricsSource === "database"
-        ? "text-blue-400"
-        : "text-amber-400";
+  // ─── Render ─────────────────────────────────────────────────────────
 
   return (
     <div className={styles.page}>
@@ -903,8 +955,9 @@ export function KineticTypographyPage() {
         </div>
       </header>
 
-      {/* Left: Track Selection */}
-      <div className={styles.left}>
+      <div className={styles.main}>
+        {/* Left: Track Selection */}
+        <div className={styles.left}>
           <div className={styles.section}>
             <label className={styles.fieldLabel}>Track</label>
             <select
@@ -985,7 +1038,7 @@ export function KineticTypographyPage() {
                 )}
               </div>
               {lyricsSource !== "none" && lyricsSource !== "loading" && (
-                <span className={`${styles.transcriptionStatus} ${statusColor}`}>
+                <span className={`${styles.transcriptionStatus} ${statusColorFor(lyricsSource)}`}>
                   Lyrics:{" "}
                   {lyricsSource === "lrc"
                     ? "LRC file"
@@ -1251,24 +1304,25 @@ export function KineticTypographyPage() {
             <RotateCcw size={14} /> Reset All
           </button>
         </div>
+      </div>
 
       {/* Transport Bar */}
       <div className={styles.transport}>
-      <TransportBar
-        isPlaying={isPlaying}
-        elapsed={elapsed}
-        duration={playbackDuration}
-        volume={volume}
-        onTogglePlay={togglePlay}
-        onSeek={seekTo}
-        onVolumeChange={(v) => {
-          setVolume(v);
-          setIsMuted(false);
-        }}
-        videoJob={videoJob}
-        videoJobStatus={videoJobStatus}
-        videoJobError={videoJobError}
-      />
+        <TransportBar
+          isPlaying={isPlaying}
+          elapsed={elapsed}
+          duration={playbackDuration}
+          volume={volume}
+          onTogglePlay={togglePlay}
+          onSeek={seekTo}
+          onVolumeChange={(v) => {
+            setVolume(v);
+            setIsMuted(false);
+          }}
+          videoJob={videoJob}
+          videoJobStatus={videoJobStatus}
+          videoJobError={videoJobError}
+        />
       </div>
 
       {/* Lyrics Editor Modal */}
@@ -1284,9 +1338,7 @@ export function KineticTypographyPage() {
         trackName={selectedTrack?.name}
         currentTime={elapsed}
         isPlaying={isPlaying}
-        onCaptureTime={(_type) => {
-          return elapsed;
-        }}
+        onCaptureTime={() => elapsed}
       />
     </div>
   );
