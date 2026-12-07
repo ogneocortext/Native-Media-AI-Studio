@@ -3,7 +3,8 @@
  * One primary action, 3 steps, nothing else.
  */
 
-import React, { useEffect, useRef, useState } from "react";
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Music2,

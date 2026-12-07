@@ -17,7 +17,8 @@
  * it does not read the library itself. The caller (Visualizer) uses
  * useAudioLibrary() only — not listAudioFiles().
  */
-import React, { useRef, useEffect, useState, useCallback } from "react";
+import type React from "react";
+import { useRef, useEffect, useState, useCallback } from "react";
 import { ShaderCanvas } from "./components/ShaderCanvas";
 import { SHADER_PRESETS, type ShaderPresetName } from "./shaders";
 import { getShaderPresetForTrack, SHADER_PRESET_INFO } from "./shaderPresets";

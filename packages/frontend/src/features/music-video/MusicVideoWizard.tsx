@@ -1,4 +1,5 @@
-import React, { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import type React from "react";
+import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, ChevronLeft, AlertCircle, Check } from "lucide-react";
 import { STEPS } from "./types";

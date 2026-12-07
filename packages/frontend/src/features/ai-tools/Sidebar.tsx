@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import { Plus, Trash2, Settings, Wrench, Sparkles, MessageSquare } from "lucide-react";
 import { DS } from "../../styles/designSystem";
 import type { Tool, HistoryEntry } from "./types";

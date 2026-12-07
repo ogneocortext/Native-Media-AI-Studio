@@ -3,7 +3,8 @@
  */
 
 import { Download, Film, Pause, Play, RefreshCw, SkipBack, SkipForward } from "lucide-react";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import type React from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { formatTime } from "../../utils/format";
 
 interface VideoPreviewProps {

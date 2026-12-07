@@ -1,4 +1,5 @@
-import React, { useRef, useState, useCallback, useEffect } from "react";
+import type React from "react";
+import { useRef, useState, useCallback, useEffect } from "react";
 import { FileJson, X, Clipboard } from "lucide-react";
 import type { VisualPreset } from "../aiPresetCatalog";
 import { importPresetFromString } from "../aiPresetCatalog";

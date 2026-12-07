@@ -5,7 +5,8 @@
  * shows the combined result of all active modules.
  */
 
-import React, { useState, useEffect } from "react";
+import type React from "react";
+import { useState, useEffect } from "react";
 import { Card } from "../../components/common";
 import {
   Film,

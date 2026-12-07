@@ -13,7 +13,8 @@
  * (port 8188) or Ollama stack. VRAM budget is 8 GB (GTX 1070 Ti, decision-log
  * D7) — only one model task at a time; do not assume a model is resident.
  */
-import React, { useState, useCallback, useEffect } from "react";
+import type React from "react";
+import { useState, useCallback, useEffect } from "react";
 import {
   Image,
   Play,

@@ -3,7 +3,8 @@
  * Uses Web Audio API for analysis
  */
 
-import React, { useRef, useEffect, useCallback, useState } from "react";
+import type React from "react";
+import { useRef, useEffect, useCallback, useState } from "react";
 import { formatTime } from "../../utils/format";
 import { getSharedAudioContext } from "../../shared/audioContext";
 

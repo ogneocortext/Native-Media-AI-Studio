@@ -17,7 +17,8 @@
  * lookup (GET /api/audio/analysis/by-filename and the summary endpoint), and
  * the video/estimate-cost endpoint for render cost preview.
  */
-import React, { useState, useEffect, useCallback } from "react";
+import type React from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   BookOpen,
   FileText,

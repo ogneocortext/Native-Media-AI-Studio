@@ -7,7 +7,8 @@
  *  - Presets: flat / warm / bright / vocalPresence / bassBoost / aiStudio
  */
 
-import React, { useCallback, useState, useMemo } from "react";
+import type React from "react";
+import { useCallback, useState, useMemo } from "react";
 import { ChevronDown } from "lucide-react";
 import { DEFAULT_EQ_PRESETS, type EQBand, EQ_MIN_DB, EQ_MAX_DB } from "../audioEQ";
 import { usePanelCollapsed } from "../usePanelCollapsed";

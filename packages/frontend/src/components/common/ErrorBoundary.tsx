@@ -1,4 +1,5 @@
-import React, { Component, type ReactNode } from "react";
+import type React from "react";
+import { Component, type ReactNode } from "react";
 
 interface Props {
   children: ReactNode;

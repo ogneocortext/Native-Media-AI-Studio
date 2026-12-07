@@ -3,7 +3,7 @@
  * Reusable across all pages that accept file uploads.
  */
 
-import React from "react";
+import type React from "react";
 import { Upload, FileAudio, FileImage, FileVideo, X, AlertCircle } from "lucide-react";
 
 interface FileUploadZoneProps {

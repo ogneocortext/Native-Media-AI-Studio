@@ -1,4 +1,5 @@
-import React, { useState, useRef } from "react";
+import type React from "react";
+import { useState, useRef } from "react";
 import { AudioTransport } from "../../../components/audio";
 import { Upload, Music, Loader2, Zap, Lightbulb, CheckCircle2 } from "lucide-react";
 

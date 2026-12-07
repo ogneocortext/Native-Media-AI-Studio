@@ -21,7 +21,8 @@
  * it does not read the library itself. The caller (Visualizer) uses
  * useAudioLibrary() only — not listAudioFiles().
  */
-import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import type React from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import {
   beatPhaseEnvelope,
   createEnvelopeStage,

@@ -3,7 +3,8 @@
  * Allows users to add, edit, and delete beat markers on a timeline
  */
 
-import React, { useState, useCallback, useRef } from "react";
+import type React from "react";
+import { useState, useCallback, useRef } from "react";
 import { Plus, Trash2, Music, Zap, SkipForward, PauseCircle } from "lucide-react";
 import { formatTime } from "../../utils/format";
 import { getSharedAudioContext } from "../../shared/audioContext";

@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------------
 // GpuLongTermOverview.tsx — collapsible VRAM-by-category breakdown over all stored history
 // ---------------------------------------------------------------------------
-import React, { memo, useMemo } from "react";
+import type React from "react";
+import { memo, useMemo } from "react";
 import { Card } from "../../components/common";
 import { formatMB } from "./gpuHelpers";
 

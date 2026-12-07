@@ -1,4 +1,5 @@
-import React, { useState, useRef } from "react";
+import type React from "react";
+import { useState, useRef } from "react";
 import type { AnimObject } from "../types";
 import { useDetectedModels } from "../hooks/useDetectedModels";
 import { SliderRow } from "./SliderRow";

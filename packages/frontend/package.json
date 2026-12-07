@@ -90,7 +90,7 @@
     "rollup-plugin-visualizer": "^7.3.0",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
-    "typescript-eslint": "^8.71.1",
+    "typescript-eslint": "catalog:",
     "vite": "catalog:",
     "vitest": "^5.1.2"
   },

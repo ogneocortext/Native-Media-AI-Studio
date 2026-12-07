@@ -2,7 +2,8 @@
  * StyleTemplateGallery - Visual style selection with preview thumbnails for music videos
  */
 
-import React, { useState } from "react";
+import type React from "react";
+import { useState } from "react";
 import { Check, Sparkles, Palette, Zap, Music, Disc, Flame, Droplets } from "lucide-react";
 
 export interface StyleTemplate {

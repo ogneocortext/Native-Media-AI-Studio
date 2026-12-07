@@ -3,7 +3,7 @@
  * Used in page headers and system monitoring panels.
  */
 
-import React from "react";
+import type React from "react";
 import { Cpu, Thermometer, MemoryStick } from "lucide-react";
 
 interface ResourceBarProps {
