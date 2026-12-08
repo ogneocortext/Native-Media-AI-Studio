@@ -696,6 +696,15 @@ success must call `_cu.cancel_prompt`. Note `DELETE /queue` returns 405 on this
 build; cancel is `GET /queue` then `POST /queue {"delete":[id]}`. Full playbooks
 are in `docs/knowledge-library/backend-debugging-guide.md`.
 
+### Instruction conflicts: declare first
+
+Every executor session — and every executor packet driven from one — opens by
+listing which instructions could conflict on the task and who resolves them
+(the planner). The executor does not settle conflicts alone mid-run. This is
+the first section of every executor report: "Instruction conflicts" (or "none
+found"). The governing docs live in AGENTS.md and docs/plans/tasks/README.md;
+one names the rule, the other references it.
+
 ### Shell / Process Management
 
 **Prefer Python over PowerShell for anything an agent runs.** Measured, not

@@ -136,6 +136,15 @@ message states the rule change, and the owner reviews them. An agent
 must not be able to quietly edit the thing that checks it. See
 AGENTS.md push policy for the full rule.
 
+## Instruction conflicts: declare first
+
+Every executor session — and every executor packet driven from one —
+opens by listing which instructions could conflict on the task and who
+resolves them (the planner). This is the first section of every executor
+report: "Instruction conflicts" (or "none found"). The governing docs
+live in AGENTS.md and docs/plans/tasks/README.md; one names the rule, the
+other references it.
+
 ## Picking the model for a session
 
 Trust tiers live in `tools/model-reliability/roster.md` (A = delegate,
