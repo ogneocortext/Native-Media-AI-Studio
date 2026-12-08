@@ -239,9 +239,11 @@ export function KineticTypographyPage() {
   const [isLoadingAnalysis, setIsLoadingAnalysis] = useState(false);
   const [csvContent, setCsvContent] = useState<string>("");
   const [isTranscribing, setIsTranscribing] = useState(false);
-  const [transcriptionStatus, setTranscriptionStatus] = useState<string>("");
-  const [transcriptionLanguage, setTranscriptionLanguage] = useState<string>("auto");
-  const [hasCachedTranscript, setHasCachedTranscript] = useState<boolean | null>(null);
+const [transcriptionStatus, setTranscriptionStatus] = useState<string>("");
+const [transcriptionLanguage, setTranscriptionLanguage] = useState<string>("auto");
+const [hasCachedTranscript, setHasCachedTranscript] = useState<boolean | null>(null);
+const [transcribeError, setTranscribeError] = useState<string | null>(null);
+const abortControllerRef = useRef<AbortController | null>(null);
   const [showLyricsEditor, setShowLyricsEditor] = useState(false);
   const [lyricsData, setLyricsData] = useState(createDefaultLyricsData());
   const [visualPresetId, setVisualPresetId] = useState("default");
@@ -390,6 +392,13 @@ export function KineticTypographyPage() {
       audio.removeEventListener("ended", onEnded);
     };
   }, [audioUrl]);
+
+  // Abort any in-flight transcription on unmount to avoid orphaned GPU jobs
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   // Demo-mode playback — advance elapsed on a timer when no audio element exists.
   useEffect(() => {
@@ -598,11 +607,22 @@ export function KineticTypographyPage() {
       sections: { type: string; start: number; end: number; energy: number }[] =
         selectedTrack?.sections ?? [],
     ) => {
+      // Cancel any in-flight transcription first
+      abortControllerRef.current?.abort();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+
       setIsTranscribing(true);
+      setTranscribeError(null);
       setTranscriptionStatus("Starting transcription...");
       try {
         setTranscriptionStatus("Transcribing with Whisper...");
-        const result = await transcribeAudio(filename, language);
+        const result = await transcribeAudio(
+          filename,
+          language,
+          undefined,
+          controller.signal,
+        );
         const segments = (result as { segments?: LyricLine[] }).segments;
         if (segments && segments.length > 0) {
           const lines: LyricLine[] = segments.map((l) => ({
@@ -626,10 +646,18 @@ export function KineticTypographyPage() {
           setTranscriptionStatus("Transcription returned no lyrics");
         }
       } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          setTranscriptionStatus("Transcription cancelled");
+          return;
+        }
         const msg = err instanceof Error ? err.message : String(err);
         setTranscriptionStatus(`Transcription failed: ${msg}`);
+        setTranscribeError(msg);
       } finally {
         setIsTranscribing(false);
+        if (abortControllerRef.current === controller) {
+          abortControllerRef.current = null;
+        }
       }
     },
     [transcriptionLanguage, selectedTrack?.beatTimes, selectedTrack?.sections],
@@ -639,6 +667,9 @@ export function KineticTypographyPage() {
     async (filename: string) => {
       const file = libraryFiles.find((f) => f.filename === filename);
       if (!file) return;
+
+      // Cancel any in-flight transcription when selecting a new track
+      abortControllerRef.current?.abort();
 
       const requestId = ++trackRequestRef.current;
 
@@ -1109,6 +1140,11 @@ export function KineticTypographyPage() {
           )}
           {transcriptionStatus && (
             <span className={styles.transcriptionStatus}>{transcriptionStatus}</span>
+          )}
+          {transcribeError && (
+            <span className={`${styles.transcriptionStatus} text-amber-400`}>
+              {transcribeError}
+            </span>
           )}
         </div>
 

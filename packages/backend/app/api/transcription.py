@@ -6,6 +6,7 @@ implementation). Provides endpoints for transcribing audio files with
 word-level timestamps using faster-whisper running locally on CUDA.
 """
 
+import asyncio
 import json
 import logging
 
@@ -14,6 +15,7 @@ from pydantic import BaseModel
 
 from ..services.transcription import (
     DEFAULT_MODEL_SIZE,
+    TRANSCRIPTION_TIMEOUT_S,
     get_audio_path,
     get_transcript_path,
     result_to_lrc,
@@ -61,17 +63,45 @@ async def transcribe_track(request: TranscriptionRequest):
         from ..services.vram_manager import vram_manager
 
         async with vram_manager.work_lane("endpoint:/api/audio/transcribe"):
-            result = await transcribe_audio_async(
+            return await _transcribe_with_timeout(
                 request.filename,
                 str(audio_path),
                 language=request.language,
                 model_size=request.model_size or DEFAULT_MODEL_SIZE,
             )
-
-        return result
+    except HTTPException:
+        raise
     except Exception as e:
-        logger.error(f"Transcription failed: {e}")
-        raise HTTPException(500, f"Transcription failed: {str(e)}") from e
+        logger.error("Transcription failed: %s", e, exc_info=True)
+        raise HTTPException(500, "Transcription failed") from e
+
+
+async def _transcribe_with_timeout(
+    filename: str,
+    audio_path: str,
+    language: str | None,
+    model_size: str,
+) -> dict:
+    """Run transcription with a timeout wrapper.
+
+    Extracted into its own function to keep ``transcribe_track``'s nesting
+    depth shallow for the nesting-depth gate.
+    """
+    try:
+        return await asyncio.wait_for(
+            transcribe_audio_async(filename, audio_path, language=language, model_size=model_size),
+            timeout=TRANSCRIPTION_TIMEOUT_S,
+        )
+    except TimeoutError:
+        logger.warning(
+            "Transcription timed out after %ss for %s",
+            TRANSCRIPTION_TIMEOUT_S,
+            filename,
+        )
+        raise HTTPException(
+            504,
+            f"Transcription timed out after {TRANSCRIPTION_TIMEOUT_S}s",
+        ) from None
 
 
 def _transcript_etag(transcript_path) -> str | None:

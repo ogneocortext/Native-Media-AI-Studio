@@ -25,6 +25,7 @@ import logging
 import os
 import re
 import threading
+import time
 from pathlib import Path
 
 from ..core.config import PROJECT_ROOT
@@ -46,6 +47,14 @@ TRANSCRIPT_DIR.mkdir(parents=True, exist_ok=True)
 # "small" works on most GPUs (~2GB VRAM)
 DEFAULT_MODEL_SIZE = os.getenv("WHISPER_MODEL_SIZE", "large-v3-turbo")
 
+# Maximum time (seconds) a single transcription job may run before being
+# cancelled. Whisper on a 1070 Ti takes ~30-90s for a 3-minute track.
+TRANSCRIPTION_TIMEOUT_S = float(os.getenv("TRANSCRIPTION_TIMEOUT_S", "300"))
+
+# Idle timeout (seconds) after which the Whisper model is unloaded from VRAM
+# to free memory for other workloads (ComfyUI, Ollama, etc.).
+MODEL_IDLE_TIMEOUT_S = float(os.getenv("MODEL_IDLE_TIMEOUT_S", "300"))
+
 # ---------------------------------------------------------------------------
 # Lazy-initialized model (loads on first use to avoid startup delay)
 # ---------------------------------------------------------------------------
@@ -53,6 +62,7 @@ DEFAULT_MODEL_SIZE = os.getenv("WHISPER_MODEL_SIZE", "large-v3-turbo")
 _model = None
 _model_size: str | None = None
 _model_lock = threading.Lock()
+_model_last_used: float | None = None  # monotonic time of last use
 
 
 # ---------------------------------------------------------------------------
@@ -114,10 +124,11 @@ def get_model(model_size: str = DEFAULT_MODEL_SIZE):
     multiple coroutines can call this from different threads simultaneously.
     The lock prevents duplicate model loads.
     """
-    global _model, _model_size
+    global _model, _model_size, _model_last_used
     if _model is None or _model_size != model_size:
         with _model_lock:
             _load_if_needed(model_size)
+    _model_last_used = time.monotonic()
     return _model
 
 
@@ -158,12 +169,13 @@ def unload_model() -> None:
     Callers that need guaranteed GPU availability (e.g. ComfyUI renders)
     should call this when they no longer need transcription.
     """
-    global _model, _model_size
+    global _model, _model_size, _model_last_used
     with _model_lock:
         if _model is not None:
             logger.info("Unloading Whisper model to free VRAM")
             _model = None
             _model_size = None
+            _model_last_used = None
 
 
 def is_model_loaded() -> bool:
@@ -180,6 +192,25 @@ def get_loaded_model_name() -> str | None:
     """
     with _model_lock:
         return _model_size
+
+
+def unload_idle_model() -> None:
+    """Unload the Whisper model if it has been idle longer than
+    ``MODEL_IDLE_TIMEOUT_S``. Safe to call periodically (e.g. from a
+    background task) without blocking.
+    """
+    global _model, _model_size, _model_last_used
+    with _model_lock:
+        if _model is None or _model_last_used is None:
+            return
+        if time.monotonic() - _model_last_used > MODEL_IDLE_TIMEOUT_S:
+            logger.info(
+                "Unloading idle Whisper model (idle %.0fs)",
+                time.monotonic() - _model_last_used,
+            )
+            _model = None
+            _model_size = None
+            _model_last_used = None
 
 
 # Transcription logic
@@ -457,11 +488,14 @@ async def transcribe_audio_async(
 
     # 3. Launch new transcription task
     async def _run() -> dict:
-        result = await asyncio.to_thread(
-            transcribe_audio,
-            audio_path,
-            language,
-            model_size,
+        result = await asyncio.wait_for(
+            asyncio.to_thread(
+                transcribe_audio,
+                audio_path,
+                language,
+                model_size,
+            ),
+            timeout=TRANSCRIPTION_TIMEOUT_S,
         )
         result["filename"] = filename
         # Store audio mtime for cache invalidation on next request
@@ -480,5 +514,11 @@ async def transcribe_audio_async(
     _inflight[filename] = task
     try:
         return await task
+    except asyncio.CancelledError:
+        # Caller cancelled (e.g. navigated away). Stop waiting but the
+        # underlying Whisper thread continues until it finishes; we just
+        # don't wait for the result.
+        task.cancel()
+        raise
     finally:
         _inflight.pop(filename, None)

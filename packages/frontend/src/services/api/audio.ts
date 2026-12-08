@@ -288,18 +288,43 @@ export async function analyzeAllPending(backend = "sonara"): Promise<AnalyzeAllP
 /**
  * Transcribe audio to lyrics.
  * Long-running (up to 5 minutes).
+ *
+ * @param signal Optional AbortSignal to cancel the request (e.g. on navigation away).
+ * @param retries Number of retry attempts on transient failure (default 2).
  */
 export async function transcribeAudio(
   filename: string,
   language?: string,
   modelSize?: string,
+  signal?: AbortSignal,
+  retries = 2,
 ): Promise<TranscriptionResult> {
   const base = getApiBase();
-  return postJson<TranscriptionResult>(
-    `${base}${BASE}/transcribe`,
-    { filename, language, model_size: modelSize },
-    { timeout: 300000 },
-  );
+  let lastError: unknown = null;
+
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return await postJson<TranscriptionResult>(
+        `${base}${BASE}/transcribe`,
+        { filename, language, model_size: modelSize },
+        {
+          timeout: 300000,
+          signal,
+        },
+      );
+    } catch (err) {
+      lastError = err;
+      // Don't retry on auth/validation errors (4xx)
+      if (err instanceof Error && err.message.includes("400")) {
+        throw err;
+      }
+      if (attempt < retries) {
+        // Exponential backoff: 1s, 2s
+        await new Promise((r) => setTimeout(r, (attempt + 1) * 1000));
+      }
+    }
+  }
+  throw lastError;
 }
 
 /**
