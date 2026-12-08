@@ -25,7 +25,7 @@ Code: `packages/backend/app/agents/`
   vs Ollama path).
 
 ### T-AGT-02 — Build the agent LLM decision loop
-- **Status:** done
+- **Status:** todo
 - **Goal:** The T-AGT-01 spec implemented to its acceptance test.
 - **Files:** packages/backend/app/agents/, packages/backend/app/adapters/ollama.py
 - **Acceptance:** The T-AGT-01 acceptance test passes; result logged to
@@ -40,6 +40,7 @@ Code: `packages/backend/app/agents/`
   Backend tests: 94 passed, 1 pre-existing VRAM failure (unrelated).
   Not yet end-to-end tested against a live LLM (acceptance test for
   T-AGT-02 requires a track driven analyze→plan by model tool-calls).
+- **Last session:** Maya, 2026-12-08 — Status corrected from done to todo at the owner's word. The implementation landed 2026-10-27, but the item's acceptance (the T-AGT-01 acceptance test passes; result logged to tools/model-reliability/observed.jsonl; ledger §3.7 updated) was never met: the 2026-10-27 session itself records the loop was not end-to-end tested against a live LLM. The done status overstated completion. Remaining work is the acceptance test only; the implementation is not in question.
 
 ### T-AGT-03 — Ground 3D code generation: API retrieval + traceback-first loop
 - **Status:** todo
