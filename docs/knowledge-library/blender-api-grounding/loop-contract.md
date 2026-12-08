@@ -80,7 +80,7 @@ On success:
 |------|---------------|------------|
 | Planner | Scene design, object placement, timing | Tier A (8B+) |
 | Coder | Writing bpy code, fixing tracebacks | Tier A (8B+) |
-| Rer | Retrieving API docs, finding correct socket names | 4B/9B |
+| Retriever | Retrieving API docs, finding correct socket names | 4B/9B |
 | Verifier | Checking renders, validating output | 4B/9B |
 
 ## Security Rules

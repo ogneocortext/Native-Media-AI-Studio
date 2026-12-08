@@ -29,7 +29,7 @@ type: reference
 | Operator | Description |
 |----------|-------------|
 | `bpy.ops.import_scene.gltf(filepath="...")` | Import GLTF/GLB file |
-| `bpy.ops.export_scene.glb(filepath="...")` | Export as GLB |
+| `bpy.ops.export_scene.gltf(filepath="...", export_format='GLB')` | Export as GLB |
 | `bpy.ops.wm.open_mainfile(filepath="...")` | Open a .blend file |
 | `bpy.ops.wm.save_mainfile(filepath="...")` | Save current .blend file |
 
@@ -67,7 +67,7 @@ bpy.ops.import_scene.gltf(filepath="//model.glb")
 ### Export GLB
 ```python
 import bpy
-bpy.ops.export_scene.glb(filepath="//output.glb")
+bpy.ops.export_scene.gltf(filepath="//output.glb", export_format='GLB')
 ```
 
 ## See Also
@@ -75,8 +75,5 @@ bpy.ops.export_scene.glb(filepath="//output.glb")
 - [[bpy.context]] — Context API
 - [[bpy.data]] — Data blocks
 - [[bpy.types.Object]] — Object type reference
-
-## See Also
-
 - [[/docs/knowledge-library/blender-mcp]] — Blender MCP integration
 - [[/docs/knowledge-library/3d-viz-code-harnesses-2026]] — 3D code harness overview

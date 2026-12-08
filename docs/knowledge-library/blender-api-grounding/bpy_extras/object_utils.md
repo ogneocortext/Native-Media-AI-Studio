@@ -23,6 +23,7 @@ type: reference
 ### Project 3D point to 2D camera space
 ```python
 import bpy
+import mathutils
 from bpy_extras.object_utils import world_to_camera_view
 
 scene = bpy.context.scene
@@ -53,8 +54,5 @@ is_visible = 0.0 <= co_2d.x <= 1.0 and 0.0 <= co_2d.y <= 1.0 and co_2d.z > 0
 - [[bpy.context]] — Context API
 - [[bpy.types.Object]] — Object type
 - [[mathutils.Vector]] — Math utilities
-
-## See Also
-
 - [[/docs/knowledge-library/blender-mcp]] — Blender MCP integration
 - [[/docs/knowledge-library/3d-viz-code-harnesses-2026]] — 3D code harness overview

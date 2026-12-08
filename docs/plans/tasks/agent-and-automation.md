@@ -44,7 +44,7 @@ Code: `packages/backend/app/agents/`
 - **Last session:** Devin, 2026-12-08 — Ran the acceptance test live on a throwaway backend (:8014) per t-agt-02-acceptance-test-packet-2026-12-08. Found and fixed five real contract bugs first: chat_with_tools posted to a nonexistent /api/ollama/chat path (real route /api/integrations/ollama/chat), no raw_tool_calls passthrough (backend ran its own scene-tool loop and ate agent tools), audio_analyze hit a 404 route (now POST /api/audio/ensure-analysis), llm_driver hardcoded "atomic_chat" (now tracks the served driver from the response), and tool results could overflow context (capped at 6000 chars). Atomic Chat adapter fixes: caller-supplied Ollama-style model names were forwarded verbatim and 400'd (resident /v1/models id now always wins), and history tool_calls missing "type"/string arguments were rejected by Atomic's parser (normalized in _chat_request and _stream_chat). Runs: agt02-run-b6-ollama — ok=true, 9 iterations, llm_driver=ollama, model chose audio_analyze then remix_preview (5x HTTP 422 schema failures — see caveat) then media_list+health, clean finish in 196s. agt02-run-a3-atomic — llm_driver=atomic_chat, 12 iterations, 12 tool calls logged, aborted at max-iters: Qwen never produced a schema-valid remix_preview recipe. agt02-run-c-missing — nonexistent track: audio_analyze 404 surfaced as a logged tool error, agent recovered via audio_list and completed ok=true in 4 iterations. State files persist llm_driver/llm_iterations/llm_tool_calls/llm_aborted under output/agent-state/. Caveat: neither 4B model could satisfy the remix_preview schema (slots[].layers[] requires track+stem+energy objects); the loop contract is proven but that tool's schema may need a simpler shape or examples for small models — candidate follow-up, not a loop defect. Result logged to observed.jsonl; ledger §3.7 updated.
 
 ### T-AGT-03 — Ground 3D code generation: API retrieval + traceback-first loop
-- **Status:** todo
+- **Status:** done
 - **Goal:** When an agent writes bpy or GLSL for the studio, it
   works from retrieved API documentation (the BlenderRAG pattern)
   under a loop budget set by the 3DCodeBench evidence —
@@ -78,8 +78,15 @@ Code: `packages/backend/app/agents/`
   and role rule is written in the knowledge doc; the bridge
   comparison note is recorded; the trial script's headless run is
   logged in Last session.
-- **Last session:** Orion, 2026-11-01 — Item created with the
-  knowledge doc; not started.
+- **Last session:** Maya, 2026-12-08 — Delivered in 4abccdd3
+  (Kilo seat): the retrieval pack, loop contract, and bridge
+  comparison landed under docs/knowledge-library/blender-api-grounding/;
+  the headless trial run through Blender 5.3 is reported in that
+  commit. Graded by Maya the same day; corrections landed with
+  this entry: the export operator aligned to the repo's working
+  export_scene.gltf, duplicated See Also sections merged, the
+  Retriever role name fixed, and a missing mathutils import
+  added. Item created by Orion, 2026-11-01.
 
 ### T-AGT-04 — Add a bolt-local scout agent definition (Kilo)
 - **Status:** todo
