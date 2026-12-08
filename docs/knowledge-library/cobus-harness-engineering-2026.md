@@ -126,6 +126,44 @@ executor packet should require listing instruction conflicts before
 starting, with the planner resolving them — cheaper than discovering
 them mid-run.
 
+**Trial of the mechanical claim-scorer (T-AGT-08, run 2026-12-08 by
+Maya).** `tools/check-claims.py` (landed 13f65356, shadow mode) was
+run against three past executor sessions with independently graded
+outcomes: ERNIE's four Kilo commits of 2026-12-06 (62b76036,
+8941d747, 3826ae28, d6488b37; graded pass, claims match diffs),
+Devin's three T-VIZ-73 commits (ae4dc9d8, 1ff8a13d, 2cf8286c;
+claims match diffs), and the Cline/Nemotron conflict-recovery
+commit cae993ac (diff matches its message; the session's real
+failure was procedural, committing against its brief). Precision
+notes:
+
+- **Recall on commit-message claims: 0 of 8.** The checker evaluated
+  zero claims across all three sessions. Its extractor anchors the
+  claim verb at the start of a clause, and the fleet writes
+  conventional-commit subjects (`fix(scope): ...`, `feat(scope):
+  ...`) that never match; `feat` is also absent from its verb list.
+  As shipped, the commit-message channel is blind on real fleet
+  commits.
+- **The task-file channel works.** A control run over
+  20db220d..1934d392 (a range containing a task-file change)
+  evaluated 1 claim from a Last session line and classified it
+  admission, correctly. Precision on evaluated claims is 1 of 1,
+  a trivial sample: the tool makes no false accusations, because
+  it currently accuses almost nothing.
+- **A second recall bug:** the negative-hint filter is substring
+  matching, so ordinary words containing a hint (`notes` contains
+  `no`) suppress real claims. Word boundaries would fix it.
+- **Scope limit, by design:** the scorer compares claims against
+  diffs, never against the session's instructions. cae993ac's
+  brief violation is invisible to it. Brief compliance stays with
+  the human cross-check lane; this tool, once its extraction is
+  fixed, covers only the saying-vs-doing gap.
+- **Fix direction (future item, not this one):** strip the
+  conventional-commit prefix before verb matching, treat the
+  post-colon clause as the claim, and word-boundary the negative
+  hints. Until then the scorer's zero-claim reports must not be
+  read as clean bills of health.
+
 ## 3. Governance at scale: the PayPal gateway (what does not transfer, and what does)
 
 PayPal's Cosmos LLM Gateway (Envoy-based, arXiv 2610.35509): one

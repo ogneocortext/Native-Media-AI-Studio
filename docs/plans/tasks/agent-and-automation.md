@@ -243,7 +243,7 @@ Code: `packages/backend/app/agents/`
 - **Last session:** — not started.
 
 ### T-AGT-08 — Claim-scoring pass for executor reports
-- **Status:** todo
+- **Status:** done
 - **Goal:** A report-only checker that scores executor session reports
   against their evidence (the commit's own diff, named check outputs),
   classifying completion claims with the taxonomy from
@@ -266,12 +266,17 @@ Code: `packages/backend/app/agents/`
   recorded in the Cobus doc; no existing gate behavior changed.
 - **Last session:** Maya, 2026-12-08 — Tool landed in 13f65356
   (Kilo seat): tools/check-claims.py, report-only shadow mode.
-  Verified by Maya the same day: ran on range 20db220d..1934d392
-  and produced a readable per-claim report (1 claim evaluated,
-  classified admission), exit 0, no gate behavior changed.
-  Remaining: plan step 3, the trial on three past executor
-  sessions with precision notes appended to the Cobus doc.
-  Registered 2026-11-07 by Orion (Cobus follow-up 1).
+  Trial run by Maya the same day against three past executor
+  sessions with known outcomes (ERNIE 2026-12-06, Devin
+  T-VIZ-73, Cline/Nemotron cae993ac): the checker runs and its
+  task-file channel classifies correctly, but recall on
+  commit-message claims is 0 of 8 — conventional-commit subjects
+  never match its verb-anchored extractor. Precision notes,
+  including the substring negative-hint bug and the fix
+  direction, are recorded in the Cobus doc §2. Acceptance met
+  as scoped (v1, shadow mode); the extraction fix is future
+  work, not this item. Registered 2026-11-07 by Orion
+  (Cobus follow-up 1).
 
 ### T-AGT-09 — Protect the monitors: owner-review rule for checker and roster changes
 - **Status:** done
