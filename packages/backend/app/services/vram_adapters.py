@@ -141,24 +141,50 @@ async def _reload_ollama_models(model_name: str) -> bool:
 
 
 def _unload_atomic_chat_models_sync() -> list[str]:
-    """Unload Atomic Chat's resident model via Ollama's API.
+    """Unload Atomic Chat's resident model when an unload path exists.
 
-    Atomic Chat is a wrapper around Ollama -- it loads its model through
-    Ollama's `/api/generate`. So unloading means calling Ollama's generate
-    with `keep_alive: 0` for Atomic Chat's model name. Returns list of
-    unloaded model names.
+    Current Atomic Chat runs its own llama-server (llama.cpp), which exposes
+    no unload API -- residency ends only when the user switches models or
+    quits the app, so this returns ``[]`` for that backend rather than
+    guessing. The legacy architecture proxied Ollama, where
+    ``keep_alive: 0`` worked; that path is kept but gated on /v1/models
+    reporting an Ollama-owned backend, because POSTing an Atomic Chat model
+    name to Ollama otherwise loads or evicts the wrong model entirely.
     """
+    import os
     import urllib.request
 
+    from ..core.urls import atomic_chat_url
+
+    api_key = os.getenv("ATOMIC_CHAT_API_KEY", "").strip()
+    headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+    try:
+        req = urllib.request.Request(atomic_chat_url("/v1/models"), headers=headers)
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            data = json.loads(resp.read())
+    except Exception as exc:
+        logger.debug("VRAM Manager: Atomic Chat /v1/models unreachable: %s", exc)
+        return []
+
+    models = data.get("data") or []
+    owners = {str(m.get("owned_by") or "") for m in models}
+    if not any("ollama" in o.lower() for o in owners):
+        resident = [m.get("id", "") for m in models if m.get("id")]
+        logger.warning(
+            "VRAM Manager: Atomic Chat runs a native llama-server (%s); "
+            "no unload API exists -- resident model(s) %s must be unloaded "
+            "manually in the Atomic Chat UI",
+            ", ".join(sorted(owners)) or "unknown",
+            resident,
+        )
+        return []
+
+    # Legacy Ollama-backed Atomic Chat: unload via Ollama's keep_alive=0.
     unloaded: list[str] = []
     model_name = _resolve_atomic_chat_model(None)
     if model_name:
         unloaded.append(model_name)
     else:
-        # No provider registered or provider returned None. Do NOT fall back
-        # to scanning Ollama's process list -- that could unload Ollama's own
-        # model (e.g. gemma4) thinking it belongs to Atomic Chat. Only the
-        # provider knows which model Atomic Chat loaded.
         logger.debug(
             "VRAM Manager: No Atomic Chat model name available; skipping "
             "atomic-chat unload to avoid unloading Ollama's model"

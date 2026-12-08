@@ -24,6 +24,10 @@ router = APIRouter(tags=["Integrations-VRAM"])
 @router.get("/vram/status")
 async def get_vram_status() -> dict:
     """Get current VRAM status and GPU workload information"""
+    # Refresh resident-model flags before reporting: they are only synced at
+    # workload entry points, so without this the status payload shows stale
+    # ollama_loaded/atomic_chat_loaded for externally-loaded models.
+    await vram_manager.sync_resident_state()
     vram = await vram_manager.get_vram_status()
     status = vram_manager.get_status()
     return {

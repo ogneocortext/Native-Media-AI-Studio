@@ -49,8 +49,8 @@ from .vram_config import (
     VRAM_WARNING,
 )
 from .vram_monitor import (
+    _fetch_atomic_chat_resident_models,
     _fetch_resident_models,
-    classify_resident_models,
 )
 from .vram_monitor import (
     get_vram_status as _monitor_get_vram_status,
@@ -144,15 +144,20 @@ class VRAMManager:
         wrong assumption means a ~10.8 GB OOM (gemma4 ~6 GB + qwen3.5 ~4.8 GB).
         """
         try:
-            resident = await _fetch_resident_models()
-            self._ollama_loaded, self._atomic_chat_loaded = classify_resident_models(resident)
-            # Track which model names are resident for idempotent switching.
-            ollama_names = [m for m in resident if m.lower().startswith(("gemma4", "llama"))]
-            ac_names = [
-                m for m in resident if m.lower().startswith("qwen3") or "qwen3_5" in m.lower()
-            ]
-            self._ollama_model_name = ollama_names[0] if ollama_names else None
-            self._atomic_chat_model_name = ac_names[0] if ac_names else None
+            # Residents are per-backend: Ollama's /api/ps sees only Ollama
+            # models, Atomic Chat's /v1/models sees only its own llama-server
+            # session. Name-prefix classification cannot tell them apart --
+            # both backends can serve a qwen3.5 family model.
+            ollama_resident, atomic_resident = await asyncio.gather(
+                _fetch_resident_models(),
+                _fetch_atomic_chat_resident_models(),
+            )
+            self._ollama_loaded = bool(ollama_resident)
+            self._ollama_model_name = ollama_resident[0] if ollama_resident else None
+            self._atomic_chat_loaded = bool(atomic_resident)
+            self._atomic_chat_model_name = (
+                atomic_resident[0] if atomic_resident else None
+            )
         except Exception as exc:
             logger.warning("VRAM resident state sync failed: %s", exc)
             # Leave flags unchanged on failure - safer than assuming wrong state
@@ -1376,6 +1381,12 @@ class VRAMManager:
         Returns:
             Action dict if intervention needed, None if OK
         """
+        # The resident flags are only refreshed at workload entry points;
+        # without a sync here a model loaded externally (Atomic Chat UI,
+        # manual ollama run, another agent) leaves them False and the
+        # emergency offload below never fires -- exactly what happened on
+        # 2026-12-08 when VRAM sat at 94%+ with two resident models.
+        await self.sync_resident_state()
         vram = await self.get_vram_status()
         if not vram.get("available"):
             return None

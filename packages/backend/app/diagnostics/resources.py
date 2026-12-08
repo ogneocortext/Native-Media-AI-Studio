@@ -164,6 +164,10 @@ class ResourceMonitor:
         # be evicted mid-inference, which shows up as empty responses.
         self._last_auto_cleanup_at = 0.0
         self._cleanup_cooldown_seconds = 300.0
+        # VRAM-critical cleanup gets its own cooldown clock: a RAM cleanup
+        # firing minutes earlier must not leave a critical VRAM state
+        # unaddressed for the rest of the window.
+        self._last_vram_cleanup_at = 0.0
         self._gpustat_available = False
         self._nvml_available = False
         self._win32pdh_available: bool | None = None  # cached availability probe
@@ -968,8 +972,15 @@ class ResourceMonitor:
             logger.debug(f"torch.cuda fallback failed: {e}")
             return None
 
-    async def cleanup_system_memory(self) -> dict[str, Any]:
-        """Attempt to free system RAM when critical. Returns actions taken."""
+    async def cleanup_system_memory(
+        self, *, force_ollama_offload: bool = False
+    ) -> dict[str, Any]:
+        """Attempt to free system RAM when critical. Returns actions taken.
+
+        ``force_ollama_offload`` skips the RAM>=85% gate on the Ollama
+        offload step; used when the trigger is VRAM-critical rather than
+        RAM-critical, where resident GPU models are the actual problem.
+        """
         actions = []
         try:
             import gc
@@ -993,7 +1004,7 @@ class ResourceMonitor:
         self._cleanup_old_temp_files(actions)
 
         # Try to offload Ollama via the VRAM manager if still high
-        await self._maybe_offload_ollama(actions)
+        await self._maybe_offload_ollama(actions, force=force_ollama_offload)
 
         return {"actions": actions}
 
@@ -1027,12 +1038,16 @@ class ResourceMonitor:
             pass
 
     @staticmethod
-    async def _maybe_offload_ollama(actions: list[str]) -> None:
-        """Offload Ollama models when system RAM is still >= 85%."""
+    async def _maybe_offload_ollama(actions: list[str], *, force: bool = False) -> None:
+        """Offload Ollama models when system RAM is still >= 85%.
+
+        ``force`` (VRAM-critical trigger) offloads regardless of RAM --
+        the resident GPU model is what must leave the card.
+        """
         try:
             import psutil
 
-            if psutil.virtual_memory().percent >= 85:
+            if force or psutil.virtual_memory().percent >= 85:
                 from ..services.vram_adapters import _unload_ollama_models
 
                 unloaded = await _unload_ollama_models()
@@ -1041,18 +1056,27 @@ class ResourceMonitor:
         except Exception:
             pass
 
-    async def _maybe_auto_cleanup(self) -> Any:
+    async def _maybe_auto_cleanup(self, *, for_vram: bool = False) -> Any:
         """Run destructive cleanup at most once per cooldown window.
 
-        Returns the cleanup actions taken, or a skip marker. Warnings keep
-        broadcasting every cycle regardless - only the cleanup is throttled.
+        ``for_vram`` marks a VRAM-critical trigger: it uses a separate
+        cooldown clock and forces the Ollama offload step regardless of
+        system RAM. Returns the cleanup actions taken, or a skip marker.
+        Warnings keep broadcasting every cycle regardless - only the
+        cleanup is throttled.
         """
         now = time.monotonic()
-        if now - self._last_auto_cleanup_at < self._cleanup_cooldown_seconds:
+        last = self._last_vram_cleanup_at if for_vram else self._last_auto_cleanup_at
+        if now - last < self._cleanup_cooldown_seconds:
             return "skipped (cooldown)"
-        self._last_auto_cleanup_at = now
-        cleanup = await self.cleanup_system_memory()
-        logger.warning(f"System RAM critical, cleanup: {cleanup['actions']}")
+        if for_vram:
+            self._last_vram_cleanup_at = now
+            cleanup = await self.cleanup_system_memory(force_ollama_offload=True)
+        else:
+            self._last_auto_cleanup_at = now
+            cleanup = await self.cleanup_system_memory()
+        trigger = "VRAM" if for_vram else "RAM"
+        logger.warning(f"{trigger} critical, cleanup: {cleanup['actions']}")
         return cleanup["actions"]
 
     async def check_all(self) -> list[dict[str, Any]]:
@@ -1077,6 +1101,10 @@ class ResourceMonitor:
             # Include process breakdown (with names) in warning details for visibility
             processes, _ = await self._get_gpu_processes()
             vram_warning["details"]["processes"] = await self._enrich_process_names(processes)
+            if vram_warning["level"] == WarningLevel.CRITICAL:
+                # VRAM-critical gets the same throttled cleanup RAM-critical
+                # gets, with the Ollama offload forced on regardless of RAM.
+                vram_warning["cleanup"] = await self._maybe_auto_cleanup(for_vram=True)
             warnings.append(vram_warning)
 
         # VRAM Manager: Check and prevent OOM

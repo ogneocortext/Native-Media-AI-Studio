@@ -13,7 +13,7 @@ import logging
 import urllib.request
 from typing import Any
 
-from ..core.urls import ollama_url
+from ..core.urls import atomic_chat_url, ollama_url
 from .vram_config import VRAM_CRITICAL, VRAM_WARNING
 from .vram_types import GPUState
 
@@ -38,6 +38,14 @@ except Exception:
 _resident_cache: list[str] = []
 _resident_cache_ts: float = 0.0
 _RESIDENT_CACHE_TTL_S = 2.0
+
+#: Atomic Chat residency cache. Atomic Chat runs its own llama-server (not
+#: Ollama), so Ollama's /api/ps never reports it; its OpenAI-compatible
+#: /v1/models endpoint is the only source of truth. 5s TTL: residency changes
+#: only when the user switches models in the Atomic Chat UI.
+_atomic_resident_cache: list[str] = []
+_atomic_resident_cache_ts: float = 0.0
+_ATOMIC_RESIDENT_CACHE_TTL_S = 5.0
 
 
 def _fetch_resident_models_sync() -> list[str]:
@@ -73,21 +81,39 @@ async def _fetch_resident_models() -> list[str]:
     return await asyncio.to_thread(_fetch_resident_models_sync)
 
 
-def _base_name(name: str) -> str:
-    """Strip quant suffix and lowercase for model-name comparison."""
-    return str(name or "").split(":")[0].lower()
+def _fetch_atomic_chat_resident_models_sync() -> list[str]:
+    """Sync body of :func:`_fetch_atomic_chat_resident_models`.
 
-
-def classify_resident_models(resident_models: list[str]) -> tuple[bool, bool]:
-    """Classify resident models into Ollama-loaded and Atomic Chat-loaded flags.
-
-    Ollama loads gemma4/llama family; Atomic Chat loads qwen3/qwen3_5 family.
-    Returns (ollama_loaded, atomic_chat_loaded).
+    Returns the model ids Atomic Chat reports via GET /v1/models. Never
+    raises: unreachable server, missing API key, or parse errors all return
+    an empty list (treated as "nothing resident" for load/unload decisions).
     """
-    names = {_base_name(m) for m in resident_models}
-    ollama_loaded = any(n.startswith(("gemma4", "llama")) for n in names)
-    atomic_chat_loaded = any(n.startswith("qwen3") or "qwen3_5" in n for n in names)
-    return ollama_loaded, atomic_chat_loaded
+    import os
+    import time
+
+    global _atomic_resident_cache, _atomic_resident_cache_ts
+    now = time.monotonic()
+    if now - _atomic_resident_cache_ts < _ATOMIC_RESIDENT_CACHE_TTL_S:
+        return list(_atomic_resident_cache)
+    try:
+        headers: dict[str, str] = {}
+        api_key = os.getenv("ATOMIC_CHAT_API_KEY", "").strip()
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+        req = urllib.request.Request(atomic_chat_url("/v1/models"), headers=headers)
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            data = json.loads(resp.read())
+        models = [m.get("id", "") for m in (data.get("data") or []) if m.get("id")]
+        _atomic_resident_cache = models
+        _atomic_resident_cache_ts = now
+        return models
+    except Exception:
+        return []
+
+
+async def _fetch_atomic_chat_resident_models() -> list[str]:
+    """Return model ids Atomic Chat currently has resident. Never raises."""
+    return await asyncio.to_thread(_fetch_atomic_chat_resident_models_sync)
 
 
 async def get_vram_status(
@@ -236,10 +262,13 @@ __all__ = [
     "_resident_cache",
     "_resident_cache_ts",
     "_RESIDENT_CACHE_TTL_S",
+    "_atomic_resident_cache",
+    "_atomic_resident_cache_ts",
+    "_ATOMIC_RESIDENT_CACHE_TTL_S",
     "_fetch_resident_models_sync",
     "_fetch_resident_models",
-    "_base_name",
-    "classify_resident_models",
+    "_fetch_atomic_chat_resident_models_sync",
+    "_fetch_atomic_chat_resident_models",
     "get_vram_status",
     "_get_vram_gpustat_sync",
     "_get_vram_nvml_sync",

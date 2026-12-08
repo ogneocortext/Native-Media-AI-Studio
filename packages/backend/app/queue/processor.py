@@ -414,13 +414,13 @@ class JobProcessor:
         if now - last_queue_stats >= 30.0:
             last_queue_stats = now
             try:
-                stats = await queue_manager.get_queue_stats()
+                stats = await queue_manager.get_stats()
                 await event_bus.emit_queue_stats(QueueEventData(
-                    queued=stats.get("queued", 0),
-                    running=stats.get("running", 0),
-                    completed=stats.get("completed", 0),
-                    failed=stats.get("failed", 0),
-                    total=stats.get("total", 0),
+                    queued=stats.queued,
+                    running=stats.running,
+                    completed=stats.completed,
+                    failed=stats.failed,
+                    total=stats.total_jobs,
                 ))
             except Exception as e:
                 logger.debug("Queue stats broadcast failed: %s", e)
