@@ -164,6 +164,35 @@ notes:
   hints. Until then the scorer's zero-claim reports must not be
   read as clean bills of health.
 
+### Skill-atrophy countermeasures — precision notes
+
+The Cobus §6 verdict names skill atrophy as one of three diagnosis
+categories, but leaves the countermeasure design open. The studio's
+concrete implementation:
+
+- **Load-bearing judgments identified:** (1) headed visual
+  verification — owner sees rendered output, not just metrics; (2)
+  diff review — owner reads raw diffs without AI assistance; (3)
+  audio quality — owner listens to generated output, not just reads
+  metrics; (4) prompt evaluation — owner authors prompts unaided,
+  not from templates. These are the four judgments whose dulling
+  most silently degrades oversight quality.
+- **Cadence per judgment:** weekly for visual/diff/audio (highest
+  decay rate), monthly for prompt evaluation (slowest decay). Each
+  rep is logged in the behavior ledger with date, judgment made, and
+  outcome. Cadence is owner-determined: the owner picks which reps
+  are worth their time before anything is adopted.
+- **Planted-defect spot checks:** where cheap (code review, text
+  generation), one planted-defect case per cycle; the executor should
+  catch it or the rep is scored as missed. This catches "I looked but
+  didn't see" drift before it becomes structural.
+- **Second-model review:** where cheap, a second model reviews the
+  same artifact rather than the same model twice. This catches
+  model-specific blind spots, not just human fatigue.
+- **Rationale:** the alternative — more process, more approval
+  gates — costs more than it's worth for a one-owner studio. The
+  countermeasure is deliberate practice, not bureaucracy.
+
 ## 3. Governance at scale: the PayPal gateway (what does not transfer, and what does)
 
 PayPal's Cosmos LLM Gateway (Envoy-based, arXiv 2610.35509): one
