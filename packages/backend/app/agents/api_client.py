@@ -15,7 +15,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
 
 import httpx
 
@@ -170,7 +169,8 @@ class NMAApiClient:
         """Run audio analysis on a file. Returns tempo, beats, sections, energy."""
         return await self._request(
             "POST",
-            f"/api/audio/analysis?filename={quote(filename, safe='')}",
+            "/api/audio/ensure-analysis",
+            {"filename": filename, "backend": "sonara"},
             idempotency_key=make_idempotency_key(
                 tenant="agent",
                 operation="audio_analyze",
@@ -315,7 +315,7 @@ class NMAApiClient:
     ) -> dict[str, Any]:
         """Chat with the LLM backend with tool-calling support.
 
-        Calls POST /api/ollama/chat. Returns the raw response dict which
+        Calls POST /api/integrations/ollama/chat. Returns the raw response dict which
         includes ``message`` (with optional ``tool_calls``) and any
         tool results already executed by the backend adapter.
 
@@ -330,6 +330,10 @@ class NMAApiClient:
             "model": model,
             "stream": False,
             "max_tool_calls": max_tool_calls,
+            # The agent loop executes NMA tools itself; the chat endpoint
+            # must return the adapter's raw message (with unexecuted
+            # tool_calls) instead of running its own scene-tool loop.
+            "raw_tool_calls": True,
         }
         if tools is not None:
             data["tools"] = tools
@@ -339,4 +343,6 @@ class NMAApiClient:
             data["history"] = history
         if think is not None:
             data["think"] = think
-        return await self._request("POST", "/api/ollama/chat", data, circuit_name="ollama_chat")
+        return await self._request(
+            "POST", "/api/integrations/ollama/chat", data, circuit_name="ollama_chat"
+        )

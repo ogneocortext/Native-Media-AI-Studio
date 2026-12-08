@@ -51,6 +51,7 @@ from app.agents.resilience import (
     make_idempotency_key,
     retry_with_backoff,
 )
+from app.core.config import config
 from app.services.agent_memory import AgentMemoryService
 
 
@@ -65,7 +66,7 @@ class NMAAgent:
         self.session_id = session_id or (f"nma-agent-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}")
         self.trace_id = uuid.uuid4().hex[:16]
         self.state = AgentState(self.session_id).load()
-        self.api = NMAApiClient(api_base)
+        self.api = NMAApiClient(api_base, timeout=300.0)
         # Per-dependency circuit breakers
         self._breakers: dict[str, CircuitBreaker] = {}
         self._log(f"Agent session started: {self.session_id} (trace={self.trace_id})")
@@ -439,6 +440,7 @@ class NMAAgent:
     # LLM decision loop (T-AGT-01 / T-AGT-02)
     # ------------------------------------------------------------------
     LLM_MAX_ITERATIONS = 12
+    _TOOL_RESULT_MAX_CHARS = 6000
 
     def _llm_tool_definitions(self) -> list[dict[str, Any]]:
         """Tool schemas the LLM can call, mapped to NMAApiClient methods."""
@@ -721,23 +723,37 @@ class NMAAgent:
         self.state.update(llm_iterations=0, llm_aborted=False, llm_tool_calls=[])
 
         start_ms = datetime.now(UTC).timestamp() * 1000
+        served_driver = "atomic_chat" if config.atomic_chat_enabled else "ollama"
 
         for iteration in range(max_iters):
             self.state.update(llm_iterations=iteration + 1)
 
-            response = await self.api.chat_with_tools(
-                message=history[-1]["content"] if history else goal,
-                tools=tools,
-                model="qwen3.5:4b",
-                system=system_prompt,
-                history=history[:-1] if len(history) > 1 else None,
-                max_tool_calls=5,
-            )
+            try:
+                response = await self.api.chat_with_tools(
+                    message=history[-1]["content"] if history else goal,
+                    tools=tools,
+                    model="qwen3.5:4b",
+                    system=system_prompt,
+                    history=history[:-1] if len(history) > 1 else None,
+                    max_tool_calls=5,
+                )
+            except Exception as e:
+                self._log(f"LLM chat request failed: {e}", "error")
+                self.state.update(llm_aborted=True, llm_driver=served_driver)
+                return {
+                    "ok": False,
+                    "iterations": iteration,
+                    "message": f"LLM chat request failed: {e}",
+                    "tool_calls": tool_call_log,
+                    "aborted": True,
+                }
 
             if response is None:
                 self._log("LLM chat failed -- aborting loop", "error")
-                self.state.update(llm_aborted=True)
+                self.state.update(llm_aborted=True, llm_driver=served_driver)
                 break
+
+            served_driver = response.get("llm_driver") or served_driver
 
             message = response.get("message", {})
             tool_calls = message.get("tool_calls", [])
@@ -754,7 +770,7 @@ class NMAAgent:
             if not tool_calls:
                 # LLM says it's done -- record final answer and exit
                 self._log(f"LLM loop complete after {iteration + 1} iterations")
-                self.state.update(llm_driver="atomic_chat")
+                self.state.update(llm_driver=served_driver)
 
                 # System 2: store the completed episode
                 end_ms = datetime.now(UTC).timestamp() * 1000
@@ -766,7 +782,7 @@ class NMAAgent:
                     success=True,
                     duration_ms=int(end_ms - start_ms),
                     tools_used=[tc.get("function", {}).get("name", "") for tc in tool_call_log],
-                    llm_driver="atomic_chat",
+                    llm_driver=served_driver,
                     iterations=iteration + 1,
                 )
                 return {
@@ -799,13 +815,22 @@ class NMAAgent:
                     call_record["error"] = None
                     self._log(f"LLM tool call: {fn_name}({fn_args}) -> ok")
 
-                    # Feed result back as a tool message
+                    # Feed result back as a tool message. Tool results can
+                    # be huge (audio_list dumps the whole outputs library,
+                    # ~200 KB), which overflows the model's context window
+                    # on the next chat call -- cap the payload.
+                    tool_content = (
+                        json.dumps(result) if not isinstance(result, str) else result
+                    )
+                    if len(tool_content) > self._TOOL_RESULT_MAX_CHARS:
+                        tool_content = (
+                            tool_content[: self._TOOL_RESULT_MAX_CHARS]
+                            + "...[truncated]"
+                        )
                     history.append(
                         {
                             "role": "tool",
-                            "content": json.dumps(result)
-                            if not isinstance(result, str)
-                            else result,
+                            "content": tool_content,
                             "tool_call_id": tc.get("id", ""),
                         }
                     )
@@ -823,9 +848,10 @@ class NMAAgent:
                     )
 
                 tool_call_log.append(call_record)
+                self.state.update(llm_tool_calls=list(tool_call_log))
 
         # Max iterations reached without completion
-        self.state.update(llm_aborted=True, llm_driver="atomic_chat")
+        self.state.update(llm_aborted=True, llm_driver=served_driver)
         self._log(f"LLM loop aborted after {max_iters} iterations", "warning")
 
         # System 2: store the aborted episode
@@ -839,7 +865,7 @@ class NMAAgent:
             duration_ms=int(end_ms - start_ms),
             tools_used=[tc.get("function", {}).get("name", "") for tc in tool_call_log],
             error_message="max_iterations_exceeded",
-            llm_driver="atomic_chat",
+            llm_driver=served_driver,
             iterations=max_iters,
         )
         return {

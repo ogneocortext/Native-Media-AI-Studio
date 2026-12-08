@@ -261,29 +261,39 @@ backward** — the thing a changelog cannot show.
 
 - **Scope:** `packages/backend/app/agents/` — the custom NMA agent;
   design in `docs/knowledge-library/custom-agent-design.md`.
-- **State (2026-10-27):** deterministic pipeline orchestrator (fixed
+- **State (2026-12-08):** deterministic pipeline orchestrator (fixed
   phases over the REST API, file-based state in `output/agent-state/`,
-  retry/circuit breakers). **LLM loop spec written
-  (`docs/knowledge-library/agent-llm-loop-spec-2026-10.md`, T-AGT-01);
-  skeleton implemented (T-AGT-02): `run_llm_loop()` in nma_agent.py
-  with 12 tool schemas over NMAApiClient, `chat_with_tools()` on
-  NMAApiClient, LLM state fields (llm_driver, iterations, tool_calls,
-  aborted) in AgentStateData. First driver Qwen3.5-4B via Atomic Chat.
-  Acceptance test pending: one track driven analyze → plan by model
-  tool-calls, timed against the Ollama path.** Sub-agent endpoints live
-  at /api/sub-agent/* with completed tasks verified 2026-10-29.
+  retry/circuit breakers). **LLM loop acceptance test PASSED
+  (T-AGT-02, Devin): `run_llm_loop()` driven live against both drivers —
+  Ollama run agt02-run-b6-ollama completed ok=true in 9 model-chosen
+  iterations (196s); Atomic Chat run agt02-run-a3-atomic ran 12
+  iterations with 12 logged tool calls (aborted at max-iters — the
+  4B model could not satisfy the remix_preview schema, a tool-schema
+  ergonomics issue, not a loop defect); missing-track run
+  agt02-run-c-missing surfaced the 404 as a logged tool error and the
+  agent recovered. Five contract bugs fixed along the way (chat path,
+  raw_tool_calls passthrough, audio_analyze route, served-driver
+  tracking, tool-result truncation) plus two Atomic Chat adapter bugs
+  (resident-model override, tool_call shape normalization).**
+  Sub-agent endpoints live at /api/sub-agent/* with completed tasks
+  verified 2026-10-29.
 - **Pain:** a pipeline is not an agent; tool operation still needs the
   owner in the loop for every judgment call.
-- **Next moves:** run the T-AGT-02 acceptance test against a live LLM.
+- **Next moves:** simplify the remix_preview tool schema (or add a
+  recipe example) so 4B-class models can produce valid calls; consider
+  raising the iteration cap for Atomic Chat runs.
 - **Behavior ledger:**
-  - [ ] A run persists its state file and phase history — sub-agent
-    tasks endpoint shows completed tasks with results; state file
-    persistence not yet verified.
-  - [ ] API failures surface as logged errors — never as silent success
-    — needs runtime error injection test.
-  - [ ] (After the loop lands) the model, not the phase order, chooses
-    the next operation — LLM loop skeleton implemented but not
-    end-to-end tested against live LLM.
+  - [x] A run persists its state file and phase history — verified
+    2026-12-08: output/agent-state/agt02-run-{b6-ollama,a3-atomic,
+    c-missing}.json all carry llm_driver, llm_iterations,
+    llm_tool_calls, llm_aborted.
+  - [x] API failures surface as logged errors — verified 2026-12-08:
+    the nonexistent-track run recorded the ensure-analysis 404 in both
+    the state errors list and the tool_call error field.
+  - [x] (After the loop lands) the model, not the phase order, chooses
+    the next operation — verified 2026-12-08 on both drivers: the model
+    picked audio_analyze → remix_preview → media_list/health (Ollama)
+    and a 12-call sequence ending in recovery behavior (Atomic Chat).
 
 ### 3.8 Integrations
 

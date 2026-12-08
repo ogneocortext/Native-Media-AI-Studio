@@ -66,6 +66,7 @@ class OllamaChatRequest(BaseModel):
     options: dict | None = None
     system: str | None = None
     tools: bool | list | None = None
+    raw_tool_calls: bool = False
 
 
 class OllamaGenerateRequest(BaseModel):
@@ -612,6 +613,26 @@ async def ollama_chat(body: OllamaChatRequest) -> Any:
             return EventSourceResponse(event_generator())
         else:
             # Non-streaming response with agent loop
+            if body.raw_tool_calls:
+                # Agent-loop mode (NMAAgent.run_llm_loop): return the
+                # adapter's raw chat dict -- message.content plus
+                # unexecuted message.tool_calls -- so the caller can run
+                # its own tool registry. The backend's scene-tool loop
+                # would consume and mis-execute those calls.
+                result = await adapter.chat(
+                    messages=messages,
+                    model=model,
+                    tools=tools,
+                    stream=False,
+                    think=think,
+                    **ollama_options,
+                )
+                adapter.clear_activity(model or config.default_model)
+                if isinstance(result, dict):
+                    result["llm_driver"] = (
+                        "atomic_chat" if using_atomic_chat else "ollama"
+                    )
+                return result
             result = await _run_nonstream_chat(
                 adapter,
                 messages,

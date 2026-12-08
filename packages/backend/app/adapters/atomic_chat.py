@@ -394,11 +394,21 @@ Generate 3-8 scenes based on the input theme or concept."""
         When no model is specified, the resident model discovered from
         /v1/models is used. Atomic Chat serves exactly one model at a time.
         """
-        # Atomic Chat serves exactly one model at a time; use the resident
-        # model rather than a caller-supplied name it would reject.
-        if model is None:
-            discovered = await self._discover_model()
-            model = discovered or self._default_model
+        # Atomic Chat serves exactly one model at a time; the resident model
+        # discovered from /v1/models is the only ID it will accept, so it
+        # overrides any caller-supplied name (e.g. an Ollama-style tag like
+        # "qwen3.5:4b" that would 400 with model_not_found).
+        discovered = await self._discover_model()
+        if discovered:
+            if model and model != discovered:
+                logger.info(
+                    "Atomic Chat resident model %s overrides requested %s",
+                    discovered,
+                    model,
+                )
+            model = discovered
+        elif model is None:
+            model = self._default_model
 
         # Extract options dict: support both options={...} as a named kwarg
         # and options packed into **kwargs (e.g. num_ctx, num_predict passed
@@ -454,6 +464,30 @@ Generate 3-8 scenes based on the input theme or concept."""
             options=options,
         )
 
+    @staticmethod
+    def _normalize_tool_calls(tool_calls: Any) -> list[dict[str, Any]]:
+        """Coerce history tool_calls into the OpenAI shape Atomic Chat parses.
+
+        llama.cpp-derived responses can omit ``type`` and return
+        ``function.arguments`` already parsed; Atomic Chat's message parser
+        rejects both ("Missing tool call type").
+        """
+        normalized: list[dict[str, Any]] = []
+        for tc in tool_calls or []:
+            if not isinstance(tc, dict):
+                continue
+            tc = dict(tc)
+            tc.setdefault("type", "function")
+            fn = tc.get("function")
+            if isinstance(fn, dict):
+                fn = dict(fn)
+                args = fn.get("arguments")
+                if isinstance(args, (dict, list)):
+                    fn["arguments"] = json.dumps(args)
+                tc["function"] = fn
+            normalized.append(tc)
+        return normalized
+
     async def _chat_request(
         self,
         messages: list[dict[str, str]],
@@ -473,7 +507,7 @@ Generate 3-8 scenes based on the input theme or concept."""
         for m in messages:
             entry: dict[str, Any] = {"role": m.get("role", "user"), "content": m.get("content", "")}
             if m.get("tool_calls"):
-                entry["tool_calls"] = m["tool_calls"]
+                entry["tool_calls"] = self._normalize_tool_calls(m["tool_calls"])
             if m.get("tool_call_id"):
                 entry["tool_call_id"] = m["tool_call_id"]
             openai_messages.append(entry)
@@ -553,7 +587,7 @@ Generate 3-8 scenes based on the input theme or concept."""
         for m in messages:
             entry: dict[str, Any] = {"role": m.get("role", "user"), "content": m.get("content", "")}
             if m.get("tool_calls"):
-                entry["tool_calls"] = m["tool_calls"]
+                entry["tool_calls"] = self._normalize_tool_calls(m["tool_calls"])
             if m.get("tool_call_id"):
                 entry["tool_call_id"] = m["tool_call_id"]
             openai_messages.append(entry)
@@ -657,9 +691,17 @@ Generate 3-8 scenes based on the input theme or concept."""
         messages.append({"role": "user", "content": prompt})
 
         model = params.get("model")
-        if model is None:
-            discovered = await self._discover_model()
-            model = discovered or self._default_model
+        discovered = await self._discover_model()
+        if discovered:
+            if model and model != discovered:
+                logger.info(
+                    "Atomic Chat resident model %s overrides requested %s",
+                    discovered,
+                    model,
+                )
+            model = discovered
+        elif model is None:
+            model = self._default_model
 
         # VRAM-aware num_ctx: default to 8192 on the 8GB workstation.
         if "num_ctx" not in options:

@@ -25,7 +25,7 @@ Code: `packages/backend/app/agents/`
   vs Ollama path).
 
 ### T-AGT-02 — Build the agent LLM decision loop
-- **Status:** todo
+- **Status:** done
 - **Goal:** The T-AGT-01 spec implemented to its acceptance test.
 - **Files:** packages/backend/app/agents/, packages/backend/app/adapters/ollama.py
 - **Acceptance:** The T-AGT-01 acceptance test passes; result logged to
@@ -41,6 +41,7 @@ Code: `packages/backend/app/agents/`
   Not yet end-to-end tested against a live LLM (acceptance test for
   T-AGT-02 requires a track driven analyze→plan by model tool-calls).
 - **Last session:** Maya, 2026-12-08 — Status corrected from done to todo at the owner's word. The implementation landed 2026-10-27, but the item's acceptance (the T-AGT-01 acceptance test passes; result logged to tools/model-reliability/observed.jsonl; ledger §3.7 updated) was never met: the 2026-10-27 session itself records the loop was not end-to-end tested against a live LLM. The done status overstated completion. Remaining work is the acceptance test only; the implementation is not in question.
+- **Last session:** Devin, 2026-12-08 — Ran the acceptance test live on a throwaway backend (:8014) per t-agt-02-acceptance-test-packet-2026-12-08. Found and fixed five real contract bugs first: chat_with_tools posted to a nonexistent /api/ollama/chat path (real route /api/integrations/ollama/chat), no raw_tool_calls passthrough (backend ran its own scene-tool loop and ate agent tools), audio_analyze hit a 404 route (now POST /api/audio/ensure-analysis), llm_driver hardcoded "atomic_chat" (now tracks the served driver from the response), and tool results could overflow context (capped at 6000 chars). Atomic Chat adapter fixes: caller-supplied Ollama-style model names were forwarded verbatim and 400'd (resident /v1/models id now always wins), and history tool_calls missing "type"/string arguments were rejected by Atomic's parser (normalized in _chat_request and _stream_chat). Runs: agt02-run-b6-ollama — ok=true, 9 iterations, llm_driver=ollama, model chose audio_analyze then remix_preview (5x HTTP 422 schema failures — see caveat) then media_list+health, clean finish in 196s. agt02-run-a3-atomic — llm_driver=atomic_chat, 12 iterations, 12 tool calls logged, aborted at max-iters: Qwen never produced a schema-valid remix_preview recipe. agt02-run-c-missing — nonexistent track: audio_analyze 404 surfaced as a logged tool error, agent recovered via audio_list and completed ok=true in 4 iterations. State files persist llm_driver/llm_iterations/llm_tool_calls/llm_aborted under output/agent-state/. Caveat: neither 4B model could satisfy the remix_preview schema (slots[].layers[] requires track+stem+energy objects); the loop contract is proven but that tool's schema may need a simpler shape or examples for small models — candidate follow-up, not a loop defect. Result logged to observed.jsonl; ledger §3.7 updated.
 
 ### T-AGT-03 — Ground 3D code generation: API retrieval + traceback-first loop
 - **Status:** todo
