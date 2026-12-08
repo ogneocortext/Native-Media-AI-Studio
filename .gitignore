@@ -137,6 +137,25 @@ envs/
 .venv-remaster/
 shared/python/
 
+# Secrets / credentials — machine-local, never commit. Env templates stay
+# tracked via the .env.example negation.
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.keystore
+*.jks
+id_rsa*
+id_ed25519*
+*.ppk
+.netrc
+_netrc
+credentials*.json
+secrets*.json
+*.secret
+
 # Test audio files (large)
 tests/audio/*
 !tests/audio/.gitkeep

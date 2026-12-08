@@ -3072,3 +3072,16 @@ Rules: `docs/plans/tasks/README.md`
 - **Acceptance:** met - manager now sees both backends' residents truthfully, emergency offload can actually fire, VRAM-critical has a throttled cleanup path, queue stats broadcast works, status endpoint stops lying.
 - **Known limits (documented, not done):** Atomic Chat's native llama-server has no unload API, so auto-cleanup cannot evict it - it logs a manual-unload warning; killing its process was rejected as too destructive for an automatic path. `_maybe_offload_ollama` still unloads ALL Ollama residents (no per-model idle detection); the 300s cooldown is the thrash guard.
 - **Last session:** Devin, 2026-12-08 — diagnosed from live lag (VRAM 7825/8192 MiB, system RAM 98%), implemented, tested, verified live on :8014.
+
+### T-PLT-114—Gitignore hardening for machine-local secrets
+- **Status:** done
+- **Owner:** Devin
+- **Priority:** P2
+- **Estimate:** S
+- **Depends on:** none
+- **Goal:** Owner asked that machine-assigned secrets cannot leak to clones. Audit found the tracked tree already clean (tools/check-secrets.py: 2144 files, 0 hits) and root .env plus probes/scratch already ignored, but .gitignore only covered `.env` and `.env.local` literally - `.env.production`-style variants and common credential file types were trackable.
+- **What changed:** .gitignore gained a secrets block: `.env.*` (with `!.env.example` negation so templates stay tracked), `*.pem`, `*.key`, `*.pfx`, `*.p12`, `*.keystore`, `*.jks`, `id_rsa*`, `id_ed25519*`, `*.ppk`, `.netrc`/`_netrc`, `credentials*.json`, `secrets*.json`, `*.secret`. Verified via git check-ignore that each pattern fires and the example negation works; no tracked file matches any new pattern.
+- **Files:** .gitignore, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Verification:** git check-ignore confirms .env.production, config/secrets.json, certs/server.pem, id_rsa, deploy/credentials.json all ignored and .env.example not; git status shows only .gitignore modified; check-secrets.py clean.
+- **Acceptance:** met - machine secrets have ignore coverage at every common path; the Atomic Chat API key itself lives in the User env var (ATOMIC_CHAT_API_KEY), never in the repo.
+- **Last session:** Devin, 2026-12-08 — audited tracked tree + disk, added the secrets block, verified patterns.
