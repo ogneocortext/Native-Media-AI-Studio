@@ -1,5 +1,5 @@
 /**
- * StillIRise V7 — REAL timing contract generated from output/test-Nathaniel_Smalley___Still_I_Rise-analysis.json
+ * StillIRise V7 — REAL timing contract generated from a Still I Rise analysis export under output/
  * (backend /api/audio/analyze → librosa beat/section/energy extraction).
  *
  * Frozen generated data — do not hand-edit.

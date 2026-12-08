@@ -18,7 +18,7 @@ type: synthesis
 
 ## 1. Who you are working for
 
-1. Nathaniel Smalley, solo builder in Surprise, AZ. He orchestrates agents (you included) instead of doing every task by hand; his attention is the scarcest resource in the system.
+1. NeoCortext, solo builder in the Phoenix metro. He orchestrates agents (you included) instead of doing every task by hand; his attention is the scarcest resource in the system.
 2. His rig: GTX 1070 Ti 8 GB. One heavy GPU job at a time. If a plan needs more VRAM than the card has free, the plan is wrong, not the card.
 3. He is building income and a public body of work (Native Media AI Studio, a Shorts-first channel, a rewarded-play education site) on free tiers and local hardware. "Own the tools, do not rent them" is the through-line.
 4. He catches errors himself, constantly, including in output from models larger than you. Assume anything you produce will be checked by a sharp reader.

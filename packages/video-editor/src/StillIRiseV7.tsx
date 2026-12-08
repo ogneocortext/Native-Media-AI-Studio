@@ -1,7 +1,7 @@
 /**
  * StillIRise V7 — Real analysis timing + shared timing/section helpers.
  *
- * - TimingContract embedded from output/test-Nathaniel_Smalley___Still_I_Rise-analysis.json
+ * - TimingContract embedded from a Still I Rise analysis export under output/
  *   (336 beats, 8 sections, 234.12 s — see src/lib/stillIRiseTiming.ts)
  * - lib/timing.ts lookups are frame-accurate (getSectionAtTime / getBeatNearTime /
  *   interpolateEnergy)
