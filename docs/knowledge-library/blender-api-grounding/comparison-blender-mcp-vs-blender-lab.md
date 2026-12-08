@@ -1,0 +1,111 @@
+---
+title: Blender MCP Bridge vs Blender Lab MCP Server Comparison
+category: blender-api
+subcategory: comparison
+date: 2026-12-08
+type: comparison
+---
+
+# Blender MCP Bridge vs Blender Lab MCP Server
+
+> Owner question, 2026-12-08: Should this project migrate from the
+> community `unity-mcp-bridge`-style Blender MCP bridge to Blender Lab's
+> official Blender MCP server? Comparison based on measured behavior and
+> architecture. Related to T-AGT-03.
+
+## Summary
+
+**Decision: KEEP the in-repo `tools/mcp/blender-mcp-bridge.mjs`** for this
+project's current needs. Blender Lab's official MCP server is a viable
+alternative for advanced workflows but introduces complexity not justified
+by current requirements.
+
+| Criterion | In-repo bridge (`blender-mcp-bridge.mjs`) | Blender Lab official MCP |
+|-----------|------------------------------------------|--------------------------|
+| Transport | stdio bridge to Pipeline HTTP API (port 7800) | WebSocket (port 9876) |
+| Protocol version | Repo fork protocol 4 | Protocol 15 (GUI Blender) / 4 (headless) |
+| Setup complexity | Low — Start Blender, start bridge | Medium — Install addon, enable, start server |
+| Custom code execution | `execute_blender_code` (arbitrary bpy) | `execute_blender_code` (arbitrary bpy) |
+| Scene inspection | `get_scene_info()`, `get_object_info()` | `get_scene_info()`, `get_object_info()` |
+| Asset import | PolyHaven, Poly Pizza, Sketchfab, Hunyuan3D, Hyper3D | Poly Haven, Sketchfab, Hyper3D |
+| Scene export | GLB, FBX | GLB, FBX |
+| Custom Python | Full `bpy` access via `execute_blender_code` | Full `bpy` access via `execute_blender_code` |
+| Window management | Not applicable | Screenshot capture, viewport control |
+| Telemetry | Opt-in via Blender addon preferences | Opt-in via Blender preferences |
+| Maintenance | Community-maintained (repo fork) | Blender Foundation (official) |
+
+## Detailed Comparison
+
+### Connection Mechanism
+
+**In-repo bridge**: Uses a stdio-to-HTTP bridge connecting to Blender's
+Pipeline HTTP API on port 7800. The Blender Editor must be running with
+the `com.unity.pipeline` package installed and the Pipeline server active.
+
+**Blender Lab official MCP**: Uses WebSocket on port 9876. Requires the
+Blender MCP addon to be installed and enabled in Blender Preferences.
+Protocol version 15 for GUI Blender, protocol 4 for headless/fork mode.
+
+### Custom Code Execution
+
+Both support arbitrary `bpy` code execution:
+- In-repo: `execute_blender_code(code)` — runs arbitrary Python in Blender
+- Blender Lab: `execute_blender_code(code)` — same capability
+
+### Asset Management
+
+**In-repo bridge**: Integrates with PolyHaven, Poly Pizza, Sketchfab,
+Hunyuan3D, and Hyper3D for asset download and import.
+
+**Blender Lab MCP**: Also integrates with PolyHaven, Sketchfab, Hunyuan3D,
+and Hyper3D. Equivalent asset integration.
+
+### Key Difference: Window Management
+
+**Blender Lab official MCP** provides viewport screenshot capture
+(`get_viewport_screenshot()`), which the in-repo bridge does not
+explicitly expose. This is useful for visual QA of renders.
+
+### Key Difference: Protocol Version
+
+**In-repo bridge**: Protocol 4 (repo fork) — stable, well-tested with
+this project's Python backend.
+
+**Blender Lab official MCP**: Protocol 15 (GUI Blender) / protocol 4
+(headless fork) — newer, supports more Blender versions but may have
+less testing with this project's specific Blender 5.2 setup.
+
+## Recommendation
+
+**Keep `tools/mcp/blender-mcp-bridge.mjs`** for this project because:
+
+1. **Already integrated**: The bridge is wired into MCP client configs
+   (Kilo, Cline, OpenCode) and works with the existing service lifecycle
+   (`scripts/manage-servers.ps1`).
+
+2. **Simpler deployment**: Direct HTTP to Blender's Pipeline API,
+   no WebSocket management, no addon installation beyond what's already
+   present.
+
+3. **Proven in production**: Used successfully for music video frame
+   capture, stem-based 3D sync, and 360-frame render sequences.
+
+**Consider Blender Lab's official MCP** if:
+- You need viewport screenshot capture from within Blender's GUI
+- You need Blender 5.2+ specific features not exposed by the bridge
+- You want official Blender Foundation maintenance
+
+## Migration Path (if needed later)
+
+1. Install Blender Lab's MCP addon in Blender 5.2
+2. Enable the addon and start the WebSocket server on port 9876
+3. Add `unity-mcp-bridge`-style wrapper for the WebSocket protocol
+4. Migrate `execute_blender_code` calls to the new server
+5. Update MCP client configs (`.kilo/kilo.jsonc`, `~/.cline/mcp.json`)
+
+## References
+
+- [Blender Lab MCP](https://projects.blender.org/lab/blender-mcp/) — Official Blender Foundation MCP server
+- [ahujasid/blender-mcp](https://github.com/ahujasid/blender-mcp) — Community bridge (this project's basis)
+- [docs/knowledge-library/blender-mcp.md](blender-mcp.md) — Current bridge documentation
+- [[/docs/knowledge-library/3d-viz-code-harnesses-2026]] — 3D code harness context
