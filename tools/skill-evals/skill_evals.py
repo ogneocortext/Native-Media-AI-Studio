@@ -26,13 +26,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import re
 import sys
-import urllib.error
-import urllib.request
 from pathlib import Path
-from typing import Any
 
 # ---------------------------------------------------------------------------
 # Paths
@@ -51,6 +47,7 @@ RESULT_DIR = REPO_ROOT / "tools" / "skill-evals" / "results"
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _sha256(path: Path) -> str:
     h = hashlib.sha256()
@@ -332,9 +329,9 @@ def route(model: str, skills: list[str] | None = None) -> int:
             f"fp={fp:.2f} ({r['fp_hits']}/{r['fp_total']}) {status}"
         )
     print(
-        f"  {'OVERALL':28s} trigger={overall_trig/overall_trig_total:.2f} "
+        f"  {'OVERALL':28s} trigger={overall_trig / overall_trig_total:.2f} "
         f"({overall_trig}/{overall_trig_total}) "
-        f"fp={overall_fp/overall_fp_total:.2f} ({overall_fp}/{overall_fp_total})"
+        f"fp={overall_fp / overall_fp_total:.2f} ({overall_fp}/{overall_fp_total})"
     )
     return 0
 
