@@ -163,7 +163,8 @@ notes:
   post-colon clause as the claim, and word-boundary the negative
   hints. Until then the scorer's zero-claim reports must not be
   read as clean bills of health.
-- **Parser fix landed (2026-12-08, Maya).** The fix above is in:
+- **Parser fix landed (2026-12-08, Maya; commit 1506e4f3).**
+  The fix above is in:
   `parse_commit_claims` strips the conventional-commit prefix
   before verb matching (the work types feat/fix/refactor supply
   the verb when the post-colon description is a noun phrase), and

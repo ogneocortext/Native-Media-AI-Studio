@@ -277,8 +277,8 @@ Code: `packages/backend/app/agents/`
   as scoped (v1, shadow mode); the extraction fix is future
   work, not this item. Registered 2026-11-07 by Orion
   (Cobus follow-up 1).
-- **Follow-on:** 2026-12-08, Maya — the extraction fix landed:
-  conventional-prefix stripping plus word-boundary negative
+- **Follow-on:** 2026-12-08, Maya — the extraction fix landed
+  in 1506e4f3: conventional-prefix stripping plus word-boundary negative
   hints in tools/check-claims.py, unit tests in
   tools/tests/unit/test_check_claims.py. Re-running the trial
   ranges gives commit-message recall 8 of 8 (was 0 of 8), all
