@@ -127,6 +127,15 @@ values — re-read the block after pulling and keep the truthful one.
 - When an area's work changes its state materially, update the area
   entry in the focus map in the same session (focus map §3.9 ledger).
 
+## Enforcement layer changes
+
+Changes to enforcement-layer files — `tools/check-*.py`,
+`tools/validate-*.py`, and `tools/model-reliability/roster.md` — never
+land folded into a work commit. They ship as dedicated commits whose
+message states the rule change, and the owner reviews them. An agent
+must not be able to quietly edit the thing that checks it. See
+AGENTS.md push policy for the full rule.
+
 ## Picking the model for a session
 
 Trust tiers live in `tools/model-reliability/roster.md` (A = delegate,

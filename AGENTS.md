@@ -593,6 +593,12 @@ another agent's commits, changing CI or security configuration, and editing
 AGENTS.md or the gate/hook scripts themselves (this prompt is the one
 approved exception for the AGENTS.md edit).
 
+Changes to enforcement-layer files — `tools/check-*.py`,
+`tools/validate-*.py`, and `tools/model-reliability/roster.md` — never land
+folded into a work commit. They ship as dedicated commits whose message
+states the rule change, and the owner reviews them. An agent must not
+be able to quietly edit the thing that checks it.
+
 If scoped gates fail on files outside your range: do NOT use --no-verify,
 do NOT fix another agent's files unless your task says so. Stop and report
 the failing checks, the files, and whose work they appear to be. The push
