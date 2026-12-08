@@ -264,11 +264,17 @@ Code: `packages/backend/app/agents/`
 - **Acceptance:** Checker runs on the current tree and produces a
   readable per-claim report for a named commit range; trial results
   recorded in the Cobus doc; no existing gate behavior changed.
-- **Last session:** — registered 2026-11-07 by Orion at owner
-  direction (Cobus follow-up 1); not started.
+- **Last session:** Maya, 2026-12-08 — Tool landed in 13f65356
+  (Kilo seat): tools/check-claims.py, report-only shadow mode.
+  Verified by Maya the same day: ran on range 20db220d..1934d392
+  and produced a readable per-claim report (1 claim evaluated,
+  classified admission), exit 0, no gate behavior changed.
+  Remaining: plan step 3, the trial on three past executor
+  sessions with precision notes appended to the Cobus doc.
+  Registered 2026-11-07 by Orion (Cobus follow-up 1).
 
 ### T-AGT-09 — Protect the monitors: owner-review rule for checker and roster changes
-- **Status:** todo
+- **Status:** done
 - **Goal:** Changes to the enforcement layer itself —
   `tools/check-*.py`, `tools/validate-*.py`,
   `tools/model-reliability/roster.md` — never land folded into a work
@@ -285,8 +291,12 @@ Code: `packages/backend/app/agents/`
 - **Acceptance:** Rule text present in its governing doc; landing
   commit message carries the announcement; no enforcement code added
   under this item.
-- **Last session:** — registered 2026-11-07 by Orion at owner
-  direction (Cobus follow-up 2); not started.
+- **Last session:** Maya, 2026-12-08 — Rule landed in 0bc8ddc1
+  (Kilo seat): text present in the AGENTS.md push policy and
+  registered in docs/plans/tasks/README.md; the landing commit's
+  message states the rule change; no enforcement code added.
+  Acceptance met; closed by Maya. Registered 2026-11-07 by
+  Orion (Cobus follow-up 2).
 
 ### T-AGT-10 — Instruction-conflict listing as the first step of executor work
 - **Status:** todo
@@ -305,8 +315,13 @@ Code: `packages/backend/app/agents/`
 - **Files:** AGENTS.md (repo root), docs/plans/tasks/README.md
 - **Acceptance:** Rule present in the governing docs; one real packet
   executed with the conflicts section present in its report.
-- **Last session:** — registered 2026-11-07 by Orion at owner
-  direction (Cobus follow-up 3); not started.
+- **Last session:** Maya, 2026-12-08 — Rule landed in 1934d392
+  (Kilo seat): the AGENTS.md executor contract and the tasks
+  README both carry it. Remaining: plan step 2, first live use.
+  The T-AGT-02 acceptance packet (2026-12-08) already carries
+  Instruction conflicts as its first report section; this entry
+  closes when that packet is executed and its report lands.
+  Registered 2026-11-07 by Orion (Cobus follow-up 3).
 
 ### T-AGT-11 — Applicability read: approval fatigue vs the post-skills studio
 - **Status:** done
