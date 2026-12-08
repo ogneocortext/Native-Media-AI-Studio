@@ -3085,3 +3085,16 @@ Rules: `docs/plans/tasks/README.md`
 - **Verification:** git check-ignore confirms .env.production, config/secrets.json, certs/server.pem, id_rsa, deploy/credentials.json all ignored and .env.example not; git status shows only .gitignore modified; check-secrets.py clean.
 - **Acceptance:** met - machine secrets have ignore coverage at every common path; the Atomic Chat API key itself lives in the User env var (ATOMIC_CHAT_API_KEY), never in the repo.
 - **Last session:** Devin, 2026-12-08 — audited tracked tree + disk, added the secrets block, verified patterns.
+
+### T-PLT-115—Resource warning notifications: 5-minute per-resource cooldown
+- **Status:** done
+- **Owner:** Maya
+- **Priority:** P2
+- **Estimate:** S
+- **Depends on:** none
+- **Goal:** Owner reported the resource notification system "keeps popping off at every little change" while a resource sits above threshold. In `broadcast_warnings` (diagnostics/resources.py) the repeat interval was 60s and a level change bypassed it entirely, so a percentage wiggling across the warning/critical line (or an episode reset on a one-cycle dip) re-alerted constantly. Owner rule: if a resource is above threshold and he was already alerted within the last 5 minutes, he does not need to see it again that quickly.
+- **What changed:** `_broadcast_interval_seconds` 60.0 -> 300.0, and `broadcast_warnings` now requires the interval to have elapsed for every broadcast - the level-change bypass is removed, CRITICAL included. The per-episode cap for non-critical levels (2 per episode, reset on recovery) is unchanged, and each resource type keeps its own clock (`_last_broadcast_time` is never reset by episode cleanup, so a dip-and-return cannot re-arm an alert inside the window). KB current-state line in frontend-build-pipeline.md 7.4 updated to the 5-minute rule; the dated 2026-09-07 changelog row there is history and keeps its value.
+- **Files:** packages/backend/app/diagnostics/resources.py, packages/backend/tests/test_resources_async.py, docs/knowledge-library/frontend-build-pipeline.md, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Verification:** new regression test `test_broadcast_cooldown_suppresses_repeats_within_five_minutes` (first alert emits; +60s repeat suppressed; in-window escalation to critical suppressed; a different resource alerts on its own clock; +299s suppressed; +300s emits again). Full test_resources_async.py in the sandbox studio-venv: 15 passed, 1 failed - `test_get_gpu_snapshot_uses_to_thread` fails identically on the pristine tree (pre-existing, GPU-environment), untouched by this change. Scoped check-all gates on the changed files: see commit.
+- **Acceptance:** met - while a resource stays above threshold, the owner gets at most one notification per resource per 5 minutes.
+- **Last session:** Maya, 2026-12-08 — owner-directed fix, implemented and tested from the sandbox; live confirmation rides the owner's next backend restart/pull.

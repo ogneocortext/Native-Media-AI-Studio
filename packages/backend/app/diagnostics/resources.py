@@ -150,7 +150,10 @@ class ResourceMonitor:
         self.thresholds = thresholds or ResourceThresholds()
         self._last_warnings: dict[ResourceType, WarningLevel] = {}
         self._last_broadcast_time: dict[ResourceType, float] = {}
-        self._broadcast_interval_seconds = 60.0
+        # Owner rule (2026-12-08): while a resource sits above its
+        # threshold, at most one notification per resource per 5 minutes,
+        # level changes included. Alerting again sooner is noise.
+        self._broadcast_interval_seconds = 300.0
         # Per-episode broadcast cap: a persistent non-critical warning emits
         # at most this many notifications, then stays silent until the
         # resource recovers and warns again. CRITICAL is exempt - it keeps
@@ -1126,12 +1129,15 @@ class ResourceMonitor:
     async def broadcast_warnings(self, warnings: list[dict[str, Any]]):
         """Broadcast resource warnings via event bus (reaches SSE + WS).
 
-        Throttled to at most once per 60s per resource type, and capped at
-        ``_max_broadcasts_per_episode`` notifications per warning episode for
-        non-critical levels - a persistent warning (e.g. disk sitting at 87%)
-        must not become a notification every monitor cycle. CRITICAL repeats
-        at the same 60s cadence. Episode state resets when the resource stops
-        warning, so a fresh episode notifies again.
+        Throttled to at most one notification per resource type per
+        ``_broadcast_interval_seconds`` (5 minutes, owner rule 2026-12-08):
+        while a resource stays above its threshold, repeats inside the
+        window are suppressed, level changes included - a percentage
+        wiggling across the warning/critical line is one alert, not a
+        stream of them. Non-critical levels are additionally capped at
+        ``_max_broadcasts_per_episode`` notifications per warning episode.
+        Episode state resets when the resource stops warning, so a fresh
+        episode notifies again.
         """
         import time as _time
 
@@ -1149,12 +1155,12 @@ class ResourceMonitor:
                 and broadcast_count >= self._max_broadcasts_per_episode
             )
 
-            # Broadcast on level change or once the interval elapsed. A
-            # persistent CRITICAL repeats at the same 60s cadence as WARNING -
-            # exempting it made the docstring's "max once per 60s" a lie and
-            # spammed SSE clients every 30s cycle.
+            # Broadcast only once the per-resource interval has elapsed.
+            # A level change inside the window does not re-alert: the owner
+            # was already told this resource is over threshold within the
+            # last 5 minutes.
             should_broadcast = not capped and (
-                last_level != level or (now - last_broadcast) >= self._broadcast_interval_seconds
+                (now - last_broadcast) >= self._broadcast_interval_seconds
             )
 
             if should_broadcast:

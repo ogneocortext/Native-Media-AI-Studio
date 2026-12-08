@@ -417,8 +417,8 @@ async def test_persistent_warning_broadcasts_at_most_twice_per_episode():
 
 @pytest.mark.asyncio
 async def test_critical_warning_is_not_capped():
-    """CRITICAL keeps its 60s repeat cadence - the episode cap is for
-    non-critical noise only."""
+    """CRITICAL is exempt from the per-episode cap - with the throttle
+    zeroed it repeats every cycle. The cap is for non-critical noise only."""
     from app.diagnostics import resources as resources_mod
 
     monitor = ResourceMonitor()
@@ -443,3 +443,54 @@ async def test_critical_warning_is_not_capped():
             await monitor.broadcast_warnings([warning])
 
     assert len(emitted) == 4
+
+
+@pytest.mark.asyncio
+async def test_broadcast_cooldown_suppresses_repeats_within_five_minutes():
+    """Owner rule (2026-12-08): while a resource stays above threshold, at
+    most one notification per resource per 5 minutes. A level change inside
+    the window must not re-alert, and each resource keeps its own clock."""
+    from app.diagnostics import resources as resources_mod
+
+    monitor = ResourceMonitor()
+    assert monitor._broadcast_interval_seconds == 300.0
+
+    def warning(rtype, level, value):
+        return {
+            "type": rtype,
+            "level": level,
+            "message": f"{rtype} {level}: {value}% used",
+            "current_value": value,
+            "threshold": 90.0 if level == "critical" else 80.0,
+            "unit": "percent",
+        }
+
+    emitted = []
+
+    async def fake_emit(data):
+        emitted.append(data)
+
+    clock = {"t": 1000.0}
+    with patch.object(resources_mod.event_bus, "emit_resource_warning", new=fake_emit), \
+            patch("time.time", lambda: clock["t"]):
+        # First alert goes out.
+        await monitor.broadcast_warnings([warning("memory", "warning", 85.0)])
+        # 60s later, still above threshold: suppressed.
+        clock["t"] += 60.0
+        await monitor.broadcast_warnings([warning("memory", "warning", 86.0)])
+        # Escalation to critical inside the window: still suppressed.
+        clock["t"] += 60.0
+        await monitor.broadcast_warnings([warning("memory", "critical", 95.0)])
+        # A different resource has its own clock: disk alerts right away.
+        await monitor.broadcast_warnings([warning("disk", "warning", 87.0)])
+        # 299s after the memory alert: still inside the window.
+        clock["t"] = 1000.0 + 299.0
+        await monitor.broadcast_warnings([warning("memory", "warning", 86.0)])
+        # 300s after: the window has elapsed, memory may alert again.
+        clock["t"] = 1000.0 + 300.0
+        await monitor.broadcast_warnings([warning("memory", "warning", 86.0)])
+
+    memory_alerts = [e for e in emitted if e.resource_type == "memory"]
+    disk_alerts = [e for e in emitted if e.resource_type == "disk"]
+    assert len(memory_alerts) == 2, f"expected 2 memory alerts, got {len(memory_alerts)}"
+    assert len(disk_alerts) == 1, f"expected 1 disk alert, got {len(disk_alerts)}"

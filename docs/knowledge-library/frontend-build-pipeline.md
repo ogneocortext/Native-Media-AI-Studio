@@ -381,7 +381,7 @@ node scripts/analyze-bundle-stats.mjs
 
 - **Problem:** Multiple SSE listeners on the same event stream cause duplicate parsing and memory pressure.
 - **Pattern:** Single shared `EventSource` per resource, multiplexed to subscribers via a lightweight pub/sub (e.g., RxJS `Subject`, or a simple callback registry).
-- **Rate limiting:** Backend should cap event emission frequency (e.g., `broadcast_warnings` now throttled to once per 60s per resource type).
+- **Rate limiting:** Backend should cap event emission frequency (e.g., `broadcast_warnings` throttled to once per 5 minutes per resource type, level changes included - owner rule, T-PLT-115).
 
 ### 7.5 Zustand v4 Selector Stability
 
