@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE_JSON = ROOT / "output" / "test-Nathaniel_Smalley___Still_I_Rise-analysis.json"
+SOURCE_JSON = ROOT / "output" / "test-still-i-rise-analysis.json"
 OUT_TS = ROOT / "packages" / "video-editor" / "src" / "lib" / "stillIRiseTiming.ts"
 
 

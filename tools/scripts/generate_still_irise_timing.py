@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio")
-src = json.loads((ROOT / "output" / "test-Nathaniel_Smalley___Still_I_Rise-analysis.json").read_text(encoding="utf-8-sig"))
+src = json.loads((ROOT / "output" / "test-still-i-rise-analysis.json").read_text(encoding="utf-8-sig"))
 
 bpm = src["tempo_bpm"]
 duration = round(src["duration_seconds"], 2)
