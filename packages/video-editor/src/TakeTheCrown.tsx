@@ -713,7 +713,7 @@ export const TakeTheCrownComposition: React.FC = () => {
             borderRadius: 99,
           }}
         >
-          NATHANIEL SMALLEY — TAKE THE CROWN
+          NEOCORTEXT — TAKE THE CROWN
         </span>
         <span
           style={{
@@ -979,7 +979,7 @@ export const TakeTheCrownComposition: React.FC = () => {
                   color: glowColor,
                 }}
               >
-                {isOutro ? "OUTRO — RISE COMPLETE" : "NATHANIEL SMALLEY"}
+                {isOutro ? "OUTRO — RISE COMPLETE" : "NEOCORTEXT"}
               </div>
             </div>
             <div
