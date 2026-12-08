@@ -23,7 +23,6 @@ import {
   BookOpen,
   FileText,
   Search,
-  ChevronRight,
   Box,
   Sparkles,
   Music,
@@ -70,7 +69,11 @@ import { FilmingRoom } from "./FilmingRoom";
 import { FrameStripPanel } from "./FrameStripPanel";
 import { useStoryboardBoard } from "./useStoryboardBoard";
 import { getStoryboardBoard } from "../../services/api/storyboards";
-import { boardProductionSummary, type BoardProductionSummary } from "./productionLogic";
+import {
+  boardProductionSummary,
+  type BoardProductionSummary,
+  type SectionKind,
+} from "./productionLogic";
 import { useAudioLibrary } from "../../hooks/useAudioLibrary";
 import { EmptySection } from "../../components/common";
 
@@ -624,10 +627,10 @@ export function StoryboardPage() {
           <BookOpen size={24} className="text-purple-400" />
           <h1 className="text-xl font-bold">Storyboards</h1>
           <span className="text-xs text-gray-500 bg-gray-800 px-2 py-0.5 rounded">
-            {STORYBOARDS.length} boards
+            {STORYBOARDS.length} board{STORYBOARDS.length === 1 ? "" : "s"}
           </span>
           <span className="text-xs text-purple-400 bg-purple-900/30 px-2 py-0.5 rounded">
-            {trackLyricsData.length} tracks
+            {trackLyricsData.length} track{trackLyricsData.length === 1 ? "" : "s"}
           </span>
         </div>
         {/* Tabs */}
@@ -835,6 +838,22 @@ function TracksTab({
   );
 }
 
+/** Pacing strip colors by section kind (T-VID-67): choruses carry the
+ * board's purple, verses sit back in indigo, bridges warm up in amber. */
+const STRIP_KIND_CLASSES: Record<SectionKind, string> = {
+  chorus: "bg-purple-500/80",
+  verse: "bg-indigo-500/50",
+  bridge: "bg-amber-500/60",
+  other: "bg-gray-600/60",
+};
+
+function formatRuntime(totalSeconds: number): string {
+  const total = Math.max(0, Math.round(totalSeconds));
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
 function StoryboardGrid({
   storyboards,
   trackMetadata,
@@ -874,65 +893,113 @@ function StoryboardGrid({
           // library entry - unmatched boards have no key at all.
           const meta = trackMetadata[s.name];
           const summary = boardSummaries[s.name];
+          const showMeta =
+            meta?.bpm !== undefined ||
+            meta?.duration !== undefined ||
+            (!meta?.filename && !libraryLoading);
           return (
             <div
               key={s.name}
-              className="bg-[#12121a] border border-gray-800 rounded-xl p-5 hover:border-purple-500/50 transition-all group"
+              className="bg-[#12121a] border border-gray-800 rounded-xl p-5 hover:border-purple-500/50 transition-all group flex flex-col gap-3"
             >
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-purple-900/30 flex items-center justify-center">
-                    <FileText size={20} className="text-purple-400" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-white group-hover:text-purple-300 transition-colors">
-                      {s.title}
-                    </h3>
-                    {s.trackName && (
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-purple-900/30 flex items-center justify-center shrink-0">
+                  <FileText size={20} className="text-purple-400" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-base font-semibold text-white group-hover:text-purple-300 transition-colors truncate">
+                    {s.title}
+                  </h3>
+                  {s.trackName &&
+                    s.trackName.trim().toLowerCase() !== s.title.trim().toLowerCase() && (
                       <p className="text-xs text-gray-500 flex items-center gap-1">
                         <Music size={10} />
                         {s.trackName}
                       </p>
                     )}
+                </div>
+              </div>
+              {summary?.logline && (
+                <p className="text-sm text-gray-400 truncate" title={summary.logline}>
+                  {summary.logline}
+                </p>
+              )}
+              {summary && summary.strip.length > 0 && (
+                <div>
+                  <div className="flex gap-1 h-9" aria-hidden="true">
+                    {summary.strip.map((segment) => (
+                      <div
+                        key={segment.id}
+                        title={`${segment.section} - ${Math.round(segment.seconds)}s${
+                          segment.stillApproved ? " - still approved" : ""
+                        }${segment.hasKeeper ? " - keeper selected" : ""}`}
+                        className={`rounded-sm ${STRIP_KIND_CLASSES[segment.kind]} ${
+                          segment.hasKeeper ? "" : "opacity-50"
+                        }`}
+                        style={{ flexGrow: Math.max(segment.seconds, 1), flexBasis: 0 }}
+                      />
+                    ))}
+                  </div>
+                  <div className="flex items-center justify-between mt-1.5 text-[11px] text-gray-500">
+                    <span>
+                      {summary.scenes} scene{summary.scenes === 1 ? "" : "s"}
+                    </span>
+                    <span>{formatRuntime(summary.totalSeconds)}</span>
                   </div>
                 </div>
-                <ChevronRight
-                  size={18}
-                  className="text-gray-600 group-hover:text-purple-400 transition-colors"
-                />
-              </div>
-              <div className="flex items-center gap-4 mb-4 text-xs text-gray-400">
-                {meta?.bpm && (
-                  <span className="flex items-center gap-1">
-                    <Zap size={10} className="text-amber-400" />
-                    {meta.bpm} BPM
-                  </span>
-                )}
-                {meta?.duration && (
-                  <span className="flex items-center gap-1">
-                    <Clock size={10} />
-                    {meta.duration}s
-                  </span>
-                )}
-                {!meta?.filename && !libraryLoading && (
-                  <span className="text-gray-600 italic">Track not in library</span>
-                )}
-              </div>
-              {summary && (
-                <div className="flex items-center gap-3 mb-4 text-xs text-gray-400">
-                  <span className="text-purple-300">
-                    {summary.gatesDone}/{summary.gatesTotal} gates closed
-                  </span>
-                  <span>{summary.scenes} scenes</span>
-                  <span>
-                    stills {summary.stillsApproved}/{summary.scenes}
-                  </span>
-                  <span>
-                    keepers {summary.scenesWithKeepers}/{summary.scenes}
-                  </span>
+              )}
+              {showMeta && (
+                <div className="flex items-center gap-4 text-xs text-gray-400">
+                  {meta?.bpm && (
+                    <span className="flex items-center gap-1">
+                      <Zap size={10} className="text-amber-400" />
+                      {meta.bpm} BPM
+                    </span>
+                  )}
+                  {meta?.duration && (
+                    <span className="flex items-center gap-1">
+                      <Clock size={10} />
+                      {meta.duration}s
+                    </span>
+                  )}
+                  {!meta?.filename && !libraryLoading && (
+                    <span className="text-gray-600 italic">Track not in library</span>
+                  )}
                 </div>
               )}
-              <div className="flex items-center gap-2">
+              {summary && (
+                <div className="flex flex-col gap-2">
+                  <div className="h-1.5 rounded bg-gray-800 overflow-hidden">
+                    <div
+                      className="h-full bg-purple-500 rounded"
+                      style={{
+                        width: `${
+                          summary.gatesTotal === 0
+                            ? 0
+                            : (summary.gatesDone / summary.gatesTotal) * 100
+                        }%`,
+                      }}
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span className="bg-gray-800 text-gray-300 px-2 py-0.5 rounded">
+                      Gates {summary.gatesDone}/{summary.gatesTotal} closed
+                    </span>
+                    <span className="bg-gray-800 text-gray-300 px-2 py-0.5 rounded">
+                      Stills {summary.stillsApproved}/{summary.scenes}
+                    </span>
+                    <span className="bg-gray-800 text-gray-300 px-2 py-0.5 rounded">
+                      Keepers {summary.scenesWithKeepers}/{summary.scenes}
+                    </span>
+                    {summary.nextGate ? (
+                      <span className="text-purple-300">Next: {summary.nextGate}</span>
+                    ) : (
+                      <span className="text-emerald-300">All gates closed</span>
+                    )}
+                  </div>
+                </div>
+              )}
+              <div className="flex items-center gap-2 mt-auto">
                 <button
                   onClick={() => onSelect(s)}
                   className="flex-1 px-3 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5"

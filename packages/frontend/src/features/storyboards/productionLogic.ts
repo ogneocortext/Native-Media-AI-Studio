@@ -167,21 +167,47 @@ export function boardGates(board: StoryboardBoard): ProductionGate[] {
   ];
 }
 
+/** One scene's slice of the board list card's pacing strip (T-VID-67):
+ * the segment's width is its window length, its color its section
+ * kind, so two boards stop looking identical on the list. */
+export interface BoardStripSegment {
+  id: string;
+  section: string;
+  kind: SectionKind;
+  seconds: number;
+  stillApproved: boolean;
+  hasKeeper: boolean;
+}
+
 export interface BoardProductionSummary {
   gatesDone: number;
   gatesTotal: number;
   scenes: number;
   stillsApproved: number;
   scenesWithKeepers: number;
+  /** Sum of the board's scene windows, in seconds. */
+  totalSeconds: number;
+  /** Label of the first open gate, or null when every gate is closed. */
+  nextGate: string | null;
+  /** The first scene's description (or visual): the card's one-line hook. */
+  logline: string | null;
+  /** Per-scene segments for the card's pacing strip. */
+  strip: BoardStripSegment[];
 }
 
 /**
- * The board list card's one-line production state (T-VID-66): how far
- * this board actually is through the pipeline, computed from the same
- * gates and scene records the detail view shows.
+ * The board list card's production state (T-VID-66, visual layer
+ * T-VID-67): how far this board actually is through the pipeline,
+ * computed from the same gates and scene records the detail view
+ * shows, plus the strip and logline the card renders so the list
+ * reads as a storyboard library instead of a data table.
  */
 export function boardProductionSummary(board: StoryboardBoard): BoardProductionSummary {
   const gates = boardGates(board);
+  const loglineText =
+    board.scenes.length === 0
+      ? ""
+      : (board.scenes[0].description ?? board.scenes[0].visual).trim();
   return {
     gatesDone: gates.filter((gate) => gate.done).length,
     gatesTotal: gates.length,
@@ -190,5 +216,19 @@ export function boardProductionSummary(board: StoryboardBoard): BoardProductionS
       (scene) => scene.production?.still_status === "approved",
     ).length,
     scenesWithKeepers: board.scenes.filter((scene) => keeperStats(scene).keepers > 0).length,
+    totalSeconds: board.scenes.reduce(
+      (sum, scene) => sum + Math.max(0, scene.end - scene.start),
+      0,
+    ),
+    nextGate: gates.find((gate) => !gate.done)?.label ?? null,
+    logline: loglineText === "" ? null : loglineText,
+    strip: board.scenes.map((scene) => ({
+      id: scene.id,
+      section: scene.section,
+      kind: sectionKind(scene.section),
+      seconds: Math.max(0, scene.end - scene.start),
+      stillApproved: scene.production?.still_status === "approved",
+      hasKeeper: keeperStats(scene).keepers > 0,
+    })),
   };
 }

@@ -152,6 +152,33 @@ describe("boardGates", () => {
     expect(summary.scenesWithKeepers).toBe(1);
     expect(summary.gatesTotal).toBe(5);
     expect(summary.gatesDone).toBe(0);
+    expect(summary.totalSeconds).toBe(8);
+    expect(summary.nextGate).toBe("Song map");
+    expect(summary.logline).toBeNull();
+    expect(summary.strip).toHaveLength(2);
+    expect(summary.strip[0]).toMatchObject({ stillApproved: true, hasKeeper: true });
+    expect(summary.strip[1]).toMatchObject({ stillApproved: false, hasKeeper: false });
+  });
+
+  it("carries the card's logline and pacing strip from the scenes", () => {
+    const summary = boardProductionSummary(
+      board({
+        scenes: [
+          scene({
+            id: "a",
+            section: "Chorus 1",
+            start: 0,
+            end: 3,
+            description: "  Neon alley, rain. ",
+          }),
+          scene({ id: "b", section: "Verse 1", start: 3, end: 9, visual: "Fallback visual" }),
+        ],
+      }),
+    );
+    expect(summary.logline).toBe("Neon alley, rain.");
+    expect(summary.totalSeconds).toBe(9);
+    expect(summary.strip.map((segment) => segment.kind)).toEqual(["chorus", "verse"]);
+    expect(summary.strip.map((segment) => segment.seconds)).toEqual([3, 6]);
   });
 
   it("closes references and grade from the production record", () => {
