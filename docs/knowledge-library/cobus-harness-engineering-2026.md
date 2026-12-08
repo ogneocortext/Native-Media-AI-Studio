@@ -163,6 +163,18 @@ notes:
   post-colon clause as the claim, and word-boundary the negative
   hints. Until then the scorer's zero-claim reports must not be
   read as clean bills of health.
+- **Parser fix landed (2026-12-08, Maya).** The fix above is in:
+  `parse_commit_claims` strips the conventional-commit prefix
+  before verb matching (the work types feat/fix/refactor supply
+  the verb when the post-colon description is a noun phrase), and
+  the negative-hint filter matches on word boundaries instead of
+  substrings. Re-running the trial ranges: commit-message recall
+  0 of 8 -> 8 of 8, every recovered claim classified admission,
+  matching the trial's independent grading; the control range's
+  task-file claims still classify admission. Unit coverage in
+  `tools/tests/unit/test_check_claims.py` pins the trial subjects
+  and the "notes" regression. The scope limit stands: the scorer
+  still compares claims against diffs only.
 
 ### Skill-atrophy countermeasures — precision notes
 

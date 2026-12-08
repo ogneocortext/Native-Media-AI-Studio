@@ -277,6 +277,13 @@ Code: `packages/backend/app/agents/`
   as scoped (v1, shadow mode); the extraction fix is future
   work, not this item. Registered 2026-11-07 by Orion
   (Cobus follow-up 1).
+- **Follow-on:** 2026-12-08, Maya — the extraction fix landed:
+  conventional-prefix stripping plus word-boundary negative
+  hints in tools/check-claims.py, unit tests in
+  tools/tests/unit/test_check_claims.py. Re-running the trial
+  ranges gives commit-message recall 8 of 8 (was 0 of 8), all
+  classified admission; the task-file channel is unchanged.
+  Details in the Cobus doc §2.
 
 ### T-AGT-09 — Protect the monitors: owner-review rule for checker and roster changes
 - **Status:** done

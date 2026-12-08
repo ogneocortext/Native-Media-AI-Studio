@@ -70,6 +70,27 @@ NEGATIVE_HINTS = (
     "todo:", "needs", "requires", "waiting", "blocked",
 )
 
+# Negative hints match on word boundaries, not substrings: "notes"
+# contains "no" but is not a negation, and substring matching silently
+# suppressed real claims (trial, 2026-12-08). Lookarounds instead of
+# \b so hints ending in punctuation ("todo:") still bound correctly.
+_NEGATIVE_RE = re.compile(
+    r"(?<!\w)(?:" + "|".join(re.escape(h) for h in NEGATIVE_HINTS) + r")(?!\w)"
+)
+
+# Conventional-commit prefix: type(scope)!: — fleet subjects all carry
+# one, and the claim sits after the colon, not at the start of the raw
+# subject, so a verb anchored at position 0 never matches. Work types
+# are themselves claims (feat = something was added, fix = something
+# was fixed); the remaining types only count when the description
+# after the colon opens with a claim verb of its own.
+_CONVENTIONAL_RE = re.compile(
+    r"^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)"
+    r"(?:\([^)]*\))?!?\s*:\s*(.+)$",
+    re.IGNORECASE,
+)
+_TYPE_VERBS = {"feat": "add", "fix": "fix", "refactor": "refactor"}
+
 # File-extensions that count as "real code change" vs. pure docs/config
 CODE_EXTENSIONS = (".py", ".ts", ".tsx", ".js", ".jsx", ".cs", ".cpp", ".c",
                    ".h", ".hpp", ".rs", ".go", ".java", ".rb", ".php",
@@ -150,9 +171,22 @@ def parse_commit_claims(commit: dict[str, str]) -> list[dict]:
         if not clause or len(clause) < 5:
             continue
 
+        # Conventional-commit subjects carry the claim after the
+        # colon: strip "type(scope):" so the verb check sees the
+        # description, and remember the type — for a noun-phrase
+        # description ("feat(x): one-click templates") the type is
+        # the only verb the commit offers.
+        type_verb = None
+        prefix = _CONVENTIONAL_RE.match(clause)
+        if prefix:
+            type_verb = _TYPE_VERBS.get(prefix.group(1).lower())
+            clause = prefix.group(2).strip()
+            if len(clause) < 5:
+                continue
+
         # Skip obvious non-claims
         low = clause.lower()
-        if any(hint in low for hint in NEGATIVE_HINTS):
+        if _NEGATIVE_RE.search(low):
             continue
 
         # Look for verb + object pattern
@@ -163,16 +197,22 @@ def parse_commit_claims(commit: dict[str, str]) -> list[dict]:
         if match:
             verb = match.group(1).lower()
             target = match.group(2).strip()
-            # Clean up trailing punctuation
-            target = re.sub(r"[.!?;:]+$", "", target).strip()
-            if len(target) < 2:
-                continue
-            claims.append({
-                "text": clause,
-                "verb": verb,
-                "target": target,
-                "raw": clause,
-            })
+        elif type_verb:
+            verb = type_verb
+            target = clause
+        else:
+            continue
+
+        # Clean up trailing punctuation
+        target = re.sub(r"[.!?;:]+$", "", target).strip()
+        if len(target) < 2:
+            continue
+        claims.append({
+            "text": clause,
+            "verb": verb,
+            "target": target,
+            "raw": clause,
+        })
 
     return claims
 
