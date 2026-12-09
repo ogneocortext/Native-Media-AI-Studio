@@ -26,7 +26,7 @@ export type GenerationStatus =
 
 export interface GenerationHistoryEntry {
   id: string;
-  type: "image" | "video";
+  type: "image" | "video" | "music";
   prompt: string;
   model: string;
   status: GenerationStatus;
@@ -52,6 +52,53 @@ export interface GenerationState {
 const STORAGE_KEY = "nma:generation_history";
 const MAX_HISTORY = 25;
 
+// ---- Standalone history persistence ---------------------------------------
+// Pages that hand-roll their generation flow (MusicGenPage: synchronous
+// POST + progress polling) can record into the same localStorage history
+// without adopting the hook's job lifecycle. All helpers fail soft to
+// session-only behavior when localStorage is unavailable.
+
+export function readGenerationHistory(): GenerationHistoryEntry[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as GenerationHistoryEntry[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeGenerationHistory(entries: GenerationHistoryEntry[]): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries.slice(0, MAX_HISTORY)));
+  } catch {
+    // localStorage unavailable — history is session-only
+  }
+}
+
+export function appendGenerationHistory(
+  entry: Omit<GenerationHistoryEntry, "id" | "createdAt"> & { createdAt?: number },
+): GenerationHistoryEntry[] {
+  const full: GenerationHistoryEntry = {
+    ...entry,
+    id: `${entry.type}-${Date.now()}`,
+    createdAt: entry.createdAt ?? Date.now(),
+  };
+  const next = [full, ...readGenerationHistory()].slice(0, MAX_HISTORY);
+  writeGenerationHistory(next);
+  return next;
+}
+
+/** Remove only one type's entries (other pages' history survives). */
+export function clearGenerationHistoryForType(
+  type: GenerationHistoryEntry["type"],
+): GenerationHistoryEntry[] {
+  const next = readGenerationHistory().filter((e) => e.type !== type);
+  writeGenerationHistory(next);
+  return next;
+}
+
 // Rough per-step durations (seconds) by model family, used for ETA when
 // the backend doesn't report step timing.
 function estimateStepSeconds(modelName: string): number {
@@ -70,7 +117,7 @@ export function useGeneration({
   progressFn,
   modelName = "",
 }: {
-  type?: "image" | "video";
+  type?: "image" | "video" | "music";
   startFn: (input: Record<string, unknown>) => Promise<{
     prompt_id?: string;
     output_path?: string | null;
@@ -98,25 +145,10 @@ export function useGeneration({
 
   // ---- History persistence -------------------------------------------------
 
-  const loadHistory = (): GenerationHistoryEntry[] => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return [];
-      return JSON.parse(raw) as GenerationHistoryEntry[];
-    } catch {
-      return [];
-    }
-  };
+  const loadHistory = (): GenerationHistoryEntry[] => readGenerationHistory();
 
   const saveHistory = useCallback((entries: GenerationHistoryEntry[]) => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(entries.slice(0, MAX_HISTORY)),
-      );
-    } catch {
-      // localStorage unavailable — history is session-only
-    }
+    writeGenerationHistory(entries);
   }, []);
 
   // Lazy-init history ref on first render
@@ -140,9 +172,11 @@ export function useGeneration({
   );
 
   const clearHistory = useCallback(() => {
-    historyRef.current = [];
-    saveHistory([]);
-  }, [saveHistory]);
+    // Clear only this page type's entries so e.g. the image page cannot
+    // wipe video/music history sharing the same storage key.
+    historyRef.current = clearGenerationHistoryForType(type);
+    saveHistory(historyRef.current);
+  }, [type, saveHistory]);
 
   // ---- Progress polling ----------------------------------------------------
 

@@ -10,12 +10,19 @@ import {
   ChevronDown,
   ChevronUp,
   Zap,
+  Clock,
 } from "lucide-react";
 import { getApiBase } from "../../services/api/core";
 import { fetchWithTimeout } from "../../services/api/core";
 import { DS } from "../../styles/designSystem";
 import { Card, StatusBadge, EmptyState, ToggleSwitch } from "../../components/common";
 import { useAudioLibrary } from "../../hooks/useAudioLibrary";
+import {
+  appendGenerationHistory,
+  clearGenerationHistoryForType,
+  readGenerationHistory,
+  type GenerationHistoryEntry,
+} from "../../hooks/useGeneration";
 
 interface ServiceStatus {
   running?: boolean;
@@ -75,6 +82,13 @@ export function MusicGenPage() {
   const [pollTimedOut, setPollTimedOut] = useState(false);
   const [error, setError] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
+  // Generation history (shared localStorage store with image/video pages,
+  // filtered to music here). MusicGen hand-rolls its synchronous generate
+  // flow instead of useGeneration's job lifecycle, so it records via the
+  // standalone append/read helpers.
+  const [history, setHistory] = useState<GenerationHistoryEntry[]>(() =>
+    readGenerationHistory().filter((e) => e.type === "music"),
+  );
   const [progress, setProgress] = useState<ProgressResponse | null>(null);
   const [elapsed, setElapsed] = useState(0);
 
@@ -242,13 +256,33 @@ export function MusicGenPage() {
     }
   };
 
+  const recordHistory = (
+    status: "completed" | "failed",
+    outputName?: string,
+    errorMsg?: string,
+    durationSeconds?: number,
+  ) => {
+    const modelName = ace?.model?.trim();
+    const next = appendGenerationHistory({
+      type: "music",
+      prompt: style.trim() || "(instrumental)",
+      model: modelName && modelName.length > 0 ? modelName : "acestep-v15-sft",
+      status,
+      outputPath: outputName,
+      error: errorMsg,
+      durationSeconds,
+    });
+    setHistory(next.filter((e) => e.type === "music"));
+  };
+
   const generate = async () => {
     setBusy(true);
     setBusyAction("generate");
     setError("");
     setAudioUrl("");
     setElapsed(0);
-    generateStartedAt.current = Date.now();
+    const genStart = Date.now();
+    generateStartedAt.current = genStart;
     try {
       const payload: Record<string, unknown> = {
         engine: "ace",
@@ -284,10 +318,22 @@ export function MusicGenPage() {
       if (!r.ok) throw new Error(j.detail ?? r.statusText);
       const name = j.output_name ?? outputName;
       if (name) setAudioUrl(`${api}/api/music-gen/audio/${name}`);
+      recordHistory(
+        "completed",
+        name || undefined,
+        undefined,
+        (Date.now() - genStart) / 1000,
+      );
       // Refresh the audio library so the new track appears in all selectors.
       void refreshAudioLibrary();
       void refreshStatus();
     } catch (e) {
+      recordHistory(
+        "failed",
+        undefined,
+        String(e),
+        (Date.now() - genStart) / 1000,
+      );
       setError(String(e));
     } finally {
       generateStartedAt.current = null;
@@ -659,6 +705,61 @@ export function MusicGenPage() {
           )}
         </div>
       </div>
+
+      {/* Generation History */}
+      {history.length > 0 && (
+        <div className="mt-8">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+              <Clock size={14} />
+              Recent Generations
+            </h3>
+            <button
+              onClick={() => {
+                clearGenerationHistoryForType("music");
+                setHistory([]);
+              }}
+              className="text-xs text-muted hover:text-destructive underline"
+            >
+              Clear history
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {history.map((entry) => (
+              <div
+                key={entry.id}
+                className="rounded-lg border border-border bg-surface p-3"
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-medium truncate max-w-[60%]" title={entry.prompt}>
+                    {entry.prompt}
+                  </span>
+                  <StatusBadge status={entry.status} />
+                </div>
+                <div className="flex items-center gap-2 text-xs text-muted mb-2">
+                  <span>{entry.model.split(".")[0]}</span>
+                  <span>·</span>
+                  <span>{new Date(entry.createdAt).toLocaleString()}</span>
+                  {entry.durationSeconds !== undefined && (
+                    <>
+                      <span>·</span>
+                      <span>{entry.durationSeconds.toFixed(0)}s</span>
+                    </>
+                  )}
+                </div>
+                {entry.error && <p className="text-xs text-red-300 mb-2">{entry.error}</p>}
+                {entry.status === "completed" && entry.outputPath && (
+                  <audio
+                    controls
+                    src={`${api}/api/music-gen/audio/${entry.outputPath}`}
+                    className="w-full"
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

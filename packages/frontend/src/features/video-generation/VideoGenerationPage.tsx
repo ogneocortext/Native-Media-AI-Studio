@@ -1142,7 +1142,7 @@ export function VideoGenerationPage() {
       </div>
 
       {/* Generation History */}
-      {generation.history.length > 0 && (
+      {generation.history.filter((e) => e.type === "video").length > 0 && (
         <div className="mt-8">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
@@ -1157,7 +1157,7 @@ export function VideoGenerationPage() {
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {generation.history.map((entry) => (
+            {generation.history.filter((e) => e.type === "video").map((entry) => (
               <div
                 key={entry.id}
                 className="rounded-lg border border-border bg-surface p-3"
