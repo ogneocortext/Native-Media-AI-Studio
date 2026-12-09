@@ -7,8 +7,10 @@ style prompts + structured lyrics for four music engines:
                    field (~1000 chars, sweet spot 5-8 descriptors) + tagged lyrics.
 - minimax_30     -- MiniMax Music 3.0 (music-3.0). Narrative sentences +
                    Structured Caption (Global Metadata / Vocal Details / Arrangement).
-- happyshrimp_10 -- Alibaba HappyShrimp 1.0 beta. Natural-language scene prompt,
+- happyshrimp_11 -- Alibaba HappyShrimp 1.1. Natural-language scene prompt,
                    end-to-end whole-song, Smart/Custom/Instrumental modes.
+                   1.1 (live Dec 2026): clearer pronunciation + better prompt
+                   adherence than the 1.0 beta.
 - lyria_35       -- Google Lyria 3.5 (model id ``lyria-3.5``, Interactions API,
                    44.1 kHz stereo). Full songs (couple minutes, up to ~3 min),
                    timestamps + ``Lyrics:`` block. Launched in Flow Music
@@ -17,7 +19,8 @@ style prompts + structured lyrics for four music engines:
 
 Verified against Sep 2026 docs (Google DeepMind model card 29 Jul 2026,
 ai.google.dev/music-generation 8 Sep 2026, MiniMax Music3 HF + platform docs,
-Suno v6 release Sep 2026, Alibaba HappyShrimp beta Aug 2026).
+Suno v6 release Sep 2026, Alibaba HappyShrimp beta Aug 2026; HappyShrimp 1.1
+re-verified Dec 2026 against the live product and the official prompt guide).
 """
 
 from __future__ import annotations
@@ -55,7 +58,7 @@ def _load_recognized_suno_tags() -> set[str]:
 
 _RECOGNIZED_SUNO_TAGS = _load_recognized_suno_tags()
 
-SUPPORTED_PLATFORMS = ("suno_v6", "minimax_30", "happyshrimp_10", "lyria_35")
+SUPPORTED_PLATFORMS = ("suno_v6", "minimax_30", "happyshrimp_11", "lyria_35")
 
 
 def _filter_style_tags(style: str) -> str:
@@ -229,20 +232,23 @@ PLATFORM_SPECS: dict[str, dict[str, Any]] = {
             "Instrumental mode: lyrics empty, prompt carries the full arrangement arc. Auto-lyrics: leave lyrics empty + lyrics_optimizer.",
         ],
     },
-    "happyshrimp_10": {
-        "label": "HappyShrimp 1.0",
-        "engine": "Alibaba HappyShrimp 1.0 beta (happyshrimp.ai / happyshrimp.cn), end-to-end whole-song, no public API",
+    "happyshrimp_11": {
+        "label": "HappyShrimp 1.1",
+        "engine": "Alibaba HappyShrimp 1.1 (happyshrimp.ai / happyshrimp.cn), end-to-end whole-song, no public API. 1.1 vs 1.0: clearer pronunciation + better prompt adherence (1.0 leaned to melodic variety / emotional depth).",
         "style": "natural-language scene, not tags",
         "prompt_limit": 5000,
-        "formula": "Situation + Genre + Voice + Instruments + Tempo + Arc",
+        "formula": "Subject + Genre + Mood + Tempo/Energy + Instruments + Vocal (voice + delivery + placement + change across the song) + Structure",
         "modes": ["Smart Lyrics", "Custom Lyrics", "Instrumental"],
         "rules": [
-            "Prompt scenes, not tag stacks: 'late shift ends, empty train home, quiet relief'.",
-            "Describe emotion/story/era/vocal character/energy curve; model plans grammar+semantics.",
-            "One clear genre anchor -- weak at genre-bending fusions and over-the-top anthem choruses; leans into one style instead of blending.",
-            "If supplying lyrics, keep section labels ([Verse]/[Pre-Chorus]/[Chorus]) and use prompt for production direction only.",
-            "Beta: 2 songs per run to compare; reference audio + style/model-version/song-count/audio-influence controls exist; no stems, no published pricing/rights -- keep an established workflow for production.",
-            "Strong at Chinese-style, R&B/soul, bilingual pop hooks, clean stereo vocals.",
+            "Prompt scenes, not tag stacks: 'late shift ends, empty train home, quiet relief'. One idea per sentence; cut any detail that would not change the result.",
+            "Build the brief in layers (official guide): subject, ONE genre anchor (two compatible references max -- five genres blur), mood, tempo + energy movement ('92 BPM, slow build, driving final chorus'), the instruments that carry the track, vocal, structure.",
+            "Name the voice and the delivery separately, plus placement and change: 'close, conversational female vocal that opens into a wide, layered final chorus' is a performance arc; 'female vocal' alone is a category, not a direction.",
+            "Name the structural change and the ending in plain language ('bridge drops to voice and guitar', 'clean ending, no fade'): if every section holds the same energy the chorus cannot lift, and an unnamed ending defaults to a fade.",
+            "1.1 follows written direction more literally, so contradictions cost more than omissions: never pair opposites ('sparse and maximal', 'whispered and belted throughout'). When a take misses, change ONE layer and note what changed.",
+            "Default arc climbs into a layered chorus climax; if the song wants a flat or restrained chorus, say so explicitly or the stock arc takes over.",
+            "Custom Lyrics mode: paste lyrics verbatim with section labels from the UI set ([Title] [Intro] [Verse] [Pre-Chorus] [Chorus] [Post-Chorus] [Interlude] [Solo] [Bridge] [Outro]); the prompt then carries production direction only, and 'use the supplied lyrics unchanged' belongs in it when fidelity matters.",
+            "Runs make 1-4 songs (default 2). Downloads: the MP3 comes with a synchronized .lrc beside it and the song page shows timed lyrics -- feed the .lrc to the Studio timing pipeline instead of re-transcribing.",
+            "Strong at Chinese-style, R&B/soul, bilingual pop hooks, clean stereo vocals. Weak at genre-bending fusions; leans into one style instead of blending.",
         ],
     },
     "lyria_35": {
@@ -267,7 +273,7 @@ PLATFORM_SPECS: dict[str, dict[str, Any]] = {
 PLATFORM_LIMITS: dict[str, dict[str, int]] = {
     "suno_v6": {"title": 100, "style": 1000, "prompt": 1000},
     "minimax_30": {"title": 100, "style": 2000, "prompt": 2000, "lyrics": 3500},
-    "happyshrimp_10": {"title": 100, "style": 5000, "prompt": 5000},
+    "happyshrimp_11": {"title": 100, "style": 5000, "prompt": 5000},
     "lyria_35": {"title": 100},
 }
 
@@ -276,7 +282,7 @@ PLATFORM_LIMITS: dict[str, dict[str, int]] = {
 PLATFORM_OUTPUTS: dict[str, list[str]] = {
     "suno_v6": ["title", "style", "exclude", "lyrics"],
     "minimax_30": ["title", "style", "exclude", "lyrics"],
-    "happyshrimp_10": ["title", "style", "lyrics"],
+    "happyshrimp_11": ["title", "style", "lyrics"],
     "lyria_35": ["title", "style", "lyrics"],
 }
 
@@ -541,9 +547,10 @@ LYRIC_BRACKETS: dict[str, list[str]] = {
         "Backing vocal cues in parentheses: (Ooh), (Yeah) -- adds production polish.",
         "Keep lines short and singable; split prose into phrases. Dialect coloring goes in the vocal description, not spelled into every word.",
     ],
-    "happyshrimp_10": [
-        "Section labels [Verse] / [Pre-Chorus] / [Chorus]; prompt carries performance direction.",
-        "Conversational American phrasing; chorus must be memorable after one listen.",
+    "happyshrimp_11": [
+        "Section labels from the UI set: [Verse] / [Pre-Chorus] / [Chorus] / [Post-Chorus] / [Bridge] / [Outro]; prompt carries performance direction.",
+        "1.1's headline fix is clearer pronunciation, but singability still rules: conversational American phrasing, short lines, chorus memorable after one listen.",
+        "Repeat the chorus verbatim; varied repeats read as new sections.",
     ],
     "lyria_35": [
         "Custom lyrics behind a 'Lyrics:' prefix with [Verse] / [Chorus] / [Bridge] section tags.",
@@ -580,9 +587,10 @@ _SYSTEM_TEMPLATE = (
     "settings = {is_instrumental (bool), lyrics_optimizer (bool, only when lyrics empty), "
     "audio_setting: {sample_rate (44100 recommended), bitrate (256000 recommended), format ('mp3'|'wav'|'pcm')}}; "
     "if brief says instrumental, return lyrics as empty string and put the full arrangement arc in style.\n"
-    "For happyshrimp_10: title max 100 chars; style = natural-language scene with "
-    "situation + genre anchor + voice + instruments + tempo + arc; exclude may be empty; "
-    "settings = {mode ('Smart Lyrics'|'Custom Lyrics'|'Instrumental'), songs_per_run: 2}; "
+    "For happyshrimp_11: title max 100 chars; style = natural-language scene built in "
+    "layers (subject + genre anchor + mood + tempo/energy + instruments + vocal "
+    "direction + the structural change and the ending); exclude may be empty; "
+    "settings = {mode ('Smart Lyrics'|'Custom Lyrics'|'Instrumental'), songs_per_run (1-4, default 2)}; "
     "if brief says instrumental, return lyrics as empty string.\n"
     "For lyria_35: title max 100 chars; style = descriptive prompt with detailed singer profile "
     "and explicit duration; exclude MUST be empty string (Lyria 3.5 does not support negative "
@@ -803,7 +811,7 @@ def _default_settings(platform: str, brief: dict[str, Any]) -> dict[str, Any]:
             "lyrics_optimizer": False,
             "audio_setting": {"sample_rate": 44100, "bitrate": 256000, "format": "mp3"},
         }
-    if platform == "happyshrimp_10":
+    if platform == "happyshrimp_11":
         return {
             "mode": "Instrumental" if instrumental else "Smart Lyrics",
             "songs_per_run": 2,
@@ -853,7 +861,7 @@ def validate_output(
             warnings.append(
                 "Instrumental mode: clear the lyrics and let the prompt carry the arrangement."
             )
-    elif platform == "happyshrimp_10":
+    elif platform == "happyshrimp_11":
         if len(prompt) > 5000:
             warnings.append("Prompt exceeds HappyShrimp 5000-char box.")
         genre_words = [

@@ -1,7 +1,7 @@
 {
   "title": "2026 AI Music Prompt Presets — Community-Proven Banger Formulas",
   "version": "2026-09-14",
-  "description": "Copy-paste-ready brief presets compiled from real Suno v6, MiniMax Music 3.0, HappyShrimp 1.0, and Lyria 3.5 community formulas and official docs (Sep 2026). Each preset pre-fills the form and maps to the target engine's paste-box format.",
+  "description": "Copy-paste-ready brief presets compiled from real Suno v6, MiniMax Music 3.0, HappyShrimp 1.1, and Lyria 3.5 community formulas and official docs (Sep 2026). Each preset pre-fills the form and maps to the target engine's paste-box format.",
   "sources": [
     "Undetectr Suno AI Prompts Guide 2026 (7-element formula, 4-7 descriptors, vocal delivery levers)",
     "PopularAiTools.ai Suno V6 Vocal Prompts (syllable counts, sustain spelling, delivery cues)",
@@ -209,7 +209,7 @@
         }
       }
     ],
-    "happyshrimp_10": [
+    "happyshrimp_11": [
       {
         "id": "happyshrimp_chinese_pop",
         "name": "Chinese Pop Ballad",

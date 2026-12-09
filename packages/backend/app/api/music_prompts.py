@@ -78,7 +78,7 @@ class MusicPromptBrief(BaseModel):
 
 
 class MusicPromptRequest(BaseModel):
-    platform: str = Field(..., description="suno_v6 | minimax_30 | happyshrimp_10 | lyria_35")
+    platform: str = Field(..., description="suno_v6 | minimax_30 | happyshrimp_11 | lyria_35")
     brief: MusicPromptBrief
     model: str = DEFAULT_MODEL
 
