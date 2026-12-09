@@ -48,7 +48,18 @@ and `docs/agents/local-model-inventory.md`:
 - **ComfyUI** (`:8188`) — image/video/3D generation; external install with
   its own model files (see `SETUP_SUMMARY.md` for the model inventory).
 
-## 3. Auto-created at runtime (no action needed)
+## 3. Tailnet identity (machine-local, never committed)
+
+`config/local.json` is gitignored and holds this machine's tailnet
+(Tailscale) IPv4/hostname so no tracked file ever names them — only the
+owner's agents on this machine know the real addresses. Copy
+`config/local.example.json` to `config/local.json` and fill in your own
+tailnet values to enable tailnet access (Vite allowed-hosts, backend
+TrustedHost, Pocket TTS bind, service-launcher origins). Without it
+everything still runs on loopback; `tools/check-no-tailnet.py` (docs
+gate) fails any tracked file that gains a concrete tailnet address.
+
+## 4. Auto-created at runtime (no action needed)
 
 These are gitignored and recreated by the app on first run:
 
@@ -57,7 +68,7 @@ These are gitignored and recreated by the app on first run:
 - `output/` — all generated media lands here
 - `docs/scratch/` — agent scratch space
 
-## 4. Intentionally local-only assets
+## 5. Intentionally local-only assets
 
 - `assets/character/` — Maya character iteration assets (portraits, expression
   clips, dev tests). Design reference material, not required by the app.
@@ -65,7 +76,7 @@ These are gitignored and recreated by the app on first run:
   Blender source kept under the GitHub file-size limit (gitignored).
 - `packages/frontend/public/models/blends/*.blend1` — Blender auto-backups.
 
-## 5. What IS in the repo (no restore needed)
+## 6. What IS in the repo (no restore needed)
 
 - All runtime GLB models incl. `models/character_3d.glb` (~40 MB) and
   `models/characters/hero_dj.glb`, env stages, sketchfab textures

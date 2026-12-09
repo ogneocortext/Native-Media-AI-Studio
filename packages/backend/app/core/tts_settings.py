@@ -19,9 +19,40 @@ import json
 import logging
 from typing import Any
 
-from .config import CONFIG_DIR
+from .config import CONFIG_DIR, tailnet_ipv4
 
 logger = logging.getLogger(__name__)
+
+
+def _load_tailnet_ipv4() -> str:
+    """The rig's tailnet IPv4 from config/local.json (machine-local,
+    never committed); loopback on a fresh clone without that file."""
+    return tailnet_ipv4()
+
+
+def _substitute_tailnet(text: str) -> str:
+    """Substitute ${TAILSCALE_IPV4} with the actual tailnet IP from config/local.json."""
+    return text.replace("${TAILSCALE_IPV4}", _load_tailnet_ipv4())
+
+
+def _substitute_tailnet_in_dict(d: dict) -> dict:
+    """Recursively substitute ${TAILSCALE_IPV4} in all string values of a dict."""
+    result = {}
+    for key, value in d.items():
+        if isinstance(value, str):
+            result[key] = _substitute_tailnet(value)
+        elif isinstance(value, dict):
+            result[key] = _substitute_tailnet_in_dict(value)
+        elif isinstance(value, list):
+            result[key] = [
+                _substitute_tailnet_in_dict(item) if isinstance(item, dict)
+                else (_substitute_tailnet(item) if isinstance(item, str) else item)
+                for item in value
+            ]
+        else:
+            result[key] = value
+    return result
+
 
 TTS_CONFIG_PATH = CONFIG_DIR / "tts.json"
 
@@ -29,7 +60,7 @@ TTS_CONFIG_PATH = CONFIG_DIR / "tts.json"
 # absent or only partially specified.
 _DEFAULTS: dict[str, Any] = {
     "pocket": {
-        "base_url": "http://127.0.0.1:8811",
+        "base_url": "${TAILSCALE_IPV4}:8811",
         "token_env": "POCKET_TTS_TOKEN",
         "token_file": "",
         "default_voice": "maya-blend65",
@@ -93,6 +124,8 @@ def load(*, force: bool = False) -> dict[str, Any]:
         data = {}
 
     _cache = _deep_merge(_DEFAULTS, data)
+    # Substitute ${TAILSCALE_IPV4} placeholders with the actual tailnet IP
+    _cache = _substitute_tailnet_in_dict(_cache)
     _cache_mtime = mtime
     return _cache
 

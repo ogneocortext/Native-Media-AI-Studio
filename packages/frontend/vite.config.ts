@@ -34,9 +34,31 @@ const PROXY_TARGETS = {
 } as const;
 
 /**
- * Hosts allowed to reach the dev/preview server.
- * Public tunnel provider hostnames (randomized per start) are suffix-matched.
+ * Tailnet hosts from config/local.json (machine-local, gitignored) so no
+ * tailnet IP/hostname is ever committed. On a fresh clone the file is
+ * absent and this contributes nothing. Shape: config/local.example.json.
  */
+function loadTailnetHosts(): string[] {
+  try {
+    const localPath = path.resolve(__dirname, "../../config/local.json");
+    if (!fs.existsSync(localPath)) return [];
+    const cfg = JSON.parse(fs.readFileSync(localPath, "utf-8"));
+    const tailnet = cfg?.tailscale ?? {};
+    const hosts: string[] = [];
+    if (typeof tailnet.hostname === "string" && tailnet.hostname) {
+      hosts.push(tailnet.hostname);
+      const suffix = tailnet.hostname.split(".").slice(1).join(".");
+      if (suffix) hosts.push("." + suffix);
+    }
+    if (typeof tailnet.ipv4 === "string" && tailnet.ipv4) hosts.push(tailnet.ipv4);
+    return hosts;
+  } catch {
+    return [];
+  }
+}
+
+// Hosts allowed to reach the dev/preview server. Public tunnel provider
+// hostnames (randomized per start) are suffix-matched.
 const ALLOWED_HOSTS = [
   "localhost",
   ".localhost",
@@ -47,26 +69,13 @@ const ALLOWED_HOSTS = [
   ".ngrok.io",
   ".trycloudflare.com",
   ".serveo.net",
-  // Tailnet (Tailscale) -- lets the Meta Muse agent's VM sandbox reach the dev
-  // server over the private tailnet (e.g. http://${TAILSCALE_IPV4}:5173 or
-  // http://<tailnet-hostname>:5173) WITHOUT exposing it to the public
-  // internet. Access is still gated by Tailscale ACLs + no Funnel; this only
-  // stops Vite from rejecting the tailnet Host header with 403. Keep in sync
-  // with backend TrustedHostMiddleware (app/main.py) and the tailnet peer name.
-  "${TAILSCALE_IPV4}",
-  "<tailnet-hostname>",
-  ".<tailnet-domain>",
+  // Tailnet (Tailscale) -- lets remote agents on the owner's tailnet reach
+  // the dev server WITHOUT exposing it to the public internet. Access is
+  // still gated by Tailscale ACLs + no Funnel; this only stops Vite from
+  // rejecting the tailnet Host header with 403. Keep in sync with backend
+  // TrustedHostMiddleware (app/main.py), which reads the same local.json.
+  ...loadTailnetHosts(),
 ];
-
-/**
- * Load port configuration from config/ports.json (single source of truth).
- * Falls back to environment variables or defaults that match ports.json.
- *
- * Tunnel mode: VITE_PUBLIC_BACKEND_URL overrides backend_url so the frontend
- * code calls the public tunnel endpoint instead of localhost when accessed
- * from a sandbox VM.  The Vite dev proxy still targets localhost because
- * Vite itself runs locally; only browser-origin API calls use the tunnel URL.
- */
 function getPortConfig(mode: string): PortConfig {
   const env = loadEnv(mode, process.cwd(), "VITE_");
 
@@ -171,8 +180,9 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       // Loopback-only by default (ports.json -> frontend_host). External access
-      // is provided tailnet-only via `tailscale serve` (<this-rig>...ts.net:5173),
-      // never by binding 0.0.0.0 or a LAN interface. See config/tailscale-acl-muse.json.
+      // is provided tailnet-only via `tailscale serve` (see config/local.json
+      // for this machine's tailnet name), never by binding 0.0.0.0 or a LAN
+      // interface. See config/tailscale-acl-muse.example.json.
       host: portConfig.frontend_host || "127.0.0.1",
       port: portConfig.frontend_port,
       strictPort: true,

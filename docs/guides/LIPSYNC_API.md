@@ -10,10 +10,12 @@
 http://${TAILSCALE_IPV4}:8004
 ```
 
-This machine's Tailscale address (`<this-rig>`, tailnet
-`<tailnet-domain>`). The FastAPI backend binds `127.0.0.1:8004`;
-`tailscale serve --tcp=8004` forwards tailnet traffic to it. Reachable
-from any tailnet node (e.g. `muse` at `${MAYA_CLIENT_IPV4}`) — **tailnet
+This machine's Tailscale address on the owner's private tailnet. The
+concrete IP/hostname live only in gitignored `config/local.json` on this
+machine (agents there read them; a fresh clone sees only the
+`${TAILSCALE_IPV4}` placeholder above). The FastAPI backend binds
+`127.0.0.1:8004`; `tailscale serve --tcp=8004` forwards tailnet traffic
+to it. Reachable from any tailnet node (e.g. `muse`) — **tailnet
 membership required**, it is not exposed to the public internet.
 
 Equivalent hostname form: `http://<tailnet-hostname>:8004`

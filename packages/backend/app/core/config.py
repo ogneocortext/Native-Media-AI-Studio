@@ -17,6 +17,35 @@ PROJECT_ROOT = Path(__file__).resolve().parents[4]
 CONFIG_DIR = PROJECT_ROOT / "config"
 OUTPUT_DIR = PROJECT_ROOT / "output"
 
+# Machine-local config (gitignored, never committed): holds the tailnet
+# (Tailscale) IPv4/hostname and any other host-specific addresses so a
+# stranger cloning this repo never sees them. Shape only is tracked, in
+# config/local.example.json; agents on this machine read the real values
+# from config/local.json via the helpers below.
+LOCAL_CONFIG_PATH = CONFIG_DIR / "local.json"
+
+
+def load_local_config() -> dict[str, Any]:
+    """Return config/local.json, or {} when it is absent/unreadable."""
+    try:
+        data = json.loads(LOCAL_CONFIG_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def tailnet_config() -> dict[str, str]:
+    """Return the machine's tailnet settings (tailscale.ipv4/hostname)."""
+    section = load_local_config().get("tailscale", {})
+    if not isinstance(section, dict):
+        return {}
+    return {str(k): str(v) for k, v in section.items() if v is not None}
+
+
+def tailnet_ipv4() -> str:
+    """The rig's tailnet IPv4, falling back to loopback on a fresh clone."""
+    return tailnet_config().get("ipv4") or "127.0.0.1"
+
 
 class AppConfig(BaseModel):
     # Local-first app: bind loopback by default so the API is not exposed to

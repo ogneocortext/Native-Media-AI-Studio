@@ -156,6 +156,10 @@ credentials*.json
 secrets*.json
 *.secret
 
+# Machine-local runtime config — never commit. Contains tailnet addresses
+# and other host-specific settings.
+config/local.json
+
 # Test audio files (large)
 tests/audio/*
 !tests/audio/.gitkeep

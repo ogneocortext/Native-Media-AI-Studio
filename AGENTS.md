@@ -827,6 +827,14 @@ dies, remote access dies silently. Rules for agents:
   (`Get-ServicePortListeners` in `scripts/shared-utils.ps1`) deliberately
   ignore listeners on specific non-loopback addresses for exactly this reason —
   do not "fix" them back to counting every listener.
+- **Concrete tailnet addresses are agent-local only.** The rig's tailnet
+  IPv4/hostname and the cloud agent's tailnet IP live in gitignored
+  `config/local.json` (shape tracked in `config/local.example.json`) —
+  never in tracked files. Tracked code/docs use `${TAILSCALE_IPV4}` /
+  `<tailnet-hostname>` placeholders; backend, Vite and the service
+  launcher resolve the real values from `local.json` at startup, and
+  `tools/check-no-tailnet.py` (docs gate) fails if a concrete tailnet
+  address appears in a tracked file.
 - Serve config persists in tailscaled state across reboots; verify with
   `tailscale serve status`.
 - `scripts/check-env-health.ps1` section 7 reports service state and serve

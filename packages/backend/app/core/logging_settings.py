@@ -22,7 +22,7 @@ import json
 import logging
 from typing import Any
 
-from .config import CONFIG_DIR
+from .config import CONFIG_DIR, tailnet_config
 
 logger = logging.getLogger(__name__)
 
@@ -110,6 +110,13 @@ def load(*, force: bool = False) -> dict[str, Any]:
         data = {}
 
     _cache = _deep_merge(_DEFAULTS, data)
+    # Presence client IPs are tailnet addresses: tracked config carries only
+    # the ${MAYA_CLIENT_IPV4} placeholder, resolved here from gitignored
+    # config/local.json so no real tailnet IP is ever committed.
+    _maya_ip = tailnet_config().get("maya_client_ipv4", "")
+    for _person in _cache.get("presence", {}).get("people", []):
+        if isinstance(_person, dict) and _person.get("client_ip") == "${MAYA_CLIENT_IPV4}":
+            _person["client_ip"] = _maya_ip
     _cache_mtime = mtime
     _validate(_cache)
     return _cache

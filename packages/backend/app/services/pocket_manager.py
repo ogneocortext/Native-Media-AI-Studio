@@ -5,7 +5,7 @@ Handles starting, stopping, and status-checking the Pocket TTS server
 (D:\Tools\streaming-tts\pocket) on behalf of the backend API so Maya can call
 from her VM via the frontend.
 
-Pocket binds to the Tailscale IP (${TAILSCALE_IPV4}:8811), not loopback, and
+Pocket binds to the rig's Tailscale IP (config/local.json, gitignored), not loopback, and
 requires a per-launch Bearer token. This manager:
   1. Generates a per-launch token and writes it to pocket-token.txt
   2. Launches the Pocket Python server with TTS_TOKEN in its environment
@@ -24,6 +24,7 @@ import sys
 import time
 from pathlib import Path
 
+from ..core.config import tailnet_ipv4
 from ..core.logging_config import LOG_DIR
 
 logger = logging.getLogger(__name__)
@@ -33,7 +34,8 @@ POCKET_VENV_PYTHON = POCKET_DIR / "venv" / "Scripts" / "python.exe"
 POCKET_SERVER_DIR = POCKET_DIR / "server"
 POCKET_SERVER_MAIN = POCKET_SERVER_DIR / "server.py"
 POCKET_TOKEN_FILE = POCKET_DIR / "pocket-token.txt"
-POCKET_HOST = "${TAILSCALE_IPV4}"
+# Tailnet IP from config/local.json (gitignored); 127.0.0.1 on a fresh clone.
+POCKET_HOST = tailnet_ipv4()
 POCKET_PORT = 8811
 POCKET_BASE_URL = f"http://{POCKET_HOST}:{POCKET_PORT}"
 

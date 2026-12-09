@@ -1,0 +1,11 @@
+{
+  "_about": "Copy to config/local.json (gitignored, never commit) and fill in this machine's real values. Code reads tailscale.ipv4/hostname; logging presence reads tailscale.maya_client_ipv4. Shape only - no real addresses belong in tracked files.",
+  "tailscale": {
+    "ipv4": "<rig-tailnet-ipv4>",
+    "hostname": "<rig-tailnet-hostname>",
+    "maya_client_ipv4": "<maya-node-tailnet-ipv4>"
+  },
+  "pocket": {
+    "base_url": "http://${TAILSCALE_IPV4}:8811"
+  }
+}

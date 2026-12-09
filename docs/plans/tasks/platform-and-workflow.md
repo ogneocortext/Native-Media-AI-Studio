@@ -2193,6 +2193,31 @@ Rules: `docs/plans/tasks/README.md`
   "Tailnet exposure is load-bearing" note telling agents never to kill
   tailscaled and why `Get-ServicePortListeners` ignores non-loopback
   binds. Health check run: section 7 = 3x PASS.
+- **Addendum 3 (tailnet addresses agent-local only, 2026-12-09; D90):**
+  Owner direction: only his agents should know the tailnet address — a
+  stranger cloning the repo must not. All concrete tailnet IPs/hostnames
+  scrubbed from tracked files (backend, Vite, service launcher, guides,
+  knowledge library, task history, generated junit xmls); the filled-in
+  ACL file replaced by `config/tailscale-acl-muse.example.json`
+  placeholders. Real values now live only in gitignored
+  `config/local.json` (shape in `local.example.json`), read at startup
+  via `core/config.py::tailnet_config()` (TrustedHost, Pocket bind, TTS
+  `${TAILSCALE_IPV4}`, presence `${MAYA_CLIENT_IPV4}`), Vite
+  `loadTailnetHosts()` and `manage-servers.ps1`. New hard gate
+  `tools/check-no-tailnet.py` (docs) reads banned literals from
+  `local.json` so it contains none itself. The partial in-tree migration
+  found at session start was broken (vite.config syntax, main.py
+  use-before-define, manage-servers `PUBLIC_ORIGINS` structure,
+  tts_settings wrong project root, vite line-ending flip) — all fixed.
+  Verified: runtime resolution probe (pocket host/TTS/presence resolve
+  from local.json); gates docs+ruff+arch+type+lint PASS; pytest 1291
+  passed with 1 unrelated pre-existing failure (`test_beat_assembler`),
+  pytest-integration 1 unrelated live-Ollama failure. **Decision C
+  (history rewrite) prepared, not executed:** 25 commit-touches carry a
+  tailnet string in history; `tools/rewrite-tailnet-history.py` dry run
+  on a scratch clone scrubbed them to 0 (2161 commits). `--execute`
+  bundles a backup, rewrites in place and drops origin; force-push
+  still needs the owner's explicit go + fleet re-clone window.
 
 ### T-PLT-55 — Three.js Studio: shared anim refs, GPU disposal, shadow + diffuse-wrap
 

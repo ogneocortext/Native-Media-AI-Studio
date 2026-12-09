@@ -12,7 +12,7 @@
 > **Recommendation** where one exists. **Quick index** is the navigation
 > layer for readers who should not load the whole log.
 >
-> Current scope: D1–D88 (Decided), Q1–Q6 (Open/In evaluation/Resolved).
+> Current scope: D1–D90 (Decided), Q1–Q6 (Open/In evaluation/Resolved).
 > Start at **Quick index** below: one line per entry, then open only the
 > entries you need.
 > (D69 was originally numbered D55 — a duplicate; renumbered 2026-11-05.)
@@ -115,6 +115,7 @@ line here is an incomplete decision.
 - `D87` **go-watcher output/ listener + ffmpeg_tools offload through go-media** (2026-11-28) — Sixth go-studio listener (:3852) watches `output/` via fsnotify and pushes settled file events to `POST /api/outputs/watch-event`, which rebroadcasts `outputs_changed` over SSE; `ffmpeg_tools.py` routes probe/loudness/waveform/thumbnail through go-media `POST /run` with in-process fallback.
 - `D88` **go-mcp: native MCP tool server as seventh go-studio listener** (2026-11-28) — `mcp.go` on :3853 serves the official `modelcontextprotocol/go-sdk` streamable HTTP endpoint (`POST /mcp`, stateless + JSONResponse) exposing `studio_status`, `list_media`, `media_probe`, `media_waveform`, `media_loudness`, `port_check` so MCP-capable agents call Go capabilities directly.
 - `D89` **Local model roster refresh: bonsai-2 adopted, granite removed, vision fallback restored** (2026-11-29) — `bonsai-2:9b`/`:4b` (Prism ML ternary) pulled and verified; `ibm/granite4.2:3b` removed as do-not-re-pull; `qwen3-vl:4b-instruct` wired as `vision.py` fallback; all 8 chat-capable locals verified into the AI Tools picker.
+- `D90` **Tailnet addresses are agent-local only** (2026-12-09) — The rig's tailnet IPv4/hostname and the cloud agent's tailnet IP live ONLY in gitignored `config/local.json`; tracked files carry `${TAILSCALE_IPV4}`/`${MAYA_CLIENT_IPV4}`/`<tailnet-hostname>` placeholders, resolved at startup by backend (`core/config.py`), Vite, and `manage-servers.ps1`. `tailscale serve` mappings stay in tailscaled state (load-bearing, ACL-gated). Enforced by `tools/check-no-tailnet.py`; history rewrite via `tools/rewrite-tailnet-history.py` (dry-run proven, force-push still needs the owner's explicit go + fleet window).
 
 **Open / in evaluation / resolved questions**
 
@@ -2762,3 +2763,41 @@ line here is an incomplete decision.
   output (ternary degradation concentrates in long multi-step
   reasoning per independent reviews). D45's granite decision is
   effectively reversed by measurement, not preference.
+
+### D90 — Tailnet addresses are agent-local only (2026-12-09)
+
+- **Context:** The owner's tailnet IPv4/hostname and the cloud agent's
+  tailnet IP were hardcoded across tracked code, config and docs
+  (Vite allowed-hosts, backend TrustedHost, Pocket TTS bind,
+  `config/logging.json` presence matching, API guides). Anyone cloning
+  the repo could read them. The `tailscale serve` mappings themselves
+  are load-bearing (remote agents reach frontend/backend only over the
+  tailnet, ACL-gated, no Funnel) and stay in tailscaled state.
+- **Decision:**
+  1. **Concrete addresses live only in gitignored `config/local.json`**
+     (shape in tracked `config/local.example.json`). Owner's agents on
+     this machine read them; a stranger cloning the repo gets
+     placeholders only.
+  2. **One backend loader** — `app/core/config.py::tailnet_config()` /
+     `tailnet_ipv4()` — feeds TrustedHost (`main.py`, loaded before the
+     middleware), Pocket (`services/pocket_manager.py`), TTS settings
+     (`${TAILSCALE_IPV4}` substitution in `config/tts.json`) and
+     presence (`logging.json`'s `${MAYA_CLIENT_IPV4}` placeholder,
+     resolved in `logging_settings.py`). Vite and
+     `scripts/manage-servers.ps1` read the same file. Fresh clones
+     fall back to loopback/no tailnet hosts and still run.
+  3. **Enforced by a gate** — `tools/check-no-tailnet.py` (docs gate)
+     reads the banned literals from `local.json` at runtime (so the
+     checker itself contains none) plus a generic `.ts.net` / CGNAT
+     backstop.
+  4. **History is a separate, explicit step.** Old commits still carry
+     the strings. `tools/rewrite-tailnet-history.py` scrubs them via
+     filter-repo `--replace-text`; its dry run (scratch clone) took
+     25 commit-touches to 0. Executing it rewrites every descendant
+     hash on every branch and force-pushes, so it needs the owner's
+     explicit go and a coordinated fleet window (all other clones
+     re-clone), with a bundle backup taken first.
+- **Consequences:** Renaming the rig's tailnet device or IP is now a
+  one-line `local.json` edit, not a repo-wide search. The ACL template
+  shipped as `config/tailscale-acl-muse.example.json` with `<...>`
+  placeholders (the filled-in original was removed from tracking).

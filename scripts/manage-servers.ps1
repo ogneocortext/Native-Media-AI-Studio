@@ -38,6 +38,15 @@ $ProjectRoot = Split-Path -Parent $PSScriptRoot
 
 $Ports = Get-PortsConfig -ProjectRoot $ProjectRoot
 
+# Load tailnet configuration from config/local.json (machine-local, never committed).
+$TailnetConfig = @{}
+$TailnetConfigPath = Join-Path $ProjectRoot 'config' 'local.json'
+if (Test-Path $TailnetConfigPath) {
+    $TailnetConfig = Get-Content $TailnetConfigPath -Raw | ConvertFrom-Json
+}
+$TailnetIPv4 = $TailnetConfig.tailscale.ipv4
+$TailnetHostname = $TailnetConfig.tailscale.hostname
+
 # Service configuration
 # Backend/GPU: dedicated studio env (standalone venv, decoupled from
 # space-analyzer-cuda and from ComfyUI). ComfyUI service uses comfyui-cuda.
@@ -106,11 +115,11 @@ $ServiceConfig = @{
         Args = @($jobRunner, '-m', 'watchfiles', '--filter', 'python', '--ignore-paths', '__pycache__,.pytest_cache', '--target-type', 'command', $backendTarget)
         LogFile = 'backend.log'
         # CORS allowlist for Maya's cloud VM over the tailnet. The frontend
-        # loads from <tailnet-hostname>:5173, so the browser sends
-        # Origin: http://<tailnet-hostname>:5173 on API requests.
+        # loads from ${TailnetHostname}:5173, so the browser sends
+        # Origin: http://${TailnetHostname}:5173 on API requests.
         # Without PUBLIC_ORIGINS, the backend's CORS middleware rejects it.
         Environment = @{
-            'PUBLIC_ORIGINS' = 'http://<tailnet-hostname>:5173,http://<tailnet-hostname>:8004'
+            'PUBLIC_ORIGINS' = "http://${TailnetHostname}:5173,http://${TailnetHostname}:8004"
         }
         # Cold boot is ~2 min (watchfiles -> uvicorn -> app init); the 15s
         # default reports "did not open port" while the backend is still
@@ -186,10 +195,10 @@ $ServiceConfig = @{
     }
     pocket = @{
         Name = 'Pocket TTS'
-        # Pocket binds to the Tailscale IP (${TAILSCALE_IPV4}:8811), not loopback,
+        # Pocket binds to the Tailscale IP ($TailnetIPv4:8811), not loopback,
         # so the standard loopback port/health check does not apply. Startup
         # and health checks for Pocket probe both 127.0.0.1:8811 and
-        # ${TAILSCALE_IPV4}:8811 directly in Start-StudioService.
+        # $TailnetIPv4:8811 directly in Start-StudioService.
         Port = 8811
         HealthPath = '/health'
         WorkingDir = Join-Path $ProjectRoot 'tools\pocket'
@@ -266,7 +275,7 @@ function Test-PocketUp {
     if (Test-Path $tokenPath) {
         try { $token = (Get-Content $tokenPath -Raw).Trim() } catch {}
     }
-    foreach ($addr in @('127.0.0.1', '${TAILSCALE_IPV4}')) {
+    foreach ($addr in @('127.0.0.1', $TailnetIPv4)) {
         try {
             $headers = @{}
             if ($token) { $headers['Authorization'] = "Bearer $token" }
@@ -406,7 +415,7 @@ function Start-StudioService {
     $config = $ServiceConfig[$ServiceName]
     $port = $config.Port
 
-    # Pocket TTS binds to the Tailscale IP (${TAILSCALE_IPV4}:8811), not loopback,
+    # Pocket TTS binds to the Tailscale IP ($TailnetIPv4:8811), not loopback,
     # so the standard loopback port/health check does not apply. Handle it
     # with direct health probes on both possible addresses.
     if ($ServiceName -eq 'pocket') {
@@ -467,7 +476,7 @@ function Start-StudioService {
     # pocket-token.txt (config key pocket.token_file) rather than from the
     # process environment. Pocket is started automatically with the backend
     # so voice endpoints work without any manual step. Pocket binds to the
-    # Tailscale IP (${TAILSCALE_IPV4}:8811) when available, falling back to
+    # Tailscale IP ($TailnetIPv4:8811) when available, falling back to
     # 127.0.0.1 — probe both addresses.
     if ($ServiceName -eq 'backend') {
         $pocketUp = Test-PocketUp

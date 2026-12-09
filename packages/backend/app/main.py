@@ -50,7 +50,7 @@ from .api.test_analytics import router as test_analytics_router
 from .api.vst import router as vst_router
 from .core import logging_settings as _logging_settings
 from .core import traffic_log
-from .core.config import PROJECT_ROOT, config
+from .core.config import PROJECT_ROOT, config, tailnet_config
 from .core.cors import get_all_origins, get_public_origin_regex, is_local_origin
 from .core.database import get_db, init_db
 from .core.event_bus import HealthEventData, event_bus
@@ -1008,6 +1008,13 @@ app.add_middleware(
     ],
 )
 
+# Tailnet identity comes from config/local.json (machine-local, gitignored)
+# so no tailnet IP/hostname is ever committed; on a fresh clone these are
+# empty and only the loopback/tunnel hosts below are trusted.
+_tailnet = tailnet_config()
+_tailnet_ipv4 = _tailnet.get("ipv4", "")
+_tailnet_hostname = _tailnet.get("hostname", "")
+
 # TrustedHost middleware - validates the Host header to prevent HTTP Host header attacks.
 # In local dev, allow localhost and 127.0.0.1.  In production, restrict to known hosts.
 app.add_middleware(
@@ -1022,10 +1029,10 @@ app.add_middleware(
         "*.ngrok-free.app",
         "*.ngrok.app",
         "*.trycloudflare.com",
-        # Tailnet (Tailscale serve TCP forward -> localhost:8004) so remote
-        # agents like Maya can reach the API at http://${TAILSCALE_IPV4}:8004.
-        "${TAILSCALE_IPV4}",
-        "<tailnet-hostname>",
+        # Tailnet (Tailscale serve TCP forward -> localhost) so remote
+        # agents like Maya can reach the API over the private tailnet.
+        *([_tailnet_ipv4] if _tailnet_ipv4 else []),
+        *([_tailnet_hostname] if _tailnet_hostname else []),
     ],
 )
 

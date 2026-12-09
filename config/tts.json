@@ -26,7 +26,7 @@
     "last_updated": "2026-11-30"
   },
   "pocket": {
-    "base_url": "http://${TAILSCALE_IPV4}:8811",
+    "base_url": "${TAILSCALE_IPV4}:8811",
     "token_env": "POCKET_TTS_TOKEN",
     "token_file": "D:\\Tools\\streaming-tts\\pocket\\pocket-token.txt",
     "default_voice": "maya-blend65",
