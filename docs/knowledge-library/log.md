@@ -354,3 +354,5 @@ for AI agents.
 
 - Added `docs/knowledge-library/songwriting-for-ai-engines-translating-craft-into-engine-vocabularies-2026.md` → `#creative`
 
+- Added `docs/knowledge-library/genre-writing-craft-phonk-synthwave-dubstep-trance-blues-and-rnb-soul-2026.md` → `#creative`
+
