@@ -349,4 +349,8 @@ for AI agents.
 - Added `docs/knowledge-library/transition-taxonomy-for-music-videos-2026.md` → `#creative`
 ## 2026-12-06 — Knowledge library additions
 - Added `docs/knowledge-library/ai-music-video-production-stills-first-identity-animation-drift-and-the-short-take-recipe-2026.md` → `#production`
+## 2026-12-08 — Knowledge library additions
+- Added `docs/knowledge-library/songwriting-craft-structure-hook-lyric-melody-energy-2026.md` → `#creative`
+
+- Added `docs/knowledge-library/songwriting-for-ai-engines-translating-craft-into-engine-vocabularies-2026.md` → `#creative`
 
