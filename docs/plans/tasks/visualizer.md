@@ -1849,3 +1849,16 @@ evidence above.
 - **Verification:** tsc --noEmit clean; eslint clean on both touched files. TSL `clamp`/`smoothstep` node chaining verified against three's MathNode method table before use.
 - **Acceptance:** met — every field of the generated preset schema now has a live consumer on both render paths.
 - **Last session:** Devin, 2026-12-06 — wired beatDecay/smoothing into the preset reactivity envelopes and added bloomThreshold + sharpen to the WebGPU TSL graph.
+
+### T-VIZ-75 — Kinetic preset beat animations called a Spring method that does not exist
+
+- **Status:** done
+- **Owner:** Maya
+- **Priority:** P2
+- **Estimate:** S
+- **Goal:** Owner ask 2026-12-09: look through the Studio, test more, make improvements. Whole-frontend tsc flagged 14 errors in `KineticPresets.ts`: every beat pulse was written as `spring({ bounce }).stretch(N)`, but anime.js 4.5's Spring has no `stretch` method (it lives on JSAnimation/Timeline) — verified against the installed bundle (Spring class body carries no stretch; the type declarations agree). Each call therefore threw `TypeError: spring(...).stretch is not a function` the moment a beat animation fired, so the Kinetic Typography page's beat pulses never ran and threw per beat.
+- **What changed:** All 14 call sites (9 preset beatAnimations + `animateWordsOnBeat`) rewritten to the real API: the spring goes in the `ease` slot with its perceived duration carrying the old stretch value (`spring({ bounce, duration: N })`), and each property gets a pulse keyframe pair ([0, peak, 0] / [1, peak, 1]) with magnitudes drawn from the same preset's enter/exit animations. Multi-property beats with different bounces (dubstep, flip3d, explode) split into one animate call per property so each keeps its own spring. New `KineticPresets.test.ts` mocks animejs with a Spring shaped like the real runtime (ease function, no stretch) and asserts every preset animation runs without throwing and no bare spring is passed as a property value.
+- **Files:** packages/frontend/src/features/visualizer/components/KineticPresets.ts, packages/frontend/src/features/visualizer/components/KineticPresets.test.ts, docs/plans/tasks/visualizer.md (this entry)
+- **Verification:** The new test was run against the broken code first and failed with the exact production TypeError; after the fix, vitest 2/2 pass, eslint clean on both files, and tsc reports 0 errors for KineticPresets.ts (was 14). Whole-frontend tsc still shows the pre-existing RoomCanvas postprocessing module errors in the sandbox clone only — the packages are declared via the pnpm catalog and are an install-state gap in this clone, not a repo defect.
+- **Acceptance:** met — no `.stretch(` remains on a Spring anywhere in the frontend (grep clean), and every preset's enter/exit/beat path is exercised by the suite.
+- **Last session:** Maya, 2026-12-09 — measured the defect against the installed anime.js bundle before fixing; rewrote all 14 sites to spring-as-ease with pulse keyframes; test-first proof (red on the old code, green after).
