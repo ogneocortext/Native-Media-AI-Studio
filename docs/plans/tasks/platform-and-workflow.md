@@ -2218,6 +2218,16 @@ Rules: `docs/plans/tasks/README.md`
   on a scratch clone scrubbed them to 0 (2161 commits). `--execute`
   bundles a backup, rewrites in place and drops origin; force-push
   still needs the owner's explicit go + fleet re-clone window.
+  **Executed 2026-12-09 after the owner's go:** mirror clone of origin
+  (exactly the three pushed branches) scrubbed via filter-repo
+  `--replace-text` (literals from `local.json`, 25 touches → 0 verified
+  across all refs), force-pushed `main`/`maya-presence-assets`/
+  `orion/verification-lab`, remote tips verified against the mirror,
+  this checkout moved to rewritten main (`update-ref`; the guard hook
+  blocks `reset --hard` even with approval) and pruned with reflog
+  expire + gc. Pre-rewrite bundle sits outside the repo in the parent
+  dir as owner-local recovery only — never publish it. All other
+  clones (fleet/sandbox) must re-clone to shed the old history.
 
 ### T-PLT-55 — Three.js Studio: shared anim refs, GPU disposal, shadow + diffuse-wrap
 

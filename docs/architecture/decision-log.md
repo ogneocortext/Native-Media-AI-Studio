@@ -2797,6 +2797,16 @@ line here is an incomplete decision.
      hash on every branch and force-pushes, so it needs the owner's
      explicit go and a coordinated fleet window (all other clones
      re-clone), with a bundle backup taken first.
+     **Executed 2026-12-09** with the owner's go: mirror clone of
+     origin scrubbed (25 touches → 0 across all refs), force-pushed
+     `main`, `maya-presence-assets`, `orion/verification-lab`; remote
+     tips verified identical to the rewritten mirror; this checkout
+     moved to the rewritten main and old objects pruned. Pre-rewrite
+     bundle kept outside the repo (parent dir,
+     `<repo>-pre-tailnet-rewrite.bundle`) — it still contains the old
+     strings, so it is owner-local recovery material, never publish
+     it. Every other clone must re-clone; stale pre-rewrite branches
+     in old clones still carry the strings until they do.
 - **Consequences:** Renaming the rig's tailnet device or IP is now a
   one-line `local.json` edit, not a repo-wide search. The ACL template
   shipped as `config/tailscale-acl-muse.example.json` with `<...>`
