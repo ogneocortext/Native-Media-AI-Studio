@@ -80,6 +80,10 @@ CHECKS = [
     # Control/invisible/mojibake characters: C-escape accidents (BEL for 'a',
     # BS for 'b', ESC for 'e') and cp1252 mojibake have both shipped to main.
     ("banned chars", "check-banned-chars.py", [], False),
+    # Concrete tailnet addresses are machine-local (gitignored
+    # config/local.json): tracked files carry placeholders only, so a
+    # stranger cloning the repo never sees the owner's tailnet identity.
+    ("no tailnet", "check-no-tailnet.py", [], False),
     ("knowledge tags", "validate-knowledge-tags.py", [], False),
     # R1-R4 organizational consistency (task-block format, one category per
     # doc, meta-file class). Hard gate since the 2026-11-06 census reached
@@ -147,6 +151,7 @@ CHECKS = [
 CHECK_TIMEOUTS = {
     "check-subprocess-encoding.py": 60,
     "check-banned-chars.py": 120,
+    "check-no-tailnet.py": 60,
     "validate-knowledge-tags.py": 60,
     "check-repo-layout.py": 60,
     "check-path-references.py": 120,
