@@ -1,102 +1,25 @@
 """
 AI Generation API routes.
-Handles AI-powered scene generation for Three.js Studio and other creative tasks.
+
+NOTE (2026-12-09): POST /api/ai/generate-scene was removed. It returned a
+hardcoded placeholder scene (a red box, fixed lights and camera) while
+claiming "Scene generated for: {prompt}", with zero frontend callers. The
+scene-vocabulary plan (docs/plans/scene-vocabulary-material-library-2026-11.md
+section 6, T-VID-18 step 4) decided removal: a route advertising AI
+generation that returns static fiction is worse than no route. T-VID-05's
+real spec-driven generator owns scene generation when it lands; until then
+the honest surface is absence, and a call to the old path gets a 404.
 """
 
 from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import APIRouter
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/ai", tags=["AI Generation"])
-
-
-class GenerateSceneRequest(BaseModel):
-    prompt: str = Field(..., description="Natural language scene description", min_length=1, max_length=2000)
-    apply: bool = Field(default=True, description="Auto-apply to studio")
-    seed: int | None = Field(default=None, description="Random seed for reproducibility")
-    style: str | None = Field(default=None, description="Style hint (e.g., 'cyberpunk', 'fantasy', 'realistic')")
-
-
-class GenerateSceneResponse(BaseModel):
-    success: bool
-    scene_data: dict | None = None
-    message: str
-    job_id: str | None = None
-
-
-@router.post("/generate-scene", response_model=GenerateSceneResponse)
-async def generate_scene(request: GenerateSceneRequest):
-    """
-    Generate a Three.js scene via AI prompt using the AISceneGenerator.
-
-    This endpoint uses an AI model to generate a Three.js scene based on a natural language prompt.
-    The generated scene includes objects, materials, lighting, and camera setup.
-    """
-    logger.info(f"Generating scene for prompt: {request.prompt[:100]}...")
-
-    try:
-        # TODO: Implement actual AI scene generation
-        # This would typically:
-        # 1. Use an LLM (local or remote) to generate scene description
-        # 2. Convert to Three.js scene graph (objects, materials, lights, camera)
-        # 3. Optionally apply to the Three.js Studio
-        # 4. Return the scene data
-
-        # Placeholder response
-        scene_data = {
-            "objects": [
-                {
-                    "type": "mesh",
-                    "geometry": "box",
-                    "material": {
-                        "type": "meshStandardMaterial",
-                        "color": "#ff6b6b"
-                    },
-                    "position": [0, 0, 0],
-                    "scale": [1, 1, 1]
-                }
-            ],
-            "lights": [
-                {
-                    "type": "ambientLight",
-                    "color": 0xffffff,
-                    "intensity": 0.5
-                },
-                {
-                    "type": "directionalLight",
-                    "color": 0xffffff,
-                    "intensity": 1.0,
-                    "position": [5, 10, 7]
-                }
-            ],
-            "camera": {
-                "type": "perspectiveCamera",
-                "fov": 75,
-                "aspect": 16 / 9,
-                "near": 0.1,
-                "far": 1000,
-                "position": [0, 2, 5]
-            }
-        }
-
-        if request.apply:
-            logger.info("Auto-applying scene to studio (not yet implemented)")
-
-        return GenerateSceneResponse(
-            success=True,
-            scene_data=scene_data,
-            message=f"Scene generated for: {request.prompt[:100]}...",
-            job_id=None
-        )
-
-    except Exception as e:
-        logger.error(f"Scene generation failed: {e}")
-        raise HTTPException(status_code=500, detail=f"Scene generation failed: {str(e)}") from e
 
 
 @router.get("/status", response_model=dict)

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 logger = logging.getLogger(__name__)
@@ -33,27 +33,26 @@ async def create_clip(request: CreateClipRequest):
     """
     Create an AnimationClip via Theatre.js timeline.
 
-    This endpoint creates an animation clip with the specified keyframes.
-    In a full implementation, this would interact with the Theatre.js core
-    to create the clip in the project.
+    Not implemented: there is no server-side Theatre.js core to create a
+    clip in. The previous version of this handler returned success with
+    the keyframe count while creating nothing, which let any caller
+    believe a clip existed. Returning 501 rather than a fabricated
+    success keeps the API honest, the same pattern as the Three.js frame
+    export in threestudio.py. The request model still validates the
+    payload, so malformed input gets a 422 before the 501.
     """
-    logger.info(f"Creating animation clip for object: {request.object_name}")
-
-    # TODO: Implement actual Theatre.js clip creation
-    # This would typically:
-    # 1. Load or create the Theatre.js project
-    # 2. Find or create the object
-    # 3. Create a new clip at the specified path
-    # 4. Add the keyframes to the clip
-    # 5. Save the project
-
-    return {
-        "success": True,
-        "object_name": request.object_name,
-        "clip_path": request.clip_path,
-        "keyframe_count": len(request.keyframes),
-        "message": f"Animation clip created for {request.object_name} with {len(request.keyframes)} keyframes"
-    }
+    logger.info(
+        f"Animation clip requested for object: {request.object_name} "
+        f"({len(request.keyframes)} keyframes) but no Theatre.js core exists"
+    )
+    raise HTTPException(
+        status_code=501,
+        detail=(
+            "Theatre.js clip creation is not implemented. No clip was "
+            "created; wire this route to a real Theatre.js project "
+            "before calling it."
+        ),
+    )
 
 
 @router.get("/status", response_model=dict)

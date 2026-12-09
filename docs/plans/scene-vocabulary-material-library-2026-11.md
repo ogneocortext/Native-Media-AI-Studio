@@ -150,6 +150,14 @@ then the honest surface is absence. `GET /api/ai/status` stays (it
 reports real service state). Removal is a small diff: the handler,
 its request/response models if unused elsewhere, and the TODO block.
 
+Executed 2026-12-09 by Maya (T-VID-70, under the owner's "look through
+the studio some more" word that day): the route, both models, and the
+TODO block are gone; `GET /api/ai/status` stays. The MCP tool that
+called the route now reports the removal instead of calling a dead
+path. The sibling fake-success endpoint, `POST /api/animationstudio/clip`,
+was made honest the same day (501, no clip created) rather than removed,
+since no removal decision covers it.
+
 ## 7. Spec representation (summary for T-VID-05)
 
 ```json

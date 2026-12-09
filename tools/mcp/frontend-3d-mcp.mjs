@@ -289,18 +289,14 @@ server.registerTool(
 server.registerTool(
     "threestudio_generate_scene",
     {
-        description: "Generate a Three.js scene via AI prompt using the AISceneGenerator. NOTE: Requires backend endpoint /api/ai/generate-scene to be implemented.",
+        description: "Generate a Three.js scene via AI prompt. NOT AVAILABLE: the backend endpoint /api/ai/generate-scene was removed 2026-12-09 (T-VID-70) because it returned a hardcoded placeholder scene while claiming success. Scene generation belongs to the T-VID-05 spec-driven generator when it lands; until then this tool reports that honestly instead of calling a dead route.",
         inputSchema: z.object({
             prompt: z.string().describe("Natural language scene description"),
             apply: z.boolean().optional().default(true).describe("Auto-apply to studio"),
         }),
     },
-    async ({ prompt, apply }) => {
-        const result = await callBackend("/api/ai/generate-scene", {
-            method: "POST",
-            body: JSON.stringify({ prompt, apply }),
-        }, 120000);
-        return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
+    async ({ prompt }) => {
+        return { content: [{ type: "text", text: JSON.stringify({ success: false, message: "Scene generation is not implemented: /api/ai/generate-scene was removed 2026-12-09 (T-VID-70) because it returned a hardcoded placeholder scene while claiming success. No scene was generated for this prompt.", prompt: prompt.slice(0, 100) }, null, 2) }] };
     },
 );
 
