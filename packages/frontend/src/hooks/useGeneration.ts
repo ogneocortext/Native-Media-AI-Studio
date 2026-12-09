@@ -90,6 +90,33 @@ export function appendGenerationHistory(
   return next;
 }
 
+/**
+ * Merge server-side history (durable, primary) with browser-local entries
+ * (fallback/cache) without duplicates. A local entry is dropped when a
+ * server entry matches on status + outputPath, or status + prompt for
+ * failures without an output. Result is newest-first, capped.
+ */
+export function mergeGenerationHistory(
+  server: GenerationHistoryEntry[],
+  local: GenerationHistoryEntry[],
+): GenerationHistoryEntry[] {
+  const serverKeys = new Set(
+    server.map((e) => `${e.status}|${e.outputPath ?? ""}|${e.prompt}`),
+  );
+  const serverOutputKeys = new Set(
+    server.filter((e) => e.outputPath).map((e) => `${e.status}|${e.outputPath}`),
+  );
+  const merged = [
+    ...server,
+    ...local.filter(
+      (e) =>
+        !serverKeys.has(`${e.status}|${e.outputPath ?? ""}|${e.prompt}`) &&
+        !(e.outputPath && serverOutputKeys.has(`${e.status}|${e.outputPath}`)),
+    ),
+  ];
+  return merged.sort((a, b) => b.createdAt - a.createdAt).slice(0, MAX_HISTORY);
+}
+
 /** Remove only one type's entries (other pages' history survives). */
 export function clearGenerationHistoryForType(
   type: GenerationHistoryEntry["type"],

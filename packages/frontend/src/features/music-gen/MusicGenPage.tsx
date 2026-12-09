@@ -20,9 +20,22 @@ import { useAudioLibrary } from "../../hooks/useAudioLibrary";
 import {
   appendGenerationHistory,
   clearGenerationHistoryForType,
+  mergeGenerationHistory,
   readGenerationHistory,
   type GenerationHistoryEntry,
 } from "../../hooks/useGeneration";
+
+/** One row from GET /api/music-gen/history (SQLite-backed, migration v35). */
+interface ServerHistoryEntry {
+  id: string;
+  output_name: string;
+  style: string;
+  model: string;
+  status: string;
+  error: string;
+  duration_seconds: number;
+  created_at: string;
+}
 
 interface ServiceStatus {
   running?: boolean;
@@ -82,10 +95,9 @@ export function MusicGenPage() {
   const [pollTimedOut, setPollTimedOut] = useState(false);
   const [error, setError] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
-  // Generation history (shared localStorage store with image/video pages,
-  // filtered to music here). MusicGen hand-rolls its synchronous generate
-  // flow instead of useGeneration's job lifecycle, so it records via the
-  // standalone append/read helpers.
+  // Generation history: the backend DB (GET /api/music-gen/history) is the
+  // durable source of truth; the shared localStorage store is an instant
+  // cache/fallback merged underneath it (see refreshServerHistory).
   const [history, setHistory] = useState<GenerationHistoryEntry[]>(() =>
     readGenerationHistory().filter((e) => e.type === "music"),
   );
@@ -136,12 +148,42 @@ export function MusicGenPage() {
     }
   }, [api]);
 
+  // Load durable server history and merge it over the local cache.
+  // Best-effort: on any failure the localStorage entries already in
+  // state remain visible.
+  const refreshServerHistory = useCallback(async () => {
+    try {
+      const r = await fetch(`${api}/api/music-gen/history?limit=25`);
+      if (!r.ok) return;
+      const j = (await r.json()) as { entries?: ServerHistoryEntry[] };
+      const server: GenerationHistoryEntry[] = (j.entries ?? []).map((e) => ({
+        id: `server-${e.id}`,
+        type: "music",
+        prompt: e.style.trim() || "(instrumental)",
+        model: e.model.trim() || "acestep-v15-sft",
+        status: e.status === "failed" ? "failed" : "completed",
+        outputPath: e.output_name || undefined,
+        error: e.error || undefined,
+        durationSeconds: e.duration_seconds > 0 ? e.duration_seconds : undefined,
+        createdAt: Date.parse(e.created_at) || 0,
+      }));
+      const local = readGenerationHistory().filter((x) => x.type === "music");
+      setHistory(mergeGenerationHistory(server, local));
+    } catch {
+      // Server history unavailable — local cache stays as fallback.
+    }
+  }, [api]);
+
   useEffect(() => {
     void refreshStatus();
     if (!visible) return;
     const t = setInterval(() => void refreshStatus(), STATUS_POLL_MS);
     return () => clearInterval(t);
   }, [refreshStatus, visible]);
+
+  useEffect(() => {
+    void refreshServerHistory();
+  }, [refreshServerHistory]);
 
   // Elapsed-time ticker while a generation is in flight.
   useEffect(() => {
@@ -324,6 +366,7 @@ export function MusicGenPage() {
         undefined,
         (Date.now() - genStart) / 1000,
       );
+      void refreshServerHistory();
       // Refresh the audio library so the new track appears in all selectors.
       void refreshAudioLibrary();
       void refreshStatus();
@@ -334,6 +377,7 @@ export function MusicGenPage() {
         String(e),
         (Date.now() - genStart) / 1000,
       );
+      void refreshServerHistory();
       setError(String(e));
     } finally {
       generateStartedAt.current = null;
@@ -718,6 +762,9 @@ export function MusicGenPage() {
               onClick={() => {
                 clearGenerationHistoryForType("music");
                 setHistory([]);
+                // Best-effort server clear; local entries are already gone,
+                // and a failed DELETE simply re-offers server rows on reload.
+                void fetch(`${api}/api/music-gen/history`, { method: "DELETE" }).catch(() => undefined);
               }}
               className="text-xs text-muted hover:text-destructive underline"
             >

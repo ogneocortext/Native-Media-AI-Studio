@@ -32,6 +32,11 @@ from ..adapters.music_gen import (
 from ..core import database
 from ..core.config import PROJECT_ROOT
 from ..core.http_client import get_async_client
+from ..services.music_generation_history import (
+    clear_music_generation_history,
+    list_music_generation_history,
+    record_music_generation,
+)
 from ..services.vram_manager import vram_manager
 from ..sse.handler import sse_manager
 
@@ -413,6 +418,49 @@ async def stop_all() -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
+def _record_generation_history(
+    req: GenerateRequest,
+    *,
+    output_name: str,
+    status: str,
+    duration_seconds: float,
+    model: str = "",
+    filename: str = "",
+    error_message: str = "",
+) -> str | None:
+    """Best-effort durable history write (migration v35 table).
+
+    A history failure must never fail the generation itself, so every
+    error is logged and swallowed; the frontend's localStorage history
+    remains as fallback when the DB write cannot happen.
+    """
+    try:
+        return record_music_generation(
+            style=req.style,
+            lyrics=req.lyrics,
+            instrumental=req.instrumental,
+            engine=req.engine,
+            model=model,
+            status=status,
+            error_message=error_message,
+            duration_seconds=duration_seconds,
+            output_name=output_name,
+            display_name=req.display_name or output_name,
+            filename=filename,
+            audio_duration=req.audio_duration,
+            bpm=req.bpm,
+            key_scale=req.key_scale,
+            time_signature=req.time_signature,
+            vocal_language=req.vocal_language,
+            inference_steps=req.inference_steps,
+            cfg_scale=req.cfg_scale,
+            seed=req.seed,
+        )
+    except Exception:  # noqa: BLE001 - history is best-effort by design
+        logger.warning("Could not record music generation history", exc_info=True)
+        return None
+
+
 @router.post("/generate")
 async def generate(req: GenerateRequest) -> dict[str, Any]:
     """Generate a complete song."""
@@ -421,14 +469,17 @@ async def generate(req: GenerateRequest) -> dict[str, Any]:
     if not adapter.is_running:
         raise HTTPException(503, detail="Service not running. Start it first with POST /start")
 
-    try:
-        # Auto-generate a friendly output name when none provided.
-        # Format: ace-step-YYYYMMDD-HHMM (e.g., ace-step-20261028-1430)
-        output_name = req.output_name
-        if not output_name:
-            stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M")
-            output_name = f"ace-step-{stamp}"
+    # Auto-generate a friendly output name when none provided.
+    # Format: ace-step-YYYYMMDD-HHMM (e.g., ace-step-20261028-1430)
+    output_name = req.output_name or ""
+    if not output_name:
+        stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M")
+        output_name = f"ace-step-{stamp}"
+    started_at = datetime.datetime.now().timestamp()
+    history_id: str | None = None
+    registered_filename = ""
 
+    try:
         async with vram_manager.work_lane("endpoint:/api/music-gen/generate"):
             result = await adapter.generate(
                 {
@@ -512,6 +563,7 @@ async def generate(req: GenerateRequest) -> dict[str, Any]:
                     # so the media library lists it immediately instead of
                     # waiting up to the 30s cache TTL.
                     result["relative_path"] = f"audio/{dst_name}"
+                    registered_filename = dst_name
                     try:
                         from ..api.outputs import _invalidate_cache
 
@@ -526,15 +578,79 @@ async def generate(req: GenerateRequest) -> dict[str, Any]:
                             pass
                     raise
 
+        # Durable history (best-effort): completed only when the audio
+        # file was actually registered in the media library DB above.
+        elapsed = datetime.datetime.now().timestamp() - started_at
+        model_name = str(result.get("model") or "")
+        if registered_filename:
+            history_id = await asyncio.to_thread(
+                _record_generation_history,
+                req,
+                output_name=result_output_name,
+                status="completed",
+                duration_seconds=elapsed,
+                model=model_name,
+                filename=registered_filename,
+            )
+        else:
+            history_id = await asyncio.to_thread(
+                _record_generation_history,
+                req,
+                output_name=result_output_name,
+                status="failed",
+                duration_seconds=elapsed,
+                model=model_name,
+                error_message="Generation produced no registered audio file",
+            )
+
         return {
             **result,
             "display_name": req.display_name or output_name,
+            "history_id": history_id,
         }
-    except HTTPException:
+    except HTTPException as exc:
+        # 4xx (validation) never reached the engine — not a generation
+        # attempt worth a history row. 5xx failures are recorded.
+        if exc.status_code >= 500:
+            await asyncio.to_thread(
+                _record_generation_history,
+                req,
+                output_name=output_name,
+                status="failed",
+                duration_seconds=datetime.datetime.now().timestamp() - started_at,
+                error_message=str(exc.detail),
+            )
         raise
     except Exception as e:
+        await asyncio.to_thread(
+            _record_generation_history,
+            req,
+            output_name=output_name,
+            status="failed",
+            duration_seconds=datetime.datetime.now().timestamp() - started_at,
+            error_message=str(e),
+        )
         logger.error("Generation failed: %s", e, exc_info=True)
         raise HTTPException(500, detail=str(e)) from e
+
+
+@router.get("/history")
+async def get_generation_history(limit: int = 25, offset: int = 0) -> dict[str, Any]:
+    """Durable music-generation history (newest first).
+
+    Source of truth for the Music Gen page's Recent Generations panel;
+    the frontend merges this with its localStorage cache and falls back
+    to the cache alone when this endpoint is unavailable.
+    """
+    entries, total = await asyncio.to_thread(list_music_generation_history, limit, offset)
+    return {"entries": entries, "total": total}
+
+
+@router.delete("/history")
+async def delete_generation_history() -> dict[str, Any]:
+    """Clear all server-side music-generation history rows."""
+    cleared = await asyncio.to_thread(clear_music_generation_history)
+    return {"cleared": cleared}
 
 
 @router.post("/plan-style")

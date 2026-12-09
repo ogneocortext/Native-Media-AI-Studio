@@ -1078,6 +1078,78 @@ def _migrate_v34(conn: sqlite3.Connection):
             pass
 
 
+def _migrate_v35(conn: sqlite3.Connection):
+    """Add music_generation_history: durable server-side history for
+    /api/music-gen/generate attempts (success and failure).
+
+    Until now music generations were recorded only as audio_files rows
+    (file registration) plus a browser-local localStorage list, so the
+    style/lyrics/parameters behind a track — and failed attempts — were
+    unrecoverable across browsers and restarts. This table stores the
+    full request parameters per attempt, linked by output_name to the
+    registered audio file.
+
+    Backfills unambiguous pre-existing generations: audio_files rows
+    whose filename matches the auto-generated ace-step-* pattern get a
+    completed history row (prompt/params unknown, left empty). User-named
+    files are not backfilled — they cannot be distinguished from uploads.
+    Idempotent: re-running is a no-op (NOT EXISTS guard on filename).
+    """
+    conn.executescript("""
+        CREATE TABLE IF NOT EXISTS music_generation_history (
+            id TEXT PRIMARY KEY,
+            output_name TEXT DEFAULT '',
+            display_name TEXT DEFAULT '',
+            filename TEXT DEFAULT '',
+            style TEXT NOT NULL DEFAULT '',
+            lyrics TEXT DEFAULT '',
+            instrumental INTEGER NOT NULL DEFAULT 0,
+            engine TEXT NOT NULL DEFAULT 'ace',
+            model TEXT DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'completed',
+            error_message TEXT DEFAULT '',
+            duration_seconds REAL DEFAULT 0,
+            audio_duration REAL,
+            bpm INTEGER,
+            key_scale TEXT DEFAULT '',
+            time_signature TEXT DEFAULT '',
+            vocal_language TEXT DEFAULT '',
+            inference_steps INTEGER,
+            cfg_scale REAL,
+            seed INTEGER,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE INDEX IF NOT EXISTS idx_music_gen_history_created_at
+            ON music_generation_history(created_at);
+        CREATE INDEX IF NOT EXISTS idx_music_gen_history_status
+            ON music_generation_history(status);
+        CREATE INDEX IF NOT EXISTS idx_music_gen_history_output_name
+            ON music_generation_history(output_name);
+    """)
+    # Backfill auto-named ACE-Step generations registered before this table.
+    conn.execute("""
+        INSERT INTO music_generation_history (
+            id, output_name, display_name, filename, engine, model,
+            status, audio_duration, created_at
+        )
+        SELECT
+            'backfill-' || a.id,
+            SUBSTR(a.filename, 1, LENGTH(a.filename) - 4),
+            COALESCE(a.display_name, ''),
+            a.filename,
+            'ace',
+            '',
+            'completed',
+            a.duration,
+            a.created_at
+        FROM audio_files a
+        WHERE a.filename LIKE 'ace-step-%.wav'
+          AND NOT EXISTS (
+              SELECT 1 FROM music_generation_history h WHERE h.filename = a.filename
+          )
+    """)
+
+
 def get_schema_version(conn: sqlite3.Connection) -> int:
     """Read the current schema version from the database."""
     row = conn.execute("PRAGMA user_version").fetchone()
@@ -1219,6 +1291,8 @@ def init_db(db_path: Path | None = None):
                         _migrate_v33(conn)
                     if current_version < 34:
                         _migrate_v34(conn)
+                    if current_version < 35:
+                        _migrate_v35(conn)
 
                     set_schema_version(conn, SCHEMA_VERSION)
                     logger.info("Database initialized at version %d", SCHEMA_VERSION)
