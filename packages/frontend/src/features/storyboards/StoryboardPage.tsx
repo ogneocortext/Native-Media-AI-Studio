@@ -908,7 +908,7 @@ function StoryboardGrid({
         />
         <Search size={16} className="absolute left-3 top-2 text-gray-500" />
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
         {storyboards.map((s) => {
           // Metadata only exists for storyboards whose track matched a
           // library entry - unmatched boards have no key at all.
