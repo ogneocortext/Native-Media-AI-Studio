@@ -167,6 +167,20 @@ export function boardGates(board: StoryboardBoard): ProductionGate[] {
   ];
 }
 
+/**
+ * The image a scene's storyboard panel shows (T-VID-68): the approved
+ * production still wins over the generated panel image, because the
+ * still is the frame the owner signed off on. Null when the scene has
+ * no image yet; the panel then renders its empty frame.
+ */
+export function sceneImageRef(scene: BoardScene): string | null {
+  const still = scene.production?.still_image?.trim();
+  if (still) return still;
+  const panel = scene.panel_image?.trim();
+  if (panel) return panel;
+  return null;
+}
+
 /** One scene's slice of the board list card's pacing strip (T-VID-67):
  * the segment's width is its window length, its color its section
  * kind, so two boards stop looking identical on the list. */
@@ -193,6 +207,8 @@ export interface BoardProductionSummary {
   logline: string | null;
   /** Per-scene segments for the card's pacing strip. */
   strip: BoardStripSegment[];
+  /** The first scene image on the board (still or panel), the card's cover (T-VID-68). */
+  coverImage: string | null;
 }
 
 /**
@@ -222,6 +238,7 @@ export function boardProductionSummary(board: StoryboardBoard): BoardProductionS
     ),
     nextGate: gates.find((gate) => !gate.done)?.label ?? null,
     logline: loglineText === "" ? null : loglineText,
+    coverImage: board.scenes.map(sceneImageRef).find((ref) => ref !== null) ?? null,
     strip: board.scenes.map((scene) => ({
       id: scene.id,
       section: scene.section,

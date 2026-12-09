@@ -5,6 +5,7 @@ import {
   boardProductionSummary,
   cutRateBand,
   keeperStats,
+  sceneImageRef,
   scenePacing,
   sectionKind,
 } from "./productionLogic";
@@ -179,6 +180,38 @@ describe("boardGates", () => {
     expect(summary.totalSeconds).toBe(9);
     expect(summary.strip.map((segment) => segment.kind)).toEqual(["chorus", "verse"]);
     expect(summary.strip.map((segment) => segment.seconds)).toEqual([3, 6]);
+  });
+
+  it("prefers the approved still over the panel image for a scene's frame", () => {
+    expect(
+      sceneImageRef(
+        scene({
+          panel_image: "panels/generated.png",
+          production: { still_image: "stills/approved.png" },
+        }),
+      ),
+    ).toBe("stills/approved.png");
+    expect(sceneImageRef(scene({ panel_image: "panels/generated.png" }))).toBe(
+      "panels/generated.png",
+    );
+    expect(
+      sceneImageRef(scene({ panel_image: "  ", production: { still_image: "" } })),
+    ).toBeNull();
+    expect(sceneImageRef(scene({}))).toBeNull();
+  });
+
+  it("carries the first scene image on the board as the card cover", () => {
+    const summary = boardProductionSummary(
+      board({
+        scenes: [
+          scene({ id: "a" }),
+          scene({ id: "b", panel_image: "panels/second.png" }),
+          scene({ id: "c", production: { still_image: "stills/third.png" } }),
+        ],
+      }),
+    );
+    expect(summary.coverImage).toBe("panels/second.png");
+    expect(boardProductionSummary(board({})).coverImage).toBeNull();
   });
 
   it("closes references and grade from the production record", () => {

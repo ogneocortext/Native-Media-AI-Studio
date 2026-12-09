@@ -105,3 +105,18 @@ export function stripPreviewUrl(id: string, revision: number): string {
   const base = getApiBase();
   return `${base}${STRIPS_BASE}/${encodeURIComponent(id)}/preview?rev=${revision}`;
 }
+
+/**
+ * URL for a board scene's image ref (T-VID-68). Refs that are already
+ * web-addressable (absolute URLs, protocol-relative URLs, server paths)
+ * pass through untouched. Bare refs (the generator's "panels/<file>"
+ * form, storage-relative paths) route through the board media
+ * endpoint, which resolves them against the board's own files
+ * server-side. Until that endpoint exists the panel's error fallback
+ * renders the empty frame, never a broken image.
+ */
+export function boardMediaUrl(slug: string, ref: string): string {
+  if (/^(https?:)?\/\//i.test(ref) || ref.startsWith("/")) return ref;
+  const base = getApiBase();
+  return `${base}${BOARDS_BASE}/${encodeURIComponent(slug)}/media?ref=${encodeURIComponent(ref)}`;
+}

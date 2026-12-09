@@ -41,6 +41,9 @@ import {
   BarChart3,
   FileMusic,
   Upload,
+  ChevronDown,
+  ChevronRight,
+  X,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { fetchUniqueTracksFromAPI, type TrackLyricsData } from "../../services/trackLyrics";
@@ -68,12 +71,9 @@ import { ProductionPanel } from "./ProductionPanel";
 import { FilmingRoom } from "./FilmingRoom";
 import { FrameStripPanel } from "./FrameStripPanel";
 import { useStoryboardBoard } from "./useStoryboardBoard";
-import { getStoryboardBoard } from "../../services/api/storyboards";
-import {
-  boardProductionSummary,
-  type BoardProductionSummary,
-  type SectionKind,
-} from "./productionLogic";
+import { boardMediaUrl, getStoryboardBoard } from "../../services/api/storyboards";
+import { boardProductionSummary, type BoardProductionSummary } from "./productionLogic";
+import { BoardPanels } from "./BoardPanels";
 import { useAudioLibrary } from "../../hooks/useAudioLibrary";
 import { EmptySection } from "../../components/common";
 
@@ -838,20 +838,41 @@ function TracksTab({
   );
 }
 
-/** Pacing strip colors by section kind (T-VID-67): choruses carry the
- * board's purple, verses sit back in indigo, bridges warm up in amber. */
-const STRIP_KIND_CLASSES: Record<SectionKind, string> = {
-  chorus: "bg-purple-500/80",
-  verse: "bg-indigo-500/50",
-  bridge: "bg-amber-500/60",
-  other: "bg-gray-600/60",
-};
-
 function formatRuntime(totalSeconds: number): string {
   const total = Math.max(0, Math.round(totalSeconds));
   const minutes = Math.floor(total / 60);
   const seconds = total % 60;
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
+/** The list card's cover (T-VID-68): the board's first scene image,
+ * or a quiet placeholder frame when the board has no imagery yet. */
+function BoardCardCover({
+  slug,
+  title,
+  coverImage,
+}: {
+  slug: string;
+  title: string;
+  coverImage: string | null;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (!coverImage || failed) {
+    return (
+      <div className="w-full aspect-video bg-[#0d0d15] flex items-center justify-center">
+        <FileText size={28} className="text-gray-700" />
+      </div>
+    );
+  }
+  return (
+    <img
+      src={boardMediaUrl(slug, coverImage)}
+      alt={title}
+      loading="lazy"
+      className="w-full aspect-video object-cover"
+      onError={() => setFailed(true)}
+    />
+  );
 }
 
 function StoryboardGrid({
@@ -893,131 +914,90 @@ function StoryboardGrid({
           // library entry - unmatched boards have no key at all.
           const meta = trackMetadata[s.name];
           const summary = boardSummaries[s.name];
-          const showMeta =
+          const hasMeta =
+            summary !== undefined ||
             meta?.bpm !== undefined ||
             meta?.duration !== undefined ||
             (!meta?.filename && !libraryLoading);
           return (
             <div
               key={s.name}
-              className="bg-[#12121a] border border-gray-800 rounded-xl p-5 hover:border-purple-500/50 transition-all group flex flex-col gap-3"
+              className="bg-[#12121a] border border-gray-800 rounded-xl overflow-hidden hover:border-purple-500/50 transition-all group flex flex-col"
             >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-purple-900/30 flex items-center justify-center shrink-0">
-                  <FileText size={20} className="text-purple-400" />
-                </div>
+              <BoardCardCover
+                slug={s.name}
+                title={s.title}
+                coverImage={summary?.coverImage ?? null}
+              />
+              <div className="p-5 flex flex-1 flex-col gap-3">
                 <div className="min-w-0">
                   <h3 className="text-base font-semibold text-white group-hover:text-purple-300 transition-colors truncate">
                     {s.title}
                   </h3>
                   {s.trackName &&
                     s.trackName.trim().toLowerCase() !== s.title.trim().toLowerCase() && (
-                      <p className="text-xs text-gray-500 flex items-center gap-1">
+                      <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
                         <Music size={10} />
                         {s.trackName}
                       </p>
                     )}
                 </div>
-              </div>
-              {summary?.logline && (
-                <p className="text-sm text-gray-400 truncate" title={summary.logline}>
-                  {summary.logline}
-                </p>
-              )}
-              {summary && summary.strip.length > 0 && (
-                <div>
-                  <div className="flex gap-1 h-9" aria-hidden="true">
-                    {summary.strip.map((segment) => (
-                      <div
-                        key={segment.id}
-                        title={`${segment.section} - ${Math.round(segment.seconds)}s${
-                          segment.stillApproved ? " - still approved" : ""
-                        }${segment.hasKeeper ? " - keeper selected" : ""}`}
-                        className={`rounded-sm ${STRIP_KIND_CLASSES[segment.kind]} ${
-                          segment.hasKeeper ? "" : "opacity-50"
-                        }`}
-                        style={{ flexGrow: Math.max(segment.seconds, 1), flexBasis: 0 }}
-                      />
-                    ))}
-                  </div>
-                  <div className="flex items-center justify-between mt-1.5 text-[11px] text-gray-500">
-                    <span>
-                      {summary.scenes} scene{summary.scenes === 1 ? "" : "s"}
-                    </span>
-                    <span>{formatRuntime(summary.totalSeconds)}</span>
-                  </div>
-                </div>
-              )}
-              {showMeta && (
-                <div className="flex items-center gap-4 text-xs text-gray-400">
-                  {meta?.bpm && (
-                    <span className="flex items-center gap-1">
-                      <Zap size={10} className="text-amber-400" />
-                      {meta.bpm} BPM
-                    </span>
-                  )}
-                  {meta?.duration && (
-                    <span className="flex items-center gap-1">
-                      <Clock size={10} />
-                      {meta.duration}s
-                    </span>
-                  )}
-                  {!meta?.filename && !libraryLoading && (
-                    <span className="text-gray-600 italic">Track not in library</span>
-                  )}
-                </div>
-              )}
-              {summary && (
-                <div className="flex flex-col gap-2">
-                  <div className="h-1.5 rounded bg-gray-800 overflow-hidden">
-                    <div
-                      className="h-full bg-purple-500 rounded"
-                      style={{
-                        width: `${
-                          summary.gatesTotal === 0
-                            ? 0
-                            : (summary.gatesDone / summary.gatesTotal) * 100
-                        }%`,
-                      }}
-                    />
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                    <span className="bg-gray-800 text-gray-300 px-2 py-0.5 rounded">
-                      Gates {summary.gatesDone}/{summary.gatesTotal} closed
-                    </span>
-                    <span className="bg-gray-800 text-gray-300 px-2 py-0.5 rounded">
-                      Stills {summary.stillsApproved}/{summary.scenes}
-                    </span>
-                    <span className="bg-gray-800 text-gray-300 px-2 py-0.5 rounded">
-                      Keepers {summary.scenesWithKeepers}/{summary.scenes}
-                    </span>
-                    {summary.nextGate ? (
-                      <span className="text-purple-300">Next: {summary.nextGate}</span>
+                {summary?.logline && (
+                  <p className="text-sm text-gray-400 truncate" title={summary.logline}>
+                    {summary.logline}
+                  </p>
+                )}
+                {hasMeta && (
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-400">
+                    {summary && (
+                      <span>
+                        {summary.scenes} scene{summary.scenes === 1 ? "" : "s"}
+                      </span>
+                    )}
+                    {summary ? (
+                      <span className="flex items-center gap-1">
+                        <Clock size={10} />
+                        {formatRuntime(summary.totalSeconds)}
+                      </span>
                     ) : (
-                      <span className="text-emerald-300">All gates closed</span>
+                      meta?.duration && (
+                        <span className="flex items-center gap-1">
+                          <Clock size={10} />
+                          {meta.duration}s
+                        </span>
+                      )
+                    )}
+                    {meta?.bpm && (
+                      <span className="flex items-center gap-1">
+                        <Zap size={10} className="text-amber-400" />
+                        {meta.bpm} BPM
+                      </span>
+                    )}
+                    {!meta?.filename && !libraryLoading && (
+                      <span className="text-gray-600 italic">Track not in library</span>
                     )}
                   </div>
+                )}
+                <div className="flex items-center gap-2 mt-auto">
+                  <button
+                    onClick={() => onSelect(s)}
+                    className="flex-1 px-3 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5"
+                  >
+                    <BookOpen size={12} /> View Board
+                  </button>
+                  <button
+                    onClick={() => onOpen3D(s)}
+                    className="flex-1 px-3 py-2 bg-purple-900/30 hover:bg-purple-900/50 text-purple-300 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5"
+                  >
+                    <Box size={12} /> 3D Studio
+                  </button>
+                  <button
+                    onClick={() => onGenerate(s, 0)}
+                    className="flex-1 px-3 py-2 bg-emerald-900/30 hover:bg-emerald-900/50 text-emerald-300 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5"
+                  >
+                    <Sparkles size={12} /> Generate
+                  </button>
                 </div>
-              )}
-              <div className="flex items-center gap-2 mt-auto">
-                <button
-                  onClick={() => onSelect(s)}
-                  className="flex-1 px-3 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5"
-                >
-                  <BookOpen size={12} /> View Board
-                </button>
-                <button
-                  onClick={() => onOpen3D(s)}
-                  className="flex-1 px-3 py-2 bg-purple-900/30 hover:bg-purple-900/50 text-purple-300 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5"
-                >
-                  <Box size={12} /> 3D Studio
-                </button>
-                <button
-                  onClick={() => onGenerate(s, 0)}
-                  className="flex-1 px-3 py-2 bg-emerald-900/30 hover:bg-emerald-900/50 text-emerald-300 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5"
-                >
-                  <Sparkles size={12} /> Generate
-                </button>
               </div>
             </div>
           );
@@ -1032,8 +1012,6 @@ function StoryboardDetail({
   trackMetadata,
   content,
   scenes,
-  activeScene,
-  onSelectScene,
   onBack,
   onOpen3D,
   onGenerateScene,
@@ -1053,6 +1031,8 @@ function StoryboardDetail({
   boardDirty,
   boardError,
   boardSaved,
+  activeScene,
+  onSelectScene,
 }: {
   storyboard: StoryboardFile;
   trackMetadata?: TrackMetadata;
@@ -1081,11 +1061,13 @@ function StoryboardDetail({
   renderMarkdown: (md: string) => React.ReactElement[];
 }) {
   const [filmingIdx, setFilmingIdx] = useState<number | null>(null);
-  const visualPreview = (visual: string) =>
-    visual.length <= 60 ? visual : visual.slice(0, 57) + "...";
+  // The board's face is the panel grid (T-VID-68); the authored
+  // treatment document is one toggle away, never the default view.
+  const [detailView, setDetailView] = useState<"board" | "treatment">("board");
+  // Locks, characters, and the production pipeline are board setup:
+  // present on the page, collapsed until asked for.
+  const [setupOpen, setSetupOpen] = useState(false);
 
-  // The expanded scene row is the only place the editor renders, and it
-  // only renders for the active scene, so one lookup covers it.
   const activeBoardScene =
     board && activeScene !== null ? board.scenes[activeScene] : undefined;
 
@@ -1118,206 +1100,232 @@ function StoryboardDetail({
   };
 
   return (
-    <div className="flex h-full overflow-hidden">
-      {scenes.length > 0 && (
-        <div className="w-72 bg-[#0e0e16] border-r border-gray-800 overflow-y-auto shrink-0">
-          <div className="p-3 border-b border-gray-800 flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Scenes</h3>
-            {board && (
-              <button
-                onClick={handleAddScene}
-                className="px-2 py-1 bg-purple-900/30 hover:bg-purple-900/50 text-purple-300 rounded text-[10px] font-medium"
-              >
-                Add scene
-              </button>
+    <div className="flex h-full flex-col overflow-hidden">
+      <div className="shrink-0 bg-[#0a0a0f] border-b border-gray-800 px-6 py-3 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            onClick={onBack}
+            className="text-gray-400 hover:text-white transition-colors text-sm shrink-0"
+          >
+            ← Back
+          </button>
+          <div className="min-w-0">
+            <h2 className="font-semibold text-white truncate">{storyboard.title}</h2>
+            {storyboard.trackName && (
+              <p className="text-xs text-gray-500 truncate">
+                {storyboard.trackName}
+                {trackMetadata?.bpm && <span> • {trackMetadata.bpm} BPM</span>}
+                {trackMetadata?.duration && <span> • {trackMetadata.duration}s</span>}
+                {!trackMetadata?.filename && <span className="italic"> (not in library)</span>}
+              </p>
             )}
           </div>
-          {scenes.map((scene, idx) => (
-            <div
-              key={idx}
-              role="button"
-              tabIndex={0}
-              onClick={() => onSelectScene(activeScene === idx ? null : idx)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ")
-                  onSelectScene(activeScene === idx ? null : idx);
-              }}
-              className={`w-full text-left px-3 py-2.5 border-b border-gray-800/50 transition-colors cursor-pointer ${
-                activeScene === idx
-                  ? "bg-purple-900/20 border-l-2 border-l-purple-500"
-                  : "hover:bg-gray-800/40"
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-mono text-purple-400">{scene.seq}</span>
-                <span className="text-[10px] text-gray-500">{scene.duration}</span>
-              </div>
-              <div className="text-xs font-medium text-gray-200 truncate">{scene.section}</div>
-              <div className="text-[10px] text-gray-500 truncate mt-0.5">
-                {visualPreview(scene.visual)}
-              </div>
-              {activeScene === idx && (
-                <div className="mt-2 pt-2 border-t border-gray-700/50">
-                  <p className="text-[10px] text-gray-400 mb-2 line-clamp-2">{scene.visual}</p>
-                  <div className="flex gap-1">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onGenerateScene(idx);
-                      }}
-                      className="flex-1 px-2 py-1 bg-emerald-900/30 hover:bg-emerald-900/50 text-emerald-300 rounded text-[10px] font-medium flex items-center justify-center gap-1"
-                    >
-                      <Sparkles size={9} /> Gen Scene
-                    </button>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpen3D();
-                      }}
-                      className="flex-1 px-2 py-1 bg-purple-900/30 hover:bg-purple-900/50 text-purple-300 rounded text-[10px] font-medium flex items-center justify-center gap-1"
-                    >
-                      <Box size={9} /> 3D
-                    </button>
-                    {board && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setFilmingIdx(idx);
-                        }}
-                        className="flex-1 px-2 py-1 bg-indigo-900/30 hover:bg-indigo-900/50 text-indigo-300 rounded text-[10px] font-medium flex items-center justify-center gap-1"
-                      >
-                        <Clapperboard size={9} /> Film
-                      </button>
-                    )}
-                  </div>
-                  {activeBoardScene && (
-                    <SceneEditor
-                      scene={activeBoardScene}
-                      locks={board?.locks}
-                      characters={board?.characters}
-                      references={board?.production?.references}
-                      onChange={(patch) => onSceneEdit(idx, patch)}
-                    />
-                  )}
-                  {activeBoardScene && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteScene(idx);
-                      }}
-                      className="mt-2 px-2 py-1 text-[10px] text-red-300 bg-red-900/30 hover:bg-red-900/50 rounded"
-                    >
-                      Delete scene
-                    </button>
-                  )}
-                </div>
-              )}
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {board && (
+            <div className="flex items-center rounded-lg bg-gray-800 p-0.5">
+              <button
+                onClick={() => setDetailView("board")}
+                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                  detailView === "board"
+                    ? "bg-purple-600 text-white"
+                    : "text-gray-400 hover:text-gray-200"
+                }`}
+              >
+                Board
+              </button>
+              <button
+                onClick={() => setDetailView("treatment")}
+                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                  detailView === "treatment"
+                    ? "bg-purple-600 text-white"
+                    : "text-gray-400 hover:text-gray-200"
+                }`}
+              >
+                Treatment
+              </button>
             </div>
-          ))}
+          )}
+          {board && (
+            <>
+              {boardError && (
+                <span className="text-[10px] text-red-400 max-w-56 truncate" title={boardError}>
+                  {boardError}
+                </span>
+              )}
+              {!boardError && boardDirty && (
+                <span className="text-[10px] text-amber-400">Unsaved changes</span>
+              )}
+              {!boardError && !boardDirty && boardSaved && (
+                <span className="text-[10px] text-emerald-400">Board saved</span>
+              )}
+              <button
+                onClick={onSaveBoard}
+                disabled={!boardDirty || savingBoard}
+                className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 disabled:bg-gray-700 rounded-lg text-xs font-medium flex items-center gap-1.5"
+              >
+                {savingBoard ? "Saving..." : "Save Board"}
+              </button>
+            </>
+          )}
+          <button
+            onClick={onCompile}
+            disabled={compiling || scenes.length === 0}
+            className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-700 rounded-lg text-xs font-medium flex items-center gap-1.5"
+          >
+            <Film size={12} /> {compiling ? "Compiling…" : "Compile HyperFrames"}
+          </button>
+          <button
+            onClick={onOpen3D}
+            className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 rounded-lg text-xs font-medium flex items-center gap-1.5"
+          >
+            <Box size={12} /> Open in 3D Studio
+          </button>
+          <button
+            onClick={() => onGenerateScene(activeScene ?? 0)}
+            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 rounded-lg text-xs font-medium flex items-center gap-1.5"
+          >
+            <Sparkles size={12} /> Generate Scene
+          </button>
+        </div>
+      </div>
+      {board && (
+        <BoardTimelineStrip board={board} activeScene={activeScene} onSelectScene={onSelectScene} />
+      )}
+      {board && (
+        <div className="shrink-0 border-b border-gray-800">
+          <button
+            onClick={() => setSetupOpen((open) => !open)}
+            className="w-full px-6 py-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400 hover:text-gray-200 transition-colors"
+          >
+            {setupOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+            Board setup
+            <span className="normal-case font-normal text-gray-500">
+              locks, characters, production pipeline
+            </span>
+          </button>
+          {setupOpen && (
+            <>
+              <BoardLocksEditor locks={board.locks} onChange={onLocksEdit} />
+              <BoardCharactersEditor characters={board.characters} onChange={onCharactersEdit} />
+              <ProductionPanel board={board} onChange={onProductionEdit} />
+            </>
+          )}
         </div>
       )}
-      <div className="flex-1 overflow-y-auto">
-        <div className="sticky top-0 z-10 bg-[#0a0a0f]/95 backdrop-blur border-b border-gray-800 px-6 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={onBack}
-              className="text-gray-400 hover:text-white transition-colors text-sm"
-            >
-              ← Back
-            </button>
-            <div>
-              <h2 className="font-semibold text-white">{storyboard.title}</h2>
-              {storyboard.trackName && (
-                <p className="text-xs text-gray-500">
-                  {storyboard.trackName}
-                  {trackMetadata?.bpm && <span> • {trackMetadata.bpm} BPM</span>}
-                  {trackMetadata?.duration && <span> • {trackMetadata.duration}s</span>}
-                  {!trackMetadata?.filename && <span className="italic"> (not in library)</span>}
-                </p>
+      {(compileError ?? compileResult) && (
+        <div className="shrink-0 px-6 pt-3">
+          {compileError && <p className="text-xs text-red-400">{compileError}</p>}
+          {compileResult && (
+            <p className="text-xs text-emerald-400">
+              Compiled {compileResult.scene_count} scenes · {compileResult.duration_seconds}s. Use
+              HyperFrames render to produce the final video.
+              {typeof compileResult.bpm === "number" && (
+                <span className="ml-2 text-gray-300">
+                  · {Math.round(compileResult.bpm)} BPM measured
+                </span>
               )}
+              {compileResult.bpm_conflict && (
+                <span className="ml-2 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                  BPM conflict - grid wins
+                </span>
+              )}
+              {compileResult.panel_states && (
+                <span className="ml-2 text-gray-400">
+                  ·{" "}
+                  {(["accepted", "generated", "rejected", "planned"] as const)
+                    .filter((state) => (compileResult.panel_states?.[state] ?? 0) > 0)
+                    .map(
+                      (state) =>
+                        `${compileResult.panel_states?.[state] ?? 0} ${state}`,
+                    )
+                    .join(" · ")}
+                </span>
+              )}
+            </p>
+          )}
+        </div>
+      )}
+      <div className="flex flex-1 overflow-hidden">
+        <div className="flex-1 overflow-y-auto">
+          {board && detailView === "board" ? (
+            <>
+              <div className="p-6">
+                <BoardPanels
+                  board={board}
+                  activeScene={activeScene}
+                  onSelectScene={onSelectScene}
+                  onAddScene={handleAddScene}
+                />
+              </div>
+              <div className="px-6 pb-6">
+                <FrameStripPanel boardSlug={board.slug} boardTitle={storyboard.title} />
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="p-6 max-w-4xl">
+                <div className="bg-[#0d0d15] rounded-2xl border border-gray-800/60 p-6 shadow-xl shadow-black/20">
+                  {renderMarkdown(content)}
+                </div>
+              </div>
+              <div className="px-6 pb-6 max-w-4xl">
+                <FrameStripPanel boardSlug={board?.slug ?? null} boardTitle={storyboard.title} />
+              </div>
+            </>
+          )}
+        </div>
+        {board && activeBoardScene && activeScene !== null && (
+          <aside className="w-[24rem] shrink-0 overflow-y-auto border-l border-gray-800 bg-[#0e0e16]">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-gray-800">
+              <h3 className="text-xs font-semibold text-gray-200">
+                Scene {activeScene + 1} · {activeBoardScene.section}
+              </h3>
+              <button
+                onClick={() => onSelectScene(null)}
+                className="text-gray-500 hover:text-white transition-colors"
+                aria-label="Close scene editor"
+              >
+                <X size={14} />
+              </button>
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {board && (
-              <>
-                {boardError && <span className="text-[10px] text-red-400 max-w-56 truncate" title={boardError}>{boardError}</span>}
-                {!boardError && boardDirty && <span className="text-[10px] text-amber-400">Unsaved changes</span>}
-                {!boardError && !boardDirty && boardSaved && <span className="text-[10px] text-emerald-400">Board saved</span>}
-                <button
-                  onClick={onSaveBoard}
-                  disabled={!boardDirty || savingBoard}
-                  className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 disabled:bg-gray-700 rounded-lg text-xs font-medium flex items-center gap-1.5"
-                >
-                  {savingBoard ? "Saving..." : "Save Board"}
-                </button>
-              </>
-            )}
-            <button
-              onClick={onCompile}
-              disabled={compiling || scenes.length === 0}
-              className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-700 rounded-lg text-xs font-medium flex items-center gap-1.5"
-            >
-              <Film size={12} /> {compiling ? "Compiling…" : "Compile HyperFrames"}
-            </button>
-            <button
-              onClick={onOpen3D}
-              className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 rounded-lg text-xs font-medium flex items-center gap-1.5"
-            >
-              <Box size={12} /> Open in 3D Studio
-            </button>
-            <button
-              onClick={() => onGenerateScene(activeScene ?? 0)}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 rounded-lg text-xs font-medium flex items-center gap-1.5"
-            >
-              <Sparkles size={12} /> Generate Scene
-            </button>
-          </div>
-        </div>
-        {board && <BoardLocksEditor locks={board.locks} onChange={onLocksEdit} />}
-        {board && (
-          <BoardCharactersEditor characters={board.characters} onChange={onCharactersEdit} />
+            <div className="flex gap-1.5 px-4 pt-3">
+              <button
+                onClick={() => onGenerateScene(activeScene)}
+                className="flex-1 px-2 py-1.5 bg-emerald-900/30 hover:bg-emerald-900/50 text-emerald-300 rounded text-[11px] font-medium flex items-center justify-center gap-1"
+              >
+                <Sparkles size={10} /> Gen Scene
+              </button>
+              <button
+                onClick={onOpen3D}
+                className="flex-1 px-2 py-1.5 bg-purple-900/30 hover:bg-purple-900/50 text-purple-300 rounded text-[11px] font-medium flex items-center justify-center gap-1"
+              >
+                <Box size={10} /> 3D
+              </button>
+              <button
+                onClick={() => setFilmingIdx(activeScene)}
+                className="flex-1 px-2 py-1.5 bg-indigo-900/30 hover:bg-indigo-900/50 text-indigo-300 rounded text-[11px] font-medium flex items-center justify-center gap-1"
+              >
+                <Clapperboard size={10} /> Film
+              </button>
+            </div>
+            <div className="p-4">
+              <SceneEditor
+                scene={activeBoardScene}
+                locks={board.locks}
+                characters={board.characters}
+                references={board.production?.references}
+                onChange={(patch) => onSceneEdit(activeScene, patch)}
+              />
+              <button
+                onClick={() => handleDeleteScene(activeScene)}
+                className="mt-3 px-2 py-1 text-[10px] text-red-300 bg-red-900/30 hover:bg-red-900/50 rounded"
+              >
+                Delete scene
+              </button>
+            </div>
+          </aside>
         )}
-        {board && <ProductionPanel board={board} onChange={onProductionEdit} />}
-        {board && (
-          <BoardTimelineStrip board={board} activeScene={activeScene} onSelectScene={onSelectScene} />
-        )}
-        {compileError && <p className="mt-3 text-xs text-red-400">{compileError}</p>}
-        {compileResult && (
-          <p className="mt-3 text-xs text-emerald-400">
-            Compiled {compileResult.scene_count} scenes · {compileResult.duration_seconds}s. Use
-            HyperFrames render to produce the final video.
-            {typeof compileResult.bpm === "number" && (
-              <span className="ml-2 text-gray-300">
-                · {Math.round(compileResult.bpm)} BPM measured
-              </span>
-            )}
-            {compileResult.bpm_conflict && (
-              <span className="ml-2 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                BPM conflict - grid wins
-              </span>
-            )}
-            {compileResult.panel_states && (
-              <span className="ml-2 text-gray-400">
-                ·{" "}
-                {(["accepted", "generated", "rejected", "planned"] as const)
-                  .filter((state) => (compileResult.panel_states?.[state] ?? 0) > 0)
-                  .map(
-                    (state) =>
-                      `${compileResult.panel_states?.[state] ?? 0} ${state}`,
-                  )
-                  .join(" · ")}
-              </span>
-            )}
-          </p>
-        )}
-        <div className="p-6 max-w-4xl">
-          <div className="bg-[#0d0d15] rounded-2xl border border-gray-800/60 p-6 shadow-xl shadow-black/20">
-            {renderMarkdown(content)}
-          </div>
-        </div>
-        <div className="px-6 pb-6 max-w-4xl">
-          <FrameStripPanel boardSlug={board?.slug ?? null} boardTitle={storyboard.title} />
-        </div>
       </div>
       {board && filmingIdx !== null && board.scenes[filmingIdx] && (
         <FilmingRoom
