@@ -20,6 +20,17 @@ import { Loader2, Music4, Copy, Check, Sparkles } from "lucide-react";
 import { Card } from "../../components/common";
 import { getApiBase } from "../../services/api";
 import { savePromptResult } from "./SavedPromptsPanel";
+import {
+  buildCraftRequest,
+  CRAFT_FAMILIES,
+  CRAFT_VOCALS,
+  craftTempoHint,
+  generateCraftPrompt,
+  safetyFindings,
+  type CraftFamily,
+  type CraftSubstyle,
+  type CraftVocal,
+} from "./craftPrompt";
 
 type PlatformId = "suno_v6" | "minimax_30" | "happyshrimp_11" | "lyria_35";
 
@@ -188,6 +199,15 @@ export function MusicPromptGenerator({
   const [copied, setCopied] = useState<string | null>(null);
   const [showTechniqueModal, setShowTechniqueModal] = useState(false);
 
+  // Craft mode: deterministic assembly from house songwriting craft instead
+  // of an LLM draft. Defaults land on the owner's current production family.
+  const [mode, setMode] = useState<"llm" | "craft">("llm");
+  const [craftFamily, setCraftFamily] = useState<CraftFamily>("synthwave");
+  const [craftSubstyle, setCraftSubstyle] = useState<CraftSubstyle>("outrun");
+  const [craftTempo, setCraftTempo] = useState("");
+  const [craftVocal, setCraftVocal] = useState<CraftVocal>("female");
+  const [craftTheme, setCraftTheme] = useState("");
+
   const reset = () => {
     setTheme("");
     setGenre("");
@@ -328,6 +348,75 @@ export function MusicPromptGenerator({
     void generate();
   };
 
+  const switchMode = (next: "llm" | "craft") => {
+    setMode(next);
+    // A result belongs to the mode that produced it: its labels and model
+    // line would misread under the other form, so switching starts clean.
+    setResult(null);
+    setError(null);
+    setCopied(null);
+  };
+
+  const generateCraft = async () => {
+    if (loading) return;
+    setLoading(true);
+    setError(null);
+    setResult(null);
+    try {
+      const data = await generateCraftPrompt(
+        buildCraftRequest({
+          family: craftFamily,
+          substyle: craftSubstyle,
+          tempo: craftTempo,
+          vocal: craftVocal,
+          theme: craftTheme,
+        }),
+        { apiBase: getApiBase() },
+      );
+      // Craft output is always Suno v6; pinning the platform makes the
+      // shared result cards label their paste targets correctly.
+      setPlatform("suno_v6");
+      setResult({
+        title: data.title,
+        style: data.style,
+        exclude: data.exclude,
+        lyrics: data.lyrics,
+        platform: data.platform,
+        model_used: "Craft translation (deterministic, no LLM)",
+        warnings: safetyFindings(data.safety),
+      });
+      void savePromptResult({
+        platform: "suno_v6",
+        model: "craft",
+        title: data.title,
+        style: data.style,
+        exclude: data.exclude,
+        lyrics: data.lyrics,
+        settings: {},
+      });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Craft generation failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCraftSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void generateCraft();
+  };
+
+  const resetCraft = () => {
+    setCraftFamily("synthwave");
+    setCraftSubstyle("outrun");
+    setCraftTempo("");
+    setCraftVocal("female");
+    setCraftTheme("");
+    setResult(null);
+    setError(null);
+    setCopied(null);
+  };
+
   const copy = async (key: string, text: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -361,12 +450,45 @@ export function MusicPromptGenerator({
         <Music4 size={24} className="text-violet-400" />
         <h1 className="text-2xl font-bold">Music Prompt Generator</h1>
       </div>
-      <p className="text-sm text-muted mb-1">
-        Local <span className="text-white/80">{model || "qwen3.5:4b"}</span> writes copy-paste
-        prompts + lyrics tuned per engine. {hint}
-      </p>
-      {spec?.engine && <p className="text-xs text-white/40 mb-4">{spec.engine}</p>}
+      {mode === "llm" ? (
+        <>
+          <p className="text-sm text-muted mb-1">
+            Local <span className="text-white/80">{model || "qwen3.5:4b"}</span> writes copy-paste
+            prompts + lyrics tuned per engine. {hint}
+          </p>
+          {spec?.engine && <p className="text-xs text-white/40 mb-4">{spec.engine}</p>}
+        </>
+      ) : (
+        <p className="text-sm text-muted mb-4">
+          House songwriting craft, translated deterministically into a Suno v6 prompt — no LLM
+          draft. Pick the family; the style string, exclude styles and section-tagged lyrics
+          scaffold come from the genre craft library and pass the lyric-safety preflight.
+        </p>
+      )}
+      <div className="flex gap-2 mb-4" role="group" aria-label="Prompt mode">
+        {(
+          [
+            { id: "llm", label: "LLM draft" },
+            { id: "craft", label: "Craft" },
+          ] as const
+        ).map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            onClick={() => switchMode(m.id)}
+            aria-pressed={mode === m.id}
+            className={`px-3 py-2 rounded-lg text-sm font-medium border transition ${
+              mode === m.id
+                ? "bg-violet-600 border-violet-500 text-white ring-2 ring-violet-400"
+                : "bg-white/5 border-white/10 text-white/70 hover:border-white/25"
+            }`}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
 
+      {mode === "llm" && (
       <form id={formId} onSubmit={handleSubmit} noValidate className="contents">
         <Card className="p-4 mb-4">
           <fieldset className="border-0 p-0 m-0">
@@ -775,6 +897,147 @@ export function MusicPromptGenerator({
           )}
         </Card>
       </form>
+      )}
+
+      {mode === "craft" && (
+        <form onSubmit={handleCraftSubmit} noValidate className="contents">
+          <Card className="p-4 mb-4">
+            <div className="grid md:grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor={`${formId}-craftFamily`}
+                  className="block text-xs text-white/50 mb-1"
+                >
+                  Family
+                </label>
+                <select
+                  id={`${formId}-craftFamily`}
+                  className={inputCls}
+                  value={craftFamily}
+                  onChange={(e) => setCraftFamily(e.target.value as CraftFamily)}
+                >
+                  {CRAFT_FAMILIES.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {craftFamily === "synthwave" && (
+                <div>
+                  <label
+                    htmlFor={`${formId}-craftSubstyle`}
+                    className="block text-xs text-white/50 mb-1"
+                  >
+                    Substyle
+                  </label>
+                  <select
+                    id={`${formId}-craftSubstyle`}
+                    className={inputCls}
+                    value={craftSubstyle}
+                    onChange={(e) => setCraftSubstyle(e.target.value as CraftSubstyle)}
+                  >
+                    {(CRAFT_FAMILIES.find((f) => f.id === "synthwave")?.substyles ?? []).map(
+                      (s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.label}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </div>
+              )}
+              <div>
+                <label
+                  htmlFor={`${formId}-craftTempo`}
+                  className="block text-xs text-white/50 mb-1"
+                >
+                  Tempo
+                </label>
+                <input
+                  id={`${formId}-craftTempo`}
+                  type="number"
+                  min={20}
+                  max={300}
+                  className={inputCls}
+                  placeholder={`BPM (optional — family band ${craftTempoHint({ family: craftFamily, substyle: craftSubstyle })} applies)`}
+                  value={craftTempo}
+                  onChange={(e) => setCraftTempo(e.target.value)}
+                  autoComplete="off"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor={`${formId}-craftVocal`}
+                  className="block text-xs text-white/50 mb-1"
+                >
+                  Vocal
+                </label>
+                <select
+                  id={`${formId}-craftVocal`}
+                  className={inputCls}
+                  value={craftVocal}
+                  onChange={(e) => setCraftVocal(e.target.value as CraftVocal)}
+                >
+                  {CRAFT_VOCALS.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="md:col-span-2">
+                <label
+                  htmlFor={`${formId}-craftTheme`}
+                  className="block text-xs text-white/50 mb-1"
+                >
+                  Theme
+                </label>
+                <input
+                  id={`${formId}-craftTheme`}
+                  className={inputCls}
+                  placeholder="Theme (optional — e.g. driving home at dawn)"
+                  value={craftTheme}
+                  onChange={(e) => setCraftTheme(e.target.value)}
+                  autoComplete="off"
+                />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 mt-4">
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex items-center gap-2 px-5 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-sm font-medium"
+              >
+                {loading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+                {loading ? "Assembling…" : "Generate"}
+              </button>
+              <div className="flex-1" />
+              <button
+                type="button"
+                onClick={resetCraft}
+                className="text-xs text-white/50 hover:text-white border border-white/10 rounded-lg px-3 py-2"
+              >
+                Reset
+              </button>
+            </div>
+            {error && (
+              <div role="alert" className="mt-3 flex items-center gap-3">
+                <p className="text-sm text-red-400">{error}</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void generateCraft();
+                  }}
+                  className="text-xs text-violet-300 hover:text-violet-200 border border-violet-500/30 rounded-lg px-3 py-1.5"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+          </Card>
+        </form>
+      )}
 
       {result && (
         <div className="grid md:grid-cols-2 gap-4">
