@@ -1,0 +1,320 @@
+"""
+Background loops + supervised task manager.
+
+Extracted from main.py (T-PLT-120): health broadcast, adapter health,
+heavy-job tracking and SupervisedTaskManager. main.py's lifespan
+registers these via _task_manager.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+
+from ..adapters.registry import adapter_registry
+from ..core.event_bus import HealthEventData, event_bus
+from ..core.logging_config import structured_logger
+from ..diagnostics.health import health_monitor
+from ..queue.manager import queue_manager
+
+logger = logging.getLogger(__name__)
+
+_heavy_job_running: bool = False
+_health_broadcast_interval: float = 60.0  # Start with idle interval (60s)
+_IDLE_HEALTH_INTERVAL: float = 60.0  # 60s during idle
+_HEAVY_HEALTH_INTERVAL: float = 5.0  # 5s during heavy jobs
+
+# Job types considered "heavy" (resource-intensive)
+_HEAVY_JOB_TYPES: set = {
+    "music_video",
+    "music_video_preview",
+    "narrative_video",
+    "scene_render",
+    "comfyui_workflow",
+    "remotion_render",
+    "visualizer",
+    "storyboard_generation",
+}
+
+
+async def _check_heavy_job_running() -> bool:
+    """Check if a heavy job is currently running."""
+    running_job = queue_manager._running_job
+    if running_job is None:
+        return False
+    job_type = running_job.job_type
+    job_type_value = job_type.value if hasattr(job_type, "value") else str(job_type)
+    return job_type_value in _HEAVY_JOB_TYPES
+
+
+async def _on_job_update(job):
+    """Callback for job updates to track heavy job status."""
+    global _heavy_job_running, _health_broadcast_interval
+
+    was_heavy = _heavy_job_running
+    _heavy_job_running = await _check_heavy_job_running()
+
+    # Adjust interval based on heavy job status
+    if _heavy_job_running:
+        _health_broadcast_interval = _HEAVY_HEALTH_INTERVAL
+    else:
+        _health_broadcast_interval = _IDLE_HEALTH_INTERVAL
+
+    if was_heavy != _heavy_job_running:
+        logger.info(
+            "Health broadcast interval changed",
+            heavy_job_running=_heavy_job_running,
+            interval=_health_broadcast_interval,
+        )
+
+
+async def health_broadcast_loop():
+    """Background loop that broadcasts health status.
+    Runs every 5s during heavy jobs, every 60s during idle.
+    """
+    consecutive_errors = 0
+    max_backoff = 30  # Max seconds to wait between retries
+    last_health_status: dict | None = None
+
+    while True:
+        try:
+            # Get current interval (may change based on heavy job status)
+            current_interval = _health_broadcast_interval
+
+            health_status = await health_monitor.get_aggregate_health()
+            # Guard against None return
+            if health_status is None:
+                logger.warning(
+                    "health_monitor.get_aggregate_health() returned None, skipping broadcast"
+                )
+                await asyncio.sleep(current_interval)
+                continue
+
+            # Map internal adapter statuses to the API contract (healthy -> online)
+            # on a COPY. get_aggregate_health returns the shared cached dict, so
+            # mutating it in place would corrupt the cache: the /api/health endpoint
+            # then reads the already-mapped "online" and re-maps it to "offline",
+            # making healthy adapters flap to offline between broadcasts.
+            broadcast_status = {
+                **health_status,
+                "adapters": {
+                    name: {
+                        **adapter,
+                        "status": "online" if adapter.get("status") == "healthy" else "offline",
+                    }
+                    for name, adapter in health_status.get("adapters", {}).items()
+                },
+            }
+
+            # During idle, only broadcast if health actually changed
+            unchanged = (
+                not _heavy_job_running
+                and last_health_status is not None
+                and {k: v for k, v in broadcast_status.items() if k != "timestamp"}
+                == {k: v for k, v in last_health_status.items() if k != "timestamp"}
+            )
+            if unchanged:
+                # Health unchanged during idle - skip broadcast
+                await asyncio.sleep(current_interval)
+                continue
+            if not _heavy_job_running:
+                last_health_status = broadcast_status
+
+            # Broadcast via event bus (reaches SSE + WS + any other subscribers)
+            await event_bus.emit_health_change(
+                HealthEventData(
+                    status=broadcast_status.get("status", "unknown"),
+                    overall=broadcast_status.get("overall", "unknown"),
+                    backend=broadcast_status.get("backend", "offline"),
+                    adapters=broadcast_status.get("adapters", {}),
+                )
+            )
+
+            consecutive_errors = 0  # Reset on success
+            await asyncio.sleep(current_interval)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            consecutive_errors += 1
+            backoff = min(2**consecutive_errors, max_backoff)
+            structured_logger.error(
+                "health.broadcast_error",
+                consecutive_errors=consecutive_errors,
+                error=str(e),
+            )
+            await asyncio.sleep(backoff)
+
+
+async def adapter_health_loop():
+    """Background loop that checks adapter health without blocking startup.
+
+    Runs every 30 seconds. ComfyUI (and other optional services) may be
+    offline when the backend starts; this loop keeps their status current
+    without delaying the backend becoming available. The frontend can start
+    services on demand via POST /api/services/comfyui/start etc.
+    """
+    while True:
+        try:
+            service_health = await adapter_registry.check_all_health()
+            for name, status in service_health.items():
+                structured_logger.info(
+                    "adapter.health",
+                    adapter=name,
+                    healthy=status,
+                )
+        except Exception as e:
+            structured_logger.warning("adapter.health_check_failed", error=str(e))
+        await asyncio.sleep(30.0)
+
+
+# Supervised background task manager
+class SupervisedTaskManager:
+    """Manages background tasks with automatic restart on failure."""
+
+    def __init__(self):
+        self._tasks: dict[str, asyncio.Task] = {}
+        self._task_configs: dict[str, dict] = {}
+        self._supervisor_task: asyncio.Task | None = None
+        self._running = False
+
+    def add_task(
+        self,
+        name: str,
+        coro_factory: callable,
+        *,
+        restart_on_failure: bool = True,
+        restart_delay: float = 5.0,
+        max_restarts: int | None = None,
+    ):
+        """Register a task for supervised execution.
+
+        Args:
+            name: Unique task name
+            coro_factory: Factory function that returns a new coroutine
+            restart_on_failure: Whether to restart on failure
+            restart_delay: Delay before restart (seconds)
+            max_restarts: Max restarts (None or -1 = infinite, 0 = no restarts)
+        """
+        self._task_configs[name] = {
+            "coro_factory": coro_factory,
+            "restart_on_failure": restart_on_failure,
+            "restart_delay": restart_delay,
+            "max_restarts": max_restarts,
+            "restart_count": 0,
+        }
+
+    async def start_all(self):
+        """Start all registered tasks and the supervisor."""
+        self._running = True
+
+        for _name, _config in self._task_configs.items():
+            self._tasks[_name] = asyncio.create_task(self._run_supervised(_name, _config))
+            logger.info(f"Supervised task started: {_name}")
+
+        # Start supervisor
+        self._supervisor_task = asyncio.create_task(self._supervisor_loop())
+        logger.info("Task supervisor started")
+
+    async def _run_supervised(self, name: str, config: dict):
+        """Run a task with supervision."""
+        coro_factory = config["coro_factory"]
+        restart_on_failure = config["restart_on_failure"]
+        restart_delay = config["restart_delay"]
+        max_restarts = config["max_restarts"]
+        restart_count = config["restart_count"]
+
+        # Treat -1 as infinite (same as None) for backwards compatibility
+        infinite_restarts = max_restarts is None or max_restarts == -1
+
+        while self._running:
+            try:
+                coro = coro_factory()
+                await coro
+                # Task completed normally - don't restart
+                logger.info(f"Task {name} completed normally")
+                break
+
+            except asyncio.CancelledError:
+                logger.info(f"Task {name} cancelled")
+                break
+            except Exception as e:
+                structured_logger.error(
+                    "task.crashed", task=name, error=str(e), restart_count=restart_count
+                )
+
+                if not restart_on_failure:
+                    logger.error(f"Task {name} not configured for restart, stopping")
+                    break
+
+                if not infinite_restarts and restart_count >= max_restarts:
+                    logger.error(f"Task {name} exceeded max restarts ({max_restarts})")
+                    break
+
+                restart_count += 1
+                config["restart_count"] = restart_count
+                logger.info(f"Restarting task {name} in {restart_delay}s (attempt {restart_count})")
+                await asyncio.sleep(restart_delay)
+
+    async def _supervisor_loop(self):
+        """Monitor all tasks and log their status."""
+        while self._running:
+            try:
+                for name, task in list(self._tasks.items()):
+                    if task.done():
+                        if not self._running:
+                            continue
+                        try:
+                            exc = task.exception()
+                            if exc and not isinstance(exc, asyncio.CancelledError):
+                                config = self._task_configs.get(name, {})
+                                if config.get("restart_on_failure", True):
+                                    logger.warning(
+                                        f"Task {name} finished unexpectedly, will be restarted by supervisor"
+                                    )
+                                    # Task will be restarted by its own loop
+                        except asyncio.CancelledError:
+                            pass
+                await asyncio.sleep(10)  # Check every 10 seconds
+            except asyncio.CancelledError:
+                break
+            except Exception as e:
+                structured_logger.error("supervisor.error", error=str(e))
+                await asyncio.sleep(10)
+
+    async def stop_all(self):
+        """Stop all tasks and the supervisor."""
+        self._running = False
+
+        # Cancel supervisor
+        if self._supervisor_task:
+            self._supervisor_task.cancel()
+            try:
+                await self._supervisor_task
+            except asyncio.CancelledError:
+                pass
+
+        # Cancel all tasks
+        for _name, task in self._tasks.items():
+            if not task.done():
+                task.cancel()
+
+        # Wait for all tasks to finish
+        for _name, task in self._tasks.items():
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
+            except Exception as e:
+                structured_logger.warning("task.shutdown_error", task=_name, error=str(e))
+
+        self._tasks.clear()
+        logger.info("All supervised tasks stopped")
+
+
+# Global supervised task manager
+_task_manager = SupervisedTaskManager()
+
+
+async def _cancel_background_tasks():
+    """Cancel all background tasks and wait for completion."""
+    await _task_manager.stop_all()
