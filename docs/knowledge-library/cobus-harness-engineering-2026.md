@@ -190,8 +190,8 @@ concrete implementation:
   metrics; (4) prompt evaluation — owner authors prompts unaided,
   not from templates. These are the four judgments whose dulling
   most silently degrades oversight quality.
-- **Cadence per judgment:** weekly for visual/diff/audio (highest
-  decay rate), monthly for prompt evaluation (slowest decay). Each
+- **Cadence per judgment:** weekly for visual/diff (highest
+  decay rate), monthly for audio/prompt evaluation (slowest decay). Each
   rep is logged in the behavior ledger with date, judgment made, and
   outcome. Cadence is owner-determined: the owner picks which reps
   are worth their time before anything is adopted.

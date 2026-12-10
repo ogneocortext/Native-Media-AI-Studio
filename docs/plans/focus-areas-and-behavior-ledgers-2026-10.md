@@ -295,11 +295,6 @@ backward** — the thing a changelog cannot show.
     picked audio_analyze → remix_preview → media_list/health (Ollama)
     and a 12-call sequence ending in recovery behavior (Atomic Chat).
 
-- [x] (After the loop lands) the model, not the phase order, chooses
-    the next operation — verified 2026-12-08 on both drivers: the model
-    picked audio_analyze → remix_preview → media_list/health (Ollama)
-    and a 12-call sequence ending in recovery behavior (Atomic Chat).
-
 ### Skill-atrophy countermeasures — adopted from Cobus Greyling §6
 
 - **Diagnosis:** As executors improve, owner judgment dulls if

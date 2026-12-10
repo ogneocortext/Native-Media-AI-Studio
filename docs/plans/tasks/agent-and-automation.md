@@ -397,8 +397,15 @@ Code: `packages/backend/app/agents/`
   a cadence per load-bearing judgement; first rep of at least one
   kind logged in this item's Last session.
 - **Last session:** — registered 2026-11-07 by Orion at owner
-  direction (T-AGT-11 residual gap 1, promoted to a planning item);
-  not started.
+  direction (T-AGT-11 residual gap 1, promoted to a planning item).
+  Graded by Maya 2026-12-10: the design half landed — the §3.7 set
+  is present with cadences, the KB notes are appended, and scoped
+  gates pass. Acceptance criterion 2 (first reps logged) is NOT met
+  and still open: the log lines in §3.7 are blank templates, no rep
+  of any kind has been recorded yet. The grade fix commit removed a
+  duplicated behavior-ledger entry the original commit (0cdbf5fc)
+  bundled in, and aligned the KB cadence note to the ledger (audio
+  monthly). Status stays todo pending the first logged reps.
 
 ### T-AGT-13 — Deliberate friction: the assumption line on high-stakes approvals
 - **Status:** todo
