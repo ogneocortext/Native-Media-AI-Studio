@@ -291,6 +291,26 @@
       "lyricsStatus": "complete",
       "source": "Lyria (Google Flow Music)",
       "title": "Agentic Hustle"
+    },
+    {
+      "bpm": 114,
+      "durationSec": 273,
+      "file": "one-more-stop.json",
+      "hasLrc": false,
+      "id": "one-more-stop",
+      "lyricsStatus": "complete",
+      "source": "Suno v6-mini",
+      "title": "One More Stop"
+    },
+    {
+      "bpm": 108,
+      "durationSec": 270,
+      "file": "dont-hang-up.json",
+      "hasLrc": false,
+      "id": "dont-hang-up",
+      "lyricsStatus": "complete",
+      "source": "Suno v6-mini",
+      "title": "Don't Hang Up"
     }
   ]
 }
