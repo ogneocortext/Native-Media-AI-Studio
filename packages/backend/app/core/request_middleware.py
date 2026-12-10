@@ -82,7 +82,7 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
         request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
         request.state.request_id = request_id
         try:
-            from .core.logging_config import set_request_id
+            from .logging_config import set_request_id
 
             set_request_id(request_id)
         except Exception:

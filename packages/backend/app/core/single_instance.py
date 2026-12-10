@@ -115,7 +115,7 @@ def _verify_ace_bridge_startup() -> None:
     running with whatever ACE-Step is currently installed.
     """
     try:
-        from .services.ace_bridge import ace_bridge
+        from ..services.ace_bridge import ace_bridge
 
         integrity = ace_bridge.verify_bridge_integrity()
         if integrity["valid"]:
