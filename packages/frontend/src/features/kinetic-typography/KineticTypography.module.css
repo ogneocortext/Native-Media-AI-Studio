@@ -691,29 +691,54 @@ input[type="range"]::-webkit-slider-thumb:hover {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 0.75rem;
+  flex-shrink: 0;
 }
 
 .playBtn:hover {
   opacity: 0.9;
 }
 
-.seekBar {
-  flex: 1;
+/* The seek and volume controls are range inputs styled directly (until
+   T-VIZ-86 .seekBar described a div track with a .seekProgress child
+   that no element ever rendered). */
+.seekBar,
+.volumeBar {
+  appearance: none;
+  -webkit-appearance: none;
   height: 6px;
   border-radius: 3px;
   background: var(--border-color);
-  margin: 0 8px;
   cursor: pointer;
-  position: relative;
 }
 
-.seekProgress {
-  height: 100%;
-  border-radius: 3px;
+.seekBar {
+  flex: 1;
+  margin: 0 8px;
+}
+
+.volumeBar {
+  flex: none;
+  width: 110px;
+}
+
+.seekBar::-webkit-slider-thumb,
+.volumeBar::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
   background: var(--color-primary);
-  width: 0%;
-  transition: width 0.1s linear;
+  cursor: pointer;
+}
+
+.seekBar::-moz-range-thumb,
+.volumeBar::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-primary);
+  cursor: pointer;
 }
 
 .timeDisplay {
@@ -735,8 +760,23 @@ input[type="range"]::-webkit-slider-thumb:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.jobStatus text-emerald-400 {
-  color: var(--color-success);
+.jobStatusError {
+  color: var(--color-danger);
+}
+
+.retryBtn {
+  background: none;
+  border: none;
+  padding: 0;
+  margin-left: 8px;
+  color: inherit;
+  font-size: 0.75rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.retryBtn:hover {
+  opacity: 0.8;
 }
 
 .spin {

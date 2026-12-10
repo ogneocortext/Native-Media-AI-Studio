@@ -1472,6 +1472,7 @@ const abortControllerRef = useRef<AbortController | null>(null);
           videoJob={videoJob}
           videoJobStatus={videoJobStatus}
           videoJobError={videoJobError}
+          onRetry={() => void handleGenerateVideo()}
         />
       </div>
 
