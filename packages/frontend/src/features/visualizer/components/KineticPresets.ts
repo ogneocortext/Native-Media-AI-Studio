@@ -35,6 +35,11 @@ export interface KineticPreset {
   genres: string[];
   containerClass: string;
   wordClass: string;
+  /** True when the preset's enter animation splits the line into
+   * per-character spans (wavy, raining, explode). The page uses this to
+   * restore plain text before a non-splitting preset takes over a line
+   * that a splitting preset left behind. */
+  splitsChars?: boolean;
   enterAnimation: (el: HTMLElement) => void;
   exitAnimation: (el: HTMLElement) => void;
   beatAnimation?: (el: HTMLElement) => void;
@@ -48,17 +53,34 @@ export interface KineticPreset {
  * animation engine does. Characters are HTML-escaped before
  * interpolation -- lyric text is user content.
  */
+function escapeHtmlChar(c: string): string {
+  return c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : c;
+}
+
 function splitChars(el: HTMLElement): NodeListOf<Element> {
-  const escapeChar = (c: string) =>
-    c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : c;
   const chars = el.textContent.split("");
   el.innerHTML = chars
     .map(
       (c) =>
-        `<span class="char" style="display:inline-block">${escapeChar(c)}</span>`,
+        `<span class="char" style="display:inline-block">${escapeHtmlChar(c)}</span>`,
     )
     .join("");
   return el.querySelectorAll(".char");
+}
+
+/**
+ * Undo splitChars: replace the per-character spans with the line's plain
+ * text. A split that is never flattened leaves the spans and their last
+ * animated transforms in the DOM for good -- React never re-renders the
+ * line's children because the text itself never changes -- so a line that
+ * ran under a character preset stayed on screen as scattered letters
+ * ("character soup") after it stopped being active. Character presets
+ * call this when their exit animation completes, and the page calls it
+ * when a non-splitting preset takes over a split line.
+ */
+export function flattenChars(el: HTMLElement): void {
+  const text = el.textContent;
+  el.innerHTML = text.split("").map(escapeHtmlChar).join("");
 }
 
 // ============================================================
@@ -345,6 +367,7 @@ const wavyPreset: KineticPreset = {
   genres: ["electronic", "dreamy", "soft", "flow"],
   containerClass: "kinetic-wavy",
   wordClass: "kinetic-word-wavy",
+  splitsChars: true,
   enterAnimation: (el) => {
     // Split text into characters for wave effect
     const charElements = splitChars(el);
@@ -363,6 +386,7 @@ const wavyPreset: KineticPreset = {
       scale: [1, 0.8],
       duration: 400,
       ease: "inExpo",
+      onComplete: () => flattenChars(el),
     });
   },
   beatAnimation: (el) => {
@@ -385,6 +409,7 @@ const rainingPreset: KineticPreset = {
   genres: ["hip-hop", "trap", "heavy", "impact"],
   containerClass: "kinetic-raining",
   wordClass: "kinetic-word-raining",
+  splitsChars: true,
   enterAnimation: (el) => {
     const charElements = splitChars(el);
     animate(charElements, {
@@ -403,6 +428,7 @@ const rainingPreset: KineticPreset = {
       duration: 400,
       delay: (_el, i) => (i ?? 0) * 30,
       ease: "inQuad",
+      onComplete: () => flattenChars(el),
     });
   },
   beatAnimation: (el) => {
@@ -466,6 +492,7 @@ const explodePreset: KineticPreset = {
   genres: ["electronic", "glitch", "experimental"],
   containerClass: "kinetic-explode",
   wordClass: "kinetic-word-explode",
+  splitsChars: true,
   enterAnimation: (el) => {
     const charEls = splitChars(el);
     animate(charEls, {
@@ -484,6 +511,7 @@ const explodePreset: KineticPreset = {
       duration: 300,
       delay: (_el, i) => (i ?? 0) * 20,
       ease: "inExpo",
+      onComplete: () => flattenChars(el),
     });
   },
   beatAnimation: (el) => {

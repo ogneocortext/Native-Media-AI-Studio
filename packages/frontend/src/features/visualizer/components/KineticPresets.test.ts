@@ -19,6 +19,7 @@ import {
   kineticPresetList,
   animateWordsOnBeat,
   animateSectionTransition,
+  flattenChars,
 } from "./KineticPresets";
 
 const animateMock = vi.mocked(animate);
@@ -115,6 +116,44 @@ describe("KineticPresets animations", () => {
           preset.id,
         ).toBe(true);
       }
+    }
+  });
+
+  // T-VIZ-84: a split that is never flattened leaves the char spans and
+  // their last animated transforms in the DOM for good (React never
+  // re-renders the line's children), so lines that ran under a character
+  // preset stayed on screen as scattered letters after rotating out.
+  it("only the character presets declare splitsChars", () => {
+    for (const preset of kineticPresetList) {
+      const splits = ["wavy", "raining", "explode"].includes(preset.id);
+      expect(Boolean(preset.splitsChars), preset.id).toBe(splits);
+    }
+  });
+
+  it("flattenChars restores plain text and escapes it", () => {
+    const el = stubElement();
+    el.innerHTML = '<span class="char">s</span><span class="char">o</span>';
+    el.textContent = "a<b&c";
+    flattenChars(el);
+    expect(el.innerHTML).toBe("a&lt;b&amp;c");
+  });
+
+  it("character preset exits flatten the line when they complete", () => {
+    for (const id of ["wavy", "raining", "explode"]) {
+      const preset = kineticPresetList.find((p) => p.id === id);
+      if (!preset) throw new Error(`missing preset ${id}`);
+      const el = stubElement();
+      preset.enterAnimation(el);
+      expect(el.innerHTML, id).toContain('class="char"');
+      animateMock.mockClear();
+      preset.exitAnimation(el);
+      const exitCall = animateMock.mock.calls.at(-1);
+      const params = exitCall?.[1] as
+        | { onComplete?: () => void }
+        | undefined;
+      expect(typeof params?.onComplete, id).toBe("function");
+      params?.onComplete?.();
+      expect(el.innerHTML, id).toBe("hello world");
     }
   });
 });

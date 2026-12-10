@@ -30,6 +30,7 @@ import {
   kineticPresets,
   kineticPresetList,
   selectPresetForTrack,
+  flattenChars,
   type KineticPreset,
   type LyricLine,
 } from "../visualizer/components/KineticPresets";
@@ -482,6 +483,7 @@ const abortControllerRef = useRef<AbortController | null>(null);
     const lineChanged = currentLine !== prevLineRef.current;
     const presetChanged = preset !== prevPresetRef.current;
     if (!lineChanged && !presetChanged) return;
+    const prevPreset = prevPresetRef.current;
     const wrapper = previewRef.current;
     if (lineChanged && prevLineRef.current && wrapper) {
       const prevIdx = previewLines.indexOf(prevLineRef.current);
@@ -497,6 +499,13 @@ const abortControllerRef = useRef<AbortController | null>(null);
     prevPresetRef.current = preset;
     const el = wrapper?.querySelector(".kt-preview-line--active");
     if (el) {
+      // A character preset leaves the active line split into spans; when a
+      // preset that does not split takes over the same line, restore the
+      // plain text first or the spans and their transforms stay behind
+      // under the new animation.
+      if (presetChanged && prevPreset.splitsChars && !preset.splitsChars) {
+        flattenChars(el as HTMLElement);
+      }
       preset.enterAnimation(el as HTMLElement);
     }
   }, [currentLine, currentLineIndex, preset, previewLines]);
