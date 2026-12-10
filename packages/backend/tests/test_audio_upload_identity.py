@@ -33,6 +33,18 @@ def _audio():
     return audio_mod
 
 
+def _state():
+    """The module whose globals _store_upload actually reads.
+
+    T-PLT-120 moved upload storage into app/api/audio_state.py;
+    AUDIO_DIR/MAX_FILE_SIZE patches must land there (patching the
+    app.api.audio re-export would not affect the function's globals).
+    """
+    import app.api.audio_state as state_mod
+
+    return state_mod
+
+
 def make_upload(data: bytes, name: str = "track.mp3") -> UploadFile:
     return UploadFile(filename=name, file=io.BytesIO(data))
 
@@ -51,7 +63,7 @@ def run(coro):
 
 def _store(tmpdir, monkeypatch, data: bytes, name: str = "track.mp3") -> str:
     audio_mod = _audio()
-    monkeypatch.setattr(audio_mod, "AUDIO_DIR", tmpdir)
+    monkeypatch.setattr(_state(), "AUDIO_DIR", tmpdir)
     return run(audio_mod._store_upload(make_upload(data, name)))
 
 
@@ -212,8 +224,8 @@ def test_oversized_upload_raises_and_leaves_nothing_behind(tmp_path, monkeypatch
     """A rejected upload must not leave a file under a real name."""
     audio_mod = _audio()
 
-    monkeypatch.setattr(audio_mod, "AUDIO_DIR", tmp_path)
-    monkeypatch.setattr(audio_mod, "MAX_FILE_SIZE", 10)
+    monkeypatch.setattr(_state(), "AUDIO_DIR", tmp_path)
+    monkeypatch.setattr(_state(), "MAX_FILE_SIZE", 10)
 
     with pytest.raises(HTTPException) as exc:
         run(audio_mod._store_upload(make_upload(b"x" * 500, "big.mp3")))
