@@ -398,3 +398,78 @@ export function audioEntryLabel(file: NameableAudioFile): string {
   }
   return displayed;
 }
+
+// ─── Song catalog filter ─────────────────────────────────────────────────────
+//
+// The library mixes finished songs with the debris of making them: mastered
+// copies, treated vocal renders, voice-test clips, QC slices and experiment
+// outputs all land in the same tree the selectors read. Nothing in the
+// backend payload says what a file *is*, so a selector that wants "the
+// songs" has to derive the distinction from the two signals every entry
+// carries: the folder it lives in and the name it was written with.
+//
+// The rule is deliberately inspectable: the folder set and the name patterns
+// are single exported constants, so when the filter hides something it
+// should show (or shows something it should hide) the fix is one line in
+// one list, not a hunt through call sites. There is no per-file allowlist:
+// a rule naming individual files rots the moment a new track lands.
+
+/**
+ * Folders whose contents are processing byproducts, never catalog songs:
+ * mastering outputs, treated vocal copies, the voice inbox, TTS spike
+ * renders and the chorus-slice experiment bench. Songs that live in
+ * `Suno-V6-Mini` or `video-extracted` are real catalog entries and are
+ * deliberately absent here.
+ */
+export const CATALOG_DEBRIS_FOLDERS: ReadonlySet<string> = new Set([
+  "mastered",
+  "vocal-treated",
+  "voice-inbox",
+  "zonos3-spike",
+  "chorus-slice-experiment",
+]);
+
+/**
+ * Name patterns marking a file as debris. Matched against the basename with
+ * hash prefixes and the extension stripped, lowercased, so every pattern is
+ * written in lowercase with no flags.
+ */
+export const CATALOG_DEBRIS_NAME_PATTERNS: readonly RegExp[] = [
+  // Test fixtures and rig checks, as a whole name segment so a title that
+  // merely contains the letters (e.g. "Greatest") is not caught:
+  // browser-hist-test, browser-histdb-test, browser-test-cm, Roland-Test-sc55.
+  /(?:^|[^a-z0-9])test(?:[^a-z0-9]|$)/,
+  // Voice-synthesis clips: voice_maya_<hash>, "voice maya ...".
+  /^voice[ _]maya/,
+  // Chorus-slice experiment artefacts, in any separator spelling.
+  /chorus[-_ ]slice/,
+  // Suno polish experiment outputs.
+  /suno[-_ ]polish/,
+  // Audio-chain experiment renders: exp-b-chain-out.
+  /^exp-[a-z]-chain-out/,
+  // Chiptune demo renders and ABA demo renders.
+  /chiptune-demo/,
+  /^aba-demo/,
+  // Raw ACE-Step generation output, timestamped before it is ever named.
+  /^ace-step-/,
+];
+
+/**
+ * True when a library entry is a catalog song rather than production debris.
+ *
+ * Debris is, in order: anything filed under a byproduct folder (see
+ * CATALOG_DEBRIS_FOLDERS), a bare `<hash>_track` generation dump, the
+ * `fm-sweep` test tone, and anything matching CATALOG_DEBRIS_NAME_PATTERNS.
+ * Everything else is a song. The generic-name check runs on the raw stem,
+ * before hash stripping, because stripping would erase the very prefix that
+ * marks the file as unnamed output.
+ */
+export function isCatalogSong(file: Pick<AudioLibraryFile, "filename" | "folder">): boolean {
+  if (CATALOG_DEBRIS_FOLDERS.has((file.folder ?? "").trim().toLowerCase())) return false;
+  const base = file.filename.split("/").pop() ?? file.filename;
+  const rawStem = stripAudioExtension(base).toLowerCase();
+  if (/^[0-9a-f]{8}_track$/.test(rawStem)) return false;
+  const stem = stripHashPrefixes(rawStem);
+  if (stem === "fm-sweep") return false;
+  return !CATALOG_DEBRIS_NAME_PATTERNS.some((pattern) => pattern.test(stem));
+}

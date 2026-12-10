@@ -41,7 +41,12 @@ import {
   type AudioAnalysisResult,
 } from "../../services/api";
 import { useAudioLibrary } from "../../hooks/useAudioLibrary";
-import { groupAudioEntries, parseVariantName, variantLabel } from "../../state/audioNaming";
+import {
+  groupAudioEntries,
+  isCatalogSong,
+  parseVariantName,
+  variantLabel,
+} from "../../state/audioNaming";
 import { parseLyricsFromCsv, parseLrc } from "../visualizer/lyricsParser";
 import {
   createDefaultLyricsData,
@@ -229,6 +234,7 @@ export function KineticTypographyPage() {
   const [beatPulse, setBeatPulse] = useState(true);
   const [selectedTrack, setSelectedTrack] = useState<TrackInfo | null>(null);
   const { entries: audioLibrary, isLoading: audioLibraryLoading } = useAudioLibrary();
+  const [trackView, setTrackView] = useState<"songs" | "all">("songs");
   const [libraryTracks, setLibraryTracks] = useState<TrackLyricsIndexEntry[]>([]);
   const libraryTracksRef = useRef<TrackLyricsIndexEntry[]>([]);
   const [selectedLibraryTrackId, setSelectedLibraryTrackId] = useState<string | null>(null);
@@ -283,7 +289,20 @@ const abortControllerRef = useRef<AbortController | null>(null);
     [audioLibrary],
   );
 
-  const libraryGroups = useMemo(() => groupAudioEntries(audioLibrary), [audioLibrary]);
+  // The track select defaults to the song catalog: the library also holds
+  // test fixtures, voice clips and QC renders, and in the full list they bury
+  // the tracks this page exists for. "All audio" restores the unfiltered list.
+  const visibleEntries = useMemo(
+    () => (trackView === "songs" ? audioLibrary.filter((f) => isCatalogSong(f)) : audioLibrary),
+    [audioLibrary, trackView],
+  );
+
+  const visibleFiles = useMemo<TrackInfo[]>(
+    () => visibleEntries.map((f) => ({ filename: f.filename, name: f.optionLabel })),
+    [visibleEntries],
+  );
+
+  const visibleGroups = useMemo(() => groupAudioEntries(visibleEntries), [visibleEntries]);
 
   const audioUrl = selectedTrack
     ? `/api/audio/file/${encodeURIComponent(selectedTrack.filename)}`
@@ -842,10 +861,10 @@ const abortControllerRef = useRef<AbortController | null>(null);
         return;
       }
     }
-    if (!selectedTrack && !selectedLibraryTrackId && libraryFiles.length > 0) {
-      void handleTrackSelect(libraryFiles[0].filename);
+    if (!selectedTrack && !selectedLibraryTrackId && visibleFiles.length > 0) {
+      void handleTrackSelect(visibleFiles[0].filename);
     }
-  }, [libraryFiles.length, handleTrackSelect, selectedTrack, selectedLibraryTrackId]);
+  }, [libraryFiles.length, visibleFiles, handleTrackSelect, selectedTrack, selectedLibraryTrackId]);
 
   const handlePresetChange = useCallback((id: string) => {
     setAutoPreset(false);
@@ -991,6 +1010,24 @@ const abortControllerRef = useRef<AbortController | null>(null);
         <div className={styles.left}>
           <div className={styles.section}>
             <label className={styles.fieldLabel}>Track</label>
+            <div className={styles.viewToggle} role="group" aria-label="Track list view">
+              <button
+                type="button"
+                className={`${styles.viewToggleBtn} ${trackView === "songs" ? styles.active : ""}`}
+                onClick={() => setTrackView("songs")}
+                aria-pressed={trackView === "songs"}
+              >
+                Songs
+              </button>
+              <button
+                type="button"
+                className={`${styles.viewToggleBtn} ${trackView === "all" ? styles.active : ""}`}
+                onClick={() => setTrackView("all")}
+                aria-pressed={trackView === "all"}
+              >
+                All audio
+              </button>
+            </div>
             <select
               id="kt-track-select"
               className={styles.select}
@@ -1005,22 +1042,28 @@ const abortControllerRef = useRef<AbortController | null>(null);
               }}
             >
               <option value="">Demo Mode (Sample Lyrics)</option>
-              {libraryGroups.map((g) => (
-                <optgroup key={g.name} label={g.label}>
-                  {g.source && (
-                    <option key={g.source.filename} value={g.source.filename}>
-                      {g.source.optionLabel}
-                    </option>
-                  )}
-                  {g.variants.map((v) => (
-                    <option key={v.filename} value={v.filename}>
-                      {variantLabel(
-                        parseVariantName(v.filename) ?? { source: g.name, preset: v.filename },
-                      )}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
+              {visibleGroups.map((g) =>
+                g.source && g.variants.length === 0 ? (
+                  <option key={g.source.filename} value={g.source.filename}>
+                    {g.source.optionLabel}
+                  </option>
+                ) : (
+                  <optgroup key={g.name} label={g.label}>
+                    {g.source && (
+                      <option key={g.source.filename} value={g.source.filename}>
+                        {g.source.optionLabel}
+                      </option>
+                    )}
+                    {g.variants.map((v) => (
+                      <option key={v.filename} value={v.filename}>
+                        {variantLabel(
+                          parseVariantName(v.filename) ?? { source: g.name, preset: v.filename },
+                        )}
+                      </option>
+                    ))}
+                  </optgroup>
+                ),
+              )}
             </select>
             {!audioLibraryLoading && libraryFiles.length === 0 && (
               <span className={styles.status}>

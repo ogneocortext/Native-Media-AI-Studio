@@ -1902,3 +1902,16 @@ evidence above.
 - **Verification:** Scoped check-all gates on the changed files: see commit. Vitest `src/features/visualizer`: 604 passed, 0 failed, matching the pre-change count. `tsc --noEmit` shows only the 2 pre-existing environmental RoomCanvas TS2307 errors (sandbox-missing `postprocessing` packages), nothing in the changed files. This entry records a re-application: the same fixes were first made and verified earlier on 2026-12-10, then lost before they were committed; the specification and the full verification were re-run for this commit.
 - **Acceptance:** met — a halted feed no longer reports growing latency, and the analyzing flag can no longer be stranded by a cached pick. Live confirmation rides the owner's pull.
 - **Last session:** Maya, 2026-12-10 — walk findings verified from code (the missing tuned-look chip and the disabled speed options proved to be works-as-designed / not constructible from code; these two were the real defects underneath).
+
+### T-VIZ-79 — Kinetic Typography: track select lists the whole library; add a song-catalog filter and plain-option groups
+
+- **Status:** done
+- **Owner:** Maya
+- **Priority:** P2
+- **Estimate:** S
+- **Goal:** The Kinetic Typography track dropdown listed all 137 library entries: test fixtures, voice clips, QC slices and experiment outputs mixed into the owner's songs, and every single-source group rendered an optgroup whose heading duplicated its only option, so each name appeared twice. The owner asked for his song catalog with the debris hidden.
+- **What changed:** `state/audioNaming.ts`: a song-catalog classifier, `isCatalogSong`, driven by two exported rule constants — `CATALOG_DEBRIS_FOLDERS` (mastered, vocal-treated, voice-inbox, zonos3-spike, chorus-slice-experiment) and `CATALOG_DEBRIS_NAME_PATTERNS` (test segments, voice_maya, chorus-slice, suno-polish, exp chain outputs, fm-sweep, chiptune-demo, aba-demo, ace-step- outputs, generic hash_track names). 66 of the owner's 138 library files classify as songs. `KineticTypographyPage.tsx`: a Songs / All audio toggle on the track select, defaulting to Songs; auto-select follows the active view; a group holding only a source (no variants) renders as a plain option instead of an optgroup with a duplicated heading. `KineticTypography.module.css`: styling for the toggle.
+- **Files:** packages/frontend/src/state/audioNaming.ts, packages/frontend/src/state/audioNaming.test.ts, packages/frontend/src/features/kinetic-typography/KineticTypographyPage.tsx, packages/frontend/src/features/kinetic-typography/KineticTypography.module.css, docs/plans/tasks/visualizer.md (this entry)
+- **Verification:** Vitest `audioNaming`: 66 passed, including 28 fixtures taken from the owner's real library and classified as expected. Regression selections across the touched areas: 708 passed. Scoped check-all gates on the changed files: see commit. Live confirmation rides the owner's next look at the page.
+- **Acceptance:** met — the KT track select opens on the owner's song catalog with debris hidden and no duplicated group headings; the All audio view restores the full library.
+- **Last session:** Maya, 2026-12-10 — owner reported the dropdown mess from the live page; classifier rules derived from the owner's real library listing and proven against fixtures taken from it.

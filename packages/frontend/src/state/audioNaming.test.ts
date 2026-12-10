@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   countGroupedEntries,
   groupAudioEntries,
+  isCatalogSong,
   audioDisplayName,
   audioEntryLabel,
   audioOptionLabel,
@@ -398,5 +399,78 @@ describe("grouping", () => {
       { filename: "other/Track.wav", optionLabel: "Track [9f8e7d6c]" },
     ]);
     expect(groups.map((g) => g.label)).toEqual(["Track [1a2b3c4d]", "Track [9f8e7d6c]"]);
+  });
+});
+
+describe("isCatalogSong", () => {
+  // Fixtures are real filenames from the owner's library, so the rule is
+  // pinned against the names it actually has to classify, not inventions.
+  const entry = (filename: string, folder = ""): AudioLibraryFile => ({
+    ...file(filename),
+    folder,
+  });
+
+  it("shows finished songs from the library root", () => {
+    const songs = [
+      "048911ad_Agentic Hustle (UK Grime + West Coast Funk V2).wav",
+      "83336c46_NeoCortext - Take the Crown.mp3",
+      "night-drive.wav",
+      "phrygian-dungeon.wav",
+      "echo-drift.wav",
+      "call-response.wav",
+      "5db0a6e0_WHO AM I_ (Clear Vocal Mix).wav",
+      "31a5b9aa_Suno-V6-Mini-Algorithm-Ghost-V2_trim_2.m4a",
+    ];
+    for (const name of songs) {
+      expect(isCatalogSong(entry(name)), name).toBe(true);
+    }
+  });
+
+  it("shows songs filed under song folders", () => {
+    // Suno-V6-Mini and video-extracted hold real catalog tracks; only the
+    // byproduct folders are debris.
+    expect(isCatalogSong(entry("068e9745_SunoV6Mini-UnproductiveV2.m4a", "Suno-V6-Mini"))).toBe(
+      true,
+    );
+    expect(isCatalogSong(entry("SunoV6Mini-Outrun-the-Dawn.m4a", "video-extracted"))).toBe(true);
+    expect(isCatalogSong(entry("A Year in 60 Days (From Maya).m4a", "video-extracted"))).toBe(
+      true,
+    );
+  });
+
+  it("hides test fixtures and rig checks by name segment", () => {
+    for (const name of ["browser-histdb-test.wav", "browser-test-cm.wav", "Roland-Test-sc55.wav"]) {
+      expect(isCatalogSong(entry(name)), name).toBe(false);
+    }
+  });
+
+  it("hides voice clips, QC slices and experiment outputs by name", () => {
+    const debris = [
+      "voice_maya_d62088a3.wav",
+      "chorus-slice-raw-for-qc.wav",
+      "suno-polish-proof.wav",
+      "exp-b-chain-out.wav",
+      "fm-sweep.wav",
+      "chiptune-demo-genesis.wav",
+      "aba-demo-snes.wav",
+      "ace-step-20261125-1440.wav",
+      "ac8368f5_track.wav",
+    ];
+    for (const name of debris) {
+      expect(isCatalogSong(entry(name)), name).toBe(false);
+    }
+  });
+
+  it("hides everything under the byproduct folders, whatever its name", () => {
+    const debris: [string, string][] = [
+      ["06e4abc2_NeoCortext - I Won’t Ride with the Choir_mastered.mp3", "mastered"],
+      ["5db0a6e0_WHO AM I_ (Clear Vocal Mix)_treated.mp3", "vocal-treated"],
+      ["L1-kokoro.wav", "zonos3-spike"],
+      ["7d800835_maya-keep-talking-2026-11-24.wav", "voice-inbox"],
+      ["variant-a-control.wav", "chorus-slice-experiment"],
+    ];
+    for (const [name, folder] of debris) {
+      expect(isCatalogSong(entry(name, folder)), `${folder}/${name}`).toBe(false);
+    }
   });
 });
