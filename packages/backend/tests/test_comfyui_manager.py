@@ -40,9 +40,11 @@ def test_start_pipes_stderr():
         pass
 
     with patch("app.services.comfyui_manager.subprocess.Popen", mock_popen), \
+         patch("app.services.comfyui_manager._get_venv_python", return_value="python"), \
          patch("app.services.comfyui_manager.asyncio.sleep", fake_sleep), \
          patch("asyncio.create_task", side_effect=capturing_create_task), \
          patch.object(manager, "is_running", return_value=False), \
+         patch.object(manager, "is_installed", return_value=True), \
          patch.object(manager, "_check_cuda", new_callable=AsyncMock, return_value={"available": True}):
         result = asyncio.run(manager.start(port=8199))
 

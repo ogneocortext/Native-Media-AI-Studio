@@ -41,9 +41,16 @@ async def test_remix_sources_returns_list(client):
 
 
 @pytest.mark.asyncio
-async def test_remix_probe_unknown_track_400(client):
+async def test_remix_probe_unknown_track_400(client, monkeypatch):
     """POST /api/audio/remix/probe with a track that has no stems returns 400
     with an error envelope pointing at /sources for available tracks."""
+    # Seed one separated source so the resolver reaches its unknown-track
+    # branch; with zero sources it stops earlier at the "run separation
+    # first" message, which is a different (also correct) 400.
+    monkeypatch.setattr(
+        "app.services.remix_source._stem_dir_map",
+        lambda: {"some-track": "Some Track"},
+    )
     response = await client.post("/api/audio/remix/probe?track=does-not-exist")
     assert response.status_code == 400
     body = response.json()
