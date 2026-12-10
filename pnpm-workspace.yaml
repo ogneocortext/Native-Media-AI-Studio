@@ -134,7 +134,9 @@ overrides:
 # The 4.0.548 / 5.108.6 / 1.65.2 / 3.10.2 / 7.30.5 block below was
 # adopted deliberately inside the gate on 2026-12-07 - prune as they
 # age past the window. The prior 4.0.547 / 5.108.4 / 8.4.0 block aged
-# out and was pruned in the same pass.
+# out and was pruned in the same pass. animejs@5.0.1 (published
+# 2026-12-08) was adopted inside the gate on 2026-12-10 at the owner's
+# direction — prune as it ages past the window.
 minimumReleaseAgeExclude:
 - '@playwright/test@1.65.2'
 - '@remotion/bundler@4.0.548'
@@ -181,6 +183,7 @@ minimumReleaseAgeExclude:
 - 'remotion@4.0.548'
 - 'undici@7.30.5'
 - 'animejs@5.0.0'
+- 'animejs@5.0.1'
 # Known-tolerated peer mismatches (verified 2026-11-06). Each entry is
 # scoped to the dependent package so unrelated deps keep honest warnings.
 peerDependencyRules:

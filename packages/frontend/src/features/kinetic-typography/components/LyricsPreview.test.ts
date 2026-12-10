@@ -43,7 +43,7 @@ function renderPreview(): string {
 
 /** Class tokens of the first element carrying the given hook class. */
 function classTokens(html: string, hook: string): string[] {
-  const match = html.match(new RegExp(`class="([^"]*\\b${hook}\\b[^"]*)"`));
+  const match = new RegExp(`class="([^"]*\\b${hook}\\b[^"]*)"`).exec(html);
   if (!match) throw new Error(`no element with hook class ${hook}`);
   return match[1].split(/\s+/).filter(Boolean);
 }

@@ -465,7 +465,7 @@ export const CATALOG_DEBRIS_NAME_PATTERNS: readonly RegExp[] = [
  * marks the file as unnamed output.
  */
 export function isCatalogSong(file: Pick<AudioLibraryFile, "filename" | "folder">): boolean {
-  if (CATALOG_DEBRIS_FOLDERS.has((file.folder ?? "").trim().toLowerCase())) return false;
+  if (CATALOG_DEBRIS_FOLDERS.has(file.folder.trim().toLowerCase())) return false;
   const base = file.filename.split("/").pop() ?? file.filename;
   const rawStem = stripAudioExtension(base).toLowerCase();
   if (/^[0-9a-f]{8}_track$/.test(rawStem)) return false;
