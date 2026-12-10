@@ -168,6 +168,99 @@
       "lyricsStatus": "complete",
       "source": "Suno v6-mini",
       "title": "A Year in Sixty Days"
+    },
+    {
+      "file": "dont-recommend.json",
+      "hasLrc": false,
+      "id": "dont-recommend",
+      "lyricsStatus": "complete",
+      "source": "Suno v6-mini",
+      "title": "Don't Recommend"
+    },
+    {
+      "file": "protect-your-bandwidth.json",
+      "hasLrc": false,
+      "id": "protect-your-bandwidth",
+      "lyricsStatus": "complete",
+      "source": "Suno v6-mini",
+      "title": "Protect Your Bandwidth"
+    },
+    {
+      "bpm": 140,
+      "durationSec": 230,
+      "file": "algorithm-ghost.json",
+      "hasLrc": false,
+      "id": "algorithm-ghost",
+      "lyricsStatus": "complete",
+      "source": "Suno v6-mini",
+      "title": "Algorithm Ghost"
+    },
+    {
+      "bpm": 160,
+      "durationSec": 150,
+      "file": "cold-steel-in-the-house.json",
+      "hasLrc": false,
+      "id": "cold-steel-in-the-house",
+      "lyricsStatus": "complete",
+      "source": "Suno v6-mini",
+      "title": "Cold Steel In The House"
+    },
+    {
+      "bpm": 140,
+      "durationSec": 149,
+      "file": "system-unresponsive.json",
+      "hasLrc": false,
+      "id": "system-unresponsive",
+      "lyricsStatus": "complete",
+      "source": "Suno v6-mini",
+      "title": "System Unresponsive"
+    },
+    {
+      "bpm": 130,
+      "durationSec": 210,
+      "file": "stay-on-the-line.json",
+      "hasLrc": false,
+      "id": "stay-on-the-line",
+      "lyricsStatus": "complete",
+      "source": "Suno v6-mini",
+      "title": "Stay on the Line"
+    },
+    {
+      "bpm": 148,
+      "durationSec": 209,
+      "file": "before-the-fade.json",
+      "hasLrc": false,
+      "id": "before-the-fade",
+      "lyricsStatus": "complete",
+      "source": "Suno (upload)",
+      "title": "Before the Fade"
+    },
+    {
+      "bpm": 148,
+      "file": "still-i-rise.json",
+      "hasLrc": false,
+      "id": "still-i-rise",
+      "lyricsStatus": "complete",
+      "source": "Suno v6-mini (edit of the original)",
+      "title": "Still I Rise"
+    },
+    {
+      "durationSec": 218,
+      "file": "i-wont-ride-with-the-choir.json",
+      "hasLrc": false,
+      "id": "i-wont-ride-with-the-choir",
+      "lyricsStatus": "complete",
+      "source": "HappyShrimp",
+      "title": "I Won't Ride with the Choir"
+    },
+    {
+      "durationSec": 242,
+      "file": "the-signal-breaking-through-the-noise.json",
+      "hasLrc": false,
+      "id": "the-signal-breaking-through-the-noise",
+      "lyricsStatus": "complete",
+      "source": "HappyShrimp",
+      "title": "The Signal Breaking Through the Noise"
     }
   ]
 }
