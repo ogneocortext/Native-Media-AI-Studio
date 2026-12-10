@@ -1,11 +1,10 @@
 """
 VRAM manager: Coordinated backend model switch + KV-cache headroom estimate.
 
-Extracted from vram_manager.py (T-PLT-120), verbatim. The two helpers
-tests patch on vram_manager (_unload_ollama_models /
-_reload_ollama_models) are reached through the vram_manager module
-(_vm) so those patches keep working; everything else imports from
-its home module.
+Extracted from vram_manager.py (T-PLT-120), verbatim. Helpers
+import from their home modules (vram_adapters etc.); tests patch
+them on the module that looks them up (see _patch_vram_helpers in
+the vram test files).
 """
 
 from __future__ import annotations
@@ -13,10 +12,11 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from . import vram_manager as _vm
 from .vram_adapters import (
+    _comfyui_is_idle,
     _load_model_for_backend,
     _unload_atomic_chat_models,
+    _unload_ollama_models,
 )
 from .vram_config import (
     KV_CACHE_HEADROOM_MB,
@@ -106,7 +106,7 @@ class VramModelSwitchMixin:
 
             # Step 1: unload whatever is currently resident
             if self._ollama_loaded:
-                unloaded = await _vm._unload_ollama_models()
+                unloaded = await _unload_ollama_models()
                 self._ollama_loaded = False
                 self._ollama_model_name = None
                 actions.append(
@@ -133,7 +133,7 @@ class VramModelSwitchMixin:
             # first so Ollama has room to load the target model. Only when idle -
             # unloading mid-render would strand a running prompt.
             comfyui_blocked = self._comfyui_models_loaded and (
-                self._comfyui_busy or not await _vm._comfyui_is_idle()
+                self._comfyui_busy or not await _comfyui_is_idle()
             )
             if comfyui_blocked:
                 logger.warning(

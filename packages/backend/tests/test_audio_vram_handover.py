@@ -17,6 +17,30 @@ sys.path.insert(0, os.path.abspath(
     os.path.join(os.path.dirname(__file__), "..", "..")))
 
 
+def _patch_helper_global(name, fake):
+    """Assign fake on every module that looks the helper up (see
+    test_vram_comfyui._patch_vram_helpers). These tests assign directly
+    rather than via monkeypatch, matching their existing style."""
+    from app.services import (
+        vram_3d_lifecycle,
+        vram_audio_lifecycle,
+        vram_lipsync_voice,
+        vram_manager,
+        vram_model_switch,
+        vram_music_lifecycle,
+    )
+
+    for mod in (
+        vram_manager,
+        vram_3d_lifecycle,
+        vram_music_lifecycle,
+        vram_lipsync_voice,
+        vram_audio_lifecycle,
+        vram_model_switch,
+    ):
+        setattr(mod, name, fake)
+
+
 def _manager(free_mb, *, ollama_loaded=True, can_offload=True):
     """A VRAMManager with only the attributes these tests touch."""
     import app.services.vram_manager as vm
@@ -62,7 +86,6 @@ def test_audio_workload_exists():
 
 def test_begin_offloads_ollama_when_vram_short():
     """The whole point: low VRAM must free Ollama before the CUDA pass."""
-    import app.services.vram_manager as vm
 
     m, free = _manager(500)
     unloaded = []
@@ -72,7 +95,7 @@ def test_begin_offloads_ollama_when_vram_short():
         free["value"] = 5000          # offloading frees VRAM
         return ["gemma4:e2b"]
 
-    vm._unload_ollama_models = fake_unload
+    _patch_helper_global("_unload_ollama_models", fake_unload)
 
     result = asyncio.run(m.begin_audio_analysis())
 
@@ -105,7 +128,6 @@ def test_begin_proceeds_when_offload_unsafe():
 
 
 def test_end_reloads_only_when_room():
-    import app.services.vram_manager as vm
 
     m, _ = _manager(7000, ollama_loaded=False)
     m._audio_analysis_running = True
@@ -115,7 +137,7 @@ def test_end_reloads_only_when_room():
         reloaded.append(model)
         return True
 
-    vm._reload_ollama_models = fake_reload
+    _patch_helper_global("_reload_ollama_models", fake_reload)
 
     result = asyncio.run(m.end_audio_analysis())
 

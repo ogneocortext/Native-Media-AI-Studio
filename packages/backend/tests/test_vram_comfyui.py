@@ -18,6 +18,34 @@ from app.services import vram_adapters as va
 from app.services import vram_manager as vm
 
 
+def _patch_vram_helpers(monkeypatch, name, fake):
+    """Patch a vram_adapters helper wherever the code under test looks it up.
+
+    Since the T-PLT-120 split, lifecycle methods live in per-workload
+    mixin modules that import helpers from vram_adapters under their own
+    module globals, while core methods read vram_manager's globals.
+    Patching only one module would silently miss the other lookup site.
+    """
+    from app.services import (
+        vram_3d_lifecycle,
+        vram_audio_lifecycle,
+        vram_lipsync_voice,
+        vram_manager,
+        vram_model_switch,
+        vram_music_lifecycle,
+    )
+
+    for mod in (
+        vram_manager,
+        vram_3d_lifecycle,
+        vram_music_lifecycle,
+        vram_lipsync_voice,
+        vram_audio_lifecycle,
+        vram_model_switch,
+    ):
+        monkeypatch.setattr(mod, name, fake, raising=False)
+
+
 async def _true():
     return True
 
@@ -29,7 +57,7 @@ async def _true_list():
 @pytest.fixture(autouse=True)
 def _no_ollama_offload(monkeypatch):
     """Keep these tests off the network; Ollama offload is covered elsewhere."""
-    monkeypatch.setattr(vm, "_unload_ollama_models", _true_list)
+    _patch_vram_helpers(monkeypatch, "_unload_ollama_models", _true_list)
 
 
 def _mgr():
@@ -125,7 +153,7 @@ class TestBeginAudioAnalysisOrdering:
             frees.append(True)
             return {"success": True}
 
-        monkeypatch.setattr(vm, "_unload_comfyui_models", spy)
+        _patch_vram_helpers(monkeypatch, "_unload_comfyui_models", spy)
 
         out = asyncio.run(m.begin_audio_analysis())
 
@@ -143,13 +171,13 @@ class TestBeginAudioAnalysisOrdering:
 
         monkeypatch.setattr(m, "get_vram_status", status)
         monkeypatch.setattr(m, "_can_safely_offload", lambda: False)
-        monkeypatch.setattr(vm, "_comfyui_is_idle", _true)
+        _patch_vram_helpers(monkeypatch, "_comfyui_is_idle", _true)
 
         async def fake_unload():
             frees.append(True)
             return {"success": True, "skipped": None}
 
-        monkeypatch.setattr(vm, "_unload_comfyui_models", fake_unload)
+        _patch_vram_helpers(monkeypatch, "_unload_comfyui_models", fake_unload)
 
         out = asyncio.run(m.begin_audio_analysis())
 
@@ -172,7 +200,7 @@ class TestBeginAudioAnalysisOrdering:
             frees.append(True)
             return {"success": True}
 
-        monkeypatch.setattr(vm, "_unload_comfyui_models", spy)
+        _patch_vram_helpers(monkeypatch, "_unload_comfyui_models", spy)
 
         out = asyncio.run(m.begin_audio_analysis())
 
@@ -189,14 +217,14 @@ class TestBeginAudioAnalysisOrdering:
 
         monkeypatch.setattr(m, "get_vram_status", status)
         monkeypatch.setattr(m, "_can_safely_offload", lambda: False)
-        monkeypatch.setattr(vm, "_comfyui_is_idle", _false)
+        _patch_vram_helpers(monkeypatch, "_comfyui_is_idle", _false)
         frees = []
 
         async def spy():
             frees.append(True)
             return {"success": True}
 
-        monkeypatch.setattr(vm, "_unload_comfyui_models", spy)
+        _patch_vram_helpers(monkeypatch, "_unload_comfyui_models", spy)
 
         asyncio.run(m.begin_audio_analysis())
 
@@ -211,7 +239,7 @@ class TestBeginAudioAnalysisOrdering:
             return {"free_mb": 6000, "total_mb": 8192, "available": True}
 
         monkeypatch.setattr(m, "get_vram_status", status)
-        monkeypatch.setattr(vm, "_reload_ollama_models", lambda name: _true())
+        _patch_vram_helpers(monkeypatch, "_reload_ollama_models", lambda name: _true())
 
         asyncio.run(m.end_audio_analysis())
 

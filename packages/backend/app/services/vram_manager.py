@@ -722,9 +722,10 @@ __all__ = [
     "_comfyui_queue_depth_sync",
     "_comfyui_is_idle_sync",
     "_unload_comfyui_models_sync",
-    # Patch targets for the lifecycle mixins (reached via _vm there);
-    # kept bound here so tests patching app.services.vram_manager.*
-    # keep working after the T-PLT-120 split.
+    # Kept bound here (core methods look these up in this module's
+    # globals; lifecycle mixins import them from vram_adapters under
+    # their own globals - tests patch both lookup sites, see
+    # _patch_vram_helpers in the vram test files).
     "_comfyui_is_idle",
     "_unload_comfyui_models",
     "_sanitize_model_name",

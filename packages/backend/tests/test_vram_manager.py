@@ -19,6 +19,34 @@ if str(BACKEND_ROOT) not in sys.path:
 from app.services import vram_manager as vram_module  # noqa: E402
 
 
+def _patch_vram_helpers(monkeypatch, name, fake):
+    """Patch a vram_adapters helper wherever the code under test looks it up.
+
+    Since the T-PLT-120 split, lifecycle methods live in per-workload
+    mixin modules that import helpers from vram_adapters under their own
+    module globals, while core methods read vram_manager's globals.
+    Patching only one module would silently miss the other lookup site.
+    """
+    from app.services import (
+        vram_3d_lifecycle,
+        vram_audio_lifecycle,
+        vram_lipsync_voice,
+        vram_manager,
+        vram_model_switch,
+        vram_music_lifecycle,
+    )
+
+    for mod in (
+        vram_manager,
+        vram_3d_lifecycle,
+        vram_music_lifecycle,
+        vram_lipsync_voice,
+        vram_audio_lifecycle,
+        vram_model_switch,
+    ):
+        monkeypatch.setattr(mod, name, fake, raising=False)
+
+
 @pytest.mark.asyncio
 async def test_end_3d_generation_reloads_ollama_without_name_error(monkeypatch):
     manager = vram_module.vram_manager
@@ -33,7 +61,7 @@ async def test_end_3d_generation_reloads_ollama_without_name_error(monkeypatch):
         return True
 
     monkeypatch.setattr(manager, "get_vram_status", fake_vram_status)
-    monkeypatch.setattr(vram_module, "_reload_ollama_models", fake_reload)
+    _patch_vram_helpers(monkeypatch, "_reload_ollama_models", fake_reload)
     monkeypatch.setattr(manager, "_ollama_loaded", False)
 
     result = await manager.end_3d_generation()
@@ -90,7 +118,7 @@ async def test_preflight_check_offloads_ollama_when_vram_is_low(monkeypatch):
         return ["gemma4:e2b-it-qat"]
 
     monkeypatch.setattr(manager, "get_vram_status", fake_vram_status)
-    monkeypatch.setattr(vram_module, "_unload_ollama_models", fake_unload)
+    _patch_vram_helpers(monkeypatch, "_unload_ollama_models", fake_unload)
     monkeypatch.setattr(manager, "_ollama_loaded", True)
 
     result = await manager.preflight_check(required_mb=4096)
@@ -112,7 +140,7 @@ async def test_preflight_check_reports_unavailable_when_offload_is_not_enough(mo
         return ["gemma4:e2b-it-qat"]
 
     monkeypatch.setattr(manager, "get_vram_status", fake_vram_status)
-    monkeypatch.setattr(vram_module, "_unload_ollama_models", fake_unload)
+    _patch_vram_helpers(monkeypatch, "_unload_ollama_models", fake_unload)
     monkeypatch.setattr(manager, "_ollama_loaded", True)
 
     result = await manager.preflight_check(required_mb=4096)
@@ -173,11 +201,11 @@ async def test_3d_generation_cycle_returns_vram_to_baseline(monkeypatch):
 
     monkeypatch.setattr(manager, "get_vram_status", fake_vram_status)
     monkeypatch.setattr(manager, "_ollama_loaded", True)
-    monkeypatch.setattr(vram_module, "_unload_ollama_models", list)
+    _patch_vram_helpers(monkeypatch, "_unload_ollama_models", list)
 
     async def _fake_reload_ollama_models(model):
         return True
-    monkeypatch.setattr(vram_module, "_reload_ollama_models", _fake_reload_ollama_models)
+    _patch_vram_helpers(monkeypatch, "_reload_ollama_models", _fake_reload_ollama_models)
 
     before = await manager.get_vram_status()
     assert before["free_mb"] == baseline_mb
@@ -237,11 +265,11 @@ async def test_music_generation_cycle_returns_vram_to_baseline(monkeypatch):
 
     async def fake_unload() -> list[str]:
         return []
-    monkeypatch.setattr(vram_module, "_unload_ollama_models", fake_unload)
+    _patch_vram_helpers(monkeypatch, "_unload_ollama_models", fake_unload)
 
     async def fake_reload(model: str) -> bool:
         return True
-    monkeypatch.setattr(vram_module, "_reload_ollama_models", fake_reload)
+    _patch_vram_helpers(monkeypatch, "_reload_ollama_models", fake_reload)
 
     before = await manager.get_vram_status()
     assert before["free_mb"] == baseline_mb
@@ -281,7 +309,7 @@ async def test_vram_manager_detects_leak_when_reload_fails(monkeypatch):
 
     async def fake_reload_fail(model: str) -> bool:
         return False
-    monkeypatch.setattr(vram_module, "_reload_ollama_models", fake_reload_fail)
+    _patch_vram_helpers(monkeypatch, "_reload_ollama_models", fake_reload_fail)
 
     result = await manager.end_3d_generation()
 

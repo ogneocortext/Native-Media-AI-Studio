@@ -17,14 +17,17 @@ def _write(path: Path, content: bytes = b"x") -> Path:
 
 async def test_audio_files_excludes_flagged(tmp_path, monkeypatch):
     from app.api import audio as audio_api
+    from app.api import audio_library
 
     audio_dir = tmp_path / "audio"
     _write(audio_dir / "a.mp3")
     _write(audio_dir / "b.mp3")
     _write(audio_dir / "voice-inbox" / "c.wav")
-    monkeypatch.setattr(audio_api, "AUDIO_DIR", audio_dir)
+    # list_uploaded_audio lives in audio_library since T-PLT-120; patch
+    # the globals it actually reads there.
+    monkeypatch.setattr(audio_library, "AUDIO_DIR", audio_dir)
     monkeypatch.setattr(
-        audio_api,
+        audio_library,
         "hidden_paths",
         lambda: {"audio/b.mp3", "audio/voice-inbox/c.wav"},
     )

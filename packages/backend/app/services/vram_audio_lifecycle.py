@@ -1,11 +1,10 @@
 """
 VRAM manager: Audio-analysis lifecycle (begin/end).
 
-Extracted from vram_manager.py (T-PLT-120), verbatim. The two helpers
-tests patch on vram_manager (_unload_ollama_models /
-_reload_ollama_models) are reached through the vram_manager module
-(_vm) so those patches keep working; everything else imports from
-its home module.
+Extracted from vram_manager.py (T-PLT-120), verbatim. Helpers
+import from their home modules (vram_adapters etc.); tests patch
+them on the module that looks them up (see _patch_vram_helpers in
+the vram test files).
 """
 
 from __future__ import annotations
@@ -13,11 +12,13 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from . import vram_manager as _vm
 from .vram_adapters import (
+    _comfyui_is_idle,
     _load_model_for_backend,
+    _reload_ollama_models,
     _sanitize_model_name,
     _unload_atomic_chat_models,
+    _unload_ollama_models,
 )
 from .vram_providers import (
     _resolve_atomic_chat_model,
@@ -95,7 +96,7 @@ class VramAudioLifecycleMixin:
                     )
                 else:
                     logger.info("VRAM Manager: Offloading backend models for audio analysis")
-                    ollama_unloaded = await _vm._unload_ollama_models()
+                    ollama_unloaded = await _unload_ollama_models()
                     ac_unloaded = await _unload_atomic_chat_models()
                     self._ollama_loaded = False
                     self._atomic_chat_loaded = False
@@ -117,7 +118,7 @@ class VramAudioLifecycleMixin:
             # actually unblocks the GPU. Never touch it while it is running a
             # prompt: unloading mid-render would fail the user's job.
             if free_mb < budget and self._comfyui_models_loaded:
-                if self._comfyui_busy or not await _vm._comfyui_is_idle():
+                if self._comfyui_busy or not await _comfyui_is_idle():
                     logger.warning(
                         "VRAM Manager: %dMB free is below the %dMB audio budget "
                         "and ComfyUI is busy; leaving its models loaded (the "
@@ -179,7 +180,7 @@ class VramAudioLifecycleMixin:
                     last_model = _sanitize_model_name(
                         _resolve_last_model(_cfg3.default_model), _cfg3.default_model
                     )
-                    reload_ok = await _vm._reload_ollama_models(last_model)
+                    reload_ok = await _reload_ollama_models(last_model)
                     self._ollama_loaded = reload_ok
                     actions.append(
                         {

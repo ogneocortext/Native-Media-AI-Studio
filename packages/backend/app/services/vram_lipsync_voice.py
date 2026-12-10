@@ -1,11 +1,10 @@
 """
 VRAM manager: Lip-sync and voice-synthesis lifecycles (begin/end pairs).
 
-Extracted from vram_manager.py (T-PLT-120), verbatim. The two helpers
-tests patch on vram_manager (_unload_ollama_models /
-_reload_ollama_models) are reached through the vram_manager module
-(_vm) so those patches keep working; everything else imports from
-its home module.
+Extracted from vram_manager.py (T-PLT-120), verbatim. Helpers
+import from their home modules (vram_adapters etc.); tests patch
+them on the module that looks them up (see _patch_vram_helpers in
+the vram test files).
 """
 
 from __future__ import annotations
@@ -13,11 +12,12 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from . import vram_manager as _vm
 from .vram_adapters import (
     _load_model_for_backend,
+    _reload_ollama_models,
     _sanitize_model_name,
     _unload_atomic_chat_models,
+    _unload_ollama_models,
 )
 from .vram_providers import (
     _resolve_atomic_chat_model,
@@ -68,7 +68,7 @@ class VramLipsyncVoiceMixin:
                 self._ollama_loaded or getattr(self, "_atomic_chat_loaded", False)
             ) and self._can_safely_offload():
                 logger.info("VRAM Manager: Offloading backend models for lip-sync")
-                ollama_unloaded = await _vm._unload_ollama_models()
+                ollama_unloaded = await _unload_ollama_models()
                 ac_unloaded = await _unload_atomic_chat_models()
                 self._ollama_loaded = False
                 self._atomic_chat_loaded = False
@@ -133,7 +133,7 @@ class VramLipsyncVoiceMixin:
                     last_model = _sanitize_model_name(
                         _resolve_last_model(_cfg2.default_model), _cfg2.default_model
                     )
-                    reload_ok = await _vm._reload_ollama_models(last_model)
+                    reload_ok = await _reload_ollama_models(last_model)
                     self._ollama_loaded = reload_ok
                     actions.append(
                         {"action": "reload_ollama", "success": reload_ok, "model": last_model}
@@ -207,7 +207,7 @@ class VramLipsyncVoiceMixin:
                 self._ollama_loaded or getattr(self, "_atomic_chat_loaded", False)
             ) and self._can_safely_offload():
                 logger.info("VRAM Manager: Offloading backend models for voice synthesis")
-                ollama_unloaded = await _vm._unload_ollama_models()
+                ollama_unloaded = await _unload_ollama_models()
                 ac_unloaded = await _unload_atomic_chat_models()
                 self._ollama_loaded = False
                 self._atomic_chat_loaded = False
@@ -272,7 +272,7 @@ class VramLipsyncVoiceMixin:
                     last_model = _sanitize_model_name(
                         _resolve_last_model(_cfg2.default_model), _cfg2.default_model
                     )
-                    reload_ok = await _vm._reload_ollama_models(last_model)
+                    reload_ok = await _reload_ollama_models(last_model)
                     self._ollama_loaded = reload_ok
                     actions.append(
                         {"action": "reload_ollama", "success": reload_ok, "model": last_model}
