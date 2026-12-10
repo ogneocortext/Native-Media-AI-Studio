@@ -238,7 +238,13 @@
   text-align: center;
   padding: 6px 12px;
   border-radius: 8px;
-  transition: all 0.3s ease;
+  /* Never "all": anime.js owns transform/opacity/filter on the animated
+     line, and transitioning them damps its per-frame writes (T-VIZ-83). */
+  transition:
+    color 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
   white-space: pre-wrap;
   line-height: 1.5;
   font-size: 1.125rem;
@@ -249,7 +255,9 @@
 .previewLine--active {
   color: var(--color-foreground);
   font-weight: 600;
-  transform: scale(1.05);
+  /* No transform here: the preset animations own the active line's
+     transform, and a static scale would fight their inline writes. The
+     size emphasis comes from lineStyle's font-size scaling. */
   background: color-mix(in oklch, var(--color-primary) 12%, transparent);
   border: 1px solid color-mix(in oklch, var(--color-primary) 30%, transparent);
   box-shadow: 0 0 20px color-mix(in oklch, var(--color-primary) 25%, transparent);

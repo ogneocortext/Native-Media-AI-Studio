@@ -40,6 +40,27 @@ export interface KineticPreset {
   beatAnimation?: (el: HTMLElement) => void;
 }
 
+/**
+ * Split a line element's text into per-character spans for the character
+ * presets (wavy, raining, explode). The spans must be inline-block: CSS
+ * transforms do not apply to plain inline boxes, so a split that omits it
+ * (as wavy and raining originally did) can never move, whatever the
+ * animation engine does. Characters are HTML-escaped before
+ * interpolation -- lyric text is user content.
+ */
+function splitChars(el: HTMLElement): NodeListOf<Element> {
+  const escapeChar = (c: string) =>
+    c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : c;
+  const chars = el.textContent.split("");
+  el.innerHTML = chars
+    .map(
+      (c) =>
+        `<span class="char" style="display:inline-block">${escapeChar(c)}</span>`,
+    )
+    .join("");
+  return el.querySelectorAll(".char");
+}
+
 // ============================================================
 // PRESET: PHONK — Aggressive glitch, distortion
 // ============================================================
@@ -326,10 +347,7 @@ const wavyPreset: KineticPreset = {
   wordClass: "kinetic-word-wavy",
   enterAnimation: (el) => {
     // Split text into characters for wave effect
-    const chars = el.textContent.split("");
-    el.innerHTML = chars.map((c) => `<span class="char">${c}</span>`).join("");
-
-    const charElements = el.querySelectorAll(".char");
+    const charElements = splitChars(el);
     animate(charElements, {
       y: ["-50%", "50%"],
       duration: 500,
@@ -368,10 +386,7 @@ const rainingPreset: KineticPreset = {
   containerClass: "kinetic-raining",
   wordClass: "kinetic-word-raining",
   enterAnimation: (el) => {
-    const chars = el.textContent.split("");
-    el.innerHTML = chars.map((c) => `<span class="char">${c}</span>`).join("");
-
-    const charElements = el.querySelectorAll(".char");
+    const charElements = splitChars(el);
     animate(charElements, {
       y: ["100%", "0%"],
       opacity: [0, 1],
@@ -452,11 +467,7 @@ const explodePreset: KineticPreset = {
   containerClass: "kinetic-explode",
   wordClass: "kinetic-word-explode",
   enterAnimation: (el) => {
-    const chars = el.textContent.split("");
-    el.innerHTML = chars
-      .map((c) => `<span class="char" style="display:inline-block">${c}</span>`)
-      .join("");
-    const charEls = el.querySelectorAll(".char");
+    const charEls = splitChars(el);
     animate(charEls, {
       opacity: [0, 1],
       scale: [0, 1],

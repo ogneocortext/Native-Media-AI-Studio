@@ -1959,3 +1959,102 @@
 .viz-panel-content:not(.viz-panel-collapsed) {
   animation: viz-panel-slide 0.2s ease-out;
 }
+
+/* --- Kinetic preset identities (T-VIZ-83) ---
+   KineticPresets.ts tags the lyric stage with the active preset's
+   containerClass (kinetic-<id>) and word spans with its wordClass
+   (kinetic-word-<id>). No stylesheet defined any of them until now, so
+   on the Kinetic Typography page a preset changed nothing but its
+   animation functions, and in the visualizer overlay the classes were
+   equally inert. These rules give each preset a static identity that
+   reads at rest. Shadows use currentColor so they follow the section
+   and word color system instead of fighting it; the current line's
+   inline glow (LyricsPreview) still wins where it sets one. */
+
+.kinetic-phonk .kt-preview-line,
+.kinetic-phonk .kinetic-active-line {
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 6px currentColor;
+}
+.kinetic-synthwave .kt-preview-line,
+.kinetic-synthwave .kinetic-active-line {
+  letter-spacing: 0.06em;
+  text-shadow:
+    0 0 8px currentColor,
+    0 0 24px currentColor;
+}
+.kinetic-ambient .kt-preview-line,
+.kinetic-ambient .kinetic-active-line {
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 14px currentColor;
+}
+.kinetic-gfunk .kt-preview-line,
+.kinetic-gfunk .kinetic-active-line {
+  letter-spacing: 0.03em;
+}
+.kinetic-grime .kt-preview-line,
+.kinetic-grime .kinetic-active-line {
+  letter-spacing: 0.01em;
+  font-weight: 700;
+}
+.kinetic-dubstep .kt-preview-line,
+.kinetic-dubstep .kinetic-active-line {
+  letter-spacing: 0.02em;
+  font-weight: 800;
+  text-shadow: 0 0 10px currentColor;
+}
+.kinetic-lofi .kt-preview-line,
+.kinetic-lofi .kinetic-active-line {
+  letter-spacing: 0.05em;
+  font-style: italic;
+}
+.kinetic-cinematic .kt-preview-line,
+.kinetic-cinematic .kinetic-active-line {
+  letter-spacing: 0.14em;
+  text-shadow: 0 0 18px currentColor;
+}
+.kinetic-wavy .kt-preview-line,
+.kinetic-wavy .kinetic-active-line {
+  letter-spacing: 0.06em;
+}
+.kinetic-raining .kt-preview-line,
+.kinetic-raining .kinetic-active-line {
+  letter-spacing: 0.03em;
+  font-weight: 600;
+}
+.kinetic-flip3d .kt-preview-line,
+.kinetic-flip3d .kinetic-active-line {
+  letter-spacing: 0.05em;
+  text-shadow: 0 2px 12px currentColor;
+}
+.kinetic-explode .kt-preview-line,
+.kinetic-explode .kinetic-active-line {
+  letter-spacing: 0.07em;
+}
+.kinetic-blur-reveal .kt-preview-line,
+.kinetic-blur-reveal .kinetic-active-line {
+  letter-spacing: 0.09em;
+  text-shadow: 0 0 16px currentColor;
+}
+.kinetic-clip-up .kt-preview-line,
+.kinetic-clip-up .kinetic-active-line {
+  letter-spacing: 0.04em;
+}
+
+.kinetic-word-grime {
+  font-weight: 700;
+}
+.kinetic-word-dubstep {
+  font-weight: 800;
+}
+.kinetic-word-lofi {
+  font-style: italic;
+}
+.kinetic-word-cinematic {
+  letter-spacing: 0.1em;
+}
+.kinetic-word-synthwave {
+  text-shadow:
+    0 0 8px currentColor,
+    0 0 20px currentColor;
+}

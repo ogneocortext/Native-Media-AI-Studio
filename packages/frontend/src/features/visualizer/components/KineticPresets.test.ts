@@ -1,10 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
 
-// The mock mirrors the real anime.js 4.5 runtime surface: a Spring carries an
-// `ease` function and its parameters, and it has NO `stretch` method (stretch
-// lives on JSAnimation and Timeline). If preset code calls a method the real
-// Spring does not have, this mock throws the same TypeError the browser
-// would, so the suite can see that defect class.
+// The mock models the stricter anime.js 4.5 Spring surface on purpose: a
+// Spring carries an `ease` function and its parameters, and it has NO
+// `stretch` method. The repo runs anime.js 5 now, whose Spring does have
+// stretch(), but preset code must not depend on it -- keeping the mock
+// strict means the suite still catches a preset that reaches for a Spring
+// method outside the ease-slot contract (the T-VIZ-75 defect class).
 vi.mock("animejs", () => ({
   animate: vi.fn(() => ({ play: vi.fn(), stretch: vi.fn() })),
   spring: vi.fn((params: Record<string, unknown> = {}) => ({
@@ -49,6 +50,32 @@ describe("KineticPresets animations", () => {
     ).not.toThrow();
     expect(() => animateSectionTransition(stubElement(), "DROP")).not.toThrow();
     expect(() => animateSectionTransition(stubElement(), "VERSE")).not.toThrow();
+  });
+
+  it("character presets split the line into inline-block char spans", () => {
+    for (const id of ["wavy", "raining", "explode"]) {
+      const preset = kineticPresetList.find((p) => p.id === id);
+      if (!preset) throw new Error(`missing preset ${id}`);
+      const el = stubElement();
+      preset.enterAnimation(el);
+      // CSS transforms do not apply to plain inline boxes: without
+      // display:inline-block the spans could never move, whatever the
+      // animation engine does (the original wavy/raining defect, T-VIZ-83).
+      expect(el.innerHTML, id).toContain('class="char"');
+      expect(el.innerHTML, id).toContain("display:inline-block");
+    }
+  });
+
+  it("character splitting escapes HTML in lyric text", () => {
+    const preset = kineticPresetList.find((p) => p.id === "wavy");
+    if (!preset) throw new Error("missing preset wavy");
+    const el = stubElement();
+    el.textContent = "a<b>&";
+    preset.enterAnimation(el);
+    expect(el.innerHTML).toContain("&lt;");
+    expect(el.innerHTML).toContain("&gt;");
+    expect(el.innerHTML).toContain("&amp;");
+    expect(el.innerHTML).not.toContain("<b>");
   });
 
   it("beat animations never pass a bare spring as a property value", () => {

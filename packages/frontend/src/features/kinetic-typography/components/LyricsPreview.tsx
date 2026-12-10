@@ -20,6 +20,10 @@ interface LyricsPreviewProps {
   showSectionLabel: boolean;
   elapsed: number;
   previewRef: React.RefObject<HTMLDivElement | null>;
+  /** The active kinetic preset's containerClass (e.g. "kinetic-phonk"),
+   * applied to the stage so the preset's stylesheet identity (see
+   * styles/visualizer.css) reaches the preview. */
+  presetClassName?: string;
 }
 
 /** Karaoke-style word highlighting within a single line. */
@@ -77,6 +81,7 @@ export function LyricsPreview({
   showSectionLabel,
   elapsed,
   previewRef,
+  presetClassName,
 }: LyricsPreviewProps) {
   // Auto-scroll lyrics to keep current line centered.
   useEffect(() => {
@@ -120,13 +125,24 @@ export function LyricsPreview({
         isCurrent && glowIntensity > 0
           ? `0 0 ${20 * glowIntensity}px ${currentColor}, 0 0 ${40 * glowIntensity}px ${currentColor}40`
           : "none",
-      transition:
-        "opacity 0.35s ease, transform 0.35s ease, filter 0.35s ease, color 0.35s ease, font-size 0.2s ease",
+      // Opacity and transform are never transitioned here: the kinetic
+      // presets animate exactly those properties on the current line via
+      // anime.js, which writes them inline every frame, and a CSS
+      // transition on them damps each frame's write into a 0.35s chase
+      // that renders the preset animations invisible (T-VIZ-83). Filter
+      // keeps its transition only off the current line (the distance
+      // blur), because blurReveal animates filter on the current line.
+      transition: isCurrent
+        ? "color 0.35s ease, font-size 0.2s ease"
+        : "color 0.35s ease, font-size 0.2s ease, filter 0.35s ease",
     };
   };
 
   return (
-    <div className={`${styles.previewStage} kt-preview-stage`} ref={previewRef}>
+    <div
+      className={`${styles.previewStage} kt-preview-stage${presetClassName ? ` ${presetClassName}` : ""}`}
+      ref={previewRef}
+    >
       <div className={`${styles.previewBg} kt-preview-bg`}>
         <div className={`${styles.previewGrid} kt-preview-grid`} />
         <div className={`${styles.audioBass} kt-audio-bass`}>
@@ -146,7 +162,7 @@ export function LyricsPreview({
         <div className={`${styles.previewLines} kt-preview-lines`}>
           {lines.length === 0 && (
             <div
-              className={`${styles.previewLine} kt-preview-line kt-preview-line--empty`}
+              className={`${styles.previewLine} ${styles["previewLine--empty"]} kt-preview-line kt-preview-line--empty`}
             >
               No lyrics for this track — transcribe or edit to add them
             </div>
@@ -158,7 +174,7 @@ export function LyricsPreview({
               <div
                 key={idx}
                 data-line-index={idx}
-                className={`${styles.previewLine} kt-preview-line ${isCurrent ? "kt-preview-line--active" : ""} ${isPast ? "kt-preview-line--past" : ""}`}
+                className={`${styles.previewLine} ${isCurrent ? styles["previewLine--active"] : ""} ${isPast ? styles["previewLine--past"] : ""} kt-preview-line ${isCurrent ? "kt-preview-line--active" : ""} ${isPast ? "kt-preview-line--past" : ""}`}
                 style={lineStyle(idx)}
               >
                 {line.words && line.words.length > 0 ? (

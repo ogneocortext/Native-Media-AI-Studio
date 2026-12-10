@@ -471,17 +471,35 @@ const abortControllerRef = useRef<AbortController | null>(null);
     }
   }, [elapsed, beatPulse, isPlaying, selectedTrack, preset, previewRef]);
 
-  // Trigger enter animation on line change
+  // Trigger enter animation on line change, and replay it when the
+  // preset itself changes so switching presets is visible on the line
+  // already showing. The outgoing line gets the exit animation of the
+  // preset that entered it.
   const prevLineRef = useRef<LyricLine | null>(null);
+  const prevPresetRef = useRef<KineticPreset>(preset);
   useEffect(() => {
-    if (currentLine && currentLine !== prevLineRef.current) {
-      prevLineRef.current = currentLine;
-      const el = previewRef.current?.querySelector(".kt-preview-line--active");
-      if (el) {
-        preset.enterAnimation(el as HTMLElement);
+    if (!currentLine) return;
+    const lineChanged = currentLine !== prevLineRef.current;
+    const presetChanged = preset !== prevPresetRef.current;
+    if (!lineChanged && !presetChanged) return;
+    const wrapper = previewRef.current;
+    if (lineChanged && prevLineRef.current && wrapper) {
+      const prevIdx = previewLines.indexOf(prevLineRef.current);
+      const prevEl =
+        prevIdx >= 0
+          ? wrapper.querySelector(`[data-line-index="${prevIdx}"]`)
+          : null;
+      if (prevEl) {
+        prevPresetRef.current.exitAnimation(prevEl as HTMLElement);
       }
     }
-  }, [currentLine, currentLineIndex, preset]);
+    prevLineRef.current = currentLine;
+    prevPresetRef.current = preset;
+    const el = wrapper?.querySelector(".kt-preview-line--active");
+    if (el) {
+      preset.enterAnimation(el as HTMLElement);
+    }
+  }, [currentLine, currentLineIndex, preset, previewLines]);
 
   // Keyboard shortcuts (disabled while the lyrics editor modal is open)
   useEffect(() => {
@@ -1246,6 +1264,7 @@ const abortControllerRef = useRef<AbortController | null>(null);
             showSectionLabel={showSectionLabel}
             elapsed={elapsed}
             previewRef={previewRef}
+            presetClassName={preset.containerClass}
           />
         </div>
 
