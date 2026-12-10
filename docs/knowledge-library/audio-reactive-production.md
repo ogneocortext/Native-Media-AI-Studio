@@ -162,6 +162,7 @@ Each layer reacts to a different aspect of the audio:
 - [Music Visualizer Research](https://github.com/KaranChandekar/music-visualizer) - R3F + Web Audio API patterns
 
 ## Related
+- [[suno-dubstep-test-fire-packages-2026]] :see-also — Suno Dubstep Test-Fire Packages
 - [[ai-music-video-production-stills-first-identity-animation-drift-and-the-short-take-recipe-2026]] :see-also — AI Music Video Production: Stills-First Identity, Animation Drift, and the Short-Take Recipe
 
 - [[stylized-3d-character-design-for-audio-reactive-visualization-2026]] :see-also — Stylized 3D Character Design for Audio-Reactive Visualization

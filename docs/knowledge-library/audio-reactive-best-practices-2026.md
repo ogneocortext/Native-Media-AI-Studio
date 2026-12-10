@@ -209,3 +209,8 @@ All five are sequenced in `docs/plans/studio-quality-2026-10.md` (Phases 0–2).
 - Sonic Weaver — *How Music Visualizers Work* / *How FFT Turns Audio Into Visualizer Bands* (2026-07/08) — https://sonicweaver.com/blog/how-music-visualizers-work
 - LavX / Sudonull — *Audio visualization on LEDs: perceptual models and mathematics* (2026-04) — https://sudonull.com/audio-visualization-on-leds-perceptual-models-and-mathematics
 - Apatero — *Audio Reactive Video Generation Complete Guide* (2025-11) — https://apatero.com/blog/audio-reactive-video-generation-complete-guide-2025
+
+## Related
+- [[suno-dubstep-prompting-research-2026]] :see-also — Suno Dubstep Prompting Research
+
+- [[suno-dubstep-test-fire-packages-2026]] :see-also — Suno Dubstep Test-Fire Packages

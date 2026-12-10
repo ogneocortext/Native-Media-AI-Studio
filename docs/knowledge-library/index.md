@@ -224,6 +224,8 @@ date: 2026-09-30
 - [[skill-eval-harness-spec-2026-11|🧪 Skill Eval Harness Spec 2026-11]] — trigger-precision and description-quality evals for the project skillset: query bank, lint + simulated-route runner modes, thresholds, build order (NEW 2026-11-19)
 
 ### 📊 Research & Reference (Industry & Analysis)
+- [[suno-dubstep-prompting-research-2026|Suno Dubstep Prompting Research]] — Suno Dubstep Prompting Research
+- [[suno-dubstep-test-fire-packages-2026|Suno Dubstep Test-Fire Packages]] — Suno Dubstep Test-Fire Packages
 
 - [[ai-video-trends-2026|📈 AI Video Trends 2026]] — 5 industry shifts, model landscape, pipeline upgrades
 - [[youtube-algorithm-2026-updates|📺 YouTube Algorithm 2026 Updates]] — Viewer satisfaction shift, new view counting rules, format-aware discovery
@@ -267,7 +269,7 @@ date: 2026-09-30
 || `#creative/*` | Design, effects & visualization | 28 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
 || `#ai/*` | AI models, training & ML | 31 documents |
-|| `#research/*` | Industry trends & analysis | 25 documents |
+|| `#research/*` | Industry trends & analysis | 27 documents |
 
 ### Cross-Cutting Tags
 
@@ -284,7 +286,7 @@ date: 2026-09-30
 || `#ascii-art` | ASCII art generation, rendering & tools | 1 document |
 || `#testing` | Testing & QA | 5 documents |
 || `#design` | Design systems & UX | 8 documents |
-|| `#audio` | Audio analysis & processing | 28 documents |
+|| `#audio` | Audio analysis & processing | 30 documents |
 || `#visualization` | Visualization techniques | 19 documents |
 || `#3d` | 3D generation & rendering | 21 documents |
 || `#webgpu` | WebGPU/TSL/compute shaders | 3 documents |

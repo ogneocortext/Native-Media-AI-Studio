@@ -237,7 +237,9 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `flux-3-klein-local-vs-muse-image-division-of-labor-2026.md`  → `#ai`, `#platform-comfyui`, `#research`
 - ✅ `character-lora-training-on-8gb-pascal-2026.md`  → `#ai`, `#hardware-8gb`, `#hardware-pascal`, `#platform-comfyui`, `#technical`
 
-### 📊 Research & Reference (26/26 completed)
+### 📊 Research & Reference (28/28 completed)
+- ✅ `suno-dubstep-prompting-research-2026.md`  → `#research`
+- ✅ `suno-dubstep-test-fire-packages-2026.md`  → `#research`
 
 - ✅ `mashup-arrangement-theory-2026.md` → `#research`, `#audio`, `#creative-guide`
 

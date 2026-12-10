@@ -72,3 +72,7 @@ Honorable mechanics (not tags, but they multiply the ten above): front-load genr
 - **Artist names in style prompts** — stripped by Suno policy (OFFICIAL). Decompose the sound (tempo, vocals, instruments, production, mood) or use era descriptors ("late 70s disco") instead.
 - **"Tempo changes" as a tempo instruction** — production-confirmed (librosa): the underlying BPM stays constant; what changes is arrangement density. Plan one tempo per song and vary feel with rhythm nouns and lyric density.
 - **v6 weak spots to route around** — late-song degradation (muffled mix, tinny cymbals, synthetic drums) past ~2–4 minutes, worst in rock/metal; and narrower genre reach — metal/high-gain guitar, DnB/EDM, reggae skank, Italo disco, and glam are the most-reported failures, while pop, lighter rock, and folk are the strongest.
+
+## Related
+
+- [[suno-dubstep-test-fire-packages-2026]] :see-also — Suno Dubstep Test-Fire Packages

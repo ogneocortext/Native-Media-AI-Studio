@@ -162,3 +162,7 @@ public class AudioReactiveShader : MonoBehaviour {
 - keijiro/noiseshader — https://github.com/keijiro/noiseshader
 - Unity URP HLSL includes — `Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl`
 - AudioLink shader source: `Packages/com.llealloo.audiolink/Shaders/AudioLink.cginc` (when installed)
+
+## Related
+
+- [[suno-dubstep-prompting-research-2026]] :see-also — Suno Dubstep Prompting Research
