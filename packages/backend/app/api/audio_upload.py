@@ -28,7 +28,9 @@ from .audio_state import (
     _store_track,
 )
 
-router = APIRouter(tags=["Audio"])
+# No tags here: the "Audio" tag is applied once by the composition root
+# (app/api/audio.py). Tagging here too duplicated it on every operation.
+router = APIRouter()
 
 logger = logging.getLogger(__name__)
 

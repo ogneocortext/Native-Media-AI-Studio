@@ -42,7 +42,9 @@ from .audio_state import (
     _sha256_file,
 )
 
-router = APIRouter(tags=["Audio"])
+# No tags here: the "Audio" tag is applied once by the composition root
+# (app/api/audio.py). Tagging here too duplicated it on every operation.
+router = APIRouter()
 
 # Deferred: sibling endpoint called directly; module-object import
 # is circular-safe (attribute resolved at call time).

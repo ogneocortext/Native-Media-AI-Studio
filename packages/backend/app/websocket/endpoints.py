@@ -24,7 +24,10 @@ from ..websocket.handler import connection_manager
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(tags=["WebSocket", "SSE"])
+# No router-level tags: each operation carries only its own tag (see the
+# decorators below). Tagging the router stamped ["WebSocket", "SSE"] on
+# both the /ws fallback and the /api/events stream.
+router = APIRouter()
 
 
 # ---------------------------------------------------------------------------
@@ -32,7 +35,7 @@ router = APIRouter(tags=["WebSocket", "SSE"])
 # New clients should use SSE at /api/events (see sseService.ts).
 # Returns 426 for plain HTTP GET with a JSON hint.
 # ---------------------------------------------------------------------------
-@router.get("/ws")
+@router.get("/ws", tags=["WebSocket"])
 async def ws_http_fallback():
     return JSONResponse(
         status_code=426,
@@ -96,7 +99,7 @@ async def websocket_endpoint(websocket: WebSocket):
         await connection_manager.disconnect(websocket)
 
 
-@router.get("/api/events")
+@router.get("/api/events", tags=["SSE"])
 async def sse_endpoint(request: Request):
     """SSE endpoint for real-time server-to-client updates.
     Provides health status, job progress, and resource warnings

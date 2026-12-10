@@ -21,6 +21,7 @@ import logging
 
 from fastapi import APIRouter
 
+from ..core.nsfw import hidden_paths, path_is_flagged
 from ..services.analysis_resolver import (
     hash_prefix,
     resolve_analysis,
@@ -92,7 +93,9 @@ __all__ = [
     "DedupScanRequest",
     "EnsureAnalysisRequest",
     "hash_prefix",
+    "hidden_paths",
     "list_uploaded_audio",
+    "path_is_flagged",
     "resolve_analysis",
     "resolve_by_job_id",
     "router",
