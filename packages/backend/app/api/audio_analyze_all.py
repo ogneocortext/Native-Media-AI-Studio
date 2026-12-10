@@ -3,7 +3,7 @@ Batch/ensure analysis endpoints + agent profile endpoint:
 analyze-all (pending/status/stream), ensure-analysis, agent-profile.
 
 Extracted from audio_analysis_routes.py (T-PLT-120; ensure-analysis
-moved here in T-PLT-121); included by audio.router via
+moved here in T-PLT-122); included by audio.router via
 audio_analysis_routes, so paths are unchanged.
 """
 
@@ -460,7 +460,7 @@ async def get_agent_profile(filename: str):
     return _agent_profile_from_cached(data)
 
 
-# Moved from audio_analysis_routes.py (T-PLT-121): ensure-or-analyse
+# Moved from audio_analysis_routes.py (T-PLT-122): ensure-or-analyse
 # belongs with the batch/ensure endpoints.
 @router.post("/ensure-analysis")
 async def ensure_analysis(body: EnsureAnalysisRequest):
