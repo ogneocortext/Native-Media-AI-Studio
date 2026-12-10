@@ -16,8 +16,6 @@
  */
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import {
-  Play,
-  Pause,
   Type,
   RotateCcw,
   Mic,
@@ -67,7 +65,6 @@ import {
 import { LyricsEditorModal } from "./components/LyricsEditorModal";
 import { LyricsPreview } from "./components/LyricsPreview";
 import { TransportBar } from "./components/TransportBar";
-import { PresetSelector, type VisualPreset } from "../visualizer/PresetSelector";
 import { consumePendingTrack } from "../../utils/pendingTrack";
 import { pairLyricsToBeats } from "../../shared/timingPairing";
 import { generateKineticVideo, type KineticVideoResponse } from "../../services/api";
@@ -232,7 +229,11 @@ export function KineticTypographyPage() {
   const [activePreset, setActivePreset] = useState("cinematic");
   const [isPlaying, setIsPlaying] = useState(false);
   const [elapsed, setElapsed] = useState(0);
-  const [lyrics, setLyrics] = useState<LyricLine[]>(SAMPLE_LYRICS);
+  const [lyrics, setLyrics] = useState<LyricLine[]>([]);
+  // Demo Mode is an explicit choice in the track select, not the page's
+  // default face: nothing is selected until the user picks a track or
+  // picks Demo Mode, which loads the sample lyrics.
+  const [demoMode, setDemoMode] = useState(false);
   const [fontSize, setFontSize] = useState(DEFAULT_FONT_SIZE);
   const [glowIntensity, setGlowIntensity] = useState(DEFAULT_GLOW_INTENSITY);
   const [showSectionLabel, setShowSectionLabel] = useState(true);
@@ -258,7 +259,6 @@ const [transcribeElapsed, setTranscribeElapsed] = useState(0);
 const abortControllerRef = useRef<AbortController | null>(null);
   const [showLyricsEditor, setShowLyricsEditor] = useState(false);
   const [lyricsData, setLyricsData] = useState(createDefaultLyricsData());
-  const [visualPresetId, setVisualPresetId] = useState("default");
   const [lyricsSource, setLyricsSource] = useState<string>("none");
   const [isGeneratingVideo, setIsGeneratingVideo] = useState(false);
   const [videoJob, setVideoJob] = useState<KineticVideoResponse | null>(null);
@@ -268,10 +268,8 @@ const abortControllerRef = useRef<AbortController | null>(null);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     track: true,
     preset: true,
-    visualPreset: false,
     style: false,
     display: false,
-    presetDetails: false,
   });
 
   // ─── Refs ───────────────────────────────────────────────────────────
@@ -314,7 +312,8 @@ const abortControllerRef = useRef<AbortController | null>(null);
     ? `/api/audio/file/${encodeURIComponent(selectedTrack.filename)}`
     : null;
 
-  const playbackDuration = selectedTrack?.duration ?? libraryTrackDuration ?? DEFAULT_DEMO_DURATION;
+  const playbackDuration =
+    selectedTrack?.duration ?? libraryTrackDuration ?? (demoMode ? DEFAULT_DEMO_DURATION : 0);
 
   const preset =
     (kineticPresets as Record<string, KineticPreset | undefined>)[activePreset] ??
@@ -425,9 +424,11 @@ const abortControllerRef = useRef<AbortController | null>(null);
     };
   }, []);
 
-  // Demo-mode playback — advance elapsed on a timer when no audio element exists.
+  // Demo-mode playback — advance elapsed on a timer when no audio element
+  // exists. Gated on lyrics being loaded: with nothing selected there is
+  // nothing to play, so the timer stays off.
   useEffect(() => {
-    if (!isPlaying || audioUrl) return;
+    if (!isPlaying || audioUrl || lyrics.length === 0) return;
     demoBaseRef.current = performance.now() - elapsedRef.current * 1000;
     const timer = window.setInterval(() => {
       const t = (performance.now() - demoBaseRef.current) / 1000;
@@ -440,7 +441,7 @@ const abortControllerRef = useRef<AbortController | null>(null);
       }
     }, 100);
     return () => window.clearInterval(timer);
-  }, [isPlaying, audioUrl]);
+  }, [isPlaying, audioUrl, lyrics.length]);
 
   // Sync volume (re-applied when the audio element remounts on track change)
   useEffect(() => {
@@ -658,12 +659,6 @@ const abortControllerRef = useRef<AbortController | null>(null);
     },
     [csvContent],
   );
-
-  // Apply visual preset to current settings
-  const applyVisualPreset = useCallback((preset: VisualPreset) => {
-    setFontSize(preset.lyrics.fontSize);
-    setGlowIntensity(preset.lyrics.glowIntensity);
-  }, []);
 
   // Live elapsed clock for an in-flight transcription. The transcribe
   // request is blocking with no server progress stream, so the clock is
@@ -945,7 +940,6 @@ const abortControllerRef = useRef<AbortController | null>(null);
     setAutoPreset(true);
     setVolume(0.8);
     setIsMuted(false);
-    setVisualPresetId("default");
     setVideoJob(null);
     setVideoJobError(null);
     setTranscriptionStatus("");
@@ -1048,10 +1042,6 @@ const abortControllerRef = useRef<AbortController | null>(null);
         </div>
         <div className={styles.headerActions}>
           {isLoadingAnalysis && <span className={styles.loadingBadge}>Loading analysis…</span>}
-          <button className={styles.btnPrimary} onClick={togglePlay}>
-            {isPlaying ? <Pause size={14} /> : <Play size={14} />}
-            <span>{isPlaying ? "Pause" : "Play"}</span>
-          </button>
           <button
             className={styles.btn}
             onClick={() => void handleGenerateVideo()}
@@ -1100,9 +1090,12 @@ const abortControllerRef = useRef<AbortController | null>(null);
               value={selectedTrack?.filename ?? ""}
               onChange={(e) => {
                 if (e.target.value) {
+                  setDemoMode(false);
                   void handleTrackSelect(e.target.value);
                 } else {
+                  setDemoMode(true);
                   setSelectedTrack(null);
+                  setLyrics(SAMPLE_LYRICS);
                 }
               }}
             >
@@ -1153,7 +1146,7 @@ const abortControllerRef = useRef<AbortController | null>(null);
             </select>
             {libraryTracks.length === 0 && (
               <span className={styles.status}>
-                Lyric library is empty or unreachable — check /track-lyrics/index.json.
+                Lyric library is empty or unreachable. Add lyric files or transcribe a track to build it.
               </span>
             )}
           </div>
@@ -1299,6 +1292,7 @@ const abortControllerRef = useRef<AbortController | null>(null);
                   />
                   Auto
                 </label>
+                <p className={styles.autoHint}>Auto picks a preset for each track. Pick a card to set one yourself.</p>
                 <div className={styles.presetGrid}>
                   {kineticPresetList.map((p) => (
                     <button
@@ -1314,44 +1308,9 @@ const abortControllerRef = useRef<AbortController | null>(null);
                         {p.name}
                       </span>
                       <span className={styles.presetDesc}>{p.description}</span>
-                      <div className={styles.presetGenres}>
-                        {p.genres.slice(0, 3).map((g) => (
-                          <span key={g} className={styles.presetGenre}>
-                            {g}
-                          </span>
-                        ))}
-                      </div>
                     </button>
                   ))}
                 </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Visual Preset Selector */}
-          <div className={styles.sectionCollapsible}>
-            <button
-              className={styles.sectionToggle}
-              data-open={openSections.visualPreset ? "true" : "false"}
-              onClick={() => toggleSection("visualPreset")}
-            >
-              <ChevronDown size={12} />
-              <span>Visual Preset</span>
-            </button>
-            <div
-              className={styles.sectionBody}
-              data-open={openSections.visualPreset ? "true" : "false"}
-            >
-              <div className={styles.section}>
-                <PresetSelector
-                  currentPresetId={visualPresetId}
-                  onSelect={(preset) => {
-                    setVisualPresetId(preset.id);
-                    setFontSize(preset.lyrics.fontSize);
-                    setGlowIntensity(preset.lyrics.glowIntensity);
-                    applyVisualPreset(preset);
-                  }}
-                />
               </div>
             </div>
           </div>
@@ -1423,28 +1382,6 @@ const abortControllerRef = useRef<AbortController | null>(null);
                   />
                   <span>Beat pulse animation</span>
                 </label>
-              </div>
-            </div>
-          </div>
-
-          {/* Preset Details */}
-          <div className={styles.sectionCollapsible}>
-            <button
-              className={styles.sectionToggle}
-              data-open={openSections.presetDetails ? "true" : "false"}
-              onClick={() => toggleSection("presetDetails")}
-            >
-              <ChevronDown size={12} />
-              <span>Active Preset: {preset.name}</span>
-            </button>
-            <div className={styles.sectionBody} data-open={openSections.presetDetails ? "true" : "false"}>
-              <div className={styles.section}>
-                <p className={styles.presetDetail}>{preset.description}</p>
-                <div className={styles.presetGenres}>
-                  {preset.genres.map((g) => (
-                    <span key={g} className={styles.presetGenre}>{g}</span>
-                  ))}
-                </div>
               </div>
             </div>
           </div>

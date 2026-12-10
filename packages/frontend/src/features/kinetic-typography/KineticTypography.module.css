@@ -61,6 +61,11 @@
   gap: 8px;
 }
 
+.headerActions .btn {
+  width: auto;
+  margin-top: 0;
+}
+
 .btnPrimary {
   display: inline-flex;
   align-items: center;
@@ -509,7 +514,19 @@
   cursor: pointer;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.sectionToggle > svg {
+  order: 2;
+  margin-left: auto;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.sectionToggle[data-open="true"] > svg {
+  transform: rotate(180deg);
 }
 
 .sectionToggle:hover {
@@ -562,7 +579,13 @@
   font-size: 0.8125rem;
   color: var(--color-foreground);
   cursor: pointer;
-  margin-bottom: 12px;
+  margin-bottom: 6px;
+}
+
+.autoHint {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  margin: 0 0 12px;
 }
 
 .toggle {
@@ -646,27 +669,6 @@ input[type="range"]::-webkit-slider-thumb:hover {
   font-size: 0.75rem;
   color: var(--color-muted);
   line-height: 1.4;
-}
-
-.presetDetail {
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  color: var(--color-muted);
-}
-
-.presetGenres {
-  margin-top: 6px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.presetGenre {
-  font-size: 0.6875rem;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: color-mix(in oklch, var(--color-muted) 10%, transparent);
-  color: var(--color-muted);
 }
 
 /* ── Transport bar ── */
