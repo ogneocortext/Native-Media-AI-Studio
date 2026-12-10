@@ -1995,3 +1995,12 @@ evidence above.
 - **Verification:** tsc reports no errors in the feature (the two RoomCanvas module errors are the sandbox's stale node_modules, pre-existing); ESLint clean on the feature; feature regression 626/626 (kinetic-typography + visualizer). A used-vs-defined class sweep on the modal module from part 2 also came back empty (every class the modal references exists in its stylesheet). Scoped check-all runs with the commit. Live visual confirmation of all three parts rides the owner's next pull, together with the T-VIZ-84 ghosting re-check.
 - **Acceptance:** met in code -- one Play, one preset system, sections that read correctly, an honest empty default state, and no developer file paths in user-facing text. The overhaul (T-VIZ-85/86/87) is complete in code.
 - **Last session:** Maya, 2026-12-10 -- part 3 of the approved overhaul, closing the series.
+
+### T-VIZ-88 — Dead duplicate components deleted (KineticTransport, WordHighlight)
+- **Status:** done
+- **Goal:** Close the leftover T-VIZ-87 flagged: two components in the kinetic-typography feature duplicated live functionality and were imported by nothing — KineticTransport.tsx (a complete Lucide transport bar duplicating the live TransportBar) and WordHighlight.tsx (a word-highlight component duplicating LyricsPreview's local WordHighlightInline). Dead duplicates invite the next agent to wire the wrong one; the owner approved the deletion on 2026-12-10.
+- **What changed:** Both files deleted. A reference sweep before deleting covered packages/ and tools/ (ts/tsx/py/json): KineticTransport has no references outside its own file; WordHighlight the component has none either — the two textual hits are a backend comment in transcription.py naming the word-highlight consumer concept and LyricsPreview's own WordHighlightInline function, neither of which imports or depends on the deleted file.
+- **Files:** packages/frontend/src/features/kinetic-typography/components/KineticTransport.tsx (deleted), packages/frontend/src/features/kinetic-typography/components/WordHighlight.tsx (deleted), docs/plans/tasks/visualizer.md (this entry)
+- **Verification:** Feature regression 626/626 after the deletion; scoped check-all (including the path-references gate) runs with the commit.
+- **Acceptance:** met -- the feature carries exactly one transport and one word-highlight implementation, both live.
+- **Last session:** Maya, 2026-12-10 -- deletion approved by the owner in chat; executed and verified the same session.
