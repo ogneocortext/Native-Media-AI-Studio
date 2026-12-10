@@ -27,7 +27,7 @@ class Gate:
     """A single quality gate with its command, working directory, and policy.
 
     Two concurrently-executed lanes:
-      - py:   docs, ruff, arch, routes, pytest, tools-pytest
+      - py:   docs, ruff, arch, routes, route-snapshot, pytest, tools-pytest
       - node: type, lint, unit, build, e2e
 
     `unit` intentionally runs before `build` in its lane: a vitest
@@ -64,6 +64,8 @@ def gates(*, fix: bool = False, verbose: bool = False) -> list[Gate]:
              desc="backend import cycles and layer inversions (api->services->adapters)"),
         Gate("routes", [PY, "tools/check-duplicate-routes.py"], ROOT,
              desc="duplicate FastAPI route handlers (shadowing detection)"),
+        Gate("route-snapshot", [PY, "tools/check-route-snapshot.py"], ROOT,
+             desc="OpenAPI surface vs committed snapshot (lost-decorator detection)"),
         Gate("glsl", [PY, "tools/check-glsl-compile.py"], ROOT,
              desc="GLSL compile-check for embedded frontend shaders "
                   "(glslangValidator, GLSL ES 1.00)"),
