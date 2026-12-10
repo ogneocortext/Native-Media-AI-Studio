@@ -10,7 +10,9 @@ Every ComfyUI generation (image, video, upscale, 3D) is recorded with:
 This lets users compare generation performance across models, workflows,
 and settings over time.
 
-The table is created by migration v33 (comfyui_run_times).
+The table is created by migration v33 (comfyui_run_times); this service
+also ensures it idempotently so a database that has not run migrations
+cannot turn a bookkeeping write into a failed generation.
 """
 
 from __future__ import annotations
@@ -23,6 +25,49 @@ from typing import Any
 from ..core.connection import get_db
 
 logger = logging.getLogger(__name__)
+
+# Migration v33 owns this table in the app database, but this service is
+# called inline from the generation path (adapters/comfyui.py) against
+# whatever database get_db() points at. Against a database whose migrations
+# have not run (a fresh install, a test database) the bookkeeping insert
+# used to crash a completed generation with "no such table". The DDL below
+# mirrors migration v33 exactly and is idempotent -- the same ensure-table
+# pattern as services/retrieval_service.py -- so recording can never fail
+# for a missing table.
+_CREATE_TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS comfyui_run_times (
+    id TEXT PRIMARY KEY,
+    prompt_id TEXT NOT NULL,
+    workflow_type TEXT NOT NULL DEFAULT 'image',
+    model_name TEXT DEFAULT '',
+    model_variant TEXT DEFAULT '',
+    seed INTEGER DEFAULT 0,
+    steps INTEGER DEFAULT 0,
+    cfg REAL DEFAULT 0.0,
+    width INTEGER DEFAULT 0,
+    height INTEGER DEFAULT 0,
+    num_frames INTEGER DEFAULT 0,
+    fps INTEGER DEFAULT 0,
+    duration_seconds REAL NOT NULL DEFAULT 0.0,
+    comfyui_execution_time REAL DEFAULT 0.0,
+    queue_time_seconds REAL DEFAULT 0.0,
+    status TEXT DEFAULT 'completed',
+    error_message TEXT DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_comfyui_run_times_prompt_id
+    ON comfyui_run_times(prompt_id);
+CREATE INDEX IF NOT EXISTS idx_comfyui_run_times_workflow_type
+    ON comfyui_run_times(workflow_type);
+CREATE INDEX IF NOT EXISTS idx_comfyui_run_times_model_name
+    ON comfyui_run_times(model_name);
+CREATE INDEX IF NOT EXISTS idx_comfyui_run_times_created_at
+    ON comfyui_run_times(created_at);
+"""
+
+
+def _ensure_table(conn) -> None:
+    conn.executescript(_CREATE_TABLE_SQL)
 
 
 def record_comfyui_run(
@@ -50,6 +95,7 @@ def record_comfyui_run(
     queue_time = max(0.0, duration_seconds - comfyui_execution_time)
 
     with get_db() as conn:
+        _ensure_table(conn)
         conn.execute(
             """
             INSERT INTO comfyui_run_times (
@@ -128,6 +174,7 @@ def get_comfyui_run_history(
         where_clause = "WHERE " + " AND ".join(conditions)
 
     with get_db() as conn:
+        _ensure_table(conn)
         rows = conn.execute(
             f"""
             SELECT id, prompt_id, workflow_type, model_name, model_variant,
@@ -191,6 +238,7 @@ def get_comfyui_performance_stats(
     where_clause = " AND ".join(conditions)
 
     with get_db() as conn:
+        _ensure_table(conn)
         # Overall stats
         row = conn.execute(
             f"""

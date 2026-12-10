@@ -3146,3 +3146,29 @@ Rules: `docs/plans/tasks/README.md`
 - **Verification:** tests/test_queue_cutoff.py in the sandbox studio-venv: 10 passed (was 7 passed, 3 failed); tests/test_queue.py alongside: 6 passed, unchanged. Scoped check-all gates on the changed files: see commit.
 - **Acceptance:** met - the cutoff suite is green on a high-resolution clock without weakening the Job ordering invariant.
 - **Last session:** Maya, 2026-12-09 — first backend fix under the owner's widened lane ("you can go into the backend when it makes sense", 2026-12-09); the failure was proven from the model source and the validator before any edit.
+
+### T-PLT-117—ComfyUI performance recorder could crash a finished generation on a missing table
+- **Status:** done
+- **Owner:** Maya
+- **Priority:** P2
+- **Estimate:** S
+- **Depends on:** none
+- **Goal:** The wide sweep's first intended-mode backend run (2026-12-09, after torch landed in the sandbox venv) failed all 6 video tests in tests/test_comfyui_adapter_video.py with `sqlite3.OperationalError: no such table: comfyui_run_times`. Trace: the adapter's `_generate_video` calls `record_comfyui_run` inline (adapters/comfyui.py), and the recorder did a bare INSERT assuming migration v33 had run against whatever database `get_db()` returns. A bookkeeping write sat unguarded in the generation path: against any database whose migrations have not run (fresh install, test database), a completed generation died on telemetry. Production startup migrates first, so the rig was safe by ordering, not by construction.
+- **What changed:** `app/services/comfyui_performance.py` now ensures its table idempotently (DDL mirroring migration v33 exactly, the ensure-table pattern already used by services/retrieval_service.py) at the top of the record and both read paths. Module docstring updated to match. No schema change; migration v33 still owns the table in the app database.
+- **Files:** packages/backend/app/services/comfyui_performance.py, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Verification:** tests/test_comfyui_adapter_video.py: 7 passed (was 6 failed, 1 passed). Full intended-mode suite re-run after this and T-PLT-118: see the T-PLT-118 entry.
+- **Acceptance:** met - recording a ComfyUI run can no longer fail for a missing table, in tests or in production.
+- **Last session:** Maya, 2026-12-09 — proven from the failing stack (adapter -> record_comfyui_run -> bare INSERT) before editing; fixed in the service, not the tests, because the hazard was production-shaped.
+
+### T-PLT-118—Two backend tests silently required rig state; now hermetic
+- **Status:** done
+- **Owner:** Maya
+- **Priority:** P3
+- **Estimate:** S
+- **Depends on:** T-PLT-117 (same suite pass)
+- **Goal:** The same intended-mode run failed two tests that turned out to assume the machine they run on. (1) test_comfyui_manager.py::test_start_pipes_stderr mocks Popen, is_running, and the CUDA check, but not start()'s two install gates: `is_installed()` (COMFYUI_DIR and its main.py must exist on disk) and `_get_venv_python()` (raises when no ComfyUI venv exists). On any machine without a ComfyUI install, start() returns before Popen and the test fails for a reason unrelated to what it tests (the stderr=PIPE wiring). (2) test_remix_routes.py::test_remix_probe_unknown_track_400 expects the resolver's unknown-track message pointing at /api/audio/remix/sources, but with zero separated sources on the machine the resolver stops one branch earlier at "run separation first" — also a correct 400, but not the branch the test names. The file's own header promises the tests "run without fixture audio"; this one silently needed a rig with stems.
+- **What changed:** Test-side only. The manager test now also patches `is_installed` (True) and `_get_venv_python` (a placeholder path), completing the mock set its design already implied. The remix probe test seeds a one-entry stem map via monkeypatch on `remix_source._stem_dir_map`, so the resolver runs its real matching logic and reaches the unknown-track branch deterministically on any machine.
+- **Files:** packages/backend/tests/test_comfyui_manager.py, packages/backend/tests/test_remix_routes.py, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Verification:** Both files green in the sandbox (8 passed combined). Full intended-mode backend suite after T-PLT-116/117/118, run with a sanitized no_proxy (the sandbox's bracketed IPv6 no_proxy entries break httpx URLPattern parsing at client construction — an environment artifact, absent on the rig; with it sanitized, test_voice_pocket.py passes 13/13): the only remaining failures are the 8 test_essentia_bridge.py tests, which exercise Windows drive paths through PosixPath and can only pass on Windows, and test_resources_async.py::test_get_gpu_snapshot_uses_to_thread, verified pre-existing on the pristine tree 2026-12-08. Everything else passes, including test_office.py (the owed office-suite check) and the T-PLT-116 queue suite.
+- **Acceptance:** met - the backend suite's result no longer depends on a ComfyUI install, separated stems, or the runner's proxy environment; the two remaining red groups are a Windows-only platform suite and one known pre-existing failure, both named.
+- **Last session:** Maya, 2026-12-09 — each failure traced to its gate before any mock was added; no production code touched in this entry.
