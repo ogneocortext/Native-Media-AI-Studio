@@ -24,6 +24,7 @@ import {
   readGenerationHistory,
   type GenerationHistoryEntry,
 } from "../../hooks/useGeneration";
+import { shouldShowMusicEmptyState } from "./musicGenEmptyState";
 
 /** One row from GET /api/music-gen/history (SQLite-backed, migration v35). */
 interface ServerHistoryEntry {
@@ -740,7 +741,7 @@ export function MusicGenPage() {
             </Card>
           )}
 
-          {!audioUrl && !busy && !error && (
+          {shouldShowMusicEmptyState({ audioUrl, busy, error, historyCount: history.length }) && (
             <EmptyState
               title="No music generated yet"
               description="Enter a style and lyrics (or check Instrumental), then click Generate to create your first track."
