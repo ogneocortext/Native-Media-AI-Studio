@@ -17,6 +17,8 @@ import aiohttp
 from ..core import comfyui_client as _cu
 from ..core.model_tiers import classify_model_variant, is_wan_8gb_model
 from .base import AdapterStatus, BaseAdapter
+from .comfyui_image_workflows import ComfyUIImageWorkflowMixin
+from .comfyui_ltx_workflows import ComfyUILtxWorkflowMixin
 from .comfyui_models import (  # re-exported for compatibility (see __all__)
     _GGUF_CLIP_CANDIDATES,
     _GGUF_VAE_CANDIDATES,
@@ -40,7 +42,8 @@ from .comfyui_models import (  # re-exported for compatibility (see __all__)
     is_image_checkpoint,
     is_txt2img_checkpoint,
 )
-from .comfyui_workflows import ComfyUIWorkflowMixin
+from .comfyui_video_workflows import ComfyUIVideoWorkflowMixin
+from .comfyui_wan_workflows import ComfyUIWanWorkflowMixin
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +52,10 @@ logger = logging.getLogger(__name__)
 # (b) visible as the module's compatibility surface.
 __all__ = [
     "ComfyUIAdapter",
-    "ComfyUIWorkflowMixin",
+    "ComfyUIImageWorkflowMixin",
+    "ComfyUILtxWorkflowMixin",
+    "ComfyUIVideoWorkflowMixin",
+    "ComfyUIWanWorkflowMixin",
     "GGUF_IMAGE_FAMILIES",
     "MAX_SEED",
     "NON_IMAGE_CHECKPOINT_KEYWORDS",
@@ -74,7 +80,13 @@ __all__ = [
 ]
 
 
-class ComfyUIAdapter(ComfyUIWorkflowMixin, BaseAdapter):
+class ComfyUIAdapter(
+    ComfyUIImageWorkflowMixin,
+    ComfyUIVideoWorkflowMixin,
+    ComfyUIWanWorkflowMixin,
+    ComfyUILtxWorkflowMixin,
+    BaseAdapter,
+):
     """
     Adapter for ComfyUI API.
 

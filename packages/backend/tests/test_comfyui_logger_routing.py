@@ -10,6 +10,9 @@ children of it, so their records silently stopped reaching comfyui.log
 and the "comfyui" analytics label. The split modules therefore carry
 the adapter's logger name explicitly (precedent: the explicit
 "app.adapters.ollama" logger in core/ollama_client.py).
+
+T-PLT-122 split comfyui_workflows.py into image/video/wan/ltx modules;
+this test now pins all of them (the logger fix was ported verbatim).
 """
 
 from __future__ import annotations
@@ -19,7 +22,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.adapters import comfyui, comfyui_models, comfyui_workflows
+from app.adapters import (
+    comfyui,
+    comfyui_image_workflows,
+    comfyui_ltx_workflows,
+    comfyui_models,
+    comfyui_video_workflows,
+    comfyui_wan_workflows,
+)
 from app.core.logs import _SOURCE_MAP
 
 ADAPTER_LOGGER = "app.adapters.comfyui"
@@ -35,9 +45,15 @@ def _analytics_label(logger_name: str) -> str | None:
 def test_adapter_modules_share_the_registered_logger_name():
     assert comfyui.logger.name == ADAPTER_LOGGER
     assert comfyui_models.logger.name == ADAPTER_LOGGER
-    assert comfyui_workflows.logger.name == ADAPTER_LOGGER
+    assert comfyui_image_workflows.logger.name == ADAPTER_LOGGER
+    assert comfyui_video_workflows.logger.name == ADAPTER_LOGGER
+    assert comfyui_wan_workflows.logger.name == ADAPTER_LOGGER
+    assert comfyui_ltx_workflows.logger.name == ADAPTER_LOGGER
 
 
 def test_adapter_logger_name_resolves_to_the_comfyui_analytics_label():
     assert _analytics_label(comfyui_models.logger.name) == "comfyui"
-    assert _analytics_label(comfyui_workflows.logger.name) == "comfyui"
+    assert _analytics_label(comfyui_image_workflows.logger.name) == "comfyui"
+    assert _analytics_label(comfyui_video_workflows.logger.name) == "comfyui"
+    assert _analytics_label(comfyui_wan_workflows.logger.name) == "comfyui"
+    assert _analytics_label(comfyui_ltx_workflows.logger.name) == "comfyui"

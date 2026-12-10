@@ -1,0 +1,354 @@
+"""
+ComfyUI image workflow builders (ComfyUIAdapter mixin).
+
+Split from comfyui_workflows.py (T-PLT-121; originally T-PLT-120):
+the text-to-image _build_* methods verbatim. Mixin inheritance keeps
+the exposed method set identical.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+from .comfyui_models import (
+    _GGUF_CLIP_CANDIDATES,
+    _GGUF_VAE_CANDIDATES,
+    _gguf_image_family,
+    _map_scheduler,
+    _resolve_model_file,
+    is_gguf_image_model,
+)
+
+# The comfyui.log handler and the "comfyui" analytics label are registered
+# under the adapter's logger name (core/logging_config.py, core/logs.py);
+# the split modules keep that name so their records route with the rest of
+# the adapter's (Maya's T-PLT-121 fix, ported here by T-PLT-122;
+# precedent: core/ollama_client.py).
+logger = logging.getLogger("app.adapters.comfyui")
+
+
+class ComfyUIImageWorkflowMixin:
+
+    def _build_workflow(
+        self,
+        prompt: str,
+        negative_prompt: str,
+        steps: int,
+        cfg: float,
+        width: int,
+        height: int,
+        seed: int,
+        sampler: str,
+        scheduler: str = "normal",
+        ckpt_name: str = "",
+    ) -> dict[str, Any]:
+        """
+        Build a minimal ComfyUI workflow for text-to-image.
+
+        GGUF UNet models (flux*, sd3*) get a UNETLoader+multi-CLIP graph;
+        safetensors checkpoints keep the CheckpointLoaderSimple graph.
+        """
+        if ckpt_name and is_gguf_image_model(ckpt_name):
+            return self._build_gguf_image_workflow(
+                prompt,
+                negative_prompt,
+                steps,
+                cfg,
+                width,
+                height,
+                seed,
+                sampler,
+                scheduler,
+                ckpt_name,
+            )
+        checkpoint = ckpt_name or self._get_available_checkpoint()
+        # Use ComfyUI's simpler prompt endpoint
+        return {
+            "prompt": {
+                "3": {
+                    "class_type": "KSampler",
+                    "inputs": {
+                        "seed": seed,
+                        "steps": steps,
+                        "cfg": cfg,
+                        "sampler_name": sampler,
+                        "scheduler": _map_scheduler(scheduler),
+                        "denoise": 1.0,
+                        "model": ["4", 0],
+                        "positive": ["6", 0],
+                        "negative": ["7", 0],
+                        "latent_image": ["5", 0],
+                    },
+                },
+                "4": {
+                    "class_type": "CheckpointLoaderSimple",
+                    "inputs": {"ckpt_name": checkpoint},
+                },
+                "5": {
+                    "class_type": "EmptyLatentImage",
+                    "inputs": {"batch_size": 1, "height": height, "width": width},
+                },
+                "6": {
+                    "class_type": "CLIPTextEncode",
+                    "inputs": {"clip": ["4", 1], "text": prompt},
+                },
+                "7": {
+                    "class_type": "CLIPTextEncode",
+                    "inputs": {"clip": ["4", 1], "text": negative_prompt},
+                },
+                "8": {
+                    "class_type": "VAEDecode",
+                    "inputs": {"samples": ["3", 0], "vae": ["4", 2]},
+                },
+                "9": {
+                    "class_type": "SaveImage",
+                    "inputs": {"filename_prefix": "NativeMediaAI", "images": ["8", 0]},
+                },
+            }
+        }
+
+    def _build_gguf_image_workflow(
+        self,
+        prompt: str,
+        negative_prompt: str,
+        steps: int,
+        cfg: float,
+        width: int,
+        height: int,
+        seed: int,
+        sampler: str,
+        scheduler: str,
+        ckpt_name: str,
+    ) -> dict[str, Any]:
+        """Dispatch a GGUF UNet image model to its family workflow."""
+        family = _gguf_image_family(ckpt_name)
+        if family == "flux":
+            return self._build_flux_gguf_workflow(
+                prompt,
+                negative_prompt,
+                steps,
+                cfg,
+                width,
+                height,
+                seed,
+                sampler,
+                scheduler,
+                ckpt_name,
+            )
+        return self._build_sd35_gguf_workflow(
+            prompt,
+            negative_prompt,
+            steps,
+            cfg,
+            width,
+            height,
+            seed,
+            sampler,
+            scheduler,
+            ckpt_name,
+        )
+
+    def _build_flux_gguf_workflow(
+        self,
+        prompt: str,
+        negative_prompt: str,
+        steps: int,
+        cfg: float,
+        width: int,
+        height: int,
+        seed: int,
+        sampler: str,
+        scheduler: str,
+        ckpt_name: str,
+    ) -> dict[str, Any]:
+        """FLUX.1 GGUF txt2img: UnetLoaderGGUF + DualCLIPLoaderGGUF(clip_l+t5)
+        + ae.safetensors VAE.
+
+        FLUX conditions through a guidance embedding, not classic CFG --
+        schnell is guidance-distilled (no FluxGuidance node, cfg=1, ~4
+        steps); dev gets FluxGuidance(3.5) and also runs cfg=1. The passed
+        cfg is ignored for both.
+        """
+        clip_l = _resolve_model_file(
+            _GGUF_CLIP_CANDIDATES["flux_clip_l"], ("text_encoders", "clip")
+        )
+        t5 = _resolve_model_file(_GGUF_CLIP_CANDIDATES["flux_t5"], ("text_encoders", "clip"))
+        vae = _resolve_model_file(_GGUF_VAE_CANDIDATES["flux"], ("vae",))
+        is_schnell = "schnell" in ckpt_name.lower()
+        if is_schnell and steps > 8:
+            # schnell is distilled for ~4 steps; extra steps just burn VRAM
+            # time on this card (verified ~10 min/step at 512^2 GGUF).
+            logger.info("flux-schnell: clamping steps %d -> 8 (distilled model)", steps)
+            steps = 8
+        logger.info(
+            "Flux GGUF workflow model=%s clip_l=%s t5=%s vae=%s steps=%d",
+            ckpt_name, clip_l, t5, vae, steps,
+        )
+
+        nodes: dict[str, Any] = {
+            "1": {
+                "class_type": "UnetLoaderGGUF",
+                "inputs": {"unet_name": ckpt_name},
+            },
+            "2": {
+                "class_type": "DualCLIPLoaderGGUF",
+                "inputs": {
+                    "clip_name1": clip_l,
+                    "clip_name2": t5,
+                    "type": "flux",
+                },
+            },
+            "3": {
+                "class_type": "VAELoader",
+                "inputs": {"vae_name": vae},
+            },
+            "4": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {"clip": ["2", 0], "text": prompt},
+            },
+            "5": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {"clip": ["2", 0], "text": negative_prompt},
+            },
+            "6": {
+                "class_type": "EmptyLatentImage",
+                "inputs": {"batch_size": 1, "height": height, "width": width},
+            },
+        }
+        positive_ref = ["4", 0]
+        if not is_schnell:
+            # FLUX.1 dev: guidance embedding replaces CFG (official 3.5).
+            nodes["10"] = {
+                "class_type": "FluxGuidance",
+                "inputs": {"conditioning": ["4", 0], "guidance": 3.5},
+            }
+            positive_ref = ["10", 0]
+        nodes.update(
+            {
+                "7": {
+                    "class_type": "KSampler",
+                    "inputs": {
+                        "seed": seed,
+                        "steps": steps,
+                        "cfg": 1.0,
+                        "sampler_name": sampler,
+                        "scheduler": _map_scheduler(scheduler),
+                        "denoise": 1.0,
+                        "model": ["1", 0],
+                        "positive": positive_ref,
+                        "negative": ["5", 0],
+                        "latent_image": ["6", 0],
+                    },
+                },
+                "8": {
+                    "class_type": "VAEDecode",
+                    "inputs": {"samples": ["7", 0], "vae": ["3", 0]},
+                },
+                "9": {
+                    "class_type": "SaveImage",
+                    "inputs": {"filename_prefix": "NativeMediaAI", "images": ["8", 0]},
+                },
+            }
+        )
+        return {"prompt": nodes}
+
+    def _build_sd35_gguf_workflow(
+        self,
+        prompt: str,
+        negative_prompt: str,
+        steps: int,
+        cfg: float,
+        width: int,
+        height: int,
+        seed: int,
+        sampler: str,
+        scheduler: str,
+        ckpt_name: str,
+    ) -> dict[str, Any]:
+        """SD3.5 GGUF txt2img: UnetLoaderGGUF + TripleCLIPLoaderGGUF
+        (clip_l + clip_g + t5) + sd3_vae.safetensors.
+
+        TripleCLIPLoaderGGUF defaults to clip type "sd3" (its INPUT_TYPES
+        declares no type input), so none is sent. cfg is honored -- SD3.5
+        is not guidance-distilled the way FLUX is.
+        """
+        clip_l = _resolve_model_file(_GGUF_CLIP_CANDIDATES["sd3_clip_l"], ("text_encoders", "clip"))
+        clip_g = _resolve_model_file(_GGUF_CLIP_CANDIDATES["sd3_clip_g"], ("text_encoders", "clip"))
+        t5 = _resolve_model_file(_GGUF_CLIP_CANDIDATES["sd3_t5"], ("text_encoders", "clip"))
+        vae = _resolve_model_file(_GGUF_VAE_CANDIDATES["sd3"], ("vae",))
+        if "turbo" in ckpt_name.lower():
+            # SD3.5 Turbo is distilled: official recipe is 4 steps at
+            # cfg ~1.2. High CFG oversaturates; extra steps just waste time.
+            if steps > 8:
+                logger.info("sd3.5 turbo: clamping steps %d -> 8 (distilled)", steps)
+                steps = 8
+            if cfg > 2.0:
+                logger.info("sd3.5 turbo: clamping cfg %.1f -> 2.0 (distilled)", cfg)
+                cfg = 2.0
+        logger.info(
+            "SD3.5 GGUF workflow model=%s clip_l=%s clip_g=%s t5=%s vae=%s steps=%d cfg=%.1f",
+            ckpt_name, clip_l, clip_g, t5, vae, steps, cfg,
+        )
+
+        return {
+            "prompt": {
+                # SD3/SD3.5 are flow-matching models; shift=3.0 is the value
+                # the official SD3.5 templates ship with.
+                "10": {
+                    "class_type": "ModelSamplingSD3",
+                    "inputs": {"model": ["1", 0], "shift": 3.0},
+                },
+                "1": {
+                    "class_type": "UnetLoaderGGUF",
+                    "inputs": {"unet_name": ckpt_name},
+                },
+                "2": {
+                    "class_type": "TripleCLIPLoaderGGUF",
+                    "inputs": {
+                        "clip_name1": clip_l,
+                        "clip_name2": clip_g,
+                        "clip_name3": t5,
+                    },
+                },
+                "3": {
+                    "class_type": "VAELoader",
+                    "inputs": {"vae_name": vae},
+                },
+                "4": {
+                    "class_type": "CLIPTextEncode",
+                    "inputs": {"clip": ["2", 0], "text": prompt},
+                },
+                "5": {
+                    "class_type": "CLIPTextEncode",
+                    "inputs": {"clip": ["2", 0], "text": negative_prompt},
+                },
+                "6": {
+                    "class_type": "EmptyLatentImage",
+                    "inputs": {"batch_size": 1, "height": height, "width": width},
+                },
+                "7": {
+                    "class_type": "KSampler",
+                    "inputs": {
+                        "seed": seed,
+                        "steps": steps,
+                        "cfg": cfg,
+                        "sampler_name": sampler,
+                        "scheduler": _map_scheduler(scheduler),
+                        "denoise": 1.0,
+                        "model": ["10", 0],
+                        "positive": ["4", 0],
+                        "negative": ["5", 0],
+                        "latent_image": ["6", 0],
+                    },
+                },
+                "8": {
+                    "class_type": "VAEDecode",
+                    "inputs": {"samples": ["7", 0], "vae": ["3", 0]},
+                },
+                "9": {
+                    "class_type": "SaveImage",
+                    "inputs": {"filename_prefix": "NativeMediaAI", "images": ["8", 0]},
+                },
+            }
+        }
