@@ -379,7 +379,26 @@ async def _offload_backend_models() -> dict[str, list[str]]:
     return await asyncio.to_thread(_offload_backend_models_sync)
 
 
+def _sanitize_model_name(model_name: str, default_model: str) -> str:
+    """Sanitize a model name before loading.
+
+    Never infinite-pin a non-default llama model as the resident model;
+    fall back to ``default_model`` instead. Returns the sanitized name.
+    (Moved from vram_manager.py in the T-PLT-120 split; vram_manager
+    re-imports it so existing references keep working.)
+    """
+    if "llama" in model_name.lower() and model_name != default_model:
+        logger.info(
+            "VRAM Manager: Substituting non-default llama model %s with default %s",
+            model_name,
+            default_model,
+        )
+        return default_model
+    return model_name
+
+
 __all__ = [
+    "_sanitize_model_name",
     "_unload_ollama_models_sync",
     "_unload_ollama_models",
     "_reload_ollama_models_sync",
