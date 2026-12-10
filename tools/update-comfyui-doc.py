@@ -2,7 +2,7 @@
 
 import pathlib
 
-path = r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\docs\knowledge-library\comfyui-workflows.md"
+path = r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\docs\knowledge-library\technical\comfyui-workflows.md"
 
 content = pathlib.Path(path).read_bytes()
 

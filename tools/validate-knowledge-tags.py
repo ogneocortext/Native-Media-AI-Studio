@@ -299,7 +299,7 @@ def check_duplicate_basenames():
     Wiki-links resolve by basename, so two files called ``three-js-studio.md``
     make every ``[[three-js-studio]]`` ambiguous, and the two copies drift
     silently. The repo already has this: docs/knowledge/three-js-studio.md and
-    docs/knowledge-library/three-js-studio.md are different documents.
+    docs/knowledge-library/platform/three-js-studio.md are different documents.
 
     A warning, not an error: README.md legitimately appears in many folders, so
     this is reported rather than enforced.
@@ -533,7 +533,14 @@ def main():
 
 def collect():
     docs = {}
-    for path in sorted(glob.glob(os.path.join(BASE, "*.md"))):
+    paths = list(glob.glob(os.path.join(BASE, "*.md")))
+    # Content docs live in primary-category subdirs (research/, creative/,
+    # ...). Only those are schema-checked: sibling dirs like
+    # blender-api-grounding/ carry a different frontmatter dialect and
+    # benchmarks/ holds data files.
+    for cat in CATEGORIES:
+        paths += glob.glob(os.path.join(BASE, cat, "*.md"))
+    for path in sorted(paths):
         name = os.path.basename(path)
         if name not in SKIP:
             docs[name] = path

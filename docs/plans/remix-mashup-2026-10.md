@@ -214,7 +214,7 @@ target scenario's entry point). Every handler is a thin bridge to
 to a terminal job state (build measured 8–23 s, enhance ~60 s).
 Schemas registered in `_TOOL_SCHEMAS` (`services/mcp_validator.py`) so
 the pre-call validator covers them, and the JSON-Schema contracts
-recorded in `docs/knowledge-library/mcp-contracts-2026.md` §3.11.
+recorded in `docs/knowledge-library/platform/mcp-contracts-2026.md` §3.11.
 
 Verified live over stdio: `tools/list` returns 19 tools (9 remix), and a
 full agent path — from-prompt draft → preview of the returned recipe

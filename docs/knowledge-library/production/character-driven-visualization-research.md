@@ -246,8 +246,8 @@ Concrete 2026 technique mappings:
 | `packages/frontend/src/features/generate3d/Generation3DPage.tsx`                 | Text-to-3D generation UI                     |
 | `tools/mcp/unity-mcp-bridge.mjs`                                                 | Unity MCP command bridge                     |
 | `unity-project-mcp/Assets/Scripts/CoronationScene.cs`                            | Current crown prop example                   |
-| `docs/knowledge-library/prompt-engineering.md`                                   | Character bible + negative prompts           |
-| `docs/knowledge-library/hunyuan3d-setup.md`                                      | Multi-view pipeline for quality meshes       |
+| `docs/knowledge-library/production/prompt-engineering.md`                                   | Character bible + negative prompts           |
+| `docs/knowledge-library/platform/hunyuan3d-setup.md`                                      | Multi-view pipeline for quality meshes       |
 | `docs/visual-storytelling/VISUAL_STORYTELLING_2026.md`                           | Critique + design requirements               |
 | `docs/visual-storytelling/MINDFUL_LAYERING_2026.md`                              | Layering + composition rules                 |
 

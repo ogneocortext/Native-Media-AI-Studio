@@ -238,7 +238,7 @@ not a candidate.
   rejected as out of range. Previously those bounds never reached the
   model, so a constraint had to be duplicated into the description.
 - **First used:** 2026-09 (see
-  `docs/knowledge-library/ollama-thinking-structured-outputs.md`).
+  `docs/knowledge-library/ai/ollama-thinking-structured-outputs.md`).
 - **Strong at:** vision analysis within the 8 GB VRAM
   budget; `think: false` turns a 39.5 s reasoning
   detour into a 0.6 s answer on the section-labelling

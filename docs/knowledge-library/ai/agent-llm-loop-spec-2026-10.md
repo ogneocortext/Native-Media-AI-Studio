@@ -15,7 +15,7 @@ type: concept
 
 **Status:** Proposed  
 **Area:** Agent & Automation (T-AGT-01)  
-**Source:** `docs/knowledge-library/custom-agent-design.md`  
+**Source:** `docs/knowledge-library/ai/custom-agent-design.md`  
 **Next Actions:** `docs/plans/next-actions-2026-10.md` §6 (ACE-Step agent drive)  
 **Last Updated:** 2026-10-27
 
@@ -127,7 +127,7 @@ State is persisted to `output/agent-state/{session_id}.json` via `AgentState` (e
 |------|--------|
 | `packages/backend/app/agents/nma_agent.py` | Add `run_llm_loop()` method: goal-driven tool-calling loop over NMAApiClient |
 | `packages/backend/app/agents/agent_state.py` | Add `llm_driver`, `llm_iterations`, `llm_tool_calls`, `llm_aborted` fields |
-| `docs/knowledge-library/custom-agent-design.md` | Reference this spec from the agent overview |
+| `docs/knowledge-library/ai/custom-agent-design.md` | Reference this spec from the agent overview |
 
 ## Non-Goals (v1)
 

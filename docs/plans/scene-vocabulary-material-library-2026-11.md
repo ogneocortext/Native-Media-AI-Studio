@@ -2,10 +2,10 @@
 
 **Status:** Proposed
 **Area:** Video Pipeline & Storyboard (T-VID-18)
-**Source:** `docs/knowledge-library/three-js-studio-scene-quality-2026.md` (evidence);
+**Source:** `docs/knowledge-library/technical/three-js-studio-scene-quality-2026.md` (evidence);
 `packages/frontend/src/features/three-js-studio/hooks/useMeshFactory.ts`;
 `packages/backend/app/api/ai.py` (`/generate-scene` stub);
-`docs/knowledge-library/pascal-3d-budget-discipline-2026.md` +
+`docs/knowledge-library/performance/pascal-3d-budget-discipline-2026.md` +
 `config/asset-budgets.json`;
 `docs/plans/character-identity-layer-2026-11.md` (character assets);
 `docs/plans/lighting-look-rigs-2026-11.md` (looks/emissive discipline)

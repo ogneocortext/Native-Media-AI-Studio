@@ -45,7 +45,7 @@ Headless pattern already in repo: `tools/blender/builder.py`,
 `blender --background --python <script> -- <args>`.
 
 Blender 5.x pitfalls (full detail:
-`docs/knowledge-library/blender-headless-vs-mcp-character-pipeline-operations-guide-2026.md`):
+`docs/knowledge-library/technical/blender-headless-vs-mcp-character-pipeline-operations-guide-2026.md`):
 
 - **Slotted Actions** replaced `action.fcurves` — code assuming the old API
   breaks (the repo addon has a live `_snapshot_animation` bug here).

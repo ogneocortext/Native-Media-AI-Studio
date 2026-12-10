@@ -6,7 +6,7 @@ does this show the board's place/theme? The check is deliberately narrow —
 returns ``None``, never a verdict. A failed check never auto-accepts and never
 auto-rejects; the panel stays ``generated`` with a ``conformance_error``.
 
-Cost-routing pattern: docs/knowledge-library/video-to-glsl-shader-recreation-2026.md
+Cost-routing pattern: docs/knowledge-library/creative/video-to-glsl-shader-recreation-2026.md
 section 4 — a local route (Gemma 4 E2B via Ollama) is attempted first, and the
 caller can fall back to a hosted VLM later without changing the interface.
 """

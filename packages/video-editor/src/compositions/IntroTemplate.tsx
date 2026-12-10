@@ -1,6 +1,6 @@
 /**
  * IntroTemplate — deterministic brand-intro composition driven entirely
- * by an intro-recipe (schema: docs/knowledge-library/video-intro-recipe-schema-2026-10.md).
+ * by an intro-recipe (schema: docs/knowledge-library/production/video-intro-recipe-schema-2026-10.md).
  *
  * All animation derives from frame/fps via useCurrentFrame — no clocks,
  * no randomness (determinism guarantee). The recipe arrives as props;

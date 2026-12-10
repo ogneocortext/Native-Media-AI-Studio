@@ -2,9 +2,9 @@
 
 **Status:** Proposed
 **Area:** Video Pipeline & Storyboard (T-VID-13)
-**Source:** `docs/knowledge-library/3d-bones-ai-skin-pipeline-2026.md` §3/§5 Gap 1;
-`docs/knowledge-library/browser-character-pipeline-verdicts-2026.md` §5 pose pass;
-`docs/knowledge-library/pascal-3d-budget-discipline-2026.md` +
+**Source:** `docs/knowledge-library/technical/3d-bones-ai-skin-pipeline-2026.md` §3/§5 Gap 1;
+`docs/knowledge-library/production/browser-character-pipeline-verdicts-2026.md` §5 pose pass;
+`docs/knowledge-library/performance/pascal-3d-budget-discipline-2026.md` +
 `config/asset-budgets.json` (caps); `docs/plans/tasks/video-pipeline-and-storyboard.md` T-VID-13
 **Decides:** none — design only; every implementation item spun out of this
 document waits on the owner's word (live generation path).

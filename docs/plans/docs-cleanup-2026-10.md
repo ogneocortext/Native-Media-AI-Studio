@@ -75,20 +75,20 @@ they read the separate byte-identical copy Vite serves from
 - **Status: ✅ Done 2026-10-22** — option (b) was chosen: the route doc's
   unique sections (Interaction Model, Architecture, TSL Integration, Key
   Patterns, Known Limitations, Related Files) were merged into
-  `docs/knowledge-library/three-js-studio.md`, and the `docs/knowledge/`
+  `docs/knowledge-library/platform/three-js-studio.md`, and the `docs/knowledge/`
   copy was deleted. The validator's divergent-duplicate warning for this
   pair is gone.
-- **Evidence:** `docs/knowledge-library/three-js-studio.md` now carries
+- **Evidence:** `docs/knowledge-library/platform/three-js-studio.md` now carries
   both the library reference treatment and the route doc's content.
 
 ## C4 — `unity-audio-visualization-2026.md`: divergent pair across the Unity boundary
 
 - **Status: ✅ Done 2026-10-22** — the `docs/knowledge/` copy was moved into
-  the library (`docs/knowledge-library/unity-audio-visualization-2026.md`),
+  the library (`docs/knowledge-library/platform/unity-audio-visualization-2026.md`),
   its frontmatter fixed (`type: source`, primary `platform` tag), and the
   Unity-visualizer copy kept as the project's own copy. The validator's
   divergent-duplicate warning for this pair is gone.
-- **Evidence:** `docs/knowledge-library/unity-audio-visualization-2026.md`
+- **Evidence:** `docs/knowledge-library/platform/unity-audio-visualization-2026.md`
   (23,716 B) vs `unity-visualizer/Assets/Documentation/
   unity-audio-visualization-2026.md` (22,966 B) — near-equal size,
   flagged divergent by the validator.

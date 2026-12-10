@@ -413,7 +413,7 @@ each focus tab, each genre preset), then check focus-ring visibility, target
 sizes, and contrast per state. Findings would be tied to specific states rather
 than generic "the UI lacks hover states."
 
-**Relevant files:** `docs/knowledge-library/visualizer-ux-audit-2026-10.md` §5
+**Relevant files:** `docs/knowledge-library/creative/visualizer-ux-audit-2026-10.md` §5
 already records these as cross-state patterns; a tool could automate the
 per-state verification.
 
@@ -462,7 +462,7 @@ traversal order. Each worker drives the visualizer through interaction states
 and checks only its criterion. This produces more reliable, criterion-specific
 findings than a general "audit this UI" prompt.
 
-**Relevant files:** `docs/knowledge-library/visualizer-ux-audit-2026-10.md`
+**Relevant files:** `docs/knowledge-library/creative/visualizer-ux-audit-2026-10.md`
 §5 findings map well to per-criterion workers (focus states, contrast,
 target sizes).
 

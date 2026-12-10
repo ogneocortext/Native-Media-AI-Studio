@@ -112,7 +112,7 @@
 > `tools/model-reliability/observed.jsonl` -- that observed layer is tracked and
 > is the only handoff state a new agent cannot rebuild for itself.
 >
-> **Finding documentation:** the tree is ~350 markdown files across ~29
+> **Finding documentation:** the tree is ~350 markdown files across ~36
 > directories, so searching blind returns the wrong document. (Deliberately
 > approximate: a hardcoded count here read 197/13 while the real values were
 > 293/27, which points an agent at the wrong number of places. Recount with
@@ -694,7 +694,7 @@ prompt running inside ComfyUI**, so every failure lengthened the queue for the
 next job — including its own retry. Do not reintroduce that: any exit that is not
 success must call `_cu.cancel_prompt`. Note `DELETE /queue` returns 405 on this
 build; cancel is `GET /queue` then `POST /queue {"delete":[id]}`. Full playbooks
-are in `docs/knowledge-library/backend-debugging-guide.md`.
+are in `docs/knowledge-library/technical/backend-debugging-guide.md`.
 
 ### Instruction conflicts: declare first
 
@@ -756,7 +756,7 @@ right tool and nothing has gone wrong.
   a command runs, put it **outside the repo** (e.g. `$env:TEMP`), and delete it
   when finished. If a helper is worth keeping, give it a descriptive name and
   commit it under `tools/`.
-- Unity headless mode: `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\\start-unity-headless.ps1` starts the project in persistent `-batchmode` with GPU rendering; use `-Status` and `-Stop` for control. The Unity project stays in Edit mode for shader/material authoring commands. Once the Pipeline server is up, the Unity CLI 1.x (`unity status`, `unity command <group> <name>`, `unity close`) can drive the same Editor the `unity-mcp` bridge wraps — see `docs/knowledge-library/unity-integration-2026.md`.
+- Unity headless mode: `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\\start-unity-headless.ps1` starts the project in persistent `-batchmode` with GPU rendering; use `-Status` and `-Stop` for control. The Unity project stays in Edit mode for shader/material authoring commands. Once the Pipeline server is up, the Unity CLI 1.x (`unity status`, `unity command <group> <name>`, `unity close`) can drive the same Editor the `unity-mcp` bridge wraps — see `docs/knowledge-library/platform/unity-integration-2026.md`.
 
 ### Machine-specific PATH traps (this workstation)
 
@@ -811,7 +811,7 @@ they are not part of this project and should never be invoked for repo tasks.
   Current verified set: `--vram-headroom 2 --preview-method none
   --disable-smart-memory --disable-pinned-memory --use-split-cross-attention`,
   **no VAE dtype flag** (auto per-model dtype; `--fp16-vae` caused the FLUX
-  black-image bug — see `docs/knowledge-library/flux-vae-fp16-nan-black-images-pascal-2026.md`).
+  black-image bug — see `docs/knowledge-library/technical/flux-vae-fp16-nan-black-images-pascal-2026.md`).
   `--disable-smart-memory` was A/B-verified 2026-11-29: same speed, ~1.5 GB
   lower peak VRAM, ~4.5 GB lower idle VRAM than smart-memory ON.
 

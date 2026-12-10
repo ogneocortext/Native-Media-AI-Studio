@@ -56,7 +56,7 @@ Rules: `docs/plans/tasks/README.md`
 ### T-LIB-04 — Normalize all task blocks to the R1 format
 - **Status:** done
 - **Goal:** Every task block in `docs/plans/tasks/` matches R1 of
-  `docs/knowledge-library/organizational-consistency-2026.md`: em-dash
+  `docs/knowledge-library/production/organizational-consistency-2026.md`: em-dash
   heading, all five fields present, status in the canonical vocabulary;
   the three `T-PLT-XX` placeholder blocks are numbered or converted to
   plain backlog lines. Formatting only — no task content changes.

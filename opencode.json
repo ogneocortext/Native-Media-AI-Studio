@@ -54,7 +54,7 @@
         "--force-remote"
       ],
       "enabled": true,
-      "security_note": "Version-pinned MCP server. comfyui-mcp@1.0.0 does not exist; pinned to latest 0.52.206. Pre-install with 'pnpm add -D comfyui-mcp@0.52.206' then run offline. See docs/knowledge-library/npx-best-practices-2026.md."
+      "security_note": "Version-pinned MCP server. comfyui-mcp@1.0.0 does not exist; pinned to latest 0.52.206. Pre-install with 'pnpm add -D comfyui-mcp@0.52.206' then run offline. See docs/knowledge-library/technical/npx-best-practices-2026.md."
     },
     "blender": {
       "type": "local",
@@ -100,7 +100,7 @@
         "@playwright/mcp@0.0.83"
       ],
       "enabled": true,
-      "security_note": "Version-pinned MCP server. Pre-install with 'pnpm add -D @playwright/mcp@0.0.83' then run offline. See docs/knowledge-library/npx-best-practices-2026.md."
+      "security_note": "Version-pinned MCP server. Pre-install with 'pnpm add -D @playwright/mcp@0.0.83' then run offline. See docs/knowledge-library/technical/npx-best-practices-2026.md."
     },
     "frontend-3d-studio": {
       "type": "local",

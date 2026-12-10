@@ -1,5 +1,5 @@
 /**
- * Structured prompt lint — mirrors docs/knowledge-library/music-video-production.md
+ * Structured prompt lint — mirrors docs/knowledge-library/production/music-video-production.md
  * checklist (shot + angle + subject + action + setting + lighting + mood).
  * Pure + testable; ConfigureStep renders the result as a live checklist.
  */

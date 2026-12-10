@@ -161,8 +161,8 @@ Expected output: `sm_61 present: True`
 | `.comfyui-backups/` | Timestamped backups before each update |
 | `packages/backend/app/api/comfyui.py` | `POST /api/services/comfyui/update` endpoint |
 | `packages/frontend/src/services/api/integrations.ts` | Frontend `updateComfyUI()` client |
-| `docs/knowledge-library/torch-cuda-support-windows-2026.md` | Pascal/PyTorch version matrix |
-| `docs/knowledge-library/comfyui-workflows.md` | ComfyUI workflows and model inventory |
+| `docs/knowledge-library/platform/torch-cuda-support-windows-2026.md` | Pascal/PyTorch version matrix |
+| `docs/knowledge-library/technical/comfyui-workflows.md` | ComfyUI workflows and model inventory |
 
 ---
 

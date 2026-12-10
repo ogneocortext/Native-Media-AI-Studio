@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added - Kilo Code exec-command guard: pwsh/destructive-git rules now cover Kilo `bash` calls
 - **Kilo had no equivalent of the Claude/Devin PreToolUse exec guard** — Kilo Code has no shell-command hook system (Claude-Code-compatible hooks are only proposed in Kilo-Org/kilocode#15160, open as of 2026-11-25); its extension point is plugins. `.kilo/plugin/exec-command-guard.ts` auto-registers at startup, intercepts `tool.execute.before` for the `bash` tool, and pipes the command through the existing `tools/hooks/check-exec-command.py` — the Python script remains the single source of truth for the banned patterns (heredocs, non-pwsh shells, unix utilities, `powershell` 5.1, multi-line `git commit -m`/`python -c`, expandable here-strings, destructive git ops).
 - A `{"decision":"block"}` from the guard becomes a thrown error that aborts the tool call with the guard's reason; missing script, python failure, or unparseable output fail open so a broken guard can never wedge a session.
-- `.gitignore` now un-ignores `.kilo/plugin/` so the adapter is committed; findings documented in `docs/knowledge-library/kilo-code-plugin-hooks-2026.md`.
+- `.gitignore` now un-ignores `.kilo/plugin/` so the adapter is committed; findings documented in `docs/knowledge-library/technical/kilo-code-plugin-hooks-2026.md`.
 - Verified on Kilo CLI 7.8.32: plugin loads under Bun, and direct hook invocation blocks force-push/heredoc payloads while allowing clean commands and non-shell tools.
 
 ### Added - Backend single-instance guard: duplicate processes can no longer share :8004
@@ -135,10 +135,10 @@ Fixed ineffective dynamic import warnings (Dashboard, Queue, Settings were stati
 
 ### Documentation Updated
 - `AGENTS.md`: Vite 8+ stack reference
-- `docs/knowledge-library/local-rag-redesign-2026.md`: New RAG architecture doc
-- `docs/knowledge-library/frontend-build-pipeline.md`: Complete Vite 8 config reference (Section 3.4)
-- `docs/knowledge-library/javascript-upgrade-research-2026.md`: Corrected Rolldown/Oxc terminology
-- `docs/knowledge-library/app-research-gaps-2026.md`: Updated Vite 8 references
+- `docs/knowledge-library/research/local-rag-redesign-2026.md`: New RAG architecture doc
+- `docs/knowledge-library/technical/frontend-build-pipeline.md`: Complete Vite 8 config reference (Section 3.4)
+- `docs/knowledge-library/technical/javascript-upgrade-research-2026.md`: Corrected Rolldown/Oxc terminology
+- `docs/knowledge-library/research/app-research-gaps-2026.md`: Updated Vite 8 references
 - `docs/knowledge-library/index.md`: Added local-rag entry
 - `.kilo/skills/current-best-practices/SKILL.md`: Nov 2026 best practices reference
 
@@ -227,8 +227,8 @@ to this Windows/ggml (GTX 1070 Ti) studio:
 No model re-pulls needed for current workloads; gemma4:e2b-it-qat
 remains the default/vision model. Docs:
 `docs/architecture/provider-notes.md`,
-`docs/knowledge-library/ollama-thinking-structured-outputs.md`,
-`docs/knowledge-library/ollama-utilization-2026.md`,
+`docs/knowledge-library/ai/ollama-thinking-structured-outputs.md`,
+`docs/knowledge-library/ai/ollama-utilization-2026.md`,
 `docs/SYSTEM_REQUIREMENTS.md` updated to 0.40.14.
 
 ### Changed - Ollama 0.40.10 (latest stable, shipped 2026-10-23)
@@ -272,7 +272,7 @@ introspection fields, no deprecations, no behaviour change — the
 D35 characterization and the `think: False` guidance stand.
 
 Docs: decision-log D36 (scope header D1–D35 → D1–D36);
-`docs/knowledge-library/ollama-thinking-structured-outputs.md`
+`docs/knowledge-library/ai/ollama-thinking-structured-outputs.md`
 version header 0.40.0 → 0.40.1 plus a 2026-10-08 section;
 `docs/architecture/provider-notes.md` Ollama version line. Probe
 re-run obligation from D35 satisfied by the live 0.40.1
@@ -349,7 +349,7 @@ new introspection surface does:
   → `_ollama_0.40_notes` (single-pass structured
   outputs on thinking models, deprecated `typical_p`,
   capability/runner reporting).
-- Docs: `docs/knowledge-library/ollama-thinking-structured-outputs.md`
+- Docs: `docs/knowledge-library/ai/ollama-thinking-structured-outputs.md`
   version header 0.35.0 → 0.40.0 plus a measured
   2026-10-06 section; new Ollama section in
   `docs/architecture/provider-notes.md`; decision-log
@@ -584,7 +584,7 @@ folding, and inflating the fallback confidence each turn the suite red.
 
 ### Changed - the octave question is settled: essentia in WSL as a third opinion
 
-`docs/knowledge-library/track-similarity-measurement-2026.md` gains sections 6a,
+`docs/knowledge-library/research/track-similarity-measurement-2026.md` gains sections 6a,
 11 and 12, and **corrects two earlier claims**. A third independent estimator
 (essentia `RhythmExtractor2013`) answers what librosa and madmom could not:
 
@@ -624,7 +624,7 @@ rebuilding. Stems are playable per mashup through the existing remix file route.
 The panel deliberately offers **no similarity ranking**, and says so in the UI.
 Measured on this library, librosa's tempo is grid-quantised and octave-aliased and
 chroma fails a white-noise control, so any ordering would present noise as a
-recommendation (`docs/knowledge-library/track-similarity-measurement-2026.md`).
+recommendation (`docs/knowledge-library/research/track-similarity-measurement-2026.md`).
 
 Also adds `getTrackLineage` to the remix API client, and `remixRecipe.ts` holding
 the pure recipe-to-panel-state conversion so it is unit-testable without importing
@@ -875,7 +875,7 @@ more dynamic range than the input, rather than less), `channels=2`, limiter
 engaging at -1.00 dBFS. Chain runs all 14 steps in ~175 s.
 
 Still open: bass reads 10-15% low in the two bass-heaviest passages, not yet
-localised. See `docs/knowledge-library/ai-music-mastering-stems-2026.md` §6.
+localised. See `docs/knowledge-library/production/ai-music-mastering-stems-2026.md` §6.
 
 ### Added - naming and grouping for preset variants
 
@@ -1105,7 +1105,7 @@ tested; they are not yet driven by any existing style.
 - **Ollama section labelling latency** — requests now send `think:false` and try
   a cheap-first model chain with a 12-second per-model budget. Hidden thinking
   dominated the cost (one request: 39.5 s → 0.6 s); the endpoint went from ~81 s
-  to ~7.9 s. Recorded in `docs/knowledge-library/ollama-thinking-structured-outputs.md`.
+  to ~7.9 s. Recorded in `docs/knowledge-library/ai/ollama-thinking-structured-outputs.md`.
 - **Audio VRAM handover is Ollama-aware** — Ollama's models are offloaded before
   CUDA work and restored afterwards, instead of contending for VRAM.
 
@@ -1191,7 +1191,7 @@ added, because analysis URLs are never played — only read for `energy_curve`.
 
 ### Added - Stem pipeline test coverage (19 tests)
 
-`docs/knowledge-library/stem-system-evaluation-2026.md` finding 3.5 found the whole
+`docs/knowledge-library/production/stem-system-evaluation-2026.md` finding 3.5 found the whole
 stem pipeline covered by two tests, both on the analysis endpoint's empty case. New
 `packages/backend/tests/test_stem_pipeline.py` closes the gaps that document named:
 the skip-existing separation guard, stem-file serving (WAV bytes, invalid stem name,
@@ -1533,7 +1533,7 @@ Visualizer dropdown shows 0 duplicates and 0 raw-hash entries.
   shader preset state machine (`sectionStateMachine.ts`), and the instanced blob
   field style (`viz-styles/pppanik.tsx`).
 - `tools/export_spectral_timeline.py` exports band timelines for offline
-  rendering, and `docs/knowledge-library/stem-system-evaluation-2026.md`
+  rendering, and `docs/knowledge-library/production/stem-system-evaluation-2026.md`
   records the evaluation.
 
 ### Fixed - Undefined-name crashes in the audio, SSE, and video paths
@@ -1895,7 +1895,7 @@ run it via `pnpm.cmd` from Python `subprocess` with an explicit `cwd` and read
   fallback, brand `::selection`, balanced headlines, reduced-motion intact.
 - Layer order documented as load-bearing (`base` before `theme` keeps the
   `color-scheme` toggle working — layers beat specificity).
-- Research captured in `docs/knowledge-library/modern-css-2026.md`.
+- Research captured in `docs/knowledge-library/technical/modern-css-2026.md`.
 
 ### Added - Vision pipeline reliability + Ollama prompting
 
@@ -1912,7 +1912,7 @@ run it via `pnpm.cmd` from Python `subprocess` with an explicit `cwd` and read
 - `plan_blender_script` and Unity `plan_unity_scene` now send Ollama `format`
   JSON schemas (constrained decoding) plus few-shot/negative guidance;
   Blender schema validated live (exact keys), Unity fired live (24s, zero
-  invented commands). Research in `docs/knowledge-library/ollama-prompting-2026.md`.
+  invented commands). Research in `docs/knowledge-library/ai/ollama-prompting-2026.md`.
 - Baseline: vision eval 6/6 PASS; backend 63/63 tests; `tsc` + `vite build` clean.
 
 ## [Unreleased]
@@ -2358,7 +2358,7 @@ so **`tsc` had never run** and a set of real bugs was invisible:
 ### Fixed - Vision MCP OOM Prevention (2026-09-03)
 
 - **MCP**: `tools/mcp/vision.mjs` now automatically unloads other running Ollama models via `/api/ps` + `/api/generate keep_alive:0` before loading the target vision model, preventing GPU OOM timeouts on limited-VRAM systems
-- **Docs**: Updated `AGENTS.md` vision workflow and `docs/knowledge-library/technical-reference.md` to document automatic model offloading and corrected resize/format behavior
+- **Docs**: Updated `AGENTS.md` vision workflow and `docs/knowledge-library/technical/technical-reference.md` to document automatic model offloading and corrected resize/format behavior
 
 ### Added - 2026 2D Visualization + LRC-Driven 3D + Ollama Hardening (2026-09-02)
 
@@ -2368,7 +2368,7 @@ so **`tsc` had never run** and a set of real bugs was invisible:
 - **Shader LRC sync** `ShaderVisualizer.tsx` now `lrcSync` phrase-boosted `beat`/`energy`, `VisualizationFX.tsx` `PostFX` bloom+vignette pulse on phrase
 - **Wire** `Visualizer.tsx` `vizMode:"3d"|"shader"|"2d"` toggle `FX/3D/2D`, `Canvas2DVisualizer` branch `640`
 - **Tests** `packages/frontend/tests/canvas2d.spec.ts` 1 passed (2D modes cycled, 0 console errors), `lrc-visualizer.spec.ts` now 2 passed (46 LRC lines, `INTRO/VERSE/DROP/FINAL DROP`)
-- **Research** `docs/knowledge-library/2d-visualization-2026.md` — 2026 methods: PixiJS 8, p5.js 1.9, I2Djs, Waviz, visual-flux, OpenVJ, Meyda, GSAP free
+- **Research** `docs/knowledge-library/creative/2d-visualization-2026.md` — 2026 methods: PixiJS 8, p5.js 1.9, I2Djs, Waviz, visual-flux, OpenVJ, Meyda, GSAP free
 
 #### LRC Stack Fix (Critical)
 
@@ -2514,7 +2514,7 @@ so **`tsc` had never run** and a set of real bugs was invisible:
 #### CUDA Toolkit 12.4 + Nsight Research
 
 - **Research**: Evaluated `https://docs.nvidia.com/cuda/cuda-programming-guide/index.html` (v13.3) for `CUDA 12.4` / `GTX 1070 Ti sm_61` / `torch 2.6.0+cu124` — pinned archive `12.4.0`, documented useful sections (`2.5 Async`, `4.2 Graphs`, `4.3 Stream Alloc`) vs `sm_80+` skip-list
-- **Added**: `docs/knowledge-library/technical-reference.md` — `CUDA Toolkit & Programming Guide — 2026-08-25 Research` with Nsight `2026.1.3` install paths, WDDM caveats, `torch.profiler` fallback (451 ms CUDA captured where `nsys` returned 0.05 MB empty)
+- **Added**: `docs/knowledge-library/technical/technical-reference.md` — `CUDA Toolkit & Programming Guide — 2026-08-25 Research` with Nsight `2026.1.3` install paths, WDDM caveats, `torch.profiler` fallback (451 ms CUDA captured where `nsys` returned 0.05 MB empty)
 - **Perf**: `app/services/cuda/processor.py` — cached `hann_window` + `rfftfreq` (saves 32 ms), fused `abs().square()` (127 ms → 89 ms), `CudaVisualizationFFT` same cache; `tools/analyze_and_sync.py` — `torch.cuda.Stream()` overlap CPU `beat_track` (24.0 s → 14.7 s, -39% on 182 s track)
 
 #### GPU Health Fallback (WDDM GeForce fix)

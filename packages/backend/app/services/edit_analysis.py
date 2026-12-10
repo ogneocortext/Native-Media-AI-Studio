@@ -7,7 +7,7 @@ segments -- the "first cut" a human or agent reviews before assembling.
 Detection runs on the go-media sidecar (``POST /process`` async job,
 ``scene_detect`` op) when available, with a local ffmpeg fallback so the
 feature works with the sidecar down. See
-``docs/knowledge-library/ai-video-editing-scene-detection-december-2026.md``.
+``docs/knowledge-library/technical/ai-video-editing-scene-detection-december-2026.md``.
 """
 
 from __future__ import annotations

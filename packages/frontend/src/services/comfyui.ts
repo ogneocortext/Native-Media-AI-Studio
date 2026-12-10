@@ -252,7 +252,7 @@ export async function getAvailableModels(): Promise<AvailableModels> {
 /**
  * Generate a simple text-to-image using ComfyUI's default workflow.
  *
- * 8GB note (GTX 1070 Ti, see docs/knowledge-library/comfyui-workflows.md):
+ * 8GB note (GTX 1070 Ti, see docs/knowledge-library/technical/comfyui-workflows.md):
  * 512x512 is always safe (~4GB); 768x768 needs optimization; 1024x1024
  * risks OOM when anything else holds VRAM. Warn above 768px so callers
  * can clamp before queueing.

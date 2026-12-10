@@ -79,8 +79,8 @@ type: tracker
 > [!tip] Recent Additions
 > These newer docs live in `docs/knowledge/` and contain the latest research:
 
-- `docs/knowledge-library/webgl-webgpu-audio-viz-2026.md` — WebGPU/WebGL audio viz
-- `docs/knowledge-library/three-js-studio.md` — Three.js r185 + TSL studio notes
+- `docs/knowledge-library/creative/webgl-webgpu-audio-viz-2026.md` — WebGPU/WebGL audio viz
+- `docs/knowledge-library/platform/three-js-studio.md` — Three.js r185 + TSL studio notes
 - `docs/knowledge/kinetic-typography-techniques-2026.md` — Advanced kinetic type
 - `docs/knowledge/audio-visualization-techniques-2026.md` — Audio reactivity
 

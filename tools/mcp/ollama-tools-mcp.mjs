@@ -343,7 +343,7 @@ server.server.setRequestHandler('tools/list', async () => ({
       },
     },
     // ---- Remix / mashup (remix plan B1; JSON-Schema contracts recorded in
-    //      docs/knowledge-library/mcp-contracts-2026.md) ----
+    //      docs/knowledge-library/platform/mcp-contracts-2026.md) ----
     {
       name: "remix_list_sources",
       description: "Tracks with separated stems, per-stem availability, and cached probe data (bpm, duration, first-audible) where a probe exists. The first call of any remix job.",

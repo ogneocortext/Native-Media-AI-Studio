@@ -2,8 +2,8 @@
 
 **Status:** Proposed
 **Area:** Video Pipeline & Storyboard (T-VID-07)
-**Source:** `docs/knowledge-library/higgsfield-comfyui-challenge-2026.md` §The project gap;
-`docs/knowledge-library/video-generation-vram-2026.md` (8 GB feasibility);
+**Source:** `docs/knowledge-library/technical/higgsfield-comfyui-challenge-2026.md` §The project gap;
+`docs/knowledge-library/ai/video-generation-vram-2026.md` (8 GB feasibility);
 `docs/plans/tasks/video-pipeline-and-storyboard.md` T-VID-07..11
 **Decides:** none — design only; every implementation item spun out of this
 document waits on the owner's word (live generation path).

@@ -832,7 +832,7 @@ async def _generate_sections_llm(
             # task that needs no reasoning, then answers.
             #
             # /api/chat honors think; /api/generate does not reliably.
-            # See docs/knowledge-library/ollama-thinking-structured-outputs.md.
+            # See docs/knowledge-library/ai/ollama-thinking-structured-outputs.md.
             content = await _oc.chat_content(
                 [{"role": "system", "content": sys}, {"role": "user", "content": user}],
                 model=model,

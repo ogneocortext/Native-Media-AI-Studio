@@ -314,7 +314,7 @@ The `get_best_model()` function selects the winner using:
 
 To update this document:
 
-1. Edit `docs/knowledge-library/ollama-benchmarks.md`
+1. Edit `docs/knowledge-library/research/ollama-benchmarks.md`
 2. Update `docs/knowledge-library/index.md` with any new links
 3. Commit changes with message: `docs: update ollama benchmark documentation`
 

@@ -60,6 +60,28 @@ CATEGORIES = {
 # The category slugs, in menu order — what --category accepts.
 CATEGORY_SLUGS = [cat for cat, _label in CATEGORIES.values()]
 
+
+def iter_doc_paths() -> list[Path]:
+    """All schema-checked docs: root files plus the category subdirs.
+
+    Content docs live in primary-category subdirs (research/, creative/,
+    ...). Sibling dirs like blender-api-grounding/ and benchmarks/ are
+    deliberately excluded — they are not KB-schema documents.
+    """
+    paths = list(BASE.glob("*.md"))
+    for cat in CATEGORY_SLUGS:
+        paths += list((BASE / cat).glob("*.md"))
+    return paths
+
+
+def find_doc_path(stem: str) -> Path | None:
+    """Locate a doc by filename stem across root and category dirs."""
+    for path in iter_doc_paths():
+        if path.stem == stem:
+            return path
+    return None
+
+
 PAGE_TYPES = ("concept", "entity", "source", "comparison",
               "synthesis", "tracker", "index")
 
@@ -191,7 +213,7 @@ def find_related_docs(category: str, ptype: str, cross_tags: list[str],
     ))
     new_tags = set(cross_tags)
     related: list[tuple[int, str, str, str]] = []
-    for path in BASE.glob("*.md"):
+    for path in iter_doc_paths():
         name = path.name
         # Skip index/schema files and the document being created. Year-
         # dated names (-2026.md) are NOT skipped: 90 of ~133 library docs
@@ -358,12 +380,13 @@ def body_template(title: str, related_docs: list[tuple[str, str, str, int]] | No
     )
 
 
-def filename_for(slug: str) -> Path:
-    """Return the target path, appending the year if not present."""
+def filename_for(slug: str, category: str) -> Path:
+    """Return the target path inside the category subdir, appending the
+    year to the slug if not present."""
     stem = slug
     if not re.search(r"-20\d\d$", stem):
         stem = f"{stem}-{DATE[:4]}"
-    return BASE / f"{stem}.md"
+    return BASE / category / f"{stem}.md"
 
 
 def _find_section(text: str, heading_prefix: str) -> re.Match:
@@ -541,12 +564,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     slug = slugify(title)
-    target = filename_for(slug)
-    if target.exists():
-        print(f"File already exists: {target}", file=sys.stderr)
-        return 1
 
-    # Category.
+    # Category (needed before target: docs live in category subdirs).
     if args.category:
         category = args.category
     else:
@@ -556,6 +575,12 @@ def main(argv: list[str] | None = None) -> int:
         if category == label:
             category = cat
             break
+
+    target = filename_for(slug, category)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        print(f"File already exists: {target}", file=sys.stderr)
+        return 1
 
     # Type.
     if args.type:
@@ -604,8 +629,8 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_auto_links and related_docs:
         backlinks = [r for r in related_docs if r[3] >= BACKLINK_MIN_SCORE][:MAX_BACKLINKS]
         for name, _display, _relation, _score in backlinks:
-            related_path = BASE / f"{name}.md"
-            if related_path.exists():
+            related_path = find_doc_path(name)
+            if related_path is not None:
                 _insert_backlink(related_path, target.stem, title)
 
     # Validate.

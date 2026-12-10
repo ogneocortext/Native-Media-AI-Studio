@@ -10,7 +10,7 @@ tags:
 **For the implementing agent:** this is motion DESIGN craft, not rendering
 tech. The stack (Three.js/WebGL2, precomputed frame-JSON timelines,
 exponential smoothing) is assumed — this doc is about what to *do* with it.
-Pairs with gap #16 in `docs/knowledge-library/app-research-gaps-2026.md`.
+Pairs with gap #16 in `docs/knowledge-library/research/app-research-gaps-2026.md`.
 
 ## Provenance
 

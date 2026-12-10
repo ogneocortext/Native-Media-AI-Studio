@@ -2,8 +2,8 @@
 
 **Status:** Proposed
 **Area:** Video Pipeline & Storyboard (T-VID-16)
-**Source:** `docs/knowledge-library/3d-bones-ai-skin-pipeline-2026.md` §5 Gap 4;
-`docs/knowledge-library/browser-character-pipeline-verdicts-2026.md` (HouseRig_v1,
+**Source:** `docs/knowledge-library/technical/3d-bones-ai-skin-pipeline-2026.md` §5 Gap 4;
+`docs/knowledge-library/production/browser-character-pipeline-verdicts-2026.md` (HouseRig_v1,
 asset licensing, pose-archive binding);
 `docs/plans/frame-package-contract-2026-11.md` §3.6 (rig-manifest hash);
 `docs/plans/control-conditioned-lane-2026-11.md` §2 (IP-Adapter absent on disk)

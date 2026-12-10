@@ -53,11 +53,11 @@ live; corrected in place after the 2026-11-29 roster refresh (D89):
 
 ## 2026-11-06 — Agent chat doc + index gap repair
 
-- Added `docs/knowledge-library/database-operations-2026.md` → `#technical` —
+- Added `docs/knowledge-library/technical/database-operations-2026.md` → `#technical` —
   studio.db/PRAGMA reference, gpu_telemetry growth + retention policy,
   admin maintenance API, and the VACUUM-vs-mmap caveat (second content gap
   from the audit).
-- Added `docs/knowledge-library/agent-chat-architecture-2026.md` → `#ai` —
+- Added `docs/knowledge-library/ai/agent-chat-architecture-2026.md` → `#ai` —
   end-to-end agent chat reference (skill discovery, tool-def conversion,
   SSE tool-execution loop, reliability heuristics), closing the largest
   content gap found in the knowledge-library gap audit.
@@ -153,23 +153,23 @@ changes verified against actual source code, configuration, and runtime behavior
 
 ## 2026-11-01 — Bolt E4B reference: coding-language battery
 
-- Extended `docs/knowledge-library/nemotron-3-5-bolt-e4b-2026.md` with a "Coding languages (measured 2026-11-01)" section: a 12-probe battery (spec-to-code + planted-bug fix across Python, TypeScript, C#, Rust, Go, GLSL) scored 59/60, with prompt-tailoring rules (prompt shape over language choice; GLSL dialect strictness must be stated and compile-checked; latency is reasoning-driven). Two matching entries appended to `tools/model-reliability/observed.jsonl`.
+- Extended `docs/knowledge-library/ai/nemotron-3-5-bolt-e4b-2026.md` with a "Coding languages (measured 2026-11-01)" section: a 12-probe battery (spec-to-code + planted-bug fix across Python, TypeScript, C#, Rust, Go, GLSL) scored 59/60, with prompt-tailoring rules (prompt shape over language choice; GLSL dialect strictness must be stated and compile-checked; latency is reasoning-driven). Two matching entries appended to `tools/model-reliability/observed.jsonl`.
 
 ## 2026-11-01 — Bolt E4B reference: corrections from the server Activity log
 
-- Owner's screenshot of Atomic's Server → Activity page confirmed the probe traffic from the rig side and corrected two figures in `docs/knowledge-library/nemotron-3-5-bolt-e4b-2026.md`: Bolt's sustained generation is ~35 tok/s (34.3–36.3 across the battery), not the ~23 tok/s of the first 4-token test; and a new API-behavior bullet records that only the loaded model is callable (any other installed id 404s — no on-demand loading). One matching entry appended to `tools/model-reliability/observed.jsonl`.
+- Owner's screenshot of Atomic's Server → Activity page confirmed the probe traffic from the rig side and corrected two figures in `docs/knowledge-library/ai/nemotron-3-5-bolt-e4b-2026.md`: Bolt's sustained generation is ~35 tok/s (34.3–36.3 across the battery), not the ~23 tok/s of the first 4-token test; and a new API-behavior bullet records that only the loaded model is callable (any other installed id 404s — no on-demand loading). One matching entry appended to `tools/model-reliability/observed.jsonl`.
 
 ## 2026-11-01 — Bolt E4B reference: API behavior from the live probe battery
 
-- Extended `docs/knowledge-library/nemotron-3-5-bolt-e4b-2026.md` with a "Calling it from an agent (API behavior)" section — reasoning in a separate `reasoning_content` field, empty-reply risk under tight token budgets, the API-level `enable_thinking` toggle with its measured speed/correctness trade, prompt caching, and probed instruction behaviors (injection resistance, clarify-vs-call, schema discipline, the exact-count limit) — plus two failure-mode bullets and the Ollama tailnet-bind note. Six matching entries appended to `tools/model-reliability/observed.jsonl` (route `tailscale_atomic_chat`).
+- Extended `docs/knowledge-library/ai/nemotron-3-5-bolt-e4b-2026.md` with a "Calling it from an agent (API behavior)" section — reasoning in a separate `reasoning_content` field, empty-reply risk under tight token budgets, the API-level `enable_thinking` toggle with its measured speed/correctness trade, prompt caching, and probed instruction behaviors (injection resistance, clarify-vs-call, schema discipline, the exact-count limit) — plus two failure-mode bullets and the Ollama tailnet-bind note. Six matching entries appended to `tools/model-reliability/observed.jsonl` (route `tailscale_atomic_chat`).
 
 ## 2026-11-01 — Bolt E4B reference: cloud-agent access section
 
-- Extended `docs/knowledge-library/nemotron-3-5-bolt-e4b-2026.md` with a "Reaching it from the cloud agent (Orion)" section: the Tailscale route (rig `<this-rig>`, cloud VM `muse`), Local-network bind instead of the public Remote-access tunnel, enforced API-key auth (401 verified), transient key handling, and the owner-controlled availability conditions — verified live end to end on 2026-11-01.
+- Extended `docs/knowledge-library/ai/nemotron-3-5-bolt-e4b-2026.md` with a "Reaching it from the cloud agent (Orion)" section: the Tailscale route (rig `<this-rig>`, cloud VM `muse`), Local-network bind instead of the public Remote-access tunnel, enforced API-key auth (401 verified), transient key handling, and the owner-controlled availability conditions — verified live end to end on 2026-11-01.
 
 ## 2026-11-01 — Nemotron 3.5 Bolt E4B 4GB model reference
 
-- Added `docs/knowledge-library/nemotron-3-5-bolt-e4b-2026.md` → `#ai`, `#ai-agents`, `#platform-atomic-chat` — local agent model reference covering strengths (multi-turn tool use, instruction following, structured output, brevity, conversational mode), measured latency vs Ollama models, and routing guidance for cloud models delegating to local execution
+- Added `docs/knowledge-library/ai/nemotron-3-5-bolt-e4b-2026.md` → `#ai`, `#ai-agents`, `#platform-atomic-chat` — local agent model reference covering strengths (multi-turn tool use, instruction following, structured output, brevity, conversational mode), measured latency vs Ollama models, and routing guidance for cloud models delegating to local execution
 - Back-linked from `ollama-utilization-2026.md` (§7.3 backend selection) and `ollama-benchmarks.md` (§Integration)
 - Registered in `index.md` (AI & ML, 17→18 docs) and `knowledge-tracker.md` (AI & ML, 17→18 docs); updated Tags Index AI count (17→18)
 
@@ -196,27 +196,27 @@ Knowledge Format (OKF v0.1, 2026-06), making the library more machine-readable
 for AI agents.
 
 ## 2026-10-21 — Knowledge library additions
-- Added `docs/knowledge-library/playwright-e2e-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/playwright-e2e-2026.md` → `#technical`
 
 ## 2026-11-07 — Knowledge library additions
-- Added `docs/knowledge-library/texture-pipeline-ktx2-authoring-and-ingest-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/texture-pipeline-ktx2-authoring-and-ingest-2026.md` → `#technical`
 
 ---
-- Added `docs/knowledge-library/scene-layering-and-render-pass-decomposition-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/scene-layering-and-render-pass-decomposition-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/frontend-typed-api-layer-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/frontend-typed-api-layer-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/stylized-3d-character-design-for-audio-reactive-visualization-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/stylized-3d-character-design-for-audio-reactive-visualization-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/facial-expression-systems-for-stylized-real-time-characters-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/facial-expression-systems-for-stylized-real-time-characters-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/stylized-3d-environment-design-for-browser-music-visualizers-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/stylized-3d-environment-design-for-browser-music-visualizers-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/texture-generation-stage-for-ai-generated-3d-assets-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/texture-generation-stage-for-ai-generated-3d-assets-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/ai-generated-mesh-topology-why-local-gen3d-output-is-not-rigging-ready-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/ai-generated-mesh-topology-why-local-gen3d-output-is-not-rigging-ready-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/blender-headless-vs-mcp-character-pipeline-operations-guide-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/blender-headless-vs-mcp-character-pipeline-operations-guide-2026.md` → `#technical`
 
 
 ## How to use this log
@@ -226,137 +226,137 @@ for AI agents.
 3. Add a one-line rationale when the change is structural (not just wording).
 4. Never edit or delete previous entries — this log is append-only.
 ## 2026-11-09 — Knowledge library additions
-- Added `docs/knowledge-library/torch-cuda-support-windows-2026.md` → `#platform`
+- Added `docs/knowledge-library/platform/torch-cuda-support-windows-2026.md` → `#platform`
 ## 2026-11-10 — Knowledge library additions
-- Added `docs/knowledge-library/musetalk-quality-and-stylized-lip-sync-options-2026.md` → `#ai`
+- Added `docs/knowledge-library/ai/musetalk-quality-and-stylized-lip-sync-options-2026.md` → `#ai`
 
-- Added `docs/knowledge-library/mp4-encoding-for-maximum-player-compatibility-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/mp4-encoding-for-maximum-player-compatibility-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/anime-checkpoint-selection-for-8gb-vram-inpainting-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/anime-checkpoint-selection-for-8gb-vram-inpainting-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/acp-agent-registry-2026.md` → `#platform`
+- Added `docs/knowledge-library/platform/acp-agent-registry-2026.md` → `#platform`
 
-- Added `docs/knowledge-library/cheap-character-animation-lanes-while-musetalk-is-down-2026.md` → `#production`
+- Added `docs/knowledge-library/production/cheap-character-animation-lanes-while-musetalk-is-down-2026.md` → `#production`
 
-- Added `docs/knowledge-library/owner-judgment-pack-for-small-models-2026.md` → `#ai`
+- Added `docs/knowledge-library/ai/owner-judgment-pack-for-small-models-2026.md` → `#ai`
 ## 2026-11-12 — Knowledge library additions
-- Added `docs/knowledge-library/comfyui-sd3-5-turbo-gguf-on-8gb-vae-triple-text-encoders-and-what-actually-broke-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/comfyui-sd3-5-turbo-gguf-on-8gb-vae-triple-text-encoders-and-what-actually-broke-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/stable-diffusion-local-models-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/stable-diffusion-local-models-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/tools-checkpoints-models-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/tools-checkpoints-models-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/runtime-models-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/runtime-models-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/voice-synthesis-api-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/voice-synthesis-api-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/prompting-guide-for-local-gguf-image-models-flux-1-schnell-and-sd3-5-turbo-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/prompting-guide-for-local-gguf-image-models-flux-1-schnell-and-sd3-5-turbo-2026.md` → `#technical`
 ## 2026-11-14 — Knowledge library additions
-- Added `docs/knowledge-library/defect-analysis-for-ai-generated-images-multi-pass-vision-qa-2026.md` → `#ai`
+- Added `docs/knowledge-library/ai/defect-analysis-for-ai-generated-images-multi-pass-vision-qa-2026.md` → `#ai`
 
-- Added `docs/knowledge-library/animagine-xl-4-0-tag-reference-order-rating-score-and-temporal-tags-2026.md` → `#ai`
+- Added `docs/knowledge-library/ai/animagine-xl-4-0-tag-reference-order-rating-score-and-temporal-tags-2026.md` → `#ai`
 
-- Added `docs/knowledge-library/danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026.md` → `#ai`
+- Added `docs/knowledge-library/ai/danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026.md` → `#ai`
 ## 2026-11-20 — Knowledge library additions
-- Added `docs/knowledge-library/agent-skill-authoring-and-maintenance-lessons-2026.md` → `#ai`
+- Added `docs/knowledge-library/ai/agent-skill-authoring-and-maintenance-lessons-2026.md` → `#ai`
 
-- Added `docs/knowledge-library/real-time-duplex-voice-open-source-landscape-and-local-cascade-plan-2026.md` → `#ai`
+- Added `docs/knowledge-library/ai/real-time-duplex-voice-open-source-landscape-and-local-cascade-plan-2026.md` → `#ai`
 ## 2026-11-22 — Knowledge library additions
-- Added `docs/knowledge-library/stylized-character-modeling-blender-mcp-workflow-best-practices-nov-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/stylized-character-modeling-blender-mcp-workflow-best-practices-nov-2026.md` → `#technical`
 ## 2026-11-24 — Knowledge library additions
-- Added `docs/knowledge-library/comfyui-update-hardening-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/comfyui-update-hardening-2026.md` → `#technical`
 ## 2026-11-25 — Knowledge library additions
-- Added `docs/knowledge-library/kilo-code-plugin-hooks-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/kilo-code-plugin-hooks-2026.md` → `#technical`
 ## 2026-11-28 — Knowledge library additions
-- Added `docs/knowledge-library/three-js-interior-room-quality-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/three-js-interior-room-quality-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/comfyui-pascal-gpu-performance-guide-november-2026.md` → `#performance`
+- Added `docs/knowledge-library/performance/comfyui-pascal-gpu-performance-guide-november-2026.md` → `#performance`
 
-- Added `docs/knowledge-library/performance-optimization-guide-november-2026.md` → `#performance`
+- Added `docs/knowledge-library/performance/performance-optimization-guide-november-2026.md` → `#performance`
 ## 2026-11-29 — Knowledge library additions
-- Added `docs/knowledge-library/prompt-dialects-follow-training-data-2026.md` → `#ai`
+- Added `docs/knowledge-library/ai/prompt-dialects-follow-training-data-2026.md` → `#ai`
 
-- Added `docs/knowledge-library/running-video-image-and-3d-gen-models-on-gtx-1070-ti-8gb-pascal-november-2026.md` → `#performance`
+- Added `docs/knowledge-library/performance/running-video-image-and-3d-gen-models-on-gtx-1070-ti-8gb-pascal-november-2026.md` → `#performance`
 
-- Added `docs/knowledge-library/flux-vae-fp16-nan-black-images-pascal-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/flux-vae-fp16-nan-black-images-pascal-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/vae-nodes-and-low-vram-decode-strategies-for-comfyui-on-gtx-1070-ti-8gb-pascal-november-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/vae-nodes-and-low-vram-decode-strategies-for-comfyui-on-gtx-1070-ti-8gb-pascal-november-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/loras-beneficial-for-current-models-on-gtx-1070-ti-8gb-pascal-november-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/loras-beneficial-for-current-models-on-gtx-1070-ti-8gb-pascal-november-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026.md` → `#technical`
-- Added `docs/knowledge-library/kilo-desktop-mcp-configuration-november-2026.md` → `#technical`, `#platform-comfyui`
+- Added `docs/knowledge-library/technical/comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/kilo-desktop-mcp-configuration-november-2026.md` → `#technical`, `#platform-comfyui`
 
-- Added `docs/knowledge-library/npm-security-audit-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/npm-security-audit-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/custom-cuda-work-possible-on-gtx-1070-ti-pascal-8gb-november-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/custom-cuda-work-possible-on-gtx-1070-ti-pascal-8gb-november-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/gpu-compute-avenues-for-gtx-1070-ti-pascal-8gb-scoped-to-current-stack-november-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/gpu-compute-avenues-for-gtx-1070-ti-pascal-8gb-scoped-to-current-stack-november-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/custom-cuda-gpu-accelerated-waveform-peaks-for-audio-dsp-november-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/custom-cuda-gpu-accelerated-waveform-peaks-for-audio-dsp-november-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/best-utilizing-torch-2-14-cu126-on-gtx-1070-ti-pascal-8gb-november-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/best-utilizing-torch-2-14-cu126-on-gtx-1070-ti-pascal-8gb-november-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/fp32-precision-and-model-sizing-for-gtx-1070-ti-pascal-8gb-november-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/fp32-precision-and-model-sizing-for-gtx-1070-ti-pascal-8gb-november-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/kv-cache-management-for-gtx-1070-ti-pascal-8gb-november-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/kv-cache-management-for-gtx-1070-ti-pascal-8gb-november-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/bonsai-2-model-family-on-gtx-1070-ti-8gb-pascal-november-2026.md` → `#technical`
-
-
-- Added `docs/knowledge-library/latentsync-lip-sync-on-gtx-1070-ti-pascal-8gb-november-2026.md` ? `#technical`
-
-- Consolidated `docs/knowledge-library/3d-generation-options-2026.md`, `docs/knowledge-library/text-to-3d-options-2026.md`, `docs/knowledge-library/3d-generation-2026-updates.md`, and `docs/knowledge-library/hunyuan3d-setup.md` into `docs/knowledge-library/3d-generation-on-gtx-1070-ti-8gb-pascal-november-2026.md` → `#ai`, `#hardware-pascal`, `#hardware-8gb`, `#platform-comfyui`. The four predecessor docs now redirect to the consolidated article.
-- Added `docs/knowledge-library/model-inventory-system-for-gtx-1070-ti-8gb-pascal-november-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/bonsai-2-model-family-on-gtx-1070-ti-8gb-pascal-november-2026.md` → `#technical`
 
 
-- Added `docs/knowledge-library/go-sidecar-expansion-opportunities-november-2026.md` ? `#technical`
+- Added `docs/knowledge-library/technical/latentsync-lip-sync-on-gtx-1070-ti-pascal-8gb-november-2026.md` ? `#technical`
+
+- Consolidated `docs/knowledge-library/ai/3d-generation-options-2026.md`, `docs/knowledge-library/ai/text-to-3d-options-2026.md`, `docs/knowledge-library/ai/3d-generation-2026-updates.md`, and `docs/knowledge-library/platform/hunyuan3d-setup.md` into `docs/knowledge-library/ai/3d-generation-on-gtx-1070-ti-8gb-pascal-november-2026.md` → `#ai`, `#hardware-pascal`, `#hardware-8gb`, `#platform-comfyui`. The four predecessor docs now redirect to the consolidated article.
+- Added `docs/knowledge-library/technical/model-inventory-system-for-gtx-1070-ti-8gb-pascal-november-2026.md` → `#technical`
+
+
+- Added `docs/knowledge-library/technical/go-sidecar-expansion-opportunities-november-2026.md` ? `#technical`
 ## 2026-11-30 — Knowledge library additions
-- Added `docs/knowledge-library/character-adaptation-lora-best-practices-november-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/character-adaptation-lora-best-practices-november-2026.md` → `#technical`
 
 ## 2026-12-01 — Knowledge library additions
 
-- Added `docs/knowledge-library/agent-code-authoring-quick-reference-2026.md` → `#technical`, `#documentation`
-- Added `docs/knowledge-library/agent-troubleshooting-2026.md` → `#technical`, `#documentation`
+- Added `docs/knowledge-library/technical/agent-code-authoring-quick-reference-2026.md` → `#technical`, `#documentation`
+- Added `docs/knowledge-library/technical/agent-troubleshooting-2026.md` → `#technical`, `#documentation`
 - Updated `docs/knowledge-library/index.md` — added both new articles to Technical Implementation section, extended "For AI Agents" quick-start, fixed stale stats (document count 115→193, Last Updated 2026-11-05→2026-12-01)
 - Updated `docs/knowledge-library/knowledge-tracker.md` — Technical Implementation count 63→65, added both articles
 
-- Updated `docs/knowledge-library/ai-agent-navigation.md` — Added code-authoring tasks to Quick Lookup table (add backend API endpoint, add backend service, add frontend component, find feature code, troubleshoot build)
-- Updated `docs/knowledge-library/comfyui-workflows.md` — Added code integration note pointing to agent-code-authoring-quick-reference and ComfyUI adapter/API route locations
-- Updated `docs/knowledge-library/agent-code-authoring-quick-reference-2026.md` — Added minimal FastAPI endpoint code example, Feature-to-Code Location Map (14 features × API/services/adapters/frontend)
+- Updated `docs/knowledge-library/platform/ai-agent-navigation.md` — Added code-authoring tasks to Quick Lookup table (add backend API endpoint, add backend service, add frontend component, find feature code, troubleshoot build)
+- Updated `docs/knowledge-library/technical/comfyui-workflows.md` — Added code integration note pointing to agent-code-authoring-quick-reference and ComfyUI adapter/API route locations
+- Updated `docs/knowledge-library/technical/agent-code-authoring-quick-reference-2026.md` — Added minimal FastAPI endpoint code example, Feature-to-Code Location Map (14 features × API/services/adapters/frontend)
 
 ## 2026-12-01 — Sub-agent walkthrough fixes
 
-- Updated `docs/knowledge-library/agent-code-authoring-quick-reference-2026.md` — Fixed feature-to-code map: `src/features/audio/` → `src/features/audio-analysis/` (sub-agent #2 confirmed `audio/` doesn't exist). Fixed `pnpm type` → `pnpm type-check` (sub-agent #2 confirmed `type` is not a valid script; `type-check` is).
-- Updated `docs/knowledge-library/agent-troubleshooting-2026.md` — Added section 2.5 "ComfyUI Port Conflict (8188)" (sub-agent #3 found no dedicated ComfyUI port conflict section; troubleshooting was backend-port oriented).
+- Updated `docs/knowledge-library/technical/agent-code-authoring-quick-reference-2026.md` — Fixed feature-to-code map: `src/features/audio/` → `src/features/audio-analysis/` (sub-agent #2 confirmed `audio/` doesn't exist). Fixed `pnpm type` → `pnpm type-check` (sub-agent #2 confirmed `type` is not a valid script; `type-check` is).
+- Updated `docs/knowledge-library/technical/agent-troubleshooting-2026.md` — Added section 2.5 "ComfyUI Port Conflict (8188)" (sub-agent #3 found no dedicated ComfyUI port conflict section; troubleshooting was backend-port oriented).
 - Removed orphan `packages/frontend/src/features/audio/AudioAnalysisDisplay.tsx` (created by sub-agent #2 based on incorrect doc guidance).
 
 ## 2026-12-01 — Technical reference navigation
 
-- Updated `docs/knowledge-library/technical-reference.md` — Added quick-navigation table covering all 23 sections (architecture, API, SSE, notifications, 3D, service management, data models, GPU, Blender, audio analysis, frontend, common ops, errors, dev notes, memory monitoring, health page, vision, YouTube, 3D audio visualizer) so agents can jump directly to what they need instead of scanning 908 lines
+- Updated `docs/knowledge-library/technical/technical-reference.md` — Added quick-navigation table covering all 23 sections (architecture, API, SSE, notifications, 3D, service management, data models, GPU, Blender, audio analysis, frontend, common ops, errors, dev notes, memory monitoring, health page, vision, YouTube, 3D audio visualizer) so agents can jump directly to what they need instead of scanning 908 lines
 - Updated `docs/knowledge-library/index.md` — Technical Reference entry now mentions the quick-navigation table; "For AI Agents" step 1 points to it
 ## 2026-12-05 — Knowledge library additions
-- Added `docs/knowledge-library/go-tools-operator-summary-2026.md` → `#platform`
+- Added `docs/knowledge-library/platform/go-tools-operator-summary-2026.md` → `#platform`
 
-- Added `docs/knowledge-library/local-voice-stack-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/local-voice-stack-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/atomic-chat-integration-2026.md` → `#platform`
+- Added `docs/knowledge-library/platform/atomic-chat-integration-2026.md` → `#platform`
 
-- Added `docs/knowledge-library/retrieval-service-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/retrieval-service-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/beat-synced-transitions-studio-process-2026.md` → `#production`
+- Added `docs/knowledge-library/production/beat-synced-transitions-studio-process-2026.md` → `#production`
 
-- Added `docs/knowledge-library/transition-taxonomy-for-music-videos-2026.md` → `#creative`
+- Added `docs/knowledge-library/creative/transition-taxonomy-for-music-videos-2026.md` → `#creative`
 ## 2026-12-06 — Knowledge library additions
-- Added `docs/knowledge-library/ai-music-video-production-stills-first-identity-animation-drift-and-the-short-take-recipe-2026.md` → `#production`
+- Added `docs/knowledge-library/production/ai-music-video-production-stills-first-identity-animation-drift-and-the-short-take-recipe-2026.md` → `#production`
 ## 2026-12-08 — Knowledge library additions
-- Added `docs/knowledge-library/songwriting-craft-structure-hook-lyric-melody-energy-2026.md` → `#creative`
+- Added `docs/knowledge-library/creative/songwriting-craft-structure-hook-lyric-melody-energy-2026.md` → `#creative`
 
-- Added `docs/knowledge-library/songwriting-for-ai-engines-translating-craft-into-engine-vocabularies-2026.md` → `#creative`
+- Added `docs/knowledge-library/creative/songwriting-for-ai-engines-translating-craft-into-engine-vocabularies-2026.md` → `#creative`
 
-- Added `docs/knowledge-library/genre-writing-craft-phonk-synthwave-dubstep-trance-blues-and-rnb-soul-2026.md` → `#creative`
+- Added `docs/knowledge-library/creative/genre-writing-craft-phonk-synthwave-dubstep-trance-blues-and-rnb-soul-2026.md` → `#creative`
 ## 2026-12-10 — Knowledge library additions
-- Added `docs/knowledge-library/suno-dubstep-test-fire-packages-2026.md` → `#research`
+- Added `docs/knowledge-library/research/suno-dubstep-test-fire-packages-2026.md` → `#research`
 
-- Added `docs/knowledge-library/suno-dubstep-prompting-research-2026.md` → `#research`
+- Added `docs/knowledge-library/research/suno-dubstep-prompting-research-2026.md` → `#research`
 

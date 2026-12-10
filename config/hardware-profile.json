@@ -128,7 +128,7 @@
     "solo": ["demucs-separation", "x264-master-encode", "full-test-suite", "headed-verification"],
     "split_rule": "Capped jobs only; thread caps sum to <= 6 physical cores.",
     "never_together": [["demucs-separation", "x264-master-encode"], ["any-heavy-cpu-job", "headed-frame-time-measurement"], ["two-uncapped-torch-jobs"]],
-    "source": "docs/knowledge-library/ryzen-5500-cpu-playbook-2026.md section 4"
+    "source": "docs/knowledge-library/performance/ryzen-5500-cpu-playbook-2026.md section 4"
   },
   "workloads": {
     "faster_whisper": {
@@ -152,7 +152,7 @@
   },
   "scene_3d_budgets": {
     "owner": "T-VID-12",
-    "doc": "docs/knowledge-library/pascal-3d-budget-discipline-2026.md",
+    "doc": "docs/knowledge-library/performance/pascal-3d-budget-discipline-2026.md",
     "note": "Scene budgets land with T-VID-12's config; deliberately not duplicated here."
   },
   "risks": {

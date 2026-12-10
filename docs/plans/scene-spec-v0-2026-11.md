@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 **Area:** Video Pipeline & Storyboard (T-VID-05)
-**Source:** `docs/knowledge-library/3d-viz-code-harnesses-2026.md` (SceneCraft /
+**Source:** `docs/knowledge-library/creative/3d-viz-code-harnesses-2026.md` (SceneCraft /
 Holodeck patterns, spec-first argument);
 `docs/plans/frame-package-contract-2026-11.md` (passes);
 `docs/plans/lighting-look-rigs-2026-11.md` (lighting/lens/look);

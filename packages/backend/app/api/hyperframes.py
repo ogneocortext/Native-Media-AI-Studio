@@ -27,7 +27,7 @@ HYPERFRAMES_PROJECT = (
 # npx downloads and executes arbitrary code from the npm registry with no
 # lockfile and no hash verification. Every invocation can silently pull a
 # newly published, potentially malicious version (see
-# docs/knowledge-library/npx-best-practices-2026.md). We therefore:
+# docs/knowledge-library/technical/npx-best-practices-2026.md). We therefore:
 #   1. Prefer `pnpm exec hyperframes` (project-local, zero network, uses
 #      the lockfile-pinned version).
 #   2. Fall back to `npx --no --offline hyperframes` (refuses to download,

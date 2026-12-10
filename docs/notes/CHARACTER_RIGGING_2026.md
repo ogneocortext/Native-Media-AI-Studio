@@ -1,6 +1,6 @@
 # Character Rigging 2026 — Status & Decision
 
-> Rewritten 2026-09-03 (was a stub). Full audit: `docs/knowledge-library/character-driven-visualization-research.md`. Technique research: `docs/knowledge-library/silhouette-character-animation.md`.
+> Rewritten 2026-09-03 (was a stub). Full audit: `docs/knowledge-library/production/character-driven-visualization-research.md`. Technique research: `docs/knowledge-library/production/silhouette-character-animation.md`.
 
 ## Status
 

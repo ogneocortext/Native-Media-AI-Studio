@@ -30,7 +30,7 @@
         "@playwright/mcp@0.0.83"
       ],
       "enabled": true,
-      "security_note": "Version-pinned MCP server. Pre-install with 'pnpm add -D @playwright/mcp@0.0.83' then run offline. See docs/knowledge-library/npx-best-practices-2026.md."
+      "security_note": "Version-pinned MCP server. Pre-install with 'pnpm add -D @playwright/mcp@0.0.83' then run offline. See docs/knowledge-library/technical/npx-best-practices-2026.md."
     }
   }
 }

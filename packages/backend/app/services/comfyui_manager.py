@@ -1205,7 +1205,7 @@ class ComfyUIManager:
             via ``POST /api/integrations/comfyui/generate-video``. This legacy
             helper builds a bare KSampler workflow with no VAE-decode/save
             nodes and defaults to ``model.safetensors`` (a deleted FP16 weight
-            per knowledge-library/comfyui-workflows.md), so it is kept only
+            per knowledge-library/technical/comfyui-workflows.md), so it is kept only
             for backward compatibility and sanitizes all ComfyUI filenames.
         """
         import re

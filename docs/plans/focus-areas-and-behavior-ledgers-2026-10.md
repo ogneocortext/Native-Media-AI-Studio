@@ -81,7 +81,7 @@ backward** — the thing a changelog cannot show.
 - **Scope:** ACE-Step service, generation UI, prompt presets, Suno-side
   workflow support.
 - **State (2026-10-27):** service functional; agent-drive design exists
-  (`docs/knowledge-library/acestep-agent-drive-2026.md`). **ACE-Step
+  (`docs/knowledge-library/production/acestep-agent-drive-2026.md`). **ACE-Step
   agent-drive A1–A4 complete (T-MUS-01–03): A1 inspected vendored LM
   task types (LLMHandler, /create_random_sample, /format_input) and
   proposed /planning endpoints; A2 Windows smoke test completed
@@ -195,10 +195,10 @@ backward** — the thing a changelog cannot show.
 - **State (2026-10-27):** **music-video generation in Orion's environment
   is on owner-directed hold** — no rendering there until the storyboard is
   better. Local-platform work continues. Storyboard enrichment design:
-  `docs/knowledge-library/storyboard-enrichment-from-track-practice-2026.md`
+  `docs/knowledge-library/production/storyboard-enrichment-from-track-practice-2026.md`
   (S1–S4 are the music-video critical path). **Video Intros (owner,
   2026-10-25): intro recipe schema designed
-  (`docs/knowledge-library/video-intro-recipe-schema-2026-10.md`, T-VID-01);
+  (`docs/knowledge-library/production/video-intro-recipe-schema-2026-10.md`, T-VID-01);
   S1 spec written
   (`docs/plans/storyboard-enrichment-s1-spec-2026-10.md`, T-VID-03).
   First template render (T-VID-02) blocked by hold until storyboard gate
@@ -260,7 +260,7 @@ backward** — the thing a changelog cannot show.
 ### 3.7 Agent & Automation
 
 - **Scope:** `packages/backend/app/agents/` — the custom NMA agent;
-  design in `docs/knowledge-library/custom-agent-design.md`.
+  design in `docs/knowledge-library/ai/custom-agent-design.md`.
 - **State (2026-12-08):** deterministic pipeline orchestrator (fixed
   phases over the REST API, file-based state in `output/agent-state/`,
   retry/circuit breakers). **LLM loop acceptance test PASSED

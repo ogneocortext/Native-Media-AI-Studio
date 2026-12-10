@@ -335,7 +335,7 @@ S5(a) library capture on 2026-10-22, S5(b) track_lyrics_id provenance in
 the commit with subject `feat(storyboard): surface track_lyrics_id
 provenance on boards (Step 5 S5b)` (hash in the session report). No Step 5
 items remain open. Original proposal: owner-requested exploration; design
-source is `docs/knowledge-library/storyboard-enrichment-from-track-practice-2026.md`
+source is `docs/knowledge-library/production/storyboard-enrichment-from-track-practice-2026.md`
 (rules R1–R6 with the production evidence behind each). Goal: the
 storyboard generator stops taking only `theme + num_scenes` and starts
 consuming the track data the owner already has — the track-lyrics
@@ -380,7 +380,7 @@ references.
 
 **Status 2026-10-22: proposed, not started.** Owner-requested after
 the "ACE-Step AI agent" YouTube coverage; design source is
-`docs/knowledge-library/acestep-agent-drive-2026.md`. Goal: an agent
+`docs/knowledge-library/production/acestep-agent-drive-2026.md`. Goal: an agent
 can run the full plan → generate → critique → iterate loop against
 the studio's existing ACE-Step service (`tools/music-gen/server.py`
 plus the backend's `/api/music-gen` router), with the driving agent

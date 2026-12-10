@@ -723,7 +723,7 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
                 "triposr",
                 "stable_fast_3d",
             ],
-            "knowledge_library": "docs/knowledge-library/text-to-3d-options-2026.md",
+            "knowledge_library": "docs/knowledge-library/ai/text-to-3d-options-2026.md",
         }
 
     def list_models(self) -> list[dict[str, Any]]:

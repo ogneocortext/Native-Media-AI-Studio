@@ -49,7 +49,7 @@ class ComfyUIVideoWorkflowMixin:
         Uses the mm_sd15_v3 motion module and SD 1.5 checkpoint.
         Outputs as GIF via VideoHelperSuite or native GIF node.
         Honors an explicit motion_module/motion_lora when provided (see
-        knowledge-library/hardware-verified-models.md section2: 8 camera LoRAs,
+        knowledge-library/performance/hardware-verified-models.md section2: 8 camera LoRAs,
         weight 0.7-1.0, best with mm_sd_v15_v2).
         """
         # Select checkpoint - prefer SD 1.5 for AnimateDiff. Honor an

@@ -38,8 +38,8 @@ The visualizer (`unity-visualizer/`) is a standalone Unity project. It communica
 - E2E tests: `pnpm test` (Playwright, opt-in with `--e2e`)
 
 ## Related Knowledge Library Articles
-- `docs/knowledge-library/comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026.md` - Pascal dtype rules
-- `docs/knowledge-library/fp32-precision-and-model-sizing-for-gtx-1070-ti-pascal-8gb-november-2026.md` - VRAM sizing per model
-- `docs/knowledge-library/kv-cache-management-for-gtx-1070-ti-pascal-8gb-november-2026.md` - KV cache budgets
-- `docs/knowledge-library/best-utilizing-torch-2-14-cu126-on-gtx-1070-ti-pascal-8gb-november-2026.md` - torch 2.14 best practices
-- `docs/knowledge-library/character-adaptation-lora-best-practices-november-2026.md` - Character LoRA best practices
+- `docs/knowledge-library/technical/comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026.md` - Pascal dtype rules
+- `docs/knowledge-library/technical/fp32-precision-and-model-sizing-for-gtx-1070-ti-pascal-8gb-november-2026.md` - VRAM sizing per model
+- `docs/knowledge-library/technical/kv-cache-management-for-gtx-1070-ti-pascal-8gb-november-2026.md` - KV cache budgets
+- `docs/knowledge-library/technical/best-utilizing-torch-2-14-cu126-on-gtx-1070-ti-pascal-8gb-november-2026.md` - torch 2.14 best practices
+- `docs/knowledge-library/technical/character-adaptation-lora-best-practices-november-2026.md` - Character LoRA best practices

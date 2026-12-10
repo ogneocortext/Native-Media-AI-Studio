@@ -3,7 +3,7 @@
 The LLM path (``music_prompt_generator``) drafts a prompt and filters the
 result against a recognized-tag list. This module is the opposite shape:
 no model in the loop. The genre craft documented in
-``docs/knowledge-library/genre-writing-craft-phonk-synthwave-dubstep-trance-blues-and-rnb-soul-2026.md``
+``docs/knowledge-library/creative/genre-writing-craft-phonk-synthwave-dubstep-trance-blues-and-rnb-soul-2026.md``
 (tempo bands, signature sounds, failure modes) is encoded as data, and a
 brief (family / substyle / tempo / vocal / theme) is assembled into a
 paste-ready Suno v6 package: title, style string, Exclude Styles, and a

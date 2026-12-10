@@ -1,6 +1,6 @@
 """Stem pipeline tests: separation guard, stem-file serving, status, paths.
 
-Added per docs/knowledge-library/stem-system-evaluation-2026.md finding 3.5,
+Added per docs/knowledge-library/production/stem-system-evaluation-2026.md finding 3.5,
 which found only two tests covering the whole stem pipeline (both on the
 analysis endpoint's empty case) and none for the guard, the file server, the
 status endpoint, or path resolution.

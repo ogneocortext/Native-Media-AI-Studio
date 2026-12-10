@@ -107,5 +107,5 @@ less testing with this project's specific Blender 5.2 setup.
 
 - [Blender Lab MCP](https://projects.blender.org/lab/blender-mcp/) — Official Blender Foundation MCP server
 - [ahujasid/blender-mcp](https://github.com/ahujasid/blender-mcp) — Community bridge (this project's basis)
-- [docs/knowledge-library/blender-mcp.md](blender-mcp.md) — Current bridge documentation
+- [docs/knowledge-library/platform/blender-mcp.md](blender-mcp.md) — Current bridge documentation
 - [[/docs/knowledge-library/3d-viz-code-harnesses-2026]] — 3D code harness context

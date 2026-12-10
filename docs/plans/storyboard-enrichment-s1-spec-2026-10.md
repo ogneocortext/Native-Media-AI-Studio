@@ -2,7 +2,7 @@
 
 **Status:** Proposed  
 **Area:** Video Pipeline & Storyboard (T-VID-03)  
-**Source:** `docs/knowledge-library/storyboard-enrichment-from-track-practice-2026.md` §3, §5, R1  
+**Source:** `docs/knowledge-library/production/storyboard-enrichment-from-track-practice-2026.md` §3, §5, R1  
 **Next Actions:** `docs/plans/next-actions-2026-10.md` §5, S1  
 **Last Updated:** 2026-10-27
 

@@ -1,6 +1,6 @@
 {
   "$schema": "asset-budgets-v1",
-  "source_doc": "docs/knowledge-library/pascal-3d-budget-discipline-2026.md",
+  "source_doc": "docs/knowledge-library/performance/pascal-3d-budget-discipline-2026.md",
   "note": "Machine-readable source for the Pascal 3D budget table. The knowledge doc mirrors these numbers; change them here, not in prose. Consumed by tools/check-asset-budget.py today; gen3d decimation/ingest wiring is gated on owner approval (T-VID-12).",
   "target": "1080p60 real-time surfaces (Three.js / Unity). Offline Blender renders relax per-frame numbers, but the texture-memory rules still bind on the 8 GB card.",
   "roles": {

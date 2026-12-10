@@ -4,7 +4,7 @@ description: >-
   Optimize a Pascal (sm_61) GPU — GTX 1070 Ti — for maximum AI inference
   speed on 8 GB VRAM. Detects the GPU, checks the driver ceiling, applies
   PyTorch Pascal runtime settings, and reports VRAM/optimization status.
-  Based on docs/knowledge-library/pascal-gpu-optimization-2026.md (October
+  Based on docs/knowledge-library/performance/pascal-gpu-optimization-2026.md (October
   2026 research).
 ---
 

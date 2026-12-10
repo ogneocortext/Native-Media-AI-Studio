@@ -45,7 +45,7 @@ class ComfyUIWanWorkflowMixin:
         """
         Build a Wan 2.2 TI2V-5B GGUF video workflow for ComfyUI.
 
-        8GB/Pascal notes (see knowledge-library/video-generation-vram-2026.md
+        8GB/Pascal notes (see knowledge-library/ai/video-generation-vram-2026.md
         + pascal-gpu-optimization-2026.md): Pascal (sm_61) has no BF16/Tensor
         cores, so precision is fp16 (never bf16). T5 stays CPU-offloaded and
         VAE decode uses tiling to stay under 8GB.

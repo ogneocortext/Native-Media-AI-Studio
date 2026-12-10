@@ -124,7 +124,7 @@ function Start-LocaltunnelTunnel {
     # pull a newly published malicious version. -y suppresses the interactive
     # install prompt because this script runs unattended. With a pinned
     # version, -y is safe: we know exactly what code will execute.
-    # See docs/knowledge-library/npx-best-practices-2026.md.
+    # See docs/knowledge-library/technical/npx-best-practices-2026.md.
     $proc = Start-Process -FilePath 'cmd.exe' -ArgumentList @(
         '/c', "npx -y localtunnel@2.0.2 --port $Port"
     ) -NoNewWindow -PassThru -RedirectStandardOutput $logFile -RedirectStandardError $errFile

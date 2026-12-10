@@ -16,7 +16,7 @@ What actually settled it is that essentia's RhythmExtractor2013 is a better
 algorithm on this material, not that it was in a majority. So the primary is
 trusted as the authority and the others only corroborate or contradict it.
 
-See docs/knowledge-library/track-similarity-measurement-2026.md, section 6a.
+See docs/knowledge-library/research/track-similarity-measurement-2026.md, section 6a.
 """
 
 from __future__ import annotations

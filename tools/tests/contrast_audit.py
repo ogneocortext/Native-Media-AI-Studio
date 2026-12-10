@@ -1,6 +1,6 @@
 """Design auditor: contrast (WCAG + APCA) + axe-core + mobile checks.
 
-Layers (see docs/knowledge-library/design-auditing-2026.md):
+Layers (see docs/knowledge-library/creative/design-auditing-2026.md):
   1. Computed contrast per visible text node (WCAG ratio + APCA Lc).
   2. axe-core engine rules (wcag2a + wcag2aa tags only).
   3. Mobile viewport: horizontal overflow + sub-24px targets.

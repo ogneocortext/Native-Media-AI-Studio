@@ -12,7 +12,7 @@ endpoint URLs previously duplicated across:
 
 All calls share one module-level session (same rationale as
 ``core/comfyui_client.get_shared_session`` -- see
-knowledge-library/backend-debugging-guide.md section Adapter Connection Reuse).
+knowledge-library/technical/backend-debugging-guide.md section Adapter Connection Reuse).
 
 Ollama 0.40.14 compatibility note (2026-11-03):
    - OpenAI-compatible endpoints (/v1/chat/completions, /v1/completions,
@@ -675,7 +675,7 @@ async def generate_content(
         think: Thinking mode (bool or ``"high"``/``"medium"``/``"low"``/``"max"``).
             Note: /api/generate does not honor ``think`` reliably for Qwen3.5/
             DeepSeek models -- prefer ``/api/chat`` with ``think=False`` for
-            those. See docs/knowledge-library/ollama-thinking-structured-outputs.md.
+            those. See docs/knowledge-library/ai/ollama-thinking-structured-outputs.md.
 
     Bounded by ``asyncio.timeout(timeout)``."""
     payload: dict[str, Any] = {

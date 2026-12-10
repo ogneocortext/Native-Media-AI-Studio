@@ -10,7 +10,7 @@
  *  - It does not rank "similar tracks". Measured on this library librosa's tempo
  *    is grid-quantised and octave-aliased, and chroma fails a white-noise control,
  *    so any similarity ordering would present noise as a recommendation. See
- *    docs/knowledge-library/track-similarity-measurement-2026.md.
+ *    docs/knowledge-library/research/track-similarity-measurement-2026.md.
  *  - It does not autoplay. Opening a detail modal should be silent.
  */
 import { useCallback, useEffect, useRef, useState } from "react";

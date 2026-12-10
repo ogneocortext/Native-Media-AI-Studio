@@ -13,7 +13,7 @@
     "Pick style from styles[genre] → use prompt_template + render preset → POST /api/video/generate-section → poll GET /api/jobs/{id}"
   ],
   "ollama_integration": {
-    "doc": "knowledge-library/integration-ollama.md",
+    "doc": "knowledge-library/platform/integration-ollama.md",
     "api": "POST /api/integrations/ollama/chat",
     "models": "GET /api/integrations/ollama/models",
     "tool_calling": true,
@@ -26,8 +26,8 @@
       "phase": 1,
       "name": "upload_and_analyze",
       "docs": [
-        "knowledge-library/music-video-production.md#Pipeline Architecture",
-        "knowledge-library/technical-reference.md#Audio Analysis Service"
+        "knowledge-library/production/music-video-production.md#Pipeline Architecture",
+        "knowledge-library/technical/technical-reference.md#Audio Analysis Service"
       ],
       "apis": ["POST /api/audio/upload", "POST /api/audio/analyze"],
       "required_params": ["file (MP3/WAV/FLAC, 500MB)"],
@@ -45,8 +45,8 @@
       "phase": 2,
       "name": "configure_style",
       "docs": [
-        "knowledge-library/prompt-engineering.md#By Music Genre",
-        "knowledge-library/prompt-engineering.md#Prompt Structure"
+        "knowledge-library/production/prompt-engineering.md#By Music Genre",
+        "knowledge-library/production/prompt-engineering.md#Prompt Structure"
       ],
       "prompt_format": "[Shot Size] + [Camera Angle] + [Subject] + [Action] + [Setting] + [Lighting] + [Mood] + [Style]",
       "outputs": [
@@ -60,9 +60,9 @@
       "phase": 3,
       "name": "generate_per_section",
       "docs": [
-        "knowledge-library/comfyui-workflows.md",
-        "knowledge-library/3d-rendering.md",
-        "knowledge-library/blender-mcp.md"
+        "knowledge-library/technical/comfyui-workflows.md",
+        "knowledge-library/creative/3d-rendering.md",
+        "knowledge-library/platform/blender-mcp.md"
       ],
       "apis": [
         "POST /api/video/generate-section",
@@ -89,7 +89,7 @@
       "phase": 4,
       "name": "export_and_publish",
       "docs": [
-        "knowledge-library/youtube-optimization.md",
+        "knowledge-library/production/youtube-optimization.md",
         "docs/guides/FILE_MANAGEMENT.md"
       ],
       "tasks": [
@@ -102,7 +102,7 @@
   "styles": {
     "happy": {
       "label": "Happy / Upbeat",
-      "doc": "knowledge-library/prompt-engineering.md#🎉 Happy / Upbeat",
+      "doc": "knowledge-library/production/prompt-engineering.md#🎉 Happy / Upbeat",
       "keywords": [
         "upbeat",
         "bright",
@@ -128,7 +128,7 @@
     },
     "calm": {
       "label": "Calm / Chill",
-      "doc": "knowledge-library/prompt-engineering.md#🌊 Calm / Chill",
+      "doc": "knowledge-library/production/prompt-engineering.md#🌊 Calm / Chill",
       "keywords": [
         "peaceful",
         "serene",
@@ -154,7 +154,7 @@
     },
     "dark": {
       "label": "Dark / Moody",
-      "doc": "knowledge-library/prompt-engineering.md#🌑 Dark / Moody",
+      "doc": "knowledge-library/production/prompt-engineering.md#🌑 Dark / Moody",
       "keywords": [
         "moody",
         "atmospheric",
@@ -179,7 +179,7 @@
     },
     "electronic": {
       "label": "Electronic / Synthwave",
-      "doc": "knowledge-library/prompt-engineering.md#🤖 Electronic / Synthwave",
+      "doc": "knowledge-library/production/prompt-engineering.md#🤖 Electronic / Synthwave",
       "keywords": [
         "neon",
         "futuristic",
@@ -204,7 +204,7 @@
     },
     "natural": {
       "label": "Natural / Organic",
-      "doc": "knowledge-library/prompt-engineering.md#🌿 Natural / Organic",
+      "doc": "knowledge-library/production/prompt-engineering.md#🌿 Natural / Organic",
       "keywords": [
         "organic",
         "earthy",
@@ -285,7 +285,7 @@
     }
   },
   "youtube": {
-    "doc": "knowledge-library/youtube-optimization.md",
+    "doc": "knowledge-library/production/youtube-optimization.md",
     "title_template": "[Artist] - [Song] (Official Music Video)",
     "first_3s": "most striking chorus moment, not slow intro",
     "ctr_target": "4-10% (15%+ viral)",

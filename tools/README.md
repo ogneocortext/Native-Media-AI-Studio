@@ -112,7 +112,7 @@ setx BLENDERMCP_SKETCHFAB_API_KEY "your_token_here"
 Add-Content .env "BLENDERMCP_SKETCHFAB_API_KEY=your_token_here"
 ```
 
-See `../.kilo/skills/blender-mcp/SKILL.md` and `../docs/knowledge-library/blender-mcp.md` for full documentation.
+See `../.kilo/skills/blender-mcp/SKILL.md` and `../docs/knowledge-library/platform/blender-mcp.md` for full documentation.
 
 ## ComfyUI MCP
 

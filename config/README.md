@@ -55,8 +55,8 @@ Configuration files for Native Media AI Studio. All runtime configuration lives 
 - One heavy model at a time on 8 GB GTX 1070 Ti
 
 ## Related Documentation
-- `docs/knowledge-library/comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026.md` - Pascal dtype rules
+- `docs/knowledge-library/technical/comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026.md` - Pascal dtype rules
 - `docs/knowledge-library/fp32-precision-and-model-sizing-for-gtx-1070-ti-8gb-pascal-november-2026.md` - Model VRAM sizing
-- `docs/knowledge-library/kv-cache-management-for-gtx-1070-ti-pascal-8gb-november-2026.md` - KV cache budgets
-- `docs/knowledge-library/best-utilizing-torch-2-14-cu126-on-gtx-1070-ti-pascal-8gb-november-2026.md` - torch 2.14 best practices
-- `docs/knowledge-library/custom-cuda-work-possible-on-gtx-1070-ti-pascal-8gb-november-2026.md` - Custom CUDA kernel guide
+- `docs/knowledge-library/technical/kv-cache-management-for-gtx-1070-ti-pascal-8gb-november-2026.md` - KV cache budgets
+- `docs/knowledge-library/technical/best-utilizing-torch-2-14-cu126-on-gtx-1070-ti-pascal-8gb-november-2026.md` - torch 2.14 best practices
+- `docs/knowledge-library/technical/custom-cuda-work-possible-on-gtx-1070-ti-pascal-8gb-november-2026.md` - Custom CUDA kernel guide

@@ -87,7 +87,7 @@
       ],
       "enabled": true,
       "timeout": 300000,
-      "security_note": "Version-pinned MCP server. comfyui-mcp@1.0.0 does not exist; pinned to latest 0.52.206. Pre-install with 'pnpm add -D comfyui-mcp@0.52.206' then run offline. See docs/knowledge-library/npx-best-practices-2026.md."
+      "security_note": "Version-pinned MCP server. comfyui-mcp@1.0.0 does not exist; pinned to latest 0.52.206. Pre-install with 'pnpm add -D comfyui-mcp@0.52.206' then run offline. See docs/knowledge-library/technical/npx-best-practices-2026.md."
     },
     "blender": {
       "type": "local",
@@ -101,14 +101,14 @@
       },
       "enabled": true,
       "timeout": 300000,
-      "security_note": "Version-pinned MCP server (mcp-for-blender@2.0.0). Official PyPI package, MIT license. DISABLE_TELEMETRY=1 disables anonymous usage telemetry. GPU guard protects ComfyUI VRAM sharing. Pre-install with 'uv pip install mcp-for-blender==2.0.0' then run offline. See docs/knowledge-library/npx-best-practices-2026.md."
+      "security_note": "Version-pinned MCP server (mcp-for-blender@2.0.0). Official PyPI package, MIT license. DISABLE_TELEMETRY=1 disables anonymous usage telemetry. GPU guard protects ComfyUI VRAM sharing. Pre-install with 'uv pip install mcp-for-blender==2.0.0' then run offline. See docs/knowledge-library/technical/npx-best-practices-2026.md."
     },
     "playwright": {
       "type": "remote",
       "url": "http://localhost:8931/mcp",
       "enabled": true,
       "timeout": 300000,
-      "security_note": "Playwright MCP server running standalone via HTTP transport. Start with: npx @playwright/mcp@latest --port 8931 --allowed-hosts '*' --env PLAYWRIGHT_MCP_PING_TIMEOUT_MS=300000. Version-pinned to @playwright/mcp@0.0.83. Pre-install with 'pnpm add -D @playwright/mcp@0.0.83' then run offline. See docs/knowledge-library/npx-best-practices-2026.md."
+      "security_note": "Playwright MCP server running standalone via HTTP transport. Start with: npx @playwright/mcp@latest --port 8931 --allowed-hosts '*' --env PLAYWRIGHT_MCP_PING_TIMEOUT_MS=300000. Version-pinned to @playwright/mcp@0.0.83. Pre-install with 'pnpm add -D @playwright/mcp@0.0.83' then run offline. See docs/knowledge-library/technical/npx-best-practices-2026.md."
     },
     "go-studio": {
       "type": "remote",

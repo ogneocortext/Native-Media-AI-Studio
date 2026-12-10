@@ -1,7 +1,7 @@
 """Texture a GLB mesh: T0 vertex-color bake and/or T1 concept projection.
 
 Implements the texture-generation stage spec'd in
-docs/knowledge-library/texture-generation-stage-for-ai-generated-3d-assets-2026.md.
+docs/knowledge-library/technical/texture-generation-stage-for-ai-generated-3d-assets-2026.md.
 
 Runs headless under Blender (same invocation pattern as decimate_glb.py):
 

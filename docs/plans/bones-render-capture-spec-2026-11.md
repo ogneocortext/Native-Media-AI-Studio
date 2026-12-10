@@ -2,10 +2,10 @@
 
 **Status:** Proposed
 **Area:** Video Pipeline & Storyboard (T-VID-17)
-**Source:** `docs/knowledge-library/3d-bones-ai-skin-pipeline-2026.md` §5 Gap 5;
-`docs/knowledge-library/ryzen-5500-cpu-playbook-2026.md` (lanes);
+**Source:** `docs/knowledge-library/technical/3d-bones-ai-skin-pipeline-2026.md` §5 Gap 5;
+`docs/knowledge-library/performance/ryzen-5500-cpu-playbook-2026.md` (lanes);
 `config/hardware-profile.json`;
-`docs/knowledge-library/three-js-render-motion-2026.md` (clock discipline);
+`docs/knowledge-library/creative/three-js-render-motion-2026.md` (clock discipline);
 `docs/plans/frame-package-contract-2026-11.md` (the output contract)
 **Decides:** none — design only; engine invocation and render jobs wait on
 the owner's word.

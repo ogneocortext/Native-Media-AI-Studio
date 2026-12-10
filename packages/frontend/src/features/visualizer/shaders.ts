@@ -19,7 +19,7 @@
 //   smooth gradients. Every preset should run its finished `color` through
 //   `${outputGrade(k)}` before gl_FragColor. k is the rolloff strength
 //   (~1.2-1.4; higher = harder knee). See
-//   docs/knowledge-library/shader-color-science-2026.md.
+//   docs/knowledge-library/creative/shader-color-science-2026.md.
 const OKLCH_TO_LINEAR_SRGB = `
     vec3 oklch_to_linear_srgb(vec3 lch) {
       float L = lch.x; float C = lch.y; float H = radians(lch.z);
@@ -581,7 +581,7 @@ export const SHADER_PRESETS = {
   // v4: palette sweep in Oklch (no mid-sweep chroma dip, even hue velocity;
   // endpoints precomputed offline), +/-0.5 LSB hash dither after the tonemap
   // to kill 8-bit gradient banding.
-  // Research: docs/knowledge-library/shader-color-science-2026.md
+  // Research: docs/knowledge-library/creative/shader-color-science-2026.md
   // ============================================================
   abstractWaves: `
     precision highp float;
@@ -606,7 +606,7 @@ export const SHADER_PRESETS = {
     // endpoint chroma at t=0.25 and decelerates through violet.
     // Endpoints are converted once, offline; the sweep itself is 3
     // lerps + this function.
-    // See docs/knowledge-library/shader-color-science-2026.md
+    // See docs/knowledge-library/creative/shader-color-science-2026.md
     ${OKLCH_TO_LINEAR_SRGB}
 
     void main() {

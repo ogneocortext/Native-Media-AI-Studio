@@ -118,7 +118,7 @@ _TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
         },
     },
     # ---- Remix / mashup (remix plan B1; contracts in
-    #      docs/knowledge-library/mcp-contracts-2026.md) ----
+    #      docs/knowledge-library/platform/mcp-contracts-2026.md) ----
     "remix_list_sources": {
         "type": "object",
         "properties": {},
@@ -380,7 +380,7 @@ def validate_tool_call(tool_name: str, args: dict[str, Any]) -> dict[str, Any]:
 # Every in-repo bridge returns the standard MCP CallToolResult envelope:
 # ``{content: [{type, ...}], isError?: bool, structuredContent?: dict}``.
 # Per-tool *payload* shapes are documented prose in
-# ``docs/knowledge-library/mcp-contracts-2026.md``; what is enforceable here
+# ``docs/knowledge-library/platform/mcp-contracts-2026.md``; what is enforceable here
 # is the envelope contract itself — a malformed envelope breaks every MCP
 # client regardless of what the text payload says.
 # ---------------------------------------------------------------------------

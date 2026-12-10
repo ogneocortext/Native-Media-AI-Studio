@@ -2,7 +2,7 @@
 """Organizational consistency checker.
 
 Implements the mechanical rules of
-docs/knowledge-library/organizational-consistency-2026.md:
+docs/knowledge-library/production/organizational-consistency-2026.md:
   R1  one task-block format (em-dash heading, five fields, status vocab,
       no placeholder or duplicate IDs)
   R2  one primary category per knowledge doc in index.md

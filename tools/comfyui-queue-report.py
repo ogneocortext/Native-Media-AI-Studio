@@ -173,7 +173,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print("\nRead-only. Cancelling prompts is deliberate: a queued prompt may be "
           "real work\nfrom another tool. See "
-          "docs/knowledge-library/backend-debugging-guide.md")
+          "docs/knowledge-library/technical/backend-debugging-guide.md")
     return 0
 
 

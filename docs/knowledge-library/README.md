@@ -32,48 +32,42 @@ Git for Windows runs hooks through its bundled `sh` regardless.
 ```
 knowledge-library/
 ├── .obsidian/              ← Obsidian configuration (gitignored)
-├── index.md                ← Start here (115 docs indexed, counts reconciled 2026-11-05)
+├── index.md                ← Start here
 ├── tagging-guide.md        ← Hierarchical tagging system (2026-09-29)
 ├── knowledge-tracker.md   ← Tag migration record (2026-09-29)
 ├── README.md               ← This file
-├── music-video-production.md
-├── youtube-optimization.md
-├── technical-reference.md  ← Architecture + API + GPU (2026-09-05)
-├── comfyui-workflows.md
-├── blender-mcp.md
-├── hunyuan3d-setup.md
-├── three-js-studio.md
-├── 3d-rendering.md
-├── visualization-effects.md
-├── 2d-visualization-2026.md
-├── audio-reactive-production.md
-├── silhouette-character-animation.md
-├── character-driven-visualization-research.md
-├── hardware-verified-models.md
-├── prompt-engineering.md
-├── integration-ollama.md
-├── ai-agent-navigation.md
-├── backend-debugging-guide.md
-├── ollama-benchmarks.md / coding-benchmarks.md / ollama-thinking-structured-outputs.md
-├── kilo-code-subagent-*.md
-├── remotion-guide.md / ai-video-trends-2026.md
-├── codebase.json / api-registry.json / mcp-registry.json / prompts.json / agent.manifest.json
+├── log.md / _schema.md     ← Change log / frontmatter schema
+├── production/             ← 🎬 Production Pipeline docs
+├── technical/              ← 🛠️ Technical Implementation docs
+├── platform/               ← 🎮 MCP & Platform Integrations docs
+├── creative/               ← 🎨 Creative & Visual docs
+├── performance/            ← ⚙️ Performance & Hardware docs
+├── ai/                     ← 🤖 AI & ML docs
+├── research/               ← 📊 Research & Reference docs
+├── benchmarks/             ← Benchmark data files (JSON)
+├── blender-api-grounding/  ← External bpy API reference (own schema)
+├── *.json                  ← Machine-readable companions — tools read
+│                             these at fixed root paths; do not move
 └── Knowledge Graph.canvas  ← Visual overview
 ```
 
-### Logical Organization (2026-09-29)
+### Organization (2026-12-10)
 
-The library is now organized into 7 logical categories (see `index.md`):
+Content documents live in **physical subdirectories matching their primary
+tag** — the same 7 categories `index.md` groups by:
 
-1. **🎬 Production Pipeline** — Workflow & creative guides (16 docs)
-2. **🛠️ Technical Implementation** — Code & systems (19 docs)
-3. **🎮 MCP & Platform Integrations** — Platform-specific tools (12 docs)
-4. **🎨 Creative & Visual** — Design & effects (22 docs)
-5. **⚙️ Performance & Hardware** — Optimization (7 docs)
-6. **🤖 AI & ML** — Models & training (18 docs)
-7. **📊 Research & Reference** — Industry analysis (17 docs)
+1. **production/** — Production Pipeline (26 docs)
+2. **technical/** — Technical Implementation (66 docs)
+3. **platform/** — MCP & Platform Integrations (16 docs)
+4. **creative/** — Creative & Visual (28 docs)
+5. **performance/** — Performance & Hardware (12 docs)
+6. **ai/** — AI & ML (31 docs)
+7. **research/** — Research & Reference (27 docs)
 
-See tagging-guide.md for the new hierarchical tagging system.
+Wiki-links (`[[name]]`) resolve by basename, so links survive the layout.
+Path references use `docs/knowledge-library/<category>/<name>.md`.
+
+See tagging-guide.md for the hierarchical tagging system.
 
 ## Key Features
 

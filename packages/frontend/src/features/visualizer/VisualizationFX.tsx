@@ -365,7 +365,7 @@ export function PostFX({
     phrasePulse.current *= 0.88;
     // Safe mode (prefers-reduced-motion): halve flash-driven gain and cap the
     // ceiling so strobe-like bloom punches stay below seizure-trigger levels
-    // (WCAG 2.3.1 — see docs/knowledge-library/3d-visualization-best-practices-2026.md).
+    // (WCAG 2.3.1 — see docs/knowledge-library/creative/3d-visualization-best-practices-2026.md).
     const beatGain = safeMode ? 0.17 : 0.35;
     const phraseGain = safeMode ? 0.12 : 0.25;
     const bloomCap = safeMode ? 0.55 : 0.9;

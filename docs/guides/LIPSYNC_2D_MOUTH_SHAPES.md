@@ -12,7 +12,7 @@
 
 Use this instead of MuseTalk when the avatar is an **illustration / anime
 portrait**. MuseTalk's 256 px photoreal prior destroys drawn lip line work
-(see `knowledge-library/musetalk-quality-and-stylized-lip-sync-options-2026.md`).
+(see `knowledge-library/ai/musetalk-quality-and-stylized-lip-sync-options-2026.md`).
 This pipeline never generates the whole face — it swaps a small set of
 mouth-shape patches timed by phoneme cues, so everything outside the mouth
 stays pixel-identical to the source art.
@@ -116,7 +116,7 @@ the avatar's own edges raised the mouth assets to ~9–9.5/10 on the QA sheet
 - ffmpeg mux: `-c:v libx264 -pix_fmt yuv420p -c:a aac -b:a 192k
   -ar 44100 -ac 2 -color_primaries bt709 -color_trc bt709
   -colorspace bt709 -movflags +faststart` — the compatibility settings from
-  `knowledge-library/mp4-encoding-for-maximum-player-compatibility-2026.md`
+  `knowledge-library/technical/mp4-encoding-for-maximum-player-compatibility-2026.md`
   (24 kHz mono AAC made WMP refuse the file; do not regress this).
 
 ## Step 5 — Optional 720p deliverable

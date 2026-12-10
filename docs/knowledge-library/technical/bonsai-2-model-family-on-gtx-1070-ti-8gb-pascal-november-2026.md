@@ -16,7 +16,7 @@ type: synthesis
 ---
 
 > [!info] Purpose
-> Single source of truth for PrismML's bonsai-2 model family on this workstation (GTX 1070 Ti / 8 GB VRAM / Pascal sm_61), dated November 2026. Consolidates facts scattered across `docs/agents/local-model-inventory.md`, `docs/architecture/decision-log.md` (D89), `docs/knowledge-library/hardware-verified-models.md`, `docs/knowledge-library/ollama-utilization-2026.md`, `docs/knowledge-library/integration-ollama.md`, `docs/knowledge-library/ollama-benchmarks.md`, `docs/knowledge-library/ollama-prompting-2026.md`, `docs/knowledge-library/ollama-thinking-structured-outputs.md`, `docs/knowledge-library/vision-model-reliability-2026.md`, `docs/knowledge-library/kv-cache-management-for-gtx-1070-ti-pascal-8gb-november-2026.md`, `packages/backend/app/api/integrations_config.py`, and `packages/backend/app/api/audio_analysis.py`. If a fact here conflicts with a source doc, this document wins and the source doc should be corrected.
+> Single source of truth for PrismML's bonsai-2 model family on this workstation (GTX 1070 Ti / 8 GB VRAM / Pascal sm_61), dated November 2026. Consolidates facts scattered across `docs/agents/local-model-inventory.md`, `docs/architecture/decision-log.md` (D89), `docs/knowledge-library/performance/hardware-verified-models.md`, `docs/knowledge-library/ai/ollama-utilization-2026.md`, `docs/knowledge-library/platform/integration-ollama.md`, `docs/knowledge-library/research/ollama-benchmarks.md`, `docs/knowledge-library/ai/ollama-prompting-2026.md`, `docs/knowledge-library/ai/ollama-thinking-structured-outputs.md`, `docs/knowledge-library/ai/vision-model-reliability-2026.md`, `docs/knowledge-library/technical/kv-cache-management-for-gtx-1070-ti-pascal-8gb-november-2026.md`, `packages/backend/app/api/integrations_config.py`, and `packages/backend/app/api/audio_analysis.py`. If a fact here conflicts with a source doc, this document wins and the source doc should be corrected.
 
 ---
 
@@ -56,7 +56,7 @@ Skill-routing eval (`tools/evals/run-skill-routing-evals.py`, 40 cases):
 | Verified features | chat, vision | chat, vision | chat |
 | PONG smoke test | ✅ | ✅ | ✅ |
 
-**Thinking mode:** bonsai-2 is thinking-capable (same qwen3.5 architecture family). For code generation and structured output, use `/api/chat` with `think: false` — see `docs/knowledge-library/ollama-thinking-structured-outputs.md`. Do not use `/api/generate` with `think: false` for Qwen3.5-family models; it does not reliably emit JSON.
+**Thinking mode:** bonsai-2 is thinking-capable (same qwen3.5 architecture family). For code generation and structured output, use `/api/chat` with `think: false` — see `docs/knowledge-library/ai/ollama-thinking-structured-outputs.md`. Do not use `/api/generate` with `think: false` for Qwen3.5-family models; it does not reliably emit JSON.
 
 ## Model-specific usage guidance
 

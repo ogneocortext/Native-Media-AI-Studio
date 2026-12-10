@@ -10,7 +10,7 @@ Consolidation point for logic previously copy-pasted across:
 
 Using this module gives every ComfyUI caller:
 - one shared ``aiohttp`` session for stateless routes (no per-request
-  ``ClientSession()`` churn aEUR" see knowledge-library/backend-debugging-guide.md
+  ``ClientSession()`` churn aEUR" see knowledge-library/technical/backend-debugging-guide.md
   Asection Adapter Connection Reuse),
 - one filename/subfolder sanitizer (path-traversal safe),
 - one history/queue/view implementation handling both ComfyUI queue shapes,

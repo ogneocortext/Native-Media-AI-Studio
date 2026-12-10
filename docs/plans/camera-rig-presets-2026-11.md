@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 **Area:** Video Pipeline & Storyboard (T-VID-11)
-**Source:** `docs/knowledge-library/higgsfield-comfyui-challenge-2026.md`
+**Source:** `docs/knowledge-library/technical/higgsfield-comfyui-challenge-2026.md`
 §The 8 recreations #5 (Backlot); `docs/plans/tasks/video-pipeline-and-storyboard.md` T-VID-11
 **Decides:** none — design only; the adapter change waits on the owner's word.
 **Last Updated:** 2026-11-07

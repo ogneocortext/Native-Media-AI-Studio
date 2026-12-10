@@ -122,7 +122,7 @@ short loops and plates.
 - [[video-model-test-protocol-2026]] — existing LTX/Mochi 8GB viability protocol for this exact GPU (GTX 1070 Ti, Pascal sm_61); run WanGP candidates through it
 - [[social-platform-video-research-2026]] — transparent overlays, reference-video breakdown
 - [[hyperframes-results-improvement-2026]] — F4 art direction (plates feed this)
-- `docs/knowledge-library/python-environment-management.md` — Pascal wheel matrix
+- `docs/knowledge-library/technical/python-environment-management.md` — Pascal wheel matrix
 - https://github.com/deepbeepmeep/Wan2GP — upstream
 
 _Last updated: 2026-10-06_

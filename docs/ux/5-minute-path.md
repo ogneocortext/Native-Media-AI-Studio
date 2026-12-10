@@ -4,7 +4,7 @@
 `docs/plans/creative-onboarding-ux-2026-10.md` (O3) for what shipped and
 what was deferred.
 **Plan:** `docs/plans/creative-onboarding-ux-2026-10.md` (Priority 3, O2)
-**Evidence:** `docs/knowledge-library/creative-onboarding-patterns-2026.md`
+**Evidence:** `docs/knowledge-library/research/creative-onboarding-patterns-2026.md`
 (O1 teardowns — CapCut / DaVinci Resolve / Runway)
 **Constitution:** design-philosophy principles 1 (stage leads), 3 (every
 async state is designed), 6 (keyboard on the stage), 7 (less, but better).

@@ -60,7 +60,7 @@ LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
 SKIP_EXTS = {".mp4", ".mov", ".png", ".jpg", ".jpeg", ".gif", ".webp",
              ".wav", ".mp3", ".onnx", ".bin", ".gguf", ".zip", ".log"}
 LIBRARY_NAV = {"docs/knowledge-library/index.md",
-               "docs/knowledge-library/ai-agent-navigation.md"}
+               "docs/knowledge-library/platform/ai-agent-navigation.md"}
 
 # (source path, target) pairs that are intentional, with the reason.
 # Keep this list short and honest: every entry is a reference a reader

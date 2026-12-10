@@ -37,7 +37,7 @@ Five YouTube tutorials run through Gemini 3.5 Flash Lite in Google AI Studio, pr
   - **Caveat added 2026-10-02.** "Implemented" meant *written*, not *working*.
     `suno_enhancer.py` had never produced a single output file: it aborted at
     step 5 on every run, with five defects stacked behind that first one. See
-    `docs/knowledge-library/ai-music-mastering-stems-2026.md` §6 for what was
+    `docs/knowledge-library/production/ai-music-mastering-stems-2026.md` §6 for what was
     actually wrong and what it measured once fixed. Treat any guide in this
     folder as "written, unverified" until it has been run end to end.
   - **01 — UVR5 hierarchical separation** → `source_separation.py`

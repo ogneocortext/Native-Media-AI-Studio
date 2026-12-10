@@ -2,7 +2,7 @@
  * Render-loop easing utilities (three-js-studio plan F3).
  *
  * The six cubic-bezier "anchors" from
- * docs/knowledge-library/three-js-render-motion-2026.md §3 —
+ * docs/knowledge-library/creative/three-js-render-motion-2026.md §3 —
  * the shared motion-craft vocabulary for the studio. Before
  * this module the anchors existed only as guidance text in
  * `sceneGuidelines.ts`; the render loop accumulated raw

@@ -199,4 +199,4 @@ The field also has a "Show background image" toggle for A/B compare without relo
 - **API:** `docs/guides/API_REFERENCE.md` (`POST /audio/analyze`, `POST /video/generate-section` → `GET /jobs/{id}`)
 - **Live reactive 3D preview:** "Three.js Studio" section above
 
-*For Classic tabbed workflow details, open `knowledge-library/music-video-production.md` in Obsidian — this guide intentionally does not repeat it.*
+*For Classic tabbed workflow details, open `knowledge-library/production/music-video-production.md` in Obsidian — this guide intentionally does not repeat it.*

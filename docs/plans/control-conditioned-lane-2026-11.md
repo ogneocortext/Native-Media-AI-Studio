@@ -3,8 +3,8 @@
 **Status:** Proposed
 **Area:** Video Pipeline & Storyboard (T-VID-14)
 **Source:** `docs/plans/frame-package-contract-2026-11.md` (inputs);
-`docs/knowledge-library/3d-bones-ai-skin-pipeline-2026.md` §5 Gap 2;
-`docs/knowledge-library/browser-character-pipeline-verdicts-2026.md` §5;
+`docs/knowledge-library/technical/3d-bones-ai-skin-pipeline-2026.md` §5 Gap 2;
+`docs/knowledge-library/production/browser-character-pipeline-verdicts-2026.md` §5;
 `config/hardware-profile.json` (lanes/VRAM);
 `packages/backend/app/adapters/comfyui.py`, `config/comfyui/workflows/`
 **Decides:** none — design only; implementation waits on the owner's word.

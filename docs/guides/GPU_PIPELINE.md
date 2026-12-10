@@ -194,6 +194,6 @@ torch==2.14.0+cu126
 
 - **Wizard flow:** `MUSIC_VIDEO_GUIDE.md` (3 steps)
 - **File ops:** `FILE_MANAGEMENT.md` (covers, rename, duplicates)
-- **YouTube Shorts safe zones / titles:** `knowledge-library/youtube-optimization.md`
-- **Prompt formula:** `knowledge-library/prompt-engineering.md`
+- **YouTube Shorts safe zones / titles:** `knowledge-library/production/youtube-optimization.md`
+- **Prompt formula:** `knowledge-library/production/prompt-engineering.md`
 - **API:** `docs/guides/API_REFERENCE.md`

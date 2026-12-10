@@ -454,8 +454,8 @@ line here is an incomplete decision.
 
 - **Status:** Decided
 - **Context:** An audit of visualizer implementations against 2026 research
-  (`docs/knowledge-library/3d-visualization-best-practices-2026.md`,
-  `docs/knowledge-library/visualization-effects.md`) checked Canvas2D,
+  (`docs/knowledge-library/creative/3d-visualization-best-practices-2026.md`,
+  `docs/knowledge-library/creative/visualization-effects.md`) checked Canvas2D,
   WebGL/WebGPU, 3D (R3F), and Audio-reactive subsystems.
 - **Decision:**
   - Audit confirmed core 2026 research features are implemented and aligned:
@@ -992,7 +992,7 @@ line here is an incomplete decision.
 - 2026-09-24: Music prompt generator wired into the music-video wizard as a modal overlay in the Configure step, pre-filled from audio analysis (tempo, filename). Reused the existing standalone `MusicPromptGenerator` page component with new optional `initialTheme`/`initialTempo`/`onClose` props instead of duplicating the form.
 - 2026-09-28: Mock/placeholder remediation: `ImageGenerationHandler` and `StoryboardGeneratorHandler` defaulted to real adapters instead of `mock_mode=True`. Dead `_create_placeholder_output` removed from `music_video_handler.py`. Tests explicitly opt into mock mode; `MOCK_GENERATION` env var and service-unavailability auto-mock remain intact.
 - 2026-09-28: Queue hardening: `priority` column added to jobs (schema v17) with index on `(status, priority DESC, created_at ASC)`. Processor now enforces a per-handler timeout, polls for mid-flight cancellation, and reduces wakeup latency from 5s to 1s. Auto-cleanup expanded to dead-letter jobs and batch-deletes outside the in-memory lock to reduce contention.
-- 2026-09-29: Competitive landscape research updated (VidMuse, MiniMax H3, LTX 2.5, DreamX-Creator, MAGI-2, MelodicPal.ai) in `docs/knowledge-library/ai-music-video-platforms-2026.md`. Cost estimation feature implemented: backend `POST /api/video/estimate-cost`, frontend `estimateRenderCost()` service, and wizard `Generate` step UI showing time, VRAM, frames, and cloud cost before generation.
+- 2026-09-29: Competitive landscape research updated (VidMuse, MiniMax H3, LTX 2.5, DreamX-Creator, MAGI-2, MelodicPal.ai) in `docs/knowledge-library/research/ai-music-video-platforms-2026.md`. Cost estimation feature implemented: backend `POST /api/video/estimate-cost`, frontend `estimateRenderCost()` service, and wizard `Generate` step UI showing time, VRAM, frames, and cloud cost before generation.
 - 2026-09-29: D10 recorded — no GitHub Actions. Knowledge-library validation runs via a local pre-commit hook (`scripts/git-hooks/pre-commit`, installed by `scripts/install-git-hooks.sh`) instead. Do not add CI workflows to this repo.
 - 2026-09-29: D11 recorded — the four Git LFS hooks in `.git/hooks` are installed but track nothing (no `filter=lfs`, no pointer files). Left in place; note they block commits/pushes if `git-lfs` is ever missing from PATH. The hook installer now preserves and calls any pre-existing `pre-commit` rather than overwriting it, and is idempotent across re-runs.
 - 2026-09-29: D12 recorded — `docs/knowledge/` is application-served content (`docs.py` rglobs all of `docs/`, and the frontend Docs page displays and searches each document's `tags`), not unfinished migration debt. `tools/docs-triage.py` groups the 65 untagged markdown files outside the library by disposition, so the decision is six group rules rather than 65 per-file calls.
@@ -1426,7 +1426,7 @@ line here is an incomplete decision.
   vision model and remains the OCR fallback
   (`vision.py` `FALLBACK_MODEL`). Evidence, measurements, and
   the pruning record live in
-  `docs/knowledge-library/vision-model-reliability-2026.md`;
+  `docs/knowledge-library/ai/vision-model-reliability-2026.md`;
   `ollama-utilization-2026.md` inventory and routing tables
   were corrected in place. A future agent tempted to re-pull
   qwen3-vl should read that article first: the family's
@@ -1666,10 +1666,10 @@ line here is an incomplete decision.
 - **Consequences:** Corrected in place: `config/settings.json`
   (`_ollama_notes.recommended_models` + new `live_catalog_2026_10_17`),
   `config/hardware-profile.json` (`_ollama_0.40_notes.live_catalog_2026_10_17`),
-  `docs/knowledge-library/ollama-utilization-2026.md` §2.1 registry + §3.2
-  routing + measured latencies, `docs/knowledge-library/integration-ollama.md`
-  model profile + routing policy, `docs/knowledge-library/ollama-benchmarks.md`
-  drift note, `docs/knowledge-library/ollama-thinking-structured-outputs.md`
+  `docs/knowledge-library/ai/ollama-utilization-2026.md` §2.1 registry + §3.2
+  routing + measured latencies, `docs/knowledge-library/platform/integration-ollama.md`
+  model profile + routing policy, `docs/knowledge-library/research/ollama-benchmarks.md`
+  drift note, `docs/knowledge-library/ai/ollama-thinking-structured-outputs.md`
   per-model cost table, `docs/architecture/provider-notes.md` Ollama section,
   `packages/backend/app/api/integrations_config.py` `VERIFIED_WORKING_MODELS` +
   `BROKEN_MODELS`, and this entry. The `is_model_verified` partial-match
@@ -1799,7 +1799,7 @@ line here is an incomplete decision.
   primary) or `qwen3.5:4b` (best speed/quality balance for reasoning/tasks).
 - **Consequences:** Added to `config/settings.json`
   `_ollama_notes.recommended_models` and
-  `docs/knowledge-library/ollama-utilization-2026.md` §2.1 inventory + §3.2
+  `docs/knowledge-library/ai/ollama-utilization-2026.md` §2.1 inventory + §3.2
   routing table. No backend adapter or route changes needed — Granite works
   through the existing OllamaAdapter chat/generate paths. Recommended for:
   system health checks, quick status responses, and any task where
@@ -1812,7 +1812,7 @@ line here is an incomplete decision.
   and `minicpm-v:8b`/`minicpm-v:latest` (8B, ~7.7 GB VRAM est.) all exceed the
   GTX 1070 Ti's 6.5 GB safe VRAM budget. They were deleted from the local
   Ollama instance on 2026-10-22.
-- **Measurement:** VRAM budget rule from `docs/knowledge-library/ollama-utilization-2026.md` §2.2:
+- **Measurement:** VRAM budget rule from `docs/knowledge-library/ai/ollama-utilization-2026.md` §2.2:
   "Keep total VRAM allocation under 6.5 GB to leave headroom for KV cache
   growth, ComfyUI/FFmpeg, and CUDA overhead." All three deleted models exceed
   this: glm-4.7-flash at 18 GB, qwen3.5:9b at ~9-10 GB, minicpm-v:8b at ~7.7 GB.
@@ -1907,7 +1907,7 @@ line here is an incomplete decision.
 - **Status:** Decided
 - **Context:** `npx` downloads and executes arbitrary code from the npm registry with no lockfile and no hash verification. The repo used unpinned `npx` in multiple places: MCP server configs (`npx -y @remotion/mcp@latest`, `npx -y comfyui-mcp`), the tunnel script (`npx localtunnel`), and the HyperFrames backend API (`npx hyperframes`). Per OWASP NPM Security Cheat Sheet and lirantal/npm-security-best-practices rule 8, this is a critical supply-chain risk — every invocation can silently pull a newly published malicious version. MCP servers are especially dangerous because they have broad system access.
 - **Decision:** (1) Root `opencode.json` and `packages/video-editor/opencode.json`: replaced `npx -y <pkg>@latest` with `npx --no --offline <pkg>@<version>` for all MCP servers; pre-install + offline mode is now the required pattern. (2) `scripts/start-tunnel.ps1`: pinned `localtunnel@2.0.2` and added `-y` (safe because version is pinned; script runs unattended). (3) `packages/backend/app/api/hyperframes.py`: replaced `npx hyperframes` with `pnpm exec hyperframes` (project-local, lockfile-pinned, zero network) with `npx --no --offline` fallback; version pinned to `0.8.73`. (4) New documentation at [[npx-best-practices-2026]]. (5) `docs/knowledge-library/mcp-registry.json`: updated command strings to pinned `--no --offline` form with security notes.
-- **Files:** opencode.json, packages/video-editor/opencode.json, scripts/start-tunnel.ps1, packages/backend/app/api/hyperframes.py, docs/knowledge-library/npx-best-practices-2026.md (new), docs/knowledge-library/mcp-registry.json, docs/architecture/decision-log.md (this entry).
+- **Files:** opencode.json, packages/video-editor/opencode.json, scripts/start-tunnel.ps1, packages/backend/app/api/hyperframes.py, docs/knowledge-library/technical/npx-best-practices-2026.md (new), docs/knowledge-library/mcp-registry.json, docs/architecture/decision-log.md (this entry).
 - **Consequences:** No runtime network fetching from the npm registry via npx. All package executions are version-pinned and lockfile-verified. MCP servers can no longer silently auto-update to malicious versions. Users must pre-install packages (`pnpm add -D <pkg>@<version>`) before running `npx --no --offline`. Known limitation: documentation examples across the repo still show unpinned `npx` patterns (e.g. `npx playwright test`, `npx remotion render`) — these should be migrated to `pnpm exec` or pinned `--no --offline` form as they are touched.
 
 ### D69 — Handler/subprocess/service timeouts reduced to match local workstation (2026-11-01; renumbered from D55 2026-11-05 — duplicate ID)
@@ -2513,7 +2513,7 @@ line here is an incomplete decision.
 
 - **Files:** tools/check-doc-facts.py (new), tools/check-all.py (gate
   registration), AGENTS.md (stale count, model table rebuilt, missing models
-  added), docs/knowledge-library/custom-agent-design.md (broken relative link).
+  added), docs/knowledge-library/ai/custom-agent-design.md (broken relative link).
 - **Consequences:** A wrong fact in AGENTS.md now fails the docs gate instead of
   costing a downstream agent a discovery cycle. The gate runs in ~0.3 s. Adding a
   model means adding a row, or the gate says so. Verified by reintroducing each

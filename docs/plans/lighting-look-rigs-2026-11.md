@@ -2,8 +2,8 @@
 
 **Status:** Proposed
 **Area:** Video Pipeline & Storyboard (T-VID-15)
-**Source:** `docs/knowledge-library/3d-bones-ai-skin-pipeline-2026.md` §5 Gap 3;
-`docs/knowledge-library/pascal-3d-budget-discipline-2026.md` (lighting caps);
+**Source:** `docs/knowledge-library/technical/3d-bones-ai-skin-pipeline-2026.md` §5 Gap 3;
+`docs/knowledge-library/performance/pascal-3d-budget-discipline-2026.md` (lighting caps);
 `config/asset-budgets.json` `scene_caps`;
 `docs/plans/camera-rig-presets-2026-11.md` (T-VID-11 vocabulary to reconcile)
 **Decides:** none — design only; registry JSON and spec-field consumption

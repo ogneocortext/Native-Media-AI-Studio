@@ -2,7 +2,7 @@
 """gen3d-texture — create textures for generated GLB assets (T0/T1 stage).
 
 Implements the texture stage in
-docs/knowledge-library/texture-generation-stage-for-ai-generated-3d-assets-2026.md.
+docs/knowledge-library/technical/texture-generation-stage-for-ai-generated-3d-assets-2026.md.
 Runs packages/backend/app/services/gen3d/texture_glb.py under Blender
 headless (same pattern as decimate_glb.py / apply_chrome.py).
 

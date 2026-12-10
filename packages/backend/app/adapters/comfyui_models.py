@@ -63,7 +63,7 @@ def _patch_comfy_aimdo_model_vbar() -> None:
 _QUEUE_BACKLOG_TIMEOUT = 1800
 
 # Map UI sampler names to ComfyUI sampler names
-# Per knowledge-library/comfyui-workflows.md section Sampler Guide -- cover all
+# Per knowledge-library/technical/comfyui-workflows.md section Sampler Guide -- cover all
 # documented samplers so "DPM++ 3M SDE" etc. don't fall through to a
 # lowercased guess that ComfyUI rejects.
 SAMPLER_MAP = {

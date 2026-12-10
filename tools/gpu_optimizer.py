@@ -2,7 +2,7 @@
 GPU optimizer — Pascal (sm_61) detection and optimization for the GTX 1070 Ti.
 
 Applies the October 2026 Pascal best practices from
-docs/knowledge-library/pascal-gpu-optimization-2026.md:
+docs/knowledge-library/performance/pascal-gpu-optimization-2026.md:
 
 - Detect Pascal compute capability (sm_61)
 - Check NVIDIA driver against the Pascal ceiling (580.x last supported)

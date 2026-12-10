@@ -3,7 +3,7 @@
 Single source of truth for the loudness, true-peak, resolution, and
 container targets each destination expects. Values compiled from
 platform documentation and measured normalization behavior (see
-``docs/knowledge-library/music-video-platform-workflows-december-2026.md``).
+``docs/knowledge-library/technical/music-video-platform-workflows-december-2026.md``).
 
 LUFS targets are *integrated* loudness; true peak is the ceiling that
 keeps platform limiters from ducking transients.

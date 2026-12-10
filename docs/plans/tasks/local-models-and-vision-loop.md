@@ -59,7 +59,7 @@ Rules: `docs/plans/tasks/README.md`
   logged per call — closing the silent-fallback confusion
   class that T-MOD-02's acceptance named.
 - **Plan:** Evidence:
-  `docs/knowledge-library/nemotron-3-5-bolt-e4b-2026.md`
+  `docs/knowledge-library/ai/nemotron-3-5-bolt-e4b-2026.md`
   §"Calling it from an agent (API behavior)" — all figures
   measured live on 2026-11-01. Grounding at item creation:
   the Atomic adapter already discovers the resident model id
@@ -461,7 +461,7 @@ Rules: `docs/plans/tasks/README.md`
   packages/backend/app/adapters/ollama_adapter.py,
   docs/architecture/provider-notes.md, docs/setup/SYSTEM_REQUIREMENTS.md,
   .kilo/skills/ollama-model-ops/SKILL.md,
-  docs/knowledge-library/ollama-utilization-2026.md,
+  docs/knowledge-library/ai/ollama-utilization-2026.md,
   docs/architecture/decision-log.md
 - **Acceptance:** probe exits 0 against 0.40.18; live tests 10/10; D85
   indexed; docs gate green.

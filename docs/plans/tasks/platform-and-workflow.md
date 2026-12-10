@@ -91,7 +91,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Goal:** Executors default to one scripted pass for mechanical
   batch work — summary into context, raw output to disk — and a pilot
   script prints the cross-area task ledger in a single run.
-- **Plan:** Patterns and evidence: `docs/knowledge-library/programmatic-tool-calling-2026.md`
+- **Plan:** Patterns and evidence: `docs/knowledge-library/technical/programmatic-tool-calling-2026.md`
   (owner decision 2026-11-01: take Factory Droid 1.0's patterns, not
   the product). Steps: (1) Add a "Batched execution" section to
   `docs/plans/tasks/README.md` stating the three rules — script the
@@ -147,7 +147,7 @@ Rules: `docs/plans/tasks/README.md`
   >
   > Steps:
   > 1. Pull origin/main. Read this item in full, the Plan's source
-  >    doc `docs/knowledge-library/programmatic-tool-calling-2026.md`
+  >    doc `docs/knowledge-library/technical/programmatic-tool-calling-2026.md`
   >    ("What this project adopts" section), and
   >    `docs/plans/tasks/README.md` end to end.
   >    Done when: you can state the three batching rules from the
@@ -199,7 +199,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Goal:** A recorded verdict — adopt, replace, or keep — for the
   Unity editor bridge, based on a fixed task battery run through
   both bridges.
-- **Plan:** Evidence: `docs/knowledge-library/3d-viz-code-harnesses-2026.md`
+- **Plan:** Evidence: `docs/knowledge-library/creative/3d-viz-code-harnesses-2026.md`
   Lane B. Steps: (1) Inventory the in-repo bridge under `tools/mcp/`:
   tool list, current state, why it ships disabled. (2) Install
   CoplayDev/unity-mcp pinned at v10.3.0 into the `unity-visualizer/`
@@ -215,7 +215,7 @@ Rules: `docs/plans/tasks/README.md`
   the verdict is replace, open a decision-log entry. Do not delete
   the in-repo bridge in this item.
 - **Files:** tools/mcp/ (inventory only), unity-visualizer/,
-  docs/knowledge-library/3d-viz-code-harnesses-2026.md,
+  docs/knowledge-library/creative/3d-viz-code-harnesses-2026.md,
   docs/architecture/decision-log.md (only if verdict is replace)
 - **Acceptance:** The results table covers every battery task for
   both bridges with timings; the verdict is recorded in the
@@ -240,7 +240,7 @@ Rules: `docs/plans/tasks/README.md`
   form the T-AGT-03 loop consumes as feedback. This is the
   execution leg that loop's contract assumes for GLSL.
 - **Plan:** Evidence: the 2026-11-01 Bolt language battery
-  (`docs/knowledge-library/nemotron-3-5-bolt-e4b-2026.md`
+  (`docs/knowledge-library/ai/nemotron-3-5-bolt-e4b-2026.md`
   §"Coding languages") — a local model's shader fix passed a
   read-through but failed GLSL ES 1.00 compilation (one-operand
   cast), verified with glslangValidator 16.6.0 on the cloud
@@ -989,7 +989,7 @@ Rules: `docs/plans/tasks/README.md`
   available: true`.
 - **Files:** services/gen3d/gen3d_service.py, core/mcp_validator.py,
   api/mcp.py (or equivalent route module), docs/architecture/decision-log.md,
-  docs/knowledge-library/app-research-gaps-2026.md,
+  docs/knowledge-library/research/app-research-gaps-2026.md,
   docs/comfyui-workflows/comfyui-workflows.md.
 - **Verification:** backend tests + ruff clean; live `/api/3d/status`
   health green for 2mv; live `POST /api/3d/generate-image?model=hunyuan3d_2mv`
@@ -1314,7 +1314,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Status:** doing
 - **Goal:** The hardware profile (v2, landed in d8d32311) predates the three hardware playbooks written 2026-11-06 ([[pascal-gpu-optimization-2026]], [[pascal-3d-budget-discipline-2026]], [[ryzen-5500-cpu-playbook-2026]]). Audit every profile value against the docs, resolve the contradictions, and add the verified fields the docs now establish — so the app targets hardware from the same numbers the docs prescribe.
 - **Plan:** Audit (Orion, 2026-11-06) found: (1) `limits.torch_num_threads: 12` and `optimizations.pytorch.cpu_threads: 12` contradict the CPU playbook §2 — 12 is a solo-lane value; a job sharing the chip caps at 6 physical cores. The config needs the lane distinction, not a single number. (2) `limits.ffmpeg_threads: 12` + `ffmpeg_max_concurrent: 2` contradict playbook §4/§5 — two concurrent encodes is an NVENC-draft allowance; x264 masters are solo-lane. (3) The encode decision itself (NVENC drafts / x264 masters, playbook §5) is unexpressed — the profile carries only an NVENC preset. (4) Verified fields missing (CPU-Z, 2026-11-06): memory channels (2×64-bit) and bandwidth class, L3 16 MB, GPU PCIe gen/link width, board identity. (5) Workload blocks missing: faster-whisper (int8, cpu_threads 6), stem-separation thread caps, dataloader workers ≤ 2. (6) No pointer to the 3D scene budgets — cross-reference T-VID-12's config when it lands; never duplicate the table. Steps: (a) line-by-line audit table, each value marked agree / contradict / missing / profile-only (the Ollama and ComfyUI limits are profile-only and stay — the docs don't govern them); (b) apply resolutions: lane-aware thread values (solo vs shared cap, in whatever shape the loader supports), encoder-scoped ffmpeg concurrency, an encode-decision block, the verified hardware fields, whisper + separation blocks; (c) update the loader and benchmark service for the new shape with backward-compatible defaults; (d) verify per Acceptance.
-- **Files:** config/hardware-profile.json; packages/backend/app/core/hardware_profile.py (loader); packages/backend/app/api/hardware.py; packages/backend/app/services/hardware_benchmark.py; source docs: docs/knowledge-library/ryzen-5500-cpu-playbook-2026.md, pascal-gpu-optimization-2026.md, pascal-3d-budget-discipline-2026.md
+- **Files:** config/hardware-profile.json; packages/backend/app/core/hardware_profile.py (loader); packages/backend/app/api/hardware.py; packages/backend/app/services/hardware_benchmark.py; source docs: docs/knowledge-library/performance/ryzen-5500-cpu-playbook-2026.md, pascal-gpu-optimization-2026.md, pascal-3d-budget-discipline-2026.md
 - **Acceptance:** The audit table has no "contradict" rows left; `/api/hardware` serves the reconciled profile; a shared-lane CPU job demonstrably runs capped at 6 threads while a solo-lane job may take 12; backend tests + ruff clean.
 - **Gate:** Config-side reconciliation approved by the owner and applied 2026-11-06 (this item's doing commit). The loader-consumption half (new HardwareLimits fields + services honoring the shared cap) is executor-lane work on the owner's machine.
 - **Last session:** Orion, 2026-11-06 — config half landed in this commit: verified fields added (CPU arch/L3, dual-channel memory + kit, motherboard, GPU PCIe/memory/tdp), lane caps added alongside the solo values (torch shared cap 6, ffmpeg x264 concurrency 1, dataloader max 2, heavy-job max 1), the encode decision expressed (NVENC drafts / x264 masters), and new `lanes`, `workloads` (whisper, Demucs, Blender decimate, LLM CPU fallback), and `scene_3d_budgets` pointer blocks. Loader-live HardwareLimits fields untouched; loader tolerance verified by code read (all 6 models `extra="ignore"`; the thread/ffmpeg keys have no service consumers yet — grep-verified). Remaining: loader fields + service wiring for the shared cap, and the on-machine `/api/hardware` verification. JSON validated; sandbox loader smoke test blocked on missing psutil in the sandbox env (backend env has it).
@@ -1323,7 +1323,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Status:** doing
 - **Goal:** One GPU audio-analysis implementation with one result shape on both devices, and every class in the CUDA package either wired to a real consumer or explicitly decided. (Numbered 47 deliberately: 46 is held for the pending T-PLT-35 duplicate renumber, owner's call.) **Premise corrected 2026-11-07:** as first registered, this item called `services/cuda` orphaned — wrong: the survey grepped absolute imports and missed the relative `from .cuda import`; `CudaAudioAnalyzer` was already consumed by `analyze_with_cuda` and `tools/lib/audio.py`. The real defects were the shape-inconsistent hand-rolled CPU fallback in `analyze_with_cuda` (60-point envelope, no spectral features) and a duplicated inline GPU resample in the analyzer.
 - **Plan:** Evidence: [[backend-gpu-compute-layer-2026]] §3 (corrected) + CHANGELOG archaeology (both classes date to the Sept 2026 CUDA services build-out; their designed consumers — backend ComfyUI tensor prep, a live spectrum feed — were never built). **Landed 2026-11-07 at the owner's direction:** (1) the merge — `analyze_with_cuda` always delegates to `CudaAudioAnalyzer.analyze()`; per-call analyzer at the caller's real sample rate; `resample_audio_gpu` consolidated into the package. (2) the viz wiring — `CudaVisualizationFFT` now serves the HyperFrames payload via the new `track_band_frames` helper + an optional `band_frames` parameter on `build_hyperframes_audio_payload`, replacing band data that was fabricated as a decay ramp off the energy scalar; the payload self-labels `bands_source` measured/synthetic. **Remaining:** (a) on-rig verification — `/api/audio/analyze-cuda` fixture runs with GPU present/absent (identical shapes, override engaging, 44.1 kHz spectral sanity), `/hyperframes-payload` returning `bands_source: "measured"` on a real track, backend tests + ruff in the conda env. (b) `cuda_image` (CudaImageProcessor) decision — verified 2026-11-07: no living backend consumer matches its contract (image_processor is PIL editing, generate_thumbnail renders GLBs, export_matrix is ffmpeg, ComfyUI ingests files itself); owner decided 2026-11-07: build the consumer — registered as T-PLT-48.
-- **Files:** packages/backend/app/services/cuda/processor.py; packages/backend/app/services/cuda/__init__.py; packages/backend/app/services/audio_analyzer.py; packages/backend/app/services/storyboard_hyperframes.py; packages/backend/app/api/audio.py; docs/knowledge-library/backend-gpu-compute-layer-2026.md (§3); CHANGELOG.md
+- **Files:** packages/backend/app/services/cuda/processor.py; packages/backend/app/services/cuda/__init__.py; packages/backend/app/services/audio_analyzer.py; packages/backend/app/services/storyboard_hyperframes.py; packages/backend/app/api/audio.py; docs/knowledge-library/technical/backend-gpu-compute-layer-2026.md (§3); CHANGELOG.md
 - **Acceptance:** On-rig fixture runs recorded here with numbers (analyze-cuda GPU/CPU shape parity; hyperframes measured bands on a real track); backend tests + ruff clean in the backend env; cuda_image resolved by an explicit owner decision recorded here; the as-built doc's §3 records the final state.
 - **Gate:** The merge and the viz wiring were owner-directed and landed by Orion (sandbox static verification + CPU functional tests only — no GPU in the sandbox). Remaining verification is headed work on the owner's machine; the cuda_image decision was taken 2026-11-07 (consumer item T-PLT-48).
 - **Last session:** Orion, 2026-11-07 — viz wiring landed in this commit: `track_band_frames` added to the CUDA package (fresh CudaVisualizationFFT per call, centered chunks at payload fps), builder accepts measured `band_frames` with the synthetic ramp kept as a labeled fallback, endpoint computes bands from the audio file in a thread and degrades to the ramp on any failure. Sandbox functional tests passed: 61 frames x 16 bands in [0,1] for a 2 s synthetic track, low-band share 0.539 (60 Hz half) vs 0.019 (8 kHz half); builder passes measured values through exactly and reproduces the old ramp exactly in fallback. Premise correction and merge details in commit f86a2106. GPU-path + on-rig verification outstanding.
@@ -1332,7 +1332,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Status:** todo
 - **Goal:** Give `CudaImageProcessor` the consumer it was designed for in the Sept 2026 CUDA services build-out: a prep step on the backend's ComfyUI image-input path. Today both upload seams pass files through raw — `app/api/integrations_generation.py` `upload_image_to_comfyui` (tmp file → `comfyui_client.upload_image` → ComfyUI `input/`) and `app/adapters/comfyui.py` (upload before workflow run). A workflow that needs its input at generation dimensions (img2img, IP-Adapter reference, and T-VID-14's control images from the T-VID-13 frame package) currently gets whatever size the source file happens to be.
 - **Plan:** (1) Prep helper beside the CUDA package: decode (PIL) → `CudaImageProcessor.preprocess` for the resize (GPU `interpolate`; the class's PIL CPU fallback when CUDA is absent) → back to uint8 HWC → PNG bytes. No target size declared → input returned unchanged; pass-through stays the default and prep is always explicit. (2) Wire both upload seams to accept optional target dimensions and route through the helper when they are present: the integrations endpoint (optional width/height on the request) and the adapter (dims declared by the job/workflow). (3) First proof on the rig: one image-input workflow (img2img or control-image) at declared dims — verify from ComfyUI's side that the prepped file landed in `input/` at the requested dimensions and the run consumed it. (4) Fallback proof: same flow with CUDA unavailable → CPU path, identical output dims/format. Design defaults (owner may override): PNG as the interchange format; prep never crops — resize only, aspect handled by the caller's declared dims; the helper logs when prep runs so it is never silent.
-- **Files:** packages/backend/app/services/cuda/processor.py (prep helper beside the class); packages/backend/app/api/integrations_generation.py; packages/backend/app/adapters/comfyui.py; packages/backend/app/core/comfyui_client.py (upload_image, if its signature needs the prepped bytes); docs/knowledge-library/backend-gpu-compute-layer-2026.md (§3 outcome line)
+- **Files:** packages/backend/app/services/cuda/processor.py (prep helper beside the class); packages/backend/app/api/integrations_generation.py; packages/backend/app/adapters/comfyui.py; packages/backend/app/core/comfyui_client.py (upload_image, if its signature needs the prepped bytes); docs/knowledge-library/technical/backend-gpu-compute-layer-2026.md (§3 outcome line)
 - **Acceptance:** `CudaImageProcessor` has production callers (grep shows the prep helper invoked from both upload seams); a rig run of an image-input workflow at declared dims succeeds with the prepped file verified in ComfyUI's `input/`; the no-CUDA fallback run produces identical dims/format; unprepped pass-through behavior is unchanged when no dims are declared; backend tests + ruff clean.
 - **Gate:** Executor lane on the owner's machine (needs a live ComfyUI), on the owner's word to start. Registered 2026-11-07 on the owner's decision from T-PLT-47's options; aligns downstream with T-VID-14 (control-conditioned generation), which is the first standing demand for prepped control images.
 - **Last session:** Orion, 2026-11-07 — registered on the owner's decision; not started. Seam facts verified by code read (both upload paths are raw pass-through today; `comfyui_client.upload_image` is the shared upload primitive).
@@ -1731,8 +1731,8 @@ Rules: `docs/plans/tasks/README.md`
 - **Goal:** Make lip-sync usable on illustrated/anime avatars — MuseTalk's
   256 px realism prior produces a blurry mouth on line art; evaluate
   recomposite (path B) and 2D mouth-shape swap (path C) alternatives.
-- **Files:** docs/knowledge-library/musetalk-quality-and-stylized-lip-sync-options-2026.md,
-  docs/knowledge-library/mp4-encoding-for-maximum-player-compatibility-2026.md,
+- **Files:** docs/knowledge-library/ai/musetalk-quality-and-stylized-lip-sync-options-2026.md,
+  docs/knowledge-library/technical/mp4-encoding-for-maximum-player-compatibility-2026.md,
   docs/scratch/lipsync_shapes_v1.py (gitignored scratch),
   tools/rhubarb/ (local binary, untracked)
 - **Acceptance:** Owner reviews maya_avatar_v3_mouth_shapes.mp4 and picks
@@ -2344,7 +2344,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Status:** done
 - **Goal:** Extend the pwsh/destructive-git exec guard to Kilo Code sessions. Kilo has no shell-command PreToolUse hook system (Claude-Code-compatible hooks are only a proposal — Kilo-Org/kilocode#15160, open as of 2026-11-25); its extension point is plugins (`.kilo/plugin/*.ts` auto-registers at startup).
 - **What changed:** `.kilo/plugin/exec-command-guard.ts` — a `tool.execute.before` hook that intercepts the `bash` tool, pipes `output.args.command` as `{"tool_input":{"command": …}}` into `tools/hooks/check-exec-command.py` (cwd = repo root resolved from `import.meta.url`), and throws `[exec-command-guard] <reason>` on a `{"decision":"block"}` stdout. Fail-open on missing script/python/parse errors; 15 s timeout; warnings via `client.app.log`. `.gitignore` gained `!.kilo/plugin/` + `!.kilo/plugin/**` so the plugin is committed (previously all of `.kilo/` except skills was ignored).
-- **Files:** .kilo/plugin/exec-command-guard.ts (new), .gitignore, docs/knowledge-library/kilo-code-plugin-hooks-2026.md (new), docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Files:** .kilo/plugin/exec-command-guard.ts (new), .gitignore, docs/knowledge-library/technical/kilo-code-plugin-hooks-2026.md (new), docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Verification:** Kilo CLI 7.8.32; `bun` import smoke test loads `{id:"exec-command-guard", server:fn}`; `docs/scratch/test-kilo-plugin.ts` invokes the hook directly — force-push and heredoc payloads BLOCK with the guard's reason text, `git status` and non-shell tools ALLOW, zero guard warnings; guard stdin contract verified via `docs/scratch/kilo-guard-{block,allow}.json`.
 - **Acceptance:** satisfied — Kilo `bash` tool calls now pass through the same rules Claude/Devin enforce, with the Python script remaining the single source of truth.
 - **Last session:** Devin, 2026-11-25 — landed in this commit.
@@ -3129,7 +3129,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Depends on:** none
 - **Goal:** Owner reported the resource notification system "keeps popping off at every little change" while a resource sits above threshold. In `broadcast_warnings` (diagnostics/resources.py) the repeat interval was 60s and a level change bypassed it entirely, so a percentage wiggling across the warning/critical line (or an episode reset on a one-cycle dip) re-alerted constantly. Owner rule: if a resource is above threshold and he was already alerted within the last 5 minutes, he does not need to see it again that quickly.
 - **What changed:** `_broadcast_interval_seconds` 60.0 -> 300.0, and `broadcast_warnings` now requires the interval to have elapsed for every broadcast - the level-change bypass is removed, CRITICAL included. The per-episode cap for non-critical levels (2 per episode, reset on recovery) is unchanged, and each resource type keeps its own clock (`_last_broadcast_time` is never reset by episode cleanup, so a dip-and-return cannot re-arm an alert inside the window). KB current-state line in frontend-build-pipeline.md 7.4 updated to the 5-minute rule; the dated 2026-09-07 changelog row there is history and keeps its value.
-- **Files:** packages/backend/app/diagnostics/resources.py, packages/backend/tests/test_resources_async.py, docs/knowledge-library/frontend-build-pipeline.md, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Files:** packages/backend/app/diagnostics/resources.py, packages/backend/tests/test_resources_async.py, docs/knowledge-library/technical/frontend-build-pipeline.md, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Verification:** new regression test `test_broadcast_cooldown_suppresses_repeats_within_five_minutes` (first alert emits; +60s repeat suppressed; in-window escalation to critical suppressed; a different resource alerts on its own clock; +299s suppressed; +300s emits again). Full test_resources_async.py in the sandbox studio-venv: 15 passed, 1 failed - `test_get_gpu_snapshot_uses_to_thread` fails identically on the pristine tree (pre-existing, GPU-environment), untouched by this change. Scoped check-all gates on the changed files: see commit.
 - **Acceptance:** met - while a resource stays above threshold, the owner gets at most one notification per resource per 5 minutes.
 - **Last session:** Maya, 2026-12-08 — owner-directed fix, implemented and tested from the sandbox; live confirmation rides the owner's next backend restart/pull.
@@ -3307,4 +3307,4 @@ Rules: `docs/plans/tasks/README.md`
   - `scripts/shared-utils.ps1` + `manage-servers.ps1`: Rotate-ServiceLog archives the previous run's service log/err to `<name>.<yyyyMMdd-HHmmss>.bak` (keep newest 5) before spawn, for every service incl. Pocket's out/err. Previously Start-Process redirection truncated the log at each start, destroying crash diagnostics from the run that just died — the moment you most need them.
 - **Files:** packages/backend/app/services/vram_monitor.py, packages/backend/app/websocket/handler.py, packages/backend/tests/test_vram_manager.py, scripts/shared-utils.ps1, scripts/manage-servers.ps1, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** met — targeted tests pass (vram_manager incl. new caplog assertion on the fetch-failure warning; main_cors_origin websocket tests); both scripts parse clean; live backend restart verified end-to-end: previous 63KB backend.log rotated to backend.log.20261210-080036.bak (err log likewise), new log accepting writes, startup lines in backend.startup.log, /api/health 200.
-- **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-10 — audited first (707 silent handlers classified benign vs operational), filled the measured gaps only. Note: committed while another session's knowledge-library reorganization was in flight in the shared tree (pull autostash preserved it untouched; this commit names only its own paths via commit-paths, with the other session's hunks in shared files separated and re-applied after).
+- **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-10 — audited first (707 silent handlers classified benign vs operational), filled the measured gaps only. Note: committed while another session's knowledge-library reorganization was in flight in the shared tree (pull autostash preserved it untouched; this commit names only its own paths via commit-paths).

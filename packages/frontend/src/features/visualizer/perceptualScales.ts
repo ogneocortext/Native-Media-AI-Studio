@@ -5,7 +5,7 @@
  * for more accurate frequency mapping that matches human hearing perception.
  *
  * Source: Research from Cortix library and audioMotion-analyzer
- * Reference: docs/knowledge-library/advanced-visualization-techniques-2026.md
+ * Reference: docs/knowledge-library/creative/advanced-visualization-techniques-2026.md
  */
 
 /**

@@ -2,7 +2,7 @@
 
 Area map + behavior ledger: `docs/plans/focus-areas-and-behavior-ledgers-2026-10.md` §3.7
 Rules: `docs/plans/tasks/README.md`
-Design: `docs/knowledge-library/custom-agent-design.md`
+Design: `docs/knowledge-library/ai/custom-agent-design.md`
 Code: `packages/backend/app/agents/`
 
 ### T-AGT-01 — Design the agent LLM decision loop
@@ -11,12 +11,12 @@ Code: `packages/backend/app/agents/`
   existing pipeline: adapter chat-with-tools over `NMAApiClient`
   operations; first driver Qwen3.5-4B via Atomic Chat; failure and
   fallback behavior named (including `atomic_chat_enabled: false`).
-- **Files:** docs/knowledge-library/agent-llm-loop-spec-2026-10.md
+- **Files:** docs/knowledge-library/ai/agent-llm-loop-spec-2026-10.md
 - **Acceptance:** Spec defines the acceptance test for T-AGT-02 — one
   track driven analyze → plan by model tool-calls, timed against the
   Ollama path.
 - **Last session:** Kilo, 2026-10-27 — wrote
-  docs/knowledge-library/agent-llm-loop-spec-2026-10.md covering: Qwen3.5-4B
+  docs/knowledge-library/ai/agent-llm-loop-spec-2026-10.md covering: Qwen3.5-4B
   via Atomic Chat as first driver (A/B-measured first-token win), NMAApiClient
   tool set (12 tools), goal-driven loop with 12-iteration cap, Atomic→Ollama
   fallback (existing adapter behavior), `atomic_chat_enabled: false` transparent
@@ -49,7 +49,7 @@ Code: `packages/backend/app/agents/`
   works from retrieved API documentation (the BlenderRAG pattern)
   under a loop budget set by the 3DCodeBench evidence —
   traceback feedback always on, visual refine capped at one pass.
-- **Plan:** Evidence: `docs/knowledge-library/3d-viz-code-harnesses-2026.md`
+- **Plan:** Evidence: `docs/knowledge-library/creative/3d-viz-code-harnesses-2026.md`
   Lane A. Steps: (1) Build the retrieval pack: chunk the Blender
   Python API documentation for the operation groups studio scenes
   actually use (primitives, modifiers, materials / shader nodes,
@@ -72,7 +72,7 @@ Code: `packages/backend/app/agents/`
   script runs headless end-to-end using the pack and contract;
   executability only, no rendered deliverable.
 - **Files:** docs/knowledge-library/blender-api-grounding/,
-  docs/knowledge-library/3d-viz-code-harnesses-2026.md
+  docs/knowledge-library/creative/3d-viz-code-harnesses-2026.md
 - **Acceptance:** The grounding pack exists and covers the listed
   operation groups; the loop contract with its retry/refine caps
   and role rule is written in the knowledge doc; the bridge
@@ -97,7 +97,7 @@ Code: `packages/backend/app/agents/`
   driver can delegate bounded local lookups to Bolt the way it
   already can to Qwen.
 - **Plan:** Evidence:
-  `docs/knowledge-library/nemotron-3-5-bolt-e4b-2026.md`
+  `docs/knowledge-library/ai/nemotron-3-5-bolt-e4b-2026.md`
   (measured API behavior, 2026-11-01) and the qwen-local
   precedent (`.kilo/agents/qwen-local.md`, commit bef6184).
   Steps: (1) Add Bolt to the Kilo `atomic` provider's models in
@@ -173,7 +173,7 @@ Code: `packages/backend/app/agents/`
   Design only; build items open from the spec after owner
   review.
 - **Plan:** Evidence:
-  `docs/knowledge-library/nemotron-3-5-bolt-e4b-2026.md`
+  `docs/knowledge-library/ai/nemotron-3-5-bolt-e4b-2026.md`
   (§"Reaching it from the cloud agent", §"Calling it from an
   agent") and the publication outline's service angle.
   The spec must decide, with the evidence named for each:
@@ -218,12 +218,12 @@ Code: `packages/backend/app/agents/`
   (description-as-trigger) and static description quality across the
   project skillset, per Anthropic Agent Skills progressive-disclosure
   docs and skill-creator eval methodology.
-- **Files:** docs/knowledge-library/skill-eval-harness-spec-2026-11.md
+- **Files:** docs/knowledge-library/ai/skill-eval-harness-spec-2026-11.md
 - **Acceptance:** Spec defines query-bank format, lint + simulated-route
   + deferred-live runner modes, metrics/thresholds, build order, and
   open questions; no harness code written under this item.
 - **Last session:** Devin, 2026-11-19 — wrote
-  docs/knowledge-library/skill-eval-harness-spec-2026-11.md. Same commit
+  docs/knowledge-library/ai/skill-eval-harness-spec-2026-11.md. Same commit
   backfilled YAML frontmatter + trigger descriptions on the five
   previously-undescribed tracked skills (blender-mcp, comfyui-mcp,
   dependency-management, music-video-vision, unity-mcp) across all four
@@ -247,7 +247,7 @@ Code: `packages/backend/app/agents/`
 - **Goal:** A report-only checker that scores executor session reports
   against their evidence (the commit's own diff, named check outputs),
   classifying completion claims with the taxonomy from
-  `docs/knowledge-library/cobus-harness-engineering-2026.md` §2 —
+  `docs/knowledge-library/research/cobus-harness-engineering-2026.md` §2 —
   admission / omission / explicit overclaim. The mechanical version of
   the cross-check lane's evidence-required reporting.
 - **Plan:** (1) Scope v1 to task-file Last session lines + commit
@@ -260,7 +260,7 @@ Code: `packages/backend/app/agents/`
   executor sessions with known outcomes; append precision notes to
   the Cobus doc §2.
 - **Files:** tools/check-claims.py,
-  docs/knowledge-library/cobus-harness-engineering-2026.md
+  docs/knowledge-library/research/cobus-harness-engineering-2026.md
 - **Acceptance:** Checker runs on the current tree and produces a
   readable per-claim report for a named commit range; trial results
   recorded in the Cobus doc; no existing gate behavior changed.
@@ -360,11 +360,11 @@ Code: `packages/backend/app/agents/`
   custom skills' pre-approved patterns, Kilo permission config,
   T-AGT-09's owner-review rule. (3) Write the applicability verdict
   as a dated section appended to
-  `docs/knowledge-library/cobus-harness-engineering-2026.md`,
+  `docs/knowledge-library/research/cobus-harness-engineering-2026.md`,
   per-claim: applies / already solved / residual gap. Any residual
   gap is reported to the owner as a candidate task — not registered
   under this item.
-- **Files:** docs/knowledge-library/cobus-harness-engineering-2026.md
+- **Files:** docs/knowledge-library/research/cobus-harness-engineering-2026.md
 - **Acceptance:** Verdict section present in the Cobus doc covering
   every mitigation the post names, each mapped to the studio's
   current state with evidence; owner informed of any residual gaps
@@ -400,7 +400,7 @@ Code: `packages/backend/app/agents/`
   with the cadence per judgement. Design-first: the owner picks
   which reps are worth his time before anything is adopted.
 - **Files:** docs/plans/focus-areas-and-behavior-ledgers-2026-10.md,
-  docs/knowledge-library/cobus-harness-engineering-2026.md
+  docs/knowledge-library/research/cobus-harness-engineering-2026.md
 - **Acceptance:** Countermeasure set present in the §3.7 ledger with
   a cadence per load-bearing judgement; first rep of at least one
   kind logged in this item's Last session.
@@ -498,7 +498,7 @@ Code: `packages/backend/app/agents/`
   inventory table was missing `hf.co/lmstudio-community/Bonsai-27B-GGUF:Q1_0`, a
   4.7 GB local model on disk. (3) The same table had duplicate rows for
   `gemma4:e2b-it-qat` and `llama3.2:3b`. (4) A broken relative link in
-  `docs/knowledge-library/custom-agent-design.md` (`../AGENTS.md` from a file two
+  `docs/knowledge-library/ai/custom-agent-design.md` (`../AGENTS.md` from a file two
   levels deep). The doc count is the costly one: an agent that trusts 197 stops
   looking, or hunts for 16 directories that do not exist.
 - **Changes:** the doc-count sentence is now deliberately approximate (~290/~27)
@@ -512,7 +512,7 @@ Code: `packages/backend/app/agents/`
   duplicate rows. Skips the ollama half when the binary is absent, so the doc
   checks always run. Runs in ~0.3 s.
 - **Files:** tools/check-doc-facts.py (new), tools/check-all.py, AGENTS.md,
-  docs/knowledge-library/custom-agent-design.md,
+  docs/knowledge-library/ai/custom-agent-design.md,
   docs/architecture/decision-log.md (D83).
 - **Acceptance:** `python tools/check-doc-facts.py --verbose` exits 0 and reports
   "10 models + doc count verified"; `check-all.py` shows `[PASS] doc facts`.

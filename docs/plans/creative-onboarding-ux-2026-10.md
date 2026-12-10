@@ -2,7 +2,7 @@
 
 **Status:** In progress — O1–O4 outputs landed (`features/onboarding/`,
 `docs/ux/5-minute-path.md`, `docs/ux/ia-audit-2026.md`,
-`docs/knowledge-library/creative-onboarding-patterns-2026.md`);
+`docs/knowledge-library/research/creative-onboarding-patterns-2026.md`);
 see per-item statuses for what remains
 **Decides:** none (addresses research gaps §17–18 from `app-research-gaps-2026.md`)
 **Owner:** repo owner (implementation: local coding agent)
@@ -41,7 +41,7 @@ Before building, benchmark 3 leading creative tools to extract patterns:
    - Empty-state handling (what shows when no project exists)
    - First-success reinforcement (how the tool celebrates the first export)
 
-**Deliverable:** A research markdown file `docs/knowledge-library/creative-onboarding-patterns-2026.md` with:
+**Deliverable:** A research markdown file `docs/knowledge-library/research/creative-onboarding-patterns-2026.md` with:
 - Comparative table of the 3 tools across the 5 dimensions above
 - Pattern catalog (e.g., "template-first" vs "blank-canvas-first", "guided export" vs "settings-first")
 - Recommendations for the studio's 5-minute path (see O2)
@@ -52,7 +52,7 @@ Before building, benchmark 3 leading creative tools to extract patterns:
 - Recommendations are actionable (e.g., "Use template-first: offer 3 starter templates on upload")
 
 **Files:**
-- `docs/knowledge-library/creative-onboarding-patterns-2026.md` (new)
+- `docs/knowledge-library/research/creative-onboarding-patterns-2026.md` (new)
 - Update `docs/knowledge-library/index.md` to link the new article
 
 ---

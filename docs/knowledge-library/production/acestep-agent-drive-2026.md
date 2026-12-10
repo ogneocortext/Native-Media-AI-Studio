@@ -91,7 +91,7 @@ see A3.
 ## 3. Tier 3 / Pascal contract (already implemented — do not regress)
 
 From `tools/music-gen/server.py` and
-`docs/knowledge-library/music-gen-hardware-fit-2026.md` (GTX 1070 Ti,
+`docs/knowledge-library/performance/music-gen-hardware-fit-2026.md` (GTX 1070 Ti,
 8 GB, sm_61 = Tier 3: 2B turbo DiT + 0.6B LM, `pt` backend):
 
 - Engine init: `use_flash_attention=False` (SDPA fallback),
@@ -207,7 +207,7 @@ service's 8201 is fixed by `DEFAULT_PORTS`.)
 - `packages/backend/app/api/music_gen.py` (router prefix line 35,
   request models, score endpoint), `packages/backend/app/adapters/music_gen.py`
   (port map line 45, lifecycle).
-- `docs/knowledge-library/music-gen-hardware-fit-2026.md` (Tier 3
+- `docs/knowledge-library/performance/music-gen-hardware-fit-2026.md` (Tier 3
   definition for this exact hardware).
 - ACE-Step 1.5 overview (LM planner + DiT design):
   https://acestep.io/ace-step-15 — and the 8 GB local-generation

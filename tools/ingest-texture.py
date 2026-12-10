@@ -2,7 +2,7 @@
 """ingest-texture — bring generated textures under asset-budget caps.
 
 Implements the ingest workflow in
-docs/knowledge-library/texture-pipeline-ktx2-authoring-and-ingest-2026.md
+docs/knowledge-library/technical/texture-pipeline-ktx2-authoring-and-ingest-2026.md
 (spec'd under T-VID-12).
 
 Modes:

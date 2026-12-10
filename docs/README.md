@@ -48,7 +48,7 @@ Generated exports (the knowledge-library EPUB in `exports/`, registry JSONs, `co
 - `agent-shell-cheatsheet.md` — **the shell/command reference for agents on the owner's Windows machine**: correct interpreters, which commands exist, the WSL trap. Read before running commands
 - `knowledge-library/index.md` — library navigation and tag counts
 - `knowledge-library/tagging-guide.md` — how library articles are tagged
-- `knowledge-library/playwright-e2e-2026.md` — the Playwright E2E suite: layout, helper vocabulary, and current Playwright practices
+- `knowledge-library/technical/playwright-e2e-2026.md` — the Playwright E2E suite: layout, helper vocabulary, and current Playwright practices
 - `architecture/decision-log.md` — decisions and open questions (start at the
   Quick index at the top; it is one line per decision)
 - `architecture/visualizer.md` — visualizer module map and refactor rules (D14)

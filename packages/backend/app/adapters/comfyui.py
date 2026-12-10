@@ -176,7 +176,7 @@ class ComfyUIAdapter(
         (fetched on connect) -- never the checkpoint list. Prefers
         ``mm_sd_v15_v2.ckpt``: it is the only module both present on disk
         (1.7GB) AND listed by ComfyUI, and the motion LoRAs were designed
-        for v2 (see knowledge-library/hardware-verified-models.md section2).
+        for v2 (see knowledge-library/performance/hardware-verified-models.md section2).
         """
         preferred_motion_modules = [
             "mm_sd_v15_v2.ckpt",
