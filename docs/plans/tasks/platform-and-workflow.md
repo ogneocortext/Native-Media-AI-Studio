@@ -3231,3 +3231,11 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/backend/app/api/audio_analyze_all.py (comments only), docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** met — scoped check-all gates pass on both changed files; tests/test_audio_api_surface.py passes; OpenAPI at HEAD shows POST /api/audio/ensure-analysis tags=['Audio'].
 - **Last session:** Maya, 2026-12-10 — graded the T-PLT-122 set (two parallel lanes; decisive points re-verified by Maya) and shipped the attribution fix in this commit.
+
+### T-PLT-125 — Pin T-PLT-119 VRAM lock scope with regression tests
+- **Status:** done
+- **Goal:** Pin the T-PLT-119 VRAM lock-scope fix with regression tests, so the sync-outside-lock property cannot silently regress. The fix (cbef334d) moved sync_resident_state() outside the VRAM lock at six call sites, but no test covered it.
+- **What changed:** New packages/backend/tests/test_vram_lock_scope.py (7 tests). It covers all six entry operations whose call sites were fixed — begin_3d_generation, begin_music_generation, begin_lipsync_generation, begin_voice_synthesis, begin_audio_analysis, switch_backend_model — each asserting the sync ran exactly once with the lock not held, plus a control test proving the recorder actually sees the held state. Teeth proven by recreating the pre-fix arrangement in a scratch test, which failed with the expected assertion. Results: 7 passed in the new file; the surrounding vram set runs 35 passed / 1 skipped (nvidia-smi environmental).
+- **Files:** packages/backend/tests/test_vram_lock_scope.py (new), docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Acceptance:** met — scoped check-all gates pass on both changed files; tests/test_vram_lock_scope.py passes 7/7.
+- **Last session:** Maya, 2026-12-10 — shipped the lock-scope regression tests closing the T-PLT-119 test gap.
