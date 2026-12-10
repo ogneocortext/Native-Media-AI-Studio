@@ -533,7 +533,15 @@ const abortControllerRef = useRef<AbortController | null>(null);
 
   // Parse lyrics from CSV for a track (fallback)
   const loadLyricsForTrack = useCallback(
-    async (trackName: string, filename: string, duration: number): Promise<boolean> => {
+    async (
+      trackName: string,
+      filename: string,
+      duration: number,
+      grid?: {
+        beatTimes: readonly number[];
+        sections: readonly { start: number; end: number }[];
+      },
+    ): Promise<boolean> => {
       setLyricsNotice(null);
       try {
         const dbLyrics = await getLyricsByFilename(filename);
@@ -587,7 +595,15 @@ const abortControllerRef = useRef<AbortController | null>(null);
       if (libraryEntry) {
         try {
           const doc = await fetchTrackLyrics(libraryEntry);
-          const libraryLines = toLyricLines(doc, { fallbackDurationSec: duration });
+          const spread = toLyricLines(doc, { fallbackDurationSec: duration });
+          // Library timing is an even-spread estimate. When the track's
+          // analysis grid is available, run the same beat pairing the
+          // transcript path uses, so estimated line starts snap to beats
+          // and section boundaries instead of landing mid-beat.
+          const libraryLines =
+            grid && grid.beatTimes.length > 0
+              ? pairLyricsToBeats(spread, grid.beatTimes, grid.sections)
+              : spread;
           if (libraryLines.length > 0) {
             setLyrics(libraryLines);
             setLyricsData(legacyToLyricsData(libraryLines));
@@ -750,6 +766,7 @@ const abortControllerRef = useRef<AbortController | null>(null);
             file.name,
             filename,
             analysis.duration_seconds || 60,
+            { beatTimes: trackInfo.beatTimes ?? [], sections: trackInfo.sections ?? [] },
           );
           if (trackRequestRef.current !== requestId) return;
           if (!hasLyrics) {
@@ -867,6 +884,7 @@ const abortControllerRef = useRef<AbortController | null>(null);
         selectedTrack.name,
         selectedTrack.filename,
         selectedTrack.duration ?? 60,
+        { beatTimes: selectedTrack.beatTimes ?? [], sections: selectedTrack.sections ?? [] },
       );
     }
   }, [csvContent, libraryTracks.length, selectedTrack, lyricsSource, loadLyricsForTrack]);

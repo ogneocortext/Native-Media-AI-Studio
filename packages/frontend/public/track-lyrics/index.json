@@ -19,7 +19,7 @@
     },
     "timing_warning": "Entries carry no word-level timestamps. The loader distributes lines evenly across durationSec as placeholder timing for PREVIEW ONLY - never for final renders. A real LRC or word-timing pass supersedes the estimate.",
     "extending": "To add a track: create <filename>.json with {id,title,hasLrc,lyricsStatus,sections:[{name,lines[]}]}, then add a matching entry here. Keep ids and filenames in sync.",
-    "last_updated": "2026-11-07"
+    "last_updated": "2026-12-10"
   },
   "tracks": [
     {
@@ -149,6 +149,25 @@
       "lyricsStatus": "complete",
       "source": "Suno v6-mini",
       "title": "Long Game"
+    },
+    {
+      "bpm": 99,
+      "durationSec": 209,
+      "file": "outrun-the-dawn.json",
+      "hasLrc": false,
+      "id": "outrun-the-dawn",
+      "lyricsStatus": "complete",
+      "source": "Suno v6-mini",
+      "title": "Outrun the Dawn"
+    },
+    {
+      "durationSec": 213,
+      "file": "a-year-in-60-days.json",
+      "hasLrc": false,
+      "id": "a-year-in-60-days",
+      "lyricsStatus": "complete",
+      "source": "Suno v6-mini",
+      "title": "A Year in Sixty Days"
     }
   ]
 }
