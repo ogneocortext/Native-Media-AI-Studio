@@ -806,7 +806,12 @@ async def assemble_beat_quantized(
             def _run() -> tuple[int, bytes, bytes]:
                 p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
                 try:
-                    return p.communicate(timeout=120)
+                    # communicate() returns a 2-tuple; the caller unpacks
+                    # (returncode, stdout, stderr). Returning it bare raised
+                    # ValueError on every fallback-path render (the Windows
+                    # Selector-loop path, which app.main selects).
+                    stdout_b, stderr_b = p.communicate(timeout=120)
+                    return p.returncode, stdout_b, stderr_b
                 except subprocess.TimeoutExpired:
                     try:
                         p.kill()

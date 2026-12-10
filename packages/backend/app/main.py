@@ -1050,6 +1050,8 @@ app.add_middleware(MetricsMiddleware)
 
 # Request size limit - protects against oversized uploads/DoS.
 # Default 100MB, configurable via NMA_MAX_REQUEST_SIZE_MB.
+# Declared-length only: a request with no Content-Length (chunked) is not
+# measured here; upload endpoints own their streaming limits.
 _MAX_REQUEST_SIZE_MB = int(os.getenv("NMA_MAX_REQUEST_SIZE_MB", "100"))
 _MAX_REQUEST_SIZE_BYTES = _MAX_REQUEST_SIZE_MB * 1024 * 1024
 
@@ -1061,7 +1063,20 @@ async def request_size_limit(request: Request, call_next):
         try:
             size = int(content_length)
         except ValueError:
-            size = 0
+            size = -1
+        if size < 0:
+            # Malformed/negative Content-Length: reject outright instead of
+            # treating it as size 0 (the old behaviour waved it through, so
+            # the limit could be bypassed by sending garbage here).
+            return JSONResponse(
+                status_code=400,
+                content={
+                    "error": {
+                        "code": "BAD_REQUEST",
+                        "message": "Invalid Content-Length header",
+                    }
+                },
+            )
         if size > _MAX_REQUEST_SIZE_BYTES:
             return JSONResponse(
                 status_code=413,

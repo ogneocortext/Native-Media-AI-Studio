@@ -54,7 +54,7 @@ def _fetch_resident_models_sync() -> list[str]:
 
     global _resident_cache, _resident_cache_ts
     now = time.monotonic()
-    if now - _resident_cache_ts < _RESIDENT_CACHE_TTL_S and _resident_cache:
+    if _resident_cache_ts and now - _resident_cache_ts < _RESIDENT_CACHE_TTL_S:
         return list(_resident_cache)
     try:
         req = urllib.request.Request(ollama_url("/api/ps"))
@@ -65,18 +65,28 @@ def _fetch_resident_models_sync() -> list[str]:
         _resident_cache_ts = now
         return models
     except Exception:
+        # Negative-cache the failure for the TTL: an unreachable Ollama
+        # otherwise costs every begin_* handler a full fetch timeout
+        # (measured 2s per call against a down Atomic Chat), and an empty
+        # success was likewise never cached (the old hit guard required a
+        # non-empty cache). Within the TTL a just-started backend reads as
+        # not-resident once - the same staleness the positive cache already
+        # accepts.
+        _resident_cache = []
+        _resident_cache_ts = now
         return []
 
 
 async def _fetch_resident_models() -> list[str]:
     """Return model names Ollama actually has resident on the GPU right now.
 
-    Never raises: network/parse errors return an empty list and leave the
-    cache untouched.  Results are cached for _RESIDENT_CACHE_TTL_S to avoid
+    Never raises: network/parse errors return an empty list (negative-cached
+    for the TTL). Results are cached for _RESIDENT_CACHE_TTL_S to avoid
     hammering /api/ps on every call.
 
-    The urlopen lives in a thread: this runs inside `self._lock` in every
-    begin_* handler, so a 5s stall here used to freeze the whole event loop.
+    The urlopen lives in a thread: this used to run inside `self._lock` in
+    every begin_* handler, so a 5s stall there froze unrelated bookkeeping
+    (D30; the handlers now sync outside the lock).
     """
     return await asyncio.to_thread(_fetch_resident_models_sync)
 
@@ -108,6 +118,11 @@ def _fetch_atomic_chat_resident_models_sync() -> list[str]:
         _atomic_resident_cache_ts = now
         return models
     except Exception:
+        # Negative-cache for the TTL (see _fetch_resident_models_sync):
+        # Atomic Chat is down most of the time on this rig, and each
+        # uncached failure cost every begin_* handler ~2s (measured).
+        _atomic_resident_cache = []
+        _atomic_resident_cache_ts = now
         return []
 
 

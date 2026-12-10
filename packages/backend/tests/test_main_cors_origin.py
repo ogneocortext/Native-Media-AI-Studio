@@ -156,3 +156,42 @@ async def test_websocket_accepts_trusted_origin():
     ws.accept.assert_awaited_once()
     ws.close.assert_not_called()
     assert ws not in connection_manager._active_connections
+
+
+# ---------------------------------------------------------------------------
+# Request-size-limit middleware (app.main.request_size_limit)
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def client():
+    from fastapi.testclient import TestClient
+
+    return TestClient(app, raise_server_exceptions=False)
+
+
+def test_request_size_limit_rejects_oversized_declared_length(client):
+    from app.main import _MAX_REQUEST_SIZE_BYTES
+
+    r = client.post(
+        "/api/health",
+        content=b"x",
+        headers={"Content-Length": str(_MAX_REQUEST_SIZE_BYTES + 1)},
+    )
+    assert r.status_code == 413
+    assert r.json()["error"]["code"] == "REQUEST_ENTITY_TOO_LARGE"
+
+
+def test_request_size_limit_rejects_malformed_content_length(client):
+    """A garbage Content-Length must not be treated as size 0 (measured:
+    previously returned 405 from routing, i.e. the limit never fired)."""
+    r = client.post(
+        "/api/health", content=b"x", headers={"Content-Length": "not-a-number"}
+    )
+    assert r.status_code == 400
+    assert r.json()["error"]["code"] == "BAD_REQUEST"
+
+
+def test_request_size_limit_rejects_negative_content_length(client):
+    r = client.post("/api/health", content=b"x", headers={"Content-Length": "-5"})
+    assert r.status_code == 400

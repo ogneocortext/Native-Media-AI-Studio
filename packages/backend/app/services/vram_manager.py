@@ -391,13 +391,20 @@ class VRAMManager:
         Returns:
             Dict with status and actions taken
         """
+        # Reconcile resident flags with /api/ps before offload decisions.
+        # Outside self._lock (D30): sync waits on HTTP fetches to Ollama /
+        # Atomic Chat with 3-5s timeouts, and every other workload's
+        # begin/end bookkeeping needs that same lock. Holding it here blocked
+        # e.g. begin_audio_analysis() for ~4s measured (a down Atomic Chat
+        # alone costs its 3s timeout) on a condition unrelated to it. The
+        # flags sync writes are reconciled from live reality, so concurrent
+        # syncs writing the same values are benign.
+        await self.sync_resident_state()
+
         async with self._lock:
             logger.info("VRAM Manager: 3D generation starting")
             self._current_workload = GPUWorkload.RENDER_3D
             self._comfyui_busy = True
-
-            # Reconcile resident flags with /api/ps before offload decisions.
-            await self.sync_resident_state()
 
             vram = await self.get_vram_status()
             actions = []
@@ -658,6 +665,10 @@ class VRAMManager:
         Returns:
             Dict with status and actions taken
         """
+        # Reconcile resident flags before offload decisions. Outside
+        # self._lock (D30) - see begin_3d_generation.
+        await self.sync_resident_state()
+
         async with self._lock:
             logger.info(
                 "VRAM Manager: Music generation starting (engine=%s, need=%dMB)",
@@ -666,9 +677,6 @@ class VRAMManager:
             )
             self._current_workload = GPUWorkload.MUSIC_GENERATION
             self._music_gen_running = True
-
-            # Reconcile resident flags with /api/ps before offload decisions.
-            await self.sync_resident_state()
 
             vram = await self.get_vram_status()
             actions = []
@@ -908,13 +916,14 @@ class VRAMManager:
         Returns:
             Dict with status and actions taken
         """
+        # Reconcile resident flags before offload decisions. Outside
+        # self._lock (D30) - see begin_3d_generation.
+        await self.sync_resident_state()
+
         async with self._lock:
             logger.info("VRAM Manager: Lip-sync starting (need=%dMB)", vram_budget_mb)
             self._current_workload = GPUWorkload.LIPSYNC
             self._lipsync_running = True
-
-            # Reconcile resident flags with /api/ps before offload decisions.
-            await self.sync_resident_state()
 
             vram = await self.get_vram_status()
             actions = []
@@ -1046,12 +1055,14 @@ class VRAMManager:
         Returns:
             Dict with status and actions taken
         """
+        # Reconcile resident flags before offload decisions. Outside
+        # self._lock (D30) - see begin_3d_generation.
+        await self.sync_resident_state()
+
         async with self._lock:
             logger.info("VRAM Manager: Voice synthesis starting (need=%dMB)", vram_budget_mb)
             self._current_workload = GPUWorkload.VOICE_SYNTHESIS
             self._voice_synthesis_running = True
-
-            await self.sync_resident_state()
 
             vram = await self.get_vram_status()
             actions = []
@@ -1194,13 +1205,14 @@ class VRAMManager:
             Dict with status and actions taken.
         """
         budget = vram_budget_mb or self.MIN_VRAM_FOR_AUDIO
+        # Reconcile resident flags before offload decisions. Outside
+        # self._lock (D30) - see begin_3d_generation.
+        await self.sync_resident_state()
+
         async with self._lock:
             logger.info("VRAM Manager: Audio analysis starting (need=%dMB)", budget)
             self._current_workload = GPUWorkload.AUDIO_ANALYSIS
             self._audio_analysis_running = True
-
-            # Reconcile resident flags with /api/ps before offload decisions.
-            await self.sync_resident_state()
 
             vram = await self.get_vram_status()
             actions: list[dict[str, Any]] = []
@@ -1644,6 +1656,11 @@ class VRAMManager:
         Returns:
             Dict with status, actions taken, and the newly resident model.
         """
+        # Reconcile flags with /api/ps reality before trusting them -- a
+        # stale flag can skip a needed unload and OOM the 8 GB card.
+        # Outside self._lock (D30) - see begin_3d_generation.
+        await self.sync_resident_state()
+
         async with self._lock:
             logger.info("VRAM Manager: switching backend=%s model=%s", backend, model)
             actions: list[dict[str, Any]] = []
@@ -1659,10 +1676,6 @@ class VRAMManager:
                     "ollama_loaded": self._ollama_loaded,
                     "atomic_chat_loaded": self._atomic_chat_loaded,
                 }
-
-            # Reconcile flags with /api/ps reality before trusting them -- a
-            # stale flag can skip a needed unload and OOM the 8 GB card.
-            await self.sync_resident_state()
 
             # Idempotency: if the same backend already has this model loaded, nothing to do
             if backend == "ollama" and self._ollama_loaded and self._ollama_model_name == model:

@@ -50,6 +50,18 @@ def _real_manager(wait_seconds):
     m.get_vram_status = status
     m._wait_for_vram = wait
     m._can_safely_offload = lambda: False
+
+    # Stub resident-state reconciliation (same pattern as
+    # test_audio_vram_handover): the real sync does live HTTP fetches to
+    # Ollama / Atomic Chat (measured ~2s against a down Atomic Chat), which
+    # would dominate the blocked-time measurement with network latency
+    # unrelated to the lock scope under test. The stub does not weaken the
+    # assertion: if the wait moved back inside _lock, begin_audio_analysis
+    # would still block on the lock for the full wait.
+    async def _no_sync_resident_state():
+        return None
+
+    m.sync_resident_state = _no_sync_resident_state
     return m
 
 

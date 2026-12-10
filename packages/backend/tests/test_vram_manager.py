@@ -291,3 +291,70 @@ async def test_vram_manager_detects_leak_when_reload_fails(monkeypatch):
     assert "reload_ollama" in actions
     reload_action = next(a for a in result["actions"] if a["action"] == "reload_ollama")
     assert reload_action["success"] is False
+
+
+# ---------------------------------------------------------------------------
+# Resident-state fetch negative caching (vram_monitor)
+# ---------------------------------------------------------------------------
+
+
+def test_atomic_resident_failure_is_negative_cached(monkeypatch):
+    """A down Atomic Chat must not cost a fetch timeout on every sync.
+
+    Measured before the fix: _fetch_atomic_chat_resident_models took
+    ~2.0s on every call with Atomic Chat unreachable, because failures
+    returned [] without updating the cache timestamp. Every begin_*
+    handler syncs resident state, so each paid it.
+    """
+    import urllib.error
+
+    from app.services import vram_monitor as vm
+
+    calls = {"n": 0}
+
+    def boom(*args, **kwargs):
+        calls["n"] += 1
+        raise urllib.error.URLError("connection refused")
+
+    monkeypatch.setattr(vm.urllib.request, "urlopen", boom)
+    monkeypatch.setattr(vm, "_atomic_resident_cache", ["stale-model"])
+    monkeypatch.setattr(vm, "_atomic_resident_cache_ts", 0.0)
+
+    assert vm._fetch_atomic_chat_resident_models_sync() == []
+    assert vm._fetch_atomic_chat_resident_models_sync() == []
+    assert calls["n"] == 1, "second call within TTL must hit the negative cache"
+
+
+def test_resident_empty_success_is_cached(monkeypatch):
+    """An empty-but-successful /api/ps must be cached too.
+
+    The old hit guard required a non-empty cache, so 'no models resident'
+    re-fetched on every call.
+    """
+    import json as _json
+
+    from app.services import vram_monitor as vm
+
+    calls = {"n": 0}
+
+    class _Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return _json.dumps({"models": []}).encode()
+
+    def ok(*args, **kwargs):
+        calls["n"] += 1
+        return _Resp()
+
+    monkeypatch.setattr(vm.urllib.request, "urlopen", ok)
+    monkeypatch.setattr(vm, "_resident_cache", [])
+    monkeypatch.setattr(vm, "_resident_cache_ts", 0.0)
+
+    assert vm._fetch_resident_models_sync() == []
+    assert vm._fetch_resident_models_sync() == []
+    assert calls["n"] == 1, "empty success within TTL must hit the cache"

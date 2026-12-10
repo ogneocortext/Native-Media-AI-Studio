@@ -283,3 +283,56 @@ async def test_all_cut_concat_produces_output(tmp_path):
     assert result["success"] is True, result.get("error")
     assert out.exists() and out.stat().st_size > 0
     assert result["duration"] == pytest.approx(3.0, abs=0.35)
+
+
+@pytest.mark.asyncio
+async def test_all_cut_concat_fallback_subprocess_path(tmp_path, monkeypatch):
+    """The NotImplementedError fallback (Windows Selector loop) must work.
+
+    app.main selects WindowsSelectorEventLoopPolicy, under which
+    create_subprocess_exec raises NotImplementedError and assembly falls
+    back to a threaded subprocess.Popen. That fallback's _run() returned
+    communicate()'s bare 2-tuple where the caller unpacks 3 values, so
+    every fallback render raised ValueError (seen only in full-suite
+    order, where app.main had already set the policy). Force the fallback
+    here so the path is covered regardless of test order.
+    """
+    import asyncio as _asyncio
+    import shutil
+    import subprocess
+
+    from app.services import beat_assembler as ba
+
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        pytest.skip("ffmpeg/ffprobe not available")
+
+    async def _no_subprocess_exec(*args, **kwargs):
+        raise NotImplementedError
+
+    monkeypatch.setattr(_asyncio, "create_subprocess_exec", _no_subprocess_exec)
+
+    clips = []
+    for i, color in enumerate(("red", "blue")):
+        p = tmp_path / f"fb{i}.mp4"
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-v", "error",
+                "-f", "lavfi", "-i", f"color=c={color}:s=320x240:r=24:d=1.5",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", str(p),
+            ],
+            check=True,
+        )
+        clips.append(p)
+
+    manifest = [
+        {"output_path": str(clips[0]), "duration_seconds": 1.5, "transition": "cut"},
+        {"output_path": str(clips[1]), "duration_seconds": 1.5},
+    ]
+    out = tmp_path / "fallback-out.mp4"
+    result = await ba.assemble_beat_quantized(
+        shot_manifest=manifest,
+        output_path=str(out),
+        transition="cut",
+    )
+    assert result["success"] is True, result.get("error")
+    assert out.exists() and out.stat().st_size > 0
