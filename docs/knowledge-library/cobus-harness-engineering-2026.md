@@ -309,8 +309,9 @@ quota gate, T-AGT-09):
   heavy-work pause, and options widgets all force a real decision
   at key points, but nothing asks the post's question ("what
   assumption does this approval rest on?") at high-stakes approvals.
-  Residual gap — **registered as T-AGT-13** (owner direction,
-  2026-11-07: fill the applicable gaps into the planning docs).
+  Residual gap — **registered as T-AGT-13** (agent-registered
+  from the 2026-11-07 analysis, not owner-directed; closed
+  2026-12-10 as abandoned, never started).
 - **Fatigue tracking — not implemented.** No instrumentation of
   review time vs approval rate exists. The working substitutes are
   self-report (the owner caught his own fatigue and named it) and
