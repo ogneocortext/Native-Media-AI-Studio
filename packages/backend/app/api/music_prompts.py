@@ -17,6 +17,8 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
 from ..core.config import PROJECT_ROOT
+from ..services.craft_translation import assemble_craft_prompt
+from ..services.lyric_safety import scan_lyrics
 from ..services.music_prompt_generator import (
     DEFAULT_MODEL,
     LYRIC_TECHNIQUES,
@@ -26,9 +28,6 @@ from ..services.music_prompt_generator import (
     SUPPORTED_PLATFORMS,
     generate_music_prompt,
 )
-
-from ..services.craft_translation import assemble_craft_prompt
-from ..services.lyric_safety import scan_lyrics
 
 logger = logging.getLogger(__name__)
 

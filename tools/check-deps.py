@@ -154,8 +154,15 @@ class DependencyChecker:
         print(f"{prefix} {msg}")
 
     def get_outdated(self) -> list[dict]:
-        """Get outdated packages using pnpm outdated --json"""
-        stdout, stderr, code = self.run_pnpm(["outdated", "--json", "--long"])
+        """Get outdated packages using pnpm outdated --json --recursive.
+
+        --recursive matters: without it, pnpm outdated at the workspace
+        root only reports the root package's own deps (sharp/node/pnpm
+        here), so direct dependencies of workspace packages (e.g.
+        animejs, lucide-react before its catalog move) were invisible
+        to this audit (T-PLT-122 follow-up).
+        """
+        stdout, stderr, code = self.run_pnpm(["outdated", "--recursive", "--json", "--long"])
         if code not in (0, 1):  # pnpm returns 1 when updates available
             self._print(f"pnpm outdated failed: {stderr}", "error")
             return []
