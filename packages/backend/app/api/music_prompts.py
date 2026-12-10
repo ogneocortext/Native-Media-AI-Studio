@@ -27,6 +27,9 @@ from ..services.music_prompt_generator import (
     generate_music_prompt,
 )
 
+from ..services.craft_translation import assemble_craft_prompt
+from ..services.lyric_safety import scan_lyrics
+
 logger = logging.getLogger(__name__)
 
 CREDIT_ECONOMICS_PATH = PROJECT_ROOT / "docs" / "knowledge-library" / "credit-economics-2026.json"
@@ -179,6 +182,47 @@ async def generate(req: MusicPromptRequest) -> dict[str, Any]:
     except Exception as exc:  # pragma: no cover - runtime Ollama failure
         logger.exception("music prompt generation failed")
         raise HTTPException(502, f"Generation failed: {exc}") from exc
+
+
+class CraftPromptRequest(BaseModel):
+    """Deterministic craft-mode brief: house songwriting craft -> Suno v6.
+
+    Unlike /generate (a local LLM drafts, then gets filtered), /craft
+    assembles from the encoded genre craft in
+    ``app.services.craft_translation`` -- no model in the loop.
+    """
+
+    family: str = Field(
+        ..., max_length=50, description="phonk | synthwave | dubstep | trance | blues | rnb_soul"
+    )
+    substyle: str = Field("", max_length=50, description="Family substyle, e.g. outrun")
+    tempo_bpm: int | None = Field(None, ge=30, le=300)
+    vocal: str = Field("", max_length=50, description="female | male | duet | instrumental | none")
+    theme: str = Field("", max_length=500, description="Song theme; becomes the title")
+
+
+@router.post("/craft")
+async def craft(req: CraftPromptRequest) -> dict[str, Any]:
+    """Assemble a Suno v6 package deterministically from the house craft.
+
+    Response keys: platform (always suno_v6), title, style, exclude,
+    lyrics (bracketed scaffold with placeholder lines), and safety --
+    the lyric_safety verdict on the scaffold ({ok, findings}).
+    """
+    try:
+        result = assemble_craft_prompt(
+            req.family,
+            substyle=req.substyle or None,
+            tempo_bpm=req.tempo_bpm,
+            vocal=req.vocal or None,
+            theme=req.theme or None,
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    tempo = result.pop("tempo_bpm")
+    findings = scan_lyrics(result["lyrics"], "suno_v6", bpm=tempo)
+    result["safety"] = {"ok": not findings, "findings": findings}
+    return result
 
 
 @router.post("/analyze-reference")
