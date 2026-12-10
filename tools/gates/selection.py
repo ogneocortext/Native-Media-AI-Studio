@@ -194,6 +194,20 @@ def _filter_relevant_files(gate: Gate, files: set[str]) -> set[str]:
     return set()
 
 
+def _existing(files: set[str]) -> set[str]:
+    """Drop paths that do not exist in the working tree (deleted files).
+
+    ``changed_from_git`` lists deletions too (``git diff --name-only``
+    includes them), and scoping ruff/eslint/vitest argv to a deleted
+    path fails the gate with an io-error on a file that is not there
+    (seen on the pre-push lane for T-PLT-122's comfyui_workflows.py
+    deletion). Relevance decisions still see the full changed set via
+    ``gate_relevant``; only execution lists are filtered, and an
+    all-deleted relevant set falls through to the unscoped command.
+    """
+    return {f for f in files if (ROOT / f).is_file()}
+
+
 def gate_relevant_files(gate: Gate, changed: set[str]) -> set[str]:
     """Return the subset of ``changed`` files that ``gate`` could be affected by.
 
@@ -202,11 +216,12 @@ def gate_relevant_files(gate: Gate, changed: set[str]) -> set[str]:
     stay consistent.
 
     Returns an empty set when ``changed`` is empty or no changed file is
-    relevant to this gate.
+    relevant to this gate. Deleted paths (in ``changed`` but gone from
+    the tree) are excluded - see ``_existing``.
     """
     if not changed:
         return set()
-    return _filter_relevant_files(gate, changed)
+    return _existing(_filter_relevant_files(gate, changed))
 
 
 def gate_all_relevant_files(gate: Gate) -> set[str]:
@@ -235,7 +250,7 @@ def gate_all_relevant_files(gate: Gate) -> set[str]:
     if out.returncode != 0:
         return set()
     all_files = {f for f in out.stdout.splitlines() if f.strip()}
-    return _filter_relevant_files(gate, all_files)
+    return _existing(_filter_relevant_files(gate, all_files))
 
 
 def select_gates(all_gates: list[Gate], only: list[str] | None,
