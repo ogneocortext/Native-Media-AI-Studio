@@ -261,6 +261,36 @@
       "lyricsStatus": "complete",
       "source": "HappyShrimp",
       "title": "The Signal Breaking Through the Noise"
+    },
+    {
+      "bpm": 94,
+      "durationSec": 180,
+      "file": "the-automatic-grind.json",
+      "hasLrc": false,
+      "id": "the-automatic-grind",
+      "lyricsStatus": "complete",
+      "source": "Lyria (Google Flow Music)",
+      "title": "The Automatic Grind"
+    },
+    {
+      "bpm": 92,
+      "durationSec": 169,
+      "file": "solid-ground.json",
+      "hasLrc": false,
+      "id": "solid-ground",
+      "lyricsStatus": "complete",
+      "source": "Lyria (Google Flow Music)",
+      "title": "Solid Ground"
+    },
+    {
+      "bpm": 140,
+      "durationSec": 180,
+      "file": "agentic-hustle.json",
+      "hasLrc": false,
+      "id": "agentic-hustle",
+      "lyricsStatus": "complete",
+      "source": "Lyria (Google Flow Music)",
+      "title": "Agentic Hustle"
     }
   ]
 }
