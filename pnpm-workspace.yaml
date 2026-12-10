@@ -45,6 +45,7 @@ catalog:
   '@react-three/postprocessing': 3.2.2
   postprocessing: 6.39.6
   typescript-eslint: 8.74.0
+  lucide-react: ^1.89.0
 linkWorkspacePackages: true
 preferWorkspacePackages: true
 sharedWorkspaceLockfile: true
@@ -136,6 +137,8 @@ overrides:
 # age past the window. The prior 4.0.547 / 5.108.4 / 8.4.0 block aged
 # out and was pruned in the same pass. animejs@5.0.1 (published
 # 2026-12-08) was adopted inside the gate on 2026-12-10 at the owner's
+# direction — prune as it ages past the window. lucide-react@1.89.0
+# likewise adopted inside the gate on 2026-12-10 at the owner's
 # direction — prune as it ages past the window.
 minimumReleaseAgeExclude:
 - '@playwright/test@1.65.2'
@@ -184,6 +187,7 @@ minimumReleaseAgeExclude:
 - 'undici@7.30.5'
 - 'animejs@5.0.0'
 - 'animejs@5.0.1'
+- 'lucide-react@1.89.0'
 # Known-tolerated peer mismatches (verified 2026-11-06). Each entry is
 # scoped to the dependent package so unrelated deps keep honest warnings.
 peerDependencyRules:

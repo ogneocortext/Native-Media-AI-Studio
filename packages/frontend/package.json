@@ -53,7 +53,7 @@
     "@theatre/studio": "0.7.2",
     "animejs": "^5.0.1",
     "axe-core": "^4.14.1",
-    "lucide-react": "^1.53.0",
+    "lucide-react": "catalog:",
     "mediabunny": "^1.61.3",
     "postprocessing": "catalog:",
     "react": "catalog:",
