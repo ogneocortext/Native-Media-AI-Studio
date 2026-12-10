@@ -47,6 +47,10 @@ import {
   parseVariantName,
   variantLabel,
 } from "../../state/audioNaming";
+import {
+  formatElapsed,
+  transcribeProgressText,
+} from "./transcriptionProgress";
 import { parseLyricsFromCsv, parseLrc } from "../visualizer/lyricsParser";
 import {
   createDefaultLyricsData,
@@ -249,6 +253,7 @@ const [transcriptionStatus, setTranscriptionStatus] = useState<string>("");
 const [transcriptionLanguage, setTranscriptionLanguage] = useState<string>("auto");
 const [hasCachedTranscript, setHasCachedTranscript] = useState<boolean | null>(null);
 const [transcribeError, setTranscribeError] = useState<string | null>(null);
+const [transcribeElapsed, setTranscribeElapsed] = useState(0);
 const abortControllerRef = useRef<AbortController | null>(null);
   const [showLyricsEditor, setShowLyricsEditor] = useState(false);
   const [lyricsData, setLyricsData] = useState(createDefaultLyricsData());
@@ -617,6 +622,18 @@ const abortControllerRef = useRef<AbortController | null>(null);
     setGlowIntensity(preset.lyrics.glowIntensity);
   }, []);
 
+  // Live elapsed clock for an in-flight transcription. The transcribe
+  // request is blocking with no server progress stream, so the clock is
+  // the feedback (see transcriptionProgress.ts, T-VIZ-80).
+  useEffect(() => {
+    if (!isTranscribing) return;
+    setTranscribeElapsed(0);
+    const id = window.setInterval(() => {
+      setTranscribeElapsed((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [isTranscribing]);
+
   // Transcribe audio and load synced lyrics.
   const handleTranscribe = useCallback(
     async (
@@ -657,6 +674,7 @@ const abortControllerRef = useRef<AbortController | null>(null);
           setLyrics(paired);
           setLyricsData(legacyToLyricsData(paired));
           setLyricsSource("database");
+          setLyricsNotice(null);
           setTranscriptionStatus(
             `Transcribed ${paired.length} lines (paired to ${beatTimes.length} beats)`,
           );
@@ -703,6 +721,7 @@ const abortControllerRef = useRef<AbortController | null>(null);
       setIsLoadingAnalysis(true);
       setLyricsSource("loading");
       setLyricsNotice(null);
+      setHasCachedTranscript(null);
 
       try {
         const result = await ensureAnalysis(filename);
@@ -753,6 +772,7 @@ const abortControllerRef = useRef<AbortController | null>(null);
                 setLyrics(paired);
                 setLyricsData(legacyToLyricsData(paired));
                 setLyricsSource("database");
+                setLyricsNotice(null);
                 setTranscriptionStatus(
                   `Loaded cached transcript (${paired.length} lines)`,
                 );
@@ -1152,7 +1172,8 @@ const abortControllerRef = useRef<AbortController | null>(null);
                 >
                   {isTranscribing ? (
                     <>
-                      <Loader2 size={12} className={styles.spin} /> Transcribing…
+                      <Loader2 size={12} className={styles.spin} /> Transcribing…{" "}
+                      {formatElapsed(transcribeElapsed)}
                     </>
                   ) : hasCachedTranscript ? (
                     <>
@@ -1182,7 +1203,11 @@ const abortControllerRef = useRef<AbortController | null>(null);
             </span>
           )}
           {transcriptionStatus && (
-            <span className={styles.transcriptionStatus}>{transcriptionStatus}</span>
+            <span className={styles.transcriptionStatus}>
+              {isTranscribing
+                ? transcribeProgressText(transcribeElapsed)
+                : transcriptionStatus}
+            </span>
           )}
           {transcribeError && (
             <span className={`${styles.transcriptionStatus} text-amber-400`}>
