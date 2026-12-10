@@ -64,7 +64,11 @@ def _fetch_resident_models_sync() -> list[str]:
         _resident_cache = models
         _resident_cache_ts = now
         return models
-    except Exception:
+    except Exception as exc:
+        logger.warning(
+            "resident-model fetch failed (Ollama /api/ps): %s: %s",
+            type(exc).__name__, exc,
+        )
         # Negative-cache the failure for the TTL: an unreachable Ollama
         # otherwise costs every begin_* handler a full fetch timeout
         # (measured 2s per call against a down Atomic Chat), and an empty
@@ -117,7 +121,11 @@ def _fetch_atomic_chat_resident_models_sync() -> list[str]:
         _atomic_resident_cache = models
         _atomic_resident_cache_ts = now
         return models
-    except Exception:
+    except Exception as exc:
+        logger.warning(
+            "resident-model fetch failed (Atomic Chat /v1/models): %s: %s",
+            type(exc).__name__, exc,
+        )
         # Negative-cache for the TTL (see _fetch_resident_models_sync):
         # Atomic Chat is down most of the time on this rig, and each
         # uncached failure cost every begin_* handler ~2s (measured).

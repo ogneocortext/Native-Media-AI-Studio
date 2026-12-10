@@ -4,12 +4,15 @@ WebSocket handler for real-time job updates.
 
 import asyncio
 import json
+import logging
 from datetime import datetime
 from typing import Any
 
 from fastapi import WebSocket
 
 from ..models.job import Job
+
+logger = logging.getLogger(__name__)
 
 
 class ConnectionManager:
@@ -28,6 +31,10 @@ class ConnectionManager:
         """
         async with self._lock:
             if len(self._active_connections) >= self._max_connections:
+                logger.warning(
+                    "WebSocket connection rejected at capacity (%d active, max %d)",
+                    len(self._active_connections), self._max_connections,
+                )
                 await websocket.close(code=4001, reason="Server at capacity")
                 return False
             await websocket.accept()
@@ -61,6 +68,11 @@ class ConnectionManager:
                 dead_connections.append(ws)
 
         # Clean up dead connections
+        if dead_connections:
+            logger.debug(
+                "Pruned %d dead WebSocket connection(s) after failed send",
+                len(dead_connections),
+            )
         async with self._lock:
             for ws in dead_connections:
                 self._active_connections.discard(ws)

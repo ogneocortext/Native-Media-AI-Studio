@@ -326,7 +326,7 @@ async def test_vram_manager_detects_leak_when_reload_fails(monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-def test_atomic_resident_failure_is_negative_cached(monkeypatch):
+def test_atomic_resident_failure_is_negative_cached(monkeypatch, caplog):
     """A down Atomic Chat must not cost a fetch timeout on every sync.
 
     Measured before the fix: _fetch_atomic_chat_resident_models took
@@ -351,6 +351,9 @@ def test_atomic_resident_failure_is_negative_cached(monkeypatch):
     assert vm._fetch_atomic_chat_resident_models_sync() == []
     assert vm._fetch_atomic_chat_resident_models_sync() == []
     assert calls["n"] == 1, "second call within TTL must hit the negative cache"
+    # The failure must be visible in the logs (it was silent before
+    # T-PLT-131: the only symptom was every begin_* paying ~2s).
+    assert "resident-model fetch failed (Atomic Chat" in caplog.text
 
 
 def test_resident_empty_success_is_cached(monkeypatch):

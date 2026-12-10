@@ -479,6 +479,8 @@ function Start-StudioService {
         if (-not $pocketUp) {
             Write-Step 'Pocket TTS not running — launching via start-pocket.ps1'
             $pocketLauncher = Join-Path $ProjectRoot 'tools\pocket\start-pocket.ps1'
+            Rotate-ServiceLog -BasePath (Join-Path $LogDir 'pocket.out.log')
+            Rotate-ServiceLog -BasePath (Join-Path $LogDir 'pocket.err.log')
             $pocketProc = Start-Process -FilePath 'pwsh' `
                 -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$pocketLauncher`"" `
                 -WorkingDirectory $ProjectRoot `
@@ -515,6 +517,10 @@ function Start-StudioService {
     # (measured 2026-12-10: steady-state appends work, startup-phase
     # appends fail for tens of seconds).
     $startupLogFile = Join-Path $LogDir ($config.LogFile -replace '\.log$', '.startup.log')
+    # Preserve the previous run's logs before Start-Process redirection
+    # truncates them on spawn (crash diagnostics live there).
+    Rotate-ServiceLog -BasePath $logFile
+    Rotate-ServiceLog -BasePath $errFile
 
     if ($config.Python) {
         # Python-based service

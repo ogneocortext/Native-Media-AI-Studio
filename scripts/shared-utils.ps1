@@ -897,6 +897,40 @@ function Reap-StaleProcesses {
     return $killed
 }
 
+function Rotate-ServiceLog {
+    <#
+    .SYNOPSIS
+        Rotate a service log aside before its next start, keeping the
+        newest $Keep archives. Start-Process redirection truncates the
+        log on spawn, which used to destroy the previous run's
+        diagnostics (crash/OOM tracebacks included) at every restart.
+        Best-effort: rotation failure warns but never blocks a start.
+    .PARAMETER BasePath
+        The live log path (e.g. output\logs\backend.log). Archives land
+        beside it as "<name>.yyyyMMdd-HHmmss.bak".
+    .PARAMETER Keep
+        How many archives to retain (default 5, newest kept).
+    #>
+    param(
+        [Parameter(Mandatory)][string]$BasePath,
+        [int]$Keep = 5
+    )
+    try {
+        if ((Test-Path -LiteralPath $BasePath) -and (Get-Item -LiteralPath $BasePath).Length -gt 0) {
+            $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+            Move-Item -LiteralPath $BasePath -Destination "$BasePath.$stamp.bak" -Force -ErrorAction Stop
+            Write-Host "  rotated $(Split-Path $BasePath -Leaf) -> $([System.IO.Path]::GetFileName($BasePath)).$stamp.bak" -ForegroundColor DarkGray
+        }
+        $dir = Split-Path $BasePath -Parent
+        $leaf = Split-Path $BasePath -Leaf
+        $archives = Get-ChildItem -LiteralPath $dir -Filter "$leaf.*.bak" -ErrorAction Stop |
+            Sort-Object LastWriteTime -Descending
+        $archives | Select-Object -Skip $Keep | Remove-Item -Force -ErrorAction Stop
+    } catch {
+        Write-Warn "log rotation failed for $BasePath : $($_.Exception.Message)"
+    }
+}
+
 function Write-ServiceLogLine {
     <#
     .SYNOPSIS
