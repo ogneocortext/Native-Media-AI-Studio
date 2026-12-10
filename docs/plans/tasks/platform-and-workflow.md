@@ -3278,3 +3278,14 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** scripts/shared-utils.ps1, scripts/manage-servers.ps1, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** met — both scripts parse clean (Parser::ParseFile, no errors, no MaxSeconds/MaxWaitSeconds references left); live backend restart through the new path: stopped, PID 31820 listening at 8s, HTTP responding, clean exit; /api/health 200 after.
 - **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-10 — owner-directed change; supersedes T-PLT-128's "bounded by design" note on the restart hang (the hang was agent-side buffering, but the caps themselves were indeed purposeless). Follow-up same day: startup outcome lines (listening/responding/exited + waited seconds) are now mirrored via Write-ServiceLogLine into each service's `output\logs\<service>.startup.log` sibling — appending to the service log itself was measured to fail throughout the startup window (service redirect/logging handles refuse concurrent writers then; steady-state appends work), so the uncontended sibling carries the timing record. Verified live: backend.startup.log shows listening (waited 8s) + responding lines.
+
+### T-PLT-130 — Route-snapshot gate: permanent API-surface drift detection
+- **Status:** done
+- **Goal:** Make the manual before/after OpenAPI diff used in T-PLT-120 (which caught two silently dropped route decorators, 525 -> 523) a permanent gate, so future refactors cannot lose a route unnoticed.
+- **What changed:**
+  - `tools/check-route-snapshot.py` (new): imports the app, dumps sorted `METHOD path` rows from `app.openapi()`, compares byte-for-byte to committed `tools/route-snapshot.txt` (526 operations at adoption — includes T-MUS-11's craft endpoint vs the 525 captured pre-split). --write refreshes the snapshot deliberately; mismatch prints +/- lines with regeneration instructions.
+  - `tools/gates/gates.py`: new `route-snapshot` gate in the python lane after `routes`.
+  - Investigated .git/nma-check-wt (flagged in T-PLT-128): not a leak — scripts/git-hooks/pre-commit materializes the staged tree there by design (persistent, lock-serialized, reused across commits). No change needed beyond T-PLT-128's ruff .git exclude, which already keeps it out of lint scope.
+- **Files:** tools/check-route-snapshot.py (new), tools/route-snapshot.txt (new), tools/gates/gates.py, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Acceptance:** met — gate passes (526 operations, ~17s incl. app import); mutation-proven: appending a fake route to the snapshot makes the checker exit 1 naming the line, restored snapshot passes again; ruff clean on the new tool and gates.py.
+- **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-10 — dedicated gates commit first (enforcement-layer rule), this entry with it via the following docs commit.
