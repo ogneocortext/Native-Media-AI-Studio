@@ -260,6 +260,9 @@ registerRouteLoader("/room", async () => import("./features/room/RoomPage"));
 const withErrorBoundary = (element: React.ReactNode) => <ErrorBoundary>{element}</ErrorBoundary>;
 
 const ROUTE_TITLES: Record<string, string> = {
+  // "/" redirects to /system; carry its title so the tab never flashes
+  // "Not Found" during the redirect (T-PLT-126).
+  "/": "Dashboard",
   "/system": "Dashboard",
   "/system/onboarding": "Quick Start",
   "/system/queue": "Queue",
