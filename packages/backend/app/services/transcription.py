@@ -230,6 +230,13 @@ def transcribe_audio(
         - duration: audio duration in seconds
         - segments: list of {text, start, end, words: [{word, start, end, probability}]}
     """
+    # faster-whisper's contract is language=None for auto-detection; it
+    # raises ValueError for the string "auto" the frontend sends (and for
+    # an empty string). Normalize here, in the shared implementation, so
+    # every caller is fixed. Real language codes pass through untouched.
+    if language is not None and language.strip().lower() in ("", "auto"):
+        language = None
+
     model = get_model(model_size)
 
     segments_gen, info = model.transcribe(
