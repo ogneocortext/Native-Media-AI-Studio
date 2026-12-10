@@ -334,6 +334,14 @@ Code: `packages/backend/app/agents/`
   Instruction conflicts as its first report section; this entry
   closes when that packet is executed and its report lands.
   Registered 2026-11-07 by Orion (Cobus follow-up 3).
+- **Last session:** Maya, 2026-12-10 — correction: the closing
+  condition's main event has happened. Devin executed the
+  T-AGT-02 acceptance packet on 2026-12-08 and its report landed
+  (see T-AGT-02), and the instruction-conflict rule is present
+  in both governing docs (landed 1934d392). The only unverified
+  residue is whether Devin's packet report carried the
+  Instruction conflicts section; the remaining scope of this item
+  is that one verification, not a packet execution.
 
 ### T-AGT-11 — Applicability read: approval fatigue vs the post-skills studio
 - **Status:** done
@@ -416,7 +424,7 @@ Code: `packages/backend/app/agents/`
   commit.
 
 ### T-AGT-13 — Deliberate friction: the assumption line on high-stakes approvals
-- **Status:** todo
+- **Status:** done
 - **Goal:** Close the deliberate-friction gap from the Cobus §6
   verdict: at high-stakes approvals, the request carries one line
   naming the assumption it rests on ("what assumption does this
@@ -440,6 +448,14 @@ Code: `packages/backend/app/agents/`
 - **Last session:** — registered 2026-11-07 by Orion at owner
   direction (T-AGT-11 residual gap 2, promoted to a planning item);
   not started.
+- **Last session:** Maya, 2026-12-10 — closed as abandoned at the
+  owner's ruling. This item was registered by Orion on 2026-11-07
+  as a follow-up from the Cobus analysis; the "owner direction"
+  wording in its registration line was the agent's, not the
+  owner's, and is corrected here. It was never started. The
+  approval discipline the owner actually ruled is the
+  announce-before-approval rule (2026-11-27); the assumption line
+  can be re-registered in the owner's words if he ever wants it.
 
 ### T-AGT-14 — Every agent sees every beneficial skill (repo + home mirrors)
 - **Status:** done
