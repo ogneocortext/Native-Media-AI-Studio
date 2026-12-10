@@ -900,34 +900,45 @@ function Reap-StaleProcesses {
 function Wait-ForPort {
     <#
     .SYNOPSIS
-        Wait up to N seconds for a TCP port to enter LISTEN state.
+        Wait until a TCP port enters LISTEN state, or the process that
+        should open it exits. There is deliberately no artificial
+        deadline: readiness is the signal. Measured cold starts range
+        from seconds to ~4 minutes (ComfyUI), so any fixed cap either
+        false-fails a healthy slow start or waits out the full window
+        after an instant crash. With -ProcessId, process exit fails
+        the wait immediately; the wait otherwise ends only when the
+        port opens.
     .OUTPUTS
-        $true when the port opens, $false on timeout.
+        $true when the port opens, $false when the process exits first.
     .PARAMETER Port
         Local TCP port.
     .PARAMETER Name
         Service name for log messages.
-    .PARAMETER MaxSeconds
-        Timeout in seconds (default 45).
+    .PARAMETER ProcessId
+        Optional PID of the spawned service process to watch for exit.
     #>
     param(
         [Parameter(Mandatory)][int]$Port,
         [Parameter(Mandatory)][string]$Name,
-        [int]$MaxSeconds = 15
+        [int]$ProcessId = 0
     )
-    for ($i = 1; $i -le $MaxSeconds; $i++) {
+    $waited = 0
+    while ($true) {
         if (Get-ServicePortListeners -Port $Port) {
-            Write-Ok "$Name listening on port $Port (waited ${i}s)"
+            Write-Ok "$Name listening on port $Port (waited ${waited}s)"
             return $true
         }
+        if ($ProcessId -gt 0 -and -not (Get-Process -Id $ProcessId -ErrorAction SilentlyContinue)) {
+            Write-Warn "$Name process $ProcessId exited before opening port $Port (waited ${waited}s; check logs in output\logs)"
+            return $false
+        }
         # Progress every 15s so a slow cold boot doesn't look like a hang.
-        if ($i % 15 -eq 0) {
-            Write-Host "  ... still waiting for $Name on port $Port (${i}s/${MaxSeconds}s)" -ForegroundColor DarkGray
+        if ($waited -gt 0 -and $waited % 15 -eq 0) {
+            Write-Host "  ... still waiting for $Name on port $Port (${waited}s)" -ForegroundColor DarkGray
         }
         Start-Sleep -Seconds 1
+        $waited++
     }
-    Write-Warn "$Name did not open port $Port within ${MaxSeconds}s (check logs in output\logs)"
-    return $false
 }
 
 function Get-LogTail {

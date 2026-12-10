@@ -3268,3 +3268,13 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** tools/gates/selection.py, pyproject.toml, tools/commit-paths.py, tools/check-deps.py, tools/tests/unit/test_gate_selection.py (new), tools/tests/unit/test_commit_paths.py (new), packages/backend/app/api/music_prompts.py, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** met — run-gates --only ruff tools-pytest green (229 existing + 5 new tools tests); new tests proven red/green by construction (deleted-path filtering, commit-paths deletion flow in a temp repo); check-deps --json now lists workspace deps (verified @vitejs/devtools-vitest/three/vite surface, animejs/lucide correctly absent at latest).
 - **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-10 — three scoped commits (gates dedicated first per enforcement-layer rule); hashes in commit bodies.
+
+### T-PLT-129 — Startup waits on readiness, not artificial timers (manage-servers/shared-utils)
+- **Status:** done
+- **Goal:** Owner direction: startup should not have artificial timer caps that serve no practical purpose.
+- **What changed:**
+  - `scripts/shared-utils.ps1` `Wait-ForPort`: MaxSeconds deadline removed. The wait now ends on the two real signals - port enters LISTEN (success) or the spawned process exits (fail fast, was: wait out the full cap after an instant crash, or false-fail a healthy slow cold start at the cap). Optional -ProcessId watches for exit; progress log every 15s retained (reporting only, not a bound).
+  - `scripts/manage-servers.ps1`: MaxWaitSeconds removed from backend/frontend/comfyui/zonos3 configs (180/180/300/30 arbitrary caps); call site passes -ProcessId $proc.Id; the after-bind HTTP probe's fixed 2-try cap replaced with poll-until-responding-or-process-exit; Pocket TTS launch wait (45x1s cap) replaced with poll-until-up-or-launcher-exit.
+- **Files:** scripts/shared-utils.ps1, scripts/manage-servers.ps1, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Acceptance:** met — both scripts parse clean (Parser::ParseFile, no errors, no MaxSeconds/MaxWaitSeconds references left); live backend restart through the new path: stopped, PID 31820 listening at 8s, HTTP responding, clean exit; /api/health 200 after.
+- **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-10 — owner-directed change; supersedes T-PLT-128's "bounded by design" note on the restart hang (the hang was agent-side buffering, but the caps themselves were indeed purposeless).

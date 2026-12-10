@@ -121,10 +121,9 @@ $ServiceConfig = @{
         Environment = @{
             'PUBLIC_ORIGINS' = "http://${TailnetHostname}:5173,http://${TailnetHostname}:8004"
         }
-        # Cold boot is ~2 min (watchfiles -> uvicorn -> app init); the 15s
-        # default reports "did not open port" while the backend is still
-        # legitimately starting, which reads as a hung restart.
-        MaxWaitSeconds = 180
+        # Cold boot can take minutes (watchfiles -> uvicorn -> app init);
+        # startup waits on actual port readiness (Wait-ForPort), with
+        # process exit as the failure signal - no artificial deadline.
     }
     frontend = @{
         Name = 'Frontend'
@@ -137,10 +136,9 @@ $ServiceConfig = @{
         # Fallback when package manager path has spaces: run vite directly via node
         NodeScript = Join-Path -Path $ProjectRoot -ChildPath 'packages', 'frontend', 'node_modules', 'vite', 'bin', 'vite.js'
         NodeArgs = @('--port', "$($Ports.frontend_port)")
-        # Frontend needs more time for Vite dependency optimization. Measured
-        # 2026-12-06: cold Vite start took 116s, over the old 60s window, so a
-        # healthy frontend was reported as "did not open port".
-        MaxWaitSeconds = 180
+        # Frontend cold start includes Vite dependency optimization
+        # (measured 116s on 2026-12-06); startup waits on actual port
+        # readiness, not a deadline.
     }
     comfyui = @{
         Name = 'ComfyUI'
@@ -152,9 +150,8 @@ $ServiceConfig = @{
         LogFile = 'comfyui.log'
         # Cold start is slow: ComfyUI-Manager prestartup alone is ~22s, then
         # custom-node import + torch/cuda init. Measured 2026-12-06: ~4 min to
-        # bind loopback. The old 15s default reported "did not open port" while
-        # ComfyUI was still legitimately loading, which reads as a failed start.
-        MaxWaitSeconds = 300
+        # bind loopback. Startup waits on actual port readiness (process
+        # exit is the failure signal), not a deadline.
     }
     video = @{
         Name = 'Video Editor'
@@ -226,7 +223,6 @@ $ServiceConfig = @{
         }
         # /health answers as soon as uvicorn binds (engine reports
         # "starting" until the ~1.1 GB weights finish loading on CPU).
-        MaxWaitSeconds = 30
     }
 }
 
@@ -491,15 +487,17 @@ function Start-StudioService {
                 -RedirectStandardError (Join-Path $LogDir 'pocket.err.log') `
                 -PassThru
             Register-StartedProcess -Process $pocketProc -Service 'backend' -ServiceName 'Pocket TTS'
-            # Pocket loads the TTS model before binding, so this can take ~30s.
-            for ($i = 1; $i -le 45; $i++) {
+            # Pocket loads the TTS model before binding; wait for actual
+            # readiness (or the launcher exiting), not a fixed window.
+            while (-not $pocketUp -and (Get-Process -Id $pocketProc.Id -ErrorAction SilentlyContinue)) {
                 if (Test-PocketUp) { $pocketUp = $true; break }
                 Start-Sleep -Seconds 1
             }
+            if (-not $pocketUp -and (Test-PocketUp)) { $pocketUp = $true }
             if ($pocketUp) {
                 Write-Ok 'Pocket TTS is running'
             } else {
-                Write-Warn 'Pocket TTS did not become available within 45s — backend will start but /api/voice/pocket endpoints may fail until Pocket is up'
+                Write-Warn 'Pocket TTS launcher exited before Pocket became available — backend will start but /api/voice/pocket endpoints may fail until Pocket is up'
             }
         }
     }
@@ -606,26 +604,25 @@ function Start-StudioService {
 
     Write-Host "  PID: $($proc.Id)" -ForegroundColor Gray
 
-    # Wait for port to open, then confirm the service is actually responding.
-    # Use Wait-ForPort for the TCP listen, then a quick health probe loop
-    # so a service that binds but doesn't respond fails fast (~5s) instead
-    # of waiting the full window.
-    $maxWait = $config.MaxWaitSeconds ?? 15
-    $portOpened = Wait-ForPort -Port $port -Name $config.Name -MaxSeconds $maxWait
+    # Wait for actual readiness, not a timer: Wait-ForPort returns the
+    # moment the port listens (or the process exits, which fails fast).
+    $portOpened = Wait-ForPort -Port $port -Name $config.Name -ProcessId $proc.Id
     if (-not $portOpened) {
-        Write-Warn "$($config.Name) did not open port $($config.Port) within $maxWait s"
+        Write-Warn "$($config.Name) process $($proc.Id) exited before opening port $($config.Port)"
         return
     }
 
-    # Confirm the service responds to HTTP (not just bound the port).
-    for ($i = 1; $i -le 2; $i++) {
+    # Confirm the service responds to HTTP (not just bound the port):
+    # poll until it answers or the process exits - a bound-but-still-
+    # booting service (lifespan running) is not a failure.
+    while (Get-Process -Id $proc.Id -ErrorAction SilentlyContinue) {
         if (Test-ServiceRunning -Port $port -HealthPath $config.HealthPath -TimeoutSec 2) {
             Write-Ok "$($config.Name) responding on port $($config.Port)"
             return
         }
         Start-Sleep -Seconds 1
     }
-    Write-Warn "$($config.Name) bound port $($config.Port) but is not responding to HTTP"
+    Write-Warn "$($config.Name) bound port $($config.Port) but exited before responding to HTTP"
 }
 
 # Determine which services to manage
