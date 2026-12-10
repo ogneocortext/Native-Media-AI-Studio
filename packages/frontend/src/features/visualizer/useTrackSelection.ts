@@ -169,6 +169,11 @@ export function useTrackSelection({
   } = api;
 
   const trackRequestRef = useRef(0);
+  // Which track request currently owns the shared `analyzing` flag. A
+  // request takes ownership when it starts an analysis; only the owner
+  // may lower the flag when it settles. A pick with cached analysis
+  // never takes ownership, so it cannot strand the flag up (T-VIZ-78).
+  const analyzingRequestRef = useRef(0);
 
   const parseLyricsForTrack = useCallback(
     async (trackName: string, folder?: string): Promise<LyricLine[]> => {
@@ -353,6 +358,7 @@ export function useTrackSelection({
         // visualizer runs on the fallback (threshold) beat detector — visibly
         // looser timing than analysis beat_times. The Analyze button doubles as
         // the progress indicator via the shared `analyzing` flag.
+        analyzingRequestRef.current = requestId;
         setAnalyzing(true);
         try {
           // Try to get cached analysis first, then ensure analysis (runs if needed)
@@ -371,7 +377,13 @@ export function useTrackSelection({
           // Never fail silently: without analysis there is no beat sync.
           showToast("Track analysis failed — visuals use live audio only", "error");
         } finally {
-          if (!isStale()) setAnalyzing(false);
+          // Lower the flag only while this request still owns it. The
+          // old stale guard stranded the flag: pick an uncached track,
+          // then a cached one (which never enters this block), and the
+          // first request's settle skipped the clear because a newer
+          // pick had made it stale — leaving `analyzing` true with
+          // nothing running.
+          if (analyzingRequestRef.current === requestId) setAnalyzing(false);
         }
       }
       if (isStale()) return;

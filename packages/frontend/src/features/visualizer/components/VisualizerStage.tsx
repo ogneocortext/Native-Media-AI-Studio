@@ -314,11 +314,14 @@ export function VisualizerStage(props: VisualizerStageProps) {
         <RenderStatsProbe
           enabled={visualsVisible && vizMode === "3d"}
           onStats={setRenderStats}
-          getAudioDataAgeMs={() =>
-            lastAudioDataAtRef.current !== null
-              ? performance.now() - lastAudioDataAtRef.current
-              : null
-          }
+          getAudioDataAgeMs={() => {
+            if (lastAudioDataAtRef.current === null) return null;
+            const ageMs = performance.now() - lastAudioDataAtRef.current;
+            // A halted feed (paused, ended, never started) leaves a frozen
+            // stamp; past a second the age is staleness, not latency, so
+            // report no reading instead of an ever-growing figure.
+            return ageMs <= 1000 ? ageMs : null;
+          }}
         />
         <color attach="background" args={[bgColor]} />
         <VisualizerScene
