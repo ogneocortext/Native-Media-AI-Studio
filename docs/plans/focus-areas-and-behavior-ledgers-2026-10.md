@@ -295,32 +295,6 @@ backward** — the thing a changelog cannot show.
     picked audio_analyze → remix_preview → media_list/health (Ollama)
     and a 12-call sequence ending in recovery behavior (Atomic Chat).
 
-### Skill-atrophy countermeasures — adopted from Cobus Greyling §6
-
-- **Diagnosis:** As executors improve, owner judgment dulls if
-  unexercised; oversight weakens even while approvals look fine.
-- **Countermeasures** — deliberate reps for load-bearing judgments, not
-  more process:
-  - **Visual verification** — Owner views rendered output weekly.
-    Junior model first-pass, owner spot-checks every other render.
-    Cadence: weekly.
-  - **Diff review** — Owner reviews diffs without AI assistance
-    weekly. Planted-defect spot checks weekly (planted bug rate: 1/week).
-  - **Audio quality** — Owner listens to generated output monthly.
-    Blind test against reference monthly.
-  - **Prompt evaluation** — Owner writes prompts unaided monthly;
-    planted-bad-prompt spot checks monthly.
-  Cadence set by owner discretion; first rep of each kind logged below.
-- **Skill-atrophy countermeasures log:**
-  - [ ] Weekly owner visual review of rendered output — first rep:
-    ____________
-  - [ ] Weekly owner diff review without AI assistance — first rep:
-    ____________
-  - [ ] Monthly owner audio listening test — first rep:
-    ____________
-  - [ ] Monthly owner prompt authoring (no AI) — first rep:
-    ____________
-
 ### 3.8 Integrations
 
 - **Scope:** ComfyUI bridge, Remotion, HyperFrames, MCP bridges.

@@ -375,7 +375,7 @@ Code: `packages/backend/app/agents/`
   commit's message; none registered, per this item's Plan.
 
 ### T-AGT-12 — Skill-atrophy countermeasures (design and adopt)
-- **Status:** todo
+- **Status:** done
 - **Goal:** A written, adopted set of countermeasures for the one
   Cobus diagnosis with no counter yet (doc §6): as executors
   improve, the owner's review judgement gets less exercise, and the
@@ -406,6 +406,14 @@ Code: `packages/backend/app/agents/`
   duplicated behavior-ledger entry the original commit (0cdbf5fc)
   bundled in, and aligned the KB cadence note to the ledger (audio
   monthly). Status stays todo pending the first logged reps.
+  Closed at owner direction 2026-12-10: the owner abandoned the
+  item outright after the grade was explained to him. His reason,
+  in substance: the judgements this task tried to protect (menus,
+  prices, payout figures, renders, diffs) are exercised in the
+  ordinary course of his work with the fleet, and a formal reps
+  apparatus is not something he needs or recognizes as his. The
+  §3.7 adopted set is removed from the behavior ledger in the same
+  commit.
 
 ### T-AGT-13 — Deliberate friction: the assumption line on high-stakes approvals
 - **Status:** todo
