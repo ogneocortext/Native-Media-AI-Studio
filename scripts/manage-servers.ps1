@@ -766,6 +766,14 @@ if ($PSBoundParameters.ContainsKey('Action')) {
         # Reap stale processes from previous sessions before starting anything,
         # so orphaned watchfiles/uvicorn/vite processes don't block new launches.
         Reap-StaleProcesses
+        # Orphaned watchfiles supervisors hold no port and have no live server
+        # child, so Reap-StaleProcesses' port-owner guard and project markers
+        # never match them - they accumulate silently across sessions. Reap
+        # them here; Get-OrphanReloaders only reports them in `status`.
+        foreach ($orphan in (Get-OrphanReloaders)) {
+            Write-Warn "Reaping orphaned reloader: PID $($orphan.ProcessId)"
+            $null = Stop-ProcessTree -ProcessId $orphan.ProcessId -Force
+        }
         # Sequential start: ForEach-Object -Parallel runspaces cannot see this
         # script's functions (Start-StudioService, Write-Warn, ...), so the
         # previous -Parallel version failed every service silently.
