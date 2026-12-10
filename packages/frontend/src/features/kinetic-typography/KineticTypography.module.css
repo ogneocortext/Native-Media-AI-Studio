@@ -108,15 +108,9 @@
   grid-area: center;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  padding: 32px;
+  align-items: stretch;
+  padding: 24px;
   position: relative;
-  background: radial-gradient(
-    circle at 50% 50%,
-    color-mix(in oklch, var(--color-primary) 8%, transparent) 0%,
-    transparent 60%
-  );
   min-height: 0;
 }
 
@@ -145,9 +139,9 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   align-items: center;
-  padding: 32px;
+  padding: 24px;
   position: relative;
   background: radial-gradient(
     circle at 50% 50%,
@@ -156,50 +150,34 @@
   );
 }
 
-.previewBg {
-  width: 100%;
-  max-width: 700px;
-  height: 320px;
-  border-radius: 16px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-primary);
-  position: relative;
-  overflow: hidden;
+/* The stage is the lyric viewport itself. Until T-VIZ-85 the top of the
+   stage was a dedicated 320px .previewBg box (grid overlay + bass pill)
+   that nothing could ever render into, with the lyrics pushed below it;
+   the box is gone and the bass meter lives in the meta row instead. */
+.previewMeta {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
   align-items: center;
-}
-
-.previewGrid {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(var(--border-color) 1px, transparent 1px),
-    linear-gradient(90deg, var(--border-color) 1px, transparent 1px);
-  background-size: 40px 40px;
-  opacity: 0.3;
-  pointer-events: none;
+  gap: 12px;
+  min-height: 26px;
+  margin-bottom: 12px;
 }
 
 .audioBass {
-  position: absolute;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 60px;
-  height: 8px;
+  margin-left: auto;
+  width: 120px;
+  height: 6px;
   background: color-mix(in oklch, var(--color-primary) 20%, transparent);
-  border-radius: 4px;
-  opacity: 0.6;
+  border-radius: 3px;
+  opacity: 0.8;
+  flex-shrink: 0;
 }
 
 .bassBar {
   width: 100%;
   height: 100%;
   background: var(--color-primary);
-  border-radius: 4px;
-  transform-origin: bottom;
+  border-radius: 3px;
+  transform-origin: center;
 }
 
 .audioHidden {
@@ -207,9 +185,8 @@
 }
 
 .previewLyrics {
-  margin-top: 40px;
   width: 100%;
-  max-width: 700px;
+  max-width: 880px;
   position: relative;
 }
 
@@ -218,7 +195,6 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  margin-bottom: 8px;
   padding: 4px 10px;
   border-radius: 6px;
   display: inline-block;
@@ -232,6 +208,30 @@
   flex-direction: column;
   align-items: center;
   gap: 6px;
+  /* The lines window is a real scroller: bounded height with its own
+     overflow, so the component's auto-scroll (which centers the active
+     line) has an element that can actually scroll, and a long song no
+     longer stretches the page without bound (T-VIZ-85). The vertical
+     padding lets the first and last lines approach the center. */
+  position: relative;
+  max-height: min(56vh, 620px);
+  overflow-y: auto;
+  padding: 16vh 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-color) transparent;
+}
+
+.previewLines::-webkit-scrollbar {
+  width: 8px;
+}
+
+.previewLines::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 4px;
+}
+
+.previewLines::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .previewLine {

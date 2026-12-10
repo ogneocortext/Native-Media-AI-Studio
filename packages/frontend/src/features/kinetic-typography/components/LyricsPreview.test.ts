@@ -53,8 +53,7 @@ describe("LyricsPreview style wiring", () => {
   it("the CSS module exports every class the component composes", () => {
     for (const key of [
       "previewStage",
-      "previewBg",
-      "previewGrid",
+      "previewMeta",
       "audioBass",
       "bassBar",
       "previewLyrics",
@@ -68,6 +67,45 @@ describe("LyricsPreview style wiring", () => {
     ] as const) {
       expect(styles[key], `module class ${key}`).toBeTruthy();
     }
+  });
+
+  it("the stage renders no empty preview box, and the bass meter sits in the meta row (T-VIZ-85)", () => {
+    const html = renderPreview();
+    // Until T-VIZ-85 the stage opened with a 320px .previewBg box (grid
+    // overlay + bass pill) that nothing could ever render into.
+    expect(html).not.toContain("kt-preview-bg");
+    expect(html).not.toContain("kt-preview-grid");
+    expect(html).toContain("kt-preview-meta");
+    expect(html).toContain("kt-audio-bass");
+    expect(html).toContain("kt-bass-bar");
+  });
+
+  it("far lines stay readable: opacity floor 0.35 and no distance blur (T-VIZ-85)", () => {
+    const many: LyricLine[] = Array.from({ length: 6 }, (_, i) => ({
+      start: i * 4,
+      end: i * 4 + 4,
+      text: `Line number ${i}`,
+      section: "Verse",
+    }));
+    const html = renderToStaticMarkup(
+      createElement(LyricsPreview, {
+        lines: many,
+        currentLineIndex: 0,
+        currentLine: many[0],
+        fontSize: 40,
+        glowIntensity: 0.5,
+        currentColor: "#a78bfa",
+        showSectionLabel: true,
+        elapsed: 1,
+        previewRef: { current: null },
+      }),
+    );
+    const farTag = /<div[^>]*data-line-index="5"[^>]*>/.exec(html);
+    if (!farTag) throw new Error("no far line rendered");
+    const style = /style="([^"]*)"/.exec(farTag[0])?.[1] ?? "";
+    expect(style).toContain("opacity:0.35");
+    expect(html).not.toContain("blur(");
+    expect(style).not.toMatch(/transition:[^;]*font-size/);
   });
 
   it("stage, lines window, and lines carry module classes next to the kt hooks", () => {

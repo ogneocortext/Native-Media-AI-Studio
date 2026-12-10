@@ -105,36 +105,38 @@ export function LyricsPreview({
     const isCurrent = idx === currentLineIndex;
     if (isCurrent) return currentColor;
     if (isPast) return `${currentColor}60`;
-    return "#52525b";
+    // Future lines stay readable (zinc-400): the old zinc-600 at distance
+    // opacity rendered the bulk of the list as illegible ghosts (T-VIZ-85).
+    return "#a1a1aa";
   };
 
   const lineStyle = (idx: number) => {
     const distance = currentLineIndex >= 0 ? Math.abs(idx - currentLineIndex) : 99;
+    // Distance fade, kept readable: context lines are meant to be read
+    // along with the song, so the floor is 0.35 with no blur. The old
+    // ladder (0.55 / 0.25 / 0.08 plus up to 2px blur at distance) made
+    // most of the list invisible (T-VIZ-85).
     const opacity =
-      distance === 0 ? 1 : distance <= 1 ? 0.55 : distance <= 2 ? 0.25 : 0.08;
+      distance === 0 ? 1 : distance <= 1 ? 0.75 : distance <= 2 ? 0.5 : 0.35;
     const scale = distance === 0 ? 1 : distance <= 1 ? 0.97 : 0.94;
-    const filter =
-      distance >= 3 ? "blur(2px)" : distance === 2 ? "blur(1px)" : "none";
     const isCurrent = idx === currentLineIndex;
     return {
       color: lineColor(idx),
       fontSize: `${fontSize * scale}px`,
       opacity,
-      filter,
       textShadow:
         isCurrent && glowIntensity > 0
           ? `0 0 ${20 * glowIntensity}px ${currentColor}, 0 0 ${40 * glowIntensity}px ${currentColor}40`
           : "none",
-      // Opacity and transform are never transitioned here: the kinetic
-      // presets animate exactly those properties on the current line via
-      // anime.js, which writes them inline every frame, and a CSS
-      // transition on them damps each frame's write into a 0.35s chase
-      // that renders the preset animations invisible (T-VIZ-83). Filter
-      // keeps its transition only off the current line (the distance
-      // blur), because blurReveal animates filter on the current line.
-      transition: isCurrent
-        ? "color 0.35s ease, font-size 0.2s ease"
-        : "color 0.35s ease, font-size 0.2s ease, filter 0.35s ease",
+      // Only color is transitioned here. The kinetic presets animate
+      // transform/opacity/filter on the current line via anime.js, which
+      // writes them inline every frame, and a CSS transition on any of
+      // them damps each frame's write into a chase that renders the
+      // preset animations invisible (T-VIZ-83). Font-size is not
+      // transitioned either: the distance scaling changes every line's
+      // size on each advance, and transitioning it reflowed the whole
+      // list on every line change (T-VIZ-85).
+      transition: "color 0.35s ease",
     };
   };
 
@@ -143,22 +145,20 @@ export function LyricsPreview({
       className={`${styles.previewStage} kt-preview-stage${presetClassName ? ` ${presetClassName}` : ""}`}
       ref={previewRef}
     >
-      <div className={`${styles.previewBg} kt-preview-bg`}>
-        <div className={`${styles.previewGrid} kt-preview-grid`} />
-        <div className={`${styles.audioBass} kt-audio-bass`}>
-          <div className={`${styles.bassBar} kt-bass-bar`} />
-        </div>
-      </div>
-
       <div className={`${styles.previewLyrics} kt-preview-lyrics`}>
-        {showSectionLabel && currentLine && (
-          <div
-            className={`${styles.previewSection} kt-preview-section`}
-            style={{ color: currentColor }}
-          >
-            {currentLine.section}
+        <div className={`${styles.previewMeta} kt-preview-meta`}>
+          {showSectionLabel && currentLine && (
+            <div
+              className={`${styles.previewSection} kt-preview-section`}
+              style={{ color: currentColor }}
+            >
+              {currentLine.section}
+            </div>
+          )}
+          <div className={`${styles.audioBass} kt-audio-bass`}>
+            <div className={`${styles.bassBar} kt-bass-bar`} />
           </div>
-        )}
+        </div>
         <div className={`${styles.previewLines} kt-preview-lines`}>
           {lines.length === 0 && (
             <div
