@@ -55,6 +55,14 @@ TRANSCRIPTION_TIMEOUT_S = float(os.getenv("TRANSCRIPTION_TIMEOUT_S", "300"))
 # to free memory for other workloads (ComfyUI, Ollama, etc.).
 MODEL_IDLE_TIMEOUT_S = float(os.getenv("MODEL_IDLE_TIMEOUT_S", "300"))
 
+# Transcription policy version, stamped into every stored transcript
+# (see transcribe_audio_async). The cache only honors a transcript
+# whose stamp matches, so a pipeline change that makes earlier
+# transcripts wrong invalidates them instead of serving them silently.
+#   v1 (unstamped): Silero VAD filter on -- it truncated songs.
+#   v2: VAD filter off (T-PLT-131).
+TRANSCRIPT_POLICY_VERSION = 2
+
 # ---------------------------------------------------------------------------
 # Lazy-initialized model (loads on first use to avoid startup delay)
 # ---------------------------------------------------------------------------
@@ -242,7 +250,13 @@ def transcribe_audio(
     segments_gen, info = model.transcribe(
         audio_path,
         language=language,
-        vad_filter=True,  # Voice Activity Detection - skips silence
+        # No VAD filter: Silero VAD is a speech detector, and on sung
+        # vocals over a full mix it discards nearly the whole song
+        # (measured on Outrun the Dawn, 2026-12-10: 200.2s of 209.3s
+        # removed, kept audio all inside the first 24s; threshold
+        # tuning recovered at most 14.6s). Whisper's own segmentation
+        # transcribes the same file end to end. T-PLT-131.
+        vad_filter=False,
         beam_size=5,
         # Word-level timestamps are what the frontend's word-highlight
         # (WordHighlight) and result_to_word_level_lrc consume; without this
@@ -470,7 +484,7 @@ async def transcribe_audio_async(
     Concurrent calls for the same filename share the same running task, so
     the GPU is never asked to transcribe the same file twice at once.
 
-    If a valid cached transcript exists (audio mtime unchanged), it is
+    If a valid cached transcript exists (audio mtime unchanged, policy stamp current), it is
     returned immediately without launching a new GPU job. The audio file's
     mtime is stored in the result under ``audio_mtime_ns`` so that a later
     request can detect when the source audio has changed and re-transcribe.
@@ -488,7 +502,11 @@ async def transcribe_audio_async(
         try:
             audio_stat = Path(audio_path).stat()
             cached = json.loads(transcript_path.read_text())
-            if cached.get("audio_mtime_ns") == audio_stat.st_mtime_ns:
+            if (
+                cached.get("audio_mtime_ns") == audio_stat.st_mtime_ns
+                and cached.get("transcription_version")
+                == TRANSCRIPT_POLICY_VERSION
+            ):
                 return cached
         except (OSError, json.JSONDecodeError, KeyError):
             pass
@@ -505,6 +523,7 @@ async def transcribe_audio_async(
             timeout=TRANSCRIPTION_TIMEOUT_S,
         )
         result["filename"] = filename
+        result["transcription_version"] = TRANSCRIPT_POLICY_VERSION
         # Store audio mtime for cache invalidation on next request
         try:
             result["audio_mtime_ns"] = Path(audio_path).stat().st_mtime_ns
