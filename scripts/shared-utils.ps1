@@ -897,6 +897,42 @@ function Reap-StaleProcesses {
     return $killed
 }
 
+function Write-ServiceLogLine {
+    <#
+    .SYNOPSIS
+        Append one timestamped manage-servers line to a service log file,
+        so startup timing/failures are visible in output\logs alongside
+        the service's own output, not only on the manage-servers
+        console. Callers pass the service's *.startup.log sibling: the
+        service log itself is held by the service's Start-Process
+        redirection/logging handles during startup and refuses
+        concurrent appends then (measured 2026-12-10), while the
+        sibling is uncontended. Best-effort regardless: retry briefly
+        on sharing violations and never fail the caller.
+    .PARAMETER LogFile
+        Path to the service log file to append to.
+    .PARAMETER Message
+        Line content (timestamp and [manage-servers] prefix added here).
+    #>
+    param(
+        [Parameter(Mandatory)][string]$LogFile,
+        [Parameter(Mandatory)][string]$Message
+    )
+    $line = "[manage-servers] $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $Message"
+    # The service's redirect handle can deny concurrent writers around
+    # spawn/bind (observed: appends at bind moment failed while steady-
+    # state appends succeed), so retry across a few seconds, still
+    # best-effort - a missed mirror line must never fail a start.
+    for ($attempt = 1; $attempt -le 20; $attempt++) {
+        try {
+            Add-Content -LiteralPath $LogFile -Value $line -Encoding utf8 -ErrorAction Stop
+            return
+        } catch {
+            if ($attempt -lt 20) { Start-Sleep -Milliseconds 500 }
+        }
+    }
+}
+
 function Wait-ForPort {
     <#
     .SYNOPSIS
@@ -916,20 +952,27 @@ function Wait-ForPort {
         Service name for log messages.
     .PARAMETER ProcessId
         Optional PID of the spawned service process to watch for exit.
+    .PARAMETER LogFile
+        Optional service log file; the outcome line (listening/exited,
+        with waited seconds) is mirrored there via Write-ServiceLogLine.
+        Progress ticks stay console-only.
     #>
     param(
         [Parameter(Mandatory)][int]$Port,
         [Parameter(Mandatory)][string]$Name,
-        [int]$ProcessId = 0
+        [int]$ProcessId = 0,
+        [string]$LogFile = ''
     )
     $waited = 0
     while ($true) {
         if (Get-ServicePortListeners -Port $Port) {
             Write-Ok "$Name listening on port $Port (waited ${waited}s)"
+            if ($LogFile) { Write-ServiceLogLine -LogFile $LogFile -Message "$Name listening on port $Port (waited ${waited}s)" }
             return $true
         }
         if ($ProcessId -gt 0 -and -not (Get-Process -Id $ProcessId -ErrorAction SilentlyContinue)) {
             Write-Warn "$Name process $ProcessId exited before opening port $Port (waited ${waited}s; check logs in output\logs)"
+            if ($LogFile) { Write-ServiceLogLine -LogFile $LogFile -Message "$Name process $ProcessId exited before opening port $Port (waited ${waited}s)" }
             return $false
         }
         # Progress every 15s so a slow cold boot doesn't look like a hang.

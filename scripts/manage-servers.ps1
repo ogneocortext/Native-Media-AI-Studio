@@ -494,10 +494,13 @@ function Start-StudioService {
                 Start-Sleep -Seconds 1
             }
             if (-not $pocketUp -and (Test-PocketUp)) { $pocketUp = $true }
+            $pocketLog = Join-Path $LogDir 'pocket.startup.log'
             if ($pocketUp) {
                 Write-Ok 'Pocket TTS is running'
+                Write-ServiceLogLine -LogFile $pocketLog -Message 'Pocket TTS is running'
             } else {
                 Write-Warn 'Pocket TTS launcher exited before Pocket became available — backend will start but /api/voice/pocket endpoints may fail until Pocket is up'
+                Write-ServiceLogLine -LogFile $pocketLog -Message 'Pocket TTS launcher exited before Pocket became available'
             }
         }
     }
@@ -506,6 +509,12 @@ function Start-StudioService {
 
     $logFile = Join-Path $LogDir $config.LogFile
     $errFile = Join-Path $LogDir ($config.LogFile -replace '\.log$', '.err.log')
+    # Startup-timing mirror lines go to a sibling *.startup.log: the
+    # service log itself is held by the service's redirect/logging
+    # handles during startup and refuses concurrent appends then
+    # (measured 2026-12-10: steady-state appends work, startup-phase
+    # appends fail for tens of seconds).
+    $startupLogFile = Join-Path $LogDir ($config.LogFile -replace '\.log$', '.startup.log')
 
     if ($config.Python) {
         # Python-based service
@@ -606,7 +615,7 @@ function Start-StudioService {
 
     # Wait for actual readiness, not a timer: Wait-ForPort returns the
     # moment the port listens (or the process exits, which fails fast).
-    $portOpened = Wait-ForPort -Port $port -Name $config.Name -ProcessId $proc.Id
+    $portOpened = Wait-ForPort -Port $port -Name $config.Name -ProcessId $proc.Id -LogFile $startupLogFile
     if (-not $portOpened) {
         Write-Warn "$($config.Name) process $($proc.Id) exited before opening port $($config.Port)"
         return
@@ -615,14 +624,18 @@ function Start-StudioService {
     # Confirm the service responds to HTTP (not just bound the port):
     # poll until it answers or the process exits - a bound-but-still-
     # booting service (lifespan running) is not a failure.
+    $probeWaited = 0
     while (Get-Process -Id $proc.Id -ErrorAction SilentlyContinue) {
         if (Test-ServiceRunning -Port $port -HealthPath $config.HealthPath -TimeoutSec 2) {
             Write-Ok "$($config.Name) responding on port $($config.Port)"
+            Write-ServiceLogLine -LogFile $startupLogFile -Message "$($config.Name) responding on port $($config.Port) (probe waited ${probeWaited}s)"
             return
         }
         Start-Sleep -Seconds 1
+        $probeWaited++
     }
     Write-Warn "$($config.Name) bound port $($config.Port) but exited before responding to HTTP"
+    Write-ServiceLogLine -LogFile $startupLogFile -Message "$($config.Name) bound port $($config.Port) but exited before responding to HTTP (probe waited ${probeWaited}s)"
 }
 
 # Determine which services to manage
