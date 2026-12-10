@@ -179,32 +179,16 @@ notes:
 
 ### Skill-atrophy countermeasures — precision notes
 
-The Cobus §6 verdict names skill atrophy as one of three diagnosis
-categories, but leaves the countermeasure design open. The studio's
-concrete implementation:
-
-- **Load-bearing judgments identified:** (1) headed visual
-  verification — owner sees rendered output, not just metrics; (2)
-  diff review — owner reads raw diffs without AI assistance; (3)
-  audio quality — owner listens to generated output, not just reads
-  metrics; (4) prompt evaluation — owner authors prompts unaided,
-  not from templates. These are the four judgments whose dulling
-  most silently degrades oversight quality.
-- **Cadence per judgment:** weekly for visual/diff (highest
-  decay rate), monthly for audio/prompt evaluation (slowest decay). Each
-  rep is logged in the behavior ledger with date, judgment made, and
-  outcome. Cadence is owner-determined: the owner picks which reps
-  are worth their time before anything is adopted.
-- **Planted-defect spot checks:** where cheap (code review, text
-  generation), one planted-defect case per cycle; the executor should
-  catch it or the rep is scored as missed. This catches "I looked but
-  didn't see" drift before it becomes structural.
-- **Second-model review:** where cheap, a second model reviews the
-  same artifact rather than the same model twice. This catches
-  model-specific blind spots, not just human fatigue.
-- **Rationale:** the alternative — more process, more approval
-  gates — costs more than it's worth for a one-owner studio. The
-  countermeasure is deliberate practice, not bureaucracy.
+Disposition (2026-12-10): the countermeasure set that stood here —
+four load-bearing judgments, weekly/monthly practice cadences, a
+behavior ledger logging each rep, planted-defect spot checks,
+second-model review — was designed by the agent seat in November
+2026 as a proposal. It was never adopted by the owner. On
+2026-12-10 the owner reviewed it and abandoned it (T-AGT-12
+closed), and the design is removed so it is not mistaken for
+Studio practice. The judgments it tried to schedule — headed
+visual checks, diff review, listening to generated audio, prompt
+authorship — are the owner's ordinary practice, not a program.
 
 ## 3. Governance at scale: the PayPal gateway (what does not transfer, and what does)
 
@@ -340,12 +324,14 @@ quota gate, T-AGT-09):
   skills sharp" is served structurally: the owner still does headed
   verifications, menu/price checks and APK forensics himself rather
   than delegating every judgement.
-- **Skill atrophy (diagnosis) — the live residual risk.** Nothing
+- **Skill atrophy (diagnosis) — noted as a watch.** Nothing
   in the current system specifically counters it, and it compounds
   as executors improve. The cross-check lane (a different model
   reviews than wrote; the owner spot-checks diffs) is partial
-  exercise of the judgement muscle. **Registered as T-AGT-12**
-  (design-and-adopt countermeasures; owner direction, 2026-11-07).
+  exercise of the judgement muscle. A countermeasure task
+  registered against this diagnosis (T-AGT-12) was agent-registered,
+  not owner-directed; the owner reviewed it on 2026-12-10 and
+  abandoned it, so nothing is registered against the diagnosis.
 - **False success signal (diagnosis) — guarded by design.** Success
   in this repo is verified outcomes (gates, tests, headed checks),
   never approval or completion rates; the trust roster already
@@ -356,12 +342,16 @@ Net: the post's prescription — fewer, better decisions — is the
 studio's current operating shape, arrived at independently. Of four
 mitigations, one is fully implemented (as skills, not settings),
 one is partial, one is a watch item, one is scale-mismatched. The
-residual gaps were reported as candidates under T-AGT-11; on
-2026-11-07 the owner directed the applicable ones into the
-planning docs — skill atrophy as T-AGT-12, deliberate friction as
-T-AGT-13 — while fatigue tracking stays a documented watch here.
+residual gaps were reported as candidates under T-AGT-11; the
+follow-ups were registered by Orion from this analysis after the
+owner's 2026-11-07 instruction to examine how the post might work
+in practice (see T-AGT-11) — skill atrophy as T-AGT-12, deliberate
+friction as T-AGT-13 — while fatigue tracking stays a documented
+watch here. Both were closed on 2026-12-10 as never owner-directed:
+T-AGT-12 abandoned after the owner's review, T-AGT-13 never
+started.
 
-## Follow-ups (owner decision 2026-11-07)
+## Follow-ups (registered 2026-11-07 from the §6 analysis)
 
 1. Claim-scoring pass for executor reports (transcript-vs-summary),
    starting as a report-only checker in the consistency family.
