@@ -58,8 +58,20 @@ def main() -> int:
 
     root = git("rev-parse", "--show-toplevel").stdout.strip()
 
-    # Verify every path exists before touching git.
-    missing = [p for p in args.paths if not (Path(root) / p).exists()]
+    # Verify every path exists before touching git. A path missing from
+    # the working tree is allowed when it is tracked in HEAD: that is a
+    # deletion, which `git add` stages like any other change (T-PLT-122
+    # hit this committing a deleted file's split).
+    missing = []
+    deletions: list[str] = []
+    for p in args.paths:
+        if (Path(root) / p).exists():
+            continue
+        tracked = git("cat-file", "-e", f"HEAD:{p}", check=False)
+        if tracked.returncode == 0:
+            deletions.append(p)
+        else:
+            missing.append(p)
     if missing:
         print(f"error: path(s) do not exist: {', '.join(missing)}", file=sys.stderr)
         return 2
@@ -73,10 +85,22 @@ def main() -> int:
         return 2
 
     # Stage exactly these paths, then show what the commit will contain.
-    add = git("add", "--", *args.paths, check=False)
-    if add.returncode != 0:
-        print(add.stderr or add.stdout, file=sys.stderr)
-        return add.returncode
+    # A deletion already staged (e.g. by an earlier --dry-run of this
+    # tool) cannot be re-added by pathspec - git reports it does not
+    # match any files - so exclude those from the add.
+    pre_staged = set(
+        git("diff", "--cached", "--name-only", "--", *args.paths).stdout.splitlines()
+    )
+    staged_deletions = set(
+        git("diff", "--cached", "--name-only", "--diff-filter=D",
+            "--", *args.paths).stdout.splitlines()
+    )
+    to_add = [p for p in args.paths if p not in staged_deletions]
+    if to_add:
+        add = git("add", "--", *to_add, check=False)
+        if add.returncode != 0:
+            print(add.stderr or add.stdout, file=sys.stderr)
+            return add.returncode
 
     diff = git("diff", "--cached", "--name-only", "--", *args.paths)
     staged = [line for line in diff.stdout.splitlines() if line.strip()]
@@ -95,11 +119,18 @@ def main() -> int:
             print(f"  {p}")
 
     if args.dry_run:
+        # Undo only the staging this invocation added, so a dry run
+        # changes nothing (paths staged before we ran stay staged).
+        newly = [p for p in staged if p not in pre_staged]
+        if newly:
+            git("restore", "--staged", "--", *newly, check=False)
         print("\n(dry run - nothing committed)")
         return 0
 
     # --only commits the working-tree content of the named paths and
-    # leaves every other staged file untouched in the index.
+    # leaves every other staged file untouched in the index. Deletions
+    # work here once staged: git matches the pathspec against the
+    # index entry for a staged deletion.
     proc = git("commit", "--only", *msg_args, "--", *args.paths, check=False)
     out = (proc.stdout or "") + (proc.stderr or "")
     print(out, end="")
