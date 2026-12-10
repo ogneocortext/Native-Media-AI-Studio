@@ -127,6 +127,16 @@ values — re-read the block after pulling and keep the truthful one.
 - When an area's work changes its state materially, update the area
   entry in the focus map in the same session (focus map §3.9 ledger).
 
+## Provenance
+
+A task, design, or verdict written by an agent is a proposal until
+the owner adopts it in words. An entry may say "owner direction" or
+"owner decision" only when the owner actually gave that direction;
+an agent's follow-through on a general instruction is recorded as
+the agent's. Status `done` records the executor's completion, not
+the owner's acceptance, unless the entry records the owner's
+verification.
+
 ## Enforcement layer changes
 
 Changes to enforcement-layer files — `tools/check-*.py`,
