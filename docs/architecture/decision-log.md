@@ -12,7 +12,7 @@
 > **Recommendation** where one exists. **Quick index** is the navigation
 > layer for readers who should not load the whole log.
 >
-> Current scope: D1–D90 (Decided), Q1–Q6 (Open/In evaluation/Resolved).
+> Current scope: D1–D91 (Decided), Q1–Q6 (Open/In evaluation/Resolved).
 > Start at **Quick index** below: one line per entry, then open only the
 > entries you need.
 > (D69 was originally numbered D55 — a duplicate; renumbered 2026-11-05.)
@@ -116,6 +116,7 @@ line here is an incomplete decision.
 - `D88` **go-mcp: native MCP tool server as seventh go-studio listener** (2026-11-28) — `mcp.go` on :3853 serves the official `modelcontextprotocol/go-sdk` streamable HTTP endpoint (`POST /mcp`, stateless + JSONResponse) exposing `studio_status`, `list_media`, `media_probe`, `media_waveform`, `media_loudness`, `port_check` so MCP-capable agents call Go capabilities directly.
 - `D89` **Local model roster refresh: bonsai-2 adopted, granite removed, vision fallback restored** (2026-11-29) — `bonsai-2:9b`/`:4b` (Prism ML ternary) pulled and verified; `ibm/granite4.2:3b` removed as do-not-re-pull; `qwen3-vl:4b-instruct` wired as `vision.py` fallback; all 8 chat-capable locals verified into the AI Tools picker.
 - `D90` **Tailnet addresses are agent-local only** (2026-12-09) — The rig's tailnet IPv4/hostname and the cloud agent's tailnet IP live ONLY in gitignored `config/local.json`; tracked files carry `${TAILSCALE_IPV4}`/`${MAYA_CLIENT_IPV4}`/`<tailnet-hostname>` placeholders, resolved at startup by backend (`core/config.py`), Vite, and `manage-servers.ps1`. `tailscale serve` mappings stay in tailscaled state (load-bearing, ACL-gated). Enforced by `tools/check-no-tailnet.py`; history rewrite via `tools/rewrite-tailnet-history.py` (dry-run proven, force-push still needs the owner's explicit go + fleet window).
+- `D91` **A generation is an immutable root; everything after it is a child** (2026-12-10) — A keeper generation never re-rolls the same way, so the captured generation is never overwritten or risked; master passes, remixes, edits, and video cuts branch off it as children, and quality is maximized through the children.
 
 **Open / in evaluation / resolved questions**
 
@@ -2811,3 +2812,28 @@ line here is an incomplete decision.
   one-line `local.json` edit, not a repo-wide search. The ACL template
   shipped as `config/tailscale-acl-muse.example.json` with `<...>`
   placeholders (the filled-in original was removed from tracking).
+
+---
+
+### D91 — A generation is an immutable root; everything after it is a child (2026-12-10)
+
+- **Status:** Decided
+- **Context:** A good generation is a non-repeatable asset. Suno v6-mini
+  rolls dice on every take and never lands the same way twice — the
+  voice, the synth changes, the back half that pays off. Once the owner
+  has a keeper he is "pretty much stuck with it": no re-roll reproduces
+  that performance. The keeper take (One More Stop V1.2, 2026-12-10) is
+  the one copy of that performance that will ever exist, so the
+  generation as captured is the asset, not a draft to be overwritten.
+- **Decision:** The generation as captured becomes an immutable ROOT, and
+  everything done to it — capture, master passes, remixes, edits, video
+  cuts — branches off as CHILDREN derived from that root. Quality is
+  maximized through the children; the root is never overwritten,
+  re-rendered over, or risked. A child that fails costs nothing; the root
+  is always there to branch from again.
+- **Consequences:** Any feature that touches a generation (mastering,
+  remixing, editing, video) must operate on a derived copy and record its
+  parent root, so a keeper can always be traced back to the exact take it
+  came from. No workflow may mutate the captured root in place. This is
+  the lineage shape behind D28 (the studio as post-production for mini
+  drafts): the drafts are the roots, the studio's work is the children.
