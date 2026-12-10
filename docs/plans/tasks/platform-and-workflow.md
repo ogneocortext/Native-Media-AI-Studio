@@ -3133,3 +3133,16 @@ Rules: `docs/plans/tasks/README.md`
 - **Verification:** new regression test `test_broadcast_cooldown_suppresses_repeats_within_five_minutes` (first alert emits; +60s repeat suppressed; in-window escalation to critical suppressed; a different resource alerts on its own clock; +299s suppressed; +300s emits again). Full test_resources_async.py in the sandbox studio-venv: 15 passed, 1 failed - `test_get_gpu_snapshot_uses_to_thread` fails identically on the pristine tree (pre-existing, GPU-environment), untouched by this change. Scoped check-all gates on the changed files: see commit.
 - **Acceptance:** met - while a resource stays above threshold, the owner gets at most one notification per resource per 5 minutes.
 - **Last session:** Maya, 2026-12-08 — owner-directed fix, implemented and tested from the sandbox; live confirmation rides the owner's next backend restart/pull.
+
+### T-PLT-116—Queue cutoff tests: three constructions raced the Job created_at factory
+- **Status:** done
+- **Owner:** Maya
+- **Priority:** P3
+- **Estimate:** S
+- **Depends on:** none
+- **Goal:** the wide Studio sweep (2026-12-09) ran the backend suite and found 3 failures in tests/test_queue_cutoff.py, all one mechanism. Job.created_at defaults via `Field(default_factory=datetime.now)` (app/models/job.py), which fires during model construction; the tests passed `started_at=datetime.now()` as a constructor argument, a value captured microseconds BEFORE the factory ran, so the model validator (started_at must be >= created_at) correctly rejected the tests' own constructions. The third test expected the cutoff_at rule's error and got the started_at rule's instead. Production never hits this: jobs are created first and started_at is assigned at the RUNNING transition. The race is invisible on coarse clocks (Windows datetime.now() granularity can return identical values for both calls) and fires on high-resolution clocks, which is why it surfaced in the Linux sandbox. The validator is right; the tests were wrong.
+- **What changed:** test-side only. The three constructions (test_seconds_until_cutoff_is_none_without_a_cutoff, running_future in test_seconds_until_cutoff_and_is_overdue, test_cutoff_at_validator_rejects_before_started_at) now capture one `now` and pass it as both created_at and started_at, so each test exercises the rule it names, deterministically on any clock. No production code touched.
+- **Files:** packages/backend/tests/test_queue_cutoff.py, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Verification:** tests/test_queue_cutoff.py in the sandbox studio-venv: 10 passed (was 7 passed, 3 failed); tests/test_queue.py alongside: 6 passed, unchanged. Scoped check-all gates on the changed files: see commit.
+- **Acceptance:** met - the cutoff suite is green on a high-resolution clock without weakening the Job ordering invariant.
+- **Last session:** Maya, 2026-12-09 — first backend fix under the owner's widened lane ("you can go into the backend when it makes sense", 2026-12-09); the failure was proven from the model source and the validator before any edit.

@@ -65,8 +65,12 @@ def _make_job(job_type: JobType = JobType.IMAGE_GENERATION, **overrides) -> Job:
 
 
 def test_seconds_until_cutoff_is_none_without_a_cutoff():
+    now = datetime.now()
     job = Job(
-        job_type=JobType.IMAGE_GENERATION, status=JobStatus.RUNNING, started_at=datetime.now()
+        job_type=JobType.IMAGE_GENERATION,
+        status=JobStatus.RUNNING,
+        created_at=now,
+        started_at=now,
     )
     assert job.seconds_until_cutoff is None
     assert job.is_overdue is False
@@ -90,6 +94,7 @@ def test_seconds_until_cutoff_and_is_overdue():
     running_future = Job(
         job_type=JobType.IMAGE_GENERATION,
         status=JobStatus.RUNNING,
+        created_at=now,
         started_at=now,
         cutoff_at=now + timedelta(minutes=10),
     )
@@ -108,11 +113,13 @@ def test_seconds_until_cutoff_and_is_overdue():
 
 
 def test_cutoff_at_validator_rejects_before_started_at():
+    now = datetime.now()
     with pytest.raises(ValueError, match="cutoff_at must be >= started_at"):
         Job(
             job_type=JobType.IMAGE_GENERATION,
-            started_at=datetime.now(),
-            cutoff_at=datetime.now() - timedelta(seconds=1),
+            created_at=now,
+            started_at=now,
+            cutoff_at=now - timedelta(seconds=1),
         )
 
 
