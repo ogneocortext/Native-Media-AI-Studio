@@ -59,6 +59,7 @@ import {
 import {
   fetchTrackLyricsIndex,
   fetchTrackLyrics,
+  findLibraryTrack,
   toLyricLines,
   type TrackLyricsIndexEntry,
 } from "../../data/trackLyrics";
@@ -158,47 +159,6 @@ function findBeatIndex(beatTimes: number[], time: number): number {
     }
   }
   return minDist < 0.1 ? closest : -1;
-}
-
-/** Normalize a track name for matching against the track-lyrics library. */
-function normalizeTrackName(s: string): string {
-  return (s || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
-}
-
-/**
- * Find a track-lyrics library entry for an audio track name.
- * Exact normalized id/title match wins; otherwise the most specific
- * (longest) entry whose id/title contains or is contained in the name.
- */
-function findLibraryTrack(
-  name: string,
-  entries: TrackLyricsIndexEntry[],
-): TrackLyricsIndexEntry | null {
-  const norm = normalizeTrackName(name);
-  if (!norm) return null;
-  const exact = entries.find(
-    (e) => normalizeTrackName(e.id) === norm || normalizeTrackName(e.title) === norm,
-  );
-  if (exact) return exact;
-  let best: TrackLyricsIndexEntry | null = null;
-  let bestLen = -1;
-  for (const e of entries) {
-    const idNorm = normalizeTrackName(e.id);
-    const titleNorm = normalizeTrackName(e.title);
-    const matches =
-      idNorm.includes(norm) ||
-      norm.includes(idNorm) ||
-      titleNorm.includes(norm) ||
-      norm.includes(titleNorm);
-    if (matches) {
-      const len = Math.max(idNorm.length, titleNorm.length);
-      if (len > bestLen) {
-        best = e;
-        bestLen = len;
-      }
-    }
-  }
-  return best;
 }
 
 /** Section color map — keeps section → color mapping in one place. */
@@ -650,6 +610,13 @@ const abortControllerRef = useRef<AbortController | null>(null);
         setLyricsSource("csv");
         return true;
       } else {
+        // No lyrics anywhere for this track: clear the previous track's
+        // lines outright. Leaving them in `lyrics` shows the old song's
+        // words under this song's name (T-VIZ-89) — the "none" preview
+        // guard only hides them while a real track is selected, and the
+        // editor still holds them.
+        setLyrics([]);
+        setLyricsData(createDefaultLyricsData());
         setLyricsSource("none");
         setLyricsNotice(
           "No lyrics found for this track - you can edit them manually or transcribe.",
@@ -757,6 +724,14 @@ const abortControllerRef = useRef<AbortController | null>(null);
       setElapsed(0);
       lastBeatIdxRef.current = -1;
       setIsLoadingAnalysis(true);
+      // A new audio track replaces any lyric-library pick, and its lyrics
+      // start empty: the previous track's lines must not survive into the
+      // load, or they render as this track's lyrics while "loading"
+      // (T-VIZ-89).
+      setSelectedLibraryTrackId(null);
+      setLibraryTrackDuration(null);
+      setLyrics([]);
+      setLyricsData(createDefaultLyricsData());
       setLyricsSource("loading");
       setLyricsNotice(null);
       setHasCachedTranscript(null);
@@ -837,7 +812,19 @@ const abortControllerRef = useRef<AbortController | null>(null);
         }
       } catch {
         if (trackRequestRef.current !== requestId) return;
-        setSelectedTrack({ ...file, duration: 60 });
+        // Analysis failed (fresh file, backend hiccup): keep the track
+        // selected so playback still works, but do NOT fabricate a 60s
+        // duration — the page rendered that as a real "1:00" track — and
+        // do not leave the previous track's lyrics on screen. The real
+        // duration arrives from the audio element's metadata (see
+        // handleAudioMetadata); lyrics stay empty until transcribed.
+        setSelectedTrack({ ...file });
+        setLyrics([]);
+        setLyricsData(createDefaultLyricsData());
+        setLyricsSource("none");
+        setLyricsNotice(
+          "Analysis failed for this track — playback still works; transcribe to get lyrics.",
+        );
       } finally {
         if (trackRequestRef.current === requestId) setIsLoadingAnalysis(false);
       }
@@ -875,6 +862,12 @@ const abortControllerRef = useRef<AbortController | null>(null);
       setElapsed(0);
       lastBeatIdxRef.current = -1;
       setIsLoadingAnalysis(true);
+      // Same clearing rule as the audio-track path (T-VIZ-89): the old
+      // lines must not survive the load — with no audio track selected
+      // the "none" preview guard does not apply, so stale lines here
+      // would render outright.
+      setLyrics([]);
+      setLyricsData(createDefaultLyricsData());
       setLyricsSource("loading");
 
       try {
@@ -887,10 +880,14 @@ const abortControllerRef = useRef<AbortController | null>(null);
           setLyricsSource("track-lyrics");
           setLibraryTrackDuration(doc.durationSec ?? entry.durationSec ?? null);
         } else {
+          setLyrics([]);
+          setLyricsData(createDefaultLyricsData());
           setLyricsSource("none");
         }
       } catch {
         if (trackRequestRef.current !== requestId) return;
+        setLyrics([]);
+        setLyricsData(createDefaultLyricsData());
         setLyricsSource("none");
       } finally {
         if (trackRequestRef.current === requestId) setIsLoadingAnalysis(false);
@@ -1017,6 +1014,20 @@ const abortControllerRef = useRef<AbortController | null>(null);
     }
   }, []);
 
+  // Adopt the audio file's real duration from the media element once its
+  // metadata loads. This is the duration of last resort: when analysis
+  // fails the track has no duration at all, and the old code filled that
+  // hole with a fabricated 60s (T-VIZ-89). Only fills a missing duration;
+  // an analysis value is never overwritten.
+  const handleAudioMetadata = useCallback(() => {
+    const d = audioRef.current?.duration;
+    if (d && Number.isFinite(d) && d > 0) {
+      setSelectedTrack((prev) =>
+        prev && prev.duration == null ? { ...prev, duration: Math.round(d) } : prev,
+      );
+    }
+  }, []);
+
   // ─── Render ─────────────────────────────────────────────────────────
 
   return (
@@ -1028,6 +1039,7 @@ const abortControllerRef = useRef<AbortController | null>(null);
           src={audioUrl}
           crossOrigin="anonymous"
           preload="auto"
+          onLoadedMetadata={handleAudioMetadata}
           className={styles.audioHidden}
         />
       )}

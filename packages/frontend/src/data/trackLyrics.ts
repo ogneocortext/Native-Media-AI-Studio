@@ -76,6 +76,50 @@ export interface ToLyricLinesOptions {
   fallbackDurationSec?: number;
 }
 
+/** Normalize a track name for matching against the track-lyrics library. */
+export function normalizeTrackName(s: string): string {
+  return (s || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+/**
+ * Find a track-lyrics library entry for an audio track name.
+ * Exact normalized id/title match wins; otherwise the most specific
+ * (longest) entry whose id/title contains or is contained in the name.
+ * One entry per lyric set serves every take of that set: a render named
+ * "One More Stop V1.2" matches the "one-more-stop" entry because the
+ * entry id is contained in the render name.
+ */
+export function findLibraryTrack(
+  name: string,
+  entries: TrackLyricsIndexEntry[],
+): TrackLyricsIndexEntry | null {
+  const norm = normalizeTrackName(name);
+  if (!norm) return null;
+  const exact = entries.find(
+    (e) => normalizeTrackName(e.id) === norm || normalizeTrackName(e.title) === norm,
+  );
+  if (exact) return exact;
+  let best: TrackLyricsIndexEntry | null = null;
+  let bestLen = -1;
+  for (const e of entries) {
+    const idNorm = normalizeTrackName(e.id);
+    const titleNorm = normalizeTrackName(e.title);
+    const matches =
+      idNorm.includes(norm) ||
+      norm.includes(idNorm) ||
+      titleNorm.includes(norm) ||
+      norm.includes(titleNorm);
+    if (matches) {
+      const len = Math.max(idNorm.length, titleNorm.length);
+      if (len > bestLen) {
+        best = e;
+        bestLen = len;
+      }
+    }
+  }
+  return best;
+}
+
 /**
  * Convert a lyric doc to `LyricLine[]` for kinetic typography components.
  *
