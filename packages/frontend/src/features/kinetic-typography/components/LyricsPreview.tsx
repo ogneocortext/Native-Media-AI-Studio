@@ -8,6 +8,7 @@
  */
 import { useEffect } from "react";
 import type { LyricLine } from "../../visualizer/components/KineticPresets";
+import styles from "../KineticTypography.module.css";
 
 interface LyricsPreviewProps {
   lines: LyricLine[];
@@ -46,7 +47,7 @@ function WordHighlightInline({
         return (
           <span key={i}>
             <span
-              className={`kt-word ${isCurrent ? "current" : ""} ${isPast ? "past" : ""}`}
+              className={`${styles.word} kt-word ${isCurrent ? "current" : ""} ${isPast ? "past" : ""}`}
               style={{
                 color: isPast || isCurrent ? color : `${color}60`,
                 textShadow:
@@ -125,23 +126,28 @@ export function LyricsPreview({
   };
 
   return (
-    <div className="kt-preview-stage" ref={previewRef}>
-      <div className="kt-preview-bg">
-        <div className="kt-preview-grid" />
-        <div className="kt-audio-bass">
-          <div className="kt-bass-bar" />
+    <div className={`${styles.previewStage} kt-preview-stage`} ref={previewRef}>
+      <div className={`${styles.previewBg} kt-preview-bg`}>
+        <div className={`${styles.previewGrid} kt-preview-grid`} />
+        <div className={`${styles.audioBass} kt-audio-bass`}>
+          <div className={`${styles.bassBar} kt-bass-bar`} />
         </div>
       </div>
 
-      <div className="kt-preview-lyrics">
+      <div className={`${styles.previewLyrics} kt-preview-lyrics`}>
         {showSectionLabel && currentLine && (
-          <div className="kt-preview-section" style={{ color: currentColor }}>
+          <div
+            className={`${styles.previewSection} kt-preview-section`}
+            style={{ color: currentColor }}
+          >
             {currentLine.section}
           </div>
         )}
-        <div className="kt-preview-lines">
+        <div className={`${styles.previewLines} kt-preview-lines`}>
           {lines.length === 0 && (
-            <div className="kt-preview-line kt-preview-line--empty">
+            <div
+              className={`${styles.previewLine} kt-preview-line kt-preview-line--empty`}
+            >
               No lyrics for this track — transcribe or edit to add them
             </div>
           )}
@@ -152,7 +158,7 @@ export function LyricsPreview({
               <div
                 key={idx}
                 data-line-index={idx}
-                className={`kt-preview-line ${isCurrent ? "kt-preview-line--active" : ""} ${isPast ? "kt-preview-line--past" : ""}`}
+                className={`${styles.previewLine} kt-preview-line ${isCurrent ? "kt-preview-line--active" : ""} ${isPast ? "kt-preview-line--past" : ""}`}
                 style={lineStyle(idx)}
               >
                 {line.words && line.words.length > 0 ? (
