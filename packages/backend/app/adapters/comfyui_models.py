@@ -17,7 +17,11 @@ from ..core import comfyui_client as _cu
 from ..core.comfyui_client import resolve_models_dir
 from ..core.model_tiers import classify_model_variant
 
-logger = logging.getLogger(__name__)
+# The comfyui.log handler and the "comfyui" analytics label are registered
+# under the adapter's logger name (core/logging_config.py, core/logs.py);
+# the split modules keep that name so their records route with the rest of
+# the adapter's (T-PLT-121; precedent: core/ollama_client.py).
+logger = logging.getLogger("app.adapters.comfyui")
 
 
 def _patch_comfy_aimdo_model_vbar() -> None:
