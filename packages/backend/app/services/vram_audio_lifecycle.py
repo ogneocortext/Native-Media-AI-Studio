@@ -98,12 +98,7 @@ class VramAudioLifecycleMixin:
                     logger.info("VRAM Manager: Offloading backend models for audio analysis")
                     ollama_unloaded = await _unload_ollama_models()
                     ac_unloaded = await _unload_atomic_chat_models()
-                    # Only clear flags for backends whose models were actually
-                    # unloaded (Atomic Chat on native llama-server has no unload API).
-                    if ollama_unloaded:
-                        self._ollama_loaded = False
-                    if ac_unloaded:
-                        self._atomic_chat_loaded = False
+                    self._mark_backends_unloaded(ollama_unloaded, ac_unloaded)
                     actions.append(
                         {
                             "action": "offload_backend_models",

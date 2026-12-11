@@ -106,16 +106,7 @@ class Vram3DLifecycleMixin:
                 )
                 ollama_unloaded = await _unload_ollama_models()
                 ac_unloaded = await _unload_atomic_chat_models()
-                # Only clear flags for backends whose models were actually
-                # unloaded. Atomic Chat on native llama-server (2.6.10+) has no
-                # unload API, so _unload_atomic_chat_models returns [] and its
-                # model stays resident -- clearing the flag here would lose
-                # track of it and let Ollama be reloaded on top, OOMing the
-                # 8 GB card.
-                if ollama_unloaded:
-                    self._ollama_loaded = False
-                if ac_unloaded:
-                    self._atomic_chat_loaded = False
+                self._mark_backends_unloaded(ollama_unloaded, ac_unloaded)
                 offload_result = {
                     "action": "offload_backend_models",
                     "success": True,

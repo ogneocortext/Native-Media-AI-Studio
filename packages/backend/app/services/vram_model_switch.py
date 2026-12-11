@@ -107,24 +107,32 @@ class VramModelSwitchMixin:
             # Step 1: unload whatever is currently resident
             if self._ollama_loaded:
                 unloaded = await _unload_ollama_models()
-                self._ollama_loaded = False
-                self._ollama_model_name = None
+                # Clear only when the unload actually returned models
+                # (T-PLT-136 contract): an empty return means the model
+                # is still resident and the flag must keep tracking it.
+                if unloaded:
+                    self._ollama_loaded = False
+                    self._ollama_model_name = None
                 actions.append(
                     {
                         "action": "unload_ollama",
-                        "success": True,
+                        "success": bool(unloaded),
                         "models": unloaded,
                     }
                 )
 
             if self._atomic_chat_loaded:
                 unloaded = await _unload_atomic_chat_models()
-                self._atomic_chat_loaded = False
-                self._atomic_chat_model_name = None
+                # Same contract as the Ollama branch above: on native
+                # llama-server the unload returns [] and Bolt stays
+                # resident, so the flag and name must keep tracking it.
+                if unloaded:
+                    self._atomic_chat_loaded = False
+                    self._atomic_chat_model_name = None
                 actions.append(
                     {
                         "action": "unload_atomic_chat",
-                        "success": True,
+                        "success": bool(unloaded),
                         "models": unloaded,
                     }
                 )

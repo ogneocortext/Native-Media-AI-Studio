@@ -649,3 +649,80 @@ async def test_begin_3d_generation_when_both_cannot_unload(monkeypatch):
     assert manager._atomic_chat_loaded is True
     offload = next(a for a in result["actions"] if a["action"] == "offload_backend_models")
     assert offload["models"] == {"ollama": [], "atomic_chat": []}
+
+
+# ---------------------------------------------------------------------------
+# switch_backend_model -- same truthful-clear contract (T-PLT-137)
+# ---------------------------------------------------------------------------
+#
+# T-PLT-136 fixed the eight offload sites, but switch_backend_model still
+# cleared both flags unconditionally in its Step 1 and recorded the unload
+# actions as successful regardless of what came back. On native llama-server
+# an Atomic Chat -> Ollama switch therefore "unloaded" a Bolt that never
+# left, then loaded Ollama on top of it.
+
+
+def _setup_switch(monkeypatch, manager, *, ollama_unloads, atomic_unloads):
+    """Both backends flagged resident; unload fakes return the given lists."""
+
+    async def _fake_sync(*a, **k):
+        pass
+
+    monkeypatch.setattr(manager, "sync_resident_state", _fake_sync)
+    monkeypatch.setattr(manager, "_ollama_loaded", True)
+    monkeypatch.setattr(manager, "_ollama_model_name", "gemma4:e2b-it-qat")
+    monkeypatch.setattr(manager, "_atomic_chat_loaded", True)
+    monkeypatch.setattr(manager, "_atomic_chat_model_name", "bolt")
+    monkeypatch.setattr(manager, "_comfyui_models_loaded", False)
+
+    async def fake_unload_ollama() -> list[str]:
+        return ollama_unloads
+
+    async def fake_unload_atomic() -> list[str]:
+        return atomic_unloads
+
+    async def fake_load(backend: str, model: str) -> bool:
+        return True
+
+    _patch_vram_helpers(monkeypatch, "_unload_ollama_models", fake_unload_ollama)
+    _patch_vram_helpers(monkeypatch, "_unload_atomic_chat_models", fake_unload_atomic)
+    _patch_vram_helpers(monkeypatch, "_load_model_for_backend", fake_load)
+
+
+@pytest.mark.asyncio
+async def test_switch_to_ollama_keeps_atomic_chat_when_unload_returns_empty(monkeypatch):
+    manager = vram_module.vram_manager
+    _setup_switch(
+        monkeypatch, manager, ollama_unloads=["gemma4:e2b-it-qat"], atomic_unloads=[]
+    )
+
+    result = await manager.switch_backend_model("ollama", "llama3.1:8b")
+
+    assert result["success"] is True
+    assert result["ollama_loaded"] is True
+    # Bolt could not be unloaded (native llama-server), so the manager
+    # must keep tracking it instead of reporting it gone.
+    assert manager._atomic_chat_loaded is True
+    assert manager._atomic_chat_model_name == "bolt"
+    assert result["atomic_chat_loaded"] is True
+    unload_ac = next(a for a in result["actions"] if a["action"] == "unload_atomic_chat")
+    assert unload_ac["success"] is False
+    assert unload_ac["models"] == []
+
+
+@pytest.mark.asyncio
+async def test_switch_clears_atomic_chat_when_unload_returns_models(monkeypatch):
+    manager = vram_module.vram_manager
+    _setup_switch(
+        monkeypatch, manager, ollama_unloads=["gemma4:e2b-it-qat"], atomic_unloads=["bolt"]
+    )
+
+    result = await manager.switch_backend_model("ollama", "llama3.1:8b")
+
+    assert result["success"] is True
+    assert manager._atomic_chat_loaded is False
+    assert manager._atomic_chat_model_name is None
+    assert result["atomic_chat_loaded"] is False
+    unload_ac = next(a for a in result["actions"] if a["action"] == "unload_atomic_chat")
+    assert unload_ac["success"] is True
+    assert unload_ac["models"] == ["bolt"]

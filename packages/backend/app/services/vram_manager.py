@@ -352,13 +352,7 @@ class VRAMManager(
             ac_unloaded = []
 
         if ollama_unloaded or ac_unloaded:
-            # Truthful flag: only clear flags for backends whose models were
-            # actually unloaded (Atomic Chat on native llama-server has no
-            # unload API and returns []).
-            if ollama_unloaded:
-                self._ollama_loaded = False
-            if ac_unloaded:
-                self._atomic_chat_loaded = False
+            self._mark_backends_unloaded(ollama_unloaded, ac_unloaded)
             result["offloaded"] = True
             result["models"] = {
                 "ollama": ollama_unloaded,
@@ -637,12 +631,7 @@ class VRAMManager(
             ac_unloaded = []
 
         if ollama_unloaded or ac_unloaded:
-            # Only clear flags for backends whose models were actually
-            # unloaded (Atomic Chat on native llama-server has no unload API).
-            if ollama_unloaded:
-                self._ollama_loaded = False
-            if ac_unloaded:
-                self._atomic_chat_loaded = False
+            self._mark_backends_unloaded(ollama_unloaded, ac_unloaded)
             result["offloaded"] = True
             result["models"] = {
                 "ollama": ollama_unloaded,
