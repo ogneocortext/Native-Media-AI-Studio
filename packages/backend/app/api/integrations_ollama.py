@@ -406,6 +406,7 @@ async def _run_nonstream_chat(
     tool_call_count = 0
     current_messages = messages.copy()
     last_response = ""
+    last_reasoning = ""
     tool_details = []
     # Loop until the model produces a final answer. The bound is
     # the tool-call guard below, not the loop condition: with
@@ -429,8 +430,14 @@ async def _run_nonstream_chat(
         msg = result.get("message", {})
         tool_calls = msg.get("tool_calls", [])
         content = msg.get("content", "")
+        # Preserve the reasoning field the adapter normalized (Ollama returns
+        # it as message.thinking; Atomic Chat as message.reasoning_content) so
+        # it survives the non-streaming response shape instead of being
+        # silently dropped (T-MOD-04 step 2).
+        reasoning = result.get("thinking") or result.get("reasoning_content", "")
         if not (tool_calls and tool_call_count < max_tool_calls):
             last_response = content
+            last_reasoning = reasoning
             break
         tool_call_count += 1
         # Add assistant message with tool calls
@@ -465,6 +472,7 @@ async def _run_nonstream_chat(
             )
     return {
         "response": last_response,
+        "reasoning_content": last_reasoning,
         "model": model,
         "tool_calls": tool_call_count,
         "tool_details": tool_details,

@@ -50,7 +50,7 @@ Rules: `docs/plans/tasks/README.md`
   burst issues emerge.
 
 ### T-MOD-04 — Bring the local-model calling path up to the measured Bolt-era rules
-- **Status:** doing (step 6 live validation blocked pending service availability)
+- **Status:** done
 - **Goal:** The backend's Atomic/Ollama calling path handles
   reasoning-era local models correctly and says which route
   served: reasoning content is captured rather than dropped,
@@ -92,8 +92,9 @@ Rules: `docs/plans/tasks/README.md`
   reasoning field captured and the route stamped correctly;
   outcome appended to `tools/model-reliability/observed.jsonl`.
 - **Files:** packages/backend/app/adapters/atomic_chat.py,
-  packages/backend/app/adapters/ollama.py,
-  packages/backend/app/adapters/registry.py
+  packages/backend/app/adapters/ollama_adapter.py,
+  packages/backend/app/adapters/registry.py,
+  packages/backend/app/api/integrations_ollama.py
 - **Acceptance:** The audit is recorded in Last session;
   reasoning content survives normalization; the thinking
   option demonstrably flips Bolt's reasoning over the
@@ -111,11 +112,17 @@ Rules: `docs/plans/tasks/README.md`
   route logging; same `**options` → explicit `options` fix. (3) New unit tests
   in `packages/backend/tests/test_adapter_reasoning.py` (11 tests, all pass)
   covering reasoning preservation, think→chat_template_kwargs mapping, headroom
-  application, and route-truth logging for both adapters. Live Bolt validation
-  call (step 6) blocked: neither Atomic Chat's `/v1/models` API nor Ollama on
-  11434 is responding (ports show bound but return dashboard HTML / service
-  disabled / connection refused). Unit tests cover the normalization/policy
-  mapping acceptance criteria; live call pending service availability.
+  application, and route-truth logging for both adapters. (4)
+  `integrations_ollama.py` `_run_nonstream_chat` now passes the normalized
+  `reasoning_content` through to the API response instead of silently
+  dropping it. (5) Live Bolt-era validation call (step 6) completed
+  2026-12-11 through the Ollama backend path
+  (`POST /api/integrations/ollama/chat`, think=true, model=qwen3.5:4b):
+  HTTP 200, `reasoning_content` returned as a separate named field
+  (not folded into `content`), `model` stamped `qwen3.5:4b` (route
+  `[route=ollama]` logged by the adapter). Atomic Chat service still
+  down on this rig — its path is covered by unit tests; Ollama path
+  validated live. Outcome logged to observed.jsonl.
 
 ### T-MOD-05 — Line-by-line review of tools/vision scripts (two passes)
 
