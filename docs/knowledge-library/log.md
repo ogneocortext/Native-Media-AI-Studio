@@ -366,3 +366,5 @@ for AI agents.
 
 - Added `docs/knowledge-library/creative/plate-criteria-pre-flight-and-grading-standard-2026.md` → `#creative`
 
+- Added `docs/knowledge-library/creative/artist-machinery-study-method-and-the-gunship-worked-example-2026.md` → `#creative`
+
