@@ -362,3 +362,5 @@ for AI agents.
 ## 2026-12-11 — Knowledge library additions
 - Added `docs/knowledge-library/consistent-character-sheets-design-and-use-2026.md` → `#creative`
 
+- Added `docs/knowledge-library/brand-palette-kit-2026.md` → `#creative`
+

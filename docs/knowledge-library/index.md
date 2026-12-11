@@ -142,6 +142,7 @@ date: 2026-09-30
 - [[ai-agent-navigation|🤖 AI Agent Navigation]] — Quick lookup table for agents
 
 ### 🎨 Creative & Visual (Design & Effects)
+- [[brand-palette-kit-2026|Brand Palette Kit]] — Brand Palette Kit
 - [[consistent-character-sheets-design-and-use-2026|Consistent Character Sheets: Design and Use]] — Consistent Character Sheets: Design and Use
 - [[genre-writing-craft-phonk-synthwave-dubstep-trance-blues-and-rnb-soul-2026|Genre Writing Craft 2026]] — Genre Writing Craft — Phonk, Synthwave, Dubstep, Trance, Blues and RnB/Soul 2026
 - [[songwriting-for-ai-engines-translating-craft-into-engine-vocabularies-2026|Songwriting for AI Engines 2026]] — Songwriting for AI Engines — Translating Craft into Engine Vocabularies 2026
@@ -267,7 +268,7 @@ date: 2026-09-30
 || `#production/*` | Production workflow & creative guides | 26 documents |
 || `#technical/*` | System implementation & code | 68 documents |
 || `#platform/*` | Platform-specific integrations | 16 documents |
-|| `#creative/*` | Design, effects & visualization | 29 documents |
+|| `#creative/*` | Design, effects & visualization | 30 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
 || `#ai/*` | AI models, training & ML | 31 documents |
 || `#research/*` | Industry trends & analysis | 27 documents |
