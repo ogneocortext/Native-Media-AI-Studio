@@ -9,6 +9,7 @@ from .processor import (
     cuda_image,
     cuda_viz,
     device,
+    prepare_image_for_comfyui,
     resample_audio_gpu,
     track_band_frames,
 )
@@ -22,6 +23,7 @@ __all__ = [
     "cuda_image",
     "cuda_viz",
     "device",
+    "prepare_image_for_comfyui",
     "resample_audio_gpu",
     "track_band_frames",
 ]

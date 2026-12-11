@@ -28,6 +28,7 @@ from ..services.comfyui_performance import (
     get_comfyui_run_history,
     record_comfyui_run,
 )
+from ..services.cuda import prepare_image_for_comfyui
 
 logger = logging.getLogger(__name__)
 # Router without prefix - included by main.py with prefix "/api/integrations"
@@ -628,6 +629,11 @@ async def upload_image_to_comfyui(request: Request) -> dict:
     ComfyUI's input/ directory via the /upload/image endpoint so that
     LoadImage nodes can reference it by filename.
 
+    Optional ``width``/``height`` form fields declare the generation
+    dimensions: when either is present the image is resized to them
+    (GPU via CudaImageProcessor, CPU fallback) and uploaded as PNG;
+    absent both, the uploaded bytes pass through unchanged (T-PLT-48).
+
     Returns the uploaded filename and ComfyUI's response.
     """
     form = await request.form()
@@ -635,10 +641,34 @@ async def upload_image_to_comfyui(request: Request) -> dict:
     if image_file is None:
         raise HTTPException(status_code=400, detail="No image field in request")
 
+    def _opt_dim(name: str) -> int | None:
+        raw = form.get(name)
+        if raw is None or raw == "":
+            return None
+        try:
+            value = int(raw)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            raise HTTPException(
+                status_code=400, detail=f"{name} must be a positive integer"
+            ) from None
+        if value <= 0:
+            raise HTTPException(status_code=400, detail=f"{name} must be a positive integer")
+        return value
+
+    width = _opt_dim("width")
+    height = _opt_dim("height")
+
     # Read the uploaded bytes
     upload_file = cast("UploadFile", image_file)
     image_bytes = await upload_file.read()
     filename = upload_file.filename or "uploaded.png"
+
+    if width is not None or height is not None:
+        try:
+            image_bytes = prepare_image_for_comfyui(image_bytes, width=width, height=height)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=f"Image prep failed: {exc}") from exc
+        filename = Path(filename).with_suffix(".png").name
 
     # Save to a temp file then upload via the shared client helper
     import tempfile

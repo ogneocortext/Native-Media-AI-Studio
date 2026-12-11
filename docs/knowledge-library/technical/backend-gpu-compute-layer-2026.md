@@ -73,16 +73,25 @@ with CUDA and CPU paths. Its wiring is uneven:
   the Sept 2026 CUDA services build-out, built for consumers —
   a live spectrum feed, backend ComfyUI tensor prep — that were
   planned in the upgrades doc but never landed.
-- **`CudaImageProcessor` still has no consumer.** A verified
-  sweep of every plausible seam found contract mismatches
+- **`CudaImageProcessor` got its consumer 2026-12-11 (T-PLT-48).**
+  A verified sweep of every plausible seam found contract mismatches
   everywhere: `image_processor.py` is PIL-image editing,
   `generate_thumbnail.py` renders GLB models, `export_matrix.py`
   is ffmpeg, and ComfyUI ingests image files itself. **Decided
-  2026-11-07 (owner): build the consumer** — T-PLT-48 registers
-  a prep step on the backend's ComfyUI image-upload path (today
-  a raw pass-through at both seams), which is the job the class
-  was built for; T-VID-14's control images are its first
-  standing demand.
+  2026-11-07 (owner): build the consumer.** As built:
+  `prepare_image_for_comfyui` (in `processor.py`, exported from the
+  package) decodes PIL → `preprocess` (GPU interpolate, PIL CPU
+  fallback) → PNG bytes; no dims declared → input bytes returned
+  unchanged (explicit opt-in only). Wired at both upload seams:
+  `POST /api/integrations/comfyui/upload-image` (optional
+  width/height form fields) and the ComfyUI adapter's I2V upload
+  (job-declared width/height in params). The gen3d `_stage_input_image`
+  seam was evaluated and left pass-through (no declared-dims demand
+  there today). Rig proof: 100×50 upload prepped to 48×32 PNG,
+  verified in ComfyUI `input/` via `/view`, and consumed by a
+  LoadImage→SaveImage workflow (48×32 output). Building it also
+  fixed the CPU fallback's contract bugs (channel_first ignored;
+  neg_one double-applied around the PIL resize).
 
 The real defect the survey exposed was subtler than an orphan:
 `analyze_with_cuda` used the module only when CUDA was present,

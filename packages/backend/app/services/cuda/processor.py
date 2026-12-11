@@ -449,20 +449,24 @@ class CudaImageProcessor:
 
             return tensor.cpu().numpy()
 
-        # CPU fallback
+        # CPU fallback. Contract mirrors the GPU path above: resize in
+        # [0, 1] space, normalize once at the end, honor channel_first.
+        # (Previously neg_one was applied before AND after the PIL
+        # resize — the resize's clip destroyed negative values — and
+        # channel_first was ignored entirely.)
         img = image.astype(np.float32)
         if img.max() > 1.0:
             img = img / 255.0
-        if normalize == "neg_one":
-            img = img * 2.0 - 1.0
         if size is not None:
             from PIL import Image
 
             pil = Image.fromarray((img * 255).clip(0, 255).astype(np.uint8))
             pil = pil.resize((size[1], size[0]), Image.BILINEAR)
             img = np.array(pil, dtype=np.float32) / 255.0
-            if normalize == "neg_one":
-                img = img * 2.0 - 1.0
+        if normalize == "neg_one":
+            img = img * 2.0 - 1.0
+        if channel_first and img.ndim == 3:
+            img = np.transpose(img, (2, 0, 1))
         return img
 
     def preprocess_batch(
@@ -476,6 +480,77 @@ class CudaImageProcessor:
         return [
             self.preprocess(img, normalize=normalize, target_size=target_size) for img in images
         ]
+
+
+def prepare_image_for_comfyui(
+    data: bytes,
+    *,
+    width: int | None = None,
+    height: int | None = None,
+) -> bytes:
+    """Resize an uploaded image to declared generation dimensions for ComfyUI.
+
+    The prep step for the backend's ComfyUI image-input seams (T-PLT-48):
+    decode with PIL, resize via :class:`CudaImageProcessor` (GPU
+    ``interpolate`` when CUDA is present, PIL CPU fallback otherwise),
+    and re-encode as PNG bytes ready for ``comfyui_client.upload_image``.
+
+    Pass-through is the default: with neither dimension declared the
+    input bytes are returned unchanged (the identical object), so
+    callers that never declare dims see byte-identical behavior to the
+    historical raw pass-through. With exactly one dimension declared,
+    the other is derived from the source aspect ratio — prep only ever
+    resizes, it never crops; the caller owns the declared frame.
+
+    Alpha is dropped (converted to RGB): ComfyUI image inputs are
+    consumed as RGB, and PNG-with-alpha inputs previously reached
+    workflows with whatever compositing the source carried.
+
+    Raises:
+        ValueError: a declared dimension is not a positive integer, or
+            the bytes do not decode as an image.
+    """
+    if width is None and height is None:
+        return data
+    for label, value in (("width", width), ("height", height)):
+        if value is not None and (not isinstance(value, int) or isinstance(value, bool) or value <= 0):
+            raise ValueError(f"{label} must be a positive integer, got {value!r}")
+
+    import io
+
+    from PIL import Image
+
+    try:
+        img = Image.open(io.BytesIO(data))
+        img.load()
+    except Exception as exc:
+        raise ValueError(f"input bytes do not decode as an image: {exc}") from exc
+
+    src_w, src_h = img.size
+    if width is not None and height is not None:
+        target_w, target_h = width, height
+    elif width is not None:
+        target_w, target_h = width, max(1, round(src_h * width / src_w))
+    else:
+        assert height is not None  # narrowed by the pass-through return above
+        target_w, target_h = max(1, round(src_w * height / src_h)), height
+
+    arr = np.asarray(img.convert("RGB"))
+    out = cuda_image.preprocess(
+        arr,
+        normalize="zero_one",
+        channel_first=False,
+        target_size=(target_h, target_w),
+    )
+    out_u8 = np.clip(np.rint(out * 255.0), 0, 255).astype(np.uint8)
+    buf = io.BytesIO()
+    Image.fromarray(out_u8, mode="RGB").save(buf, format="PNG")
+    logger.info(
+        "ComfyUI image prep: resized %dx%d -> %dx%d (PNG, %d bytes, via %s)",
+        src_w, src_h, target_w, target_h, buf.tell(),
+        "cuda" if _CUDA_AVAILABLE else "cpu fallback",
+    )
+    return buf.getvalue()
 
 
 # ---------------------------------------------------------------------------

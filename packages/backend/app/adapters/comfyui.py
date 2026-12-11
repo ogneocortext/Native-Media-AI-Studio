@@ -378,6 +378,54 @@ class ComfyUIAdapter(
             "info": f"Steps: {steps}, CFG: {cfg_scale}, Size: {width}x{height}, Sampler: {sampler_name}",
         }
 
+    async def _upload_input_image(self, image_path: str, params: dict[str, Any]) -> str:
+        """Upload an I2V input image to ComfyUI ``input/``; return its stored name.
+
+        When the job declares width/height, the image is first resized
+        to those generation dimensions via the CUDA image prep helper
+        (T-PLT-48); undeclared -> historical raw pass-through. Prep
+        failure falls back to the original file with a warning, and an
+        upload failure falls back to the bare filename (LoadImage may
+        still resolve it if the file is already in ``input/``).
+        """
+        upload_source: str | Path = image_path
+        prep_tmp: str | None = None
+        if params.get("width") is not None or params.get("height") is not None:
+            try:
+                import tempfile
+
+                from ..services.cuda import prepare_image_for_comfyui
+
+                raw = Path(image_path).read_bytes()
+                prepped = prepare_image_for_comfyui(
+                    raw,
+                    width=params.get("width"),
+                    height=params.get("height"),
+                )
+                if prepped is not raw:
+                    with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as fh:
+                        fh.write(prepped)
+                        prep_tmp = fh.name
+                    upload_source = prep_tmp
+            except Exception as e:
+                logger.warning(
+                    "I2V: image prep failed for %s (%s); uploading original",
+                    image_path, e,
+                )
+                prep_tmp = None
+                upload_source = image_path
+        try:
+            upload_result = await _cu.upload_image(self.base_url, upload_source)
+            stored = upload_result.get("name", Path(image_path).name)
+            logger.info("I2V: uploaded %s to ComfyUI input as %s", image_path, stored)
+            return stored
+        except Exception as e:
+            logger.warning("I2V: failed to upload image %s: %s", image_path, e)
+            return Path(image_path).name
+        finally:
+            if prep_tmp:
+                Path(prep_tmp).unlink(missing_ok=True)
+
     async def _generate_video(self, params: dict[str, Any]) -> dict[str, Any]:
         """Generate a video using AnimateDiff, Wan 2.2 GGUF, or LTX via ComfyUI.
 
@@ -415,17 +463,7 @@ class ComfyUIAdapter(
         # If image-to-video, upload the image to ComfyUI's input/ directory
         # so LoadImage / WanVideoStartEndImage can reference it by filename.
         if image_path:
-            try:
-                upload_result = await _cu.upload_image(self.base_url, image_path)
-                image_path = upload_result.get("name", Path(image_path).name)
-                logger.info(
-                    "I2V: uploaded %s to ComfyUI input as %s", params.get("image_path"), image_path
-                )
-            except Exception as e:
-                logger.warning("I2V: failed to upload image %s: %s", image_path, e)
-                # Fall back to the original path; LoadImage may still resolve
-                # it if the file is already in ComfyUI's input directory.
-                image_path = Path(params.get("image_path", "")).name
+            image_path = await self._upload_input_image(image_path, params)
 
         # AnimateDiff v2 motion modules cap a single batch at 32 frames
         # (verified live: "upper limit of 32 frames" without a context
