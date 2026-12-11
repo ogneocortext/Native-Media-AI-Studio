@@ -142,6 +142,7 @@ date: 2026-09-30
 - [[ai-agent-navigation|🤖 AI Agent Navigation]] — Quick lookup table for agents
 
 ### 🎨 Creative & Visual (Design & Effects)
+- [[plate-criteria-pre-flight-and-grading-standard-2026|Plate Criteria: Pre-Flight and Grading Standard]] — Plate Criteria: Pre-Flight and Grading Standard
 - [[brand-palette-kit-2026|Brand Palette Kit]] — Brand Palette Kit
 - [[consistent-character-sheets-design-and-use-2026|Consistent Character Sheets: Design and Use]] — Consistent Character Sheets: Design and Use
 - [[genre-writing-craft-phonk-synthwave-dubstep-trance-blues-and-rnb-soul-2026|Genre Writing Craft 2026]] — Genre Writing Craft — Phonk, Synthwave, Dubstep, Trance, Blues and RnB/Soul 2026
@@ -268,7 +269,7 @@ date: 2026-09-30
 || `#production/*` | Production workflow & creative guides | 26 documents |
 || `#technical/*` | System implementation & code | 68 documents |
 || `#platform/*` | Platform-specific integrations | 16 documents |
-|| `#creative/*` | Design, effects & visualization | 30 documents |
+|| `#creative/*` | Design, effects & visualization | 31 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
 || `#ai/*` | AI models, training & ML | 31 documents |
 || `#research/*` | Industry trends & analysis | 27 documents |
