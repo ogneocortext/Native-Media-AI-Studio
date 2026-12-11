@@ -10,8 +10,8 @@ Consolidation point for logic previously copy-pasted across:
 
 Using this module gives every ComfyUI caller:
 - one shared ``aiohttp`` session for stateless routes (no per-request
-  ``ClientSession()`` churn aEUR" see knowledge-library/technical/backend-debugging-guide.md
-  Asection Adapter Connection Reuse),
+  ``ClientSession()`` churn — see knowledge-library/technical/backend-debugging-guide.md
+  section Adapter Connection Reuse),
 - one filename/subfolder sanitizer (path-traversal safe),
 - one history/queue/view implementation handling both ComfyUI queue shapes,
 - one model-dir resolver (no more duplicated search_paths lists).
@@ -161,7 +161,7 @@ def extract_combo_options(node_info: dict[str, Any], input_name: str) -> list[st
     ComfyUI uses two shapes depending on node/version:
     - ``{input_name: [[opt, ...], {...}]}`` (e.g. CheckpointLoaderSimple)
     - ``{input_name: ["COMBO", {"options": [opt, ...], ...}]}``
-      (e.g. AnimateDiff loaders aEUR" naive ``[0]`` indexing returns the
+      (e.g. AnimateDiff loaders — naive ``[0]`` indexing returns the
       string ``"COMBO"`` here, which once produced ``['C','O','M','B','O']``)
 
     Searches ``input.required`` then ``input.optional``. Returns ``[]`` when
@@ -308,6 +308,28 @@ async def submit_prompt(
         return prompt_id
 
 
+_IMAGE_CONTENT_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+    ".bmp": "image/bmp",
+    ".avif": "image/avif",
+}
+
+
+def _image_content_type(filename: str) -> str:
+    """Multipart content type to declare for an uploaded image.
+
+    Derived from the filename extension so JPEG/WebP uploads are not
+    declared as image/png (the historical hardcode in
+    :func:`upload_image_bytes`). Unknown or missing extensions keep
+    the historical image/png claim.
+    """
+    return _IMAGE_CONTENT_TYPES.get(Path(filename).suffix.lower(), "image/png")
+
+
 async def upload_image(
     base_url: str,
     image_path: str | Path,
@@ -349,7 +371,7 @@ async def upload_image_bytes(
         "image",
         data,
         filename=filename,
-        content_type="image/png",
+        content_type=_image_content_type(filename),
     )
     async with asyncio.timeout(timeout), sess.post(
         f"{base_url.rstrip('/')}/upload/image",

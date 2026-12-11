@@ -138,9 +138,7 @@ class _CaptureUpload:
         self.captured: list[tuple[bytes, str]] = []
 
     async def __call__(self, base_url, data, *, filename, **kwargs):
-        from pathlib import Path
-
-        self.captured.append((data, Path(filename).suffix))
+        self.captured.append((data, filename))
         return {"name": filename}
 
 
@@ -161,9 +159,9 @@ def test_endpoint_preps_when_dims_declared(client, capture_upload):
         data={"width": "40", "height": "20"},
     )
     assert r.status_code == 200, r.text
-    uploaded, suffix = capture_upload.captured[0]
+    uploaded, stored_name = capture_upload.captured[0]
     assert _dims(uploaded)[:2] == (40, 20)
-    assert suffix == ".png"
+    assert stored_name == "in.png"
 
 
 def test_endpoint_passthrough_without_dims(client, capture_upload):
@@ -173,8 +171,11 @@ def test_endpoint_passthrough_without_dims(client, capture_upload):
         files={"image": ("in.png", src, "image/png")},
     )
     assert r.status_code == 200, r.text
-    uploaded, _suffix = capture_upload.captured[0]
+    uploaded, stored_name = capture_upload.captured[0]
     assert uploaded == src
+    # T-PLT-134: the stored name is the client's own filename, not the
+    # random temp name the old temp-file round-trip produced.
+    assert stored_name == "in.png"
 
 
 def test_endpoint_rejects_invalid_dim(client, capture_upload):
@@ -202,9 +203,7 @@ async def test_adapter_i2v_preps_upload_when_dims_declared(tmp_path, monkeypatch
     captured: dict[str, tuple[bytes, str]] = {}
 
     async def fake_upload_bytes(base_url, data, *, filename, **kwargs):
-        from pathlib import Path
-
-        captured["data"] = (data, Path(filename).suffix)
+        captured["data"] = (data, filename)
         return {"name": filename}
 
     monkeypatch.setattr(adapter_mod._cu, "upload_image_bytes", fake_upload_bytes)
@@ -227,9 +226,9 @@ async def test_adapter_i2v_preps_upload_when_dims_declared(tmp_path, monkeypatch
             }
         )
 
-    uploaded, suffix = captured["data"]
+    uploaded, stored_name = captured["data"]
     assert _dims(uploaded)[:2] == (40, 20)
-    assert suffix == ".png"
+    assert stored_name == "frame.png"
 
 
 @pytest.mark.asyncio
