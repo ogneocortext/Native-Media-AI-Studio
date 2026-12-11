@@ -54,3 +54,23 @@ No glow effects beyond the named light source, no neon gradient, no bokeh or par
 - [ ] Check the render against every line above, in order. A failed line is named in the grade, never smoothed over.
 - [ ] Slop test: could this be any company's stock banner? Is a human decision visible in crop, restraint, and medium?
 - [ ] One render per run. At most one targeted revision, naming the single thing to change. Two failures: stop and re-brief.
+- [ ] When the revision is a single-object change to an otherwise keeper plate, route it through the external editor (next section) instead of re-rolling the render.
+
+## External editor routing: Nano Banana 3 (added 2026-12-11)
+
+Some steps in the plate workflow belong to an external editor rather than the house render path. Nano Banana 3 (Google, released 2026-12-08) is the current pick for those steps: object-level isolation, layer splitting, transparent backgrounds, hex-exact recolor, and editable text. It is checked at two points — pre-flight (is this brief one of its jobs? name the route in the brief) and grading (is the one allowed revision an isolation edit?).
+
+Route TO Nano Banana 3 when:
+
+- A keeper plate needs exactly one thing changed. Its object isolation changes that one thing and leaves the rest of the scene untouched, which is what the one-targeted-revision rule wants.
+- Generating scenes from a character sheet. Its subject consistency is the strongest available for sheet-to-scene work (see [[consistent-character-sheets-design-and-use-2026|Consistent Character Sheets]]).
+- Cover art with real typography: accurate in-image text, hex-exact recolors to the brand kit, editable text output.
+- Product shots: isolation, transparent backgrounds, repositioning with lighting adjusted.
+
+Keep it OUT when:
+
+- Making anchors. Identity comes from the exact anchor material, never a fresh invention.
+- Volume work. The free routes are capped (20 images/day in Flow at 1K; compute-based limits in the Gemini app), so it is a scalpel, not a batch tool.
+- Finals above 1K. Free downloads are 1K; large finals stay on the local path.
+
+Structural note: there is no free API tier, so this editor is never automated into the Studio pipeline. It is an owner-fired surface — the brief is prepared here, the generation happens in the Gemini app or Google Flow.
