@@ -321,13 +321,34 @@ async def upload_image(
     upload response (typically ``{"name": "filename.png", ...}``).
 
     Bounded by ``asyncio.timeout(timeout)``."""
-    sess = session or await get_shared_session()
     path = Path(image_path)
+    return await upload_image_bytes(
+        base_url, path.read_bytes(), filename=path.name, session=session, timeout=timeout
+    )
+
+
+async def upload_image_bytes(
+    base_url: str,
+    data: bytes,
+    *,
+    filename: str,
+    session: aiohttp.ClientSession | None = None,
+    timeout: float = 30,
+) -> dict[str, Any]:
+    """Upload in-memory image bytes to ComfyUI's ``/upload/image`` endpoint.
+
+    The bytes sibling of :func:`upload_image` for callers that already
+    hold the image in memory (multipart request bodies, prep-helper
+    output) — avoids a temp-file round-trip. ``filename`` is sent as
+    the multipart filename, which is how the stored input file is
+    named. Returns the ComfyUI upload response. Bounded by
+    ``asyncio.timeout(timeout)``."""
+    sess = session or await get_shared_session()
     form = aiohttp.FormData()
     form.add_field(
         "image",
-        path.read_bytes(),
-        filename=path.name,
+        data,
+        filename=filename,
         content_type="image/png",
     )
     async with asyncio.timeout(timeout), sess.post(

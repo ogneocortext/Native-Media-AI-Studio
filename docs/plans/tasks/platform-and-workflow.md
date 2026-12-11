@@ -3321,3 +3321,11 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/backend/app/core/ollama_client.py, docs/agents/local-model-inventory.md, docs/agents/retrieval-cookbook.md, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** met — 29 ollama-keyword backend tests pass; check-doc-facts passes (12 models verified); docs+ruff gates pass; live smoke above. Evaluated-not-applicable for this rig: MLX conversation paging, DeepSeek V4.1 Flash (300 GB VRAM), Inkling 2 Mini (Apple-only this release), B300 sm103 (Blackwell).
 - **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-11 — vendor-drift loop (research 0.40.13-0.40.22 changelogs, audit call sites, live smoke, docs). Repo's last verified version was 0.40.21 (2026-12-04), so the true delta was one patch release.
+
+### T-PLT-134 — Bytes-native ComfyUI image upload (drop temp-file round-trips from both prep seams)
+- **Status:** done
+- **Goal:** Efficiency cleanup presented by T-PLT-48: both upload seams round-tripped image bytes through temp files (endpoint: request bytes → tmp file → client re-read; adapter prep: prepped bytes → NamedTemporaryFile → client re-read), and the endpoint's stored filename was a random tmp name instead of the upload's own name.
+- **What changed:** `core/comfyui_client.upload_image_bytes(base_url, data, *, filename)` added (single implementation; `upload_image` delegates after reading the file). Endpoint now uploads in-memory bytes directly under the client's filename (prepped → .png name). Adapter `_upload_input_image` prep branch uploads prepped bytes directly; pass-through branch keeps the path-based upload unchanged. Seam tests updated to the bytes variant.
+- **Files:** packages/backend/app/core/comfyui_client.py, packages/backend/app/api/integrations_comfyui.py, packages/backend/app/adapters/comfyui.py, packages/backend/tests/test_cuda_image_prep.py, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Acceptance:** met — 18 prep/seam tests pass; live rig proof re-run on the bytes path: 100×50 upload with declared 48×32 stored in ComfyUI input/ as rigproof_in.png (real filename now), verified 48×32 via /view, LoadImage→SaveImage workflow completed.
+- **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-11 — follow-up refactor to T-PLT-48 at owner direction ("make any improvements that presented themselves").

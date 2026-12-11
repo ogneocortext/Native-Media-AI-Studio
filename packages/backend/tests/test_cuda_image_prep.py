@@ -132,14 +132,16 @@ def client():
 
 
 class _CaptureUpload:
+    """Fake for comfyui_client.upload_image_bytes (endpoint seam)."""
+
     def __init__(self):
         self.captured: list[tuple[bytes, str]] = []
 
-    async def __call__(self, base_url, image_path, **kwargs):
+    async def __call__(self, base_url, data, *, filename, **kwargs):
         from pathlib import Path
 
-        self.captured.append((Path(image_path).read_bytes(), Path(image_path).suffix))
-        return {"name": Path(image_path).name}
+        self.captured.append((data, Path(filename).suffix))
+        return {"name": filename}
 
 
 @pytest.fixture
@@ -147,7 +149,7 @@ def capture_upload(monkeypatch):
     from app.api import integrations_comfyui
 
     cap = _CaptureUpload()
-    monkeypatch.setattr(integrations_comfyui._cu, "upload_image", cap)
+    monkeypatch.setattr(integrations_comfyui._cu, "upload_image_bytes", cap)
     return cap
 
 
@@ -199,13 +201,13 @@ async def test_adapter_i2v_preps_upload_when_dims_declared(tmp_path, monkeypatch
 
     captured: dict[str, tuple[bytes, str]] = {}
 
-    async def fake_upload(base_url, path, **kwargs):
+    async def fake_upload_bytes(base_url, data, *, filename, **kwargs):
         from pathlib import Path
 
-        captured["data"] = (Path(path).read_bytes(), Path(path).suffix)
-        return {"name": Path(path).name}
+        captured["data"] = (data, Path(filename).suffix)
+        return {"name": filename}
 
-    monkeypatch.setattr(adapter_mod._cu, "upload_image", fake_upload)
+    monkeypatch.setattr(adapter_mod._cu, "upload_image_bytes", fake_upload_bytes)
 
     adapter = adapter_mod.ComfyUIAdapter(base_url="http://127.0.0.1:9")
 

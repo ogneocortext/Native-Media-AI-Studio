@@ -670,31 +670,23 @@ async def upload_image_to_comfyui(request: Request) -> dict:
             raise HTTPException(status_code=400, detail=f"Image prep failed: {exc}") from exc
         filename = Path(filename).with_suffix(".png").name
 
-    # Save to a temp file then upload via the shared client helper
-    import tempfile
-
-    with tempfile.NamedTemporaryFile(suffix=Path(filename).suffix, delete=False) as tmp:
-        tmp.write(image_bytes)
-        tmp_path = tmp.name
-
+    # Upload the (possibly prepped) bytes directly — they are already
+    # in memory, so no temp-file round-trip (T-PLT-134).
+    base_url = config.comfyui_url
     try:
-        base_url = config.comfyui_url
-        try:
-            result = await _cu.upload_image(base_url, tmp_path)
-        except Exception as exc:
-            # ComfyUI offline or upload rejected — plain 503, no stack trace.
-            raise HTTPException(
-                status_code=503,
-                detail=f"ComfyUI upload unavailable: {exc}",
-            ) from exc
-        return {
-            "success": True,
-            "filename": result.get("name", filename),
-            "comfyui_response": result,
-            "message": f"Image uploaded to ComfyUI input directory: {result.get('name', filename)}",
-        }
-    finally:
-        Path(tmp_path).unlink(missing_ok=True)
+        result = await _cu.upload_image_bytes(base_url, image_bytes, filename=filename)
+    except Exception as exc:
+        # ComfyUI offline or upload rejected — plain 503, no stack trace.
+        raise HTTPException(
+            status_code=503,
+            detail=f"ComfyUI upload unavailable: {exc}",
+        ) from exc
+    return {
+        "success": True,
+        "filename": result.get("name", filename),
+        "comfyui_response": result,
+        "message": f"Image uploaded to ComfyUI input directory: {result.get('name', filename)}",
+    }
 
 
 @router.post("/comfyui/upload-audio")
