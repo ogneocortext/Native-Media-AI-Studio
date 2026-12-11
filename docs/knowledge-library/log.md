@@ -359,4 +359,6 @@ for AI agents.
 - Added `docs/knowledge-library/research/suno-dubstep-test-fire-packages-2026.md` → `#research`
 
 - Added `docs/knowledge-library/research/suno-dubstep-prompting-research-2026.md` → `#research`
+## 2026-12-11 — Knowledge library additions
+- Added `docs/knowledge-library/consistent-character-sheets-design-and-use-2026.md` → `#creative`
 
