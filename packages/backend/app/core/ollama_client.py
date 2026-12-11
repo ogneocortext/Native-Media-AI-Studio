@@ -67,6 +67,24 @@ Ollama 0.40.20-0.40.21 compatibility note (2026-12-04, verified live):
      structured output behaviour below is unchanged.
    - No endpoints added or removed; ``details.runner`` is still
      ``ggml``/``llamacpp`` on this Windows build.
+
+Ollama 0.40.22 compatibility note (2026-12-11, verified live):
+   - Smoke-verified on this rig (Windows, GTX 1070 Ti sm_61): ``/api/tags``,
+     ``/api/embed`` (nomic-embed-text:v1.5 dim 768, embeddinggemma-2:270m
+     dim 768), ``/api/show`` (``licenses`` present, capabilities intact,
+     ``details.runner`` still ``llamacpp`` where reported), and
+     ``/api/chat`` on llama3.1:8b — Pascal sm_61 remains in the Windows
+     CUDA build despite the llama.cpp bumps and the added B300 sm103
+     preset. No endpoints, fields, or capabilities changed.
+   - EmbeddingGemma 2 **image** embeddings now use the reference
+     280-token budget (better similarity to the original model). This
+     repo's embedding use is text-only (retrieval), so no code change;
+     text-vector dims verified unchanged above. If the fallback
+     embedder's cached index was built pre-0.40.22, re-indexing remains
+     cheap insurance — the primary embedder (nomic) is unaffected.
+   - Everything else in 0.40.22 is MLX/Apple (conversation paging,
+     DeepSeek V4.1 Flash, Inkling) or Go-SDK/desktop-app reporting —
+     not applicable to this Windows rig or its Python native clients.
 """
 
 from __future__ import annotations

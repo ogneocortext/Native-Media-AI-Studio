@@ -105,7 +105,7 @@ async with httpx.AsyncClient() as client:
 ### 6. Common pitfalls
 
 - **Don't use `qllama/bge-reranker-v2-m3` with transformers** — that's an Ollama model ID. The reranker loads `BAAI/bge-reranker-v2-m3` from HuggingFace. If transformers isn't installed, reranking degrades gracefully (input order preserved, 0.0 scores).
-- **Don't skip `expected_dim`** — `embeddinggemma-2:270m` produces 512-dim vectors, but the index stores 768-dim. Always pass `expected_dim=768` (or `EMBED_DIM` from `retrieval_service`) to catch mismatches early.
+- **Don't skip `expected_dim`** — the index stores 768-dim. `embeddinggemma-2:270m`'s default output is 768-dim (`embedding_length_out`; native hidden size is 512, and a caller-passed `dimensions` truncates via MRL — measured on Ollama 0.40.22, 2026-12-11). Our client never passes `dimensions`, but always pass `expected_dim=768` (or `EMBED_DIM` from `retrieval_service`) to catch mismatches early.
 - **Embedding models are excluded from chat selectors** — `EXCLUDED_FROM_CHAT` in `integrations_config.py` filters out `embed`/`rerank` task models. Don't try to chat with `nomic-embed-text:v1.5`.
 - **Ollama must be running** — the backend talks to `http://127.0.0.1:11434`. If it's down, embedding fails and search falls back to BM25-only.
 

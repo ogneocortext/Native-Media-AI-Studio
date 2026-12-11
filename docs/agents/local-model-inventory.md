@@ -6,7 +6,7 @@ pulled or pruned, so it is checked against `ollama list` by
 loads. Trust tiers - which model may be given which work - live separately in
 `tools/model-reliability/roster.md`.
 
-**Last verified: 2026-12-04** — Run `ollama list` before any model operation. Re-verified 2026-12-04 against Ollama 0.40.21: the table below matches the live server list exactly (11 local models, ~30 GB; plus one `:cloud` stub and one `:latest` alias).
+**Last verified: 2026-12-11** — Run `ollama list` before any model operation. Re-verified 2026-12-11 against Ollama 0.40.22: the table below matches the live server list exactly (12 local entries including `:latest` aliases, ~30 GB; plus three `:cloud` stubs — glm-5.3, glm-5.4, minimax-m3 — which are not local weights). 0.40.22 smoke-verified on this rig: embed dims (768 for both embedders), `/api/show` licenses/capabilities, and Pascal (sm_61) chat all intact; see the 0.40.22 note in `packages/backend/app/core/ollama_client.py`.
 
 ### Currently Installed Local Models (Ollama)
 
