@@ -352,18 +352,20 @@ class VRAMManager(
             ac_unloaded = []
 
         if ollama_unloaded or ac_unloaded:
-            # Truthful flag: the models really are unloaded now, so a later
-            # end_3d_generation() (or the next 3D render) restores them.
-            self._ollama_loaded = False
-            self._atomic_chat_loaded = False
+            # Truthful flag: only clear flags for backends whose models were
+            # actually unloaded (Atomic Chat on native llama-server has no
+            # unload API and returns []).
+            if ollama_unloaded:
+                self._ollama_loaded = False
+            if ac_unloaded:
+                self._atomic_chat_loaded = False
             result["offloaded"] = True
             result["models"] = {
                 "ollama": ollama_unloaded,
                 "atomic_chat": ac_unloaded,
             }
-            recheck = await self.get_vram_status()
-            result["free_mb"] = recheck.get(
-                "free_mb", recheck.get("memory_free_mb", result["free_mb"])
+            result["free_mb"] = await self._poll_vram_after_offload(
+                total_required, result["free_mb"]
             )
             if result["free_mb"] >= total_required:
                 result["message"] = "Offloaded backend models to free VRAM"
@@ -375,6 +377,25 @@ class VRAMManager(
             f"(workload {required_mb}MB + KV cache {kv_cache_mb}MB + headroom {KV_CACHE_HEADROOM_MB}MB)"
         )
         return result
+
+    async def _poll_vram_after_offload(self, required_mb: int, fallback_free_mb: int) -> int:
+        """Poll VRAM briefly after an offload until the eviction lands.
+
+        Ollama eviction is async: ``keep_alive: 0`` returns before the
+        memory is actually freed (measured 2026-12-11: an immediate
+        recheck read 765MB free, seconds later 6474MB). A single
+        immediate recheck therefore reports a successful offload as
+        insufficient. Poll at ``VRAM_POLL_INTERVAL`` for up to ~8s,
+        returning the latest free reading.
+        """
+        free_mb = fallback_free_mb
+        for _ in range(8):
+            recheck = await self.get_vram_status()
+            free_mb = recheck.get("free_mb", recheck.get("memory_free_mb", free_mb))
+            if free_mb >= required_mb:
+                break
+            await asyncio.sleep(self.VRAM_POLL_INTERVAL)
+        return free_mb
 
     async def _wait_for_vram(self, required_mb: int | None = None) -> bool:
         """
@@ -448,6 +469,18 @@ class VRAMManager(
             logger.warning("VRAM Manager: Error checking system RAM: %s", e)
             return False
 
+    def _mark_backends_unloaded(self, ollama_unloaded: list[str], ac_unloaded: list[str]) -> None:
+        """Clear residency flags only for backends actually unloaded.
+
+        Atomic Chat on native llama-server (2.6.10+) has no unload API and
+        returns ``[]``; clearing its flag anyway would lose track of the
+        resident Bolt model (T-PLT-136).
+        """
+        if ollama_unloaded:
+            self._ollama_loaded = False
+        if ac_unloaded:
+            self._atomic_chat_loaded = False
+
     async def check_and_prevent_oom(self) -> dict[str, Any] | None:
         """
         Check VRAM and take action if OOM is imminent.
@@ -475,8 +508,7 @@ class VRAMManager(
                 logger.warning("VRAM Manager: CRITICAL VRAM (%.1f%%) - emergency offload", percent)
                 ollama_unloaded = await _unload_ollama_models()
                 ac_unloaded = await _unload_atomic_chat_models()
-                self._ollama_loaded = False
-                self._atomic_chat_loaded = False
+                self._mark_backends_unloaded(ollama_unloaded, ac_unloaded)
                 result = {
                     "action": "emergency_offload",
                     "success": True,
@@ -605,16 +637,19 @@ class VRAMManager(
             ac_unloaded = []
 
         if ollama_unloaded or ac_unloaded:
-            self._ollama_loaded = False
-            self._atomic_chat_loaded = False
+            # Only clear flags for backends whose models were actually
+            # unloaded (Atomic Chat on native llama-server has no unload API).
+            if ollama_unloaded:
+                self._ollama_loaded = False
+            if ac_unloaded:
+                self._atomic_chat_loaded = False
             result["offloaded"] = True
             result["models"] = {
                 "ollama": ollama_unloaded,
                 "atomic_chat": ac_unloaded,
             }
-            recheck = await self.get_vram_status()
-            result["free_mb"] = recheck.get(
-                "free_mb", recheck.get("memory_free_mb", result["free_mb"])
+            result["free_mb"] = await self._poll_vram_after_offload(
+                total_required, result["free_mb"]
             )
             if result["free_mb"] >= total_required:
                 result["message"] = "Offloaded backend models to free VRAM for queued jobs"

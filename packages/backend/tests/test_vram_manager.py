@@ -389,3 +389,263 @@ def test_resident_empty_success_is_cached(monkeypatch):
     assert vm._fetch_resident_models_sync() == []
     assert vm._fetch_resident_models_sync() == []
     assert calls["n"] == 1, "empty success within TTL must hit the cache"
+
+
+# ---------------------------------------------------------------------------
+# Atomic Chat native llama-server (2.6.10+) — no unload API
+# ---------------------------------------------------------------------------
+#
+# Atomic Chat 2.6.10 runs its own llama-server (llama.cpp turboquant), which
+# exposes no model unload API. _unload_atomic_chat_models_sync() therefore
+# returns [] and the manager must NOT clear _atomic_chat_loaded — otherwise
+# it would lose track of a resident model and could reload Ollama on top of
+# it, OOMing the 8 GB card. Ollama (keep_alive=0) CAN be unloaded.
+#
+# These tests pin that contract across every workload entry point.
+
+
+def _low_vram_status() -> dict:
+    return {"available": True, "free_mb": 1000, "total_mb": 8192}
+
+
+def _high_vram_status() -> dict:
+    return {"available": True, "free_mb": 9000, "total_mb": 8192}
+
+
+def _setup_atomic_chat_resident(monkeypatch, manager):
+    """Both backends resident; Ollama unloads, Atomic Chat cannot."""
+    readings = {"count": 0}
+
+    async def fake_vram_status() -> dict:
+        readings["count"] += 1
+        if readings["count"] == 1:
+            return _low_vram_status()
+        return _high_vram_status()
+
+    monkeypatch.setattr(manager, "get_vram_status", fake_vram_status)
+    monkeypatch.setattr(manager, "_ollama_loaded", True)
+    monkeypatch.setattr(manager, "_atomic_chat_loaded", True)
+    monkeypatch.setattr(manager, "_can_safely_offload", lambda: True)
+    # Skip the natural-cleanup wait (would poll for up to VRAM_WAIT_TIMEOUT);
+    # go straight to the offload tier.
+
+    async def _fake_wait(*a, **k):
+        return False
+    monkeypatch.setattr(manager, "_wait_for_vram", _fake_wait)
+    # Mock sync_resident_state so it doesn't overwrite our flags with live API results
+
+    async def _fake_sync(*a, **k):
+        pass
+    monkeypatch.setattr(manager, "sync_resident_state", _fake_sync)
+
+    async def fake_unload_ollama() -> list[str]:
+        return ["gemma4:e2b-it-qat"]
+
+    async def fake_unload_atomic() -> list[str]:
+        return []  # native llama-server: no unload API
+
+    _patch_vram_helpers(monkeypatch, "_unload_ollama_models", fake_unload_ollama)
+    _patch_vram_helpers(monkeypatch, "_unload_atomic_chat_models", fake_unload_atomic)
+
+
+@pytest.mark.asyncio
+async def test_begin_3d_generation_unloads_ollama_keeps_atomic_chat(monkeypatch):
+    manager = vram_module.vram_manager
+    _setup_atomic_chat_resident(monkeypatch, manager)
+
+    result = await manager.begin_3d_generation()
+
+    assert result["success"] is True
+    assert manager._ollama_loaded is False, "Ollama should be marked unloaded"
+    assert (
+        manager._atomic_chat_loaded is True
+    ), "Atomic Chat should stay loaded (no unload API on native llama-server)"
+    actions = [a["action"] for a in result["actions"]]
+    assert "offload_backend_models" in actions
+    offload = next(a for a in result["actions"] if a["action"] == "offload_backend_models")
+    assert offload["models"]["ollama"] == ["gemma4:e2b-it-qat"]
+    assert offload["models"]["atomic_chat"] == []
+
+
+@pytest.mark.asyncio
+async def test_begin_music_generation_unloads_ollama_keeps_atomic_chat(monkeypatch):
+    manager = vram_module.vram_manager
+    _setup_atomic_chat_resident(monkeypatch, manager)
+
+    result = await manager.begin_music_generation(engine="ace", vram_budget_mb=6144)
+
+    assert result["success"] is True
+    assert manager._ollama_loaded is False
+    assert manager._atomic_chat_loaded is True
+    actions = [a["action"] for a in result["actions"]]
+    assert "offload_backend_models" in actions
+    offload = next(a for a in result["actions"] if a["action"] == "offload_backend_models")
+    assert offload["models"]["ollama"] == ["gemma4:e2b-it-qat"]
+    assert offload["models"]["atomic_chat"] == []
+
+
+@pytest.mark.asyncio
+async def test_begin_audio_analysis_unloads_ollama_keeps_atomic_chat(monkeypatch):
+    manager = vram_module.vram_manager
+
+    # Set both backends as resident
+    monkeypatch.setattr(manager, "_ollama_loaded", True)
+    monkeypatch.setattr(manager, "_atomic_chat_loaded", True)
+
+    async def fake_vram_status() -> dict:
+        return {"available": True, "free_mb": 1000, "total_mb": 8192}
+    monkeypatch.setattr(manager, "get_vram_status", fake_vram_status)
+    monkeypatch.setattr(manager, "_can_safely_offload", lambda: True)
+
+    # Stub sync_resident_state so it doesn't overwrite our flags
+    async def _fake_sync(*a, **k):
+        pass
+    monkeypatch.setattr(manager, "sync_resident_state", _fake_sync)
+
+    async def _fake_wait(*a, **k):
+        return False
+    monkeypatch.setattr(manager, "_wait_for_vram", _fake_wait)
+
+    async def fake_unload_ollama() -> list[str]:
+        return ["gemma4:e2b-it-qat"]
+
+    async def fake_unload_atomic() -> list[str]:
+        return []  # native llama-server: no unload API
+
+    _patch_vram_helpers(monkeypatch, "_unload_ollama_models", fake_unload_ollama)
+    _patch_vram_helpers(monkeypatch, "_unload_atomic_chat_models", fake_unload_atomic)
+
+    async def _fake_offload_comfyui(reason, actions):
+        actions.append({"action": "offload_comfyui", "success": True})
+        return {"success": True}
+
+    monkeypatch.setattr(manager, "_offload_comfyui_models", _fake_offload_comfyui)
+
+    result = await manager.begin_audio_analysis()
+
+    assert result["success"] is True
+    assert manager._ollama_loaded is False
+    assert manager._atomic_chat_loaded is True
+    actions = [a["action"] for a in result["actions"]]
+    assert "offload_backend_models" in actions
+
+
+@pytest.mark.asyncio
+async def test_begin_lipsync_generation_unloads_ollama_keeps_atomic_chat(monkeypatch):
+    manager = vram_module.vram_manager
+    _setup_atomic_chat_resident(monkeypatch, manager)
+
+    result = await manager.begin_lipsync_generation()
+
+    assert result["success"] is True
+    assert manager._ollama_loaded is False
+    assert manager._atomic_chat_loaded is True
+
+
+@pytest.mark.asyncio
+async def test_begin_voice_synthesis_unloads_ollama_keeps_atomic_chat(monkeypatch):
+    manager = vram_module.vram_manager
+    _setup_atomic_chat_resident(monkeypatch, manager)
+
+    result = await manager.begin_voice_synthesis()
+
+    assert result["success"] is True
+    assert manager._ollama_loaded is False
+    assert manager._atomic_chat_loaded is True
+
+
+@pytest.mark.asyncio
+async def test_preflight_check_unloads_ollama_keeps_atomic_chat(monkeypatch):
+    manager = vram_module.vram_manager
+    _setup_atomic_chat_resident(monkeypatch, manager)
+
+    result = await manager.preflight_check(required_mb=4096)
+
+    assert result["available"] is True
+    assert manager._ollama_loaded is False
+    assert manager._atomic_chat_loaded is True
+    assert result["offloaded"] is True
+
+
+@pytest.mark.asyncio
+async def test_preflight_lookahead_unloads_ollama_keeps_atomic_chat(monkeypatch):
+    manager = vram_module.vram_manager
+    _setup_atomic_chat_resident(monkeypatch, manager)
+
+    result = await manager.preflight_lookahead(required_mb=4096)
+
+    assert result["available"] is True
+    assert manager._ollama_loaded is False
+    assert manager._atomic_chat_loaded is True
+    assert result["offloaded"] is True
+
+
+@pytest.mark.asyncio
+async def test_check_and_prevent_oom_unloads_ollama_keeps_atomic_chat(monkeypatch):
+    manager = vram_module.vram_manager
+    _setup_atomic_chat_resident(monkeypatch, manager)
+
+    async def fake_vram_status() -> dict:
+        return {
+            "available": True,
+            "free_mb": 500,
+            "total_mb": 8192,
+            "percent": 94.0,
+            "state": "critical",
+        }
+
+    monkeypatch.setattr(manager, "get_vram_status", fake_vram_status)
+
+    result = await manager.check_and_prevent_oom()
+
+    assert result is not None
+    assert result["action"] == "emergency_offload"
+    assert manager._ollama_loaded is False
+    assert manager._atomic_chat_loaded is True
+
+
+@pytest.mark.asyncio
+async def test_begin_3d_generation_when_both_cannot_unload(monkeypatch):
+    """Neither backend can be unloaded (Ollama down + Atomic Chat native
+    llama-server): flags stay as-is and the workload fails."""
+    manager = vram_module.vram_manager
+
+    async def fake_vram_status() -> dict:
+        return {"available": True, "free_mb": 1000, "total_mb": 8192}
+
+    monkeypatch.setattr(manager, "get_vram_status", fake_vram_status)
+    monkeypatch.setattr(manager, "_ollama_loaded", True)
+    monkeypatch.setattr(manager, "_atomic_chat_loaded", True)
+    monkeypatch.setattr(manager, "_can_safely_offload", lambda: True)
+    # Skip the natural-cleanup wait.
+
+    async def _fake_wait(*a, **k):
+        return False
+    monkeypatch.setattr(manager, "_wait_for_vram", _fake_wait)
+    # Keep the flags we set (real sync would clear _ollama_loaded: Ollama
+    # has no models loaded right now, which is not the scenario under test).
+
+    async def _fake_sync(*a, **k):
+        pass
+
+    monkeypatch.setattr(manager, "sync_resident_state", _fake_sync)
+
+    async def fake_unload_ollama() -> list[str]:
+        return []  # Ollama down, nothing to unload
+
+    async def fake_unload_atomic() -> list[str]:
+        return []  # native llama-server: no unload API
+
+    _patch_vram_helpers(monkeypatch, "_unload_ollama_models", fake_unload_ollama)
+    _patch_vram_helpers(monkeypatch, "_unload_atomic_chat_models", fake_unload_atomic)
+
+    result = await manager.begin_3d_generation()
+
+    # begin_3d_generation proceeds after the offload tier regardless of
+    # whether anything actually unloaded (existing contract); what matters
+    # here is that neither flag was falsely cleared.
+    assert result["success"] is True
+    assert manager._ollama_loaded is True
+    assert manager._atomic_chat_loaded is True
+    offload = next(a for a in result["actions"] if a["action"] == "offload_backend_models")
+    assert offload["models"] == {"ollama": [], "atomic_chat": []}
