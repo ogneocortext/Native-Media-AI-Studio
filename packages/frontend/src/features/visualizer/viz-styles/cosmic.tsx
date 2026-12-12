@@ -163,6 +163,10 @@ export function EnergyWaves({
   const suckRef = useRef(0);
   const snapRef = useRef(0);
   const stemEnergyRef = useRef({ vocals: 0, drums: 0, bass: 0, other: 0 });
+  // Section-driven palette (same pattern as OrbitalParticles above).
+  const lrcViz = useLrcViz();
+  const sectionHslRef = useRef({ h: 0, s: 0, l: 0 });
+  const tintRef = useRef(new THREE.Color("#ffffff"));
 
   // TODO: add isWebGPU detection when TSL material path is needed
   useFrame((_s, delta) => {
@@ -178,6 +182,17 @@ export function EnergyWaves({
     // Beat thump channel for the shared InstancedParticles field.
     snapRef.current = snap;
     const eHue = energyHue(energy);
+    // Section hue for this frame — the beam, funnel and glow used the
+    // energy hue alone, so a section change recolored nothing here.
+    lrcViz.currentColor.getHSL(sectionHslRef.current);
+    const secHue = sectionHslRef.current.h;
+    // Orb tint (T-VIZ-91): the vortex orbs share the build-time-fixed
+    // colors Particle Storm just fixed — same pale tint, same blend.
+    tintRef.current.setHSL(
+      lerpHue(eHue + 0.1 + snap * 0.07, secHue, SECTION_HUE_BLEND),
+      0.45,
+      0.78,
+    );
 
     if (!sceneFrozen)
       rotRef.current +=
@@ -198,7 +213,7 @@ export function EnergyWaves({
       const fm = funnelRef.current.material as THREE.MeshStandardMaterial;
       fm.opacity = 0.15 + bass * 0.15 + stemEnergyRef.current.vocals * 0.1;
       fm.emissiveIntensity = 0.3 + rolloff(bass + stemEnergyRef.current.other * 0.2, 0.8);
-      fm.color.setHSL(eHue, 0.8, 0.5);
+      fm.color.setHSL(lerpHue(eHue, secHue, SECTION_HUE_BLEND), 0.8, 0.5);
     }
 
     if (jetRef.current) {
@@ -212,7 +227,7 @@ export function EnergyWaves({
       const jm = jetRef.current.material as THREE.MeshStandardMaterial;
       jm.opacity = 0.2 + bass * 0.4 + stemEnergyRef.current.drums * 0.15;
       jm.emissiveIntensity = rolloff(1 + bass * 3 + stemEnergyRef.current.other * 0.3, 1.0);
-      jm.color.setHSL(eHue + 0.1, 0.85, 0.55);
+      jm.color.setHSL(lerpHue(eHue + 0.1, secHue, SECTION_HUE_BLEND), 0.85, 0.55);
     }
 
     if (glowRef.current) {
@@ -223,7 +238,7 @@ export function EnergyWaves({
         1 + bass * 3 + peak * 2 + stemEnergyRef.current.drums * 1,
         1.0,
       );
-      gm.color.setHSL(eHue + 0.05, 0.9, 0.5);
+      gm.color.setHSL(lerpHue(eHue + 0.05, secHue, SECTION_HUE_BLEND), 0.9, 0.5);
     }
   });
 
@@ -242,6 +257,7 @@ export function EnergyWaves({
         hueRange={0.15}
         stretch={2.8}
         beatRef={snapRef}
+        tintRef={tintRef}
       />
       <mesh ref={funnelRef}>
         <coneGeometry args={[4, 6, 32, 1, true]} />
