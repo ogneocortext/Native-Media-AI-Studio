@@ -76,8 +76,12 @@ export function StormViz({
         : boltFlash.current;
     // Energy-driven hue: cool at rest → warm when loud
     const eHue = energyHue(features.energy);
-    // Idle baseline (2026): the scene never goes dead — a slow
-    // breathing rotation continues even in quiet passages.
+    // Quiet-state floor (T-VIZ-91): in silence every audio term is ~0,
+    // which left a bolt-length floor of 2, a 0.3-opacity orb of radius
+    // 0.09, and a frame that read as nearly black. The floors below hold
+    // a faint bolt field and a readable orb in quiet passages; the peaks
+    // are kept where they were by scaling the audio terms down to match.
+    // Rotation keeps breathing regardless (idleDrift).
     const idleDrift = 0.15 + features.energy * 0.5;
     if (!sceneFrozen)
       rotRef.current +=
@@ -92,7 +96,7 @@ export function StormViz({
       updateAudioReactiveMaterialTSL(
         boltMat,
         { bass, mid: 0, treble, energy: features.energy },
-        vizParams.glowIntensity,
+        vizParams.glowIntensity + 0.8,
       );
     }
 
@@ -107,8 +111,8 @@ export function StormViz({
       if (!boltMat) {
         const m = bolt.material as THREE.MeshStandardMaterial;
         m.emissiveIntensity =
-          0.5 + rolloff(snap * 4 + freq * 2 + stemEnergyRef.current.drums * 1.5, 1.0);
-        m.opacity = 0.3 + snap * 0.7 + stemEnergyRef.current.other * 0.2;
+          1.0 + rolloff(snap * 4 + freq * 2 + stemEnergyRef.current.drums * 1.5, 1.0) * 0.5;
+        m.opacity = 0.55 + snap * 0.35 + stemEnergyRef.current.other * 0.1;
         m.color.setHSL(
           eHue + snap * 0.1 + stemEnergyRef.current.vocals * 0.1,
           0.9,
@@ -118,19 +122,19 @@ export function StormViz({
     });
 
     if (glowRef.current) {
-      const glowScale = 0.3 + bass * 0.5 + snap * 0.8 + stemEnergyRef.current.bass * 0.3;
+      const glowScale = 0.9 + bass * 0.5 + snap * 0.8 + stemEnergyRef.current.bass * 0.3;
       glowRef.current.scale.setScalar(glowScale);
       if (isWebGPU && glowMat) {
         updateAudioReactiveMaterialTSL(
           glowMat,
           { bass, mid: 0, treble, energy: features.energy },
-          vizParams.glowIntensity + stemEnergyRef.current.other * 0.5,
+          vizParams.glowIntensity + 0.8 + stemEnergyRef.current.other * 0.5,
         );
       } else {
         const gm = glowRef.current.material as THREE.MeshStandardMaterial;
         gm.emissiveIntensity =
-          1 + rolloff(bass * 3 + snap * 5 + stemEnergyRef.current.drums * 1.5, 1.0);
-        gm.opacity = 0.3 + snap * 0.4 + stemEnergyRef.current.other * 0.2;
+          1.5 + rolloff(bass * 3 + snap * 5 + stemEnergyRef.current.drums * 1.5, 1.0) * 0.5;
+        gm.opacity = 0.5 + snap * 0.3 + stemEnergyRef.current.other * 0.1;
         gm.color.setHSL(eHue, 0.85, 0.55);
       }
     }
