@@ -394,3 +394,5 @@ for AI agents.
 
 - Added `docs/knowledge-library/creative/artist-machinery-study-klaypex-and-complextro-2026.md` → `#creative`
 
+- Added `docs/knowledge-library/creative/artist-machinery-study-bassnectar-2026.md` → `#creative`
+

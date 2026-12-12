@@ -79,6 +79,7 @@ Pattern: Klaypex's best-known tracks cluster at **dubstep tempo (140–145, felt
 Wikipedia (Klaypex; Electro house); YourEDM 2013 interview; Equipboard (crowd); Beatport (Lights, Crazy); aggregators SongBPM, Tunebat, GetSongBPM.
 
 ## Related
+- [[artist-machinery-study-bassnectar-2026]] :see-also — Artist Machinery Study: Bassnectar
 
 - [[artist-machinery-study-celldweller-2026|artist-machinery-study-celldweller-2026]] :see-also
 - [[artist-machinery-study-method-and-the-gunship-worked-example-2026|artist-machinery-study-method-and-the-gunship-worked-example-2026]] :see-also

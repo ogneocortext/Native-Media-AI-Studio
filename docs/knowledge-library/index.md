@@ -143,6 +143,7 @@ date: 2026-09-30
 - [[ai-agent-navigation|🤖 AI Agent Navigation]] — Quick lookup table for agents
 
 ### 🎨 Creative & Visual (Design & Effects)
+- [[artist-machinery-study-bassnectar-2026|Artist Machinery Study: Bassnectar]] — Artist Machinery Study: Bassnectar
 - [[artist-machinery-study-klaypex-and-complextro-2026|Artist Machinery Study: Klaypex and Complextro]] — Artist Machinery Study: Klaypex and Complextro
 - [[artist-machinery-study-celldweller-2026|Artist Machinery Study: Celldweller]] — Artist Machinery Study: Celldweller
 - [[artist-machinery-study-nine-inch-nails-2026|Artist Machinery Study: Nine Inch Nails]] — Artist Machinery Study: Nine Inch Nails
@@ -283,7 +284,7 @@ date: 2026-09-30
 || `#production/*` | Production workflow & creative guides | 26 documents |
 || `#technical/*` | System implementation & code | 69 documents |
 || `#platform/*` | Platform-specific integrations | 16 documents |
-|| `#creative/*` | Design, effects & visualization | 44 documents |
+|| `#creative/*` | Design, effects & visualization | 45 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
 || `#ai/*` | AI models, training & ML | 31 documents |
 || `#research/*` | Industry trends & analysis | 27 documents |

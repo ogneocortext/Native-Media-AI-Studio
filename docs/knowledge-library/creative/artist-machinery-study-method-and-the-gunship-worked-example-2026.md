@@ -87,6 +87,7 @@ instrumental synthwave, darksynth, cinematic analog synth score, layered interlo
 - Track-level guitar parts — structurally implied, thinly documented.
 
 ## Related
+- [[artist-machinery-study-bassnectar-2026]] :see-also — Artist Machinery Study: Bassnectar
 - [[artist-machinery-study-klaypex-and-complextro-2026]] :see-also — Artist Machinery Study: Klaypex and Complextro
 - [[artist-machinery-study-celldweller-2026]] :see-also — Artist Machinery Study: Celldweller
 

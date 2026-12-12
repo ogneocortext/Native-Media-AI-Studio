@@ -86,6 +86,7 @@ FiXT itself: founded by Klayton in 2006; first signed artist Blue Stahli (a simi
 MusicRadar modular interview (read in full); Mix (SSL AWS); Antelope Orion32; AltWire and Heaven's Metal Klayton interviews; DKFM (Offworld); Discogs debut credits; FiXT (Wikipedia); Equipboard (crowd — vocal chain transcription, tempo data); aggregators SongBPM, GetSongBPM, Songtools/AcousticBrainz, osu! featured-artist listing.
 
 ## Related
+- [[artist-machinery-study-bassnectar-2026]] :see-also — Artist Machinery Study: Bassnectar
 - [[artist-machinery-study-klaypex-and-complextro-2026]] :see-also — Artist Machinery Study: Klaypex and Complextro
 
 - [[artist-machinery-study-method-and-the-gunship-worked-example-2026|artist-machinery-study-method-and-the-gunship-worked-example-2026]] :see-also
