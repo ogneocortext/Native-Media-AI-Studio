@@ -231,6 +231,31 @@ New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 
 $FrontendDir = Join-Path $ProjectRoot 'packages\frontend'
 
+# --- GPU status --------------------------------------------------------------
+# Queries nvidia-smi for utilization, temperature, power, and memory so the
+# `health` action can surface a stuck CUDA context pinning the GPU (e.g. a
+# long-running ComfyUI with an empty queue but 99% GPU-util and unattributed
+# VRAM). Returns $null when nvidia-smi is unavailable or reports no GPU.
+function Get-GpuStatus {
+    try {
+        $csv = & nvidia-smi --query-gpu=utilization.gpu,temperature.gpu,power.draw,memory.used,memory.total --format=csv,noheader,nounits 2>$null
+        if (-not $csv) { return $null }
+        $line = ($csv | Select-Object -First 1).Trim()
+        if (-not $line) { return $null }
+        $parts = $line -split ','
+        if ($parts.Count -lt 5) { return $null }
+        return @{
+            Util     = [int]($parts[0].Trim())
+            Temp     = [int]($parts[1].Trim())
+            Power    = [double]($parts[2].Trim())
+            MemUsed  = [int]($parts[3].Trim())
+            MemTotal = [int]($parts[4].Trim())
+        }
+    } catch {
+        return $null
+    }
+}
+
 function Get-ServiceStatus {
     param([string]$ServiceName)
     $config = $ServiceConfig[$ServiceName]
@@ -860,6 +885,20 @@ if ($PSBoundParameters.ContainsKey('Action')) {
                 Write-Host "DOWN" -ForegroundColor Red -NoNewline
                 Write-Host " (port $($config.Port))"
             }
+        }
+
+        # --- GPU status (detect stuck CUDA contexts pinning the GPU) ---
+        $gpu = Get-GpuStatus
+        if ($gpu) {
+            $memPct = [int](100 * $gpu.MemUsed / $gpu.MemTotal)
+            $gpuColor = if ($gpu.Util -gt 80) { 'Yellow' } else { 'Green' }
+            Write-Host "  GPU: $($gpu.Util)% util, $($gpu.Temp)C, $($gpu.Power)W, $($gpu.MemUsed)/$($gpu.MemTotal) MiB ($memPct%)" -ForegroundColor $gpuColor
+            if ($gpu.Util -gt 80) {
+                Write-Host "    WARNING: GPU is pinned high ($($gpu.Util)%) with no apparent workload — a stuck CUDA context may be holding it." -ForegroundColor Yellow
+                Write-Host "    Restart ComfyUI: scripts\manage-servers.ps1 -Action restart -Services comfyui" -ForegroundColor Yellow
+            }
+        } else {
+            Write-Host "  GPU: nvidia-smi unavailable or no GPU detected" -ForegroundColor Gray
         }
         Write-Host ""
     }
