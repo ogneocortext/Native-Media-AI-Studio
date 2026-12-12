@@ -529,12 +529,17 @@ Generate 3-8 scenes based on the input theme or concept."""
             payload["keep_alive"] = keep_alive
         if options:
             opts = dict(options)
-            # Reasoning headroom: ~200 extra tokens so tight budgets don't
-            # starve reasoning and return empty content (measured on Bolt E4B).
+            # Thinking-budget inflation (T-PLT-142, same rule as the Ollama
+            # adapter): reasoning spends from max_tokens, so a caller-sized
+            # budget can be consumed entirely by the trace (empty content,
+            # finish_reason="length" — measured live: a 5-token cap produced
+            # 529 reasoning tokens once flattened, and fleet data shows
+            # 1000-token budgets returning empty on reasoning-heavy models).
+            # Inflation to max(requested*4, 1024) replaces the old flat +200.
             max_tokens = opts.get("max_tokens")
             if max_tokens is not None and think is not False:
                 try:
-                    opts["max_tokens"] = int(max_tokens) + 200
+                    opts["max_tokens"] = cls._thinking_budget(int(max_tokens))
                 except (TypeError, ValueError):
                     pass
             for key, value in opts.items():
@@ -566,36 +571,67 @@ Generate 3-8 scenes based on the input theme or concept."""
 
         session = await self._get_session()
         target = f"{self.base_url.rstrip('/')}/v1/chat/completions"
-        async with session.post(
-            target,
-            json=payload,
-            headers=self._auth_headers(),
-            timeout=aiohttp.ClientTimeout(total=300),
-        ) as resp:
-            if resp.status != 200:
-                error = await resp.text()
-                raise RuntimeError(f"Atomic Chat error: {error}")
-            data = await resp.json()
+
+        async def _post(p: dict[str, Any]) -> dict[str, Any]:
+            async with session.post(
+                target,
+                json=p,
+                headers=self._auth_headers(),
+                timeout=aiohttp.ClientTimeout(total=300),
+            ) as resp:
+                if resp.status != 200:
+                    error = await resp.text()
+                    raise RuntimeError(f"Atomic Chat error: {error}")
+                return await resp.json()
+
+        def _parse(data: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any], str]:
             choice = (data.get("choices") or [{}])[0]
             message = choice.get("message", {}) or {}
-            reasoning = message.get("reasoning_content", "")
-            usage = data.get("usage") or {}
-            return {
-                "model": data.get("model", model),
-                "created_at": data.get("created"),
-                "message": {
-                    "role": message.get("role", "assistant"),
-                    "content": message.get("content", ""),
-                    "tool_calls": message.get("tool_calls"),
-                },
-                "reasoning_content": reasoning,
-                "done": True,
-                # Inference counters, mirroring the Ollama adapter's shape
-                # (hardware_benchmark reads eval/prompt counts from here).
-                "usage": usage,
-                "prompt_eval_count": usage.get("prompt_tokens"),
-                "eval_count": usage.get("completion_tokens"),
-            }
+            return choice, message, choice.get("finish_reason") or ""
+
+        data = await _post(payload)
+        choice, message, finish_reason = _parse(data)
+        # Empty-content recovery (T-PLT-142): reasoning_content present +
+        # content empty + finish_reason="length" means thinking ate the
+        # whole budget. Retry ONCE with a doubled budget (floor 2048);
+        # a still-empty retry returns as-is.
+        if (
+            not message.get("content")
+            and message.get("reasoning_content")
+            and finish_reason == "length"
+        ):
+            try:
+                current = int(payload.get("max_tokens") or 0)
+            except (TypeError, ValueError):
+                current = 0
+            retry_budget = max(current * 2, 2048)
+            logger.warning(
+                "Atomic Chat chat: reasoning exhausted the %s-token budget with "
+                "empty content; retrying once with max_tokens=%d",
+                current or "default",
+                retry_budget,
+            )
+            data = await _post({**payload, "max_tokens": retry_budget})
+            choice, message, finish_reason = _parse(data)
+        reasoning = message.get("reasoning_content", "")
+        usage = data.get("usage") or {}
+        return {
+            "model": data.get("model", model),
+            "created_at": data.get("created"),
+            "message": {
+                "role": message.get("role", "assistant"),
+                "content": message.get("content", ""),
+                "tool_calls": message.get("tool_calls"),
+            },
+            "reasoning_content": reasoning,
+            "done": True,
+            "finish_reason": finish_reason,
+            # Inference counters, mirroring the Ollama adapter's shape
+            # (hardware_benchmark reads eval/prompt counts from here).
+            "usage": usage,
+            "prompt_eval_count": usage.get("prompt_tokens"),
+            "eval_count": usage.get("completion_tokens"),
+        }
 
     async def _stream_chat(
         self,

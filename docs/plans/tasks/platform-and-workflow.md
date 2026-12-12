@@ -3407,3 +3407,15 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/backend/app/adapters/ollama_adapter.py, packages/backend/app/adapters/atomic_chat.py, packages/backend/tests/test_adapter_reasoning.py, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** met — new generate() thinking/counts test passes (13/13 reasoning tests); live /api/generate probe + live Atomic health check (True, 0.25s) verified; ruff clean; probe model unloaded after probing (Ollama ps empty, as found).
 - **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-11 — parity follow-up to T-PLT-140 at owner direction.
+
+### T-PLT-142 — Thinking-budget handling done properly: inflation + retry-on-empty (both adapters)
+- **Status:** done
+- **Goal:** Owner directive: fix the thinking issues properly via web research — reasoning models constantly exhaust caller-sized output budgets and return empty content (the well-documented local-LLM failure), of which our flat +200 headroom (T-MOD-04) was an under-sized band-aid.
+- **What changed:**
+  - Research (2026-12-12): Ollama docs + GitHub issues #17978/#16184 + fleet reports agree on mechanism (thinking and answer share one budget; exhaustion yields HTTP 200, content="", done_reason="length", no error) and on the two production fixes: (1) budget inflation with a floor (Herd measured defaults: ×4, min 1024; generation stops at the answer so a larger ceiling is free), (2) detect empty-content-at-length with thinking present and retry once at a larger budget (production gateway pattern from #16184).
+  - `BaseAdapter._thinking_budget(requested)` = max(requested*4, 1024), replacing flat +200 everywhere: Ollama chat num_predict, Atomic max_tokens (via _build_payload), Ollama generate() num_predict (previously no inflation at all).
+  - Retry-on-empty in Ollama `_chat_request` + `generate()` and Atomic `_chat_request`: content empty + thinking/reasoning present + done_reason/finish_reason="length" → warning log + one retry at max(current*2, 2048). Atomic return gains `finish_reason`.
+  - Tests: headroom expectations updated (60 → 1024 both adapters); new retry tests for Atomic chat, Ollama chat, Ollama generate with scripted truncated-then-complete responses (fake session now queues responses) — 16/16 pass. Live: inflation proven end-to-end in T-PLT-140 (205-token exact cap); a live long-proof prompt fit inside the inflated 1024 so the retry stayed dormant — retry itself is unit-proven, stated honestly rather than fabricated live.
+- **Files:** packages/backend/app/adapters/base.py, ollama_adapter.py, atomic_chat.py, packages/backend/tests/test_adapter_reasoning.py, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Acceptance:** met — 16/16 reasoning tests; ruff clean; live cap/retry behavior as above.
+- **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-12 — research-first fix at owner direction; supersedes the flat +200 headroom from T-MOD-04.

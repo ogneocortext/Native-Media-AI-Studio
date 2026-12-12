@@ -51,6 +51,22 @@ class BaseAdapter(AdapterBase):
         self.base_url = base_url.rstrip("/") if not mock_mode else "mock://internal"
         super().__init__(name=name, mock_mode=mock_mode)
 
+    @staticmethod
+    def _thinking_budget(requested: int) -> int:
+        """Effective output budget when thinking is on: ``max(requested*4, 1024)``.
+
+        Reasoning tokens spend from the same budget as the answer, so a
+        caller-sized budget mostly evaporates into the trace and returns
+        empty content with ``done_reason="length"`` — the well-documented
+        local reasoning-model failure (Herd's measured defaults, fleet
+        data 2026: 1000-token budgets return empty on reasoning-heavy
+        models, 4000 works). Generation stops at the answer token, so a
+        larger ceiling costs nothing when thinking is short. Replaces
+        the previous flat +200 headroom, far too small against measured
+        reasoning traces of 400–800+ tokens (T-PLT-142).
+        """
+        return max(int(requested) * 4, 1024)
+
     @abstractmethod
     async def health_check(self) -> bool:
         """

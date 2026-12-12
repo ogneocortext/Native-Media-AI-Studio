@@ -5,8 +5,12 @@ Covers:
   ``message.thinking``, not OpenAI's ``reasoning_content``
 - ``think`` param maps to the documented top-level ``think`` field only
   (no undocumented ``chat_template_kwargs``)
-- Reasoning headroom (~200 tokens) added to ``num_predict`` when thinking
-  is on -- Ollama uses ``num_predict``, not OpenAI's ``max_tokens``
+- Thinking-budget inflation (max(requested*4, 1024)) applied to
+  ``num_predict``/``max_tokens`` when thinking is on -- Ollama uses
+  ``num_predict``, not OpenAI's ``max_tokens``
+- Empty-content recovery: thinking present + content empty +
+  done_reason/finish_reason="length" retries once with a doubled
+  budget (floor 2048) instead of returning an empty answer
 - Route truth: each chat call logs the serving route
 
 These tests mock the HTTP layer so they run without a live Ollama/Atomic
@@ -48,22 +52,32 @@ class _FakeResponse:
 
 
 class _FakeSession:
-    """Minimal aiohttp-like session mock (supports get and post)."""
+    """Minimal aiohttp-like session mock (supports get and post).
 
-    def __init__(self, payload: dict[str, Any], status: int = 200):
-        self._payload = payload
+    ``payload`` may be a list: each POST pops the next queued response
+    (the last one repeats), which lets retry-on-empty tests script a
+    truncated first response followed by a complete second one.
+    """
+
+    def __init__(self, payload: dict[str, Any] | list[dict[str, Any]], status: int = 200):
+        self._queue = list(payload) if isinstance(payload, list) else [payload]
+        self._payload = self._queue[0]
         self.status = status
         self.last_payload: dict[str, Any] | None = None
         self.last_url: str | None = None
+        self.posts = 0
 
     def get(self, url: str, **kwargs):
         self.last_url = url
-        return _FakeResponse(self._payload, self.status)
+        return _FakeResponse(self._queue[0], self.status)
 
     def post(self, url: str, *, json: Any = None, **kwargs):
         self.last_url = url
         self.last_payload = json
-        return _FakeResponse(self._payload, self.status)
+        self.posts += 1
+        if len(self._queue) > 1:
+            return _FakeResponse(self._queue.pop(0), self.status)
+        return _FakeResponse(self._queue[0], self.status)
 
     async def __aenter__(self):
         return self
@@ -224,7 +238,7 @@ async def test_atomic_no_think_omits_chat_template_kwargs():
 
 @pytest.mark.asyncio
 async def test_atomic_adds_reasoning_headroom():
-    """``max_tokens`` gets ~200 extra tokens when thinking is on."""
+    """``max_tokens`` inflates to max(requested*4, 1024) when thinking is on."""
     from app.adapters.atomic_chat import AtomicChatAdapter
 
     resp_payload = {
@@ -255,8 +269,8 @@ async def test_atomic_adds_reasoning_headroom():
     # llama-server ignores a nested `options` object (measured 2026-12-12:
     # nested max_tokens=5 generated 529 tokens; top-level honored exactly).
     assert "options" not in payload
-    assert payload.get("max_tokens") == 260, (
-        f"expected max_tokens 260 (60 + 200 headroom), got {payload.get('max_tokens')}"
+    assert payload.get("max_tokens") == 1024, (
+        f"expected max_tokens 1024 (max(60*4, 1024) inflation), got {payload.get('max_tokens')}"
     )
 
 
@@ -371,7 +385,7 @@ async def test_ollama_think_uses_documented_field_only():
 
 @pytest.mark.asyncio
 async def test_ollama_adds_reasoning_headroom():
-    """Ollama ``num_predict`` gets ~200 extra tokens when thinking is on."""
+    """Ollama ``num_predict`` inflates to max(requested*4, 1024) when thinking is on."""
     from app.adapters.ollama_adapter import OllamaAdapter
 
     resp_payload = {
@@ -400,8 +414,8 @@ async def test_ollama_adds_reasoning_headroom():
     payload = session.last_payload
     assert payload is not None
     opts = payload.get("options", {})
-    assert opts.get("num_predict") == 260, (
-        f"expected num_predict 260 (60 + 200 headroom), got {opts.get('num_predict')}"
+    assert opts.get("num_predict") == 1024, (
+        f"expected num_predict 1024 (max(60*4, 1024) inflation), got {opts.get('num_predict')}"
     )
 
 
@@ -557,3 +571,130 @@ async def test_ollama_generate_preserves_thinking_and_counts():
     assert result["reasoning_content"] == "Step 1: Rayleigh scattering..."
     assert result["eval_count"] == 42
     assert result["prompt_eval_count"] == 11
+
+
+# ---------------------------------------------------------------------------
+# Empty-content recovery: thinking exhausted the budget (T-PLT-142)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_atomic_retries_when_thinking_exhausts_budget():
+    """Empty content + reasoning + finish_reason=length -> one retry at
+    doubled budget (floor 2048), second response returned."""
+    from app.adapters.atomic_chat import AtomicChatAdapter
+
+    first = {
+        "model": "nvidia/Nemotron-3_5-Bolt-E4B-Q4_K_M",
+        "choices": [
+            {
+                "message": {"role": "assistant", "content": "", "reasoning_content": "long thought"},
+                "finish_reason": "length",
+            }
+        ],
+        "usage": {"prompt_tokens": 30, "completion_tokens": 1024},
+    }
+    second = {
+        "model": "nvidia/Nemotron-3_5-Bolt-E4B-Q4_K_M",
+        "choices": [
+            {
+                "message": {"role": "assistant", "content": "the answer", "reasoning_content": "short"},
+                "finish_reason": "stop",
+            }
+        ],
+        "usage": {"prompt_tokens": 30, "completion_tokens": 42},
+    }
+
+    async def _coro(adapter, session):
+        result = await adapter.chat(
+            messages=[{"role": "user", "content": "hi"}],
+            think=True,
+            options={"max_tokens": 60},
+        )
+        return result, session
+
+    result, session = await _run_with_mock(
+        AtomicChatAdapter, "http://127.0.0.1:1337", [first, second], 200, _coro
+    )
+
+    assert session.posts == 2
+    # First attempt inflated 60 -> 1024; retry doubles it (floor 2048).
+    assert session.last_payload["max_tokens"] == 2048
+    assert result["message"]["content"] == "the answer"
+    assert result["finish_reason"] == "stop"
+
+
+@pytest.mark.asyncio
+async def test_ollama_chat_retries_when_thinking_exhausts_budget():
+    """Ollama chat: content="" + thinking + done_reason=length -> retry once
+    with doubled num_predict, second response returned."""
+    from app.adapters.ollama_adapter import OllamaAdapter
+
+    first = {
+        "model": "qwen3.5:4b",
+        "message": {"role": "assistant", "content": "", "thinking": "long thought"},
+        "done": True,
+        "done_reason": "length",
+        "eval_count": 1024,
+    }
+    second = {
+        "model": "qwen3.5:4b",
+        "message": {"role": "assistant", "content": "the answer", "thinking": "short"},
+        "done": True,
+        "done_reason": "stop",
+        "eval_count": 42,
+    }
+
+    async def _coro(adapter, session):
+        result = await adapter.chat(
+            messages=[{"role": "user", "content": "hi"}],
+            think=True,
+            options={"num_predict": 60},
+        )
+        return result, session
+
+    result, session = await _run_with_mock(
+        OllamaAdapter, "http://127.0.0.1:11434", [first, second], 200, _coro
+    )
+
+    assert session.posts == 2
+    assert session.last_payload["options"]["num_predict"] == 2048
+    assert result["message"]["content"] == "the answer"
+
+
+@pytest.mark.asyncio
+async def test_ollama_generate_retries_when_thinking_exhausts_budget():
+    """/api/generate: response="" + thinking + done_reason=length -> retry
+    once with doubled num_predict."""
+    from app.adapters.ollama_adapter import OllamaAdapter
+
+    first = {
+        "model": "qwen3.5:4b",
+        "response": "",
+        "thinking": "long thought",
+        "done": True,
+        "done_reason": "length",
+        "eval_count": 1024,
+    }
+    second = {
+        "model": "qwen3.5:4b",
+        "response": "the answer",
+        "thinking": "short",
+        "done": True,
+        "done_reason": "stop",
+        "eval_count": 42,
+    }
+
+    async def _coro(adapter, session):
+        result = await adapter.generate(
+            {"prompt": "hi", "think": True, "options": {"num_predict": 60}}
+        )
+        return result, session
+
+    result, session = await _run_with_mock(
+        OllamaAdapter, "http://127.0.0.1:11434", [first, second], 200, _coro
+    )
+
+    assert session.posts == 2
+    assert session.last_payload["options"]["num_predict"] == 2048
+    assert result["response"] == "the answer"

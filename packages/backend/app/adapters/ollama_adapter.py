@@ -325,34 +325,71 @@ Generate 3-8 scenes based on the input theme or concept."""
                             options["num_ctx"] = 8192
                     except Exception:
                         pass
+                # Thinking-budget inflation (T-PLT-142, same rule as chat()):
+                # reasoning spends from num_predict, so a caller-sized budget
+                # can be consumed entirely by the trace (empty response,
+                # done_reason="length" — measured live on qwen3.5:4b).
+                if params.get("think") is not False and options.get("num_predict") is not None:
+                    try:
+                        options["num_predict"] = self._thinking_budget(
+                            int(options["num_predict"])
+                        )
+                    except (TypeError, ValueError):
+                        pass
                 payload["options"] = options
 
             session = await self._get_session()
-            async with session.post(
-                f"{self.base_url}/api/generate",
-                json=payload,
-                timeout=aiohttp.ClientTimeout(total=300),
-            ) as resp:
-                if resp.status != 200:
-                    error = await resp.text()
-                    raise RuntimeError(f"Ollama error: {error}")
-
-                result = await resp.json()
-                thinking = result.get("thinking", "")
-                return {
-                    "response": result.get("response", ""),
-                    # Reasoning survives generate() too (T-PLT-141 parity with
-                    # chat()): /api/generate puts thinking at top level,
-                    # separate from response — dropping it made a
-                    # thinking-only completion look like an empty answer.
-                    "thinking": thinking,
-                    "reasoning_content": thinking,
-                    "model": model,
-                    "done": result.get("done", True),
-                    "eval_count": result.get("eval_count"),
-                    "prompt_eval_count": result.get("prompt_eval_count"),
-                    "total_duration": result.get("total_duration"),
-                }
+            result: dict[str, Any] = {}
+            for attempt in range(2):
+                async with session.post(
+                    f"{self.base_url}/api/generate",
+                    json=payload,
+                    timeout=aiohttp.ClientTimeout(total=300),
+                ) as resp:
+                    if resp.status != 200:
+                        error = await resp.text()
+                        raise RuntimeError(f"Ollama error: {error}")
+                    result = await resp.json()
+                # Empty-content recovery: thinking ate the whole budget
+                # (response empty, thinking present, done_reason=length).
+                # Retry ONCE with a doubled budget (floor 2048).
+                if (
+                    attempt == 0
+                    and not result.get("response")
+                    and result.get("thinking")
+                    and result.get("done_reason") == "length"
+                ):
+                    opts = dict(payload.get("options") or {})
+                    try:
+                        current = int(opts.get("num_predict") or 0)
+                    except (TypeError, ValueError):
+                        current = 0
+                    retry_budget = max(current * 2, 2048)
+                    logger.warning(
+                        "Ollama generate: thinking exhausted the %s-token budget "
+                        "with empty response; retrying once with num_predict=%d",
+                        current or "default",
+                        retry_budget,
+                    )
+                    opts["num_predict"] = retry_budget
+                    payload = {**payload, "options": opts}
+                    continue
+                break
+            thinking = result.get("thinking", "")
+            return {
+                "response": result.get("response", ""),
+                # Reasoning survives generate() too (T-PLT-141 parity with
+                # chat()): /api/generate puts thinking at top level,
+                # separate from response — dropping it made a
+                # thinking-only completion look like an empty answer.
+                "thinking": thinking,
+                "reasoning_content": thinking,
+                "model": model,
+                "done": result.get("done", True),
+                "eval_count": result.get("eval_count"),
+                "prompt_eval_count": result.get("prompt_eval_count"),
+                "total_duration": result.get("total_duration"),
+            }
         finally:
             self.clear_activity(model)
 
@@ -434,15 +471,20 @@ Generate 3-8 scenes based on the input theme or concept."""
         if keep_alive is not None:
             payload["keep_alive"] = keep_alive
         if options:
-            # Reasoning headroom: ~200 extra tokens so tight budgets don't
-            # starve reasoning and return empty content (measured on Bolt E4B).
+            # Thinking budget inflation (T-PLT-142): reasoning spends from
+            # the same budget as the answer, so a caller-sized num_predict
+            # mostly evaporates into the trace and returns empty content.
+            # Inflate to max(requested*4, 1024) — generation stops at the
+            # answer, so a larger ceiling costs nothing when thinking is
+            # short. (Replaces the old flat +200, far too small against
+            # measured 400-800+ token traces.)
             # Ollama uses `num_predict`, not `max_tokens` (that's an OpenAI
             # field Ollama ignores).
             opts = dict(options)
             max_tokens = opts.get("num_predict")
             if max_tokens is not None and think is not False:
                 try:
-                    opts["num_predict"] = int(max_tokens) + 200
+                    opts["num_predict"] = self._thinking_budget(int(max_tokens))
                 except (TypeError, ValueError):
                     pass
             payload["options"] = opts
@@ -466,42 +508,70 @@ Generate 3-8 scenes based on the input theme or concept."""
         """Non-streaming chat request."""
         logger.info("Starting Ollama non-stream request: model=%s", payload.get("model"))
         session = await self._get_session()
-        async with session.post(
-            f"{self.base_url}/api/chat",
-            json=payload,
-            timeout=aiohttp.ClientTimeout(total=300),
-        ) as resp:
-            if resp.status != 200:
-                error = await resp.text()
-                logger.error("Ollama non-stream error: status=%d, error=%s", resp.status, error)
-                raise RuntimeError(f"Ollama error: {error}")
-            result = await resp.json()
-            logger.info(
-                "Ollama non-stream complete: content_len=%d, tool_calls=%d",
-                len(result.get("message", {}).get("content", "")),
-                len(result.get("message", {}).get("tool_calls", [])),
+
+        async def _post(p: dict[str, Any]) -> dict[str, Any]:
+            async with session.post(
+                f"{self.base_url}/api/chat",
+                json=p,
+                timeout=aiohttp.ClientTimeout(total=300),
+            ) as resp:
+                if resp.status != 200:
+                    error = await resp.text()
+                    logger.error("Ollama non-stream error: status=%d, error=%s", resp.status, error)
+                    raise RuntimeError(f"Ollama error: {error}")
+                return await resp.json()
+
+        result = await _post(payload)
+        message = result.get("message", {}) or {}
+        # Empty-content recovery (T-PLT-142): thinking present + content
+        # empty + done_reason=length means the trace ate the whole budget.
+        # Retry ONCE with a doubled budget (floor 2048) — the production
+        # pattern for this failure class. A still-empty retry returns as-is.
+        if (
+            not message.get("content")
+            and message.get("thinking")
+            and result.get("done_reason") == "length"
+        ):
+            opts = dict(payload.get("options") or {})
+            try:
+                current = int(opts.get("num_predict") or 0)
+            except (TypeError, ValueError):
+                current = 0
+            retry_budget = max(current * 2, 2048)
+            logger.warning(
+                "Ollama chat: thinking exhausted the %s-token budget with empty "
+                "content; retrying once with num_predict=%d",
+                current or "default",
+                retry_budget,
             )
+            opts["num_predict"] = retry_budget
+            result = await _post({**payload, "options": opts})
             message = result.get("message", {}) or {}
-            return {
-                "model": result.get("model", model),
-                "created_at": result.get("created_at"),
-                "message": {
-                    "role": message.get("role", "assistant"),
-                    "content": message.get("content", ""),
-                    "tool_calls": message.get("tool_calls"),
-                },
-                "thinking": message.get("thinking", ""),
-                "done": result.get("done", True),
-                # Inference counters -- hardware_benchmark and the
-                # "last inference took N tokens" display read these;
-                # dropping them made eval_count silently absent.
-                "eval_count": result.get("eval_count"),
-                "prompt_eval_count": result.get("prompt_eval_count"),
-                "total_duration": result.get("total_duration"),
-                "load_duration": result.get("load_duration"),
-                "eval_duration": result.get("eval_duration"),
-                "done_reason": result.get("done_reason"),
-            }
+        logger.info(
+            "Ollama non-stream complete: content_len=%d, tool_calls=%d",
+            len(message.get("content", "")),
+            len(message.get("tool_calls", [])),
+        )
+        return {
+            "model": result.get("model", model),
+            "created_at": result.get("created_at"),
+            "message": {
+                "role": message.get("role", "assistant"),
+                "content": message.get("content", ""),
+                "tool_calls": message.get("tool_calls"),
+            },
+            "thinking": message.get("thinking", ""),
+            "done": result.get("done", True),
+            # Inference counters -- hardware_benchmark and the
+            # "last inference took N tokens" display read these;
+            # dropping them made eval_count silently absent.
+            "eval_count": result.get("eval_count"),
+            "prompt_eval_count": result.get("prompt_eval_count"),
+            "total_duration": result.get("total_duration"),
+            "load_duration": result.get("load_duration"),
+            "eval_duration": result.get("eval_duration"),
+            "done_reason": result.get("done_reason"),
+        }
 
     async def _stream_chat(self, payload: dict[str, Any]) -> AsyncIterator[dict[str, Any]]:
         """Streaming chat request with tool call support."""
