@@ -34,8 +34,6 @@ export interface EqualizerPanelProps {
   title?: string;
 }
 
-const BAND_LABELS = ["Low", "Low Mid", "Mid", "High Mid", "High"];
-
 /** Format a frequency in Hz to a human-friendly short label (e.g. 80 → "80", 1000 → "1k", 12000 → "12k"). */
 function fmtFreq(hz: number): string {
   if (hz >= 10000) return `${(hz / 1000).toFixed(0)}k`;
@@ -44,8 +42,8 @@ function fmtFreq(hz: number): string {
 }
 
 /** Derive a descriptive label for a band from its config.
- *  Falls back to the positional `BAND_LABELS[idx]` for presets whose IDs
- *  don't match a known pattern. */
+ *  Falls back to `fmtFreq(band.frequency)` plus a type tag for presets whose
+ *  IDs don't match a known pattern. */
 function bandLabel(band: EQBand, _idx: number): string {
   if (band.id) {
     const map: Record<string, string> = {
@@ -269,7 +267,7 @@ export function EqualizerPanel({
                   onDoubleClick={() => handleBandChange(idx, { gain: 0 })}
                   title="Double-click to reset this band to 0 dB"
                   className="flex-1 h-1 accent-emerald-400"
-                  aria-label={`${BAND_LABELS[idx] ?? band.id} gain`}
+                  aria-label={`${bandLabel(band, idx)} gain`}
                 />
                 <span className="w-10 text-[10px] text-right text-muted">
                   {band.gain > 0 ? "+" : ""}
