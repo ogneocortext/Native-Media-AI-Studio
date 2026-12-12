@@ -511,18 +511,24 @@ export function AudioReactiveCore({
     // (beatSnap) rather than breathing smoothly, so the waveform
     // reads as rhythm, not as a slow tide.
     const snap = beatPhase != null ? beatSnap(beatPhase) : 0;
+    // The snap used to reach only the glow term (T-VIZ-91): the surface
+    // itself took raw bass, so the beat read as a brightness flicker on
+    // a smoothly breathing sheet. Bass is the terrain shader's main
+    // displacement driver, so the snap now lifts the bass the material
+    // sees and the sheet itself jumps on the grid.
+    const drive = { bass: bass * (1 + snap * 0.6), mid, treble, energy };
     if (isWebGPU) {
       updateTerrainMaterialTSL(
         mat as TerrainTSLMaterial,
         t,
-        { bass, mid, treble, energy },
+        drive,
         vizParams.glowIntensity * 0.6 * (1 + snap * 0.5),
       );
     } else {
       updateTerrainMaterial(
         mat as THREE.ShaderMaterial,
         t,
-        { bass, mid, treble, energy },
+        drive,
         vizParams.glowIntensity * 0.6 * (1 + snap * 0.5),
       );
     }
