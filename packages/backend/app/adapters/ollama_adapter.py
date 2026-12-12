@@ -338,10 +338,20 @@ Generate 3-8 scenes based on the input theme or concept."""
                     raise RuntimeError(f"Ollama error: {error}")
 
                 result = await resp.json()
+                thinking = result.get("thinking", "")
                 return {
                     "response": result.get("response", ""),
+                    # Reasoning survives generate() too (T-PLT-141 parity with
+                    # chat()): /api/generate puts thinking at top level,
+                    # separate from response — dropping it made a
+                    # thinking-only completion look like an empty answer.
+                    "thinking": thinking,
+                    "reasoning_content": thinking,
                     "model": model,
                     "done": result.get("done", True),
+                    "eval_count": result.get("eval_count"),
+                    "prompt_eval_count": result.get("prompt_eval_count"),
+                    "total_duration": result.get("total_duration"),
                 }
         finally:
             self.clear_activity(model)

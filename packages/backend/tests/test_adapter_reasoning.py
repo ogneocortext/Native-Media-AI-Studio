@@ -519,3 +519,41 @@ async def test_stream_events_carry_atomic_reasoning_content():
     assert thinking_payloads, f"streaming dropped Atomic reasoning_content: {content_events}"
     assert thinking_payloads[0]["reasoning_content"] == "think step"
     assert any(d.get("content") == "the answer" for d in content_events)
+
+
+@pytest.mark.asyncio
+async def test_ollama_generate_preserves_thinking_and_counts():
+    """/api/generate thinking surfaces in generate()'s return (parity with chat).
+
+    Measured live on Ollama 0.40.22: /api/generate returns top-level
+    ``thinking`` separate from ``response``; generate() dropped it, so a
+    thinking-only completion looked like an empty answer (T-PLT-141).
+    """
+    from app.adapters.ollama_adapter import OllamaAdapter
+
+    resp_payload = {
+        "model": "qwen3.5:4b",
+        "response": "The sky is blue.",
+        "thinking": "Step 1: Rayleigh scattering...",
+        "done": True,
+        "eval_count": 42,
+        "prompt_eval_count": 11,
+        "total_duration": 123456,
+    }
+
+    async def _coro(adapter, session):
+        return await adapter.generate({"prompt": "why is the sky blue?", "think": True})
+
+    result = await _run_with_mock(
+        OllamaAdapter,
+        "http://127.0.0.1:11434",
+        resp_payload,
+        200,
+        _coro,
+    )
+
+    assert result["response"] == "The sky is blue."
+    assert result["thinking"] == "Step 1: Rayleigh scattering..."
+    assert result["reasoning_content"] == "Step 1: Rayleigh scattering..."
+    assert result["eval_count"] == 42
+    assert result["prompt_eval_count"] == 11

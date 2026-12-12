@@ -308,6 +308,8 @@ Generate 3-8 scenes based on the input theme or concept."""
             return False
 
         # Confirm inference actually works with a minimal chat completion.
+        # Thinking disabled: a health ping must stay cheap and deterministic
+        # (Bolt would otherwise spend its 2-token budget reasoning).
         chat_target = f"{self.base_url.rstrip('/')}/v1/chat/completions"
         async with session.post(
             chat_target,
@@ -315,6 +317,7 @@ Generate 3-8 scenes based on the input theme or concept."""
                 "model": model_id,
                 "messages": [{"role": "user", "content": "ping"}],
                 "max_tokens": 2,
+                "chat_template_kwargs": {"enable_thinking": False},
             },
             headers=self._auth_headers(),
             timeout=aiohttp.ClientTimeout(total=10),

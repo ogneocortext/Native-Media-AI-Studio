@@ -3396,3 +3396,14 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/backend/app/adapters/atomic_chat.py, packages/backend/tests/test_adapter_reasoning.py, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** met — headroom tests updated to the top-level contract (260 = 60+200, no `options` key; 60 unchanged when think off); usage passthrough asserted; 12/12 reasoning tests pass; live cap probe PASS (205 tokens); ruff clean.
 - **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-11 — live-shape probes first (models owned_by llama.cpp, reasoning default-on, enable_thinking=false suppresses, ctx params ignored), then the flatten fix.
+
+### T-PLT-141 — Parity leftovers from the Atomic audit: Ollama generate() reasoning + Atomic health ping
+- **Status:** done
+- **Goal:** Owner direction ("make any improvements that came to mind") after T-PLT-140: two small parity items the Atomic audit surfaced.
+- **What changed:**
+  - `ollama_adapter.generate()` (/api/generate path) dropped `thinking` and all inference counters, exactly as Atomic's generate() did before T-PLT-140. Live probe: /api/generate returns top-level `thinking` (1747 chars on a sky-blue prompt, response empty at num_predict=400 — thinking consumed the whole budget) plus eval/prompt counts. generate() now returns `thinking`, `reasoning_content` (alias), `eval_count`, `prompt_eval_count`, `total_duration`, mirroring chat().
+  - Atomic `health_check` ping now sends `chat_template_kwargs: {"enable_thinking": False}` — a health probe should be cheap and deterministic, not a Bolt reasoning episode capped at 2 tokens. Live: health_check True in 0.25s.
+  - Evaluated, no change: Ollama health_check is tags-only by documented design (point-in-time, not wait-for-ready); 300s chat/stream timeouts on both adapters (deliberate bounds; streaming callers chunk long work).
+- **Files:** packages/backend/app/adapters/ollama_adapter.py, packages/backend/app/adapters/atomic_chat.py, packages/backend/tests/test_adapter_reasoning.py, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Acceptance:** met — new generate() thinking/counts test passes (13/13 reasoning tests); live /api/generate probe + live Atomic health check (True, 0.25s) verified; ruff clean; probe model unloaded after probing (Ollama ps empty, as found).
+- **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-11 — parity follow-up to T-PLT-140 at owner direction.
