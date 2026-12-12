@@ -495,7 +495,7 @@ export function ImageGeneration() {
                   });
                   setLivePreviewUrl(null);
                 } else {
-                  // Error already surfaced by hook
+                  setProgressError(`Generation did not complete (status: ${resultData.status})`);
                 }
               }
             } catch {
@@ -568,7 +568,7 @@ export function ImageGeneration() {
           </h1>
           <p className="text-muted mt-1">Create images with AI via ComfyUI</p>
         </div>
-        <button className="btn btn-ghost btn-sm" onClick={handleReset} title="Reset all settings">
+        <button className="btn btn-ghost btn-sm" onClick={handleReset} title="Reset all settings" disabled={generation.isGenerating}>
           <RefreshCw size={14} />
           Reset
         </button>
@@ -987,6 +987,9 @@ export function ImageGeneration() {
                       Step {generation.currentStep ?? 0} / {generation.totalSteps ?? options.steps}
                     </span>
                     <span>{generation.status}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-muted">
+                    <span>{generation.formatElapsed()} · ETA {generation.formatETA()}</span>
                   </div>
                   <div className="progress-bar h-2">
                     <div
