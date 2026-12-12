@@ -428,7 +428,7 @@ export function useGeneration({
       if (!state.elapsedSeconds) return "—";
       const m = Math.floor(state.elapsedSeconds / 60);
       const s = Math.floor(state.elapsedSeconds % 60);
-      return m > 0 ? `${m}s` : `${s}s`;
+      return m > 0 ? `${m}m ${s}s` : `${s}s`;
     },
   };
 }

@@ -595,7 +595,7 @@ export function ImageGeneration() {
     const timeout = setTimeout(() => void poll(), 1000);
     const safetyTimeout = setTimeout(() => {
       cancelled = true;
-    }, 300000);
+    }, 900000);
 
     return () => {
       cancelled = true;

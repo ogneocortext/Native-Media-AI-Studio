@@ -518,6 +518,82 @@ async def get_preview(prompt_id: str) -> dict:
         return {"error": str(e)}
 
 
+@router.get("/comfyui/result/{prompt_id}")
+async def get_result(prompt_id: str) -> dict:
+    """Get the final result for a completed prompt.
+
+    Returns the output image filename, prompt_id, and seed so the frontend
+    can display the generated image. Mirrors the shape the frontend's
+    ``ResultPollPayload`` expects: { status, output_path, prompt_id, seed }.
+    """
+    base_url = config.comfyui_url
+    try:
+        history = await _cu.fetch_history(base_url, prompt_id)
+        if not history:
+            return {
+                "status": "unknown",
+                "prompt_id": prompt_id,
+                "error": "History not available",
+            }
+        if prompt_id not in history:
+            return {
+                "status": "unknown",
+                "prompt_id": prompt_id,
+                "error": "Prompt not found in history",
+            }
+        entry = history[prompt_id]
+        status_info = entry.get("status", {})
+        if status_info.get("status_str") == "error":
+            return {
+                "status": "error",
+                "prompt_id": prompt_id,
+                "error": status_info.get("message", "Unknown error"),
+            }
+        # Extract output image filename from history outputs
+        outputs = entry.get("outputs", {})
+        output_path = None
+        for _node_id, output in outputs.items():
+            if isinstance(output, dict) and "images" in output:
+                for img in output["images"]:
+                    filename = img.get("filename") if isinstance(img, dict) else None
+                    if filename:
+                        output_path = filename
+                        break
+            if output_path:
+                break
+        # Extract seed from KSampler node inputs in the stored prompt
+        seed = 0
+        prompt_data = entry.get("prompt", {})
+        if isinstance(prompt_data, dict):
+            for _node_id, node in prompt_data.items():
+                if (
+                    isinstance(node, dict)
+                    and node.get("class_type") == "KSampler"
+                ):
+                    inputs = node.get("inputs", {})
+                    if isinstance(inputs, dict):
+                        seed = inputs.get("seed", 0)
+                        break
+        if output_path:
+            return {
+                "status": "completed",
+                "output_path": output_path,
+                "prompt_id": prompt_id,
+                "seed": seed,
+            }
+        return {
+            "status": "completed",
+            "prompt_id": prompt_id,
+            "error": "No output image found",
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "prompt_id": prompt_id,
+            "error": str(e),
+        }
+
+
 @router.get("/comfyui/view/{prompt_id}/{filename}")
 async def view_preview(request: Request, prompt_id: str, filename: str):
     """Proxy endpoint to serve preview images from ComfyUI."""
