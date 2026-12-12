@@ -339,7 +339,19 @@ export function VisualizerScene({
   const onAudioDataRef = useRef(onAudioData);
   onAudioDataRef.current = onAudioData;
   useEffect(() => {
-    if (!isPlaying) return;
+    if (!isPlaying) {
+      // One final snapshot after the audio hook zeroes its data on pause
+      // (T-VIZ-92): without it the parent's React state keeps the last
+      // playing values forever, so the HUD meters, footer and overlays
+      // freeze mid-song on every pause. The delay lets the hook's next
+      // frame land the zeroed data before the snapshot is taken.
+      const timeout = setTimeout(() => {
+        if (onAudioDataRef.current) {
+          onAudioDataRef.current(audioData.current);
+        }
+      }, 120);
+      return () => clearTimeout(timeout);
+    }
     const interval = setInterval(() => {
       if (onAudioDataRef.current) {
         onAudioDataRef.current(audioData.current);
