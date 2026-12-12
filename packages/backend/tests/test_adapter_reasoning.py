@@ -458,3 +458,55 @@ async def test_ollama_logs_route_ollama(caplog):
 
     route_logs = [r for r in caplog.records if "route=ollama" in r.getMessage()]
     assert route_logs, "expected a log line containing [route=ollama]"
+
+
+# ---------------------------------------------------------------------------
+# Streaming seam: Atomic Chat reasoning_content must survive the API layer
+# ---------------------------------------------------------------------------
+
+
+class _AtomicStreamAdapter:
+    """Fake adapter yielding Atomic-shaped streaming chunks
+    (message.reasoning_content, no message.thinking)."""
+
+    async def chat(self, **kwargs):
+        async def gen():
+            yield {
+                "message": {"role": "assistant", "content": "", "reasoning_content": "think step"},
+                "done": False,
+            }
+            yield {
+                "message": {"role": "assistant", "content": "the answer"},
+                "done": False,
+            }
+            yield {"message": {"role": "assistant", "content": ""}, "done": True}
+
+        return gen()
+
+
+@pytest.mark.asyncio
+async def test_stream_events_carry_atomic_reasoning_content():
+    import json
+
+    from app.api.integrations_ollama import _stream_chat_events
+
+    events = [
+        ev
+        async for ev in _stream_chat_events(
+            _AtomicStreamAdapter(),
+            messages=[{"role": "user", "content": "hi"}],
+            model="nemotron-bolt",
+            tools=[],
+            think=True,
+            ollama_options={},
+            max_tool_calls=1,
+            tool_adapter=None,
+            message="hi",
+        )
+    ]
+
+    content_events = [json.loads(ev["data"]) for ev in events if ev["event"] == "content"]
+    thinking_payloads = [d for d in content_events if d.get("thinking") or d.get("reasoning_content")]
+    assert thinking_payloads, f"streaming dropped Atomic reasoning_content: {content_events}"
+    assert thinking_payloads[0]["reasoning_content"] == "think step"
+    assert any(d.get("content") == "the answer" for d in content_events)

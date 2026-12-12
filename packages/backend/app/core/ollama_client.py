@@ -533,7 +533,11 @@ async def embed_text(
         timeout: Request timeout in seconds.
         expected_dim: If set, reject embeddings whose dimension doesn't match.
             This prevents silently storing wrong-dimension vectors (e.g. a
-            512-dim fallback model's output into a 768-dim index).
+            truncated-dim fallback output into a 768-dim index).
+            embeddinggemma-2 defaults to 768-dim output (``embedding_length_out``;
+            512 is its native hidden size / an explicit ``dimensions`` truncation),
+            verified on Ollama 0.40.22 2026-12-11 — the guard stays as cheap
+            insurance against a future default change.
 
     Bounded by ``asyncio.timeout(timeout)`` per candidate model."""
     if not (text or "").strip():

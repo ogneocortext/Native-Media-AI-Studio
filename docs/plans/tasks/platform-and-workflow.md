@@ -3372,3 +3372,14 @@ Rules: `docs/plans/tasks/README.md`
 - **Acceptance:** met — net −175 lines across 19 files; duplicate scan re-run would find none of the consolidated groups; 45 VRAM/timing/handover tests + 63 vocal/image/settings/database/mastering tests pass; ruff clean (root invocation).
 - **Correction (Maya follow-up, 2026-12-11):** the commit-time renumber left the old number behind in three code docstrings (core/json_util.py, core/config.py deep_merge, vram_manager._offload_resident_backends) and in this item's observed.jsonl task tag; the observed append also landed glued onto the T-PLT-137 entry's line. All corrected to T-PLT-138 and the glued line split in a follow-up commit; observed.jsonl re-parsed clean (251 entries).
 - **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-11 — measured-first consolidation pass at owner direction.
+
+### T-PLT-139 — Ollama audit: streaming reasoning gap (Atomic route) fixed
+- **Status:** done
+- **Goal:** Owner question: does any Ollama-related code need improvements/debugging? Audit measured, fix only proven defects.
+- **What changed:**
+  - Streaming reasoning gap (real bug): `_stream_chat_events` read only `chunk.message.thinking` (Ollama shape), so Atomic Chat streaming chunks (`message.reasoning_content`, OpenAI-style) were dropped — including the saw_thinking done-event logic. Now reads both fields and emits both `thinking` and `reasoning_content` keys (additive; consistent with the non-streaming shape from T-MOD-04). Regression test with Atomic-shaped fake chunks in test_adapter_reasoning.py (12/12 pass).
+  - Stale comment corrected in `ollama_client.embed_text`: the "512-dim fallback" claim predates the measured embedding_length_out=768 default (0.40.22 probe, T-PLT-133); expected_dim guard retained as cheap insurance.
+  - Evaluated, no change: 300s total timeouts on chat/stream (deliberate D75-style bounds; long generations chunk via streaming callers); embed fallback chain (probed live: batch of 3 at 768-dim PASS); non-streaming reasoning passthrough (fixed in T-MOD-04, live-verified).
+- **Files:** packages/backend/app/api/integrations_ollama.py, packages/backend/app/core/ollama_client.py, packages/backend/tests/test_adapter_reasoning.py, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Acceptance:** met — live streaming probe via Atomic/Bolt route: 522 content events incl. 302 thinking events carrying both keys, backend log shows [route=atomic-chat] for the streamed calls; embed_text_batch_concurrent 3×768 PASS. Unit tests 12/12.
+- **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-11 — audit driven by owner question; one real gap found and fixed, rest verified sound live.

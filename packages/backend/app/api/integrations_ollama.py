@@ -378,7 +378,13 @@ async def _stream_chat_events(
                 return
             else:
                 content = chunk.get("message", {}).get("content", "")
-                thinking = chunk.get("message", {}).get("thinking", "")
+                # Ollama streams reasoning as message.thinking; Atomic Chat
+                # (OpenAI-style) as message.reasoning_content. Read both or
+                # Atomic thinking is silently dropped in streaming (T-MOD-04
+                # gap found 2026-12-12; non-streaming already handled both).
+                thinking = chunk.get("message", {}).get("thinking", "") or chunk.get(
+                    "message", {}
+                ).get("reasoning_content", "")
                 if content:
                     streamed_content += content
                 if thinking:
@@ -386,7 +392,13 @@ async def _stream_chat_events(
                 if content or thinking:
                     yield {
                         "event": "content",
-                        "data": json.dumps({"content": content, "thinking": thinking}),
+                        "data": json.dumps(
+                            {
+                                "content": content,
+                                "thinking": thinking,
+                                "reasoning_content": thinking,
+                            }
+                        ),
                     }
     # Send done event to properly close the stream
     yield {"event": "done", "data": json.dumps({"status": "complete"})}
