@@ -368,3 +368,7 @@ for AI agents.
 
 - Added `docs/knowledge-library/creative/artist-machinery-study-method-and-the-gunship-worked-example-2026.md` → `#creative`
 
+- Added `docs/knowledge-library/creative/chorus-payoff-design-withholding-release-escalation-2026.md` → `#creative`
+
+- Added `docs/knowledge-library/creative/full-song-pacing-architecture-shot-length-curves-and-development-2026.md` → `#creative`
+
