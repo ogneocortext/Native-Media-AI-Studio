@@ -137,6 +137,28 @@ describe("sampleMappedBand", () => {
   it("floors a fractional bin index", () => {
     expect(sampleMappedBand(freq, () => 1.9, 0)).toBe(20);
   });
+
+  it("interpolates between bins where the log scale crowds bars onto one bin (T-VIZ-96)", () => {
+    // Log mapper, 64 bars over 1024 bins: bars 0-6 all floor to bin 1, so a
+    // single-bin read repeats bin 1 seven times and the low end renders as
+    // one flat shelf. Interpolation gives each bar its own value.
+    const map = makeFreqMapper("log", 64, 1024);
+    const spectrum = new Array(1024).fill(0);
+    spectrum[1] = 100;
+    spectrum[2] = 200;
+    const values = [0, 1, 2, 3, 4, 5, 6].map((i) => sampleMappedBand(spectrum, map, i));
+    expect(values[0]).toBe(100);
+    for (let i = 1; i < values.length; i++) {
+      expect(values[i]).toBeGreaterThan(values[i - 1]);
+      expect(values[i]).toBeLessThan(200);
+    }
+  });
+
+  it("averages the bins a wide band covers (T-VIZ-96)", () => {
+    const wide = (i: number) => i * 4;
+    const bins = [0, 0, 0, 0, 10, 20, 30, 40, 50];
+    expect(sampleMappedBand(bins, wide, 1)).toBe(25);
+  });
 });
 
 describe("createEnvelopeStage (T-VIZ-15)", () => {

@@ -214,6 +214,15 @@ export function makeFreqMapper(
  * Every one of the six call sites repeated the same
  * `freq?.[Math.min(freqLen - 1, Math.floor(freqMap(i)))] || 0` expression, which
  * is where a negative or NaN index silently blanks a bar.
+ *
+ * T-VIZ-96: the sample is band-aware, not a single floored bin. A bar covers
+ * the range [mapper(i), mapper(i + 1)): when that range spans at least one
+ * whole bin the bar reports the mean of the bins it covers, and when it is
+ * narrower than one bin (the log scale's low end, where bars 0-6 of 64 all
+ * floored to bin 1 and froze into one flat shelf) the value interpolates
+ * between the two neighbouring bins, so neighbouring bars stop repeating
+ * each other. A degenerate mapper (next <= current) keeps the old floored
+ * single-bin read.
  */
 export function sampleMappedBand(
   freq: ArrayLike<number> | null | undefined,
@@ -223,11 +232,25 @@ export function sampleMappedBand(
   if (!freq || freq.length === 0) return 0;
   const raw = mapper(barIndex);
   if (!Number.isFinite(raw)) return 0;
-  const bin = Math.floor(raw);
-  if (bin < 0) return 0;
-  const index = Math.min(freq.length - 1, bin);
-  const value = freq[index];
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+  if (raw < 0) return 0;
+  const lastBin = freq.length - 1;
+  const binValue = (b: number): number => {
+    const v = freq[Math.min(lastBin, Math.max(0, b))];
+    return typeof v === "number" && Number.isFinite(v) ? v : 0;
+  };
+  const next = mapper(barIndex + 1);
+  if (!Number.isFinite(next) || next <= raw) return binValue(Math.floor(raw));
+  if (next - raw >= 1) {
+    const first = Math.floor(raw);
+    const last = Math.min(lastBin, Math.ceil(next) - 1);
+    if (last <= first) return binValue(first);
+    let sum = 0;
+    for (let b = first; b <= last; b++) sum += binValue(b);
+    return sum / (last - first + 1);
+  }
+  const lo = Math.floor(raw);
+  const frac = raw - lo;
+  return binValue(lo) * (1 - frac) + binValue(lo + 1) * frac;
 }
 
 // ============================================================================
