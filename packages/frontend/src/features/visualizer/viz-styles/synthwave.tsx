@@ -137,7 +137,13 @@ export function VinylDisc({
   });
 
   return (
-    <group>
+    // Tilted toward the camera (T-VIZ-91): the disc lies flat in the XZ
+    // plane, so from the default camera only its 0.05-thick rim showed.
+    // rotation.x = +1.1 tips the top face (where the grooves and label
+    // sit) toward +Z, i.e. toward the camera — the negative sign would
+    // show the bare underside instead. Only rotation.y is written per
+    // frame, so the JSX tilt persists and the spin axis tilts with it.
+    <group rotation={[1.1, 0, 0]}>
       <mesh ref={discRef}>
         <cylinderGeometry args={[2.5, 2.5, 0.05, 96]} />
         {isWebGPU && discMat ? (
@@ -173,7 +179,11 @@ export function VinylDisc({
           </mesh>
         ))}
       </group>
-      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.035, 0]}>
+      {/* Label lies flat on the disc (T-VIZ-91): it carried a [PI/2, 0, 0]
+          rotation that stood it vertical, facing the camera, while the
+          disc and grooves lay flat — the dim disc in the live pass was
+          most plausibly this vertical indigo label, not the record. */}
+      <mesh position={[0, 0.035, 0]}>
         <cylinderGeometry args={[0.6, 0.6, 0.02, 32]} />
         {isWebGPU && labelMat ? (
           <primitive object={labelMat} attach="material" />
