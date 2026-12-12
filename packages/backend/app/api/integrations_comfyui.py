@@ -91,6 +91,29 @@ async def list_comfyui_checkpoints() -> dict:
     }
 
 
+@router.get("/comfyui/loras")
+async def list_comfyui_loras() -> dict:
+    """List available LoRA files from ComfyUI's loras folder (T-PLT-153).
+
+    Mirrors ``list_comfyui_checkpoints``: a plain folder scan, sorted, so
+    the Image Generation page can offer the same files ComfyUI's own
+    LoraLoader would accept.
+    """
+    comfyui_models_dir = _cu.resolve_models_dir()
+    lora_dir = comfyui_models_dir / "loras" if comfyui_models_dir else None
+
+    loras: list[str] = []
+    if lora_dir is not None and lora_dir.exists():
+        loras = sorted(
+            f.name for f in lora_dir.iterdir() if f.suffix in (".safetensors", ".ckpt")
+        )
+
+    return {
+        "loras": loras,
+        "directory": str(lora_dir or ""),
+    }
+
+
 def _scan_gguf_image_models(models_dir) -> list[str]:
     """GGUF UNet weights usable for still-image txt2img.
 

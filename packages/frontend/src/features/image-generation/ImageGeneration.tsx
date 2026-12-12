@@ -178,6 +178,8 @@ interface GenerationOptions {
   sampler: string;
   scheduler: string;
   model: string;
+  loraName: string;
+  loraStrength: number;
   enrichPrompt: boolean;
 }
 
@@ -192,8 +194,15 @@ const defaultOptions: GenerationOptions = {
   sampler: "DPM++ 2M Karras",
   scheduler: "karras",
   model: "",
+  loraName: "",
+  loraStrength: 1.0,
   enrichPrompt: false,
 };
+
+/** Every strength the LoRA control can set (0 to 2 in 0.05 steps). The
+ * select renders exactly this list, so the displayed value always exists
+ * as an option (the T-PLT-152 rule). */
+const LORA_STRENGTHS: number[] = Array.from({ length: 41 }, (_, i) => (i * 5) / 100);
 
 interface GenerationPreset {
   id: string;
@@ -353,6 +362,7 @@ export function ImageGeneration() {
   const [activePreset, setActivePreset] = useState<string>("standard");
   const [models, setModels] = useState<CheckpointModel[]>([]);
   const [loadingModels, setLoadingModels] = useState(true);
+  const [loras, setLoras] = useState<string[]>([]);
   const [comfyUiStatus, setComfyUiStatus] = useState<{ running: boolean; port?: number } | null>(
     null,
   );
@@ -382,6 +392,8 @@ export function ImageGeneration() {
           sampler: options.sampler,
           scheduler: options.scheduler,
           ckpt_name: options.model || undefined,
+          lora_name: options.loraName || undefined,
+          lora_strength: options.loraStrength,
           enrich_prompt: options.enrichPrompt,
         }),
         timeout: 30000,
@@ -491,6 +503,18 @@ export function ImageGeneration() {
         void 0;
       })
       .finally(() => setLoadingModels(false));
+  }, []);
+
+  // Fetch available LoRAs for the optional LoRA picker (T-PLT-153)
+  useEffect(() => {
+    fetch("/api/integrations/comfyui/loras")
+      .then(async (r) => (r.ok ? ((await r.json()) as { loras?: string[] } | null) : null))
+      .then((data) => {
+        if (data?.loras?.length) setLoras(data.loras);
+      })
+      .catch(() => {
+        void 0;
+      });
   }, []);
 
   useEffect(() => {
@@ -927,6 +951,51 @@ export function ImageGeneration() {
             )}
           </Card>
 
+          {/* LoRA (optional, T-PLT-153) */}
+          <Card title="LoRA (optional)" icon={<Sparkles size={18} />}>
+            <p className="text-xs text-muted mb-3">
+              One LoRA on top of the selected model. LoRAs are family-specific: an SDXL LoRA
+              belongs on an SDXL checkpoint, and on GGUF models it may error or do nothing.
+            </p>
+            <div className="grid grid-2 gap-4">
+              <div>
+                <label className="label">LoRA</label>
+                <select
+                  className="select"
+                  value={options.loraName}
+                  onChange={(e) => setOptions({ ...options, loraName: e.target.value })}
+                >
+                  <option value="">None</option>
+                  {loras.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="label">Strength</label>
+                <select
+                  className="select"
+                  value={options.loraStrength}
+                  disabled={!options.loraName}
+                  onChange={(e) =>
+                    setOptions({ ...options, loraStrength: Number(e.target.value) })
+                  }
+                >
+                  {LORA_STRENGTHS.map((s) => (
+                    <option key={s} value={s}>
+                      {s.toFixed(2)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            {loras.length === 0 && (
+              <div className="text-sm text-muted py-2">No LoRAs found in the loras folder</div>
+            )}
+          </Card>
+
           {/* Error — offers a next action, never a dead end */}
           {generation.error && !generation.isGenerating && (
             <ErrorState
@@ -982,6 +1051,8 @@ export function ImageGeneration() {
                     seed: options.seed,
                     sampler: options.sampler,
                     model: options.model,
+                    lora_name: options.loraName || undefined,
+                    lora_strength: options.loraStrength,
                   })
                   .then((res) => {
                     showToast(`Image job queued (${res.job_id})`, "success");

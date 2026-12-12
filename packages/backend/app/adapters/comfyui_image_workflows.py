@@ -42,12 +42,20 @@ class ComfyUIImageWorkflowMixin:
         sampler: str,
         scheduler: str = "normal",
         ckpt_name: str = "",
+        lora_name: str = "",
+        lora_strength: float = 1.0,
     ) -> dict[str, Any]:
         """
         Build a minimal ComfyUI workflow for text-to-image.
 
         GGUF UNet models (flux*, sd3*) get a UNETLoader+multi-CLIP graph;
         safetensors checkpoints keep the CheckpointLoaderSimple graph.
+
+        With ``lora_name`` set (T-PLT-153), a LoraLoader node ("10") is
+        inserted between the checkpoint loader and its consumers: the
+        sampler reads the patched model, both text encodes read the
+        patched clip, and the VAE keeps reading the loader directly.
+        An empty ``lora_name`` returns the graph exactly as before.
         """
         if ckpt_name and is_gguf_image_model(ckpt_name):
             return self._build_gguf_image_workflow(
@@ -61,10 +69,12 @@ class ComfyUIImageWorkflowMixin:
                 sampler,
                 scheduler,
                 ckpt_name,
+                lora_name,
+                lora_strength,
             )
         checkpoint = ckpt_name or self._get_available_checkpoint()
         # Use ComfyUI's simpler prompt endpoint
-        return {
+        workflow: dict[str, Any] = {
             "prompt": {
                 "3": {
                     "class_type": "KSampler",
@@ -107,6 +117,22 @@ class ComfyUIImageWorkflowMixin:
                 },
             }
         }
+        if lora_name:
+            nodes = workflow["prompt"]
+            nodes["10"] = {
+                "class_type": "LoraLoader",
+                "inputs": {
+                    "model": ["4", 0],
+                    "clip": ["4", 1],
+                    "lora_name": lora_name,
+                    "strength_model": lora_strength,
+                    "strength_clip": lora_strength,
+                },
+            }
+            nodes["3"]["inputs"]["model"] = ["10", 0]
+            nodes["6"]["inputs"]["clip"] = ["10", 1]
+            nodes["7"]["inputs"]["clip"] = ["10", 1]
+        return workflow
 
     def _build_gguf_image_workflow(
         self,
@@ -120,6 +146,8 @@ class ComfyUIImageWorkflowMixin:
         sampler: str,
         scheduler: str,
         ckpt_name: str,
+        lora_name: str = "",
+        lora_strength: float = 1.0,
     ) -> dict[str, Any]:
         """Dispatch a GGUF UNet image model to its family workflow."""
         family = _gguf_image_family(ckpt_name)
@@ -135,6 +163,8 @@ class ComfyUIImageWorkflowMixin:
                 sampler,
                 scheduler,
                 ckpt_name,
+                lora_name,
+                lora_strength,
             )
         return self._build_sd35_gguf_workflow(
             prompt,
@@ -147,6 +177,8 @@ class ComfyUIImageWorkflowMixin:
             sampler,
             scheduler,
             ckpt_name,
+            lora_name,
+            lora_strength,
         )
 
     def _build_flux_gguf_workflow(
@@ -161,6 +193,8 @@ class ComfyUIImageWorkflowMixin:
         sampler: str,
         scheduler: str,
         ckpt_name: str,
+        lora_name: str = "",
+        lora_strength: float = 1.0,
     ) -> dict[str, Any]:
         """FLUX.1 GGUF txt2img: UnetLoaderGGUF + DualCLIPLoaderGGUF(clip_l+t5)
         + ae.safetensors VAE.
@@ -216,6 +250,24 @@ class ComfyUIImageWorkflowMixin:
                 "inputs": {"batch_size": 1, "height": height, "width": width},
             },
         }
+        # Optional LoRA (T-PLT-153): patch the GGUF UNet and the dual CLIP
+        # before conditioning/sampling. Node "11" is free in this graph
+        # ("10" is FluxGuidance on dev). No LoRA = graph unchanged.
+        model_ref: list[Any] = ["1", 0]
+        if lora_name:
+            nodes["11"] = {
+                "class_type": "LoraLoader",
+                "inputs": {
+                    "model": ["1", 0],
+                    "clip": ["2", 0],
+                    "lora_name": lora_name,
+                    "strength_model": lora_strength,
+                    "strength_clip": lora_strength,
+                },
+            }
+            nodes["4"]["inputs"]["clip"] = ["11", 1]
+            nodes["5"]["inputs"]["clip"] = ["11", 1]
+            model_ref = ["11", 0]
         positive_ref = ["4", 0]
         if not is_schnell:
             # FLUX.1 dev: guidance embedding replaces CFG (official 3.5).
@@ -235,7 +287,7 @@ class ComfyUIImageWorkflowMixin:
                         "sampler_name": sampler,
                         "scheduler": _map_scheduler(scheduler),
                         "denoise": 1.0,
-                        "model": ["1", 0],
+                        "model": model_ref,
                         "positive": positive_ref,
                         "negative": ["5", 0],
                         "latent_image": ["6", 0],
@@ -265,6 +317,8 @@ class ComfyUIImageWorkflowMixin:
         sampler: str,
         scheduler: str,
         ckpt_name: str,
+        lora_name: str = "",
+        lora_strength: float = 1.0,
     ) -> dict[str, Any]:
         """SD3.5 GGUF txt2img: UnetLoaderGGUF + TripleCLIPLoaderGGUF
         (clip_l + clip_g + t5) + sd3_vae.safetensors.
@@ -291,7 +345,7 @@ class ComfyUIImageWorkflowMixin:
             ckpt_name, clip_l, clip_g, t5, vae, steps, cfg,
         )
 
-        return {
+        workflow: dict[str, Any] = {
             "prompt": {
                 # SD3/SD3.5 are flow-matching models; shift=3.0 is the value
                 # the official SD3.5 templates ship with.
@@ -352,3 +406,22 @@ class ComfyUIImageWorkflowMixin:
                 },
             }
         }
+        if lora_name:
+            # Optional LoRA (T-PLT-153): patch UNet + triple CLIP first;
+            # ModelSamplingSD3 then wraps the patched model, so the sampler
+            # keeps reading node "10". No LoRA = graph unchanged.
+            nodes = workflow["prompt"]
+            nodes["11"] = {
+                "class_type": "LoraLoader",
+                "inputs": {
+                    "model": ["1", 0],
+                    "clip": ["2", 0],
+                    "lora_name": lora_name,
+                    "strength_model": lora_strength,
+                    "strength_clip": lora_strength,
+                },
+            }
+            nodes["10"]["inputs"]["model"] = ["11", 0]
+            nodes["4"]["inputs"]["clip"] = ["11", 1]
+            nodes["5"]["inputs"]["clip"] = ["11", 1]
+        return workflow

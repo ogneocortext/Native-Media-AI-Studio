@@ -32,6 +32,12 @@ def _check_dimension(v: int) -> int:
     return v
 
 
+def _check_lora_strength(v: float) -> float:
+    if v < 0.0 or v > 2.0:
+        raise ValueError("lora_strength must be between 0.0 and 2.0")
+    return v
+
+
 class VideoModelVariant(StrEnum):
     """Precision / packaging variant for a video generation checkpoint."""
 
@@ -82,6 +88,10 @@ class ImageGenerationRequest(BaseModel):
     scheduler: str = "karras"
     backend: str = "comfyui"
     ckpt_name: str = ""
+    # Optional single LoRA (T-PLT-153). Empty name = no LoRA node in the
+    # workflow graph at all; strength applies to model and clip alike.
+    lora_name: str = ""
+    lora_strength: float = 1.0
     enrich_prompt: bool = False  # Explicit opt-in for LLM prompt enrichment
 
     @field_validator("steps")
@@ -98,6 +108,11 @@ class ImageGenerationRequest(BaseModel):
     @classmethod
     def validate_dimension(cls, v: int) -> int:
         return _check_dimension(v)
+
+    @field_validator("lora_strength")
+    @classmethod
+    def validate_lora_strength(cls, v: float) -> float:
+        return _check_lora_strength(v)
 
     def to_adapter_params(self) -> dict:
         """Single conversion from API request to adapter params.
@@ -121,6 +136,9 @@ class ImageGenerationRequest(BaseModel):
         }
         if self.ckpt_name:
             params["ckpt_name"] = self.ckpt_name
+        if self.lora_name:
+            params["lora_name"] = self.lora_name
+            params["lora_strength"] = self.lora_strength
         return params
 
 

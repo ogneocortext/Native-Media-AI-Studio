@@ -293,6 +293,8 @@ class ComfyUIAdapter(
             comfy_sampler,
             scheduler=scheduler,
             ckpt_name=params.get("ckpt_name", ""),
+            lora_name=params.get("lora_name", ""),
+            lora_strength=float(params.get("lora_strength", 1.0)),
         )
 
         logger.debug("workflow built: %s", json.dumps(workflow)[:200])
@@ -334,6 +336,8 @@ class ComfyUIAdapter(
             comfy_sampler,
             scheduler=scheduler,
             ckpt_name=params.get("ckpt_name", ""),
+            lora_name=params.get("lora_name", ""),
+            lora_strength=float(params.get("lora_strength", 1.0)),
         )
 
         # Submit workflow to ComfyUI

@@ -138,6 +138,7 @@ GET /api/integrations/
 GET /api/integrations/atomic-chat/status
 GET /api/integrations/comfyui/active-progress
 GET /api/integrations/comfyui/checkpoints
+GET /api/integrations/comfyui/loras
 GET /api/integrations/comfyui/preview/{prompt_id}
 GET /api/integrations/comfyui/progress/{prompt_id}
 GET /api/integrations/comfyui/run-times
