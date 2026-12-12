@@ -66,7 +66,8 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `video-intro-recipe-schema-2026-10.md`  → `#production`, `#schema`, `#documentation`
 - ✅ `organizational-consistency-2026.md`  → `#production`, `#documentation`, `#knowledge-library`
 
-### 🛠️ Technical Implementation (67/67 completed) ✅
+### 🛠️ Technical Implementation (68/68 completed) ✅
+- ✅ `visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026.md`  → `#technical`
 - ✅ `retrieval-service-2026.md`  → `#technical`
 - ✅ `local-voice-stack-2026.md`  → `#technical`
 - ✅ `ai-video-editing-scene-detection-december-2026.md`  → `#technical`

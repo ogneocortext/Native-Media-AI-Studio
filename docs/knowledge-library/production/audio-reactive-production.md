@@ -162,6 +162,7 @@ Each layer reacts to a different aspect of the audio:
 - [Music Visualizer Research](https://github.com/KaranChandekar/music-visualizer) - R3F + Web Audio API patterns
 
 ## Related
+- [[visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026]] :see-also — Visualizer EQ baseline: bands, smoothing, and auto-preamp headroom
 - [[suno-dubstep-test-fire-packages-2026]] :see-also — Suno Dubstep Test-Fire Packages
 - [[ai-music-video-production-stills-first-identity-animation-drift-and-the-short-take-recipe-2026]] :see-also — AI Music Video Production: Stills-First Identity, Animation Drift, and the Short-Take Recipe
 

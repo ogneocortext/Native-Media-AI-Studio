@@ -815,3 +815,7 @@ npx hyperframes render --quality high --output output/video/song.mp4
 ---
 
 _Last updated: 2026-09-24_
+
+## Related
+
+- [[visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026]] :see-also — Visualizer EQ baseline: bands, smoothing, and auto-preamp headroom

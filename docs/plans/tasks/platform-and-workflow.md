@@ -3452,3 +3452,15 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/frontend/src/styles/layout.css, packages/frontend/src/components/notifications/NotificationPanel.tsx, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
 - **Acceptance:** scoped check-all passes; live confirmation rides on the owner's next pull (title row fully visible and clickable, no ghost text through the panel, bell click closes it).
 - **Last session:** Maya, 2026-12-11 — follow-up to T-PLT-144 from the owner's live report; all three defects verified on his screen before fixing.
+
+### T-PLT-146 — Visualizer EQ: parameter smoothing, sanitization clamps, auto-preamp headroom
+- **Status:** done
+- **Goal:** Owner directive: analyze the Visualizer page's EQ parameters, fix issues found, improve using web research, and document findings in the knowledge library.
+- **What changed:**
+  - Audit vs research baseline (MDN, Audio EQ Cookbook, current Web Audio EQ practice): series topology + end shelves + ±12 dB range already correct; analyser deliberately post-EQ (documented). Gaps: no parameter smoothing (direct `.value` writes zipper/click — Chromium removed dezippering in 2015, `setTargetAtTime` is the sanctioned replacement), no headroom management (stacked boosts clip; adjacent bands overlap above nominal), partial sanitization (frequency/Q unclamped above), misleading shelf-Q comment.
+  - `audioEQ.ts`: reused-filter updates now smooth via `setTargetAtTime(…, 0.02s)`; `sanitizeBand` clamps frequency [10, min(20000, 0.49·Fs)], Q [0.0001, 40], gain ±12 dB (single sanitization site; applyPreset's duplicate map deleted); auto-preamp sets input gain to 1/combined-peak from the filters' own `getFrequencyResponse` curves sampled 20 Hz–20 kHz — unity for cuts-only, compensating only for boosts.
+  - Tests: new `audioEQ.test.ts` (7 tests, fake Web Audio graph) pins smoothing calls, clamps, preamp arithmetic, flat reset.
+  - Knowledge library: new article `visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026.md` (kb-add scaffold; baseline shapes, audit findings, fixes, sources) with auto-links; ollama-model-ops-style mirror sync not applicable (KB article registered in index/tracker/log by the scaffold).
+- **Files:** packages/frontend/src/features/visualizer/audioEQ.ts, packages/frontend/src/features/visualizer/audioEQ.test.ts (new), docs/knowledge-library/technical/visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026.md (new) + index/tracker/log registrations, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Acceptance:** met — audioEQ tests 7/7; lint/type/docs gates pass (see commit). Deliberate non-changes: no brickwall limiter (preamp compensation is the lighter-touch standard for playback EQ), no 10-band ISO expansion (5-band musical spacing is the app's design), no per-band freq/Q UI (gain-only panel retained).
+- **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-12 — research-first EQ pass at owner direction.

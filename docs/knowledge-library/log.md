@@ -386,3 +386,5 @@ for AI agents.
 
 - Added `docs/knowledge-library/creative/music-video-directing-mistakes-the-checklist-2026.md` → `#creative`
 
+- Added `docs/knowledge-library/technical/visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026.md` → `#technical`
+

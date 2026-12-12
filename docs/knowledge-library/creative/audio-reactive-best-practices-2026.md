@@ -211,6 +211,7 @@ All five are sequenced in `docs/plans/studio-quality-2026-10.md` (Phases 0–2).
 - Apatero — *Audio Reactive Video Generation Complete Guide* (2025-11) — https://apatero.com/blog/audio-reactive-video-generation-complete-guide-2025
 
 ## Related
+- [[visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026]] :see-also — Visualizer EQ baseline: bands, smoothing, and auto-preamp headroom
 - [[suno-dubstep-prompting-research-2026]] :see-also — Suno Dubstep Prompting Research
 
 - [[suno-dubstep-test-fire-packages-2026]] :see-also — Suno Dubstep Test-Fire Packages

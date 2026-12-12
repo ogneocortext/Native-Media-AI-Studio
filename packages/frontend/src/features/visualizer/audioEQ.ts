@@ -6,10 +6,16 @@
  *  - `input` connects to the audio source; `output` connects to the analyser/gain chain
  *  - `setBands(bands)` and `applyPreset(name)` are safe to call from any agent/tool
  *  - Band config is plain JSON: `{ id, type, frequency, Q, gain }`
+ *  - Live updates are smoothed with `setTargetAtTime` (no zipper noise on
+ *    slider drags / preset jumps), and an auto-preamp on `input` compensates
+ *    the worst-case cumulative boost so stacked boosts cannot clip the
+ *    destination (T-PLT-143; baseline + findings in
+ *    docs/knowledge-library/technical/visualizer-eq-baseline-2026.md)
  *
  * Reference:
  *  - MDN BiquadFilterNode: https://developer.mozilla.org/en-US/docs/Web/API/BiquadFilterNode
  *  - Tone.js EQ3: https://tonejs.github.io/docs/14.7.39/EQ3
+ *  - Audio EQ Cookbook (W3C): https://www.w3.org/TR/audio-eq-cookbook/
  */
 
 export type EQBandType = "lowshelf" | "highshelf" | "peaking";
@@ -21,7 +27,8 @@ export interface EQBand {
   type: EQBandType;
   /** Center / cutoff frequency in Hz. */
   frequency: number;
-  /** Q factor. Ignored for shelf types, meaningful for peaking. */
+  /** Q factor. For peaking it controls bandwidth; for shelves it sets the
+   * slope (Audio EQ Cookbook shelf-slope S) — most UIs fix it at 0.7. */
   Q: number;
   /** Boost / cut in dB. */
   gain: number;
@@ -88,9 +95,30 @@ export const EQ_MAX_DB = 12;
 export const EQ_DEFAULT_FREQUENCIES = [80, 250, 1000, 4000, 12000] as const;
 export type EQFrequency = (typeof EQ_DEFAULT_FREQUENCIES)[number];
 
+/** Parameter-smoothing time constant (seconds) for live band updates.
+ * 20ms is the consensus de-zipper range for UI-driven AudioParam changes
+ * (transparent de-clicking without smearing fast moves). */
+export const EQ_SMOOTH_TIME_CONSTANT = 0.02;
+
+/** Sanitization bounds applied to every band in `setBands` (and thus presets). */
+export const EQ_MIN_HZ = 10;
+export const EQ_MAX_Q = 40;
+
 /** Clamp a band gain into safe hearing / DSP range. */
 export function clampGain(gain: number): number {
   return Math.max(EQ_MIN_DB, Math.min(EQ_MAX_DB, Number.isFinite(gain) ? gain : 0));
+}
+
+function sanitizeBand(band: EQBand, sampleRate: number): EQBand {
+  const maxHz = Math.min(20000, sampleRate * 0.49);
+  return {
+    ...band,
+    frequency: Number.isFinite(band.frequency)
+      ? Math.max(EQ_MIN_HZ, Math.min(maxHz, band.frequency))
+      : 1000,
+    Q: Number.isFinite(band.Q) ? Math.max(0.0001, Math.min(EQ_MAX_Q, band.Q)) : 1,
+    gain: clampGain(band.gain),
+  };
 }
 
 /** Create a per-track EQ chain.
@@ -133,10 +161,14 @@ export function createEQ(ctx: AudioContext, bands: EQBand[] = []): EQInstance {
         });
         filters.push(filter);
       } else {
+        // Live update of an existing node: smooth every AudioParam so
+        // slider drags and preset jumps don't zipper/click. `type` is an
+        // enum setting with no ramp equivalent — direct assignment stands.
+        const now = ctx.currentTime;
         filter.type = b.type;
-        filter.frequency.value = b.frequency;
-        filter.Q.value = b.Q;
-        filter.gain.value = b.gain;
+        filter.frequency.setTargetAtTime(b.frequency, now, EQ_SMOOTH_TIME_CONSTANT);
+        filter.Q.setTargetAtTime(b.Q, now, EQ_SMOOTH_TIME_CONSTANT);
+        filter.gain.setTargetAtTime(b.gain, now, EQ_SMOOTH_TIME_CONSTANT);
       }
     }
 
@@ -154,29 +186,43 @@ export function createEQ(ctx: AudioContext, bands: EQBand[] = []): EQInstance {
     prev.connect(output);
   };
 
+  /** Worst-case combined gain across the audible band, from the filters'
+   * own `getFrequencyResponse` curves multiplied together (the standard
+   * way to measure stacked-boost peak, incl. adjacent-band overlap). */
+  const computePreampGain = (): number => {
+    if (filters.length === 0) return 1;
+    const points = 64;
+    const freqs = new Float32Array(points);
+    for (let i = 0; i < points; i++) {
+      freqs[i] = 20 * Math.pow(1000, i / (points - 1)); // 20 Hz..20 kHz, log-spaced
+    }
+    const combined = new Float32Array(points).fill(1);
+    const mag = new Float32Array(points);
+    const phase = new Float32Array(points);
+    for (const f of filters) {
+      f.getFrequencyResponse(freqs, mag, phase);
+      for (let i = 0; i < points; i++) combined[i] *= mag[i];
+    }
+    let peak = 1;
+    for (const m of combined) if (m > peak) peak = m;
+    return peak > 1 ? 1 / peak : 1;
+  };
+
   const setBands = (next: EQBand[]) => {
-    syncFilters(
-      next.map((b) => ({
-        ...b,
-        frequency: Number.isFinite(b.frequency) ? b.frequency : 1000,
-        Q: Number.isFinite(b.Q) ? Math.max(0.0001, b.Q) : 1,
-        gain: clampGain(b.gain),
-      })),
-    );
+    syncFilters(next.map((b) => sanitizeBand(b, ctx.sampleRate)));
+    // Auto-preamp (T-PLT-143): pull the input down by the worst-case
+    // cumulative boost so stacked bands cannot clip the destination.
+    // Cuts-only settings measure peak <= 1, so preamp stays at unity and
+    // loudness is untouched. Smoothed like every other live param.
+    input.gain.setTargetAtTime(computePreampGain(), ctx.currentTime, EQ_SMOOTH_TIME_CONSTANT);
   };
 
   const applyPreset = (name: string) => {
     // Unknown preset names resolve to undefined at runtime.
     const preset = DEFAULT_EQ_PRESETS[name] as EQBand[] | undefined;
     if (!preset) return;
-    setBands(
-      preset.map((b) => ({
-        ...b,
-        frequency: Number.isFinite(b.frequency) ? b.frequency : 1000,
-        Q: Number.isFinite(b.Q) ? Math.max(0.0001, b.Q) : 1,
-        gain: clampGain(b.gain),
-      })),
-    );
+    // Sanitization lives in setBands; presets go through it unchanged.
+    setBands(preset);
   };
 
   const dispose = () => {

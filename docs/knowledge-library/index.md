@@ -56,6 +56,7 @@ date: 2026-09-30
 - [[organizational-consistency-2026|🧭 Organizational Consistency]] — One source per organizational fact: the 2026-11-06 drift census, canonical task-block/index/frontmatter rules (R1–R6), the area↔category crosswalk, and the checker that enforces them (NEW 2026-11-06)
 
 ### 🛠️ Technical Implementation (Code & Systems)
+- [[visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026|visualizer EQ]] — Visualizer EQ baseline: bands, smoothing, and auto-preamp headroom
 - [[retrieval-service-2026|Hybrid Search Service]] — Retrieval Service
 - [[local-voice-stack-2026|Pocket TTS and ZONOS]] — Local Voice Stack
 - [[character-adaptation-lora-best-practices-november-2026|Character LoRA best practices]] — Character adaptation LoRA best practices (November 2026)
@@ -277,7 +278,7 @@ date: 2026-09-30
 || Tag Category | Description | Documents |
 ||--------------|-------------|-----------|
 || `#production/*` | Production workflow & creative guides | 26 documents |
-|| `#technical/*` | System implementation & code | 68 documents |
+|| `#technical/*` | System implementation & code | 69 documents |
 || `#platform/*` | Platform-specific integrations | 16 documents |
 || `#creative/*` | Design, effects & visualization | 41 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
@@ -299,7 +300,7 @@ date: 2026-09-30
 || `#ascii-art` | ASCII art generation, rendering & tools | 1 document |
 || `#testing` | Testing & QA | 5 documents |
 || `#design` | Design systems & UX | 8 documents |
-|| `#audio` | Audio analysis & processing | 30 documents |
+|| `#audio` | Audio analysis & processing | 31 documents |
 || `#visualization` | Visualization techniques | 19 documents |
 || `#3d` | 3D generation & rendering | 21 documents |
 || `#webgpu` | WebGPU/TSL/compute shaders | 3 documents |
