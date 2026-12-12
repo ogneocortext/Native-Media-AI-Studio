@@ -160,6 +160,12 @@ export function InstancedBlobField({
    * "transient", which fired on a timer whether or not music was playing.
    */
   const transientEnv = useRef(0);
+  /**
+   * Tracks whether the instance colors currently hold a transient tint,
+   * so the 40k color write can be skipped while the envelope is idle
+   * (T-VIZ-91).
+   */
+  const colorsHotRef = useRef(false);
   /** Free-running phase used only when the backend supplies no beat grid. */
   const freePhase = useRef(0);
 
@@ -196,6 +202,7 @@ export function InstancedBlobField({
     }
     const gridPhase = phase01 * Math.PI * 2;
 
+    let wroteColors = false;
     for (let i = 0; i < count; i++) {
       const baseX = basePositions[i * 3];
       const baseY = basePositions[i * 3 + 1];
@@ -233,14 +240,24 @@ export function InstancedBlobField({
       // Color-temperature shift: lerp the instance's resting colour toward the
       // hot transient tint. Reuses `transientNorm` so colour and motion agree.
       // `setColorAt` lazily allocates `instanceColor`, so no pre-init needed.
-      if (transientColorShift > 0) {
+      // Perf (T-VIZ-91): the color pass is the frame-rate killer — 40k
+      // setColorAt calls plus a 480 KB buffer upload every frame, even while
+      // the envelope is idle and every write is a no-op lerp. Skip it while
+      // the envelope is at rest; when it decays to zero, restore the resting
+      // colors once (a transient may have left them hot) and skip after that.
+      if (transientColorShift > 0 && (transientEnv.current > 0.001 || colorsHotRef.current)) {
+        wroteColors = true;
+        colorsHotRef.current = transientEnv.current > 0.001;
         scratchColor.setRGB(baseColors[i * 3], baseColors[i * 3 + 1], baseColors[i * 3 + 2]);
         scratchColor.lerp(COLOR_TRANSIENT, transientColorShift * transientNorm);
         mesh.setColorAt(i, scratchColor);
       }
     }
     mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    // Only upload the color buffer on frames that actually wrote colors —
+    // the idle skip above leaves it untouched, so an upload would be a
+    // 480 KB no-op.
+    if (mesh.instanceColor && wroteColors) mesh.instanceColor.needsUpdate = true;
   });
 
   return (
