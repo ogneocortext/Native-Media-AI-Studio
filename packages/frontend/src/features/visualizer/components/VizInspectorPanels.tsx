@@ -240,7 +240,11 @@ export function VizInspectorPanels(props: VizInspectorPanelsProps) {
                   <div
                     className={`viz-panel-content ${isCollapsed("eq") ? "viz-panel-collapsed" : ""}`}
                   >
-                    <EqualizerPanel title="Master EQ" eqRef={props.eqRef} />
+                    <EqualizerPanel
+                      key={props.currentFilename}
+                      title="Master EQ"
+                      eqRef={props.eqRef}
+                    />
                   </div>
                 </div>
               </div>

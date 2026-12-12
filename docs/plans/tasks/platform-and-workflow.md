@@ -3464,3 +3464,19 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/frontend/src/features/visualizer/audioEQ.ts, packages/frontend/src/features/visualizer/audioEQ.test.ts (new), docs/knowledge-library/technical/visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026.md (new) + index/tracker/log registrations, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** met — audioEQ tests 7/7; lint/type/docs gates pass (see commit). Deliberate non-changes: no brickwall limiter (preamp compensation is the lighter-touch standard for playback EQ), no 10-band ISO expansion (5-band musical spacing is the app's design), no per-band freq/Q UI (gain-only panel retained).
 - **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-12 — research-first EQ pass at owner direction.
+
+### T-PLT-147 — T-PLT-146 citation residue: wrong task number and baseline path in audioEQ.ts comments
+- **Status:** done
+- **Goal:** Grade-pass fix on T-PLT-146 (Ember): two comments in audioEQ.ts cited "T-PLT-143" (the adapter usage-accounting task) and a baseline doc path that does not exist.
+- **What changed:** Header comment and the auto-preamp comment now cite T-PLT-146 and the real article path `docs/knowledge-library/technical/visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026.md`. Comment-only; no behavior change. T-PLT-146 itself graded PASS (smoothing via setTargetAtTime, single sanitizeBand with full clamps, auto-preamp from the filters' own getFrequencyResponse curves; audioEQ.test.ts re-run 7/7).
+- **Files:** packages/frontend/src/features/visualizer/audioEQ.ts, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** met — grep shows no remaining T-PLT-143 citations in audioEQ.ts; scoped check-all passes.
+- **Last session:** Maya, 2026-12-11 — grade + citation fix on T-PLT-146.
+
+### T-PLT-148 — Master EQ panel desync on track change: remount panel per track
+- **Status:** done
+- **Goal:** Fix the panel/graph divergence found in the 2026-12-11 live EQ investigation: `resetGraph()` flattens the graph EQ on every track selection, but the un-keyed EqualizerPanel kept displaying the previous track's bands.
+- **What changed:** VizInspectorPanels now mounts the Master EQ panel with `key={props.currentFilename}` (the prop was already available). On a track change the panel remounts with empty internal bands, matching the flattened graph; within a track, panel state is untouched. The pre-play band drop (bands set before the audio graph exists are not re-applied when it is created) is a separate wiring change and stays open.
+- **Files:** packages/frontend/src/features/visualizer/components/VizInspectorPanels.tsx, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** met — scoped check-all passes; live confirmation rides on the owner's next pull (switch tracks after setting EQ bands: panel and sound both start flat).
+- **Last session:** Maya, 2026-12-11 — live-EQ defect fix, unblocked once Ember's T-PLT-146 EQ pass landed and was graded.
