@@ -45,7 +45,7 @@ import numpy as np
 from scipy import signal as scipy_signal
 
 from ..core.config import PROJECT_ROOT
-from .ffmpeg_tools import _find_binary, _run, compute_loudness
+from .ffmpeg_tools import _find_binary, _run
 from .mastering import (
     DEFAULT_CEILING_DBTP,
     OVERSAMPLE,
@@ -57,6 +57,7 @@ from .mastering import (
     _design_peaking,
     _encode_audio,
     _true_peak_limit,
+    measure_loudness,
 )
 from .suno_enhancer import _band_rms_deesser, _dynamic_eq_tame_harshness
 
@@ -156,22 +157,6 @@ async def _encode_wav(pcm: Pcm, output_path: str | Path) -> bool:
 # ---------------------------------------------------------------------------
 
 
-async def _measure_loudness(file_path: str | Path) -> dict[str, Any]:
-    """Measure integrated loudness (LUFS), true peak (dBTP) and LRA (LU).
-
-    Reuses ``compute_loudness`` (FFmpeg ebur128). Returns keys
-    ``integrated_lufs``, ``true_peak_dbtp``, ``lra_lu`` and ``error``.
-    Never raises.
-    """
-    result = await compute_loudness(file_path)
-    return {
-        "integrated_lufs": result.get("integrated_lufs"),
-        "true_peak_dbtp": result.get("true_peak"),
-        "lra_lu": result.get("loudness_range"),
-        "error": result.get("error"),
-    }
-
-
 async def _measure_bands(samples: np.ndarray, sample_rate: int) -> dict[str, float]:
     """Band-energy QC: sibilance 5-9 kHz, harshness 2-5 kHz, body 150-400 Hz."""
     return {
@@ -204,7 +189,7 @@ async def measure_vocal(filename: str) -> dict[str, Any]:
             "body_db": None,
         }
 
-    loudness = await _measure_loudness(path)
+    loudness = await measure_loudness(path)
 
     pcm = await _decode_audio(path)
     bands = {}

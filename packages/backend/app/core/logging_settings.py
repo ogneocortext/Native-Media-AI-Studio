@@ -23,6 +23,7 @@ import logging
 from typing import Any
 
 from .config import CONFIG_DIR, tailnet_config
+from .config import deep_merge as _deep_merge
 
 logger = logging.getLogger(__name__)
 
@@ -66,21 +67,6 @@ _DEFAULTS: dict[str, Any] = {
 
 _cache: dict[str, Any] | None = None
 _cache_mtime: float | None = None
-
-
-def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
-    """Recursively merge ``override`` onto a copy of ``base``.
-
-    Nested dicts (rotation, traffic, sentry, third_party_levels) merge key by
-    key so a partial JSON file does not wipe out sibling defaults.
-    """
-    out = dict(base)
-    for key, val in (override or {}).items():
-        if isinstance(val, dict) and isinstance(out.get(key), dict):
-            out[key] = _deep_merge(out[key], val)
-        else:
-            out[key] = val
-    return out
 
 
 def load(*, force: bool = False) -> dict[str, Any]:

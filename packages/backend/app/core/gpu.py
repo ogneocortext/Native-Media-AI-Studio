@@ -13,6 +13,7 @@ from datetime import datetime
 from typing import Any
 
 from .connection import get_db
+from .json_util import _safe_json_loads
 
 
 @dataclass
@@ -404,13 +405,3 @@ def cleanup_old_gpu_telemetry(keep_days: int = 14, *, vacuum: bool = True) -> in
 
         _logging.info("Cleaned up %d GPU telemetry rows older than %d days", deleted, keep_days)
     return deleted
-
-
-def _safe_json_loads(val: str | None, default: Any = None) -> Any:
-    """Safely parse JSON string, returning default on error."""
-    if not val:
-        return default if default is not None else {}
-    try:
-        return json.loads(val)
-    except (json.JSONDecodeError, TypeError):
-        return default if default is not None else {}

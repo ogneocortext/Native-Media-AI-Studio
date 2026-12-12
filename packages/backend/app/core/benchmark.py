@@ -15,6 +15,7 @@ from .connection import get_db
 
 if TYPE_CHECKING:
     import sqlite3
+from .json_util import _safe_json_loads
 
 
 def _benchmark_row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
@@ -131,13 +132,3 @@ def delete_benchmark_results(older_than_days: int = 30) -> int:
             (cutoff,),
         )
         return int(cursor.rowcount or 0)
-
-
-def _safe_json_loads(val: str | None, default: Any = None) -> Any:
-    """Safely parse JSON string, returning default on error."""
-    if not val:
-        return default if default is not None else {}
-    try:
-        return json.loads(val)
-    except (json.JSONDecodeError, TypeError):
-        return default if default is not None else {}

@@ -564,16 +564,7 @@ class ImageProcessor:
             image: Source PIL Image
             bits: Number of bits to keep per channel (1-8)
         """
-        if image.mode == "P":
-            return ImageOps.posterize(image, bits)
-        if image.mode in ("RGBA", "LA"):
-            alpha = image.getchannel("A")
-            rgb = image.convert("RGB")
-            posterized = ImageOps.posterize(rgb, bits)
-            result = posterized.convert("RGBA")
-            result.putalpha(alpha)
-            return result
-        return ImageOps.posterize(image, bits)
+        return ImageProcessor.posterize(image, bits)
 
     @staticmethod
     def invert_effect(
@@ -584,16 +575,7 @@ class ImageProcessor:
         Pillow 13.0 now supports invert on P mode images, applying the
         operation to palette colors while leaving alpha unchanged.
         """
-        if image.mode == "P":
-            return ImageOps.invert(image)
-        if image.mode in ("RGBA", "LA"):
-            alpha = image.getchannel("A")
-            rgb = image.convert("RGB")
-            inverted = ImageOps.invert(rgb)
-            result = inverted.convert("RGBA")
-            result.putalpha(alpha)
-            return result
-        return ImageOps.invert(image)
+        return ImageProcessor.invert(image)
 
     @staticmethod
     def solarize_effect(
@@ -608,16 +590,7 @@ class ImageProcessor:
             image: Source PIL Image
             threshold: Threshold value 0-255
         """
-        if image.mode == "P":
-            return ImageOps.solarize(image, threshold)
-        if image.mode in ("RGBA", "LA"):
-            alpha = image.getchannel("A")
-            rgb = image.convert("RGB")
-            solarized = ImageOps.solarize(rgb, threshold)
-            result = solarized.convert("RGBA")
-            result.putalpha(alpha)
-            return result
-        return ImageOps.solarize(image, threshold)
+        return ImageProcessor.solarize(image, threshold)
 
     @staticmethod
     def add_text_overlay(

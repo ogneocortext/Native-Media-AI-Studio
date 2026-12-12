@@ -16,6 +16,7 @@ from .models import OllamaAnalysisRow
 
 if TYPE_CHECKING:
     import sqlite3
+from .json_util import _safe_json_loads
 
 
 def save_ollama_model(model: dict) -> None:
@@ -232,13 +233,3 @@ def _row_to_ollama_analysis_typed(row: sqlite3.Row) -> OllamaAnalysisRow:
         status=row["status"],
         created_at=row["created_at"],
     )
-
-
-def _safe_json_loads(val: str | None, default: Any = None) -> Any:
-    """Safely parse JSON string, returning default on error."""
-    if not val:
-        return default if default is not None else {}
-    try:
-        return json.loads(val)
-    except (json.JSONDecodeError, TypeError):
-        return default if default is not None else {}

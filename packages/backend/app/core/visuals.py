@@ -15,6 +15,7 @@ from .connection import get_db
 
 if TYPE_CHECKING:
     import sqlite3
+from .json_util import _safe_json_loads
 
 
 def save_ai_visual(
@@ -145,13 +146,3 @@ def _row_to_visual(row: sqlite3.Row) -> dict[str, Any]:
         "generation_time_seconds": row["generation_time_seconds"],
         "created_at": row["created_at"],
     }
-
-
-def _safe_json_loads(val: str | None, default: Any = None) -> Any:
-    """Safely parse JSON string, returning default on error."""
-    if not val:
-        return default if default is not None else {}
-    try:
-        return json.loads(val)
-    except (json.JSONDecodeError, TypeError):
-        return default if default is not None else {}

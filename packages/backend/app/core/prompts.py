@@ -15,6 +15,7 @@ from .connection import get_db
 
 if TYPE_CHECKING:
     import sqlite3
+from .json_util import _safe_json_loads
 
 
 def save_prompt(
@@ -161,16 +162,6 @@ def _section_index(entry: dict) -> int:
     """
     v = entry.get("section_index")
     return -1 if v is None else int(v)
-
-
-def _safe_json_loads(val: str | None, default: Any = None) -> Any:
-    """Safely parse JSON string, returning default on error."""
-    if not val:
-        return default if default is not None else {}
-    try:
-        return json.loads(val)
-    except (json.JSONDecodeError, TypeError):
-        return default if default is not None else {}
 
 
 def save_prompt_version(entry: dict) -> dict:

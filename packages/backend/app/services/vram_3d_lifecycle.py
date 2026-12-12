@@ -16,9 +16,7 @@ from .vram_adapters import (
     _load_model_for_backend,
     _reload_ollama_models,
     _sanitize_model_name,
-    _unload_atomic_chat_models,
     _unload_comfyui_models,
-    _unload_ollama_models,
 )
 from .vram_providers import (
     _resolve_atomic_chat_model,
@@ -104,18 +102,7 @@ class Vram3DLifecycleMixin:
                 logger.info(
                     "VRAM Manager: Offloading backend models to CPU (system RAM sufficient)"
                 )
-                ollama_unloaded = await _unload_ollama_models()
-                ac_unloaded = await _unload_atomic_chat_models()
-                self._mark_backends_unloaded(ollama_unloaded, ac_unloaded)
-                offload_result = {
-                    "action": "offload_backend_models",
-                    "success": True,
-                    "models": {
-                        "ollama": ollama_unloaded,
-                        "atomic_chat": ac_unloaded,
-                    },
-                }
-                actions.append(offload_result)
+                await self._offload_resident_backends(actions)
                 vram = await self.get_vram_status()
                 return {
                     "success": True,

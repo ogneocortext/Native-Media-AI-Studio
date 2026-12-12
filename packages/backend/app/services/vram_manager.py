@@ -475,6 +475,27 @@ class VRAMManager(
         if ac_unloaded:
             self._atomic_chat_loaded = False
 
+    async def _offload_resident_backends(self, actions: list[dict[str, Any]]) -> None:
+        """Unload Ollama + Atomic Chat models; append the action record.
+
+        The shared offload tier of every ``begin_*`` workload (T-PLT-137):
+        flags are cleared only for backends that actually unloaded, via
+        :meth:`_mark_backends_unloaded`.
+        """
+        ollama_unloaded = await _unload_ollama_models()
+        ac_unloaded = await _unload_atomic_chat_models()
+        self._mark_backends_unloaded(ollama_unloaded, ac_unloaded)
+        actions.append(
+            {
+                "action": "offload_backend_models",
+                "success": True,
+                "models": {
+                    "ollama": ollama_unloaded,
+                    "atomic_chat": ac_unloaded,
+                },
+            }
+        )
+
     async def check_and_prevent_oom(self) -> dict[str, Any] | None:
         """
         Check VRAM and take action if OOM is imminent.

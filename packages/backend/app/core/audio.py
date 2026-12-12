@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from .connection import get_db
+from .json_util import _safe_json_loads
 
 
 def save_audio_file(
@@ -221,16 +222,6 @@ def get_audio_analysis(filename: str) -> dict | None:
             if data:
                 return data
     return None
-
-
-def _safe_json_loads(val: str | None, default: Any = None) -> Any:
-    """Safely parse JSON string, returning default on error."""
-    if not val:
-        return default if default is not None else {}
-    try:
-        return json.loads(val)
-    except (json.JSONDecodeError, TypeError):
-        return default if default is not None else {}
 
 
 # ---------------------------------------------------------------------------

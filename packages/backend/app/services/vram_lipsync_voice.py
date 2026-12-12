@@ -16,8 +16,6 @@ from .vram_adapters import (
     _load_model_for_backend,
     _reload_ollama_models,
     _sanitize_model_name,
-    _unload_atomic_chat_models,
-    _unload_ollama_models,
 )
 from .vram_providers import (
     _resolve_atomic_chat_model,
@@ -68,19 +66,7 @@ class VramLipsyncVoiceMixin:
                 self._ollama_loaded or getattr(self, "_atomic_chat_loaded", False)
             ) and self._can_safely_offload():
                 logger.info("VRAM Manager: Offloading backend models for lip-sync")
-                ollama_unloaded = await _unload_ollama_models()
-                ac_unloaded = await _unload_atomic_chat_models()
-                self._mark_backends_unloaded(ollama_unloaded, ac_unloaded)
-                actions.append(
-                    {
-                        "action": "offload_backend_models",
-                        "success": True,
-                        "models": {
-                            "ollama": ollama_unloaded,
-                            "atomic_chat": ac_unloaded,
-                        },
-                    }
-                )
+                await self._offload_resident_backends(actions)
                 vram = await self.get_vram_status()
                 free_mb = vram.get("free_mb", 0)
                 if free_mb >= vram_budget_mb:
@@ -206,19 +192,7 @@ class VramLipsyncVoiceMixin:
                 self._ollama_loaded or getattr(self, "_atomic_chat_loaded", False)
             ) and self._can_safely_offload():
                 logger.info("VRAM Manager: Offloading backend models for voice synthesis")
-                ollama_unloaded = await _unload_ollama_models()
-                ac_unloaded = await _unload_atomic_chat_models()
-                self._mark_backends_unloaded(ollama_unloaded, ac_unloaded)
-                actions.append(
-                    {
-                        "action": "offload_backend_models",
-                        "success": True,
-                        "models": {
-                            "ollama": ollama_unloaded,
-                            "atomic_chat": ac_unloaded,
-                        },
-                    }
-                )
+                await self._offload_resident_backends(actions)
                 vram = await self.get_vram_status()
                 free_mb = vram.get("free_mb", 0)
                 if free_mb >= vram_budget_mb:

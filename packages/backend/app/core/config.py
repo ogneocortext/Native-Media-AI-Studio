@@ -34,6 +34,23 @@ def load_local_config() -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
+def deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
+    """Recursively merge ``override`` onto a copy of ``base``.
+
+    Nested dicts merge key by key so a partial JSON file does not wipe
+    out sibling defaults. Canonical home for the settings loaders
+    (logging_settings, tts_settings previously each carried an
+    identical private copy; T-PLT-137).
+    """
+    out = dict(base)
+    for key, val in (override or {}).items():
+        if isinstance(val, dict) and isinstance(out.get(key), dict):
+            out[key] = deep_merge(out[key], val)
+        else:
+            out[key] = val
+    return out
+
+
 def tailnet_config() -> dict[str, str]:
     """Return the machine's tailnet settings (tailscale.ipv4/hostname)."""
     section = load_local_config().get("tailscale", {})
