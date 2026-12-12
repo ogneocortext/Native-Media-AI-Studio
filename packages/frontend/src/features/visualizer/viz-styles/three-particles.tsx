@@ -12,6 +12,9 @@ import {
 import { getStemEnergy } from "./helpers";
 import { attackRelease, beatSnap, energyHue } from "./vizMotion";
 
+// Scratch color — written per frame for the particle startColor below.
+const startColorScratch = new THREE.Color();
+
 // =============================================================================
 // THREE.PARTICLES DEMO — GPU-accelerated particles with trail renderer
 // Integrates @newkrok/three-particles into the 3D visualizer scene.
@@ -106,8 +109,27 @@ export function ThreeParticlesDemo({ audioData, sceneFrozen, stems, audioElapsed
     });
     // Drive the emitter rate with the beat burst. `emission` only exists on
     // the internal ParticleSystemInstance — the public API is updateConfig.
+    // New particles also pick up the frame hue (T-VIZ-91): startColor was
+    // fixed white-to-yellow at build, so the field never joined the
+    // palette while the core sphere beside it tints per frame. The
+    // library's own docs example is literally changing startColor via
+    // updateConfig; particles age out within their 2 s lifetime, so the
+    // field warms and cools with the track like the core.
+    startColorScratch.setHSL(eHue, 0.9, 0.6);
     systemRef.current.updateConfig({
       emission: { rateOverTime: 100 + snap * 400 },
+      startColor: {
+        min: {
+          r: startColorScratch.r * 0.7,
+          g: startColorScratch.g * 0.7,
+          b: startColorScratch.b * 0.7,
+        },
+        max: {
+          r: startColorScratch.r,
+          g: startColorScratch.g,
+          b: startColorScratch.b,
+        },
+      },
     });
     if (groupRef.current) {
       groupRef.current.rotation.y +=
