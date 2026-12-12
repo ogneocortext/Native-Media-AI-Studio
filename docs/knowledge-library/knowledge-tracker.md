@@ -156,7 +156,9 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `unity-audio-visualization-2026.md`  → `#platform`, `#platform-unity`,
   `#audio`, `#visualization`
 
-### 🎨 Creative & Visual (34/34 completed)
+### 🎨 Creative & Visual (36/36 completed)
+- ✅ `lyric-interpretation-illustration-amplification-counterpoint-2026.md`  → `#creative`
+- ✅ `narrative-construction-for-music-videos-the-song-is-the-beat-sheet-2026.md`  → `#creative`
 - ✅ `full-song-pacing-architecture-shot-length-curves-and-development-2026.md`  → `#creative`
 - ✅ `chorus-payoff-design-withholding-release-escalation-2026.md`  → `#creative`
 - ✅ `artist-machinery-study-method-and-the-gunship-worked-example-2026.md`  → `#creative`

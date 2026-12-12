@@ -142,6 +142,8 @@ date: 2026-09-30
 - [[ai-agent-navigation|🤖 AI Agent Navigation]] — Quick lookup table for agents
 
 ### 🎨 Creative & Visual (Design & Effects)
+- [[lyric-interpretation-illustration-amplification-counterpoint-2026|Lyric Interpretation — Illustration, Amplification, Counterpoint 2026]] — Lyric Interpretation — Illustration, Amplification, Counterpoint 2026
+- [[narrative-construction-for-music-videos-the-song-is-the-beat-sheet-2026|Narrative Construction for Music Videos — The Song Is the Beat Sheet 2026]] — Narrative Construction for Music Videos — The Song Is the Beat Sheet 2026
 - [[full-song-pacing-architecture-shot-length-curves-and-development-2026|Full-Song Pacing Architecture — Shot-Length Curves and Development 2026]] — Full-Song Pacing Architecture — Shot-Length Curves and Development 2026
 - [[chorus-payoff-design-withholding-release-escalation-2026|Chorus Payoff Design — Withholding, Release, Escalation 2026]] — Chorus Payoff Design — Withholding, Release, Escalation 2026
 - [[artist-machinery-study-method-and-the-gunship-worked-example-2026|Artist Machinery Study: Method and the GUNSHIP Worked Example]] — Artist Machinery Study: Method and the GUNSHIP Worked Example
@@ -272,7 +274,7 @@ date: 2026-09-30
 || `#production/*` | Production workflow & creative guides | 26 documents |
 || `#technical/*` | System implementation & code | 68 documents |
 || `#platform/*` | Platform-specific integrations | 16 documents |
-|| `#creative/*` | Design, effects & visualization | 34 documents |
+|| `#creative/*` | Design, effects & visualization | 36 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
 || `#ai/*` | AI models, training & ML | 31 documents |
 || `#research/*` | Industry trends & analysis | 27 documents |

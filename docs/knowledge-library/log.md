@@ -372,3 +372,7 @@ for AI agents.
 
 - Added `docs/knowledge-library/creative/full-song-pacing-architecture-shot-length-curves-and-development-2026.md` → `#creative`
 
+- Added `docs/knowledge-library/creative/narrative-construction-for-music-videos-the-song-is-the-beat-sheet-2026.md` → `#creative`
+
+- Added `docs/knowledge-library/creative/lyric-interpretation-illustration-amplification-counterpoint-2026.md` → `#creative`
+
