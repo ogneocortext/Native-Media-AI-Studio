@@ -157,7 +157,10 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `unity-audio-visualization-2026.md`  → `#platform`, `#platform-unity`,
   `#audio`, `#visualization`
 
-### 🎨 Creative & Visual (41/41 completed)
+### 🎨 Creative & Visual (44/44 completed)
+- ✅ `artist-machinery-study-klaypex-and-complextro-2026.md`  → `#creative`
+- ✅ `artist-machinery-study-celldweller-2026.md`  → `#creative`
+- ✅ `artist-machinery-study-nine-inch-nails-2026.md`  → `#creative`
 - ✅ `music-video-directing-mistakes-the-checklist-2026.md`  → `#creative`
 - ✅ `the-director-s-treatment-document-commissioning-reference-breakdowns-2026.md`  → `#creative`
 - ✅ `genre-grammars-for-music-videos-conventions-and-sanctioned-breaks-2026.md`  → `#creative`

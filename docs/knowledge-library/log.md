@@ -388,3 +388,9 @@ for AI agents.
 
 - Added `docs/knowledge-library/technical/visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026.md` → `#technical`
 
+- Added `docs/knowledge-library/creative/artist-machinery-study-nine-inch-nails-2026.md` → `#creative`
+
+- Added `docs/knowledge-library/creative/artist-machinery-study-celldweller-2026.md` → `#creative`
+
+- Added `docs/knowledge-library/creative/artist-machinery-study-klaypex-and-complextro-2026.md` → `#creative`
+

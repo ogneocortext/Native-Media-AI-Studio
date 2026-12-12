@@ -143,6 +143,9 @@ date: 2026-09-30
 - [[ai-agent-navigation|🤖 AI Agent Navigation]] — Quick lookup table for agents
 
 ### 🎨 Creative & Visual (Design & Effects)
+- [[artist-machinery-study-klaypex-and-complextro-2026|Artist Machinery Study: Klaypex and Complextro]] — Artist Machinery Study: Klaypex and Complextro
+- [[artist-machinery-study-celldweller-2026|Artist Machinery Study: Celldweller]] — Artist Machinery Study: Celldweller
+- [[artist-machinery-study-nine-inch-nails-2026|Artist Machinery Study: Nine Inch Nails]] — Artist Machinery Study: Nine Inch Nails
 - [[music-video-directing-mistakes-the-checklist-2026|Music Video Directing Mistakes — The Checklist 2026]] — Music Video Directing Mistakes — The Checklist 2026
 - [[the-director-s-treatment-document-commissioning-reference-breakdowns-2026|The Director's Treatment — Document, Commissioning, Reference Breakdowns 2026]] — The Director's Treatment — Document, Commissioning, Reference Breakdowns 2026
 - [[genre-grammars-for-music-videos-conventions-and-sanctioned-breaks-2026|Genre Grammars for Music Videos — Conventions and Sanctioned Breaks 2026]] — Genre Grammars for Music Videos — Conventions and Sanctioned Breaks 2026
@@ -280,7 +283,7 @@ date: 2026-09-30
 || `#production/*` | Production workflow & creative guides | 26 documents |
 || `#technical/*` | System implementation & code | 69 documents |
 || `#platform/*` | Platform-specific integrations | 16 documents |
-|| `#creative/*` | Design, effects & visualization | 41 documents |
+|| `#creative/*` | Design, effects & visualization | 44 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
 || `#ai/*` | AI models, training & ML | 31 documents |
 || `#research/*` | Industry trends & analysis | 27 documents |

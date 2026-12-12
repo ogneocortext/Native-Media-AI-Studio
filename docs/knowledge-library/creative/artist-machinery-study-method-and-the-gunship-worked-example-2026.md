@@ -85,3 +85,9 @@ instrumental synthwave, darksynth, cinematic analog synth score, layered interlo
 - Monster In Paradise's 162 BPM / B minor — one database, not cross-checked.
 - Tech Noir's exact key — genuinely disputed in print; the chord family is the safe fact.
 - Track-level guitar parts — structurally implied, thinly documented.
+
+## Related
+- [[artist-machinery-study-klaypex-and-complextro-2026]] :see-also — Artist Machinery Study: Klaypex and Complextro
+- [[artist-machinery-study-celldweller-2026]] :see-also — Artist Machinery Study: Celldweller
+
+- [[artist-machinery-study-nine-inch-nails-2026]] :see-also — Artist Machinery Study: Nine Inch Nails
