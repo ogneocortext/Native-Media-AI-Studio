@@ -14,15 +14,14 @@
  */
 import { useCallback, useEffect, useRef } from "react";
 import { ANALYSER_SMOOTHING, createAudioClock, estimateOutputLatency } from "./audioTiming";
-import { createEQ } from "./audioEQ";
+import { createEQ, createPendingEQHandle, type EQInstance, type PendingEQHandle } from "./audioEQ";
 
-export interface EQHandle {
-  input: GainNode;
-  output: GainNode;
-  setBands: (bands: any[]) => void;
-  applyPreset: (name: string) => void;
-  dispose: () => void;
-}
+/**
+ * Panel-facing EQ handle. Always present, even before the lazy
+ * AudioContext exists: bands set pre-play queue in the handle and seed
+ * the EQ instance when the graph is created (T-PLT-151).
+ */
+export type EQHandle = PendingEQHandle;
 
 export interface AudioGraph {
   /** Shared context, or null until first use. Pass to child mixers. */
@@ -36,7 +35,7 @@ export interface AudioGraph {
    */
   transientRef: React.RefObject<AnalyserNode | null>;
   mainGainRef: React.RefObject<GainNode | null>;
-  eqRef: React.RefObject<EQHandle | null>;
+  eqRef: React.RefObject<EQHandle>;
   /** Create the context/graph if absent; resume it if suspended. */
   ensureAudioContext: () => Promise<void>;
   /** Wire a media element into the graph (idempotent per element). */
@@ -58,7 +57,10 @@ export function useAudioGraph(audioElRef: React.RefObject<HTMLMediaElement | nul
   const transientRef = useRef<AnalyserNode | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const sourceRef = useRef<MediaElementAudioSourceNode | null>(null);
-  const eqRef = useRef<EQHandle | null>(null);
+  const eqHandleRef = useRef<PendingEQHandle | null>(null);
+  eqHandleRef.current ??= createPendingEQHandle();
+  const eqRef = eqHandleRef as React.RefObject<EQHandle>;
+  const eqInstanceRef = useRef<EQInstance | null>(null);
   const latencyRef = useRef(0);
   const connectedElements = useRef<WeakSet<HTMLMediaElement>>(new WeakSet());
   const audioClockRef = useRef(createAudioClock());
@@ -84,7 +86,8 @@ export function useAudioGraph(audioElRef: React.RefObject<HTMLMediaElement | nul
       analyserRef.current = null;
       transientRef.current = null;
       mainGainRef.current = null;
-      eqRef.current = null;
+      eqInstanceRef.current = null;
+      eqRef.current.attach(null);
       sourceRef.current = null;
       connectedElements.current = new WeakSet();
     }
@@ -119,8 +122,10 @@ export function useAudioGraph(audioElRef: React.RefObject<HTMLMediaElement | nul
     transientRef.current = transient;
     const mainGain = ctx.createGain();
     mainGainRef.current = mainGain;
-    const eq = createEQ(ctx, []);
-    eqRef.current = eq;
+    // Seed with any bands the panel set before the graph existed.
+    const eq = createEQ(ctx, eqRef.current.pendingBands());
+    eqInstanceRef.current = eq;
+    eqRef.current.attach(eq);
     // Graph: source → eq → analyser → mainGain → destination
     //        source → eq → transient (analysis tap, output unconnected)
     eq.output.connect(analyser);
@@ -167,7 +172,7 @@ export function useAudioGraph(audioElRef: React.RefObject<HTMLMediaElement | nul
 
         const source = ctx.createMediaElementSource(el);
         sourceRef.current = source;
-        const eq = eqRef.current;
+        const eq = eqInstanceRef.current;
         if (eq) {
           source.connect(eq.input);
         } else {
@@ -193,12 +198,12 @@ export function useAudioGraph(audioElRef: React.RefObject<HTMLMediaElement | nul
     if (mainGainRef.current) {
       mainGainRef.current.gain.setTargetAtTime(1, mainGainRef.current.context.currentTime, 0.06);
     }
-    if (eqRef.current) {
-      try {
-        eqRef.current.applyPreset("flat");
-      } catch {
-        /* ignore */
-      }
+    // Clear the queue too: a track change starts flat in panel and
+    // graph alike (T-PLT-148), including bands queued pre-play.
+    try {
+      eqRef.current.applyPreset("flat");
+    } catch {
+      /* ignore */
     }
   }, []);
 
@@ -212,7 +217,8 @@ export function useAudioGraph(audioElRef: React.RefObject<HTMLMediaElement | nul
       analyserRef.current = null;
       transientRef.current = null;
       mainGainRef.current = null;
-      eqRef.current = null;
+      eqInstanceRef.current = null;
+      eqRef.current.attach(null);
       sourceRef.current = null;
       if (ctx)
         ctx.close().catch(() => {

@@ -1,5 +1,5 @@
 /**
- * audioEQ tests (T-PLT-143):
+ * audioEQ tests (T-PLT-146):
  *  - live band updates go through setTargetAtTime smoothing (no zipper noise)
  *  - out-of-range frequency/Q clamp at sanitize time
  *  - auto-preamp compensates worst-case cumulative boost (stacked bands
@@ -7,7 +7,13 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createEQ, EQ_SMOOTH_TIME_CONSTANT, snapGainToCenter, type EQBand } from "./audioEQ";
+import {
+  createEQ,
+  createPendingEQHandle,
+  EQ_SMOOTH_TIME_CONSTANT,
+  snapGainToCenter,
+  type EQBand,
+} from "./audioEQ";
 
 class FakeParam {
   value: number;
@@ -150,9 +156,12 @@ describe("presets", () => {
   });
 });
 
-describe("getPreampDb (panel readout, T-PLT-147)", () => {
+describe("getPreampDb (panel readout, T-PLT-149)", () => {
   it("reports the compensated dB for stacked boosts", () => {
-    const eq = createEQ(fakeCtx(), [band({ gain: 6 }), band({ id: "b", frequency: 2000, gain: 6 })]);
+    const eq = createEQ(fakeCtx(), [
+      band({ gain: 6 }),
+      band({ id: "b", frequency: 2000, gain: 6 }),
+    ]);
     // Two flat +6dB bands -> combined peak +12dB -> preamp -12dB.
     expect(eq.getPreampDb()).toBeCloseTo(-12, 5);
   });
@@ -179,5 +188,41 @@ describe("snapGainToCenter", () => {
     expect(snapGainToCenter(0.5)).toBe(0.5);
     expect(snapGainToCenter(6)).toBe(6);
     expect(snapGainToCenter(-6)).toBe(-6);
+  });
+});
+
+describe("createPendingEQHandle (pre-play band queue, T-PLT-151)", () => {
+  it("queues bands set before an instance exists and seeds creation with them", () => {
+    const handle = createPendingEQHandle();
+    handle.applyPreset("bassBoost");
+    expect(handle.pendingBands()).toHaveLength(3);
+    expect(handle.getPreampDb()).toBe(0);
+    const eq = createEQ(fakeCtx(), handle.pendingBands());
+    handle.attach(eq);
+    expect(eq.filters).toHaveLength(3);
+    expect(handle.getPreampDb()).toBeLessThan(0);
+  });
+
+  it("forwards later changes to the attached instance and keeps the queue in sync", () => {
+    const handle = createPendingEQHandle();
+    const eq = createEQ(fakeCtx(), handle.pendingBands());
+    handle.attach(eq);
+    handle.setBands([band({ gain: 6 })]);
+    expect(eq.filters).toHaveLength(1);
+    expect(handle.pendingBands()[0].gain).toBe(6);
+    handle.applyPreset("flat");
+    expect(eq.filters).toHaveLength(0);
+    expect(handle.pendingBands()).toEqual([]);
+  });
+
+  it("keeps queued bands across detach so a rebuilt graph reseeds them", () => {
+    const handle = createPendingEQHandle();
+    handle.setBands([band({ gain: 3 })]);
+    handle.attach(createEQ(fakeCtx(), handle.pendingBands()));
+    handle.attach(null);
+    handle.setBands([band({ gain: -3 })]);
+    expect(handle.pendingBands()[0].gain).toBe(-3);
+    handle.applyPreset("does-not-exist");
+    expect(handle.pendingBands()[0].gain).toBe(-3);
   });
 });

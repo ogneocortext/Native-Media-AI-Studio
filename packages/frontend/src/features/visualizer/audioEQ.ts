@@ -129,6 +129,50 @@ export function snapGainToCenter(gain: number, epsilon = 0.4): number {
   return Math.abs(gain) <= epsilon ? 0 : gain;
 }
 
+/**
+ * Panel-facing EQ handle that exists before the audio graph does (T-PLT-151).
+ *
+ * The Master EQ panel mounts when a track is selected, but the shared
+ * AudioContext (and its EQ instance) is created lazily on first play.
+ * Bands set in that window used to land on a null ref and vanish: the
+ * panel showed the preset, the graph started flat. This handle queues
+ * the latest band set and forwards it once an instance attaches, so
+ * pre-play settings survive graph creation. `pendingBands()` is what
+ * the graph seeds `createEQ` with; `attach(null)` on context teardown
+ * keeps the queue for the rebuilt graph.
+ */
+export interface PendingEQHandle {
+  setBands(bands: EQBand[]): void;
+  applyPreset(name: string): void;
+  getPreampDb(): number;
+  /** Latest queued band set (a copy; safe to hand to `createEQ`). */
+  pendingBands(): EQBand[];
+  /** Bind the live instance, or null when its context is torn down. */
+  attach(instance: EQInstance | null): void;
+}
+
+export function createPendingEQHandle(): PendingEQHandle {
+  let queued: EQBand[] = [];
+  let instance: EQInstance | null = null;
+  const setBands = (bands: EQBand[]) => {
+    queued = bands.map((b) => ({ ...b }));
+    instance?.setBands(queued);
+  };
+  return {
+    setBands,
+    applyPreset(name: string) {
+      const preset = DEFAULT_EQ_PRESETS[name] as EQBand[] | undefined;
+      if (!preset) return;
+      setBands(preset);
+    },
+    getPreampDb: () => instance?.getPreampDb() ?? 0,
+    pendingBands: () => queued.map((b) => ({ ...b })),
+    attach(next: EQInstance | null) {
+      instance = next;
+    },
+  };
+}
+
 /** Create a per-track EQ chain.
  *
  *  Audio graph:

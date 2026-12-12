@@ -84,7 +84,7 @@ interface VizInspectorPanelsProps {
   } | null>;
   audioElRef: RefObject<HTMLAudioElement | null>;
   mainGainRef: RefObject<GainNode | null>;
-  eqRef: RefObject<EQHandle | null>;
+  eqRef: RefObject<EQHandle>;
   openRemixStudio: () => void;
   // AI tab
   loadedPreset: VisualPreset | null;

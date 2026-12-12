@@ -3500,3 +3500,15 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/frontend/src/features/visualizer/components/EqualizerPanel.tsx, docs/knowledge-library/technical/visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026.md, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
 - **Acceptance:** met — grep shows no remaining T-PLT-143/T-PLT-147 citations in the panel or the EQ baseline article; scoped check-all passes.
 - **Last session:** Maya, 2026-12-11 — grade + citation fix on T-PLT-149.
+
+### T-PLT-151 — Master EQ pre-play band drop: panel bands queue until the audio graph exists
+- **Status:** done
+- **Goal:** Close the wiring gap left open by T-PLT-148: the Master EQ panel mounts on track selection, but the shared AudioContext and its EQ instance are created lazily on first play. Bands set in that window landed on a null `eqRef` and vanished — panel showed the preset, graph started flat.
+- **What changed:**
+  - `audioEQ.ts`: new `createPendingEQHandle()` — a panel-facing handle that always exists. It queues the latest band set (copies in and out), forwards to the live instance once attached, resolves presets to queued bands, reports preamp 0 until attached, and keeps the queue across detach so a rebuilt graph reseeds it.
+  - `useAudioGraph.ts`: `eqRef` is now that handle (never null); the live instance moved to an internal `eqInstanceRef`. Graph creation seeds `createEQ` with `pendingBands()`; context teardown detaches the instance but keeps the queue; `resetGraph()` flattens through the handle, clearing queued bands too, so a track change still starts flat in panel and graph alike (T-PLT-148).
+  - `VizInspectorPanels.tsx`: `eqRef` prop type follows (no longer nullable).
+  - Tests: 3 new `createPendingEQHandle` cases (queue-then-seed, forward-after-attach with flat clearing both, queue surviving detach; unknown preset is a no-op). Also corrected two stale task citations in the test file (T-PLT-143 → T-PLT-146 header, T-PLT-147 → T-PLT-149 readout suite).
+- **Files:** packages/frontend/src/features/visualizer/audioEQ.ts, packages/frontend/src/features/visualizer/audioEQ.test.ts, packages/frontend/src/features/visualizer/useAudioGraph.ts, packages/frontend/src/features/visualizer/components/VizInspectorPanels.tsx, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** met — audioEQ tests 14/14; eslint clean on touched files; tsc shows only the 2 pre-existing missing-module errors (RoomCanvas postprocessing); scoped check-all passes. Live confirmation rides on the owner's next pull (select a track, set a preset before pressing play, then play: the preset is audible and the preamp chip engages).
+- **Last session:** Maya, 2026-12-12 — improvements pass on the open EQ wiring item from the 2026-12-11 live investigation.
