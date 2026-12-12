@@ -103,15 +103,23 @@ def _clean_incoming_name(filename: str) -> str:
 
 
 def _find_by_content_id(audio_dir: Path, content_id: str) -> Path | None:
-    """Return an already-stored file whose name carries `content_id`, if any.
+    """Return an already-stored *audio* file whose name carries `content_id`, if any.
 
-    Sorted so the answer does not depend on directory iteration order when a
-    duplicate pair somehow exists.
+    Only audio extensions are considered so a `.json` analysis sidecar (which
+    sorts before the `.m4a`/`.mp3` audio file) is never mistaken for the track
+    and returned as the stored audio filename. Sorted so the answer does not
+    depend on directory iteration order when a duplicate pair somehow exists.
     """
     if not audio_dir.exists():
         return None
     prefix = f"{content_id}_"
-    matches = sorted(p for p in audio_dir.iterdir() if p.is_file() and p.name.startswith(prefix))
+    matches = sorted(
+        p
+        for p in audio_dir.iterdir()
+        if p.is_file()
+        and p.name.startswith(prefix)
+        and p.suffix.lower() in ALLOWED_EXTENSIONS
+    )
     return matches[0] if matches else None
 
 

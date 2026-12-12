@@ -20,6 +20,7 @@ endpoints.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import re
 import shutil
@@ -39,6 +40,10 @@ from .audio_common import (  # noqa: E402
     ALLOWED_EXTENSIONS,
     AUDIO_DIR,
     VIDEO_EXTRACTED_AUDIO_DIR,
+)
+from .audio_state import (  # noqa: E402
+    _clean_incoming_name,
+    _find_by_content_id,
 )
 
 logger = logging.getLogger(__name__)
@@ -104,7 +109,8 @@ async def extract_audio_from_video(body: ExtractAudioRequest) -> dict:
     lands in the audio library so it can be analyzed on the Audio Analysis page.
 
     Optional `start`/`end` (seconds) extract only that segment in one ffmpeg
-    pass, avoiding a second trim call.
+    pass, avoiding a second trim call. Re-extracting the same audio deduplicates
+    by content hash and reuses the existing track instead of writing a second copy.
     """
     from ..services.ffmpeg_tools import probe_media
 
@@ -240,6 +246,25 @@ async def extract_audio_from_video(body: ExtractAudioRequest) -> dict:
     if not dst.exists() or dst.stat().st_size == 0:
         raise HTTPException(status_code=400, detail=f"No audio track in {src.name}")
 
+    # Content-address + dedupe, mirroring _store_video_as_audio so re-extracting
+    # the same video reuses the existing track instead of stacking _1, _2 copies
+    # of identical audio. The stored name is {content_id}_{stem}.ext so the same
+    # audio always resolves to the same filename (stable identity for analysis
+    # cache hits), and machine prefixes are stripped from the human-readable stem.
+    audio_id = hashlib.sha256(dst.read_bytes()).hexdigest()[:8]
+    existing = _find_by_content_id(VIDEO_EXTRACTED_AUDIO_DIR, audio_id)
+    deduplicated = False
+    if existing is not None:
+        # Reuse the existing track; drop the just-written duplicate.
+        dst.unlink(missing_ok=True)
+        dst = existing
+        deduplicated = True
+    else:
+        clean_stem = Path(_clean_incoming_name(src.name)).stem
+        final_dst = VIDEO_EXTRACTED_AUDIO_DIR / f"{audio_id}_{clean_stem}{dst.suffix}"
+        dst.replace(final_dst)
+        dst = final_dst
+
     # Best-effort segment duration: probe the output or derive from bounds.
     seg_duration: float | None = None
     try:
@@ -264,6 +289,7 @@ async def extract_audio_from_video(body: ExtractAudioRequest) -> dict:
         "size_bytes": dst.stat().st_size,
         "render_s": round(time.perf_counter() - started, 1),
         "lossless": lossless,
+        "deduplicated": deduplicated,
         "source_codec": audio_codec,
         "source_sample_rate": audio_rate,
         "segment_start": seg_start,
