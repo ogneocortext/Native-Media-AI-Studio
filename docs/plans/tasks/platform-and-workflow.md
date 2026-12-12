@@ -3383,3 +3383,16 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/backend/app/api/integrations_ollama.py, packages/backend/app/core/ollama_client.py, packages/backend/tests/test_adapter_reasoning.py, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** met — live streaming probe via Atomic/Bolt route: 522 content events incl. 302 thinking events carrying both keys, backend log shows [route=atomic-chat] for the streamed calls; embed_text_batch_concurrent 3×768 PASS. Unit tests 12/12.
 - **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-11 — audit driven by owner question; one real gap found and fixed, rest verified sound live.
+
+### T-PLT-140 — Atomic Chat adapter: flatten generation options (nested options were silently ignored)
+- **Status:** done
+- **Goal:** Owner focus on Atomic Chat (2.6.10, Nemotron Bolt on llama.cpp turboquant, foreground-resident): audit the adapter against the now-live server — its assumptions were written while the service was down for months.
+- **What changed:**
+  - **Measured defect:** `_chat_request`/`_stream_chat` nested generation options under `payload["options"]` (Ollama shape). Atomic Chat's llama-server ignores it: live A/B probe — nested `options.max_tokens=5` generated 529 completion tokens; top-level `max_tokens=5` honored exactly (5). So every Atomic caller's token cap, temperature, and the T-MOD-04 reasoning headroom were silently ineffective. Fix: shared `_build_payload` (deduplicating the two near-identical builders) flattens options to top-level OpenAI fields; `num_ctx` is dropped (probed: neither `num_ctx` nor `n_ctx` is honored per-request — Atomic Chat owns context size in its settings; both silently ignored, no error). The dead num_ctx injection/capping in `chat()`/`generate()` removed.
+  - `_chat_request` now returns `usage` + `prompt_eval_count`/`eval_count` (mirroring the Ollama adapter's shape for hardware_benchmark parity); `generate()` passes through `reasoning_content` and usage instead of dropping them.
+  - Streaming malformed-chunk handler now logs at debug instead of silently continuing.
+  - Verified live post-fix through the real adapter: `options={"max_tokens": 5}` with think on → completion_tokens exactly 205 (5 + 200 headroom).
+  - Evaluated, no change: health_check's real "ping" completion probe (deliberate inference confirmation; 200-checked only), per-call `_discover_model` round-trip (keeps resident-model truth), 300s total timeouts (D75 bounds; probes complete far inside).
+- **Files:** packages/backend/app/adapters/atomic_chat.py, packages/backend/tests/test_adapter_reasoning.py, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Acceptance:** met — headroom tests updated to the top-level contract (260 = 60+200, no `options` key; 60 unchanged when think off); usage passthrough asserted; 12/12 reasoning tests pass; live cap probe PASS (205 tokens); ruff clean.
+- **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-11 — live-shape probes first (models owned_by llama.cpp, reasoning default-on, enable_thinking=false suppresses, ctx params ignored), then the flatten fix.

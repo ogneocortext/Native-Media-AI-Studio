@@ -419,22 +419,10 @@ Generate 3-8 scenes based on the input theme or concept."""
         # Atomic Chat serves tool calling for every model it hosts —
         # no per-model capability gate exists on that server.
 
-        # VRAM-aware num_ctx: default to 8192 on the 8GB workstation.
-        if options is None:
-            options = {}
-        if "num_ctx" not in options:
-            options["num_ctx"] = 8192
-        else:
-            try:
-                requested = int(options["num_ctx"])
-                if requested > 8192:
-                    logger.warning(
-                        "num_ctx %d requested -- capping to 8192 for 8GB VRAM", requested
-                    )
-                    options["num_ctx"] = 8192
-            except Exception:
-                pass
-
+        # NOTE: no num_ctx defaulting/capping here anymore. Atomic Chat owns
+        # context size in its own settings and ignores per-request
+        # num_ctx/n_ctx (measured 2026-12-12) — the old injection was a
+        # silent no-op.
         self._last_model = model
         logger.info(
             "Atomic Chat chat request: model=%s, stream=%s, tools=%d, think=%s [route=atomic-chat]",
@@ -488,6 +476,70 @@ Generate 3-8 scenes based on the input theme or concept."""
             normalized.append(tc)
         return normalized
 
+    @classmethod
+    def _build_payload(
+        cls,
+        messages: list[dict[str, str]],
+        model: str,
+        tools: list[dict[str, Any]] | None,
+        *,
+        think: bool | str | None,
+        format: Any | None,
+        keep_alive: str | int | None,
+        options: dict[str, Any] | None,
+        stream: bool,
+    ) -> dict[str, Any]:
+        """Build the OpenAI-compatible chat payload shared by both paths.
+
+        Generation options are flattened to TOP-LEVEL fields: Atomic
+        Chat's llama-server ignores a nested ``options`` object
+        (measured 2026-12-12: nested ``options.max_tokens=5`` generated
+        529 tokens; top-level ``max_tokens=5`` honored exactly, and the
+        reasoning headroom below was silently ineffective while nested).
+        ``num_ctx`` is dropped — per-request context size is ignored by
+        Atomic Chat (both ``num_ctx`` and ``n_ctx`` probed no-ops);
+        context is owned by Atomic Chat's own settings.
+        """
+        openai_messages: list[dict[str, Any]] = []
+        for m in messages:
+            entry: dict[str, Any] = {"role": m.get("role", "user"), "content": m.get("content", "")}
+            if m.get("tool_calls"):
+                entry["tool_calls"] = cls._normalize_tool_calls(m["tool_calls"])
+            if m.get("tool_call_id"):
+                entry["tool_call_id"] = m["tool_call_id"]
+            openai_messages.append(entry)
+
+        payload: dict[str, Any] = {
+            "model": cls._to_atomic_chat_model(model),
+            "messages": openai_messages,
+            "stream": stream,
+        }
+        if tools:
+            payload["tools"] = tools
+        # Bolt-era thinking policy: map `think` to chat_template_kwargs
+        # (measured: Atomic serves `chat_template_kwargs: {"enable_thinking": ...}`).
+        if think is not None:
+            payload["chat_template_kwargs"] = {"enable_thinking": think}
+        if format is not None:
+            payload["response_format"] = {"type": "json_object"} if format == "json" else format
+        if keep_alive is not None:
+            payload["keep_alive"] = keep_alive
+        if options:
+            opts = dict(options)
+            # Reasoning headroom: ~200 extra tokens so tight budgets don't
+            # starve reasoning and return empty content (measured on Bolt E4B).
+            max_tokens = opts.get("max_tokens")
+            if max_tokens is not None and think is not False:
+                try:
+                    opts["max_tokens"] = int(max_tokens) + 200
+                except (TypeError, ValueError):
+                    pass
+            for key, value in opts.items():
+                if key == "num_ctx":
+                    continue
+                payload[key] = value
+        return payload
+
     async def _chat_request(
         self,
         messages: list[dict[str, str]],
@@ -503,43 +555,11 @@ Generate 3-8 scenes based on the input theme or concept."""
         if not self.base_url or self.base_url == "mock://internal":
             raise RuntimeError("Atomic Chat URL is not configured")
 
-        openai_messages: list[dict[str, Any]] = []
-        for m in messages:
-            entry: dict[str, Any] = {"role": m.get("role", "user"), "content": m.get("content", "")}
-            if m.get("tool_calls"):
-                entry["tool_calls"] = self._normalize_tool_calls(m["tool_calls"])
-            if m.get("tool_call_id"):
-                entry["tool_call_id"] = m["tool_call_id"]
-            openai_messages.append(entry)
-
-        payload: dict[str, Any] = {
-            "model": self._to_atomic_chat_model(model),
-            "messages": openai_messages,
-            "stream": False,
-        }
-        if tools:
-            payload["tools"] = tools
-        # Bolt-era thinking policy: map `think` to chat_template_kwargs
-        # (measured: Atomic serves `chat_template_kwargs: {"enable_thinking": ...}`).
-        # Default thinking ON for reasoning-capable models; OFF only for
-        # format/extraction work with mechanical validation.
-        if think is not None:
-            payload["chat_template_kwargs"] = {"enable_thinking": think}
-        if format is not None:
-            payload["response_format"] = {"type": "json_object"} if format == "json" else format
-        if keep_alive is not None:
-            payload["keep_alive"] = keep_alive
-        if options:
-            # Reasoning headroom: ~200 extra tokens so tight budgets don't
-            # starve reasoning and return empty content (measured on Bolt E4B).
-            opts = dict(options)
-            max_tokens = opts.get("max_tokens")
-            if max_tokens is not None and think is not False:
-                try:
-                    opts["max_tokens"] = int(max_tokens) + 200
-                except (TypeError, ValueError):
-                    pass
-            payload["options"] = opts
+        payload = self._build_payload(
+            messages, model, tools,
+            think=think, format=format, keep_alive=keep_alive,
+            options=options, stream=False,
+        )
 
         session = await self._get_session()
         target = f"{self.base_url.rstrip('/')}/v1/chat/completions"
@@ -556,6 +576,7 @@ Generate 3-8 scenes based on the input theme or concept."""
             choice = (data.get("choices") or [{}])[0]
             message = choice.get("message", {}) or {}
             reasoning = message.get("reasoning_content", "")
+            usage = data.get("usage") or {}
             return {
                 "model": data.get("model", model),
                 "created_at": data.get("created"),
@@ -566,6 +587,11 @@ Generate 3-8 scenes based on the input theme or concept."""
                 },
                 "reasoning_content": reasoning,
                 "done": True,
+                # Inference counters, mirroring the Ollama adapter's shape
+                # (hardware_benchmark reads eval/prompt counts from here).
+                "usage": usage,
+                "prompt_eval_count": usage.get("prompt_tokens"),
+                "eval_count": usage.get("completion_tokens"),
             }
 
     async def _stream_chat(
@@ -583,43 +609,11 @@ Generate 3-8 scenes based on the input theme or concept."""
         if not self.base_url or self.base_url == "mock://internal":
             raise RuntimeError("Atomic Chat URL is not configured")
 
-        openai_messages: list[dict[str, Any]] = []
-        for m in messages:
-            entry: dict[str, Any] = {"role": m.get("role", "user"), "content": m.get("content", "")}
-            if m.get("tool_calls"):
-                entry["tool_calls"] = self._normalize_tool_calls(m["tool_calls"])
-            if m.get("tool_call_id"):
-                entry["tool_call_id"] = m["tool_call_id"]
-            openai_messages.append(entry)
-
-        payload: dict[str, Any] = {
-            "model": self._to_atomic_chat_model(model),
-            "messages": openai_messages,
-            "stream": True,
-        }
-        if tools:
-            payload["tools"] = tools
-        # Bolt-era thinking policy: map `think` to chat_template_kwargs
-        # (measured: Atomic serves `chat_template_kwargs: {"enable_thinking": ...}`).
-        # Must match the non-streaming path (_chat_request) exactly.
-        if think is not None:
-            payload["chat_template_kwargs"] = {"enable_thinking": think}
-        if format is not None:
-            payload["response_format"] = {"type": "json_object"} if format == "json" else format
-        if keep_alive is not None:
-            payload["keep_alive"] = keep_alive
-        if options:
-            # Reasoning headroom: ~200 extra tokens so tight budgets don't
-            # starve reasoning and return empty content (measured on Bolt E4B).
-            # Must match the non-streaming path (_chat_request) exactly.
-            opts = dict(options)
-            max_tokens = opts.get("max_tokens")
-            if max_tokens is not None and think is not False:
-                try:
-                    opts["max_tokens"] = int(max_tokens) + 200
-                except (TypeError, ValueError):
-                    pass
-            payload["options"] = opts
+        payload = self._build_payload(
+            messages, model, tools,
+            think=think, format=format, keep_alive=keep_alive,
+            options=options, stream=True,
+        )
 
         session = await self._get_session()
         target = f"{self.base_url.rstrip('/')}/v1/chat/completions"
@@ -659,6 +653,9 @@ Generate 3-8 scenes based on the input theme or concept."""
                         "done": choice.get("finish_reason") is not None,
                     }
                 except Exception:
+                    # Malformed SSE line: skip it, but leave a trace — a
+                    # silently dropped stream hole is undebuggable later.
+                    logger.debug("Atomic Chat stream: skipping malformed chunk: %r", text[:200])
                     continue
 
     async def generate(self, params: dict[str, Any]) -> dict[str, Any]:
@@ -703,17 +700,8 @@ Generate 3-8 scenes based on the input theme or concept."""
         elif model is None:
             model = self._default_model
 
-        # VRAM-aware num_ctx: default to 8192 on the 8GB workstation.
-        if "num_ctx" not in options:
-            options["num_ctx"] = 8192
-        else:
-            try:
-                requested = int(options["num_ctx"])
-                if requested > 8192:
-                    logger.warning("generate num_ctx %d capped to 8192 for 8GB VRAM", requested)
-                    options["num_ctx"] = 8192
-            except Exception:
-                pass
+        # No num_ctx defaulting here: Atomic Chat ignores per-request
+        # context-size params (measured 2026-12-12) — see _build_payload.
 
         self._last_model = model
         self.set_activity(model, "generate", (system or prompt)[:80])
@@ -730,8 +718,12 @@ Generate 3-8 scenes based on the input theme or concept."""
             )
             return {
                 "response": result.get("message", {}).get("content", ""),
+                "reasoning_content": result.get("reasoning_content", ""),
                 "model": result.get("model", model),
                 "done": result.get("done", True),
+                "usage": result.get("usage"),
+                "prompt_eval_count": result.get("prompt_eval_count"),
+                "eval_count": result.get("eval_count"),
             }
         finally:
             self.clear_activity(model)

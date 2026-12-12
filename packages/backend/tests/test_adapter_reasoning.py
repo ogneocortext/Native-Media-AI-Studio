@@ -102,6 +102,7 @@ async def test_atomic_preserves_reasoning_content():
                 },
             }
         ],
+        "usage": {"prompt_tokens": 11, "completion_tokens": 42, "total_tokens": 53},
     }
 
     async def _coro(adapter, session):
@@ -122,6 +123,11 @@ async def test_atomic_preserves_reasoning_content():
     assert result["reasoning_content"] == "Step 1: divide both sides by 2"
     assert result["message"]["content"] == "10"
     assert result["model"] == "nvidia/Nemotron-3_5-Bolt-E4B-Q4_K_M"
+    # Usage counters surface in the Ollama-adapter shape (eval/prompt counts)
+    # so hardware_benchmark-style consumers work identically on both adapters.
+    assert result["prompt_eval_count"] == 11
+    assert result["eval_count"] == 42
+    assert result["usage"]["total_tokens"] == 53
 
 
 @pytest.mark.asyncio
@@ -245,9 +251,12 @@ async def test_atomic_adds_reasoning_headroom():
 
     payload = session.last_payload
     assert payload is not None
-    opts = payload.get("options", {})
-    assert opts.get("max_tokens") == 260, (
-        f"expected max_tokens 260 (60 + 200 headroom), got {opts.get('max_tokens')}"
+    # Generation options go TOP-LEVEL (OpenAI shape): Atomic Chat's
+    # llama-server ignores a nested `options` object (measured 2026-12-12:
+    # nested max_tokens=5 generated 529 tokens; top-level honored exactly).
+    assert "options" not in payload
+    assert payload.get("max_tokens") == 260, (
+        f"expected max_tokens 260 (60 + 200 headroom), got {payload.get('max_tokens')}"
     )
 
 
@@ -280,8 +289,8 @@ async def test_atomic_no_headroom_when_think_false():
 
     payload = session.last_payload
     assert payload is not None
-    opts = payload.get("options", {})
-    assert opts.get("max_tokens") == 60
+    assert "options" not in payload
+    assert payload.get("max_tokens") == 60
 
 
 # ---------------------------------------------------------------------------
