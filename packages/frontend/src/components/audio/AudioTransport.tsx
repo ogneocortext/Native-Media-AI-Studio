@@ -1,5 +1,5 @@
 import { Pause, Play, Volume2, VolumeX } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { formatTime } from "../../utils/format";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -58,13 +58,32 @@ export function AudioTransport({
   const [rate, setRate] = useState(1);
   const scrubbingRef = useRef(false);
 
+  const resolveTarget = useCallback(
+    () => (src ? ownedRef.current : (audioRef?.current ?? null)),
+    [src, audioRef],
+  );
+
   // Resolve the element to drive. Owned elements are picked up through the
   // ref after commit; external refs are re-read every commit so a remounted
   // element (track change) re-attaches without a transport re-key.
   useEffect(() => {
-    const next = src ? ownedRef.current : (audioRef?.current ?? null);
+    const next = resolveTarget();
     setEl((prev) => (prev === next ? prev : next));
   });
+
+  // Commit-driven resolution misses swaps that happen while the page is
+  // quiet (T-VIZ-92): on a track change the cached element can outlive its
+  // replacement -- the readout kept the previous track's duration and Play
+  // silently targeted the dead element (its blob src already revoked). A
+  // cheap reconciler re-checks the ref so the transport always drives the
+  // live element; the state setter bails out when nothing changed.
+  useEffect(() => {
+    const id = setInterval(() => {
+      const next = resolveTarget();
+      setEl((prev) => (prev === next ? prev : next));
+    }, 400);
+    return () => clearInterval(id);
+  }, [resolveTarget]);
 
   useEffect(() => {
     if (!el) return;
@@ -105,35 +124,45 @@ export function AudioTransport({
     };
   }, [el]);
 
+  // Handlers resolve the element fresh at interaction time (T-VIZ-92):
+  // a click must never land on a detached element the state has not
+  // caught up with yet.
+  const liveEl = () => resolveTarget() ?? el;
+
   const toggle = () => {
-    if (!el) return;
-    if (el.paused) void el.play().catch(() => undefined);
-    else el.pause();
+    const target = liveEl();
+    if (!target) return;
+    if (target.paused) void target.play().catch(() => undefined);
+    else target.pause();
   };
 
   const seek = (value: number) => {
-    if (!el) return;
-    el.currentTime = value;
+    const target = liveEl();
+    if (!target) return;
+    target.currentTime = value;
     setCurrent(value);
   };
 
   const setVol = (value: number) => {
-    if (!el) return;
-    el.volume = value;
-    el.muted = value === 0 ? el.muted : false;
+    const target = liveEl();
+    if (!target) return;
+    target.volume = value;
+    target.muted = value === 0 ? target.muted : false;
     setVolume(value);
-    setMuted(el.muted);
+    setMuted(target.muted);
   };
 
   const toggleMute = () => {
-    if (!el) return;
-    el.muted = !el.muted;
-    setMuted(el.muted);
+    const target = liveEl();
+    if (!target) return;
+    target.muted = !target.muted;
+    setMuted(target.muted);
   };
 
   const changeRate = (value: number) => {
-    if (!el) return;
-    el.playbackRate = value;
+    const target = liveEl();
+    if (!target) return;
+    target.playbackRate = value;
     setRate(value);
   };
 
@@ -179,7 +208,15 @@ export function AudioTransport({
         <span className="viz-time-readout text-xs">
           {formatTime(current)} / {formatTime(duration)}
         </span>
-        <div className="viz-progress-bar relative" onPointerDown={() => { scrubbingRef.current = true; }} onPointerUp={() => { scrubbingRef.current = false; }}>
+        <div
+          className="viz-progress-bar relative"
+          onPointerDown={() => {
+            scrubbingRef.current = true;
+          }}
+          onPointerUp={() => {
+            scrubbingRef.current = false;
+          }}
+        >
           <input
             type="range"
             min={0}
