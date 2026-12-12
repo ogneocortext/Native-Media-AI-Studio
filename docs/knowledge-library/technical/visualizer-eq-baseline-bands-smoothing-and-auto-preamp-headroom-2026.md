@@ -104,6 +104,29 @@ stable ids so index-based panel mapping stays aligned.
   calls, clamp behavior, preamp arithmetic for stacked boosts and
   cuts-only unity, and preset application.
 
+## Panel interface (2026-12-12 follow-up, T-PLT-147)
+
+The engine improvements are invisible without surfacing them, so
+`EqualizerPanel` gained three small affordances:
+
+- **Auto-preamp readout.** When the compensated preamp is below
+  −0.1 dB, an amber `Preamp −X.X dB` chip appears next to the panel
+  title (master-EQ mode, from `EQInstance.getPreampDb()`). Users
+  boosting see *why* overall level dropped — otherwise the
+  compensation reads as a bug ("it got quieter").
+- **Center detent.** Slider gains within ±0.4 dB of zero snap to
+  exact 0 (`snapGainToCenter`), so returning a band to flat by ear
+  is reliable. The engine still accepts any in-range gain; snap is
+  purely a UI affordance in `handleBandChange`.
+- **Double-click a slider to reset that band to 0 dB** — standard
+  mixer UX, works on every band row.
+
+Verified live in the browser (Pro view → EQ tab → bassBoost):
+chip reads `Preamp -6.1 dB` for Sub +6 / Low +4 / High −3, and the
+panel layout holds at drawer width. The stem/pro-mixer EQs share
+the engine (smoothing/clamps/preamp) but have no readout chip —
+their strips are gain-staged per channel already.
+
 ## Sources
 
 - MDN, BiquadFilterNode (filter-type parameter table).

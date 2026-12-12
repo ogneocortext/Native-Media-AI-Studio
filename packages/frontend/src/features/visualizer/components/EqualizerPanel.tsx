@@ -10,7 +10,13 @@
 import type React from "react";
 import { useCallback, useState, useMemo } from "react";
 import { ChevronDown } from "lucide-react";
-import { DEFAULT_EQ_PRESETS, type EQBand, EQ_MIN_DB, EQ_MAX_DB } from "../audioEQ";
+import {
+  DEFAULT_EQ_PRESETS,
+  EQ_MAX_DB,
+  EQ_MIN_DB,
+  snapGainToCenter,
+  type EQBand,
+} from "../audioEQ";
 import { usePanelCollapsed } from "../usePanelCollapsed";
 
 export interface EqualizerPanelProps {
@@ -18,6 +24,7 @@ export interface EqualizerPanelProps {
   eqRef?: React.MutableRefObject<{
     setBands: (bands: EQBand[]) => void;
     applyPreset: (name: string) => void;
+    getPreampDb?: () => number;
   } | null>;
   /** Controlled band state for stems or external ownership. */
   bands?: EQBand[];
@@ -114,7 +121,10 @@ export function EqualizerPanel({
 
   const handleBandChange = useCallback(
     (index: number, patch: Partial<EQBand>) => {
-      const next = bands.map((b, i) => (i === index ? { ...b, ...patch } : b));
+      // Center detent: near-zero gain snaps to exact 0 (T-PLT-147).
+      const effective =
+        patch.gain !== undefined ? { ...patch, gain: snapGainToCenter(patch.gain) } : patch;
+      const next = bands.map((b, i) => (i === index ? { ...b, ...effective } : b));
       setBands(next);
       setActivePreset(null);
       setHasInteracted(true);
@@ -189,6 +199,14 @@ export function EqualizerPanel({
         </button>
         {bodyOpen && (
           <div className="flex items-center gap-1">
+            {(eqRef?.current?.getPreampDb?.() ?? 0) < -0.1 && (
+              <span
+                className="text-[10px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-200"
+                title="Automatic preamp: input is pulled down by the worst-case stacked boost so the output cannot clip (engine-side, T-PLT-143)"
+              >
+                Preamp {eqRef?.current?.getPreampDb?.().toFixed(1)} dB
+              </span>
+            )}
             <button
               onClick={handleReset}
               className="text-[10px] px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-white"
@@ -248,6 +266,8 @@ export function EqualizerPanel({
                   step={0.5}
                   value={band.gain}
                   onChange={(e) => handleBandChange(idx, { gain: parseFloat(e.target.value) })}
+                  onDoubleClick={() => handleBandChange(idx, { gain: 0 })}
+                  title="Double-click to reset this band to 0 dB"
                   className="flex-1 h-1 accent-emerald-400"
                   aria-label={`${BAND_LABELS[idx] ?? band.id} gain`}
                 />

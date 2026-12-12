@@ -3480,3 +3480,15 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/frontend/src/features/visualizer/components/VizInspectorPanels.tsx, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
 - **Acceptance:** met — scoped check-all passes; live confirmation rides on the owner's next pull (switch tracks after setting EQ bands: panel and sound both start flat).
 - **Last session:** Maya, 2026-12-11 — live-EQ defect fix, unblocked once Ember's T-PLT-146 EQ pass landed and was graded.
+
+### T-PLT-149 — EQ panel interface: auto-preamp readout, center snap, double-click reset
+- **Status:** done
+- **Goal:** Owner direction: improve the Visualizer EQ panel interface where beneficial, now that T-PLT-146's engine gained smoothing + auto-preamp the UI didn't surface.
+- **What changed:**
+  - `audioEQ.ts`: `EQInstance.getPreampDb()` exposes the applied auto-preamp (≤0 dB, 0 = unity); `snapGainToCenter(gain)` pure helper (±0.4 dB → exact 0).
+  - `EqualizerPanel.tsx`: amber `Preamp −X.X dB` chip in the panel header whenever compensation engages (< −0.1 dB, master-EQ mode via eqRef) so boosted-quieting reads as headroom protection, not a bug; slider gains snap to center detent in `handleBandChange`; double-clicking a band slider resets that band to 0 dB.
+  - Tests: getPreampDb (stacked boosts ≈ −12 dB for two flat +6 bands in the fake graph, 0 for cuts/flat, tracks changes) and snapGainToCenter boundaries — 11/11 audioEQ tests pass. Browser-verified live (Pro view → EQ tab → bassBoost): chip reads "Preamp -6.1 dB" with Sub +6.0 / Low +4.0 / High −3.0 settled, layout clean at drawer width.
+  - KB article gains a Panel interface section recording the three affordances and what was deliberately not added (no freq/Q editing UI, no visible preamp *control* — compensation stays automatic; stem/pro strips share the engine smoothing/clamps/preamp but have no readout chip).
+- **Files:** packages/frontend/src/features/visualizer/audioEQ.ts, packages/frontend/src/features/visualizer/audioEQ.test.ts, packages/frontend/src/features/visualizer/components/EqualizerPanel.tsx, docs/knowledge-library/technical/visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026.md, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Acceptance:** met — tests 11/11; scoped lint+type pass; live browser verification with screenshot (bassBoost → Preamp −6.1 dB chip visible, panel layout intact).
+- **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-12 — interface follow-up to T-PLT-146 at owner direction.

@@ -45,6 +45,8 @@ export interface EQInstance {
   setBands(bands: EQBand[]): void;
   /** Apply a named preset. */
   applyPreset(name: string): void;
+  /** Currently applied auto-preamp, in dB (≤ 0; 0 = unity/no compensation). */
+  getPreampDb(): number;
   /** Release nodes from the graph. */
   dispose(): void;
 }
@@ -121,6 +123,12 @@ function sanitizeBand(band: EQBand, sampleRate: number): EQBand {
   };
 }
 
+/** Snap near-zero gains to exact 0 so sliders find center detent easily.
+ * UI affordance only — the engine itself accepts any gain in range. */
+export function snapGainToCenter(gain: number, epsilon = 0.4): number {
+  return Math.abs(gain) <= epsilon ? 0 : gain;
+}
+
 /** Create a per-track EQ chain.
  *
  *  Audio graph:
@@ -134,6 +142,7 @@ export function createEQ(ctx: AudioContext, bands: EQBand[] = []): EQInstance {
   const input = ctx.createGain();
   const output = ctx.createGain();
   const filters: BiquadFilterNode[] = [];
+  let preampGain = 1;
 
   const syncFilters = (next: EQBand[]) => {
     // Remove excess filters
@@ -214,7 +223,8 @@ export function createEQ(ctx: AudioContext, bands: EQBand[] = []): EQInstance {
     // cumulative boost so stacked bands cannot clip the destination.
     // Cuts-only settings measure peak <= 1, so preamp stays at unity and
     // loudness is untouched. Smoothed like every other live param.
-    input.gain.setTargetAtTime(computePreampGain(), ctx.currentTime, EQ_SMOOTH_TIME_CONSTANT);
+    preampGain = computePreampGain();
+    input.gain.setTargetAtTime(preampGain, ctx.currentTime, EQ_SMOOTH_TIME_CONSTANT);
   };
 
   const applyPreset = (name: string) => {
@@ -249,5 +259,13 @@ export function createEQ(ctx: AudioContext, bands: EQBand[] = []): EQInstance {
   // Initialize with requested bands
   setBands(bands);
 
-  return { input, output, filters, setBands, applyPreset, dispose };
+  return {
+    input,
+    output,
+    filters,
+    setBands,
+    applyPreset,
+    getPreampDb: () => (preampGain > 0 ? 20 * Math.log10(preampGain) : 0),
+    dispose,
+  };
 }

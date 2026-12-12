@@ -7,7 +7,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createEQ, EQ_SMOOTH_TIME_CONSTANT, type EQBand } from "./audioEQ";
+import { createEQ, EQ_SMOOTH_TIME_CONSTANT, snapGainToCenter, type EQBand } from "./audioEQ";
 
 class FakeParam {
   value: number;
@@ -147,5 +147,37 @@ describe("presets", () => {
     expect(eq.filters).toHaveLength(3);
     eq.applyPreset("does-not-exist");
     expect(eq.filters).toHaveLength(3);
+  });
+});
+
+describe("getPreampDb (panel readout, T-PLT-147)", () => {
+  it("reports the compensated dB for stacked boosts", () => {
+    const eq = createEQ(fakeCtx(), [band({ gain: 6 }), band({ id: "b", frequency: 2000, gain: 6 })]);
+    // Two flat +6dB bands -> combined peak +12dB -> preamp -12dB.
+    expect(eq.getPreampDb()).toBeCloseTo(-12, 5);
+  });
+
+  it("reports 0 for cuts-only and flat settings", () => {
+    const cuts = createEQ(fakeCtx(), [band({ gain: -6 })]);
+    expect(cuts.getPreampDb()).toBe(0);
+    const flat = createEQ(fakeCtx(), []);
+    expect(flat.getPreampDb()).toBe(0);
+  });
+
+  it("tracks band changes", () => {
+    const eq = createEQ(fakeCtx(), [band({ gain: 6 })]);
+    expect(eq.getPreampDb()).toBeCloseTo(-6, 5);
+    eq.setBands([]);
+    expect(eq.getPreampDb()).toBe(0);
+  });
+});
+
+describe("snapGainToCenter", () => {
+  it("snaps near-zero gains to exact 0 only", () => {
+    expect(snapGainToCenter(0.3)).toBe(0);
+    expect(snapGainToCenter(-0.4)).toBe(0);
+    expect(snapGainToCenter(0.5)).toBe(0.5);
+    expect(snapGainToCenter(6)).toBe(6);
+    expect(snapGainToCenter(-6)).toBe(-6);
   });
 });
