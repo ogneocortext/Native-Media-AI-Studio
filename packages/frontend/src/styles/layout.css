@@ -260,10 +260,14 @@
      inside it; a positioned page root later in the DOM (.viz-page is
      position:relative with an opaque background) then paints over the
      panel where it drops into the main area — the dropdown opened in
-     the DOM but rendered invisibly on the Visualizer page. z-index: 100
-     sits above page content and below the modal tier (200–300). */
+     the DOM but rendered invisibly on the Visualizer page (T-PLT-144).
+     z-index: 170 (T-PLT-145): the Visualizer's own in-page toolbar
+     (.viz-topbar) sits at z-index: 160 so its menus clear the overlay
+     scrim, and at 100 it painted over the panel's title row — heading,
+     preferences gear and close button unreachable. 170 clears page
+     chrome and stays below the modal tier (200–300). */
   position: relative;
-  z-index: 100;
+  z-index: 170;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -343,9 +347,13 @@
   padding: 0.75rem;
   border-radius: var(--radius-lg);
   border: 1px solid var(--viz-glass-border-subtle);
-  background: var(--viz-glass-bg-raised);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  /* Opaque composite (T-PLT-145): the glass token alone is 90% alpha and
+     the panel's backdrop-filter cannot sample the page backdrop from
+     inside the topbar's backdrop root, so page text ghosted through the
+     panel unblurred. The glass tint is layered over a solid base of the
+     token's own hue — same look, nothing shows through. */
+  background:
+    linear-gradient(var(--viz-glass-bg-raised), var(--viz-glass-bg-raised)), oklch(23% 0.012 260);
   box-shadow:
     0 10px 30px oklch(0% 0 0 / 0.5),
     inset 0 1px 0 color-mix(in oklch, var(--viz-glass-text-1) 8%, transparent);

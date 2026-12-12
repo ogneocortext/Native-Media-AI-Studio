@@ -13,9 +13,15 @@ export function NotificationPanel({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
-        onClose();
-      }
+      const target = e.target as Node;
+      if (panelRef.current && panelRef.current.contains(target)) return;
+      // The bell lives outside the panel but inside the same wrap
+      // (T-PLT-145): treating its mousedown as an outside click closed
+      // the panel, and the bell's own click handler then toggled it back
+      // open from the stale state — the panel could never be closed by
+      // clicking the bell. The bell's toggle owns wrap clicks.
+      if ((target as HTMLElement).closest?.(".notification-bell-wrap")) return;
+      onClose();
     };
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
