@@ -5,11 +5,13 @@ import type { VizProps } from "./types";
 import { getTrackFeatures } from "../trackFeatures";
 import { makeAudioReactiveMaterialTSL, updateAudioReactiveMaterialTSL } from "../VisualizationFX";
 import { setPositionAttribute, useDisposeOnUnmount, getStemEnergy, isWebGPURendererInstance } from "./helpers";
-import { attackRelease, beatSnap, energyHue, gammaDrive, rolloff } from "./vizMotion";
+import { attackRelease, beatSnap, energyHue, gammaDrive, lerpHue, rolloff } from "./vizMotion";
+import { useLrcViz } from "../LrcVizController";
 
 /** Link radius (world units) for the connection graph. */
 const LINK_RANGE = 2.3;
 const LINK_RANGE_SQ = LINK_RANGE * LINK_RANGE;
+const SECTION_HUE_BLEND = 0.35;
 
 // =============================================================================
 // NEURAL — Network nodes with connection lines, dramatic audio reactivity
@@ -34,6 +36,11 @@ export function FrequencyRings({
   const rotRef = useRef(0);
   const beatPulse = useRef(0);
   const stemEnergyRef = useRef({ vocals: 0, drums: 0, bass: 0, other: 0 });
+  // Section-driven palette: LrcVizController lerps currentColor toward the
+  // verse/chorus/drop color every frame; the link tint below blends toward
+  // it so a section change reads as a recolor, not just a scale.
+  const lrcViz = useLrcViz();
+  const sectionHslRef = useRef({ h: 0, s: 0, l: 0 });
 
   const { gl } = useThree();
   const isWebGPU = isWebGPURendererInstance(gl);
@@ -118,6 +125,9 @@ export function FrequencyRings({
         : beatPulse.current;
     // Energy-driven hue: cool at rest → warm when loud
     const eHue = energyHue(features.energy);
+    // Section hue for this frame (shortest-arc blended into the link hue).
+    lrcViz.currentColor.getHSL(sectionHslRef.current);
+    const secHue = sectionHslRef.current.h;
 
     // Shared node material — update once per frame, not once per node.
     // (The old code wrote the same uniforms 36×/frame inside the loop; the
@@ -231,6 +241,15 @@ export function FrequencyRings({
         features.brightness * 0.5 +
         beatPulse.current * 0.3 +
         stemEnergyRef.current.other * 0.2;
+      // Palette join (T-VIZ-91): the web's color was fixed indigo while the
+      // nodes beside it warm with energy — tint it toward the frame hue
+      // each frame, so a beat reads as a color thump across the web, not
+      // just a brightness swell.
+      (lineRef.current.material as THREE.LineBasicMaterial).color.setHSL(
+        lerpHue(eHue + 0.05 + beatPulse.current * 0.1, secHue, SECTION_HUE_BLEND),
+        0.9,
+        0.6,
+      );
     }
 
     // Shockwave ring expands from center on beat
