@@ -117,6 +117,10 @@ line here is an incomplete decision.
 - `D89` **Local model roster refresh: bonsai-2 adopted, granite removed, vision fallback restored** (2026-11-29) — `bonsai-2:9b`/`:4b` (Prism ML ternary) pulled and verified; `ibm/granite4.2:3b` removed as do-not-re-pull; `qwen3-vl:4b-instruct` wired as `vision.py` fallback; all 8 chat-capable locals verified into the AI Tools picker.
 - `D90` **Tailnet addresses are agent-local only** (2026-12-09) — The rig's tailnet IPv4/hostname and the cloud agent's tailnet IP live ONLY in gitignored `config/local.json`; tracked files carry `${TAILSCALE_IPV4}`/`${MAYA_CLIENT_IPV4}`/`<tailnet-hostname>` placeholders, resolved at startup by backend (`core/config.py`), Vite, and `manage-servers.ps1`. `tailscale serve` mappings stay in tailscaled state (load-bearing, ACL-gated). Enforced by `tools/check-no-tailnet.py`; history rewrite via `tools/rewrite-tailnet-history.py` (dry-run proven, force-push still needs the owner's explicit go + fleet window).
 - `D91` **A generation is an immutable root; everything after it is a child** (2026-12-10) — A keeper generation never re-rolls the same way, so the captured generation is never overwritten or risked; master passes, remixes, edits, and video cuts branch off it as children, and quality is maximized through the children.
+- `D92` **Startup waits on readiness, not artificial timers** (2026-12-11) — `Wait-ForPort` ends on port-listen or spawned-process exit; no deadline cap (slow cold starts are not failures, crashes fail fast). Timing lines land in `output/logs/<service>.startup.log`; previous logs rotate to `.bak` (keep 5) before spawn.
+- `D93` **Route-snapshot gate guards the API surface** (2026-12-11) — `tools/check-route-snapshot.py` diffs the live OpenAPI surface against committed `tools/route-snapshot.txt` in the gate suite; dropped decorators (invisible to imports/types/arch) fail the gate, intentional changes regenerate the snapshot in the same commit.
+- `D94` **VRAM residency flags are truthful per backend** (2026-12-11) — Offload sites clear `_ollama_loaded`/`_atomic_chat_loaded` only when that backend's unload actually returned models; Atomic Chat on native llama-server (no unload API) keeps its flag set while resident.
+- `D95` **Ollama 0.40.22: patch-level, verified live, no surface change** (2026-12-11) — Adopt by upgrade; smoke-verified on this rig (embed dims 768×2, licenses/capabilities intact, Pascal sm_61 chat works). EmbeddingGemma 2 image-embedding budget change does not touch this repo's text-only path.
 
 **Open / in evaluation / resolved questions**
 
@@ -2836,4 +2840,101 @@ line here is an incomplete decision.
   parent root, so a keeper can always be traced back to the exact take it
   came from. No workflow may mutate the captured root in place. This is
   the lineage shape behind D28 (the studio as post-production for mini
-  drafts): the drafts are the roots, the studio's work is the children.
+  drafts): the   drafts are the roots, the studio's work is the children.
+
+---
+
+### D92 — Startup waits on readiness, not artificial timers (2026-12-11)
+
+- **Status:** Decided
+- **Context:** `Wait-ForPort` capped every service startup at a fixed
+  deadline (180s backend/frontend, 300s ComfyUI, 30s zonos3, 15s default).
+  The caps served no readiness purpose: a crashed process burned the full
+  window before being reported dead, and a healthy slow cold start
+  (ComfyUI ~4 min measured) risked false failure at the cap. Owner
+  direction 2026-12-11: startup should not have an artificial timer that
+  isn't serving any practical purpose.
+- **Decision:** No deadline. The wait ends on the two real signals — the
+  port entering LISTEN (success, returned immediately) or the spawned
+  process exiting (fail fast). Poll interval and 15s progress logs remain
+  as reporting only. The same principle replaced the fixed 2-try HTTP
+  probe after bind and Pocket TTS's fixed 45s launch window with
+  poll-until-ready-or-exit. Startup outcome/timing lines are mirrored to
+  `output/logs/<service>.startup.log`, and previous service logs rotate
+  to `<name>.<timestamp>.bak` (keep 5) before spawn so a restart never
+  destroys the crashed run's diagnostics.
+- **Consequences:** Startup latency is whatever the service actually
+  takes; failures surface at crash time with the log path named. A
+  process that stays alive but never binds waits indefinitely (progress
+  logs every 15s) — accepted, since a wedged-but-alive process is
+  diagnosable from its log, whereas a timer cap only manufactured
+  false failures. (T-PLT-129/T-PLT-132.)
+
+---
+
+### D93 — Route-snapshot gate guards the API surface (2026-12-11)
+
+- **Status:** Decided
+- **Context:** During the T-PLT-120 decomposition, two route decorators
+  were silently lost by line-range file edits. Nothing caught them:
+  imports, types, arch and ruff all stay green when a decorator line
+  disappears — the route simply stops existing. Only a hand-rolled
+  before/after OpenAPI diff (525 → 523 operations) exposed it, twice.
+- **Decision:** `tools/check-route-snapshot.py` runs in the gate suite
+  (`route-snapshot` gate, after `routes`): it dumps the sorted
+  `METHOD path` rows from `app.openapi()` and diffs them against the
+  committed `tools/route-snapshot.txt`. Intentional API changes
+  regenerate the snapshot (`--write`) in the same commit, so the
+  snapshot diff in review is the API-surface diff.
+- **Consequences:** Lost-decorator regressions fail pre-push instead of
+  surfacing as 404s in use. The snapshot is a committed artifact that
+  must be regenerated deliberately — a stale snapshot fails loudly with
+  the exact +/- lines. (T-PLT-130.)
+
+---
+
+### D94 — VRAM residency flags are truthful per backend (2026-12-11)
+
+- **Status:** Decided
+- **Context:** Atomic Chat 2.6.10 runs Nemotron Bolt on its own
+  llama-server (llama.cpp turboquant), which exposes no unload API:
+  `_unload_atomic_chat_models` correctly returns `[]` and leaves the
+  model resident. But every offload site then cleared
+  `_atomic_chat_loaded` unconditionally, so the manager recorded Bolt
+  as unloaded while it still occupied VRAM — and could reload Ollama
+  on top of it on the 8 GB card.
+- **Decision:** A residency flag is cleared only when that backend's
+  unload actually returned models (`_mark_backends_unloaded` /
+  `_offload_resident_backends`). Backends without an unload API keep
+  their flag set; the manager then knows VRAM is still spoken for and
+  reports insufficiency honestly instead of double-committing.
+  Preflight rechecks poll briefly after offloading, because Ollama
+  eviction is async (immediate recheck read 765MB free against 6474MB
+  seconds later, measured live).
+- **Consequences:** Ollama remains the unloadable lever next to a
+  foreground Atomic Chat; Atomic Chat residency ends only in its own
+  UI, and the manager says so in logs instead of pretending. Applies
+  to all eight offload sites. (T-PLT-136/T-PLT-137/T-PLT-138.)
+
+---
+
+### D95 — Ollama 0.40.22: patch-level, verified live, no surface change (2026-12-11)
+
+- **Status:** Decided
+- **Context:** The rig updated Ollama 0.40.21 → 0.40.22. The repo's last
+  verification was against 0.40.21 (2026-12-04), so the delta was one
+  patch release. Its items are mostly MLX/Apple (conversation paging,
+  DeepSeek V4.1 Flash, Inkling 2 Mini) plus a B300 sm103 Windows CUDA
+  preset, llama.cpp bumps, and EmbeddingGemma 2 image embeddings moving
+  to the reference 280-token budget.
+- **Decision:** Adopt by upgrade; no code change. Smoke-verified live on
+  this rig (Windows, GTX 1070 Ti sm_61): `/api/tags`, `/api/embed`
+  (nomic-embed-text:v1.5 and embeddinggemma-2:270m both 768-dim),
+  `/api/show` (licenses present, capabilities intact, runner
+  `llamacpp`), `/api/chat` on llama3.1:8b — Pascal sm_61 remains in the
+  Windows CUDA build. The EmbeddingGemma change targets image
+  embeddings; this repo's embedding use is text-only, dims verified
+  unchanged.
+- **Consequences:** No index rebuild or client change needed for
+  0.40.22. Recorded in `ollama_client.py`'s version-note block following
+  the D35/D81/D85 pattern. (T-PLT-133.)

@@ -185,20 +185,29 @@ Native-Media-AI-Studio/
   `/nsfw` is served and whether its nav entry exists; `GET /api/outputs/nsfw`
   answers `[]` while it is off. Never re-add client-only hiding, and never
   flag items programmatically: the owner flags his own, one item at a time.
-- **`/api/audio` is four modules, not one** (D15): `audio.py` (upload, analysis
-  endpoints, cache, JSON index), `audio_stems.py` (separation), `audio_edit.py`
-  (extract/rename/trim/file serving), `audio_analysis.py` (result builder,
-  suggestions, section labelling — **no routes**). Put a new endpoint in the
-  module matching its responsibility, not in `audio.py` by default. All three
-  routers are registered in `main.py`; register a new one there or its routes
-  vanish silently. `tools/snapshot-audio-routes.py --check` guards the surface —
-  but it **cannot** catch a missing import, because OpenAPI is generated from
-  decorators and never runs a handler body. After moving code under `app/api/`,
-  call the endpoints. There is now a fifth: `audio_remix.py`
-  (`/api/audio/remix/*`).
+- **`/api/audio` is a router family, not one module** (D15, split T-PLT-120):
+  `audio.py` is the composition root (builds the `/api/audio` router, includes
+  the sub-routers, re-exports shared names); endpoints live in
+  `audio_library.py` (list/search/dedup/summary/cleanup),
+  `audio_upload.py` (upload), `audio_analysis_routes.py`
+  (analyze/beat-map/CUDA/spectral/ensure), and `audio_analyze_all.py`
+  (analyze-all batch + agent profile), with shared state (cache, JSON
+  index, upload storage) in `audio_state.py`. Sibling modules keep their
+  responsibilities: `audio_stems.py` (separation), `audio_edit.py`
+  (extract/rename/trim/file serving), `audio_mastering.py`,
+  `audio_analysis.py` (result builder, suggestions, section labelling —
+  **no routes**), and `audio_remix.py` (`/api/audio/remix/*`). Put a new
+  endpoint in the module matching its responsibility, not in `audio.py` by
+  default. Top-level routers are registered in `main.py`; register a new
+  one there or its routes vanish silently. Two guards watch the surface:
+  `tools/snapshot-audio-routes.py --check` (live server, audio routes) and
+  the static `route-snapshot` gate (`tools/check-route-snapshot.py` vs the
+  committed `tools/route-snapshot.txt`, T-PLT-130) which catches dropped
+  decorators across the whole API — but neither runs a handler body, so
+  after moving code under `app/api/`, call the endpoints.
   - To check whether a route is registered, read `app.openapi()["paths"]`.
-    `app.routes` holds _router groupings_, so it reports 39 entries with zero
-    `/api/audio` paths while all 286 operations are live.
+    `app.routes` holds _router groupings_, so it under-reports while all
+    operations are live (the route-snapshot gate counts them).
 - **Remixes are ordinary stem sets.** `services/stem_remixer.py` builds mashups
   from stems of _different_ songs and writes a plain
   `output/remixes/<name>/{vocals,drums,bass,other}.wav` + `remix.json`. That is
@@ -653,6 +662,13 @@ curl -s http://127.0.0.1:8004/api/health    # or just reload the browser tab
 Rules:
 
 - Check what is up before starting anything: `scripts\check-ports.ps1`.
+- Startup waits on readiness, not timers (T-PLT-129/D92): `Wait-ForPort`
+  ends when the port listens or the spawned process exits — there is no
+  artificial deadline, so a slow cold start (ComfyUI ~4 min measured) is
+  not a failure and a crashed start fails fast. Timing/outcome lines land
+  in `output/logs/<service>.startup.log`; previous service logs are
+  rotated to `<name>.<timestamp>.bak` (keep 5) before spawn so a restart
+  never destroys the crashed run's diagnostics (T-PLT-132).
 - Start only what is actually down. `-Services` accepts one
   name, `all`, or an array.
 - **Leave services running when you finish.** The next step usually needs them,
