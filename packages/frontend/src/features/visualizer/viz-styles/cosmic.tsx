@@ -5,7 +5,10 @@ import type { VizProps } from "./types";
 import { getTrackFeatures } from "../trackFeatures";
 import { InstancedParticles } from "./instancedParticles";
 import { getStemEnergy } from "./helpers";
-import { attackRelease, beatSnap, energyHue, rolloff } from "./vizMotion";
+import { attackRelease, beatSnap, energyHue, lerpHue, rolloff } from "./vizMotion";
+import { useLrcViz } from "../LrcVizController";
+
+const SECTION_HUE_BLEND = 0.35;
 
 // =============================================================================
 // COSMIC DUST — Galaxy spiral with differential rotation
@@ -19,10 +22,17 @@ export function OrbitalParticles({
   audioElapsedRef,
 }: VizProps) {
   const shockRef = useRef<THREE.Mesh>(null);
+  const groupRef = useRef<THREE.Group>(null);
   const rotRef = useRef(0);
   const beatPulse = useRef(0);
   const snapRef = useRef(0);
   const stemEnergyRef = useRef({ vocals: 0, drums: 0, bass: 0, other: 0 });
+  // Section-driven palette: LrcVizController lerps currentColor toward the
+  // verse/chorus/drop color every frame; the orb tint below blends toward
+  // it so a section change reads as a recolor, not just a scale.
+  const lrcViz = useLrcViz();
+  const sectionHslRef = useRef({ h: 0, s: 0, l: 0 });
+  const tintRef = useRef(new THREE.Color("#ffffff"));
 
   // TODO: add isWebGPU detection when TSL particle material is wired in
   useFrame((_s, delta) => {
@@ -53,6 +63,24 @@ export function OrbitalParticles({
           stemEnergyRef.current.bass * 0.3 +
           stemEnergyRef.current.vocals * 0.2);
 
+    // Palette tint (T-VIZ-91): the orb field's colors are baked at build
+    // time, so it never joined the frame palette a chorus warms. Tint
+    // pale toward the energy/section hue each frame — it biases the
+    // per-orb hues rather than flattening them, per the Geometric
+    // spiral fix. Kept pale (S 0.45 / L 0.78) for the same reason.
+    const eHue = energyHue(features.energy);
+    const beatHue = prefersReducedMotion ? 0 : beatPulse.current * 0.07;
+    lrcViz.currentColor.getHSL(sectionHslRef.current);
+    tintRef.current.setHSL(
+      lerpHue(eHue + 0.1 + beatHue, sectionHslRef.current.h, SECTION_HUE_BLEND),
+      0.45,
+      0.78,
+    );
+
+    // Dead rotation, revived (T-VIZ-91): rotRef accumulated a galaxy spin
+    // nobody ever applied — the group now turns with it.
+    if (groupRef.current) groupRef.current.rotation.y = rotRef.current;
+
     if (shockRef.current) {
       const sScale = 0.5 + beatPulse.current * 6 + snap * 2 + stemEnergyRef.current.bass * 0.4;
       shockRef.current.scale.setScalar(sScale);
@@ -79,7 +107,7 @@ export function OrbitalParticles({
   });
 
   return (
-    <group>
+    <group ref={groupRef}>
       {/* 2026 declutter: 3000 → 2000. The spiral plus the
           shockwave read as a soft wash in a single frame;
           trimming keeps the galaxy structure legible. */}
@@ -95,6 +123,7 @@ export function OrbitalParticles({
         hueRange={0.25}
         stretch={3.2}
         beatRef={snapRef}
+        tintRef={tintRef}
       />
       <mesh ref={shockRef} rotation={[Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.98, 1.0, 64]} />

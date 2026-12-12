@@ -44,6 +44,14 @@ export interface InstancedParticlesOpts {
    * so per-frame updates never re-render.
    */
   beatRef?: { current: number };
+  /**
+   * Palette tint written by the parent each frame — multiplies the
+   * per-instance colors in the vertex shader so the field joins the
+   * frame's energy/section palette instead of sitting on its build-time
+   * hues. A ref, not a value, so per-frame updates never re-render.
+   * Defaults to white (identity) when the parent passes nothing.
+   */
+  tintRef?: { current: THREE.Color };
 }
 
 export function InstancedParticles({
@@ -59,6 +67,7 @@ export function InstancedParticles({
   hueRange = 0.25,
   stretch = 2.5,
   beatRef,
+  tintRef,
 }: VizProps & InstancedParticlesOpts) {
   const meshRef = useRef<THREE.Mesh>(null);
   const stemEnergyRef = useRef({ vocals: 0, drums: 0, bass: 0, other: 0 });
@@ -123,6 +132,7 @@ export function InstancedParticles({
           uBass: { value: 0 },
           uTreble: { value: 0 },
           uBeat: { value: 0 },
+          uTint: { value: new THREE.Color("#ffffff") },
           uAlpha: { value: 1.0 },
           uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
           uStretch: { value: stretch },
@@ -144,6 +154,7 @@ export function InstancedParticles({
           uniform float uTime;
           uniform float uBass;
           uniform float uBeat;
+          uniform vec3 uTint;
           uniform float uPixelRatio;
           uniform float uStretch;
 
@@ -152,7 +163,7 @@ export function InstancedParticles({
           varying float vAlpha;
 
           void main() {
-            vColor = instanceColor;
+            vColor = instanceColor * uTint;
             vUv = position.xy + 0.5;
 
             // Audio-reactive size: band energy swells the field, uBeat adds
@@ -223,6 +234,9 @@ export function InstancedParticles({
     material.uniforms.uBass.value = bass + stemEnergyRef.current.bass * 0.3;
     // Beat thump channel — parents pass their beatSnap/beatPulse ref.
     material.uniforms.uBeat.value = beatRef?.current ?? 0;
+    // Palette tint — parents that pass a tintRef recolor the field toward
+    // the frame hue each frame; without one the tint stays white (identity).
+    if (tintRef) material.uniforms.uTint.value.copy(tintRef.current);
 
     const posAttr = geometry.getAttribute("instancePosition") as THREE.InstancedBufferAttribute;
     const posArr = posAttr.array as Float32Array;
