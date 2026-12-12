@@ -2022,3 +2022,12 @@ evidence above.
 - **Verification:** trackLyrics suite 9/9 (index sync at 30 entries, exact first lines from each package, no Outrun line in either new doc, toLyricLines spreads across 273/270, both takes of each set resolve to the one entry, One More Stop never resolves to Outrun). Scoped check-all runs with the commit. Live check on the owner's KT tab after his pull is the remaining acceptance evidence.
 - **Acceptance:** met in code -- selecting either song on the KT page loads its true lyrics with estimated timing at the real duration.
 - **Last session:** Maya, 2026-12-10 -- backfilled the same day as the T-VIZ-89 stale-lyrics fix, which is what made the missing entries visible.
+
+### T-VIZ-91 — Scene-by-scene improvement pass over all 19 sidebar scenes
+- **Status:** doing
+- **Goal:** Owner-directed 2026-12-11: go through every scene in the Visualizer inspector's Scene list (Geometric, Waveform, Particle Storm, Neural Network, Cosmic Dust, Fractal, Pulse, Storm, Vinyl, Synthwave, Aurora, Inferno, Ocean, Three Particles, PPPANIK Blob Field, Stem Scene, Spectral Terrain, Stage Environment, Night Drive) and make improvements to each one. Evidence base: a live visual pass over all 19 scenes on the owner's screen (2026-12-11, browser-hist-test track playing) plus a per-scene code read. All 19 render; none black/frozen/broken. Named weaknesses from the pass: Vinyl ~95% black frame (small dim edge-on disc); Synthwave renders only a spectrum-bar ring against its "Neon sunset with retro-futuristic grid" description; Storm near-black in silence; Spectral Terrain very dark, slow to read; PPPANIK at ~30 FPS against 80-140 elsewhere. One commit per scene, this entry updated in each.
+- **What changed:**
+  - Geometric (`geometric.tsx`): the orbital spiral's points material now tints toward the frame's energy/section hue each frame (its vertex colors are fixed at build time, so it was the one layer that never joined the palette a chorus warms); the shockwave ring's color moved off the free-running hue drift onto the same energy/section blend its sibling layers use.
+- **Files:** packages/frontend/src/features/visualizer/viz-styles/geometric.tsx, docs/plans/tasks/visualizer.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** per scene — scoped check-all passes on the scene's files; live visual confirmation rides on the owner's screen after he pulls (the pass closes with a live re-check of the changed scenes).
+- **Last session:** Maya, 2026-12-11 — pass opened at the owner's direction; Geometric landed first.

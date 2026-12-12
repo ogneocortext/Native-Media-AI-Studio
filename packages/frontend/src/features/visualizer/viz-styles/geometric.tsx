@@ -299,11 +299,7 @@ export function GeometricViz({
       const m = wireRef.current.material as THREE.MeshStandardMaterial;
       m.emissiveIntensity = 0.4 + rolloff(mid * vizParams.glowIntensity * 1.5, 1.0);
       m.opacity = 0.2 + mid * 0.4 + beatPulse.current * 0.15;
-      m.color.setHSL(
-        lerpHue(eHue + 0.15 + beatHue, secHue, SECTION_HUE_BLEND),
-        0.8,
-        0.6,
-      );
+      m.color.setHSL(lerpHue(eHue + 0.15 + beatHue, secHue, SECTION_HUE_BLEND), 0.8, 0.6);
     }
     // Layer 3: Shockwave (expands from 2.5 to 12)
     if (shockRef.current) {
@@ -312,7 +308,14 @@ export function GeometricViz({
       const sm = shockRef.current.material as THREE.MeshStandardMaterial;
       sm.opacity = (1 - shockScale.current) * 0.35;
       sm.emissiveIntensity = (1 - shockScale.current) * 3;
-      sm.color.setHSL(hueRef.current + beatHue, 0.9, 0.6 + beatPulse.current * 0.15);
+      // Energy/section hue like every sibling layer (T-VIZ-91): this layer
+      // used to follow the free-running hueRef drift, so the shockwave
+      // regularly fired in a color the rest of the scene had left behind.
+      sm.color.setHSL(
+        lerpHue(eHue + 0.05 + beatHue, secHue, SECTION_HUE_BLEND),
+        0.9,
+        0.6 + beatPulse.current * 0.15,
+      );
     }
     // Layer 4: Orbital spiral (radius 3.5-5)
     if (orbitRef.current) {
@@ -321,6 +324,13 @@ export function GeometricViz({
       const om = orbitRef.current.material as THREE.PointsMaterial;
       om.size = 0.05 + treble * 0.06 + beatPulse.current * 0.04;
       om.opacity = 0.55 + features.energy * 0.4;
+      // Tint the spiral toward the frame hue (T-VIZ-91): the vertex colors
+      // are fixed at build time (random cyan-to-magenta), so this was the
+      // one layer that never joined the energy/section palette -- a chorus
+      // warmed every other layer and left the spiral behind. The tint is
+      // kept pale so it biases the per-point hues instead of flattening
+      // them (material color multiplies vertex colors).
+      om.color.setHSL(lerpHue(eHue + 0.1 + beatHue, secHue, SECTION_HUE_BLEND), 0.45, 0.78);
     }
     // Layer 5: Outer particles (radius 5-9) — now handled by InstancedParticles
     // Layer 6: Outer ring (radius 10)
@@ -333,11 +343,7 @@ export function GeometricViz({
       const rm = ringRef.current.material as THREE.MeshStandardMaterial;
       rm.emissiveIntensity = 0.6 + rolloff(mid * 2, 0.8);
       rm.opacity = 0.15 + mid * 0.25;
-      rm.color.setHSL(
-        lerpHue(eHue + 0.3 + beatHue, secHue, SECTION_HUE_BLEND),
-        0.8,
-        0.5,
-      );
+      rm.color.setHSL(lerpHue(eHue + 0.3 + beatHue, secHue, SECTION_HUE_BLEND), 0.8, 0.5);
     }
   });
 
