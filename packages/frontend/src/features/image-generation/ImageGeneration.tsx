@@ -396,7 +396,11 @@ export function ImageGeneration() {
           lora_strength: options.loraStrength,
           enrich_prompt: options.enrichPrompt,
         }),
-        timeout: 30000,
+        // The submit request can sit in the backend's VRAM preflight for
+        // minutes before the prompt is submitted (wait budget alone is
+        // 120s when free VRAM is under the 4 GB threshold), so this
+        // timeout must cover that budget, not a bare round-trip.
+        timeout: 300000,
       });
       if (!submitRes.ok) {
         const err = (await submitRes
