@@ -711,7 +711,9 @@ export function ImageGeneration() {
                 >
                   <option value={10}>10 (fast)</option>
                   <option value={20}>20 (balanced)</option>
+                  <option value={25}>25 (fine)</option>
                   <option value={30}>30 (quality)</option>
+                  <option value={40}>40 (detailed)</option>
                   <option value={50}>50 (max)</option>
                 </select>
               </div>
@@ -724,6 +726,7 @@ export function ImageGeneration() {
                   onChange={(e) => setOptions({ ...options, cfgScale: Number(e.target.value) })}
                 >
                   <option value={5}>5 (creative)</option>
+                  <option value={6}>6 (standard)</option>
                   <option value={7}>7 (balanced)</option>
                   <option value={10}>10 (precise)</option>
                   <option value={15}>15 (strict)</option>
@@ -737,7 +740,9 @@ export function ImageGeneration() {
                   value={options.width}
                   onChange={(e) => setOptions({ ...options, width: Number(e.target.value) })}
                 >
+                  <option value={432}>432</option>
                   <option value={512}>512</option>
+                  <option value={576}>576</option>
                   <option value={768}>768</option>
                   <option value={1024}>1024</option>
                 </select>
@@ -750,7 +755,10 @@ export function ImageGeneration() {
                   value={options.height}
                   onChange={(e) => setOptions({ ...options, height: Number(e.target.value) })}
                 >
+                  <option value={328}>328</option>
+                  <option value={432}>432</option>
                   <option value={512}>512</option>
+                  <option value={576}>576</option>
                   <option value={768}>768</option>
                   <option value={1024}>1024</option>
                 </select>
