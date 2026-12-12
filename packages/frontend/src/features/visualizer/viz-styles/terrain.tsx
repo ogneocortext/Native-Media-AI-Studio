@@ -105,11 +105,18 @@ const FRAG = /* glsl */ `
     col += uMid * vBand * 0.12;
 
     // Manual distance fog into the scene void.
-    float fog = 1.0 - exp(-vDist * 0.016);
+    // Fog toward near-black at distance (T-VIZ-91: was 0.016 — the
+    // terrain read as a flat dark plane at a quiet track start, since
+    // fog ate the far half of the scene before the bands lifted it).
+    float fog = 1.0 - exp(-vDist * 0.011);
     col = mix(col, vec3(0.008, 0.006, 0.016), fog);
 
     // Subtle energy lift so quiet sections sit darker.
-    col *= 0.75 + uEnergy * 0.45;
+    // Energy floor (T-VIZ-91: was 0.75 + 0.45 — at a quiet track start
+    // the bands sit at zero and the whole frame multiplied down to
+    // near-black, so the scene was only clearly visible after a few
+    // seconds of loud audio).
+    col *= 0.85 + uEnergy * 0.35;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -138,8 +145,10 @@ export function TerrainFlyover({
         uHeave: { value: 0 },
         uBands: { value: bandsRef.current },
         uWidth: { value: TERRAIN_W },
-        uDeep: { value: new THREE.Color("#05060f") },
-        uMid: { value: new THREE.Color("#1e3a5f") },
+        // Base palette (T-VIZ-91: lifted from #05060f / #1e3a5f — the
+        // scene read as near-black at a quiet track start).
+        uDeep: { value: new THREE.Color("#0b1024") },
+        uMid: { value: new THREE.Color("#2b5178") },
         uCrest: { value: new THREE.Color("#67e8f9") },
         uTreble: { value: 0 },
         uEnergy: { value: 0 },
