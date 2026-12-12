@@ -120,12 +120,18 @@ export function AuroraRibbon({
     const eHue = energyHue(energy);
     tintScratchA.setHSL(eHue, 0.6, 0.5);
     tintScratchB.setHSL(eHue + 0.2, 0.7, 0.5);
+    // The snap used to reach only the glow term (T-VIZ-91): both curtains
+    // took raw bass, so the beat read as a brightness flicker on smoothly
+    // breathing surfaces. Bass is the terrain shader's main displacement
+    // driver, so the snap now lifts the bass the materials see and the
+    // curtains themselves crest on the grid — the Waveform fix, same shape.
+    const drive = { bass: bass * (1 + snap * 0.6), mid, treble, energy };
 
     if (isWebGPU) {
       updateTerrainMaterialTSL(
         mat as TerrainTSLMaterial,
         t,
-        { bass, mid, treble, energy },
+        drive,
         vizParams.glowIntensity * 0.8 * (1 + snap * 0.4),
         tintMain,
       );
@@ -133,7 +139,7 @@ export function AuroraRibbon({
       updateTerrainMaterial(
         mat as THREE.ShaderMaterial,
         t,
-        { bass, mid, treble, energy },
+        drive,
         vizParams.glowIntensity * 0.8 * (1 + snap * 0.4),
         tintMain,
       );
@@ -149,7 +155,7 @@ export function AuroraRibbon({
         updateTerrainMaterialTSL(
           mat2 as TerrainTSLMaterial,
           t * 0.7,
-          { bass, mid, treble, energy },
+          drive,
           vizParams.glowIntensity * 0.5 * (1 + snap * 0.3),
           tint2,
         );
@@ -157,7 +163,7 @@ export function AuroraRibbon({
         updateTerrainMaterial(
           mat2 as THREE.ShaderMaterial,
           t * 0.7,
-          { bass, mid, treble, energy },
+          drive,
           vizParams.glowIntensity * 0.5 * (1 + snap * 0.3),
           tint2,
         );
