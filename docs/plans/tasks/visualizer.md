@@ -2070,3 +2070,11 @@ evidence above.
 - **Files:** packages/frontend/src/components/audio/AudioTransport.tsx, packages/frontend/src/features/visualizer/components/VizAudioBar.tsx, packages/frontend/src/styles/visualizer.css, docs/plans/tasks/visualizer.md (this entry), tools/model-reliability/observed.jsonl
 - **Acceptance:** scoped check-all passes; live confirmation rides on the owner's next pull (one timeline at the stage's bottom edge with a complete readout; the transport strip below it has no second bar).
 - **Last session:** Maya, 2026-12-11 — consolidated to the stage playhead; transport progress hidden on this page only via the new prop.
+
+### T-VIZ-94 — Stage playhead too small to use as the only timeline
+- **Status:** done
+- **Goal:** Owner, 2026-12-11 right after T-VIZ-93: "the stage playhead is awfully small." It was a 4px hairline with a 10px marker — fine as a passive indicator, too small as the page's only seek surface.
+- **What changed:** `.viz-playhead` height 4px → 10px with a pointer cursor; `.viz-playhead-marker` 10px → 16px and centered on the position via translate(-50%, -50%) (left-edge anchoring pushed it past the stage's right edge at 100%).
+- **Files:** packages/frontend/src/styles/visualizer.css, docs/plans/tasks/visualizer.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** scoped check-all passes; live confirmation rides on the owner's next pull.
+- **Last session:** Maya, 2026-12-11 — CSS-only size-up of the playhead bar and marker.

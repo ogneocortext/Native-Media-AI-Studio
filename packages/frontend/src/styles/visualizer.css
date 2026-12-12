@@ -422,9 +422,13 @@
   bottom: 0;
   left: 0;
   right: 0;
-  height: 4px;
+  /* 10px since T-VIZ-94: at 4px the bar was a hairline — acceptable as a
+     passive indicator, too small once T-VIZ-93 made it the page's only
+     timeline and seek surface. */
+  height: 10px;
   background: color-mix(in oklch, var(--viz-text-1) 8%, transparent);
   pointer-events: auto;
+  cursor: pointer;
   z-index: 30;
 }
 
@@ -441,9 +445,11 @@
 .viz-playhead-marker {
   position: absolute;
   top: 50%;
-  transform: translateY(-50%);
-  width: 10px;
-  height: 10px;
+  /* Centered on the position (T-VIZ-94): left-edge anchoring pushed the
+     marker past the stage's right edge at 100%. */
+  transform: translate(-50%, -50%);
+  width: 16px;
+  height: 16px;
   background: var(--viz-accent);
   border: 2px solid #ffffff;
   border-radius: 50%;
