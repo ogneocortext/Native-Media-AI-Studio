@@ -156,7 +156,12 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `unity-audio-visualization-2026.md`  → `#platform`, `#platform-unity`,
   `#audio`, `#visualization`
 
-### 🎨 Creative & Visual (36/36 completed)
+### 🎨 Creative & Visual (41/41 completed)
+- ✅ `music-video-directing-mistakes-the-checklist-2026.md`  → `#creative`
+- ✅ `the-director-s-treatment-document-commissioning-reference-breakdowns-2026.md`  → `#creative`
+- ✅ `genre-grammars-for-music-videos-conventions-and-sanctioned-breaks-2026.md`  → `#creative`
+- ✅ `performance-direction-for-music-videos-coverage-address-energy-sync-2026.md`  → `#creative`
+- ✅ `color-scripting-for-music-videos-palette-as-an-arc-2026.md`  → `#creative`
 - ✅ `lyric-interpretation-illustration-amplification-counterpoint-2026.md`  → `#creative`
 - ✅ `narrative-construction-for-music-videos-the-song-is-the-beat-sheet-2026.md`  → `#creative`
 - ✅ `full-song-pacing-architecture-shot-length-curves-and-development-2026.md`  → `#creative`

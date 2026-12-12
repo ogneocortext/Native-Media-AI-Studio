@@ -376,3 +376,13 @@ for AI agents.
 
 - Added `docs/knowledge-library/creative/lyric-interpretation-illustration-amplification-counterpoint-2026.md` → `#creative`
 
+- Added `docs/knowledge-library/creative/color-scripting-for-music-videos-palette-as-an-arc-2026.md` → `#creative`
+
+- Added `docs/knowledge-library/creative/performance-direction-for-music-videos-coverage-address-energy-sync-2026.md` → `#creative`
+
+- Added `docs/knowledge-library/creative/genre-grammars-for-music-videos-conventions-and-sanctioned-breaks-2026.md` → `#creative`
+
+- Added `docs/knowledge-library/creative/the-director-s-treatment-document-commissioning-reference-breakdowns-2026.md` → `#creative`
+
+- Added `docs/knowledge-library/creative/music-video-directing-mistakes-the-checklist-2026.md` → `#creative`
+
