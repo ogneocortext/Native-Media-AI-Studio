@@ -26,7 +26,7 @@ The Visualizer page carries a per-track parametric EQ
 mainGain → destination, with the same engine reused per-stem in the
 stem mixer and professional mixer. This article records the
 research baseline that engine was audited against on 2026-12-11
-(T-PLT-143), the gaps found, and what was changed. It is the EQ
+(T-PLT-146), the gaps found, and what was changed. It is the EQ
 counterpart to the reactivity/baseline work in
 [[audio-reactive-best-practices-2026]].
 
@@ -82,7 +82,7 @@ shelves at the ends in every preset; analyser tapped *after* the EQ
 `useAudioGraph.ts`); ±12 dB UI range; preset band sets keyed by
 stable ids so index-based panel mapping stays aligned.
 
-## Fixes shipped (T-PLT-143)
+## Fixes shipped (T-PLT-146)
 
 - **Smoothing:** reused-filter updates now use
   `setTargetAtTime(…, ctx.currentTime, EQ_SMOOTH_TIME_CONSTANT=0.02)`
@@ -104,7 +104,7 @@ stable ids so index-based panel mapping stays aligned.
   calls, clamp behavior, preamp arithmetic for stacked boosts and
   cuts-only unity, and preset application.
 
-## Panel interface (2026-12-12 follow-up, T-PLT-147)
+## Panel interface (2026-12-12 follow-up, T-PLT-149)
 
 The engine improvements are invisible without surfacing them, so
 `EqualizerPanel` gained three small affordances:

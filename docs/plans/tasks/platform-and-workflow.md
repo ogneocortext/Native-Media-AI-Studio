@@ -3492,3 +3492,11 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/frontend/src/features/visualizer/audioEQ.ts, packages/frontend/src/features/visualizer/audioEQ.test.ts, packages/frontend/src/features/visualizer/components/EqualizerPanel.tsx, docs/knowledge-library/technical/visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026.md, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** met — tests 11/11; scoped lint+type pass; live browser verification with screenshot (bassBoost → Preamp −6.1 dB chip visible, panel layout intact).
 - **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-12 — interface follow-up to T-PLT-146 at owner direction.
+
+### T-PLT-150 — T-PLT-146/149 citation drift: KB article and panel comments cite pre-renumber task IDs
+- **Status:** done
+- **Goal:** Grade-pass fix on T-PLT-149 (Ember): the EQ baseline KB article (written in T-PLT-146) cites the engine work as T-PLT-143 and the panel follow-up as T-PLT-147, and the new EqualizerPanel code repeats both numbers — the same renumber-residue class fixed in T-PLT-147 for audioEQ.ts.
+- **What changed:** Five citations corrected to the landed task IDs: KB article lines (T-PLT-143 → T-PLT-146 ×2; panel section header T-PLT-147 → T-PLT-149), EqualizerPanel center-detent comment (T-PLT-147 → T-PLT-149) and preamp chip title (T-PLT-143 → T-PLT-146). Text-only; no behavior change. T-PLT-149 itself graded PASS (getPreampDb tracking, center snap, double-click reset; audioEQ tests re-run 11/11; chip render reads the engine value on panel state changes and the panel remounts per track since T-PLT-148, so the readout cannot go stale across track changes).
+- **Files:** packages/frontend/src/features/visualizer/components/EqualizerPanel.tsx, docs/knowledge-library/technical/visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026.md, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** met — grep shows no remaining T-PLT-143/T-PLT-147 citations in the panel or the EQ baseline article; scoped check-all passes.
+- **Last session:** Maya, 2026-12-11 — grade + citation fix on T-PLT-149.

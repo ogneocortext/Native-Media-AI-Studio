@@ -121,7 +121,7 @@ export function EqualizerPanel({
 
   const handleBandChange = useCallback(
     (index: number, patch: Partial<EQBand>) => {
-      // Center detent: near-zero gain snaps to exact 0 (T-PLT-147).
+      // Center detent: near-zero gain snaps to exact 0 (T-PLT-149).
       const effective =
         patch.gain !== undefined ? { ...patch, gain: snapGainToCenter(patch.gain) } : patch;
       const next = bands.map((b, i) => (i === index ? { ...b, ...effective } : b));
@@ -202,7 +202,7 @@ export function EqualizerPanel({
             {(eqRef?.current?.getPreampDb?.() ?? 0) < -0.1 && (
               <span
                 className="text-[10px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-200"
-                title="Automatic preamp: input is pulled down by the worst-case stacked boost so the output cannot clip (engine-side, T-PLT-143)"
+                title="Automatic preamp: input is pulled down by the worst-case stacked boost so the output cannot clip (engine-side, T-PLT-146)"
               >
                 Preamp {eqRef?.current?.getPreampDb?.().toFixed(1)} dB
               </span>
