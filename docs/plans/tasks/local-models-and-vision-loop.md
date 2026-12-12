@@ -123,6 +123,11 @@ Rules: `docs/plans/tasks/README.md`
   `[route=ollama]` logged by the adapter). Atomic Chat service still
   down on this rig — its path is covered by unit tests; Ollama path
   validated live. Outcome logged to observed.jsonl.
+  (**Superseded note, 2026-12-12 (T-PLT-142/D96):** the ~200-token
+  headroom above proved far too small against measured reasoning
+  traces; both adapters now inflate explicit budgets to
+  max(requested×4, 1024) when thinking is on and retry once on
+  empty-content-at-length. The +200 rule here is history.)
 
 ### T-MOD-05 — Line-by-line review of tools/vision scripts (two passes)
 

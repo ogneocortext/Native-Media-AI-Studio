@@ -121,6 +121,7 @@ line here is an incomplete decision.
 - `D93` **Route-snapshot gate guards the API surface** (2026-12-11) — `tools/check-route-snapshot.py` diffs the live OpenAPI surface against committed `tools/route-snapshot.txt` in the gate suite; dropped decorators (invisible to imports/types/arch) fail the gate, intentional changes regenerate the snapshot in the same commit.
 - `D94` **VRAM residency flags are truthful per backend** (2026-12-11) — Offload sites clear `_ollama_loaded`/`_atomic_chat_loaded` only when that backend's unload actually returned models; Atomic Chat on native llama-server (no unload API) keeps its flag set while resident.
 - `D95` **Ollama 0.40.22: patch-level, verified live, no surface change** (2026-12-11) — Adopt by upgrade; smoke-verified on this rig (embed dims 768×2, licenses/capabilities intact, Pascal sm_61 chat works). EmbeddingGemma 2 image-embedding budget change does not touch this repo's text-only path.
+- `D96` **Thinking budgets inflate ×4/floor 1024, retry once on empty-at-length** (2026-12-12) — Reasoning spends from the caller's output budget, so tight budgets return empty content with `done_reason="length"` and no error. Both local adapters inflate explicit budgets to `max(requested×4, 1024)` when thinking is on (`BaseAdapter._thinking_budget`) and retry once at double budget (floor 2048) when content is empty but thinking consumed the budget; supersedes the flat +200 headroom (T-MOD-04).
 
 **Open / in evaluation / resolved questions**
 
@@ -2938,3 +2939,32 @@ line here is an incomplete decision.
 - **Consequences:** No index rebuild or client change needed for
   0.40.22. Recorded in `ollama_client.py`'s version-note block following
   the D35/D81/D85 pattern. (T-PLT-133.)
+
+---
+
+### D96 — Thinking budgets inflate ×4/floor 1024, retry once on empty-at-length (2026-12-12)
+
+- **Status:** Decided
+- **Context:** Reasoning/thinking tokens spend from the same output
+  budget as the answer on both local stacks (Ollama `num_predict`,
+  Atomic Chat `max_tokens`). A caller-sized budget is routinely
+  consumed entirely by the trace, returning HTTP 200 with empty
+  content and `done_reason="length"` — the well-documented
+  local-LLM failure (ollama/ollama#16184, #17978; fleet measurements:
+  1000-token budgets empty on reasoning-heavy models, 4000 works).
+  T-MOD-04's flat +200-token headroom was far too small against
+  measured 400–800+ token traces.
+- **Decision:** When thinking is on and the caller set an explicit
+  budget, the adapters inflate it to `max(requested×4, 1024)`
+  (`BaseAdapter._thinking_budget`) — generation stops at the answer
+  token, so a larger ceiling costs nothing when thinking is short.
+  If a response still returns empty content with thinking present
+  and `done_reason`/`finish_reason="length"`, the adapter retries
+  ONCE at double budget (floor 2048) with a warning log, then
+  returns whatever it gets. Mechanical/format work passes
+  `think=False` explicitly instead of relying on inflation.
+- **Consequences:** Empty-answer failures from budget exhaustion
+  should no longer reach callers on either local route; the retry is
+  bounded (one extra call, only on the exhausted signature).
+  Supersedes the +200 headroom rule in T-MOD-04 and the Bolt
+  article's original guidance. (T-PLT-142.)

@@ -169,6 +169,12 @@ are not visible from the Atomic Chat UI:
   60 and of 320, reasoning consumed the entire budget and `content`
   came back empty. Budget ~200+ tokens of headroom for reasoning on
   small tasks, or switch reasoning off deliberately (next bullet).
+  *(Superseded 2026-12-12 by T-PLT-142: +200 proved far too small —
+  measured traces run 400–800+ tokens and fleet data shows 1000-token
+  budgets returning empty on reasoning-heavy models. The backend now
+  inflates any explicit budget to max(requested×4, 1024) when thinking
+  is on (generation stops at the answer, so the ceiling is free) and
+  retries once at double budget on empty-content-at-length. See D96.)*
 - **The reasoning toggle works over the API:**
   `chat_template_kwargs: {"enable_thinking": false}`. On the same
   prompt: 177 tokens / 5.6s with thinking on vs 19 tokens / 0.8s with

@@ -117,13 +117,34 @@ node tools/vision/analyze.mjs <image> "<prompt>" --backend ollama
 ## Timeout budgets (raised 2026-10-11, commit `1031891`)
 
 Cold loads are slow on this hardware; these were raised from 120s → 300s:
-- `adapters/ollama.py:489` — `generate()` timeout
-- `api/vision.py:52` — OCR `_ollama_chat` timeout
-- `tools/vision/vision-common.mjs:128` — MCP vision inner fetch
+- `adapters/ollama_adapter.py` — `generate()` timeout
+- `api/vision.py` — OCR `_ollama_chat` timeout
+- `tools/vision/vision-common.mjs` — MCP vision inner fetch
 
 If a model call still times out, check whether the model is cold (first load)
 versus wedged (Ollama process stuck). A wedge needs an Ollama restart; a cold
 load just needs patience within the 300s budget.
+
+## Thinking budgets (reasoning models)
+
+Reasoning/thinking tokens spend from the SAME output budget as the answer.
+A caller-sized budget (e.g. `max_tokens`/`num_predict` 60–700) is routinely
+consumed entirely by the trace, returning HTTP 200 with empty content and
+`done_reason="length"` — no error anywhere. This is the #1 local-LLM
+empty-response failure (ollama/ollama#16184, #17978; fleet data: 1000-token
+budgets empty, 4000 works on reasoning-heavy models).
+
+Backend adapters handle this centrally (T-PLT-142) — do not re-add per-caller
+headroom hacks:
+- Thinking on + explicit budget → inflated to `max(requested*4, 1024)`
+  (`BaseAdapter._thinking_budget`). Generation stops at the answer, so the
+  larger ceiling costs nothing when thinking is short.
+- Empty content + thinking present + `done_reason="length"` → one retry at
+  double budget (floor 2048), warning-logged.
+- Mechanical/format work: pass `think=False` explicitly instead of relying
+  on inflation.
+- Health probes: never probe reasoning models with sub-500-token budgets
+  expecting content (false "down" readings); trivial ≥500, substantive ≥4000.
 
 ## See Also
 
