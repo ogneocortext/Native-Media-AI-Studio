@@ -9,8 +9,8 @@
  *  - Live updates are smoothed with `setTargetAtTime` (no zipper noise on
  *    slider drags / preset jumps), and an auto-preamp on `input` compensates
  *    the worst-case cumulative boost so stacked boosts cannot clip the
- *    destination (T-PLT-143; baseline + findings in
- *    docs/knowledge-library/technical/visualizer-eq-baseline-2026.md)
+ *    destination (T-PLT-146; baseline + findings in
+ *    docs/knowledge-library/technical/visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026.md)
  *
  * Reference:
  *  - MDN BiquadFilterNode: https://developer.mozilla.org/en-US/docs/Web/API/BiquadFilterNode
@@ -210,7 +210,7 @@ export function createEQ(ctx: AudioContext, bands: EQBand[] = []): EQInstance {
 
   const setBands = (next: EQBand[]) => {
     syncFilters(next.map((b) => sanitizeBand(b, ctx.sampleRate)));
-    // Auto-preamp (T-PLT-143): pull the input down by the worst-case
+    // Auto-preamp (T-PLT-146): pull the input down by the worst-case
     // cumulative boost so stacked bands cannot clip the destination.
     // Cuts-only settings measure peak <= 1, so preamp stays at unity and
     // loudness is untouched. Smoothed like every other live param.
