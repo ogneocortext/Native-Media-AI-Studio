@@ -107,7 +107,12 @@ export function PulseRings({
   });
 
   return (
-    <group ref={groupRef}>
+    // Tilted toward the camera (T-VIZ-91): the rings lie flat in the XZ
+    // plane, so from the default camera they read edge-on as sweeping arcs
+    // and a radial expansion reads as lateral motion, not a pulse. A fixed
+    // X tilt makes them concentric ellipses that visibly expand on the
+    // beat. Only rotation.y is written per frame, so the JSX tilt persists.
+    <group ref={groupRef} rotation={[-0.55, 0, 0]}>
       {Array.from({ length: ringCount }).map((_, i) => (
         <mesh
           key={i}
