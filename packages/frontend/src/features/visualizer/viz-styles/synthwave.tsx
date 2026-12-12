@@ -7,6 +7,11 @@ import { makeAudioReactiveMaterialTSL, updateAudioReactiveMaterialTSL } from "..
 import { useDisposeOnUnmount, getStemEnergy, isWebGPURendererInstance } from "./helpers";
 import { attackRelease, beatSnap, energyHue, rolloff } from "./vizMotion";
 
+// 33 1/3 RPM in rad/s — a real LP's spin rate, so the disc turns like a
+// record instead of a metronome (T-VIZ-91 step 2; the old 0.5 rad/s base
+// was ~4.8 RPM and, with rotationally symmetric grooves, unreadable).
+const LP_SPIN_RADS = 3.49;
+
 // =============================================================================
 // VINYL — Rotating disc with grooves
 // =============================================================================
@@ -30,8 +35,8 @@ export function VinylDisc({
     () =>
       isWebGPU
         ? makeAudioReactiveMaterialTSL({
-            color: "#0b0b12",
-            emissive: "#1a1a2e",
+            color: "#14141f",
+            emissive: "#2a2a44",
             opacity: 1,
             roughness: 0.12,
             metalness: 0.85,
@@ -46,7 +51,7 @@ export function VinylDisc({
         ? makeAudioReactiveMaterialTSL({
             color: "#333",
             emissive: "#222",
-            opacity: 0.2,
+            opacity: 0.5,
             roughness: 0.4,
             metalness: 0.5,
           })
@@ -108,7 +113,7 @@ export function VinylDisc({
     if (discRef.current) {
       if (!sceneFrozen)
         discRef.current.rotation.y =
-          t * 0.5 * vizParams.rotationSpeed * speedMul * (1 + bass + snap * 0.8);
+          t * LP_SPIN_RADS * vizParams.rotationSpeed * speedMul * (1 + bass + snap * 0.8);
       discRef.current.scale.setScalar(vizParams.scale * stemScale * (1 + snap * 0.05));
       if (isWebGPU && discMat) {
         updateAudioReactiveMaterialTSL(
@@ -128,12 +133,12 @@ export function VinylDisc({
           );
         m.roughness = 0.2 - peak * 0.1;
         m.metalness = 0.85;
-        m.color.setHSL(eHue, 0.6, 0.08);
+        m.color.setHSL(eHue, 0.6, 0.2);
       }
     }
     if (groovesRef.current && !sceneFrozen)
       groovesRef.current.rotation.y =
-        t * 0.5 * vizParams.rotationSpeed * speedMul * (1 + bass + snap * 0.8);
+        t * LP_SPIN_RADS * vizParams.rotationSpeed * speedMul * (1 + bass + snap * 0.8);
   });
 
   return (
@@ -164,7 +169,10 @@ export function VinylDisc({
       <group ref={groovesRef}>
         {Array.from({ length: 20 }).map((_, i) => (
           <mesh key={i} rotation={[Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
-            <torusGeometry args={[0.5 + i * 0.12, 0.003, 4, 128]} />
+            {/* Groove radii stay inside the disc (T-VIZ-91): the old
+                0.5 + i * 0.12 put rings 17-19 past the 2.5 radius,
+                floating in air. */}
+            <torusGeometry args={[0.5 + i * 0.1, 0.003, 4, 128]} />
             {isWebGPU && grooveMat ? (
               <primitive object={grooveMat} attach="material" />
             ) : (
@@ -173,11 +181,19 @@ export function VinylDisc({
                 emissive="#222"
                 emissiveIntensity={0.1}
                 transparent
-                opacity={0.2}
+                opacity={0.5}
               />
             )}
           </mesh>
         ))}
+        {/* Spin marker (T-VIZ-91): the grooves are rotationally symmetric,
+            so nothing on the disc showed its rotation. A bright dot over
+            the label rides with the grooves and makes the 33 1/3 RPM spin
+            visible. */}
+        <mesh position={[0.35, 0.05, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.06, 16]} />
+          <meshBasicMaterial color="#fbbf24" toneMapped={false} />
+        </mesh>
       </group>
       {/* Label lies flat on the disc (T-VIZ-91): it carried a [PI/2, 0, 0]
           rotation that stood it vertical, facing the camera, while the
