@@ -145,6 +145,16 @@ class TestRequestModel:
         assert params["lora_name"] == LORA
         assert params["lora_strength"] == 0.8
 
+    def test_adapter_params_carry_ckpt_name(self):
+        # The queue route builds job params from to_adapter_params, so the
+        # selected checkpoint must survive this conversion (T-PLT-154: the
+        # page's Queue button sent it under a key the request model drops).
+        req = ImageGenerationRequest(
+            prompt="a cat", ckpt_name="Illustrious-XL-v2.0.safetensors",
+        )
+        params = req.to_adapter_params()
+        assert params["ckpt_name"] == "Illustrious-XL-v2.0.safetensors"
+
     def test_adapter_params_omit_lora_when_unset(self):
         req = ImageGenerationRequest(prompt="a cat")
         params = req.to_adapter_params()

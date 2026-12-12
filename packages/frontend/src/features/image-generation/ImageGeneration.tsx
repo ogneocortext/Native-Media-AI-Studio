@@ -1050,7 +1050,8 @@ export function ImageGeneration() {
                     height: options.height,
                     seed: options.seed,
                     sampler: options.sampler,
-                    model: options.model,
+                    scheduler: options.scheduler,
+                    ckpt_name: options.model || undefined,
                     lora_name: options.loraName || undefined,
                     lora_strength: options.loraStrength,
                   })
