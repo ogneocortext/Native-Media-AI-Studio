@@ -82,11 +82,18 @@ export function OceanWaves({
     // setHSL on.
     const eHue = energyHue(energy);
     tintScratch.setHSL(eHue, 0.75, 0.5);
+    // The snap used to reach only the glow term (T-VIZ-91): the swell
+    // took raw bass, so the beat read as a brightness flicker plus a
+    // 0.02-radian tilt on a smoothly breathing surface. Bass is the
+    // terrain shader's main displacement driver, so the snap now lifts
+    // the bass the material sees and the wave itself crests on the grid
+    // — the Waveform fix, same shape.
+    const drive = { bass: bass * (1 + snap * 0.6), mid, treble, energy };
     if (isWebGPU) {
       updateTerrainMaterialTSL(
         mat as TerrainTSLMaterial,
         t,
-        { bass, mid, treble, energy },
+        drive,
         vizParams.glowIntensity * 0.5 * stemLift * (1 + snap * 0.4),
         tint,
       );
@@ -94,7 +101,7 @@ export function OceanWaves({
       updateTerrainMaterial(
         mat as THREE.ShaderMaterial,
         t,
-        { bass, mid, treble, energy },
+        drive,
         vizParams.glowIntensity * 0.5 * stemLift * (1 + snap * 0.4),
         tint,
       );
