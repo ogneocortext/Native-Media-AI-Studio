@@ -340,6 +340,7 @@ Generate 3-8 scenes based on the input theme or concept."""
 
             session = await self._get_session()
             result: dict[str, Any] = {}
+            first_attempt: dict[str, Any] | None = None
             for attempt in range(2):
                 async with session.post(
                     f"{self.base_url}/api/generate",
@@ -364,13 +365,14 @@ Generate 3-8 scenes based on the input theme or concept."""
                         current = int(opts.get("num_predict") or 0)
                     except (TypeError, ValueError):
                         current = 0
-                    retry_budget = max(current * 2, 2048)
+                    retry_budget = self._retry_budget(current)
                     logger.warning(
                         "Ollama generate: thinking exhausted the %s-token budget "
                         "with empty response; retrying once with num_predict=%d",
                         current or "default",
                         retry_budget,
                     )
+                    first_attempt = result
                     opts["num_predict"] = retry_budget
                     payload = {**payload, "options": opts}
                     continue
@@ -386,9 +388,19 @@ Generate 3-8 scenes based on the input theme or concept."""
                 "reasoning_content": thinking,
                 "model": model,
                 "done": result.get("done", True),
-                "eval_count": result.get("eval_count"),
-                "prompt_eval_count": result.get("prompt_eval_count"),
-                "total_duration": result.get("total_duration"),
+                # Counters sum both attempts after a retry (T-PLT-143);
+                # the duration/reason fields complete the chat() parity
+                # T-PLT-141 claimed (it shipped without them).
+                "eval_count": self._attempt_total(first_attempt, result, "eval_count"),
+                "prompt_eval_count": self._attempt_total(
+                    first_attempt, result, "prompt_eval_count"
+                ),
+                "total_duration": self._attempt_total(
+                    first_attempt, result, "total_duration"
+                ),
+                "load_duration": result.get("load_duration"),
+                "eval_duration": result.get("eval_duration"),
+                "done_reason": result.get("done_reason"),
             }
         finally:
             self.clear_activity(model)
@@ -522,6 +534,7 @@ Generate 3-8 scenes based on the input theme or concept."""
                 return await resp.json()
 
         result = await _post(payload)
+        first_attempt = result
         message = result.get("message", {}) or {}
         # Empty-content recovery (T-PLT-142): thinking present + content
         # empty + done_reason=length means the trace ate the whole budget.
@@ -537,7 +550,7 @@ Generate 3-8 scenes based on the input theme or concept."""
                 current = int(opts.get("num_predict") or 0)
             except (TypeError, ValueError):
                 current = 0
-            retry_budget = max(current * 2, 2048)
+            retry_budget = self._retry_budget(current)
             logger.warning(
                 "Ollama chat: thinking exhausted the %s-token budget with empty "
                 "content; retrying once with num_predict=%d",
@@ -564,10 +577,15 @@ Generate 3-8 scenes based on the input theme or concept."""
             "done": result.get("done", True),
             # Inference counters -- hardware_benchmark and the
             # "last inference took N tokens" display read these;
-            # dropping them made eval_count silently absent.
-            "eval_count": result.get("eval_count"),
-            "prompt_eval_count": result.get("prompt_eval_count"),
-            "total_duration": result.get("total_duration"),
+            # dropping them made eval_count silently absent. After a
+            # retry they sum both attempts (T-PLT-143).
+            "eval_count": self._attempt_total(first_attempt, result, "eval_count"),
+            "prompt_eval_count": self._attempt_total(
+                first_attempt, result, "prompt_eval_count"
+            ),
+            "total_duration": self._attempt_total(
+                first_attempt, result, "total_duration"
+            ),
             "load_duration": result.get("load_duration"),
             "eval_duration": result.get("eval_duration"),
             "done_reason": result.get("done_reason"),

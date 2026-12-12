@@ -3419,3 +3419,16 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/backend/app/adapters/base.py, ollama_adapter.py, atomic_chat.py, packages/backend/tests/test_adapter_reasoning.py, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** met — 16/16 reasoning tests; ruff clean; live cap/retry behavior as above.
 - **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-12 — research-first fix at owner direction; supersedes the flat +200 headroom from T-MOD-04.
+
+### T-PLT-143 — Adapter follow-through: honest retry accounting, shared retry budget, completed generate() parity
+- **Status:** done
+- **Goal:** Maya's grade of T-PLT-141/T-PLT-142 (both PASS) surfaced small in-lane defects: a retried call reported only the retry's usage counters (the first attempt's tokens vanished from hardware_benchmark's accounting), the retry-budget computation was copy-pasted at three sites, the no-budget retry floor was implicit, Ollama generate()'s claimed chat() parity was missing load_duration/eval_duration/done_reason, and two T-PLT-141 behaviors (total_duration passthrough, the cheap health ping) had no test coverage.
+- **What changed:**
+  - `BaseAdapter._retry_budget(current)` = max(current*2, 2048) is now the single implementation at all three retry sites; its docstring states the no-budget floor is a deliberate cap on the retry, not an accident.
+  - `BaseAdapter._attempt_total(first, second, key)` sums integer counters across attempts; Ollama chat + generate and Atomic chat now report summed eval/prompt counts (and summed usage token fields on Atomic), preserving the single-attempt return shape when no retry fired.
+  - Ollama `generate()` return gains `load_duration`, `eval_duration`, `done_reason`, completing the parity T-PLT-141's message claimed.
+  - Atomic `_mock_generate` returns the real generate() dict shape (reasoning_content, usage, prompt/eval counts).
+  - Tests: generate parity test now asserts total_duration + the three new fields; all three retry tests assert summed counters; new test pins the Atomic health ping's POST body (max_tokens=2, enable_thinking False). 17/17 reasoning tests, 38/38 across the three adapter test files; ruff clean.
+- **Files:** packages/backend/app/adapters/base.py, packages/backend/app/adapters/ollama_adapter.py, packages/backend/app/adapters/atomic_chat.py, packages/backend/tests/test_adapter_reasoning.py, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** met — 38/38 adapter tests pass in studio-venv; ruff clean; scoped check-all passes.
+- **Last session:** Maya, 2026-12-11 — improvements pass on the T-PLT-141/142 grades, per the standing post-grade rule.

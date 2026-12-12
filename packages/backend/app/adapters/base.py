@@ -67,6 +67,39 @@ class BaseAdapter(AdapterBase):
         """
         return max(int(requested) * 4, 1024)
 
+    @staticmethod
+    def _retry_budget(current: int) -> int:
+        """Budget for the single empty-content retry: ``max(current*2, 2048)``.
+
+        Shared by every adapter retry site (T-PLT-143; the computation
+        was copy-pasted at three sites in T-PLT-142). When the caller
+        set no budget (``current == 0``), the 2048 floor deliberately
+        caps the retry: the first attempt already hit the server's own
+        default cap and came back empty, so the second chance stays
+        bounded instead of running unbounded.
+        """
+        return max(int(current) * 2, 2048)
+
+    @staticmethod
+    def _attempt_total(
+        first: dict[str, Any] | None, second: dict[str, Any], key: str
+    ) -> Any:
+        """Counter value across a retried call: first + second attempt.
+
+        A retried call really spent both attempts; reporting only the
+        retry's counters under-reports the cost hardware_benchmark
+        reads (T-PLT-143). Returns the second attempt's value when no
+        retry happened or only it carries one, the first's when only it
+        does, and None when neither does — matching the single-attempt
+        return shape.
+        """
+        if not first or first is second:
+            return second.get(key)
+        a, b = first.get(key), second.get(key)
+        if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+            return a + b
+        return b if b is not None else a
+
     @abstractmethod
     async def health_check(self) -> bool:
         """

@@ -550,9 +550,12 @@ async def test_ollama_generate_preserves_thinking_and_counts():
         "response": "The sky is blue.",
         "thinking": "Step 1: Rayleigh scattering...",
         "done": True,
+        "done_reason": "stop",
         "eval_count": 42,
         "prompt_eval_count": 11,
         "total_duration": 123456,
+        "load_duration": 111,
+        "eval_duration": 222,
     }
 
     async def _coro(adapter, session):
@@ -571,6 +574,13 @@ async def test_ollama_generate_preserves_thinking_and_counts():
     assert result["reasoning_content"] == "Step 1: Rayleigh scattering..."
     assert result["eval_count"] == 42
     assert result["prompt_eval_count"] == 11
+    # Full chat() parity incl. the fields T-PLT-141 shipped without
+    # (total_duration was added by that commit but never asserted;
+    # load/eval durations and done_reason arrived in T-PLT-143).
+    assert result["total_duration"] == 123456
+    assert result["load_duration"] == 111
+    assert result["eval_duration"] == 222
+    assert result["done_reason"] == "stop"
 
 
 # ---------------------------------------------------------------------------
@@ -622,6 +632,11 @@ async def test_atomic_retries_when_thinking_exhausts_budget():
     assert session.last_payload["max_tokens"] == 2048
     assert result["message"]["content"] == "the answer"
     assert result["finish_reason"] == "stop"
+    # Usage sums BOTH attempts (T-PLT-143): the retry really spent the
+    # first attempt's 1024 completion tokens too.
+    assert result["eval_count"] == 1024 + 42
+    assert result["prompt_eval_count"] == 30 + 30
+    assert result["usage"]["completion_tokens"] == 1024 + 42
 
 
 @pytest.mark.asyncio
@@ -636,6 +651,7 @@ async def test_ollama_chat_retries_when_thinking_exhausts_budget():
         "done": True,
         "done_reason": "length",
         "eval_count": 1024,
+        "prompt_eval_count": 11,
     }
     second = {
         "model": "qwen3.5:4b",
@@ -643,6 +659,7 @@ async def test_ollama_chat_retries_when_thinking_exhausts_budget():
         "done": True,
         "done_reason": "stop",
         "eval_count": 42,
+        "prompt_eval_count": 11,
     }
 
     async def _coro(adapter, session):
@@ -660,6 +677,9 @@ async def test_ollama_chat_retries_when_thinking_exhausts_budget():
     assert session.posts == 2
     assert session.last_payload["options"]["num_predict"] == 2048
     assert result["message"]["content"] == "the answer"
+    # Counters sum BOTH attempts (T-PLT-143).
+    assert result["eval_count"] == 1024 + 42
+    assert result["prompt_eval_count"] == 11 + 11
 
 
 @pytest.mark.asyncio
@@ -675,6 +695,7 @@ async def test_ollama_generate_retries_when_thinking_exhausts_budget():
         "done": True,
         "done_reason": "length",
         "eval_count": 1024,
+        "prompt_eval_count": 5,
     }
     second = {
         "model": "qwen3.5:4b",
@@ -683,6 +704,7 @@ async def test_ollama_generate_retries_when_thinking_exhausts_budget():
         "done": True,
         "done_reason": "stop",
         "eval_count": 42,
+        "prompt_eval_count": 7,
     }
 
     async def _coro(adapter, session):
@@ -698,3 +720,36 @@ async def test_ollama_generate_retries_when_thinking_exhausts_budget():
     assert session.posts == 2
     assert session.last_payload["options"]["num_predict"] == 2048
     assert result["response"] == "the answer"
+    # Counters sum BOTH attempts (T-PLT-143).
+    assert result["eval_count"] == 1024 + 42
+    assert result["prompt_eval_count"] == 5 + 7
+
+
+# ---------------------------------------------------------------------------
+# Atomic health ping stays cheap (T-PLT-141 contract, covered T-PLT-143)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_atomic_health_ping_disables_thinking():
+    """The health-check POST must carry enable_thinking=False and a
+    2-token cap, so the ping cannot spend its budget on a reasoning
+    episode. T-PLT-141 shipped this with live-only coverage; this test
+    is the regression net."""
+    from app.adapters.atomic_chat import AtomicChatAdapter
+
+    models_payload = {"data": [{"id": "bolt-model"}]}
+
+    async def _coro(adapter, session):
+        ok = await adapter._health_check_attempt()
+        return ok, session
+
+    ok, session = await _run_with_mock(
+        AtomicChatAdapter, "http://127.0.0.1:1337", models_payload, 200, _coro
+    )
+
+    assert ok is True
+    assert session.posts == 1
+    assert session.last_payload["model"] == "bolt-model"
+    assert session.last_payload["max_tokens"] == 2
+    assert session.last_payload["chat_template_kwargs"] == {"enable_thinking": False}

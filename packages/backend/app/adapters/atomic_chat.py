@@ -590,6 +590,7 @@ Generate 3-8 scenes based on the input theme or concept."""
             return choice, message, choice.get("finish_reason") or ""
 
         data = await _post(payload)
+        first_data = data
         choice, message, finish_reason = _parse(data)
         # Empty-content recovery (T-PLT-142): reasoning_content present +
         # content empty + finish_reason="length" means thinking ate the
@@ -604,7 +605,7 @@ Generate 3-8 scenes based on the input theme or concept."""
                 current = int(payload.get("max_tokens") or 0)
             except (TypeError, ValueError):
                 current = 0
-            retry_budget = max(current * 2, 2048)
+            retry_budget = self._retry_budget(current)
             logger.warning(
                 "Atomic Chat chat: reasoning exhausted the %s-token budget with "
                 "empty content; retrying once with max_tokens=%d",
@@ -615,6 +616,15 @@ Generate 3-8 scenes based on the input theme or concept."""
             choice, message, finish_reason = _parse(data)
         reasoning = message.get("reasoning_content", "")
         usage = data.get("usage") or {}
+        if first_data is not data:
+            # The retry really spent both attempts; report summed usage
+            # so cost counters stay honest (T-PLT-143).
+            first_usage = first_data.get("usage") or {}
+            usage = dict(usage)
+            for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+                total = self._attempt_total(first_usage, usage, key)
+                if total is not None:
+                    usage[key] = total
         return {
             "model": data.get("model", model),
             "created_at": data.get("created"),
@@ -774,8 +784,12 @@ Generate 3-8 scenes based on the input theme or concept."""
         await asyncio.sleep(0.1)
         return {
             "response": f"[mock Atomic Chat] {prompt[:80]}...",
+            "reasoning_content": "",
             "model": model,
             "done": True,
+            "usage": None,
+            "prompt_eval_count": None,
+            "eval_count": None,
         }
 
     def set_default_model(self, model: str) -> None:
