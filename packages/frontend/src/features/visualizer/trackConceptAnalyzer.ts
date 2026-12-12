@@ -112,7 +112,11 @@ export const VISUALIZATION_OPTIONS: VisualizationOption[] = [
   {
     id: "synthwave",
     name: "Synthwave",
-    description: "Neon sunset with retro-futuristic grid",
+    // T-VIZ-91: the scene renders a ring of spectrum bars only — no sun
+    // or grid was ever built for it, so the old description promised a
+    // scene that does not exist. Building a sunset sun + grid plane is a
+    // new-scene task, not a fix; it waits on the owner's word.
+    description: "Circular neon spectrum bars in a ring",
     icon: "sunset",
     bestFor: ["synthwave", "cyberpunk", "neon", "retrowave"],
   },
