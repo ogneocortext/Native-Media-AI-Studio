@@ -1,6 +1,6 @@
 """Shared JSON parsing helper.
 
-Consolidated from nine identical per-module copies (T-PLT-137):
+Consolidated from nine identical per-module copies (T-PLT-138):
 audio, benchmark, gpu, ollama, presets, prompts, sessions, tracks,
 visuals each defined their own ``_safe_json_loads``. All now import
 the single implementation here; the name stays bound in each module,

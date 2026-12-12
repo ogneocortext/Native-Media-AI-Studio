@@ -478,7 +478,7 @@ class VRAMManager(
     async def _offload_resident_backends(self, actions: list[dict[str, Any]]) -> None:
         """Unload Ollama + Atomic Chat models; append the action record.
 
-        The shared offload tier of every ``begin_*`` workload (T-PLT-137):
+        The shared offload tier of every ``begin_*`` workload (T-PLT-138):
         flags are cleared only for backends that actually unloaded, via
         :meth:`_mark_backends_unloaded`.
         """

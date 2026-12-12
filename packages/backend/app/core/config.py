@@ -40,7 +40,7 @@ def deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]
     Nested dicts merge key by key so a partial JSON file does not wipe
     out sibling defaults. Canonical home for the settings loaders
     (logging_settings, tts_settings previously each carried an
-    identical private copy; T-PLT-137).
+    identical private copy; T-PLT-138).
     """
     out = dict(base)
     for key, val in (override or {}).items():
