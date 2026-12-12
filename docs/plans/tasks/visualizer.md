@@ -2078,3 +2078,16 @@ evidence above.
 - **Files:** packages/frontend/src/styles/visualizer.css, docs/plans/tasks/visualizer.md (this entry), tools/model-reliability/observed.jsonl
 - **Acceptance:** scoped check-all passes; live confirmation rides on the owner's next pull.
 - **Last session:** Maya, 2026-12-11 — CSS-only size-up of the playhead bar and marker.
+
+### T-VIZ-95 — Quick vibe chips re-skin two scenes instead of delivering their vibes
+- **Status:** done
+- **Goal:** Owner, 2026-12-11: the top chips (Synthwave, Phonk Drift, Ambient Flow, G-Funk Warm, Bass Heavy, Balanced) "don't work very good." Verified live on his screen, all six clicked in order with the track playing: the chips apply mechanically (highlight, settings, background all change), but all six land on only TWO scenes — Synthwave + Ambient Flow on Cosmic Dust, the other four on Geometric — so the row reads as re-skins of two scenes. Named mismatches: Synthwave never selects the Synthwave scene; G-Funk Warm promises "warm sunset colors" and renders dark green/cool on Geometric (the preset's own colors ARE warm — bg #1a0800, mesh #ff8800 — but Geometric's track-palette orbs and backdrop drown them); Bass Heavy (Dubstep Impact) blows Geometric to near-all-white on bass hits.
+- **What changed (all in `visualPresets.ts`):**
+  - `synthwave` preset: visualizationStyle cosmic → **synthwave**.
+  - `ambient` preset: cosmic → **aurora** (the ethereal, slow read its description promises; also un-shares Synthwave's old scene).
+  - `gfunk` preset: geometric → **vinyl** (the warm retro scene, which takes the preset's warm palette directly).
+  - `dubstep` preset: params tamed so the scene survives its own aggression — scale 1.6 → 1.3, scaleBoost 2.5 → 2.0, glowIntensity 0.9 → 0.7, lightIntensity 2.5 → 1.8, bloom 1.0 → 0.8. Still the heaviest preset.
+  - Phonk Drift and Balanced keep Geometric: authored for it, and Balanced was the most readable render of the six in the live pass. The featured row now spans four scenes (synthwave, geometric, aurora, vinyl).
+- **Files:** packages/frontend/src/features/visualizer/visualPresets.ts, docs/plans/tasks/visualizer.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** scoped check-all passes; aiPresetCatalog vitest suite 18/18; live confirmation rides on the owner's next pull (each chip should land on a visibly different scene, G-Funk reading warm, Bass Heavy no longer blowing out to white).
+- **Last session:** Maya, 2026-12-11 — preset-to-scene remapping plus the dubstep tame, driven by the live six-chip click-through.

@@ -96,7 +96,10 @@ export const visualPresets: Record<string, VisualPreset> = {
     bgColor: "#0a001a",
     meshColor: "#ff00ff",
     kineticPreset: "synthwave",
-    visualizationStyle: "cosmic",
+    // Was "cosmic" (T-VIZ-95): the chip named Synthwave landed on Cosmic
+    // Dust. The synthwave scene exists; the preset's magenta/chrome look
+    // belongs on it.
+    visualizationStyle: "synthwave",
     theatreValues: {
       translateX: 0,
       translateY: 0,
@@ -143,7 +146,10 @@ export const visualPresets: Record<string, VisualPreset> = {
     bgColor: "#000510",
     meshColor: "#00ccff",
     kineticPreset: "ambient",
-    visualizationStyle: "cosmic",
+    // Was "cosmic" (T-VIZ-95): shared the scene with Synthwave, so the two
+    // chips read as one re-skin. Aurora's slow curtains are the ethereal,
+    // slow-motion read the description promises.
+    visualizationStyle: "aurora",
     theatreValues: {
       translateX: 0,
       translateY: 0,
@@ -190,7 +196,11 @@ export const visualPresets: Record<string, VisualPreset> = {
     bgColor: "#1a0800",
     meshColor: "#ff8800",
     kineticPreset: "gfunk",
-    visualizationStyle: "geometric",
+    // Was "geometric" (T-VIZ-95): the preset's own colors are warm sunset
+    // (bg #1a0800, mesh #ff8800), but on Geometric the track-palette orbs
+    // and backdrop drowned them — the live render read dark green and
+    // cool. Vinyl is the warm retro scene and takes the palette directly.
+    visualizationStyle: "vinyl",
     theatreValues: {
       translateX: 0,
       translateY: 0,
@@ -259,11 +269,14 @@ export const visualPresets: Record<string, VisualPreset> = {
     description: "Heavy bass-reactive with screen shake and distortion",
     genres: ["dubstep", "brostep", "bass", "heavy", "electronic"],
     vizParams: {
-      scale: 1.6,
-      scaleBoost: 2.5,
+      // Tamed (T-VIZ-95): scale 1.6 / boost 2.5 / glow 0.9 / bloom 1.0 blew
+      // Geometric out to near-all-white on bass hits, hiding the wireframe
+      // and orbs. Still the most aggressive preset, but the scene survives.
+      scale: 1.3,
+      scaleBoost: 2.0,
       rotationSpeed: 1.5,
       colorShift: 1.8,
-      glowIntensity: 0.9,
+      glowIntensity: 0.7,
       lerpSpeed: 0.8,
       materialType: "neon",
       wireframe: false,
@@ -272,14 +285,14 @@ export const visualPresets: Record<string, VisualPreset> = {
       reflectionEnabled: false,
       particleCount: 600,
       particleSize: 0.08,
-      lightIntensity: 2.5,
+      lightIntensity: 1.8,
       ambientColor: "#10000a",
       fogEnabled: true,
       fogDensity: 0.05,
       showGround: false,
       showFloatingShapes: true,
       showLightRays: true,
-      postfx: { bloom: 1.0, vignette: 0.8, glitch: 0.6 },
+      postfx: { bloom: 0.8, vignette: 0.8, glitch: 0.6 },
     },
     bgColor: "#080008",
     meshColor: "#00ff44",
