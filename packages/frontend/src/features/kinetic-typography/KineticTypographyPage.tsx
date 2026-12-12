@@ -15,15 +15,7 @@
  * that function has exactly one caller (the store).
  */
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
-import {
-  Type,
-  RotateCcw,
-  Mic,
-  Loader2,
-  Edit3,
-  Film,
-  ChevronDown,
-} from "lucide-react";
+import { Type, RotateCcw, Mic, Loader2, Edit3, Film, ChevronDown } from "lucide-react";
 import {
   kineticPresets,
   kineticPresetList,
@@ -46,10 +38,7 @@ import {
   parseVariantName,
   variantLabel,
 } from "../../state/audioNaming";
-import {
-  formatElapsed,
-  transcribeProgressText,
-} from "./transcriptionProgress";
+import { formatElapsed, transcribeProgressText } from "./transcriptionProgress";
 import { parseLyricsFromCsv, parseLrc } from "../visualizer/lyricsParser";
 import {
   createDefaultLyricsData,
@@ -171,7 +160,7 @@ const SECTION_COLORS: Record<string, string> = {
 };
 
 function sectionColor(section: string | undefined): string {
-  return section ? SECTION_COLORS[section] ?? "#a5b4fc" : "#a5b4fc";
+  return section ? (SECTION_COLORS[section] ?? "#a5b4fc") : "#a5b4fc";
 }
 
 /** Status badge color based on lyrics source. */
@@ -179,8 +168,8 @@ function statusColorFor(source: string): string {
   return source === "lrc"
     ? "text-emerald-400"
     : source === "database"
-    ? "text-blue-400"
-    : "text-amber-400";
+      ? "text-blue-400"
+      : "text-amber-400";
 }
 
 export function KineticTypographyPage() {
@@ -211,12 +200,12 @@ export function KineticTypographyPage() {
   const [isLoadingAnalysis, setIsLoadingAnalysis] = useState(false);
   const [csvContent, setCsvContent] = useState<string>("");
   const [isTranscribing, setIsTranscribing] = useState(false);
-const [transcriptionStatus, setTranscriptionStatus] = useState<string>("");
-const [transcriptionLanguage, setTranscriptionLanguage] = useState<string>("auto");
-const [hasCachedTranscript, setHasCachedTranscript] = useState<boolean | null>(null);
-const [transcribeError, setTranscribeError] = useState<string | null>(null);
-const [transcribeElapsed, setTranscribeElapsed] = useState(0);
-const abortControllerRef = useRef<AbortController | null>(null);
+  const [transcriptionStatus, setTranscriptionStatus] = useState<string>("");
+  const [transcriptionLanguage, setTranscriptionLanguage] = useState<string>("auto");
+  const [hasCachedTranscript, setHasCachedTranscript] = useState<boolean | null>(null);
+  const [transcribeError, setTranscribeError] = useState<string | null>(null);
+  const [transcribeElapsed, setTranscribeElapsed] = useState(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
   const [showLyricsEditor, setShowLyricsEditor] = useState(false);
   const [lyricsData, setLyricsData] = useState(createDefaultLyricsData());
   const [lyricsSource, setLyricsSource] = useState<string>("none");
@@ -284,20 +273,14 @@ const abortControllerRef = useRef<AbortController | null>(null);
   // than at Whisper's raw timestamps. Derived (not stored) so the editor keeps
   // editing the raw transcription and there is no re-pair effect loop.
   const pairedLyrics = useMemo(
-    () =>
-      pairLyricsToBeats(
-        lyrics,
-        selectedTrack?.beatTimes ?? [],
-        selectedTrack?.sections ?? [],
-      ),
+    () => pairLyricsToBeats(lyrics, selectedTrack?.beatTimes ?? [], selectedTrack?.sections ?? []),
     [lyrics, selectedTrack?.beatTimes, selectedTrack?.sections],
   );
 
   // In demo mode (no track chosen) the sample lyrics stand in. When a real
   // track is selected but has no lyrics, show an explicit placeholder rather
   // than the sample lines, which would read as the track's own lyrics.
-  const previewLines: LyricLine[] =
-    selectedTrack && lyricsSource === "none" ? [] : pairedLyrics;
+  const previewLines: LyricLine[] = selectedTrack && lyricsSource === "none" ? [] : pairedLyrics;
 
   const currentLineIndex = previewLines.findIndex((l) => elapsed >= l.start && elapsed < l.end);
   const currentLine = currentLineIndex >= 0 ? previewLines[currentLineIndex] : null;
@@ -325,9 +308,10 @@ const abortControllerRef = useRef<AbortController | null>(null);
   useEffect(() => {
     fetchTrackLyricsIndex()
       .then((idx) => {
-        const complete = (idx as { tracks?: TrackLyricsIndexEntry[] }).tracks?.filter(
-          (t) => t.lyricsStatus === "complete",
-        ) ?? [];
+        const complete =
+          (idx as { tracks?: TrackLyricsIndexEntry[] }).tracks?.filter(
+            (t) => t.lyricsStatus === "complete",
+          ) ?? [];
         libraryTracksRef.current = complete;
         setLibraryTracks(complete);
       })
@@ -448,10 +432,7 @@ const abortControllerRef = useRef<AbortController | null>(null);
     const wrapper = previewRef.current;
     if (lineChanged && prevLineRef.current && wrapper) {
       const prevIdx = previewLines.indexOf(prevLineRef.current);
-      const prevEl =
-        prevIdx >= 0
-          ? wrapper.querySelector(`[data-line-index="${prevIdx}"]`)
-          : null;
+      const prevEl = prevIdx >= 0 ? wrapper.querySelector(`[data-line-index="${prevIdx}"]`) : null;
       if (prevEl) {
         prevPresetRef.current.exitAnimation(prevEl as HTMLElement);
       }
@@ -645,8 +626,12 @@ const abortControllerRef = useRef<AbortController | null>(null);
       filename: string,
       language: string = transcriptionLanguage,
       beatTimes: number[] = selectedTrack?.beatTimes ?? [],
-      sections: { type: string; start: number; end: number; energy: number }[] =
-        selectedTrack?.sections ?? [],
+      sections: {
+        type: string;
+        start: number;
+        end: number;
+        energy: number;
+      }[] = selectedTrack?.sections ?? [],
     ) => {
       // Cancel any in-flight transcription first
       abortControllerRef.current?.abort();
@@ -658,12 +643,7 @@ const abortControllerRef = useRef<AbortController | null>(null);
       setTranscriptionStatus("Starting transcription...");
       try {
         setTranscriptionStatus("Transcribing with Whisper...");
-        const result = await transcribeAudio(
-          filename,
-          language,
-          undefined,
-          controller.signal,
-        );
+        const result = await transcribeAudio(filename, language, undefined, controller.signal);
         const segments = (result as { segments?: LyricLine[] }).segments;
         if (segments && segments.length > 0) {
           const lines: LyricLine[] = segments.map((l) => ({
@@ -787,9 +767,7 @@ const abortControllerRef = useRef<AbortController | null>(null);
                 setLyricsData(legacyToLyricsData(paired));
                 setLyricsSource("database");
                 setLyricsNotice(null);
-                setTranscriptionStatus(
-                  `Loaded cached transcript (${paired.length} lines)`,
-                );
+                setTranscriptionStatus(`Loaded cached transcript (${paired.length} lines)`);
                 setHasCachedTranscript(true);
               } else {
                 void handleTranscribe(
@@ -982,7 +960,11 @@ const abortControllerRef = useRef<AbortController | null>(null);
             const outPath =
               job.output_path ??
               (typeof job.result?.output_path === "string" ? job.result.output_path : null);
-            setVideoJob({ ...result, output_path: outPath, message: job.message ?? result.message });
+            setVideoJob({
+              ...result,
+              output_path: outPath,
+              message: job.message ?? result.message,
+            });
             setVideoJobStatus(null);
             return;
           }
@@ -1158,7 +1140,8 @@ const abortControllerRef = useRef<AbortController | null>(null);
             </select>
             {libraryTracks.length === 0 && (
               <span className={styles.status}>
-                Lyric library is empty or unreachable. Add lyric files or transcribe a track to build it.
+                Lyric library is empty or unreachable. Add lyric files or transcribe a track to
+                build it.
               </span>
             )}
           </div>
@@ -1166,9 +1149,7 @@ const abortControllerRef = useRef<AbortController | null>(null);
           {selectedTrack && (
             <div className={styles.section}>
               <div className={styles.metaGrid}>
-                {selectedTrack.bpm && (
-                  <span className={styles.badge}>{selectedTrack.bpm} BPM</span>
-                )}
+                {selectedTrack.bpm && <span className={styles.badge}>{selectedTrack.bpm} BPM</span>}
                 {selectedTrack.duration && (
                   <span className={styles.badge}>{Math.round(selectedTrack.duration)}s</span>
                 )}
@@ -1236,9 +1217,7 @@ const abortControllerRef = useRef<AbortController | null>(null);
                   )}
                 </button>
                 {hasCachedTranscript && (
-                  <span className={styles.transcriptionStatus}>
-                    ✓ Cached transcript available
-                  </span>
+                  <span className={styles.transcriptionStatus}>✓ Cached transcript available</span>
                 )}
               </div>
               <button className={styles.btn} onClick={() => setShowLyricsEditor(true)}>
@@ -1248,15 +1227,11 @@ const abortControllerRef = useRef<AbortController | null>(null);
           )}
 
           {selectedTrack && lyricsNotice && (
-            <span className={`${styles.transcriptionStatus} text-amber-400`}>
-              {lyricsNotice}
-            </span>
+            <span className={`${styles.transcriptionStatus} text-amber-400`}>{lyricsNotice}</span>
           )}
           {transcriptionStatus && (
             <span className={styles.transcriptionStatus}>
-              {isTranscribing
-                ? transcribeProgressText(transcribeElapsed)
-                : transcriptionStatus}
+              {isTranscribing ? transcribeProgressText(transcribeElapsed) : transcriptionStatus}
             </span>
           )}
           {transcribeError && (
@@ -1304,7 +1279,9 @@ const abortControllerRef = useRef<AbortController | null>(null);
                   />
                   Auto
                 </label>
-                <p className={styles.autoHint}>Auto picks a preset for each track. Pick a card to set one yourself.</p>
+                <p className={styles.autoHint}>
+                  Auto picks a preset for each track. Pick a card to set one yourself.
+                </p>
                 <div className={styles.presetGrid}>
                   {kineticPresetList.map((p) => (
                     <button

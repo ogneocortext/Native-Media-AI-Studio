@@ -88,9 +88,7 @@ export function LyricsPreview({
     const wrapper = previewRef.current;
     if (!wrapper || currentLineIndex < 0) return;
     const scroller = wrapper.querySelector<HTMLElement>(".kt-preview-lines");
-    const activeEl = wrapper.querySelector<HTMLElement>(
-      `[data-line-index="${currentLineIndex}"]`,
-    );
+    const activeEl = wrapper.querySelector<HTMLElement>(`[data-line-index="${currentLineIndex}"]`);
     if (!scroller || !activeEl) return;
     const targetScroll =
       activeEl.offsetTop -
@@ -116,8 +114,7 @@ export function LyricsPreview({
     // along with the song, so the floor is 0.35 with no blur. The old
     // ladder (0.55 / 0.25 / 0.08 plus up to 2px blur at distance) made
     // most of the list invisible (T-VIZ-85).
-    const opacity =
-      distance === 0 ? 1 : distance <= 1 ? 0.75 : distance <= 2 ? 0.5 : 0.35;
+    const opacity = distance === 0 ? 1 : distance <= 1 ? 0.75 : distance <= 2 ? 0.5 : 0.35;
     const scale = distance === 0 ? 1 : distance <= 1 ? 0.97 : 0.94;
     const isCurrent = idx === currentLineIndex;
     return {

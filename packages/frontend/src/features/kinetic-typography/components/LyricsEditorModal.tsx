@@ -287,7 +287,10 @@ export function LyricsEditorModal({
               {activeTab === "lines" && (
                 <div className={styles.linesTab}>
                   <div className={styles.linesToolbar}>
-                    <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={handleAddLine}>
+                    <button
+                      className={`${styles.btn} ${styles.btnPrimary}`}
+                      onClick={handleAddLine}
+                    >
                       <Plus size={14} /> Add Line
                     </button>
                     {isPlaying && (
