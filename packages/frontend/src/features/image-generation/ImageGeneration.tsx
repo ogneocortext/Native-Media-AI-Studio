@@ -56,6 +56,7 @@ interface CheckpointModel {
   filename: string;
   path: string;
   size: number;
+  time: string;
 }
 
 interface ComfyStatusPayload {
@@ -83,6 +84,20 @@ interface ModelInfo {
   description: string;
   type: string;
   bestFor: string;
+  time: string;
+}
+
+// Convert a human time estimate ("30-60s", "1-3 min", "10-20 min") to
+// seconds for sorting models fastest-first. Midpoint of the range is used;
+// unknown formats fall back to a mid-range value.
+function timeToSeconds(time: string): number {
+  const timeRegex = /^(\d+)(?:-(\d+))?(s|min)$/;
+  const match = timeRegex.exec(time);
+  if (!match) return 180; // unknown -> mid-range
+  const lo = Number(match[1]);
+  const hi = match[2] ? Number(match[2]) : lo;
+  const mid = (lo + hi) / 2;
+  return match[3] === "min" ? mid * 60 : mid;
 }
 
 function getModelInfo(modelName: string): ModelInfo {
@@ -94,6 +109,7 @@ function getModelInfo(modelName: string): ModelInfo {
       description: "3D model generation",
       type: "3D Generation",
       bestFor: "3D model creation, mesh generation, assets",
+      time: "2-6 min",
     };
   }
   if (baseName.includes("sd3")) {
@@ -103,6 +119,7 @@ function getModelInfo(modelName: string): ModelInfo {
         : "Stable Diffusion 3.5 (GGUF) — high-quality image generation",
       type: "Image (SD3.5 GGUF)",
       bestFor: "High-quality images, legible text, photographic detail — GGUF dequant is very slow on 8 GB VRAM",
+      time: baseName.includes("turbo") ? "30-60s" : "2-5 min",
     };
   }
   if (baseName.includes("sdxl") || baseName.includes("xl")) {
@@ -110,6 +127,7 @@ function getModelInfo(modelName: string): ModelInfo {
       description: "Stable Diffusion XL — high-resolution image generation",
       type: "Image (SDXL)",
       bestFor: "High-res images, detailed portraits, landscapes",
+      time: "1-3 min",
     };
   }
   if (baseName.includes("sd") || baseName.includes("v1-5") || baseName.includes("v15")) {
@@ -117,6 +135,7 @@ function getModelInfo(modelName: string): ModelInfo {
       description: "Stable Diffusion 1.5 — versatile general-purpose image generation",
       type: "Image (SD 1.5)",
       bestFor: "General images, portraits, landscapes, concept art",
+      time: "30-60s",
     };
   }
   if (baseName.includes("flux")) {
@@ -128,6 +147,7 @@ function getModelInfo(modelName: string): ModelInfo {
           : "Flux (GGUF) — high-quality image generation",
       type: "Image (Flux GGUF)",
       bestFor: "High-quality images, creative concepts — GGUF dequant is very slow on 8 GB VRAM (~30+ min/image)",
+      time: baseName.includes("schnell") ? "2-4 min" : baseName.includes("dev") ? "10-20 min" : "5-10 min",
     };
   }
   if (baseName.includes("wan")) {
@@ -135,6 +155,7 @@ function getModelInfo(modelName: string): ModelInfo {
       description: "Wan — video generation model",
       type: "Video",
       bestFor: "Video generation, motion synthesis",
+      time: "3-8 min",
     };
   }
   // Generic fallback for any model
@@ -142,6 +163,7 @@ function getModelInfo(modelName: string): ModelInfo {
     description: `AI model: ${modelName}`,
     type: "Image/Video",
     bestFor: "Image and video generation",
+    time: "1-5 min",
   };
 }
 
@@ -450,7 +472,18 @@ export function ImageGeneration() {
               ? [...imageModels, ...unetModels]
               : data.checkpoints;
           setModels(
-            finalModels.map((name: string) => ({ name, filename: name, path: "", size: 0 })),
+            finalModels
+              .map((name: string) => {
+                const info = getModelInfo(name);
+                return {
+                  name,
+                  filename: name,
+                  path: "",
+                  size: 0,
+                  time: info.time,
+                };
+              })
+              .sort((a, b) => timeToSeconds(a.time) - timeToSeconds(b.time)),
           );
         }
       })
@@ -855,24 +888,26 @@ export function ImageGeneration() {
             ) : (
               <div className="space-y-2">
                 {models.map((m) => {
-                  const name = typeof m === "string" ? m : m.name || m.filename;
-                  const info = getModelInfo(name);
-                  const selected = options.model === name;
+                  const info = getModelInfo(m.name);
+                  const selected = options.model === m.name;
                   return (
                     <button
-                      key={name}
+                      key={m.name}
                       className={`w-full text-left p-3 rounded-lg border transition-all duration-200 ${selected ? "border-accent bg-accent/10 shadow-sm" : "border-border bg-background hover:border-border/80 hover:bg-white/5"}`}
-                      onClick={() => setOptions({ ...options, model: name })}
+                      onClick={() => setOptions({ ...options, model: m.name })}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium truncate mr-2">{name}</span>
+                        <span className="text-sm font-medium truncate mr-2">{m.name}</span>
                         {selected && <span className="text-xs text-accent shrink-0">Selected</span>}
                       </div>
                       <div className="mt-1.5 space-y-1">
                         <p className="text-xs text-muted">{info.description}</p>
-                        <div className="flex items-center gap-3 text-[10px]">
+                        <div className="flex flex-wrap items-center gap-2 text-[10px]">
                           <span className="px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400">
                             {info.type}
+                          </span>
+                          <span className="px-1.5 py-0.5 rounded bg-gray-700/50 text-gray-400">
+                            ⏱ {m.time}
                           </span>
                           <span className="text-muted">Best for: {info.bestFor}</span>
                         </div>
