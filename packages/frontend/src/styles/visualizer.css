@@ -453,7 +453,10 @@
 .viz-playhead-readout {
   position: absolute;
   top: -20px;
-  transform: translateX(-50%);
+  /* Fixed at the stage's left edge (T-VIZ-93): the old translateX(-50%)
+     with no left offset pushed half the label off the stage, so only
+     "/ 3:29" of "1:45 / 3:29" was ever visible. */
+  left: 8px;
   font-size: 0.7rem;
   color: var(--viz-text-3);
   white-space: nowrap;

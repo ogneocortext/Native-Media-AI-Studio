@@ -35,7 +35,16 @@ export function VizAudioBar({
       {/* Plan 1.1 — one custom transport replaces the browser's stock
           <audio controls>; the element itself stays (refs, analyser and
           keyboard map all drive it) but renders nothing. */}
-      <AudioTransport audioRef={audioElRef} ariaLabel="Playback transport" className="mb-2" />
+      {/* hideProgress (T-VIZ-93): the stage's VizPlayhead overlay is this
+          page's single timeline (seek, readout, loop markers); the
+          transport's own readout + seek bar duplicated it a few pixels
+          below. The transport keeps play, volume and speed. */}
+      <AudioTransport
+        audioRef={audioElRef}
+        ariaLabel="Playback transport"
+        className="mb-2"
+        hideProgress
+      />
       <audio
         key={audioUrl}
         ref={audioElRef}

@@ -27,6 +27,9 @@ export interface AudioTransportProps {
   onCanPlay?: () => void;
   className?: string;
   ariaLabel?: string;
+  /** Hide the time readout + seek bar when the host surface already shows
+   *  its own timeline (the Visualizer's stage playhead, T-VIZ-93). */
+  hideProgress?: boolean;
 }
 
 /**
@@ -47,6 +50,7 @@ export function AudioTransport({
   onCanPlay,
   className = "",
   ariaLabel = "Audio transport",
+  hideProgress = false,
 }: AudioTransportProps) {
   const ownedRef = useRef<HTMLAudioElement | null>(null);
   const [el, setEl] = useState<HTMLAudioElement | null>(null);
@@ -204,36 +208,38 @@ export function AudioTransport({
         {playing ? <Pause size={17} /> : <Play size={17} className="ml-0.5" />}
       </button>
 
-      <div className="viz-progress-wrap flex-1 min-w-0">
-        <span className="viz-time-readout text-xs">
-          {formatTime(current)} / {formatTime(duration)}
-        </span>
-        <div
-          className="viz-progress-bar relative"
-          onPointerDown={() => {
-            scrubbingRef.current = true;
-          }}
-          onPointerUp={() => {
-            scrubbingRef.current = false;
-          }}
-        >
-          <input
-            type="range"
-            min={0}
-            max={max}
-            step={0.01}
-            value={Math.min(current, max)}
-            disabled={!el || max === 0}
-            aria-label="Seek"
-            onChange={(e) => seek(Number(e.target.value))}
-            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-          />
+      {!hideProgress && (
+        <div className="viz-progress-wrap flex-1 min-w-0">
+          <span className="viz-time-readout text-xs">
+            {formatTime(current)} / {formatTime(duration)}
+          </span>
           <div
-            className="viz-progress-fill absolute left-0 top-0 h-full origin-left"
-            style={{ transform: `scaleX(${max > 0 ? current / max : 0})` }}
-          />
+            className="viz-progress-bar relative"
+            onPointerDown={() => {
+              scrubbingRef.current = true;
+            }}
+            onPointerUp={() => {
+              scrubbingRef.current = false;
+            }}
+          >
+            <input
+              type="range"
+              min={0}
+              max={max}
+              step={0.01}
+              value={Math.min(current, max)}
+              disabled={!el || max === 0}
+              aria-label="Seek"
+              onChange={(e) => seek(Number(e.target.value))}
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+            />
+            <div
+              className="viz-progress-fill absolute left-0 top-0 h-full origin-left"
+              style={{ transform: `scaleX(${max > 0 ? current / max : 0})` }}
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="shrink-0 flex items-center gap-2">
         <button

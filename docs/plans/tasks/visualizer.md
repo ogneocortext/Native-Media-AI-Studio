@@ -2060,3 +2060,13 @@ evidence above.
 - **Files:** packages/frontend/src/components/audio/AudioTransport.tsx, packages/frontend/src/features/visualizer/VisualizerScene.tsx, docs/plans/tasks/visualizer.md (this entry), tools/model-reliability/observed.jsonl
 - **Acceptance:** scoped check-all passes; live confirmation rides on the owner's next pull (readout shows the loaded track's duration immediately, first Play click during analysis responds, meters clear on pause).
 - **Last session:** Maya, 2026-12-11 — both defects traced in code from the live investigation's evidence and fixed in two commits; live confirmation rides on the owner's next pull.
+
+### T-VIZ-93 — Two timeline indicators stacked at the bottom of the Visualizer
+- **Status:** done
+- **Goal:** Owner, 2026-12-11 after T-VIZ-92: the page shows two timeline indicators. Verified live on his screen: the stage-bottom VizPlayhead (blue fill + thumb, full stage width, click-to-seek, latency-compensated clock) sits directly above the transport's own seek slider + readout, both tracking the same position. Each was also individually broken: the playhead's readout was clipped to "/ 3:29" (the rule used translateX(-50%) with no left offset, pushing half the label off the stage), and the transport slider's fill/thumb never painted visibly, so its position was readable only from its text.
+- **What changed:**
+  - One timeline survives: the stage playhead. `AudioTransport` gains an optional `hideProgress` prop (default off; every other page keeps the full transport) and `VizAudioBar` passes it, so the Visualizer's transport strip is play / volume / speed only. The playhead keeps seeking, the readout, and the A-B loop markers.
+  - `.viz-playhead-readout` is anchored at `left: 8px` with the stray translate removed, so the full "current / total" label reads inside the stage.
+- **Files:** packages/frontend/src/components/audio/AudioTransport.tsx, packages/frontend/src/features/visualizer/components/VizAudioBar.tsx, packages/frontend/src/styles/visualizer.css, docs/plans/tasks/visualizer.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** scoped check-all passes; live confirmation rides on the owner's next pull (one timeline at the stage's bottom edge with a complete readout; the transport strip below it has no second bar).
+- **Last session:** Maya, 2026-12-11 — consolidated to the stage playhead; transport progress hidden on this page only via the new prop.
