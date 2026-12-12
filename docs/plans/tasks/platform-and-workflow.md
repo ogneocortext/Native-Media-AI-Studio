@@ -3432,3 +3432,13 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/backend/app/adapters/base.py, packages/backend/app/adapters/ollama_adapter.py, packages/backend/app/adapters/atomic_chat.py, packages/backend/tests/test_adapter_reasoning.py, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
 - **Acceptance:** met — 38/38 adapter tests pass in studio-venv; ruff clean; scoped check-all passes.
 - **Last session:** Maya, 2026-12-11 — improvements pass on the T-PLT-141/142 grades, per the standing post-grade rule.
+
+### T-PLT-144 — Notification dropdown invisible on the Visualizer page (topbar stacking context)
+- **Status:** done
+- **Goal:** Owner reported live on /render/visualizer: clicking the notification bell opened the panel in the DOM (items arriving, controls present) but it never rendered visibly. Root cause, traced in code: `.layout-topbar`'s `backdrop-filter` makes the bar a stacking context, trapping the panel's `z-index: 50` inside it; the bar itself was unpositioned, so its whole subtree painted in DOM order against page content, and `.viz-page` (`position: relative`, opaque background, later in the DOM) painted over the panel where it drops into the main area. Pages without a positioned page root were unaffected.
+- **What changed:**
+  - `packages/frontend/src/styles/layout.css`: `.layout-topbar` gains `position: relative; z-index: 100;` (above page content, below the 200–300 modal tier) with a comment recording the mechanism. The Room route's absolute override is unaffected (it redeclares `position`); the panel's anchor (`.notification-bell-wrap`) is unchanged.
+  - Diagnosis path: live browser inspection confirmed the panel opens and populates in the DOM with no console error; the served CSS was pulled over the tailnet and verified identical to source, ruling out a stale build before the stacking cause was named.
+- **Files:** packages/frontend/src/styles/layout.css, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** met — prettier check on layout.css passes; scoped check-all passes. Live confirmation rides on the owner's next view of the Visualizer page after pulling (Vite HMR applies the CSS on pull).
+- **Last session:** Maya, 2026-12-11 — owner-reported live bug; diagnosed from the live page plus source, fixed in the manager's frontend lane.

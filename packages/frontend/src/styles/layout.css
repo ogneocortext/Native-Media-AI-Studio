@@ -254,6 +254,16 @@
    top-right, which slid over page headers and covered their right-aligned
    buttons (T-PLT-79: the Log Analytics Ingest Logs / Cleanup buttons). */
 .layout-topbar {
+  /* Positioned with a z-index so the bar's stacking context competes by
+     value, not DOM order. The backdrop-filter below makes the bar a
+     stacking context, which traps the notification panel's z-index: 50
+     inside it; a positioned page root later in the DOM (.viz-page is
+     position:relative with an opaque background) then paints over the
+     panel where it drops into the main area — the dropdown opened in
+     the DOM but rendered invisibly on the Visualizer page. z-index: 100
+     sits above page content and below the modal tier (200–300). */
+  position: relative;
+  z-index: 100;
   display: flex;
   align-items: center;
   justify-content: flex-end;
