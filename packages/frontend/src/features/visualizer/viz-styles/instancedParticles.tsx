@@ -45,6 +45,13 @@ export interface InstancedParticlesOpts {
    */
   beatRef?: { current: number };
   /**
+   * Upward rise per frame (default 0). A beat-scaled surge plus a small
+   * constant drift, so a particle field reads as rising (Inferno embers)
+   * instead of lateral wander. A static tuning constant, not a per-frame
+   * channel. Defaults to 0 — other scenes are unaffected.
+   */
+  rise?: number;
+  /**
    * Palette tint written by the parent each frame — multiplies the
    * per-instance colors in the vertex shader so the field joins the
    * frame's energy/section palette instead of sitting on its build-time
@@ -68,6 +75,7 @@ export function InstancedParticles({
   stretch = 2.5,
   beatRef,
   tintRef,
+  rise = 0,
 }: VizProps & InstancedParticlesOpts) {
   const meshRef = useRef<THREE.Mesh>(null);
   const stemEnergyRef = useRef({ vocals: 0, drums: 0, bass: 0, other: 0 });
@@ -260,6 +268,10 @@ export function InstancedParticles({
         velArr[idx + 1] * (1 + energy * 2) * speedMul +
         drift * 0.03 +
         stemEnergyRef.current.bass * 0.01;
+      // Rising embers (Inferno): beat-scaled upward surge plus a small
+      // constant upward drift, so the field reads as rising fire rather
+      // than lateral wander. Defaults to 0 — other scenes are unaffected.
+      posArr[idx + 1] += (beatRef?.current ?? 0) * rise * speedMul + rise * 0.3 * speedMul;
       posArr[idx + 2] +=
         velArr[idx + 2] * (1 + energy * 2) * speedMul +
         drift * 0.02 +

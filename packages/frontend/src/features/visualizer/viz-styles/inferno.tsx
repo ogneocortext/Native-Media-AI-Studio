@@ -49,9 +49,10 @@ export function InfernoViz({
 
     getStemEnergy(stems, audioElapsedRef?.current ?? 0, stemEnergyRef.current);
 
-    // Beat-quantized ember burst (2026): embers
-    // eject on the grid, then fall — a fire
-    // stoked on each beat, not a constant glow.
+    // Beat-quantized ember rise (2026): embers surge upward on the grid
+    // and drift up between beats — a fire stoked on each beat, not a
+    // constant glow. (The old comment claimed ejection-then-fall; the
+    // code never did that — the snap only sized quads.)
     const emberTarget = beat ? 1.0 : 0.0;
     emberPulseRef.current = attackRelease(emberPulseRef.current, emberTarget, 0.3, 0.9, dt60);
     const snap =
@@ -100,6 +101,11 @@ export function InfernoViz({
         hueRange={0.08}
         stretch={2.2}
         beatRef={snapRef}
+        // Rise, per frame (T-VIZ-91): 0.012 beat surge + 0.3x constant
+        // drift — a starting value to tune live on screen, not a measured
+        // constant. The prop defaults to 0, so Cosmic/Geometric are
+        // unaffected.
+        rise={0.012}
       />
       <mesh ref={coreRef} position={[0, -2, 0]}>
         <sphereGeometry args={[0.3, 16, 16]} />
