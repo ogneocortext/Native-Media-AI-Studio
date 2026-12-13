@@ -699,7 +699,16 @@ export function ShaderVisualizer({
         // -1 sentinel = no confident chroma -> shader keeps static palette.
         chromaHue: chromaHueAtTime(chromaFramesRef.current, elapsed) ?? -1,
       };
-      raf = requestAnimationFrame(update);
+      // Pause the live render loop when the tab is hidden — WebGL shader
+      // work is pointless off-screen. Virtual (export) frames keep running
+      // so mid-export tab switches don't drop frames (plan 2.9).
+      if (
+        typeof document === "undefined" ||
+        !document.hidden ||
+        virtualTimeRef.current !== null
+      ) {
+        raf = requestAnimationFrame(update);
+      }
     };
     // Plan 2.9 — publish the deterministic render API for
     // frame-accurate export. Re-published whenever the effect

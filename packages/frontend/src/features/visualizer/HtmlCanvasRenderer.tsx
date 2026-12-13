@@ -62,7 +62,11 @@ export function HtmlCanvasRenderer({
 
     const draw = () => {
       void drawHtmlIntoCanvas(canvas, element, x, y, width, height);
-      rafRef.current = requestAnimationFrame(draw);
+      // Pause rendering when the tab is hidden — there's no point drawing
+      // into a canvas nobody can see.
+      if (typeof document === "undefined" || !document.hidden) {
+        rafRef.current = requestAnimationFrame(draw);
+      }
     };
 
     draw();

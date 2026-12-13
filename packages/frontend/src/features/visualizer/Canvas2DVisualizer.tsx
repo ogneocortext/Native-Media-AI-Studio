@@ -413,6 +413,13 @@ export const Canvas2DVisualizer = forwardRef<Canvas2DVisualizerRef, Props>(
         }
         const vTime = api?.virtualTimeSec;
         const isVirtual = vTime !== null;
+        // Pause the live render loop when the tab is hidden — there's no
+        // point painting into a canvas nobody can see. Virtual (export)
+        // frames keep running so mid-export tab switches don't drop frames
+        // (plan 2.9's "drops nothing" clause).
+        if (!isVirtual && typeof document !== "undefined" && document.hidden) {
+          return;
+        }
         // T-VIZ-18 — feed live frame times to the governor; a level change
         // re-caps DPR and resizes the backing store. Virtual frames are
         // skipped: exports must be deterministic regardless of machine load.
@@ -585,15 +592,6 @@ export const Canvas2DVisualizer = forwardRef<Canvas2DVisualizerRef, Props>(
           barVelocities = null;
         }
 
-        // Skip painting while the tab is hidden — the parent's analyser loop also
-        // pauses, so this only saves battery; the rAF loop stays alive.
-        // A virtual frame is not a live paint, so the hidden-tab skip must not
-        // swallow it: the export loop is exactly what keeps running when the
-        // user switches away mid-export (plan 2.9's "drops nothing" clause).
-        if (!isVirtual && typeof document !== "undefined" && document.hidden) {
-          raf = requestAnimationFrame(draw);
-          return;
-        }
         // -----------------------------------------------------------------------
         // Global effect stack — now budgeted per mode.
         //
@@ -912,8 +910,23 @@ export const Canvas2DVisualizer = forwardRef<Canvas2DVisualizerRef, Props>(
         frameAccurateApiRef.current = api;
       }
 
+      // Restart the render loop when the tab becomes visible again — the
+      // loop is paused when the tab is hidden to avoid GPU work off-screen.
+      const onVisibilityChange = () => {
+        if (
+          !document.hidden &&
+          isPlaying &&
+          raf === 0 &&
+          typeof document !== "undefined"
+        ) {
+          raf = requestAnimationFrame(draw);
+        }
+      };
+      window.addEventListener("visibilitychange", onVisibilityChange);
+
       return () => {
         cancelAnimationFrame(raf);
+        window.removeEventListener("visibilitychange", onVisibilityChange);
         resizeObserver?.disconnect();
         // A torn-down component must not leave an API pointing at its closures.
         if (frameAccurateApiRef) frameAccurateApiRef.current = null;
