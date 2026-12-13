@@ -3632,3 +3632,14 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/frontend/src/hooks/useGeneration.ts, packages/frontend/src/hooks/useGeneration.test.ts, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
 - **Acceptance:** met at code level — useGeneration + queue vitest suites 22/22; scoped check-all passes. Live acceptance rides on the owner's next generation: the main status should clear to completed, the Generate button re-enable, and the run should appear in Recent Generations.
 - **Last session:** Maya, 2026-12-13 — surfaced by the canary run the owner fired to test the T-PLT-155/157/158 fix chain; traced and fixed in the same pass under the trace-without-asking rule.
+
+### T-PLT-162 — Image Generation preset audit: scheduler control added, preset highlight derived
+- **Status:** done
+- **Goal:** Owner asked for a per-preset configuration check on /create/image. All six presets verified against the backend contract (SAMPLER_MAP / VALID_SCHEDULERS in comfyui_models.py, ImageGenerationRequest validators, GGUF distilled-model clamps in comfyui_image_workflows.py): every preset sampler resolves through _map_sampler, every scheduler is in VALID_SCHEDULERS, every steps/cfg/dimension value passes validation, and the flux-schnell / sd3.5-turbo clamps cover preset values on distilled models. No preset was misconfigured; two UX defects surfaced instead.
+- **What changed:**
+  - `ImageGeneration.tsx`: presets set `scheduler` but the Fine-Tune card had no scheduler control — the value was invisible and uneditable between preset clicks. Added a Scheduler select mirroring the backend VALID_SCHEDULERS set.
+  - The active-preset highlight was stored state written only by handleApplyPreset/handleReset, so any manual tweak left a stale highlight. It is now derived: a preset stays lit only while all six preset-controlled settings (steps, cfgScale, width, height, sampler, scheduler) still match it exactly.
+  - `queueSections.test.ts` (T-PLT-159 fallout): `job(status, id = status)` inferred `id: JobStatus`, so passing a string id like `"run-1"` failed `tsc -b` on main — annotated `id: string`.
+- **Files:** packages/frontend/src/features/image-generation/ImageGeneration.tsx, packages/frontend/src/features/queue/queueSections.test.ts, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** met at code level — `tsc -b` clean, eslint clean on touched files, queueSections vitest 5/5. Preset values verified statically against the backend maps/validators; no live generation run.
+- **Last session:** Devin, 2026-12-13 — owner asked to check each preset on /create/image and fix issues as found.

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { splitJobsBySection } from "./QueueList";
 import { JobStatus, type Job } from "@shared/types";
 
-function job(status: JobStatus, id = status): Job {
+function job(status: JobStatus, id: string = status): Job {
   return {
     id,
     status,

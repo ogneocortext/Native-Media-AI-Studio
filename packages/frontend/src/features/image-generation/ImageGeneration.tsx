@@ -323,6 +323,18 @@ const DEFAULT_PRESET_COLORS: PresetColors = {
   ring: "ring-blue-500/20",
 };
 
+// Scheduler choices mirror the backend's VALID_SCHEDULERS
+// (app/adapters/comfyui_models.py) — anything else falls back to "normal"
+// server-side, so the select only offers names that will actually apply.
+const SCHEDULER_OPTIONS: { value: string; label: string }[] = [
+  { value: "normal", label: "Normal" },
+  { value: "karras", label: "Karras" },
+  { value: "exponential", label: "Exponential" },
+  { value: "sgm_uniform", label: "SGM Uniform" },
+  { value: "simple", label: "Simple" },
+  { value: "ddim_uniform", label: "DDIM Uniform" },
+];
+
 const colorMap: Partial<Record<string, PresetColors>> = {
   amber: {
     bg: "bg-amber-500/10",
@@ -359,7 +371,6 @@ const colorMap: Partial<Record<string, PresetColors>> = {
 
 export function ImageGeneration() {
   const [options, setOptions] = useState<GenerationOptions>(defaultOptions);
-  const [activePreset, setActivePreset] = useState<string>("standard");
   const [models, setModels] = useState<CheckpointModel[]>([]);
   const [loadingModels, setLoadingModels] = useState(true);
   const [loras, setLoras] = useState<string[]>([]);
@@ -637,15 +648,26 @@ export function ImageGeneration() {
     };
   }, [generation.promptId, generation.isGenerating]);
 
+  // The highlighted preset is derived, not stored: it stays lit only while
+  // the six preset-controlled settings still match it exactly, so any
+  // manual tweak clears the highlight instead of leaving a stale one.
+  const activePresetId = presets.find(
+    (p) =>
+      p.settings.steps === options.steps &&
+      p.settings.cfgScale === options.cfgScale &&
+      p.settings.width === options.width &&
+      p.settings.height === options.height &&
+      p.settings.sampler === options.sampler &&
+      p.settings.scheduler === options.scheduler,
+  )?.id;
+
   const handleReset = useCallback(() => {
     setOptions(defaultOptions);
-    setActivePreset("standard");
     setResult(null);
     setLivePreviewUrl(null);
   }, []);
 
   const handleApplyPreset = useCallback((preset: GenerationPreset) => {
-    setActivePreset(preset.id);
     setOptions((prev) => ({
       ...prev,
       ...preset.settings,
@@ -736,7 +758,7 @@ export function ImageGeneration() {
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {presets.map((preset) => {
                 const colors = colorMap[preset.color] ?? DEFAULT_PRESET_COLORS;
-                const isActive = activePreset === preset.id;
+                const isActive = activePresetId === preset.id;
                 return (
                   <button
                     key={preset.id}
@@ -843,6 +865,21 @@ export function ImageGeneration() {
                   <option value="DPM++ 2M Karras">DPM++ 2M Karras</option>
                   <option value="DPM++ 2M">DPM++ 2M</option>
                   <option value="DPM++ SDE">DPM++ SDE</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="label">Scheduler</label>
+                <select
+                  className="select"
+                  value={options.scheduler}
+                  onChange={(e) => setOptions({ ...options, scheduler: e.target.value })}
+                >
+                  {SCHEDULER_OPTIONS.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
                 </select>
               </div>
 
