@@ -244,7 +244,7 @@ export function InstancedParticles({
     material.uniforms.uBeat.value = beatRef?.current ?? 0;
     // Palette tint — parents that pass a tintRef recolor the field toward
     // the frame hue each frame; without one the tint stays white (identity).
-    if (tintRef) material.uniforms.uTint.value.copy(tintRef.current);
+    if (tintRef) (material.uniforms.uTint.value as THREE.Color).copy(tintRef.current);
 
     const posAttr = geometry.getAttribute("instancePosition") as THREE.InstancedBufferAttribute;
     const posArr = posAttr.array as Float32Array;
