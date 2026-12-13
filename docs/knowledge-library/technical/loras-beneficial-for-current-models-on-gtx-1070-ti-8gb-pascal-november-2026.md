@@ -33,11 +33,12 @@ type: synthesis
 
 > [!note] Stack table vs. installed models
 > The table above is the *candidate* research stack. Actually installed on this
-> machine (2026-11-29): `flux1-schnell-Q4_0.gguf`, `flux1-dev-Q4_0.gguf`,
-> `sd3.5_large_turbo-Q4_0.gguf` (all in `models/unet*/`), `animagine-xl-4.0`,
-> `Illustrious-XL-v2.0`, `Wan2.2-TI2V-5B-Q4_K_M`, `ltxv-2b`, `hunyuan3d-2mv`,
-> `triposr`. FLUX.2 Klein, Krea 2, SDXL base, Pony are **not installed** — treat
-> their rows as "if you download it" guidance, not current capability.
+> machine (2026-12-13): `flux1-schnell-Q4_0.gguf`, `flux1-dev-Q4_0.gguf`,
+> `flux-2-klein-4b-Q4_K_M.gguf`, `sd3.5_large_turbo-Q4_0.gguf` (all in
+> `models/unet*/`), `animagine-xl-4.0`, `Illustrious-XL-v2.0`,
+> `Wan2.2-TI2V-5B-Q4_K_M`, `ltxv-2b`, `hunyuan3d-2mv`, `triposr`.
+> Krea 2, SDXL base, Pony are **not installed** — treat their rows as
+> "if you download it" guidance, not current capability.
 
 **Key LoRA memory rule on 8 GB:** A single LoRA adds roughly 0.3–1.2 GB on top of the base model depending on rank. Stacking multiple LoRAs compounds quickly. On 8 GB Pascal, **load one LoRA at a time** and unload between generations; never assume several LoRAs plus a full model will coexist.
 

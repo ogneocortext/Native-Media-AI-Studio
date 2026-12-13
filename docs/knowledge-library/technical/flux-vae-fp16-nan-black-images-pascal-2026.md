@@ -108,6 +108,13 @@ LTXV VAEs, a real OOM/slowness risk on 8 GB.
 - `comfy/sd.py:527` — default `working_dtypes = [bfloat16, float32]`
 - `comfy/model_management.py:1288` — `vae_dtype()` flag override logic
 
+> [!note] `flux2-vae.safetensors` (Flux2-family VAE, used by FLUX.2/3
+> Klein) is the same fp16-unsafe class: F32 storage, generic
+> AutoencoderKL branch → `working_dtypes = [bfloat16, float32]`, so
+> auto-dtype picks fp32 on Pascal. Verified decoding cleanly in the
+> 2026-12-13 FLUX.2 Klein GGUF run (T-PLT-163). The "no fp16 flag"
+> rule covers it.
+
 ## Related
 - [[loras-beneficial-for-current-models-on-gtx-1070-ti-8gb-pascal-november-2026]] :see-also — LoRAs beneficial for current models on GTX 1070 Ti 8GB Pascal (November 2026)
 - [[comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026]] :see-also — ComfyUI dtype management on GTX 1070 Ti Pascal 8GB (November 2026)

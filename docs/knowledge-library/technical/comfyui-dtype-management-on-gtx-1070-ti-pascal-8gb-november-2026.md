@@ -195,10 +195,11 @@ If you see **fp16 latent + bf16 decoder weights**, the fix is to either:
 
 ---
 
-> [!note] Installed-model check (2026-11-29)
-> FLUX.2 Klein, Krea 2 Turbo, SDXL base, and Pony rows below are *candidate*
-> models — not installed here. Installed image GGUFs are flux1-schnell/dev
-> Q4_0 and sd3.5_large_turbo Q4_0; checkpoints are animagine-xl-4.0 and
+> [!note] Installed-model check (2026-12-13)
+> Krea 2 Turbo, SDXL base, and Pony rows below are *candidate* models —
+> not installed here. Installed image GGUFs are flux1-schnell/dev
+> Q4_0, sd3.5_large_turbo Q4_0, and **flux-2-klein-4b Q4_K_M** (added +
+> verified 2026-12-13, T-PLT-163); checkpoints are animagine-xl-4.0 and
 > Illustrious-XL-v2.0. Launch config differs by start path:
 > `scripts/manage-servers.ps1` uses `--vram-headroom 2 --preview-method none
 > --disable-smart-memory --disable-pinned-memory --use-split-cross-attention`,

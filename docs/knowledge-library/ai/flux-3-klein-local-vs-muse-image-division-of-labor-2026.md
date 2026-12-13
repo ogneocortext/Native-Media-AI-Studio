@@ -139,6 +139,16 @@ compatible.
 
 ## 5. Operational notes for this repo
 
+> [!warning] FLUX.2 [klein] ≠ FLUX.3 Klein
+> `flux-2-klein-4b-Q4_K_M.gguf` (added + app-wired 2026-12-13, T-PLT-163)
+> is a **different, smaller model** — FLUX.2 Klein 4B, not this FLUX.3
+> 5.6B. It routes through its own graph (`CLIPLoader type "flux2"`,
+> `flux2-vae`, `EmptyFlux2LatentImage`, `Flux2Scheduler` +
+> `CFGGuider` + `SamplerCustomAdvanced`), shares the
+> `qwen3vl_4b_int8_convrot` text encoder and `flux2-vae`, and needed a
+> ComfyUI patch (`scripts/comfyui-patches/patch_003`) for the TE
+> prefix strip. Everything below describes **FLUX.3** Klein only.
+
 - Workflows are in ComfyUI's workflow sidebar; they are **UI-format with
   subgraphs** — for API/`/prompt` use, expand the "Diffusion (FLUX 3
   Klein)" subgraph: UNETLoader → ModelSamplingFlux(shift) → KSampler →
