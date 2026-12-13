@@ -146,7 +146,7 @@ $ServiceConfig = @{
         HealthPath = '/'
         Python = $comfyPython
         WorkingDir = 'D:\Backup of Important Data for Windows 11 Upgrade\ComfyUI'
-        Args = @('main.py', '--port', "$($Ports.comfyui_port)", '--vram-headroom', '2', '--preview-method', 'none', '--disable-smart-memory', '--disable-pinned-memory', '--use-split-cross-attention')
+                Args = @('main.py', '--port', "$($Ports.comfyui_port)", '--vram-headroom', '2', '--preview-method', 'none', '--disable-smart-memory', '--disable-pinned-memory', '--use-split-cross-attention', '--force-fp32')  # --force-fp32: Pascal (sm_61) FP16 = 1/64th FP32, fp16 VAE overflows to black images
         LogFile = 'comfyui.log'
         # Cold start is slow: ComfyUI-Manager prestartup alone is ~22s, then
         # custom-node import + torch/cuda init. Measured 2026-12-06: ~4 min to
