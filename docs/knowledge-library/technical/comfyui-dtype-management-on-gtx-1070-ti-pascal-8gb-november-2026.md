@@ -44,6 +44,30 @@ On a GTX 1070 Ti (Pascal, sm_61) dtype is not a cosmetic preference. Pascal has 
 
 **Bottom line for Pascal:** FP32 is often *faster* than FP16 on your card, and BF16 is storage-only (no speed win). Don't assume "lower precision = faster" like you would on Ampere+.
 
+### Windows vs Linux fp16 auto-detection divergence
+
+ComfyUI's `should_use_fp16()` (comfy/model_management.py) behaves differently on Windows vs Linux for Pascal 10-series cards:
+
+| Platform | Pascal 10-series fp16 | Reason |
+|----------|----------------------|--------|
+| Windows | `True` — fp16 is preferred when `manual_cast` | `should_use_fp16()` returns `True` on Windows for 10-series GPUs |
+| Linux | `False` — fp32 is preferred | Same function returns `False` on Linux ("weird linux behavior where fp32 is faster") |
+
+**What this means for you:** On your Windows 11 machine, ComfyUI may auto-select fp16 for the UNet even on a GTX 1070 Ti, because `should_use_fp16()` treats Windows Pascal 10-series as fp16-capable. On Linux the same card would use fp32. If you're debugging dtype issues across platforms, this divergence is the first thing to check — identical ComfyUI version, identical model, different OS, different dtype.
+
+This matters because the doc above measures FP16 at 1/64th FP32 throughput on GP104 — that hardware truth doesn't change by OS. ComfyUI's Windows preference is a *software* heuristic, not a hardware improvement. If you see faster generation on Linux with fp32 where Windows chose fp16, that's why.
+
+**If you want to force fp32 on Windows Pascal:** pass `--force-fp32` or `--fp32-unet` explicitly. Don't rely on auto-detection.
+
+---
+
+### GTX 16-series FP16 blacklist
+
+ComfyUI explicitly blacklists GTX 16-series cards (1660, 1650, 1630, T500, T550, T600, MX550, MX450, CMP 30HX, T2000, T1000, T1200) from fp16 — their fp16 is described as "just broken" in `should_use_fp16()`.
+
+Your GTX 1070 Ti (GP104, sm_61) is *not* on this blacklist. On Windows, ComfyUI will consider fp16 for it. On Linux, it won't. This is distinct from the 16-series blacklist — don't confuse the two.
+
+
 **PyTorch version constraint:** PyTorch 2.14 is the last Pascal wheel. PyTorch 2.15 (CUDA 13.x) drops Pascal binary support entirely. Your backend `nma-studio-cuda` env should stay on 2.14 / CUDA 12.6 (retained as Legacy in 2.14).
 
 ## How ComfyUI picks dtypes
@@ -58,6 +82,37 @@ The result flows into `pick_operations` in `comfy/ops.py`, which returns one of 
 - `disable_weight_init` — plain modules, loaded later from state dict
 - `manual_cast_class` — cast weights on the fly when called (stored dtype ≠ compute dtype)
 - `MixedPrecisionOps` — per-layer quantization
+
+### Detailed dtype cascade (comfy/model_management.py)
+
+The `unet_dtype()` function implements this exact priority order:
+
+1. **CLI overrides** — `--fp32-unet`, `--bf16-unet`, `--fp16-unet`, `--fp8_e4m3fn-unet`, etc. — win immediately if present
+2. **FP8 check** — If model weights are FP8 and either FP8 compute is supported or the model is too large for FP16 VRAM budget, use FP8 (never on Pascal — no FP8 support)
+3. **FP16 with performance priority** — If `PRIORITIZE_FP16` is set (via `--fast` flag) and the device supports fp16
+4. **FP16/BF16 by support** — Check `should_use_fp16()` and `should_use_bf16()` in priority order
+   - On Windows Pascal 10-series: `should_use_fp16()` returns `True` (fp16 preferred on Windows)
+   - On Linux Pascal 10-series: `should_use_fp16()` returns `False` (fp32 preferred)
+5. **Manual cast FP16/BF16** — Second pass with `manual_cast=True`, allowing devices that need weight-to-compute dtype upcasting
+6. **Fallback** — `torch.float32`
+
+### cuBLAS mixed-precision behavior on Pascal
+
+When ComfyUI loads fp16 weights, cuBLAS does **not** compute in fp16 on Pascal GP104. Instead it:
+- **Reads** FP16 weights from memory
+- **Computes** in FP32 accumulators
+- **Writes** FP16 results back to memory
+
+This means the memory bandwidth savings of fp16 weights are real (2× less VRAM traffic for weights), but the compute speedup is not — the GPU still does FP32 arithmetic. On Pascal GP104, the dedicated FP16 unit handles only 2 FMAs per clock per SM vs 128 for FP32 — hence the 1/64th ratio for pure fp16 ops outside cuBLAS.
+
+### should_use_fp16() per-GPU logic on Pascal
+
+The function contains card-specific logic:
+- **GTX 10-series (GP104, sm_61):** `True` on Windows, `False` on Linux
+- **GTX 16-series:** Explicitly blacklisted — returns `False` ("FP16 is just broken on these cards")
+- **Cards with major < 6:** `False`
+- **Cards with major < 7 after manual_cast:** Returns `True` if free VRAM is insufficient for fp32 weights
+
 
 ## VAE dtype — the black-image culprit
 
@@ -101,6 +156,30 @@ On Pascal leave UNET/Text Encoder at `auto` (probes correctly report no bf16). S
 | SD 1.5 | FP16 throughout | SD 1.5 VAE tolerates fp16 fine |
 | Wan 2.2 TI2V-5B Q8_0 | Q8_0, **no VAE flag** (auto → fp16) | Video VAE NaN → black frames; SageAttention + fp16 accumulation is a common Wan black-frame cause. Verified 2026-11-29: blanket `--fp32-vae` upcasts Wan/LTXV VAEs to ~2.7 GB — only use it if black frames actually appear |
 | LTX-Video 2B Q4 | Q4, **no VAE flag** (auto → fp16) | Fits at floor; avoid fp16 VAE *flag* — auto dtype already picks correctly per model |
+
+## VAE dtype handoff issues — ACE-Step / MusicDCAE
+
+A newer class of dtype bug on Pascal 10-series is the **latent-to-VAE dtype handoff**, first reported in ComfyUI issue #16403 (2026-09-18). The symptom is not a black image — it's a hard runtime error:
+
+```
+RuntimeError: expected scalar type Half but found BFloat16
+```
+
+**What happens:** The VAE (e.g., MusicDCAE used by ACE-Step) is loaded as `torch.float16`, but one of its internal decoder layers has `bfloat16` weights. When ComfyUI casts the latent to fp16 and hands it into the decoder, the first linear layer encounters bf16 weights against fp16 activations — a type mismatch that crashes.
+
+**Root cause:** The VAE's `working_dtypes` lists `torch.float16`, but an internal submodule was stored as bf16. ComfyUI casts the incoming latent to the VAE's declared dtype (fp16) but doesn't recursively cast the model's internal weights to match.
+
+**Diagnosis:** Capture two values right before `VAEDecode`:
+- `samples["samples"].dtype` / device
+- dtype / device of the first decoder weight
+
+If you see **fp16 latent + bf16 decoder weights**, the fix is to either:
+1. Force the whole pipeline to fp32 (`--force-fp32`), which upcasts everything consistently, or
+2. Convert the VAE weights to fp16 so they match the latent dtype
+
+**On Pascal:** `--force-fp32` is the safest first test. It removes all dtype mismatches at the cost of ~2× VRAM for activations. If that fixes it but you OOM, convert the VAE weights instead.
+
+---
 
 > [!note] Installed-model check (2026-11-29)
 > FLUX.2 Klein, Krea 2 Turbo, SDXL base, and Pony rows below are *candidate*
