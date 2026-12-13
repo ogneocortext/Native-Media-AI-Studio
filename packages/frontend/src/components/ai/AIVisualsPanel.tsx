@@ -2,7 +2,7 @@
  * AI Visuals Panel — Generate AI images/video for music videos using ComfyUI.
  */
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import {
   Sparkles,
   Download,
@@ -43,6 +43,7 @@ interface ComfyHistoryNode {
 
 interface ComfyHistoryResponse {
   outputs?: Record<string, ComfyHistoryNode>;
+  status?: { status_str?: string };
 }
 
 interface StylePreview {
@@ -169,6 +170,9 @@ export function AIVisualsPanel({
     error?: string;
   } | null>(null);
   const [progressSub, setProgressSub] = useState<(() => void) | null>(null);
+  // Ref mirror of "user asked to interrupt" so the history poll loop can see
+  // it - React state would be a stale closure inside the async loop.
+  const cancelRequestedRef = useRef<boolean>(false);
   const [outputFiles, setOutputFiles] = useState<
     { name: string; path: string; size_mb: number; type: string; modified: number }[]
   >([]);
@@ -185,6 +189,7 @@ export function AIVisualsPanel({
 
   const handleInterrupt = useCallback(async () => {
     if (!currentPromptId) return;
+    cancelRequestedRef.current = true;
     setError(null);
     try {
       const result = await interrupt();
@@ -344,6 +349,11 @@ export function AIVisualsPanel({
     setIsGenerating(true);
     setProgress(null);
     setCurrentPromptId(null);
+    cancelRequestedRef.current = false;
+    // Read through a function: TS narrows ref.current to its last in-flow
+    // assignment and would flag the poll-loop checks as always-false even
+    // though handleInterrupt mutates it from another callback.
+    const cancelRequested = () => cancelRequestedRef.current;
 
     // Clean up any previous WebSocket subscription
     progressSub?.();
@@ -368,6 +378,16 @@ export function AIVisualsPanel({
 
       setCurrentPromptId(result.prompt_id);
 
+      // Track the terminal WebSocket state in a local object: the poll loop
+      // below is a stale closure, so reading `progress`/`currentPromptId`
+      // state inside it would always see the pre-generation values. An
+      // object (not bare lets) also keeps TS from narrowing the fields to
+      // their initial null across the callback assignments.
+      const wsState: { terminal: string | null; error: string | null } = {
+        terminal: null,
+        error: null,
+      };
+
       // Subscribe to real-time progress via WebSocket
       const unsubscribe = subscribeToProgress(result.prompt_id, (update) => {
         setProgress(update);
@@ -376,6 +396,8 @@ export function AIVisualsPanel({
           update.status === "error" ||
           update.status === "interrupted"
         ) {
+          wsState.terminal = update.status;
+          wsState.error = update.error ?? null;
           unsubscribe();
           setProgressSub(null);
           setCurrentPromptId(null);
@@ -388,18 +410,14 @@ export function AIVisualsPanel({
       let attempts = 0;
       const maxAttempts = 120; // 2 minutes
 
-      while (!completed && attempts < maxAttempts && currentPromptId) {
+      while (
+        !completed &&
+        attempts < maxAttempts &&
+        wsState.terminal === null &&
+        !cancelRequested()
+      ) {
         await new Promise((r) => setTimeout(r, 1000));
         attempts++;
-
-        // If WebSocket already reported completion, stop polling
-        if (
-          progress?.status === "completed" ||
-          progress?.status === "error" ||
-          progress?.status === "interrupted"
-        ) {
-          break;
-        }
 
         try {
           const historyRes = await fetch(`${getComfyuiUrl()}/history/${result.prompt_id}`);
@@ -409,6 +427,13 @@ export function AIVisualsPanel({
               ComfyHistoryResponse | undefined
             >;
             const historyEntry = history[result.prompt_id];
+            // ComfyUI records execution failures in history status - fail
+            // fast instead of polling until the timeout.
+            if (historyEntry?.status?.status_str === "error") {
+              wsState.terminal = "error";
+              wsState.error = "ComfyUI reported an execution error";
+              break;
+            }
             if (historyEntry?.outputs) {
               const outputs = historyEntry.outputs;
               for (const nodeId of Object.keys(outputs)) {
@@ -433,8 +458,12 @@ export function AIVisualsPanel({
         }
       }
 
-      if (!completed && !progress?.status) {
+      if (!completed && !wsState.terminal && !cancelRequested()) {
         setError("Generation timed out. Check ComfyUI for results.");
+      } else if (!completed && wsState.terminal === "error") {
+        setError(wsState.error ?? "Generation failed");
+      } else if (!completed && wsState.terminal === "interrupted" && !cancelRequested()) {
+        setError("Generation interrupted");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Generation failed");
@@ -444,7 +473,7 @@ export function AIVisualsPanel({
       setCurrentPromptId(null);
       setIsGenerating(false);
     }
-  }, [prompt, negativePrompt, width, height, steps, cfg, checkConnection, progressSub, progress]);
+  }, [prompt, negativePrompt, width, height, steps, cfg, checkConnection, progressSub]);
 
   const handleSelectImage = useCallback(
     (imageUrl: string) => {

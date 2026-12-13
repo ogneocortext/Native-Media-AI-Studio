@@ -100,7 +100,17 @@ async def get_result(service_name: str, prompt_id: str) -> dict:
         history = await _cu.fetch_history(base_url, prompt_id)
         if not history or prompt_id not in history:
             return {"status": "pending", "prompt_id": prompt_id}
-        outputs = history[prompt_id].get("outputs", {})
+        entry = history[prompt_id]
+        # Surface ComfyUI's own execution error instead of the generic
+        # "no outputs" message a failed prompt would otherwise produce.
+        status_info = entry.get("status", {})
+        if isinstance(status_info, dict) and status_info.get("status_str") == "error":
+            return {
+                "status": "error",
+                "prompt_id": prompt_id,
+                "error": status_info.get("message", "ComfyUI execution error"),
+            }
+        outputs = entry.get("outputs", {})
         # Images first, then video/gif (AnimateDiff/Wan workflows). "video" is a
         # separate key from "gifs" but is handled identically.
         for output_key, subdir, kind, timeout in (

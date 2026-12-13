@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import aiohttp
-from fastapi import APIRouter, HTTPException, Request, UploadFile
+from fastapi import APIRouter, HTTPException, Query, Request, UploadFile
 
 from ..adapters.registry import adapter_registry
 from ..core import comfyui_client as _cu
@@ -511,6 +511,7 @@ async def get_preview(prompt_id: str) -> dict:
                         return {
                             "filename": filename,
                             "subfolder": img.get("subfolder", ""),
+                            "type": img.get("type", "output"),
                             "node_id": node_id,
                         }
         return {"error": "No preview available"}
@@ -595,8 +596,20 @@ async def get_result(prompt_id: str) -> dict:
 
 
 @router.get("/comfyui/view/{prompt_id}/{filename}")
-async def view_preview(request: Request, prompt_id: str, filename: str):
-    """Proxy endpoint to serve preview images from ComfyUI."""
+async def view_preview(
+    request: Request,
+    prompt_id: str,
+    filename: str,
+    subfolder: str = "",
+    # ``type`` is ComfyUI's own query param name (output/temp/input); aliased
+    # here so the Python parameter does not shadow the builtin.
+    media_type: str = Query(default="output", alias="type"),
+):
+    """Proxy endpoint to serve preview images from ComfyUI.
+
+    ``subfolder`` and ``type`` let the caller resolve previews that do not
+    live in the output root - e.g. latent previews saved under ``temp``.
+    """
     from urllib.parse import unquote
 
     from fastapi.responses import StreamingResponse
@@ -610,7 +623,9 @@ async def view_preview(request: Request, prompt_id: str, filename: str):
         session = await _cu.get_shared_session()
         async with session.get(
             f"{base_url.rstrip('/')}/view",
-            params=_cu.view_params(decoded_filename),
+            params=_cu.view_params(
+                decoded_filename, subfolder=subfolder, file_type=media_type
+            ),
             timeout=aiohttp.ClientTimeout(total=30),
         ) as resp:
             if resp.status != 200:

@@ -403,10 +403,17 @@ export function ImageGeneration() {
         timeout: 300000,
       });
       if (!submitRes.ok) {
+        // Backend returns errors through a uniform envelope:
+        // { "error": { "code": "...", "message": "..." } }
+        // Read err.error.message, not err.detail.
         const err = (await submitRes
           .json()
-          .catch(() => ({ detail: "Failed to submit prompt" }))) as { detail?: string };
-        throw new Error(err.detail ?? `Failed to submit prompt (${submitRes.status})`);
+          .catch(() => ({ error: { message: "Failed to submit prompt" } }))) as {
+          error?: { message?: string };
+        };
+        throw new Error(
+          err.error?.message ?? `Failed to submit prompt (${submitRes.status})`,
+        );
       }
       return (await submitRes.json()) as { prompt_id?: string; output_path?: string | null };
     },
@@ -556,7 +563,12 @@ export function ImageGeneration() {
                   });
                   setLivePreviewUrl(null);
                 } else {
-                  setProgressError(`Generation did not complete (status: ${resultData.status})`);
+                  const backendErr = (resultData as { error?: string }).error;
+                  setProgressError(
+                    backendErr
+                      ? `Generation failed: ${backendErr}`
+                      : `Generation did not complete (status: ${resultData.status})`,
+                  );
                 }
               }
             } catch {
@@ -569,11 +581,21 @@ export function ImageGeneration() {
               );
               if (previewRes.ok) {
                 const previewData = (await previewRes.json()) as GenerationPreviewResponse;
-                if (previewData.filename && previewData.filename !== lastPreviewFilename) {
-                  lastPreviewFilename = previewData.filename;
-                  setLivePreviewUrl(
-                    `/api/integrations/comfyui/view/${encodeURIComponent(generation.promptId ?? "")}/${encodeURIComponent(previewData.filename)}?t=${Date.now()}`,
-                  );
+                if (previewData.filename) {
+                  // Key on filename+subfolder+type: the same filename can
+                  // recur under different subfolders or media types.
+                  const previewKey = `${previewData.filename}|${previewData.subfolder ?? ""}|${previewData.type ?? "output"}`;
+                  if (previewKey !== lastPreviewFilename) {
+                    lastPreviewFilename = previewKey;
+                    const previewParams = new URLSearchParams({
+                      t: String(Date.now()),
+                      subfolder: previewData.subfolder ?? "",
+                      type: previewData.type ?? "output",
+                    });
+                    setLivePreviewUrl(
+                      `/api/integrations/comfyui/view/${encodeURIComponent(generation.promptId ?? "")}/${encodeURIComponent(previewData.filename)}?${previewParams}`,
+                    );
+                  }
                 }
               }
             } catch {

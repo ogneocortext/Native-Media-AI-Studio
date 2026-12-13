@@ -2172,6 +2172,7 @@ export interface GenerationProgressResponse {
 export interface GenerationPreviewResponse {
   filename?: string;
   subfolder?: string;
+  type?: string;
   node_id?: string;
   error?: string;
 }

@@ -213,8 +213,6 @@ class ComfyUIManager:
 
     def is_running(self) -> bool:
         """Check if ComfyUI is running (either managed or external)."""
-        import socket
-
         # Check if we started the process
         if self._process is not None:
             if self._process.poll() is None:
@@ -225,14 +223,32 @@ class ComfyUIManager:
             self._start_time = None
             self._stderr_task = None
 
-        # Also check if ComfyUI port is open (external process)
-        # Use a simple socket check to avoid async issues
+        # Also check if a ComfyUI port is open (external process). Probe both
+        # the manager's port and the port in config.comfyui_url - an
+        # externally-started ComfyUI may listen somewhere else entirely.
+        ports = {self._port}
+        try:
+            from urllib.parse import urlparse
+
+            url_port = urlparse(config.comfyui_url).port
+            if url_port:
+                ports.add(url_port)
+        except Exception:
+            pass
+        return any(self._port_open(port) for port in ports)
+
+    @staticmethod
+    def _port_open(port: int) -> bool:
+        """TCP connect probe for 127.0.0.1:port (2s timeout)."""
+        import socket
+
         try:
             sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             sock.settimeout(2)
-            result = sock.connect_ex(("127.0.0.1", self._port))
-            sock.close()
-            return result == 0
+            try:
+                return sock.connect_ex(("127.0.0.1", port)) == 0
+            finally:
+                sock.close()
         except Exception:
             return False
 
@@ -513,6 +529,31 @@ class ComfyUIManager:
         if extra_args:
             cmd.extend(extra_args)
 
+        # Link custom nodes from the bridge into ComfyUI's custom_nodes/ BEFORE
+        # spawning: ComfyUI scans custom_nodes/ once at startup, so links
+        # created after Popen would only register on the next restart.
+        # This keeps ComfyUI core standalone while allowing custom modifications.
+        bridge_link_result = None
+        try:
+            if comfyui_bridge.should_link_custom_nodes():
+                bridge_link_result = comfyui_bridge.link_all_configured_nodes()
+                if bridge_link_result.get("linked"):
+                    logger.info(
+                        "Linked %d custom node(s) into ComfyUI: %s",
+                        len(bridge_link_result["linked"]),
+                        ", ".join(bridge_link_result["linked"]),
+                    )
+                if bridge_link_result.get("failed"):
+                    logger.warning(
+                        "Failed to link %d custom node(s): %s",
+                        len(bridge_link_result["failed"]),
+                        bridge_link_result["failed"],
+                    )
+        except Exception as e:
+            logger.warning("Failed to link custom nodes: %s", e)
+            # Don't fail the start if bridge linking fails - ComfyUI can still run
+            bridge_link_result = {"error": str(e)}
+
         try:
             # Start headlessly (no window on Windows)
             startupinfo = None
@@ -570,29 +611,6 @@ class ComfyUIManager:
                     "message": f"ComfyUI exited immediately (code {self._process.returncode})",
                     "hint": "Check that all required Python packages are installed in the venv",
                 }
-
-            # Link custom nodes from the bridge into ComfyUI's custom_nodes/
-            # This keeps ComfyUI core standalone while allowing custom modifications
-            bridge_link_result = None
-            try:
-                if comfyui_bridge.should_link_custom_nodes():
-                    bridge_link_result = comfyui_bridge.link_all_configured_nodes()
-                    if bridge_link_result.get("linked"):
-                        logger.info(
-                            "Linked %d custom node(s) into ComfyUI: %s",
-                            len(bridge_link_result["linked"]),
-                            ", ".join(bridge_link_result["linked"]),
-                        )
-                    if bridge_link_result.get("failed"):
-                        logger.warning(
-                            "Failed to link %d custom node(s): %s",
-                            len(bridge_link_result["failed"]),
-                            bridge_link_result["failed"],
-                        )
-            except Exception as e:
-                logger.warning("Failed to link custom nodes: %s", e)
-                # Don't fail the start if bridge linking fails - ComfyUI is running
-                bridge_link_result = {"error": str(e)}
 
             return {
                 "success": True,

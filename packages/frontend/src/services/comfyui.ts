@@ -293,6 +293,26 @@ export async function generateText2Image(options: {
     );
   }
 
+  // Pick a checkpoint when the caller didn't choose one. The historical
+  // fallback was SD1.5 ("v1-5-pruned-emaonly"), which produces noticeably
+  // worse results than the SDXL/SD3-era checkpoints this install ships -
+  // prefer the first non-legacy checkpoint from /object_info instead.
+  let ckpt = checkpoint;
+  if (!ckpt) {
+    try {
+      const models = await getAvailableModels();
+      const legacy = /(v1-?5|sd1\.?5|sd_v1)/i;
+      const modern = models.checkpoints.find((c) => !legacy.test(c));
+      ckpt =
+        modern ??
+        (models.checkpoints.length > 0
+          ? models.checkpoints[0]
+          : "v1-5-pruned-emaonly.safetensors");
+    } catch {
+      ckpt = "v1-5-pruned-emaonly.safetensors";
+    }
+  }
+
   // Build a simple text-to-image workflow
   const workflow: Record<string, unknown> = {
     "3": {
@@ -312,7 +332,7 @@ export async function generateText2Image(options: {
     },
     "4": {
       class_type: "CheckpointLoaderSimple",
-      inputs: { ckpt_name: checkpoint ?? "v1-5-pruned-emaonly.safetensors" },
+      inputs: { ckpt_name: ckpt },
     },
     "5": {
       class_type: "EmptyLatentImage",
@@ -528,8 +548,59 @@ export function subscribeToProgress(
 
   ws.onmessage = (event) => {
     try {
-      const data = JSON.parse(event.data as string) as ComfyUIProgressUpdate;
-      onProgress(data);
+      // ComfyUI wraps every ws message in { type, data, sid }. Map the types
+      // callers care about onto the flat ComfyUIProgressUpdate shape -
+      // forwarding the raw envelope meant `status`/`step` never arrived.
+      const raw = JSON.parse(event.data as string) as {
+        type?: string;
+        data?: Record<string, unknown>;
+      };
+      const msgType = typeof raw.type === "string" ? raw.type : "";
+      const data: Record<string, unknown> =
+        raw.data && typeof raw.data === "object" ? raw.data : {};
+
+      // Filter by prompt_id when the message carries one (the ?prompt_id=
+      // query already scopes the socket, but be defensive).
+      const msgPromptId = data.prompt_id as string | undefined;
+      if (msgPromptId && msgPromptId !== promptId) return;
+
+      switch (msgType) {
+        case "progress":
+          onProgress({
+            status: "running",
+            step: Number(data.value ?? 0),
+            total_steps: Number(data.max ?? 0),
+            prompt_id: promptId,
+          });
+          break;
+        case "executing":
+          // node === null marks the end of execution for this prompt.
+          onProgress({
+            status: data.node == null ? "executed" : "running",
+            prompt_id: promptId,
+          });
+          break;
+        case "execution_error": {
+          const errMsg =
+            typeof data.exception_message === "string"
+              ? data.exception_message
+              : typeof data.error === "string"
+                ? data.error
+                : "ComfyUI execution error";
+          onProgress({ status: "error", prompt_id: promptId, error: errMsg });
+          break;
+        }
+        case "execution_interrupted":
+          onProgress({ status: "interrupted", prompt_id: promptId });
+          break;
+        case "execution_success":
+          onProgress({ status: "completed", prompt_id: promptId });
+          break;
+        default:
+          // status / executed / execution_cached / binaries carry nothing
+          // the progress consumers use.
+          break;
+      }
     } catch {
       // Ignore malformed messages
     }

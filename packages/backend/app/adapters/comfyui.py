@@ -668,17 +668,11 @@ class ComfyUIAdapter(
         was usually truncated away).
         """
         session = await self._get_session()
-        payload = {"prompt": workflow["prompt"]}
-        async with session.post(
-            f"{self.base_url}/prompt",
-            json=payload,
-            timeout=aiohttp.ClientTimeout(total=10),
-        ) as resp:
-            if resp.status != 200:
-                body = await resp.text()
-                raise _cu.parse_workflow_rejection(resp.status, body)
-            data = await resp.json()
-            return data["prompt_id"]
+        # Shared helper wraps the inner prompt graph as {"prompt": ...} and
+        # parses rejections into WorkflowRejectedError identically.
+        return await _cu.submit_prompt(
+            self.base_url, workflow["prompt"], session=session, timeout=10
+        )
 
     async def get_result(self, prompt_id: str) -> dict[str, Any]:
         """Get the result of a completed prompt."""
@@ -896,10 +890,17 @@ class ComfyUIAdapter(
             history = await self._get_history(prompt_id)
             if prompt_id in history:
                 entry = history[prompt_id]
-                # Check for execution failure (ComfyUI sets status_str / error on failed prompts)
-                status_str = entry.get("status_str", "")
-                if status_str == "error" or entry.get("status", "") == "error":
-                    error_msg = entry.get("error", status_str) or "ComfyUI execution error"
+                # Check for execution failure. ComfyUI nests status_str inside
+                # the "status" dict; some builds/fixtures expose it top-level,
+                # so check both (same extraction as the image poller).
+                status = entry.get("status", {})
+                status_str = entry.get("status_str", "") or (
+                    status.get("status_str", "") if isinstance(status, dict) else ""
+                )
+                if status_str == "error" or entry.get("status") == "error":
+                    error_msg = entry.get("error") or status_str or "ComfyUI execution error"
+                    if isinstance(status, dict) and status.get("messages"):
+                        error_msg = f"{error_msg}: {status['messages']}"
                     logger.error("ComfyUI prompt %s failed: %s", prompt_id, error_msg)
                     raise RuntimeError(f"ComfyUI generation failed: {error_msg}")
 

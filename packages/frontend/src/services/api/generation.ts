@@ -113,6 +113,7 @@ export async function generateImage(
     height?: number;
     seed?: number;
     sampler?: string;
+    scheduler?: string;
     backend?: string;
     model?: string;
   } = {},
@@ -131,6 +132,7 @@ export async function generateImage(
       height: options.height ?? 512,
       seed: options.seed ?? -1,
       sampler: options.sampler ?? "Euler a",
+      scheduler: options.scheduler ?? "karras",
       ckpt_name: options.model ?? undefined,
     },
     { timeout: 30000 },

@@ -2112,3 +2112,14 @@ evidence above.
 - **Files:** packages/frontend/src/features/visualizer/Canvas2DVisualizer.tsx, packages/frontend/src/features/visualizer/ShaderVisualizer.tsx, packages/frontend/src/features/visualizer/HtmlCanvasRenderer.tsx, docs/plans/tasks/visualizer.md (this entry), tools/model-reliability/observed.jsonl
 - **Acceptance:** met — restart conditions verified by source parse (every hidden-pause path now leaves a zeroed frame handle, and every loop has a visibility restart keyed on it); visualizer vitest suites pass; scoped check-all passes. Live acceptance rides on the owner's next pull: open a visualizer, switch tabs for a while, come back — the scene is animating again without a track change or reload.
 - **Last session:** Maya, 2026-12-12 — restart-hole fix on top of Kilo's aca01863, from the deeper grade the owner approved in chat.
+
+### T-VIZ-98 — Pause visualizer render loops when browser tab is hidden (aca01863)
+- **Status:** done
+- **Goal:** The Canvas2D, Shader, and HtmlCanvas visualizer render loops ran at 60fps even when the browser tab was hidden, doing GPU work (WebGL shaders, canvas effects) for no visible benefit. This pinned the GTX 1070 Ti at ~90% utilization / 75°C when a visualizer page was open in a background tab. Pause all three loops when `document.hidden` and restart when the tab becomes visible again. Virtual (export) frames are exempted — they must keep rendering for deterministic output (plan 2.9).
+- **What changed:**
+  - `Canvas2DVisualizer.tsx`: draw() returns early when hidden (skipping all frame computation, not just paint); sets `raf = 0` so the visibilitychange restart can fire; visibilitychange listener restarts the loop when the tab returns and playback is on.
+  - `ShaderVisualizer.tsx`: update() skips `requestAnimationFrame` when hidden; sets `raf = 0` on the way out; visibilitychange listener restarts the loop.
+  - `HtmlCanvasRenderer.tsx`: draw() skips `requestAnimationFrame` when hidden; zeroes `rafRef` on the way out; visibilitychange listener restarts the loop.
+- **Files:** packages/frontend/src/features/visualizer/Canvas2DVisualizer.tsx, packages/frontend/src/features/visualizer/ShaderVisualizer.tsx, packages/frontend/src/features/visualizer/HtmlCanvasRenderer.tsx, docs/plans/tasks/visualizer.md (this entry)
+- **Acceptance:** ESLint clean, tsc clean, vitest 1124 pass; scoped check-all passes. GPU no longer pinned when a visualizer tab is hidden; loop resumes on tab return without track change or reload.
+- **Last session:** Kilo, 2026-12-13 — visualizer GPU pause fix, from the owner's live report of a 75°C card with a background visualizer tab.

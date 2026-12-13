@@ -39,17 +39,21 @@ def _patch_comfy_aimdo_model_vbar() -> None:
 
         _orig_init = ModelVBAR.__init__
 
+        # Only patch once: each adapter instantiation would otherwise wrap
+        # the previous wrapper, stacking indirection on every ModelVBAR init.
+        if getattr(ModelVBAR.__init__, "_nma_patched", False):
+            return
+
         def _patched_init(self, size, device, pageout_callback=None, **kwargs):
             # pageout_callback is a newer ComfyUI feature; older comfy-aimdo
             # doesn't support it. Accept and ignore.
             return _orig_init(self, size, device)
 
-        # Only patch if not already patched
-        if ModelVBAR.__init__ is _orig_init:
-            ModelVBAR.__init__ = _patched_init
-            logger.debug(
-                "Patched comfy_aimdo.model_vbar.ModelVBAR.__init__ to accept pageout_callback kwarg"
-            )
+        _patched_init._nma_patched = True  # type: ignore[attr-defined]
+        ModelVBAR.__init__ = _patched_init
+        logger.debug(
+            "Patched comfy_aimdo.model_vbar.ModelVBAR.__init__ to accept pageout_callback kwarg"
+        )
     except Exception as e:
         logger.debug(f"Could not patch comfy_aimdo ModelVBAR: {e}")
 

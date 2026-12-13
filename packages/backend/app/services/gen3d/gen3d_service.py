@@ -76,6 +76,23 @@ __all__ = [
 logger = logging.getLogger(__name__)
 
 
+def _comfyui_http_json(url: str, timeout: float, payload: bytes | None = None) -> dict[str, Any]:
+    """Synchronous ComfyUI REST GET/POST helper.
+
+    Async callers must run this via ``asyncio.to_thread`` - urllib's
+    blocking I/O would otherwise freeze the backend event loop for the
+    full socket timeout on every poll cycle.
+    """
+    req = urllib.request.Request(
+        url,
+        data=payload,
+        headers={"Content-Type": "application/json"} if payload else {},
+        method="POST" if payload else "GET",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode())
+
+
 class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
     """Generate 3D assets from text or image prompts using ComfyUI + multiple backends.
 
@@ -425,20 +442,17 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
         expected filename prefix.
         """
         import asyncio
-        import urllib.request
 
-        # Submit workflow
-        prompt_data = {"prompt": workflow}
-        req = urllib.request.Request(
-            f"{COMFYUI_URL}/prompt",
-            data=json.dumps(prompt_data).encode(),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-
+        # Submit workflow (blocking urllib runs in a worker thread so the
+        # event loop stays responsive during the 30s submit timeout).
         t_submit = time.time()
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            result = json.loads(resp.read().decode())
+        prompt_data = {"prompt": workflow}
+        result = await asyncio.to_thread(
+            _comfyui_http_json,
+            f"{COMFYUI_URL}/prompt",
+            30,
+            json.dumps(prompt_data).encode(),
+        )
 
         if "prompt_id" not in result:
             return {"success": False, "error": f"Failed to submit workflow: {result}"}
@@ -478,9 +492,9 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
                 # Detect execution start: prompt leaves queue_pending for
                 # queue_running. One extra lightweight call per poll cycle.
                 if exec_start is None:
-                    qreq = urllib.request.Request(f"{COMFYUI_URL}/queue")
-                    with urllib.request.urlopen(qreq, timeout=5) as qresp:
-                        qdata = json.loads(qresp.read().decode())
+                    qdata = await asyncio.to_thread(
+                        _comfyui_http_json, f"{COMFYUI_URL}/queue", 5
+                    )
                     for item in qdata.get("queue_running", []):
                         if (
                             isinstance(item, (list, tuple))
@@ -491,9 +505,9 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
                             break
 
                 # Check ComfyUI history for completion
-                req = urllib.request.Request(f"{COMFYUI_URL}/history/{prompt_id}")
-                with urllib.request.urlopen(req, timeout=10) as resp:
-                    history = json.loads(resp.read().decode())
+                history = await asyncio.to_thread(
+                    _comfyui_http_json, f"{COMFYUI_URL}/history/{prompt_id}", 10
+                )
 
                 if prompt_id in history:
                     exec_end = exec_end or time.time()
@@ -587,6 +601,14 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
 
             await asyncio.sleep(2)
 
+        # Timed out: do not leave a 15-minute 3D job occupying ComfyUI's
+        # queue - same abandonment leak fixed in the ComfyUI adapter.
+        try:
+            from ..core import comfyui_client as _cu
+
+            await _cu.cancel_prompt(COMFYUI_URL, prompt_id)
+        except Exception as e:
+            logger.warning("Could not cancel timed-out 3D prompt %s: %s", prompt_id, e)
         return {"success": False, "error": "Timeout waiting for 3D generation"}
 
     @staticmethod
