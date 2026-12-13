@@ -416,8 +416,12 @@ export const Canvas2DVisualizer = forwardRef<Canvas2DVisualizerRef, Props>(
         // Pause the live render loop when the tab is hidden — there's no
         // point painting into a canvas nobody can see. Virtual (export)
         // frames keep running so mid-export tab switches don't drop frames
-        // (plan 2.9's "drops nothing" clause).
+        // (plan 2.9's "drops nothing" clause). raf is reset to 0 on the way
+        // out: the visibilitychange restart below only fires when no frame
+        // is pending, and a stale id here would leave the loop dead after
+        // the tab returns (T-VIZ-97).
         if (!isVirtual && typeof document !== "undefined" && document.hidden) {
+          raf = 0;
           return;
         }
         // T-VIZ-18 — feed live frame times to the governor; a level change

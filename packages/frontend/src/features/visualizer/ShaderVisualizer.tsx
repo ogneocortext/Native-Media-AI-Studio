@@ -436,7 +436,7 @@ export function ShaderVisualizer({
 
   // Update uniforms from audio — tight, analysis-driven (2026 fix: was lagging ~80ms)
   useEffect(() => {
-    let raf: number;
+    let raf = 0;
     let phraseFlash = 0;
     let beatPulse = 0;
     const update = () => {
@@ -708,6 +708,10 @@ export function ShaderVisualizer({
         virtualTimeRef.current !== null
       ) {
         raf = requestAnimationFrame(update);
+      } else {
+        // Hidden tab: the loop stops here. Mark no frame pending so the
+        // visibilitychange restart below can resume it (T-VIZ-97).
+        raf = 0;
       }
     };
     // Plan 2.9 — publish the deterministic render API for
@@ -739,8 +743,17 @@ export function ShaderVisualizer({
       };
     }
     if (isPlaying) raf = requestAnimationFrame(update);
+    // Restart the loop when the tab becomes visible again — it pauses
+    // while hidden to avoid GPU work off-screen (T-VIZ-97).
+    const onVisibilityChange = () => {
+      if (!document.hidden && isPlaying && raf === 0) {
+        raf = requestAnimationFrame(update);
+      }
+    };
+    window.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       cancelAnimationFrame(raf);
+      window.removeEventListener("visibilitychange", onVisibilityChange);
       // Plan 2.9 — don't leave a stale api behind for an unmounted
       // (or mode-switched) visualizer to be driven by mistake.
       if (frameAccurateApiRef) frameAccurateApiRef.current = null;

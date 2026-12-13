@@ -63,14 +63,29 @@ export function HtmlCanvasRenderer({
     const draw = () => {
       void drawHtmlIntoCanvas(canvas, element, x, y, width, height);
       // Pause rendering when the tab is hidden — there's no point drawing
-      // into a canvas nobody can see.
+      // into a canvas nobody can see. rafRef is zeroed on pause so the
+      // visibilitychange restart below can tell the loop is stopped
+      // (T-VIZ-97).
       if (typeof document === "undefined" || !document.hidden) {
         rafRef.current = requestAnimationFrame(draw);
+      } else {
+        rafRef.current = 0;
       }
     };
 
+    // Restart the loop when the tab becomes visible again.
+    const onVisibilityChange = () => {
+      if (!document.hidden && rafRef.current === 0) {
+        draw();
+      }
+    };
+    window.addEventListener("visibilitychange", onVisibilityChange);
+
     draw();
-    return () => cancelAnimationFrame(rafRef.current);
+    return () => {
+      cancelAnimationFrame(rafRef.current);
+      window.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, [ready, supported, canvas, x, y, width, height, children]);
 
   // When HTML-in-Canvas is not supported, render children as an overlay div
