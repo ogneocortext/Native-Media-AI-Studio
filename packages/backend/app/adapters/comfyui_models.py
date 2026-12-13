@@ -175,13 +175,25 @@ def is_gguf_image_model(name: str) -> bool:
 
 
 def _gguf_image_family(name: str) -> str:
-    """Return 'flux' or 'sd3' for a GGUF image model name."""
+    """Return 'flux2_klein', 'flux' or 'sd3' for a GGUF image model name.
+
+    FLUX.2 Klein is its own family: it shares the "flux" substring but
+    needs the Flux2 latent/VAE/TE graph, not the FLUX.1 one. Non-klein
+    FLUX.2 names (e.g. a future flux2-dev GGUF, which uses a Mistral TE)
+    are rejected rather than silently misrouted.
+    """
     n = str(name).lower()
+    if "klein" in n:
+        return "flux2_klein"
+    if "flux-2" in n or "flux2" in n or "flux_2" in n:
+        raise ValueError(
+            f"Unsupported GGUF image model '{name}' (only FLUX.2 Klein is wired)"
+        )
     if "flux" in n:
         return "flux"
     if "sd3" in n:
         return "sd3"
-    raise ValueError(f"Unsupported GGUF image model '{name}' (expected flux* or sd3*)")
+    raise ValueError(f"Unsupported GGUF image model '{name}' (expected flux*, sd3* or klein)")
 
 
 # Text-encoder / VAE assets each GGUF family needs, in preference order.
@@ -202,10 +214,18 @@ _GGUF_CLIP_CANDIDATES = {
         "t5-xxl-fp8.safetensors",
         "t5xxl_fp8_e4m3fn.safetensors",
     ],
+    # FLUX.2 Klein conditions through a single Qwen3-VL 4B text encoder
+    # (CLIPLoader type "flux2" maps QWEN3VL_4B to klein_te); the
+    # qwen_3_4b.safetensors name is the upstream Comfy-Org split file.
+    "flux2_klein": [
+        "qwen3vl_4b_int8_convrot.safetensors",
+        "qwen_3_4b.safetensors",
+    ],
 }
 _GGUF_VAE_CANDIDATES = {
     "flux": ["ae.safetensors"],
     "sd3": ["sd3_vae.safetensors"],
+    "flux2_klein": ["flux2-vae.safetensors"],
 }
 
 

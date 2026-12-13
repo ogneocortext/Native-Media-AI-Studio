@@ -151,6 +151,21 @@ class ComfyUIImageWorkflowMixin:
     ) -> dict[str, Any]:
         """Dispatch a GGUF UNet image model to its family workflow."""
         family = _gguf_image_family(ckpt_name)
+        if family == "flux2_klein":
+            return self._build_flux2_klein_workflow(
+                prompt,
+                negative_prompt,
+                steps,
+                cfg,
+                width,
+                height,
+                seed,
+                sampler,
+                scheduler,
+                ckpt_name,
+                lora_name,
+                lora_strength,
+            )
         if family == "flux":
             return self._build_flux_gguf_workflow(
                 prompt,
@@ -303,6 +318,155 @@ class ComfyUIImageWorkflowMixin:
                 },
             }
         )
+        return {"prompt": nodes}
+
+    def _build_flux2_klein_workflow(
+        self,
+        prompt: str,
+        negative_prompt: str,
+        steps: int,
+        cfg: float,
+        width: int,
+        height: int,
+        seed: int,
+        sampler: str,
+        scheduler: str,
+        ckpt_name: str,
+        lora_name: str = "",
+        lora_strength: float = 1.0,
+    ) -> dict[str, Any]:
+        """FLUX.2 Klein GGUF txt2img: UnetLoaderGGUF + CLIPLoader(type=flux2,
+        Qwen3-VL 4B TE) + flux2-vae + EmptyFlux2LatentImage, sampled via
+        KSamplerSelect + Flux2Scheduler + CFGGuider + SamplerCustomAdvanced —
+        the official template's node set. Flux2Scheduler derives sigmas from
+        steps/width/height itself, so the caller's ``scheduler`` is unused.
+
+        The distilled klein (any name without "base") is guidance-distilled
+        for ~4 steps: steps clamp like schnell, and the graph hardwires
+        cfg=1.0 with the negative conditioning zeroed out, matching the
+        official distilled template. A future "base" GGUF takes the same
+        graph but keeps the caller's cfg and negative prompt.
+        """
+        is_base = "base" in ckpt_name.lower()
+        if not is_base and steps > 8:
+            logger.info("flux2-klein distilled: clamping steps %d -> 8", steps)
+            steps = 8
+        # EmptyFlux2LatentImage floors to a 16px latent grid; snap the
+        # request dims so Flux2Scheduler's seq_len matches the real latent.
+        width -= width % 16
+        height -= height % 16
+        clip = _resolve_model_file(
+            _GGUF_CLIP_CANDIDATES["flux2_klein"], ("text_encoders", "clip")
+        )
+        vae = _resolve_model_file(_GGUF_VAE_CANDIDATES["flux2_klein"], ("vae",))
+        logger.info(
+            "Flux2 Klein GGUF workflow model=%s clip=%s vae=%s steps=%d cfg=%.1f base=%s",
+            ckpt_name, clip, vae, steps, cfg, is_base,
+        )
+
+        nodes: dict[str, Any] = {
+            "1": {
+                "class_type": "UnetLoaderGGUF",
+                "inputs": {"unet_name": ckpt_name},
+            },
+            "2": {
+                "class_type": "CLIPLoader",
+                "inputs": {
+                    "clip_name": clip,
+                    "type": "flux2",
+                    "device": "default",
+                },
+            },
+            "3": {
+                "class_type": "VAELoader",
+                "inputs": {"vae_name": vae},
+            },
+            "4": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {"clip": ["2", 0], "text": prompt},
+            },
+            "5": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {"clip": ["2", 0], "text": negative_prompt},
+            },
+            "6": {
+                "class_type": "EmptyFlux2LatentImage",
+                "inputs": {"width": width, "height": height, "batch_size": 1},
+            },
+            "7": {
+                "class_type": "KSamplerSelect",
+                "inputs": {"sampler_name": sampler},
+            },
+            "8": {
+                "class_type": "Flux2Scheduler",
+                "inputs": {"steps": steps, "width": width, "height": height},
+            },
+            "11": {
+                "class_type": "RandomNoise",
+                "inputs": {"noise_seed": seed},
+            },
+            "12": {
+                "class_type": "SamplerCustomAdvanced",
+                "inputs": {
+                    "noise": ["11", 0],
+                    "guider": ["9", 0],
+                    "sampler": ["7", 0],
+                    "sigmas": ["8", 0],
+                    "latent_image": ["6", 0],
+                },
+            },
+            "13": {
+                "class_type": "VAEDecode",
+                "inputs": {"samples": ["12", 0], "vae": ["3", 0]},
+            },
+            "14": {
+                "class_type": "SaveImage",
+                "inputs": {"filename_prefix": "NativeMediaAI", "images": ["13", 0]},
+            },
+        }
+        if is_base:
+            nodes["9"] = {
+                "class_type": "CFGGuider",
+                "inputs": {
+                    "model": ["1", 0],
+                    "positive": ["4", 0],
+                    "negative": ["5", 0],
+                    "cfg": cfg,
+                },
+            }
+        else:
+            # Distilled: guidance is baked in, so cfg=1 and the negative
+            # conditioning is zeroed (official distilled template).
+            nodes["10"] = {
+                "class_type": "ConditioningZeroOut",
+                "inputs": {"conditioning": ["5", 0]},
+            }
+            nodes["9"] = {
+                "class_type": "CFGGuider",
+                "inputs": {
+                    "model": ["1", 0],
+                    "positive": ["4", 0],
+                    "negative": ["10", 0],
+                    "cfg": 1.0,
+                },
+            }
+        if lora_name:
+            # Same contract as the other GGUF builders: patch UNet + CLIP
+            # before conditioning/sampling. Node "15" is free in this graph.
+            nodes["15"] = {
+                "class_type": "LoraLoader",
+                "inputs": {
+                    "model": ["1", 0],
+                    "clip": ["2", 0],
+                    "lora_name": lora_name,
+                    "strength_model": lora_strength,
+                    "strength_clip": lora_strength,
+                },
+            }
+            lora_id = "15"
+            nodes["4"]["inputs"]["clip"] = [lora_id, 1]
+            nodes["5"]["inputs"]["clip"] = [lora_id, 1]
+            nodes["9"]["inputs"]["model"] = [lora_id, 0]
         return {"prompt": nodes}
 
     def _build_sd35_gguf_workflow(

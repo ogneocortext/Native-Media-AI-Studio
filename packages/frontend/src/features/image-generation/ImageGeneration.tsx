@@ -138,6 +138,14 @@ function getModelInfo(modelName: string): ModelInfo {
       time: "30-60s",
     };
   }
+  if (baseName.includes("klein")) {
+    return {
+      description: "FLUX.2 Klein 4B (GGUF) — distilled 4-step model",
+      type: "Image (FLUX.2 Klein GGUF)",
+      bestFor: "Fast general images — distilled, so steps above 8 are clamped and CFG is fixed at 1",
+      time: "2-4 min",
+    };
+  }
   if (baseName.includes("flux")) {
     return {
       description: baseName.includes("schnell")
