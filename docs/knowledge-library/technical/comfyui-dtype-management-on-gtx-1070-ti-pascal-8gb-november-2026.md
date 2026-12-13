@@ -281,6 +281,17 @@ aimdo latest is 0.6.2 (in ComfyUI 0.48.0, with comfy-kitchen 0.2.43); 0.48.0's n
 
 **Update 2026-12-13 (same day, later): the A/B variable is now live.** ComfyUI updated 0.47.0 → 0.48.0 (+78 upstream commits, merge `f07fc5e2a`) with comfy-aimdo 0.6.0→0.6.2, comfy-kitchen 0.2.42→0.2.43, frontend 1.60.3→1.61.17; all Pascal pins preserved. The upgrade surfaced an upstream bug: comfy-aimdo 0.6.2's `model_vbar.py` snapshots `control.lib` at import time, but `init_devices()` only loads the DLL later, so `lib` stayed `None` and every prompt died in `vbars_reset_watermark_limits` (`AttributeError`, then `OverflowError` once lookups went lazy — the ctypes signatures were never bound either). Patched the installed `site-packages/comfy_aimdo/model_vbar.py`: `lib` is now a `_LibProxy` resolving `control.lib` lazily and binding argtypes/restypes on first use — same pattern as the existing `getattr(control, "lib", None)` in `close()`. **This patch lives in the venv, not the ComfyUI repo — it is lost on venv rebuild or `pip install --force-reinstall comfy-aimdo`.** Re-apply if prompts start failing on `vbars_reset_watermark_limits`; check whether a newer comfy-aimdo fixed it first (0.6.2 was latest as of 2026-12-13). FLUX.2 Klein GGUF t2i re-verified end-to-end on 0.48.0 after the fix.
 
+**A/B arms run 2026-12-13 (same embedded prompt graph resubmitted verbatim — animagine-xl-4.0, dpmpp_2m/karras, 25 steps, cfg 7, seed 2929419419, 512×768; payload recovered from the PNG `prompt` chunk of mushed output `NativeMediaAI_00141_.png`):**
+
+| Output | Config | gradE | Vision verdict |
+|---|---|---|---|
+| 00141 (old) | 0.47.0, script-path flags + force-fp32 | 0.011180 | mush, 5/10 |
+| 00147 | 0.48.0, `--preview-method auto --lowvram --force-fp32` (backend args, DV on) | 0.011582 | mush, 5/10 — identical defect signature |
+| 00148 | 0.48.0, script-path flags **+ `--disable-dynamic-vram`** | 0.011579 | mush, 6/10 — Dynamic VRAM **cleared** |
+| 00149 | 0.48.0, script-path flags **without `--use-split-cross-attention`** | 0.011582 | mush, 6/10 — split attention **cleared** |
+
+All three new arms produced near bit-identical gradient energy (0.01158 vs 0.01118 baseline) — the launch flags are not the differentiator; the mush is invariant across Dynamic VRAM on/off, split-attention on/off, and both flag sets. The upgrade (0.47→0.48, aimdo 0.6.0→0.6.2) changed nothing measurable. Remaining suspects per the ladder: "all optional flags removed" (would drop `--force-fp32` → fp16 auto-selection → likely the known fp16 black-image failure rather than useful mush data), tiled-VAE fallback check in the log, and VRAM hardware integrity (OCCT). Honest alternative: this may be the model/style's native output for this prompt at 512×768 cel-shaded — the "mush" verdict rests on owner comparison, and no config has yet produced a sharper arm to compare against.
+
 ## Related
 - [[comfyui-gguf-node-display-name-mappings-fix-2026-12]] :see-also — ComfyUI GGUF NODE_DISPLAY_NAME_MAPPINGS Fix 2026-12
 - [[character-adaptation-lora-best-practices-november-2026]] :see-also — Character adaptation LoRA best practices (November 2026)
