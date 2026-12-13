@@ -126,6 +126,61 @@ export function clearGenerationHistoryForType(
   return next;
 }
 
+function extractPrompt(input: Record<string, unknown>): string {
+  return typeof input.prompt === "string"
+    ? input.prompt
+    : typeof input.prompt_text === "string"
+      ? input.prompt_text
+      : "";
+}
+
+/** Consecutive error polls required before a generation is declared failed.
+ * A single "error" status is not proof: callers use it for transient poll
+ * failures too (the video page returns it when a progress fetch blips). A
+ * real execution error is stored server-side and repeats on every poll. */
+export const PROGRESS_ERROR_STRIKE_LIMIT = 3;
+
+export type PollOutcome =
+  | { kind: "progress"; step: number | null; totalSteps: number | null }
+  | { kind: "completed" }
+  | { kind: "failed"; error: string }
+  | { kind: "waiting" };
+
+/**
+ * Decide what one progress poll means for the generation lifecycle.
+ * Before T-PLT-161 the hook never read `status` at all, so an async
+ * generation could never leave "running": the page's own result poll
+ * completed and rendered the image while the hook sat on "Generating..."
+ * forever, kept the Generate button disabled, and never wrote a history
+ * entry.
+ */
+export function interpretProgressPoll(
+  data: GenerationProgressResponse,
+  consecutiveErrors: number,
+): { outcome: PollOutcome; consecutiveErrors: number } {
+  if (data.status === "completed") {
+    return { outcome: { kind: "completed" }, consecutiveErrors: 0 };
+  }
+  if (data.status === "error") {
+    const strikes = consecutiveErrors + 1;
+    if (strikes >= PROGRESS_ERROR_STRIKE_LIMIT) {
+      return {
+        outcome: { kind: "failed", error: data.error ?? "Generation failed" },
+        consecutiveErrors: strikes,
+      };
+    }
+    return { outcome: { kind: "waiting" }, consecutiveErrors: strikes };
+  }
+  return {
+    outcome: {
+      kind: "progress",
+      step: data.step ?? null,
+      totalSteps: data.total_steps ?? null,
+    },
+    consecutiveErrors: 0,
+  };
+}
+
 // Rough per-step durations (seconds) by model family, used for ETA when
 // the backend doesn't report step timing.
 function estimateStepSeconds(modelName: string): number {
@@ -169,6 +224,11 @@ export function useGeneration({
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelledRef = useRef(false);
   const historyRef = useRef<GenerationHistoryEntry[] | null>(null);
+  // Live mirrors for the poll chain: the chain runs inside timers, where
+  // render-closure state is stale by the time it is consulted.
+  const statusRef = useRef<GenerationStatus>("idle");
+  const promptRef = useRef("");
+  const errorStrikesRef = useRef(0);
 
   // ---- History persistence -------------------------------------------------
 
@@ -212,18 +272,73 @@ export function useGeneration({
       if (!progressFn) return;
       try {
         const data = await progressFn(promptId);
-        const currentStep = data.step ?? null;
-        const totalSteps = data.total_steps ?? null;
+        if (cancelledRef.current) return;
+        const { outcome, consecutiveErrors } = interpretProgressPoll(
+          data,
+          errorStrikesRef.current,
+        );
+        errorStrikesRef.current = consecutiveErrors;
+        const elapsedSeconds = startTimeRef.current
+          ? (Date.now() - startTimeRef.current) / 1000
+          : null;
+
+        if (outcome.kind === "completed") {
+          statusRef.current = "completed";
+          setState((prev) => ({
+            ...prev,
+            status: "completed",
+            progress: 1,
+            etaSeconds: 0,
+            elapsedSeconds: elapsedSeconds ?? prev.elapsedSeconds,
+            isCancellable: false,
+          }));
+          addToHistory({
+            type,
+            prompt: promptRef.current,
+            model: modelName,
+            status: "completed",
+            createdAt: Date.now(),
+            durationSeconds: elapsedSeconds ?? undefined,
+          });
+          return;
+        }
+
+        if (outcome.kind === "failed") {
+          statusRef.current = "failed";
+          setState((prev) => ({
+            ...prev,
+            status: "failed",
+            error: outcome.error,
+            elapsedSeconds: elapsedSeconds ?? prev.elapsedSeconds,
+            isCancellable: false,
+          }));
+          addToHistory({
+            type,
+            prompt: promptRef.current,
+            model: modelName,
+            status: "failed",
+            error: outcome.error,
+            createdAt: Date.now(),
+            durationSeconds: elapsedSeconds ?? undefined,
+          });
+          return;
+        }
+
+        if (outcome.kind === "waiting") {
+          // Non-terminal poll error: keep the clock honest, keep polling.
+          setState((prev) => ({
+            ...prev,
+            elapsedSeconds: elapsedSeconds ?? prev.elapsedSeconds,
+          }));
+          return;
+        }
+
+        const currentStep = outcome.step;
+        const totalSteps = outcome.totalSteps;
         const percent =
           currentStep != null && totalSteps ? currentStep / totalSteps : null;
 
         let etaSeconds: number | null = null;
-        let elapsedSeconds: number | null = null;
-
-        if (startTimeRef.current) {
-          elapsedSeconds = (Date.now() - startTimeRef.current) / 1000;
-        }
-
         if (currentStep != null && totalSteps && percent != null && percent > 0 && percent < 1) {
           if (startTimeRef.current && currentStep > 0) {
             const elapsed = (Date.now() - startTimeRef.current) / 1000;
@@ -248,22 +363,25 @@ export function useGeneration({
         // Progress poll failures are non-fatal; keep polling.
       }
     },
-    [progressFn, modelName],
+    [progressFn, modelName, type, addToHistory],
   );
 
   const schedulePoll = useCallback(
     (promptId: string, delayMs: number) => {
       if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
       pollTimerRef.current = setTimeout(() => {
-        void pollProgress(promptId);
-        // Continue polling while running or queued
-        const st = state;
-        if (st.status === "running" || st.status === "queued") {
-          void schedulePoll(promptId, 2000);
-        }
+        void pollProgress(promptId).then(() => {
+          // Continue only while the generation is still live. The status
+          // ref is read after the poll resolves; the previous version
+          // consulted the render-closure state in the same tick, which
+          // went stale and could stop the chain mid-run.
+          if (statusRef.current === "running" || statusRef.current === "queued") {
+            schedulePoll(promptId, 2000);
+          }
+        });
       }, delayMs);
     },
-    [pollProgress, state.status],
+    [pollProgress],
   );
 
   // Cleanup on unmount
@@ -279,6 +397,9 @@ export function useGeneration({
   const start = useCallback(
     async (input: Record<string, unknown>): Promise<void> => {
       cancelledRef.current = false;
+      statusRef.current = "queued";
+      promptRef.current = extractPrompt(input);
+      errorStrikesRef.current = 0;
       setState({
         status: "queued",
         promptId: null,
@@ -300,6 +421,7 @@ export function useGeneration({
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
         if (cancelledRef.current) return;
 
+        statusRef.current = data.output_path ? "completed" : "running";
         setState((prev) => ({
           ...prev,
           status: data.output_path ? "completed" : "running",
@@ -315,13 +437,7 @@ export function useGeneration({
           setState((prev) => ({ ...prev, status: "completed", progress: 1 }));
           addToHistory({
             type,
-            prompt: String(
-              typeof input.prompt === "string"
-                ? input.prompt
-                : typeof input.prompt_text === "string"
-                  ? input.prompt_text
-                  : "",
-            ),
+            prompt: extractPrompt(input),
             model: modelName,
             status: "completed",
             outputPath: data.output_path,
@@ -331,6 +447,7 @@ export function useGeneration({
         }
       } catch (e) {
         const message = e instanceof Error ? e.message : "Generation failed";
+        statusRef.current = "failed";
         setState((prev) => ({
           ...prev,
           status: "failed",
@@ -339,13 +456,7 @@ export function useGeneration({
         }));
         addToHistory({
           type,
-          prompt: String(
-              typeof input.prompt === "string"
-                ? input.prompt
-                : typeof input.prompt_text === "string"
-                  ? input.prompt_text
-                  : "",
-            ),
+          prompt: extractPrompt(input),
           model: modelName,
           status: "failed",
           error: message,
@@ -363,6 +474,7 @@ export function useGeneration({
 
   const cancel = useCallback(async (): Promise<void> => {
     cancelledRef.current = true;
+    statusRef.current = "cancelled";
     if (pollTimerRef.current) {
       clearTimeout(pollTimerRef.current);
       pollTimerRef.current = null;
