@@ -3670,3 +3670,11 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** scripts/comfyui-patches/{manifest.json,patch_001_app_logger.py.diff,patch_002_requirements.txt.diff,patch_003_comfy_sd.py.diff,venv-patches/comfy_aimdo/model_vbar.py}, docs/knowledge-library/technical/comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026.md, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** met live - ComfyUI 0.48.0 running (PID 10528 on :8188), FLUX.2 Klein generation completed in ~4 steps writing NativeMediaAI_00146_.png; all three repo patches verified present post-merge.
 - **Last session:** Devin, 2026-12-13 - fork update + runtime bug fix verified live.
+
+### T-PLT-165 — ComfyUI output sync: NativeMediaAI_* images reach the Media Library
+- **Status:** done
+- **Goal:** Owner could not find ComfyUI-generated images in the frontend Media Library. The outputs scanner intentionally covers only ComfyUI *.glb; the app generation path persists results to output/images itself, but prompts submitted directly to ComfyUI (web UI or /prompt API - e.g. the mush A/B test runs) stayed invisible.
+- **What changed:** New supervised background loop comfyui_output_sync_loop (core/background_tasks.py, registered in main.py lifespan as comfyui_output_sync) scans comfyui_output_dir() every 30s for NativeMediaAI_*.{png,jpg,jpeg,webp} (rglob, 3s settle to skip partial writes) and copy2s new/changed files into PROJECT_ROOT/output/images/. Idempotent via size compare;ComfyUI auto-increment names cannot collide with the app's timestamp_uuid filenames.
+- **Files:** packages/backend/app/core/background_tasks.py, packages/backend/app/main.py, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Acceptance:** met live - watchfiles reload started the task at 06:36:19; a planted NativeMediaAI_99999_sync_test.png in ComfyUI output appeared in output/images and logged comfyui.output_synced within one interval; test file removed after. The 11 investigation PNGs (00139-00149) were also manually copied into output/images and verified via GET /api/outputs (images_count=120).
+- **Last session:** Devin, 2026-12-13 - owner request after mush A/B test images were unfindable.

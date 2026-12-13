@@ -46,6 +46,7 @@ from .core.background_tasks import (
     _on_job_update,
     _task_manager,
     adapter_health_loop,
+    comfyui_output_sync_loop,
     health_broadcast_loop,
 )
 from .core.config import PROJECT_ROOT, config, tailnet_config
@@ -287,6 +288,12 @@ async def lifespan(app: FastAPI):
     _task_manager.add_task(
         name="adapter_health_loop",
         coro_factory=adapter_health_loop,
+        restart_on_failure=True,
+        restart_delay=30.0,
+    )
+    _task_manager.add_task(
+        name="comfyui_output_sync",
+        coro_factory=comfyui_output_sync_loop,
         restart_on_failure=True,
         restart_delay=30.0,
     )

@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import shutil
+import time
 
 from ..adapters.registry import adapter_registry
 from ..core.event_bus import HealthEventData, event_bus
@@ -165,6 +167,55 @@ async def adapter_health_loop():
         except Exception as e:
             structured_logger.warning("adapter.health_check_failed", error=str(e))
         await asyncio.sleep(30.0)
+
+
+_COMFYUI_IMAGE_SYNC_INTERVAL = 30.0
+_COMFYUI_IMAGE_SYNC_SETTLE_SECONDS = 3.0
+_COMFYUI_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
+_COMFYUI_IMAGE_PREFIX = "NativeMediaAI_"
+
+
+async def comfyui_output_sync_loop():
+    """Copy ``NativeMediaAI_*`` images written directly into ComfyUI's output
+    dir into ``output/images`` so they appear in the Media Library.
+
+    The app's own generation path already persists results there; this covers
+    prompts submitted straight to ComfyUI (its web UI or ``/prompt`` API),
+    which otherwise stay invisible to the outputs scanner by design.
+    """
+    from .config import PROJECT_ROOT
+    from .paths import comfyui_output_dir
+
+    dest_dir = PROJECT_ROOT / "output" / "images"
+    while True:
+        try:
+            src_dir = comfyui_output_dir()
+            if src_dir.exists():
+                dest_dir.mkdir(parents=True, exist_ok=True)
+                now = time.time()
+                for src in src_dir.rglob("*"):
+                    if not src.is_file() or src.suffix.lower() not in _COMFYUI_IMAGE_EXTENSIONS:
+                        continue
+                    if not src.name.startswith(_COMFYUI_IMAGE_PREFIX):
+                        continue
+                    # Skip files still being written.
+                    if now - src.stat().st_mtime < _COMFYUI_IMAGE_SYNC_SETTLE_SECONDS:
+                        continue
+                    dest = dest_dir / src.name
+                    try:
+                        if dest.exists() and dest.stat().st_size == src.stat().st_size:
+                            continue
+                        await asyncio.to_thread(shutil.copy2, src, dest)
+                        structured_logger.info("comfyui.output_synced", file=src.name)
+                    except OSError as e:
+                        structured_logger.warning(
+                            "comfyui.output_sync_failed", file=src.name, error=str(e)
+                        )
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            structured_logger.error("comfyui.output_sync_error", error=str(e))
+        await asyncio.sleep(_COMFYUI_IMAGE_SYNC_INTERVAL)
 
 
 # Supervised background task manager
