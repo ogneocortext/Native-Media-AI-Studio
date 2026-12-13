@@ -581,7 +581,18 @@ export function ImageGeneration() {
               );
               if (previewRes.ok) {
                 const previewData = (await previewRes.json()) as GenerationPreviewResponse;
-                if (previewData.filename) {
+                if (previewData.live && previewData.seq != null) {
+                  // Live decode frame (T-PLT-160): the bytes live in the
+                  // backend's preview-stream cache, not on disk, so the
+                  // frame endpoint serves them, keyed by sequence number.
+                  const liveKey = `live|${previewData.seq}`;
+                  if (liveKey !== lastPreviewFilename) {
+                    lastPreviewFilename = liveKey;
+                    setLivePreviewUrl(
+                      `/api/integrations/comfyui/frame/${encodeURIComponent(generation.promptId ?? "")}?seq=${previewData.seq}`,
+                    );
+                  }
+                } else if (previewData.filename) {
                   // Key on filename+subfolder+type: the same filename can
                   // recur under different subfolders or media types.
                   const previewKey = `${previewData.filename}|${previewData.subfolder ?? ""}|${previewData.type ?? "output"}`;
