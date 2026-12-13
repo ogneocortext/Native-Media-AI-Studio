@@ -279,6 +279,8 @@ A different failure from the black-image/NaN family above: SDXL generations comp
 
 aimdo latest is 0.6.2 (in ComfyUI 0.48.0, with comfy-kitchen 0.2.43); 0.48.0's notes contain no SDXL/image-quality fix, so an upgrade is an A/B variable, not an evidence-backed remedy.
 
+**Update 2026-12-13 (same day, later): the A/B variable is now live.** ComfyUI updated 0.47.0 → 0.48.0 (+78 upstream commits, merge `f07fc5e2a`) with comfy-aimdo 0.6.0→0.6.2, comfy-kitchen 0.2.42→0.2.43, frontend 1.60.3→1.61.17; all Pascal pins preserved. The upgrade surfaced an upstream bug: comfy-aimdo 0.6.2's `model_vbar.py` snapshots `control.lib` at import time, but `init_devices()` only loads the DLL later, so `lib` stayed `None` and every prompt died in `vbars_reset_watermark_limits` (`AttributeError`, then `OverflowError` once lookups went lazy — the ctypes signatures were never bound either). Patched the installed `site-packages/comfy_aimdo/model_vbar.py`: `lib` is now a `_LibProxy` resolving `control.lib` lazily and binding argtypes/restypes on first use — same pattern as the existing `getattr(control, "lib", None)` in `close()`. **This patch lives in the venv, not the ComfyUI repo — it is lost on venv rebuild or `pip install --force-reinstall comfy-aimdo`.** Re-apply if prompts start failing on `vbars_reset_watermark_limits`; check whether a newer comfy-aimdo fixed it first (0.6.2 was latest as of 2026-12-13). FLUX.2 Klein GGUF t2i re-verified end-to-end on 0.48.0 after the fix.
+
 ## Related
 - [[comfyui-gguf-node-display-name-mappings-fix-2026-12]] :see-also — ComfyUI GGUF NODE_DISPLAY_NAME_MAPPINGS Fix 2026-12
 - [[character-adaptation-lora-best-practices-november-2026]] :see-also — Character adaptation LoRA best practices (November 2026)

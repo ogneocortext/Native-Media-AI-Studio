@@ -1,8 +1,17 @@
-{
-  "Timestamp": "2026-12-13T03:20:00.0000000-08:00",
+﻿{
+  "Timestamp": "2026-12-13T05:17:38.0000000-07:00",
   "Patches": [
     "patch_001_app_logger.py.diff",
     "patch_002_requirements.txt.diff",
     "patch_003_comfy_sd.py.diff"
+  ],
+  "VenvPatches": [
+    {
+      "File": "venv-patches/comfy_aimdo/model_vbar.py.patched",
+      "Target": "D:\\py-envs\\comfyui-cuda\\Lib\\site-packages\\comfy_aimdo\\model_vbar.py",
+      "AppliesTo": "comfy-aimdo==0.6.2",
+      "Reason": "0.6.2 snapshots control.lib at import time before init_devices() loads the DLL; every prompt died in vbars_reset_watermark_limits. Reference copy of the lazy-_LibProxy fix - copy over the site-packages file if comfy-aimdo is reinstalled/upgraded and the bug persists. Lost on venv rebuild.",
+      "UpstreamBug": true
+    }
   ]
 }

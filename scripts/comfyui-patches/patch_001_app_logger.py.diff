@@ -1,8 +1,32 @@
 diff --git a/app/logger.py b/app/logger.py
-index fe82c40c9..f220a9c22 100644
+index fe82c40c9..de2bfff96 100644
 --- a/app/logger.py
 +++ b/app/logger.py
-@@ -67,10 +67,16 @@ class LogInterceptor(io.TextIOWrapper):
+@@ -4,6 +4,23 @@ import io
+ import logging
+ import os
+ import sys
++
++
++# --- NMA custom patch: ModelVBAR pageout_callback support ---
++_original_model_vbar_init = None
++def _patch_comfy_aimdo_model_vbar():
++    global _original_model_vbar_init
++    try:
++        import comfy_aimdo.model_vbar as _mv
++        if _mv.ModelVBAR.__init__ is not _original_model_vbar_init:
++            _original_model_vbar_init = _mv.ModelVBAR.__init__
++            def _patched_init(self, *args, pageout_callback=None, **kwargs):
++                return _original_model_vbar_init(self, *args, **kwargs)
++            _mv.ModelVBAR.__init__ = _patched_init
++    except Exception:
++        pass
++_patch_comfy_aimdo_model_vbar()
++# --- end NMA custom patch ---
+ import threading
+ 
+ import comfy.internal_logging
+@@ -67,10 +84,16 @@ class LogInterceptor(io.TextIOWrapper):
              if isinstance(data, str) and data.startswith("\r") and not logs[-1]["m"].endswith("\n"):
                  logs.pop()
              logs.append(entry)
@@ -21,3 +45,8 @@ index fe82c40c9..f220a9c22 100644
          for cb in self._flush_callbacks:
              cb(self._logs_since_flush)
              self._logs_since_flush = []
+@@ -159,3 +182,4 @@ def print_startup_warnings():
+     for s in STARTUP_WARNINGS:
+         logging.warning(s)
+     STARTUP_WARNINGS.clear()
++

@@ -1,8 +1,8 @@
 diff --git a/comfy/sd.py b/comfy/sd.py
-index 6d9afbb42..edf70e2ca 100644
+index 5801751bb..fa8b9092d 100644
 --- a/comfy/sd.py
 +++ b/comfy/sd.py
-@@ -2137,6 +2137,7 @@ def load_text_encoder_state_dicts(state_dicts=[], embedding_directory=None, clip
+@@ -2152,6 +2152,7 @@ def load_text_encoder_state_dicts(state_dicts=[], embedding_directory=None, clip
                  clip_target.clip = comfy.text_encoders.qwen_image21.te(**llama_detect(clip_data))
                  clip_target.tokenizer = comfy.text_encoders.qwen_image21.QwenImage21Tokenizer
              elif clip_type in (CLIPType.FLUX, CLIPType.FLUX2):  # Flux2 Klein reuses the Qwen3-VL LM (3-layer tap -> 12288); visual unused.
