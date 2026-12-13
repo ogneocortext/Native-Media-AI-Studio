@@ -147,7 +147,9 @@ compatible.
 > `CFGGuider` + `SamplerCustomAdvanced`), shares the
 > `qwen3vl_4b_int8_convrot` text encoder and `flux2-vae`, and needed a
 > ComfyUI patch (`scripts/comfyui-patches/patch_003`) for the TE
-> prefix strip. Everything below describes **FLUX.3** Klein only.
+> prefix strip. See [[flux-1-dev-and-flux-2-klein-4b-local-gguf-2026]]
+> for the FLUX.2 model's own specs/prompting. Everything below describes
+> **FLUX.3** Klein only.
 
 - Workflows are in ComfyUI's workflow sidebar; they are **UI-format with
   subgraphs** — for API/`/prompt` use, expand the "Diffusion (FLUX 3

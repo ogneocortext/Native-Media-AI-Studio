@@ -22,12 +22,12 @@ type: tracker
 
 ## Migration Summary
 
-**Documents in library:** 117 content docs (`docs/knowledge-library/*.md`, excluding `index.md`, `README.md`, and the six other meta files per R4 of `organizational-consistency-2026.md`; count corrected 2026-11-06 under T-LIB-05)
+**Documents in library:** 118 content docs (`docs/knowledge-library/*.md`, excluding `index.md`, `README.md`, and the six other meta files per R4 of `organizational-consistency-2026.md`; count corrected 2026-11-06 under T-LIB-05)
 **Migrated:** all tagged (100%)
 **Remaining:** 0
 
 This tracker also lists `../ux/audit-report.md`, which is tagged but lives
-outside the library, so it appears in a section but is not one of the 117.
+outside the library, so it appears in a section but is not one of the 118.
 
 Every document carries exactly one primary category as its **first** tag. The
 per-section counts below are derived from the documents' actual frontmatter, not
@@ -224,7 +224,7 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `unsloth-triton-windows-fixes-2026.md`  → `#performance`, `#hardware-pascal`
 - ✅ `video-model-test-protocol-2026.md`  → `#performance`, `#hardware-8gb`, `#hardware-pascal`, `#testing`
 
-### 🤖 AI & ML (31/31 completed) ✅
+### 🤖 AI & ML (32/32 completed) ✅
 - ✅ `prompt-dialects-follow-training-data-2026.md`  → `#ai`
 - ✅ `real-time-duplex-voice-open-source-landscape-and-local-cascade-plan-2026.md`  → `#ai`
 - ✅ `agent-skill-authoring-and-maintenance-lessons-2026.md`  → `#ai`
@@ -256,6 +256,7 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `agent-chat-architecture-2026.md`  → `#ai`, `#agent`, `#architecture`, `#documentation`
 - ✅ `skill-eval-harness-spec-2026-11.md`  → `#ai`, `#agent`, `#skills`, `#documentation`
 - ✅ `flux-3-klein-local-vs-muse-image-division-of-labor-2026.md`  → `#ai`, `#platform-comfyui`, `#research`
+- ✅ `flux-1-dev-and-flux-2-klein-4b-local-gguf-2026.md`  → `#ai`, `#platform-comfyui`, `#technical`
 - ✅ `character-lora-training-on-8gb-pascal-2026.md`  → `#ai`, `#hardware-8gb`, `#hardware-pascal`, `#platform-comfyui`, `#technical`
 
 ### 📊 Research & Reference (28/28 completed)

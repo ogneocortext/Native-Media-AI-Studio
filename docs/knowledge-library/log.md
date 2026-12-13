@@ -402,3 +402,6 @@ for AI agents.
 
 - Added `docs/knowledge-library/technical/comfyui-git-config-permission-issues-and-skip-worktree-protection-2026-12.md` → `#technical`
 
+## 2026-12-13 — Knowledge library additions
+- Added `docs/knowledge-library/ai/flux-1-dev-and-flux-2-klein-4b-local-gguf-2026.md` → `#ai`, `#platform-comfyui`, `#technical`
+

@@ -100,6 +100,7 @@ date: 2026-09-30
 - [[database-operations-2026|🗄️ Database Operations 2026]] — studio.db paths/PRAGMAs, gpu_telemetry growth+retention, admin maintenance API, VACUUM/mmap caveat (NEW 2026-11-06)
 - [[flux-vae-fp16-nan-black-images-pascal-2026|FLUX VAE fp16 NaN → black images on Pascal]] — FLUX VAE fp16 NaN black-image root cause and fix on GTX 1070 Ti sm_61 (NEW 2026-11-29)
 - [[flux-3-klein-local-vs-muse-image-division-of-labor-2026|FLUX 3 Klein vs Muse Image]] — FLUX 3 Image Klein local install (int8, verified 768px on 8GB), prompting/upsampler research, LoRA path, and Klein-vs-Muse division of labor (NEW 2026-12-03)
+- [[flux-1-dev-and-flux-2-klein-4b-local-gguf-2026|FLUX.1 dev + FLUX.2 Klein 4B GGUF]] — specs, prompting, and ComfyUI graph notes for the two remaining local FLUX GGUFs; patch_003 TE-prefix fix status (NEW 2026-12-13)
 - [[agent-code-authoring-quick-reference-2026|📝 Agent Code Authoring Quick Reference]] — Code-level patterns for agents writing backend/frontend code: API endpoints, services, layering rules, gates, KB articles, file conventions (NEW 2026-12-01)
 - [[agent-troubleshooting-2026|🔧 Agent Troubleshooting]] — Common agent issues and quick fixes: Ollama, port conflicts, Python interpreter, Node version, PowerShell, pre-commit hooks, ComfyUI queue, VRAM/OOM (NEW 2026-12-01)
 
@@ -289,7 +290,7 @@ date: 2026-09-30
 || `#platform/*` | Platform-specific integrations | 18 documents |
 || `#creative/*` | Design, effects & visualization | 45 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
-|| `#ai/*` | AI models, training & ML | 31 documents |
+|| `#ai/*` | AI models, training & ML | 32 documents |
 || `#research/*` | Industry trends & analysis | 27 documents |
 
 ### Cross-Cutting Tags
@@ -299,7 +300,7 @@ date: 2026-09-30
 || `#platform-youtube` | YouTube-specific content | 4 documents |
 || `#platform-unity` | Unity-specific integration | 3 documents |
 || `#platform-blender` | Blender-specific | 3 documents |
-|| `#platform-comfyui` | ComfyUI-specific | 29 documents |
+|| `#platform-comfyui` | ComfyUI-specific | 30 documents |
 || `#platform-remotion` | Remotion video compositing | 3 documents |
 || `#hardware-8gb` | 8GB VRAM constraints | 37 documents |
 || `#hardware-pascal` | Pascal architecture specifics | 27 documents |
