@@ -906,6 +906,13 @@ async def record_comfyui_run_time(
     Called by the ComfyUI adapter after a generation completes so the studio
     can track how long different models, workflows, and settings take over time.
     """
+    # Reject placeholder/invalid prompt_ids before they reach the service layer
+    if not prompt_id or prompt_id in ("prompt-id", "unknown", "None"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid prompt_id: {prompt_id!r}. Must be a real ComfyUI prompt ID.",
+        )
+
     run_id = record_comfyui_run(
         prompt_id=prompt_id,
         workflow_type=workflow_type,

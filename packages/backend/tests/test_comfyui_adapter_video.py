@@ -34,7 +34,7 @@ def adapter() -> ComfyUIAdapter:
 
 def _stub_network(adapter: ComfyUIAdapter, monkeypatch: pytest.MonkeyPatch) -> None:
     async def _submit_prompt(workflow: dict) -> str:  # noqa: ARG001
-        return "prompt-id"
+        return "cmfy-test-prompt-001"
 
     async def _wait_for_video_result(prompt_id: str, timeout: float = 0.0) -> str:  # noqa: ARG001
         return "output/video/clip.mp4"
