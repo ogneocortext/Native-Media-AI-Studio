@@ -52,7 +52,10 @@ Read live from the running backend on 2026-12-12 (`GET /api/integrations/comfyui
 | `animagine-xl-4.0.safetensors` | SDXL anime | Primary image lane (settled, see below) | SDXL full-checkpoint class | Installed; the 2026-12-13 A/B control arm — produced the same mush as Illustrious, clearing both files |
 | `v1-5-pruned-emaonly.safetensors` | SD 1.5 | AnimateDiff base | 4.3 GB | Audited on-disk 2026-09-22 |
 | `triposr.ckpt` | 3D reconstruction | NOT an image checkpoint — excluded from the image selector by the `is_image_checkpoint()` keyword filter; lives in `checkpoints/` because `gen3d_service.py` references it by exact path | 1.6 GB | Audited on-disk (see Nov 2026 notes) |
-| `sd3.5_large_turbo-Q4_0.gguf`, `flux1-dev-Q4_0.gguf`, `flux1-schnell-Q4_0.gguf`, `flux-2-klein-4b-Q4_K_M.gguf` | GGUF UNet | Draft / general-quality lanes via the GGUF graph | — | Listed by the live endpoint 2026-12-12; per-file sizes not yet inventoried |
+| `sd3.5_large_turbo-Q4_0.gguf` | GGUF UNet | Draft / general-quality lanes via the GGUF graph | **4.5 GB** | On disk, verified 2026-12-13 |
+| `flux1-dev-Q4_0.gguf` | GGUF UNet | Draft / general-quality lanes via the GGUF graph | **6.8 GB** | On disk, verified 2026-12-13 |
+| `flux1-schnell-Q4_0.gguf` | GGUF UNet | Draft / general-quality lanes via the GGUF graph | **6.8 GB** | On disk, verified 2026-12-13 |
+| `flux-2-klein-4b-Q4_K_M.gguf` | GGUF UNet | Draft / general-quality lanes via the GGUF graph | **2.6 GB** | On disk, verified 2026-12-13; text encoder `qwen3vl_4b_int8_convrot.safetensors` + VAE `flux2-vae.safetensors` wired via `comfyui_models.py` (see [[flux-3-klein-local-vs-muse-image-division-of-labor-2026]] for prompting + Klein-vs-Muse split) |
 
 Installed LoRAs (live-verified sizes, 2026-12-12; all SDXL-era — expect them to error or no-op on the Flux/SD3.5 GGUF graphs):
 
@@ -81,7 +84,7 @@ No character LoRA for the house character exists yet; the training run is parked
 > **2026-12 model sweep cleanup** (evidence: coverage matrix below): deleted `sd_xl_base_1.0` (6.46 GB), `kandinsky5lite_i2v_5s` (4.26 GB), `wan2.1_t2v_1.3B_fp16` (2.64 GB), `wan_2.1_vae` (0.24 GB), `qwen_2.5_vl_7b_fp8_scaled` (8.74 GB) — **~19.5 GB freed** (D: free 321.4→340.9 GB). `umt5_xxl_fp16.safetensors` (10.6 GB) was evaluated and KEPT: `adapters/comfyui.py` prefers it as the Wan2.2/LTXV text encoder.
 >
 > **Settled lanes (do not re-litigate):**
-> - **Image:** Animagine XL 4.0 = primary (anime + explicit-capable). FLUX dev/schnell GGUF = general quality. SD3.5 Turbo GGUF = fast drafts. **FLUX 3 Image Klein int8** (added 2026-12-03) = newest-gen editor/multi-ref model — see [[flux-3-klein-local-vs-muse-image-division-of-labor-2026]] for prompting + Klein-vs-Muse split.
+> - **Image:** Animagine XL 4.0 = primary (anime + explicit-capable). FLUX dev/schnell GGUF = general quality. SD3.5 Turbo GGUF = fast drafts. **FLUX 3 Image Klein int8** (added 2026-12-03) = newest-gen editor/multi-ref model — see [[flux-3-klein-local-vs-muse-image-division-of-labor-2026]] for prompting + Klein-vs-Muse split. **FLUX.2 [klein] 4B GGUF** (added 2026-12-13) = compact draft lane, 2.6 GB, fits on 8 GB Pascal — see [[flux-3-klein-local-vs-muse-image-division-of-labor-2026]] for prompting patterns (shared with FLUX.3 Klein).
 > - **Upscale:** `4x-UltraSharp` = anime lane; `4x-ClearRealityV1` = photo-real lane only.
 > - **Video:** Wan2.2 TI2V-5B GGUF = quality (~10 min/clip); LTXV-2B fp8 = speed (~90 s/clip). Video is auxiliary — primary pipeline is generated frames assembled stop-motion style.
 > - **AnimateDiff:** `v1-5-pruned-emaonly` is its SD1.5 base ONLY — excluded from txt2img via `is_txt2img_checkpoint()`.
