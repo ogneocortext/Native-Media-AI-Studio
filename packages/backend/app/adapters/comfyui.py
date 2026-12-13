@@ -35,6 +35,7 @@ from .comfyui_models import (  # re-exported for compatibility (see __all__)
     _map_scheduler,
     _patch_comfy_aimdo_model_vbar,
     _resolve_model_file,
+    _resolve_scheduler,
     _resolve_seed,
     _resolve_wan_assets,
     _sanitize_filename,
@@ -71,6 +72,7 @@ __all__ = [
     "_map_scheduler",
     "_patch_comfy_aimdo_model_vbar",
     "_resolve_model_file",
+    "_resolve_scheduler",
     "_resolve_seed",
     "_resolve_wan_assets",
     "_sanitize_filename",
@@ -278,7 +280,10 @@ class ComfyUIAdapter(
         comfy_sampler = _map_sampler(
             params.get("sampler_name", params.get("sampler", "euler_ancestral"))
         )
-        scheduler = _map_scheduler(params.get("scheduler", "normal"))
+        scheduler = _resolve_scheduler(
+            params.get("sampler_name", params.get("sampler", "euler_ancestral")),
+            params.get("scheduler"),
+        )
         actual_seed = _resolve_seed(params.get("seed", -1))
 
         # Build workflow
@@ -320,7 +325,7 @@ class ComfyUIAdapter(
         sampler_name = params.get("sampler_name", params.get("sampler", "euler_ancestral"))
 
         comfy_sampler = _map_sampler(sampler_name)
-        scheduler = _map_scheduler(params.get("scheduler", "normal"))
+        scheduler = _resolve_scheduler(sampler_name, params.get("scheduler"))
         actual_seed = _resolve_seed(params.get("seed", -1))
 
         # Build a minimal workflow: checkpoint -> clip text encode -> ksampler -> save
@@ -457,7 +462,7 @@ class ComfyUIAdapter(
             prompt_text = f"High-quality, detailed, cinematic: {prompt_text}. Professional video production, smooth motion, coherent composition."
 
         comfy_sampler = _map_sampler(sampler_name)
-        scheduler = _map_scheduler(params.get("scheduler", "normal"))
+        scheduler = _resolve_scheduler(sampler_name, params.get("scheduler"))
         actual_seed = _resolve_seed(seed)
 
         # If image-to-video, upload the image to ComfyUI's input/ directory

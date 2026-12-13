@@ -70,24 +70,29 @@ _QUEUE_BACKLOG_TIMEOUT = 1800
 # Per knowledge-library/technical/comfyui-workflows.md section Sampler Guide -- cover all
 # documented samplers so "DPM++ 3M SDE" etc. don't fall through to a
 # lowercased guess that ComfyUI rejects.
+# UI sampler names map to ComfyUI KSampler sampler_name values. Fused
+# "... Karras" UI names map to the BASE sampler here: ComfyUI has no
+# sampler named e.g. "dpmpp_2m_karras" and rejects it at submit. The
+# karras half of a fused name is carried by the scheduler field instead
+# (see _resolve_scheduler, T-PLT-158).
 SAMPLER_MAP = {
     "Euler a": "euler_ancestral",
     "Euler": "euler",
     "Euler Ancestral": "euler_ancestral",
     "DPM++ 2M": "dpmpp_2m",
-    "DPM++ 2M Karras": "dpmpp_2m_karras",
+    "DPM++ 2M Karras": "dpmpp_2m",
     "DPM++ SDE": "dpmpp_sde",
-    "DPM++ SDE Karras": "dpmpp_sde_karras",
+    "DPM++ SDE Karras": "dpmpp_sde",
     "DPM++ 3M SDE": "dpmpp_3m_sde",
-    "DPM++ 3M SDE Karras": "dpmpp_3m_sde_karras",
-    "DPM++ 2M SDE Karras": "dpmpp_2m_sde_karras",
+    "DPM++ 3M SDE Karras": "dpmpp_3m_sde",
+    "DPM++ 2M SDE Karras": "dpmpp_2m_sde",
     "DDIM": "ddim",
     "UniPC": "uni_pc",
     "UniPC BH2": "uni_pc_bh2",
     "DPM Fast": "dpm_fast",
     "DPM Adaptive": "dpm_adaptive",
     "LMS": "lms",
-    "LMS Karras": "lms_karras",
+    "LMS Karras": "lms",
     "Heun": "heun",
 }
 
@@ -226,9 +231,52 @@ def _resolve_model_file(candidates: list[str], subdirs: tuple[str, ...]) -> str:
 MAX_SEED = 2**32 - 1
 
 
-def _map_sampler(sampler_name: str) -> str:
-    """Map a UI sampler name to its ComfyUI equivalent."""
+def _resolve_sampler_name(sampler_name: str) -> str:
+    """Resolve a UI sampler name through SAMPLER_MAP (or the fallback
+    normalization) WITHOUT splitting a fused scheduler suffix."""
     return SAMPLER_MAP.get(sampler_name, sampler_name.lower().replace(" ", "_"))
+
+
+def _map_sampler(sampler_name: str) -> str:
+    """Map a UI sampler name to its ComfyUI KSampler sampler_name.
+
+    ComfyUI has no fused sampler+scheduler names: a UI name like
+    "DPM++ 2M Karras" must reach the KSampler as sampler "dpmpp_2m" with
+    the scheduler field carrying "karras" (see _resolve_scheduler).
+    Sending the fused form ("dpmpp_2m_karras") is rejected by ComfyUI
+    at submit (T-PLT-158).
+    """
+    resolved = _resolve_sampler_name(sampler_name)
+    if resolved.endswith("_karras"):
+        resolved = resolved[: -len("_karras")]
+    return resolved
+
+
+def _sampler_implies_karras(sampler_name: str) -> bool:
+    """True when the sampler name is a fused '... Karras' variant.
+
+    Judged on the incoming name, not the mapped value: SAMPLER_MAP maps
+    fused names to their base sampler, so the resolved value no longer
+    carries the suffix this checks for.
+    """
+    normalized = str(sampler_name).strip().lower().replace(" ", "_")
+    return normalized.endswith("_karras") or _resolve_sampler_name(
+        sampler_name
+    ).endswith("_karras")
+
+
+def _resolve_scheduler(sampler_name: str, scheduler: Any) -> str:
+    """Pick the scheduler for a generation.
+
+    An explicit scheduler always wins. When the caller did not specify
+    one, a fused '... Karras' sampler name implies the karras scheduler;
+    anything else defaults to 'normal'.
+    """
+    if scheduler:
+        return _map_scheduler(scheduler)
+    if _sampler_implies_karras(sampler_name):
+        return "karras"
+    return "normal"
 
 
 def _resolve_seed(seed: Any) -> int:
