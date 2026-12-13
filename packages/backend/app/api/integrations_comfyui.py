@@ -70,6 +70,11 @@ async def list_comfyui_checkpoints() -> dict:
     - 3D generation page needs triposr / hunyuan3d / stable-fast
     - VideoGenerationPage.tsx uses /video-models instead
 
+    Scans both ``checkpoints/`` and ``diffusion_models/`` for
+    ``.safetensors``/``.ckpt`` image checkpoints (the latter is where
+    ComfyUI sometimes installs diffusion models that should still be
+    usable via CheckpointLoaderSimple).
+
     ``unet_models`` lists GGUF UNet weights (models/unet*, diffusion_models)
     that load via UnetLoaderGGUF rather than CheckpointLoaderSimple --
     currently the flux*/sd3* still-image families; video GGUFs are excluded
@@ -83,6 +88,23 @@ async def list_comfyui_checkpoints() -> dict:
         checkpoints = sorted(
             f.name for f in ckpt_dir.iterdir() if f.suffix in (".safetensors", ".ckpt")
         )
+
+    # Also scan diffusion_models/ for safetensors/ckpt checkpoints that live
+    # outside checkpoints/ (e.g. flux3-image-klein-int8-convrot.safetensors).
+    # Apply the same image-checkpoint filter so video/3D weights don't leak in.
+    if comfyui_models_dir is not None:
+        from ..adapters.comfyui import is_image_checkpoint
+
+        diffusion_dir = comfyui_models_dir / "diffusion_models"
+        if diffusion_dir.is_dir():
+            for f in sorted(diffusion_dir.rglob("*")):
+                if f.suffix.lower() not in (".safetensors", ".ckpt"):
+                    continue
+                if not is_image_checkpoint(f.name):
+                    continue
+                if f.name not in checkpoints:
+                    checkpoints.append(f.name)
+            checkpoints.sort()
 
     return {
         "checkpoints": checkpoints,
