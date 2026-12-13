@@ -42,18 +42,18 @@ class NMAAudioSyncNode:
 
     def sync(
         self,
-        audio_analysis: dict,
         section_index: int,
         beat_multiplier: float,
+        audio_analysis: dict | None = None,
         energy_curve: dict | None = None,
     ) -> tuple[float, float, str, float]:
         """Extract audio parameters for the current section.
 
         Args:
-            audio_analysis: Dict with keys like ``tempo_bpm``, ``sections``.
             section_index: Zero-based index into the sections list.
             beat_multiplier: Multiplier applied to the beat period to place
                 the timestamp within the section.
+            audio_analysis: Dict with keys like ``tempo_bpm``, ``sections``.
             energy_curve: Optional energy curve dict to blend section energy.
 
         Returns:
@@ -85,7 +85,10 @@ class NMAAudioSyncNode:
 
         # Blend in energy curve if provided
         if energy_curve and isinstance(energy_curve, dict):
-            curve_energy = float(energy_curve.get("value", energy))
+            try:
+                curve_energy = float(energy_curve.get("value", energy))
+            except (TypeError, ValueError):
+                curve_energy = energy
             energy = (energy + curve_energy) / 2.0
 
         energy = max(0.0, min(1.0, energy))

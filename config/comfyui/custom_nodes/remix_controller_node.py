@@ -38,11 +38,11 @@ class NMARemixControllerNode:
 
     def control(
         self,
-        layers: list,
         layer_index: int,
         gain_db: float,
         key_shift: float,
         crossfade: float,
+        layers: list | None = None,
     ) -> tuple[float, float, float, str]:
         """Calculate effective parameters for the active layer with crossfade.
 

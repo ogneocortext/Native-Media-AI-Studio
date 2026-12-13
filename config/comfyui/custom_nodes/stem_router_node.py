@@ -47,19 +47,19 @@ class NMAStemRouterNode:
 
     def route(
         self,
-        stems: dict,
         stem_type: str,
         channel: str,
         gain: float,
+        stems: dict | None = None,
     ) -> tuple[float, float, float, str]:
         """Route a specific stem to visual parameters.
 
         Args:
-            stems: Dict mapping stem names to data dicts with keys like
-                ``amplitude``, ``dominant_frequency``, ``pan``.
             stem_type: One of ``vocals``, ``drums``, ``bass``, ``other``.
             channel: Visual channel: ``color``, ``motion``, ``opacity``, ``scale``.
             gain: Multiplier applied to the stem amplitude.
+            stems: Dict mapping stem names to data dicts with keys like
+                ``amplitude``, ``dominant_frequency``, ``pan``.
 
         Returns:
             Tuple of (modulated_amplitude, frequency, pan, stem_name).

@@ -927,7 +927,7 @@ if ($PSBoundParameters.ContainsKey('Action')) {
             Start-Service -Name $svcName -ErrorAction Stop
             Start-Sleep -Seconds 8
         } catch {
-            Write-Err "Failed to restart $svcName: $_"
+            Write-Err "Failed to restart ${svcName}: $_"
             Write-Host "You may need to run this script as Administrator, or reboot your PC." -ForegroundColor Yellow
             break
         }

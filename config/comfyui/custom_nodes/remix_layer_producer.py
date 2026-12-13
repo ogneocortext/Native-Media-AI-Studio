@@ -9,6 +9,8 @@ Part of the ComfyUI bridge layer - lives in config/comfyui/custom_nodes/
 and is symlinked into ComfyUI's custom_nodes/ directory on startup.
 """
 
+import json
+
 
 class NMARemixLayerProducer:
     """Produce a REMIX_LAYERS bundle for remix controller nodes.
@@ -59,8 +61,6 @@ class NMARemixLayerProducer:
 
         if recipe_json:
             try:
-                import json
-
                 recipe = json.loads(recipe_json)
                 raw_layers = recipe.get("layers", []) if isinstance(recipe, dict) else []
             except (ValueError, TypeError):
