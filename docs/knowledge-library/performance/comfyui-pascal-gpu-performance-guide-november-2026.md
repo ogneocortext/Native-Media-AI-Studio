@@ -16,7 +16,7 @@ type: concept
 
 > **Hardware baseline:** GTX 1070 Ti 8 GB VRAM / Pascal (sm_61) / Windows 11
 > **ComfyUI version:** v0.36.0+ (current as of November 2026)
-> **PyTorch:** 2.8.0+cu126 (last Pascal wheel)
+> **PyTorch:** 2.14.x+cu126 (last prebuilt Pascal wheel — corrected 2026-12-12; earlier revision said 2.8.0, which was stale. PyTorch 2.15 stops publishing CUDA 12.x wheels and CUDA 13.x drops Maxwell/Pascal/Volta entirely, so 2.14 is the final release with sm_61 binaries. Stay on `torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126`.)
 > **Companion doc:** [[pascal-gpu-optimization-2026|pascal-gpu-optimization-2026]] (general Pascal optimization)
 
 ---
@@ -69,6 +69,17 @@ python main.py --port 8188 --vram-headroom 2 --preview-method none --disable-sma
 ```
 
 `--disable-smart-memory` was A/B-tested against smart-memory ON (4 back-to-back animagine-xl gens): identical speed (~36–46 s/gen), but smart-memory held ~4.5 GB resident between gens and peaked at 7173 MB vs 5684 MB — wrong trade on a card where no checkpoint fits resident anyway. Numbers recorded in [[loras-beneficial-for-current-models-on-gtx-1070-ti-8gb-pascal-november-2026]].
+
+> [!note] Two ComfyUI launch paths, different flags (verified 2026-12-12)
+> `manage-servers.ps1 -Services comfyui` uses the args above. But the
+> **frontend Start button** (`POST /api/services/comfyui/start`) goes through
+> `comfyui_manager.start()`, which appends `EXTRA_ARGS` =
+> `--disable-pinned-memory --force-fp32` (changed from `--force-fp16` on
+> 2026-12-12 — see [[comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026]]).
+> So a backend-started ComfyUI runs fp32-forced while a script-started one
+> auto-detects (fp16 on Windows Pascal). Same port, different dtype behavior —
+> check `comfyui.log`/process cmdline if generation speed or black images
+> differ between sessions.
 
 | Flag | Why |
 |------|-----|

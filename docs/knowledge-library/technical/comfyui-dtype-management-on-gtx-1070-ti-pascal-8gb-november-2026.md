@@ -59,6 +59,20 @@ This matters because the doc above measures FP16 at 1/64th FP32 throughput on GP
 
 **If you want to force fp32 on Windows Pascal:** pass `--force-fp32` or `--fp32-unet` explicitly. Don't rely on auto-detection.
 
+#### `--force-fp32` semantics (verified against installed ComfyUI source, 2026-12-12)
+
+`--force-fp32` sets a global `FORCE_FP32` flag in `comfy/model_management.py`. It is **not** an absolute override — it disables the fp16/bf16 *auto-selection probes*:
+
+- `should_use_fp16()` → `False`, `should_use_bf16()` → `False` everywhere they are consulted.
+- `unet_dtype()` falls through to `torch.float32`; `vae_dtype()` skips fp16/bf16 entries in the model's `allowed_dtypes` → fp32; `unet_manual_cast()` → fp32.
+- **Explicit per-component flags still win**: `--fp16-vae`, `--fp16-unet`, `--fp32-text-enc`, etc. are checked *before* the probe cascade, so `--force-fp32 --fp16-vae` still gives an fp16 VAE.
+- **`text_encoder_dtype()` does NOT consult `FORCE_FP32`** — text-encoder weights stay fp16 unless `--fp32-text-enc`/`--bf16-text-enc` is passed. "Force fp32" is global for UNet+VAE decisions, not literally every component.
+- **Side effect — text encoder device:** `text_encoder_device()` uses `should_use_fp16(prioritize_performance=False)` to choose GPU vs CPU on NORMAL_VRAM. Under `--force-fp32` that returns `False`, so the text encoder can be pushed to **CPU** (unless `--gpu-only` or aimdo memory management is active). Watch prompt-encoding latency after enabling it.
+- **Weight storage:** `unet_manual_cast() → fp32` means fp16 checkpoint weights are materialized/stored at fp32 — roughly **2× the weight memory** of an fp16 path, i.e. ~2× the offload/PCIe traffic on an 8 GB card. That is the real cost, more than "activations".
+- `--fp16-intermediates` is unaffected (separate flag, not probed through `FORCE_FP32`).
+
+`--force-fp16` is the mirror image: `should_use_fp16()` → `True` globally, so UNet, VAE (when the model's `working_dtypes` allow fp16), and manual-cast all pick fp16 — the ~14× denoise slowdown plus fp16-VAE overflow risk documented above. Never combine the two (they are mutually exclusive in `cli_args`).
+
 ---
 
 ### GTX 16-series FP16 blacklist
@@ -177,7 +191,7 @@ If you see **fp16 latent + bf16 decoder weights**, the fix is to either:
 1. Force the whole pipeline to fp32 (`--force-fp32`), which upcasts everything consistently, or
 2. Convert the VAE weights to fp16 so they match the latent dtype
 
-**On Pascal:** `--force-fp32` is the safest first test. It removes all dtype mismatches at the cost of ~2× VRAM for activations. If that fixes it but you OOM, convert the VAE weights instead.
+**On Pascal:** `--force-fp32` is the safest first test. It removes all dtype mismatches at the cost of ~2× weight memory (fp32 materialization) plus activations — on 8 GB that mostly means more offload traffic, not a hard OOM. If that fixes it but you OOM, convert the VAE weights instead.
 
 ---
 
@@ -185,10 +199,16 @@ If you see **fp16 latent + bf16 decoder weights**, the fix is to either:
 > FLUX.2 Klein, Krea 2 Turbo, SDXL base, and Pony rows below are *candidate*
 > models — not installed here. Installed image GGUFs are flux1-schnell/dev
 > Q4_0 and sd3.5_large_turbo Q4_0; checkpoints are animagine-xl-4.0 and
-> Illustrious-XL-v2.0. Actual launch config (`scripts/manage-servers.ps1`):
-> `--vram-headroom 2 --preview-method none --disable-smart-memory
-> --disable-pinned-memory --use-split-cross-attention`, **no VAE dtype flag**
-> (auto per-model dtype — the verified fix for the FLUX fp16 black-image bug).
+> Illustrious-XL-v2.0. Launch config differs by start path:
+> `scripts/manage-servers.ps1` uses `--vram-headroom 2 --preview-method none
+> --disable-smart-memory --disable-pinned-memory --use-split-cross-attention`,
+> **no VAE dtype flag** (auto per-model dtype — the verified fix for the FLUX
+> fp16 black-image bug). The frontend Start button goes through
+> `comfyui_manager.start()`, which appends `EXTRA_ARGS` =
+> `--disable-pinned-memory --force-fp32` (since 2026-12-12; was
+> `--force-fp16`). Backend-started sessions therefore run forced-fp32 while
+> script-started sessions auto-detect — see the `--force-fp32` semantics
+> subsection above.
 
 ## Model management files to inspect when Devin steps through
 

@@ -103,7 +103,7 @@ type: synthesis
 ### Suggested Research
 
 1. **Lyria 3.5 API audit**: Check if `ai.google.dev` exposes a REST API or if it requires Gemini app integration. If no local API, document why it can't be wired.
-2. **Stable Audio Open 2 VRAM test**: Run on 8GB with `--disable-pinned-memory` + `--force-fp16`. Record peak VRAM, generation time, and output quality.
+2. **Stable Audio Open 2 VRAM test**: Run on 8GB with `--disable-pinned-memory` + `--force-fp32` (NOT `--force-fp16` — fp16 runs at 1/64th FP32 throughput on GP104 Pascal and risks fp16 VAE overflow → black output; see [[comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026]]). Record peak VRAM, generation time, and output quality.
 3. **Stem separation for AI-generated audio**: Demucs 4.1.0 can separate AI-generated mixes. Document the pipeline: ACE-Step output → Demucs → stems → per-stem visualization.
 
 ---

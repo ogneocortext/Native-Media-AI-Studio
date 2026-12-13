@@ -68,9 +68,13 @@ def _get_venv_python() -> Path:
 
 # Extra args for compatibility with GTX 10-series GPUs
 # --disable-pinned-memory: required on 8GB Pascal (see comfyui-workflows.md).
-# --force-fp16: Pascal (sm_61) has no BF16/Tensor cores -- never let ComfyUI
-#   autotune into bf16 weights that fail with "no kernel image available".
-EXTRA_ARGS = ["--disable-pinned-memory", "--force-fp16"]
+# --force-fp32: Pascal (sm_61, GTX 1070 Ti) has no BF16/Tensor cores, and FP16
+#   runs at 1/64th FP32 throughput on GP104. Forcing fp16 globally (the old
+#   --force-fp16) made ComfyUI ~14x slower on denoise steps and risked fp16 VAE
+#   overflow -> black images. Force fp32 globally so auto-detection can't
+#   accidentally pick fp16 (Windows should_use_fp16() returns True on Pascal)
+#   or bf16 (unsupported on sm_61, "no kernel image available").
+EXTRA_ARGS = ["--disable-pinned-memory", "--force-fp32"]
 
 # Persisted version cache file (survives backend restarts so git subprocesses
 # are not re-spawned on every startup / status poll).
