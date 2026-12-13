@@ -19,8 +19,8 @@
 
 param(
     [Parameter(Mandatory=$true)]
-    [ValidateSet('start', 'stop', 'restart', 'status', 'health', 'update-comfyui')]
-    [string]$Action,
+[ValidateSet('start', 'stop', 'restart', 'status', 'health', 'update-comfyui', 'recover-gpu')]
+[string]$Action,
 
     [ValidateSet('all', 'backend', 'frontend', 'comfyui', 'video', 'go-studio', 'atomic-chat', 'pocket', 'zonos3')]
     [string[]]$Services = @('all'),
@@ -895,10 +895,56 @@ if ($PSBoundParameters.ContainsKey('Action')) {
             Write-Host "  GPU: $($gpu.Util)% util, $($gpu.Temp)C, $($gpu.Power)W, $($gpu.MemUsed)/$($gpu.MemTotal) MiB ($memPct%)" -ForegroundColor $gpuColor
             if ($gpu.Util -gt 80) {
                 Write-Host "    WARNING: GPU is pinned high ($($gpu.Util)%) with no apparent workload — a stuck CUDA context may be holding it." -ForegroundColor Yellow
-                Write-Host "    Restart ComfyUI: scripts\manage-servers.ps1 -Action restart -Services comfyui" -ForegroundColor Yellow
+                Write-Host "    Try recovery: scripts\manage-servers.ps1 -Action recover-gpu" -ForegroundColor Yellow
+                Write-Host "    Or restart ComfyUI: scripts\manage-servers.ps1 -Action restart -Services comfyui" -ForegroundColor Yellow
+                Write-Host "    If neither works, a full reboot is required (Windows WDDM limitation)." -ForegroundColor Yellow
             }
         } else {
             Write-Host "  GPU: nvidia-smi unavailable or no GPU detected" -ForegroundColor Gray
+        }
+        Write-Host ""
+    }
+    'recover-gpu' {
+        Write-Host "`nGPU Recovery — Restarting NVIDIA Display Container" -ForegroundColor Cyan
+        Write-Host "==================================================" -ForegroundColor Cyan
+        Write-Host "This restarts the NVIDIA display driver container service, which can"
+        Write-Host "clear stuck CUDA contexts pinning the GPU without a full reboot."
+        Write-Host "Your screen may flicker or go black briefly — this is normal."
+        Write-Host ""
+
+        $svcName = 'NvDisplay.ContainerLocalSystem'
+        $svc = Get-Service -Name $svcName -ErrorAction SilentlyContinue
+        if (-not $svc) {
+            Write-Err "NVIDIA display service not found. A full reboot is required."
+            break
+        }
+
+        try {
+            Write-Host "Stopping $svcName..." -ForegroundColor Yellow
+            Stop-Service -Name $svcName -Force -ErrorAction Stop
+            Start-Sleep -Seconds 5
+            Write-Host "Starting $svcName..." -ForegroundColor Yellow
+            Start-Service -Name $svcName -ErrorAction Stop
+            Start-Sleep -Seconds 8
+        } catch {
+            Write-Err "Failed to restart $svcName: $_"
+            Write-Host "You may need to run this script as Administrator, or reboot your PC." -ForegroundColor Yellow
+            break
+        }
+
+        # Re-check GPU status
+        $gpu = Get-GpuStatus
+        if ($gpu) {
+            $memPct = [int](100 * $gpu.MemUsed / $gpu.MemTotal)
+            if ($gpu.Util -le 20) {
+                Write-Host "`nGPU recovered: $($gpu.Util)% util, $($gpu.Temp)C, $($gpu.Power)W, $($gpu.MemUsed)/$($gpu.MemTotal) MiB ($memPct%)" -ForegroundColor Green
+                Write-Host "You can now restart services: scripts\manage-servers.ps1 -Action start -Services all" -ForegroundColor Green
+            } else {
+                Write-Host "`nGPU still pinned: $($gpu.Util)% util, $($gpu.Temp)C — recovery did not clear the context." -ForegroundColor Red
+                Write-Host "A full reboot is required to clear the orphaned CUDA context." -ForegroundColor Red
+            }
+        } else {
+            Write-Host "`nnvidia-smi unavailable after recovery attempt." -ForegroundColor Yellow
         }
         Write-Host ""
     }
