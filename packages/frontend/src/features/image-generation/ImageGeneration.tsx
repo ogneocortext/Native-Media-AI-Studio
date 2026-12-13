@@ -668,6 +668,12 @@ export function ImageGeneration() {
               setStartingComfy(true);
               try {
                 await startComfyUI(comfyUiStatus.port ?? 8188);
+              } catch (err) {
+                showToast(
+                  `Failed to start ComfyUI: ${err instanceof Error ? err.message : String(err)}`,
+                  "error",
+                );
+                void fetchComfyStatus();
               } finally {
                 setStartingComfy(false);
               }
