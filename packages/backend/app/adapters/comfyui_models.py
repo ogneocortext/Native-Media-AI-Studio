@@ -268,7 +268,7 @@ def _map_sampler(sampler_name: str) -> str:
     """
     resolved = _resolve_sampler_name(sampler_name)
     if resolved.endswith("_karras"):
-        resolved = resolved[: -len("_karras")]
+        resolved = resolved.removesuffix("_karras")
     return resolved
 
 
