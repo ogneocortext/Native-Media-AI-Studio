@@ -314,10 +314,12 @@ export function JobRow({
   const loading = actionLoading === job.id;
   const isPending = job.status === JobStatus.PENDING || job.status === JobStatus.QUEUED;
   const isFailed = job.status === JobStatus.FAILED;
+  const isDead = job.status === JobStatus.DEAD;
   // Manual retries always run: the backend resets an exhausted budget, because
   // the user pressing Retry declares the fault fixed. Automatic retries stay
-  // bounded by max_retries.
-  const showRetry = isFailed && job.can_retry;
+  // bounded by max_retries. DEAD jobs are retryable too — the retry endpoint
+  // accepts FAILED and DEAD, and the model's can_retry already says so.
+  const showRetry = (isFailed || isDead) && job.can_retry;
   const showCancel = isPending;
   const showDelete = !isPending;
   const isCompleted = job.status === JobStatus.COMPLETED;
@@ -401,11 +403,12 @@ export function JobRow({
               )}
               <div className="flex items-center gap-3 mt-1 text-xs text-muted">
                 <span>Elapsed {formatElapsed(elapsedSeconds)}</span>
-                {eta?.canEstimate && eta.remainingFormatted ? (
-                  <span>~{eta.remainingFormatted} remaining</span>
-                ) : (
-                  <span>Calculating…</span>
-                )}
+                {isRunning &&
+                  (eta?.canEstimate && eta.remainingFormatted ? (
+                    <span>~{eta.remainingFormatted} remaining</span>
+                  ) : (
+                    <span>Calculating…</span>
+                  ))}
                 {cutoff ? (
                   cutoff.isOverdue ? (
                     <span className="text-error-text font-medium">Cutoff passed</span>
@@ -426,14 +429,14 @@ export function JobRow({
               )}
             </div>
           )}
-          {isFailed && job.error && (
+          {(isFailed || isDead) && job.error && (
             <p className="text-sm text-error-text mt-1">Error: {job.error}</p>
           )}
           {/* Attempt visibility: failed jobs show how many retries were
               burned; retrying jobs show the attempt in flight. Backoff
               countdown needs backend state the model doesn't carry, so it
               is shown only when the server reports a message. */}
-          {(isFailed || job.status === JobStatus.RETRYING) && (
+          {(isFailed || isDead || job.status === JobStatus.RETRYING) && (
             <p className="text-xs text-muted mt-1">
               {job.status === JobStatus.RETRYING ? "Retrying" : "Retries"}: attempt{" "}
               {job.retry_count + 1} of {job.max_retries + 1}
@@ -503,6 +506,38 @@ interface JobListSectionProps {
   onCancel: (id: string) => void;
   onRetry: (id: string) => void;
   onDelete: (id: string) => void;
+}
+
+export interface QueueSections {
+  runningJob: Job | undefined;
+  pendingJobs: Job[];
+  completedJobs: Job[];
+  failedJobs: Job[];
+  deadJobs: Job[];
+  cancelledJobs: Job[];
+}
+
+/**
+ * Split a job list into the Queue page's display sections. Every status in
+ * the Job model lands in exactly one bucket: RETRYING rides with the queue
+ * (it is a live job waiting out its backoff, and JobRow already renders its
+ * attempt line and icon), and DEAD gets its own dead-letter bucket. Before
+ * T-PLT-159 both were counted in the page total but rendered nowhere.
+ */
+export function splitJobsBySection(jobs: Job[]): QueueSections {
+  return {
+    runningJob: jobs.find((j) => j.status === JobStatus.RUNNING),
+    pendingJobs: jobs.filter(
+      (j) =>
+        j.status === JobStatus.PENDING ||
+        j.status === JobStatus.QUEUED ||
+        j.status === JobStatus.RETRYING,
+    ),
+    completedJobs: jobs.filter((j) => j.status === JobStatus.COMPLETED),
+    failedJobs: jobs.filter((j) => j.status === JobStatus.FAILED),
+    deadJobs: jobs.filter((j) => j.status === JobStatus.DEAD),
+    cancelledJobs: jobs.filter((j) => j.status === JobStatus.CANCELLED),
+  };
 }
 
 export function JobListSection({

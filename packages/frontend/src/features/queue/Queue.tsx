@@ -28,7 +28,7 @@ import {
   useJobSseConnected,
 } from "../../state/jobStore";
 import { fetchQueueMetrics } from "../../services/api/jobs";
-import { JobListSection } from "./QueueList";
+import { JobListSection, splitJobsBySection } from "./QueueList";
 import { showToast } from "../../utils/toast";
 
 /**
@@ -315,7 +315,7 @@ export function Queue() {
     }
     return {
       total: filteredJobs.length,
-      pending: (counts.pending || 0) + (counts.queued || 0),
+      pending: (counts.pending || 0) + (counts.queued || 0) + (counts.retrying || 0),
       running: counts.running || 0,
       completed: counts.completed || 0,
       failed: counts.failed || 0,
@@ -434,14 +434,10 @@ export function Queue() {
     });
   }, [clearFailed, stats]);
 
-  // Separate jobs by status for organized display
-  const runningJob = filteredJobs.find((j) => j.status === JobStatus.RUNNING);
-  const pendingJobs = filteredJobs.filter(
-    (j) => j.status === JobStatus.PENDING || j.status === JobStatus.QUEUED,
-  );
-  const completedJobs = filteredJobs.filter((j) => j.status === JobStatus.COMPLETED);
-  const failedJobs = filteredJobs.filter((j) => j.status === JobStatus.FAILED);
-  const cancelledJobs = filteredJobs.filter((j) => j.status === JobStatus.CANCELLED);
+  // Separate jobs by status for organized display — every status in the
+  // Job model lands in exactly one section (see splitJobsBySection).
+  const { runningJob, pendingJobs, completedJobs, failedJobs, deadJobs, cancelledJobs } =
+    splitJobsBySection(filteredJobs);
 
   if (isLoading && jobs.length === 0) {
     return (
@@ -513,6 +509,7 @@ export function Queue() {
               <option value="retrying">Retrying</option>
               <option value="completed">Completed</option>
               <option value="failed">Failed</option>
+              <option value="dead">Dead</option>
               <option value="cancelled">Cancelled</option>
             </select>
           </div>
@@ -627,7 +624,7 @@ export function Queue() {
 
       {/* Job List */}
       <Card>
-        {jobs.length > 0 ? (
+        {filteredJobs.length > 0 ? (
           <div className="space-y-4">
             {/* Running Job Section */}
             {runningJob && (
@@ -709,6 +706,16 @@ export function Queue() {
               heading={`Failed (${failedJobs.length})`}
               titleColor="text-error-text"
               jobs={failedJobs}
+              actionLoading={actionLoading}
+              onSelect={setSelectedJob}
+              onCancel={handleCancel}
+              onRetry={(id) => void handleRetry(id)}
+              onDelete={handleDelete}
+            />
+            <JobListSection
+              heading={`Dead Letter (${deadJobs.length})`}
+              titleColor="text-error-text"
+              jobs={deadJobs}
               actionLoading={actionLoading}
               onSelect={setSelectedJob}
               onCancel={handleCancel}

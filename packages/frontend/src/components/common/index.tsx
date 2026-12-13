@@ -15,11 +15,13 @@ export function StatusBadge({ status }: StatusBadgeProps) {
       case "available":
         return { dot: "bg-[var(--color-success)]", text: "text-[var(--color-success)]", bg: "bg-[color-mix(in_oklch,var(--color-success)_12%,transparent)]" };
       case "running":
+      case "retrying":
       case "degraded":
       case "warning":
       case "busy":
         return { dot: "bg-[var(--color-warning)]", text: "text-[var(--color-warning)]", bg: "bg-[color-mix(in_oklch,var(--color-warning)_12%,transparent)]" };
       case "failed":
+      case "dead":
       case "offline":
       case "error":
       case "cancelled":
