@@ -395,4 +395,10 @@ for AI agents.
 - Added `docs/knowledge-library/creative/artist-machinery-study-klaypex-and-complextro-2026.md` → `#creative`
 
 - Added `docs/knowledge-library/creative/artist-machinery-study-bassnectar-2026.md` → `#creative`
+## 2026-12-12 — Knowledge library additions
+- Added `docs/knowledge-library/platform/comfyui-custom-node-audit-2026-12.md` → `#platform`
+
+- Added `docs/knowledge-library/platform/comfyui-gguf-node-display-name-mappings-fix-2026-12.md` → `#platform`
+
+- Added `docs/knowledge-library/technical/comfyui-git-config-permission-issues-and-skip-worktree-protection-2026-12.md` → `#technical`
 

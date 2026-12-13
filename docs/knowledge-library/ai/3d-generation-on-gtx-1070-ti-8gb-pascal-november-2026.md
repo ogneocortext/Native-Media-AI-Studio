@@ -333,6 +333,7 @@ As of ComfyUI August 2026, the following are built into core:
 ---
 
 ## Related
+- [[comfyui-gguf-node-display-name-mappings-fix-2026-12]] :see-also — ComfyUI GGUF NODE_DISPLAY_NAME_MAPPINGS Fix 2026-12
 
 - [[pascal-gpu-optimization-2026|Pascal GPU Optimization 2026]] — GTX 1070 Ti constraints and PyTorch version requirements
 - [[best-utilizing-torch-2-14-cu126-on-gtx-1070-ti-pascal-8gb-november-2026|torch 2.14 best practices]] — torch version pinning and dtype rules

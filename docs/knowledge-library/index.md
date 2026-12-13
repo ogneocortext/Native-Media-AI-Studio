@@ -56,6 +56,7 @@ date: 2026-09-30
 - [[organizational-consistency-2026|🧭 Organizational Consistency]] — One source per organizational fact: the 2026-11-06 drift census, canonical task-block/index/frontmatter rules (R1–R6), the area↔category crosswalk, and the checker that enforces them (NEW 2026-11-06)
 
 ### 🛠️ Technical Implementation (Code & Systems)
+- [[comfyui-git-config-permission-issues-and-skip-worktree-protection-2026-12|Git Config Permission Protection]] — ComfyUI Git Config Permission Issues and skip-worktree Protection 2026-12
 - [[visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026|visualizer EQ]] — Visualizer EQ baseline: bands, smoothing, and auto-preamp headroom
 - [[retrieval-service-2026|Hybrid Search Service]] — Retrieval Service
 - [[local-voice-stack-2026|Pocket TTS and ZONOS]] — Local Voice Stack
@@ -123,6 +124,8 @@ date: 2026-09-30
 - [[texture-pipeline-ktx2-authoring-and-ingest-2026|🧱 Texture Pipeline — KTX2 Authoring & Ingest]] — KTX2/Basis texture authoring, mip generation, and the ingest path into ComfyUI/three.js consumers (indexed 2026-11-08)
 
 ### 🎮 MCP & Platform Integrations
+- [[comfyui-gguf-node-display-name-mappings-fix-2026-12|GGUF Display Name Fix]] — ComfyUI GGUF NODE_DISPLAY_NAME_MAPPINGS Fix 2026-12
+- [[comfyui-custom-node-audit-2026-12|ComfyUI Custom Node Audit]] — ComfyUI Custom Node Audit 2026-12
 - [[atomic-chat-integration-2026|Atomic Chat Adapter]] — Atomic Chat Integration
 - [[go-tools-operator-summary-2026|Go Studio Operator Summary]] — Go Tools Operator Summary
 - [[acp-agent-registry-2026|ACP Agent Registry 2026]] — ACP Agent Registry 2026
@@ -282,8 +285,8 @@ date: 2026-09-30
 || Tag Category | Description | Documents |
 ||--------------|-------------|-----------|
 || `#production/*` | Production workflow & creative guides | 26 documents |
-|| `#technical/*` | System implementation & code | 69 documents |
-|| `#platform/*` | Platform-specific integrations | 16 documents |
+|| `#technical/*` | System implementation & code | 70 documents |
+|| `#platform/*` | Platform-specific integrations | 18 documents |
 || `#creative/*` | Design, effects & visualization | 45 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
 || `#ai/*` | AI models, training & ML | 31 documents |
@@ -296,13 +299,13 @@ date: 2026-09-30
 || `#platform-youtube` | YouTube-specific content | 4 documents |
 || `#platform-unity` | Unity-specific integration | 3 documents |
 || `#platform-blender` | Blender-specific | 3 documents |
-|| `#platform-comfyui` | ComfyUI-specific | 28 documents |
+|| `#platform-comfyui` | ComfyUI-specific | 29 documents |
 || `#platform-remotion` | Remotion video compositing | 3 documents |
 || `#hardware-8gb` | 8GB VRAM constraints | 37 documents |
 || `#hardware-pascal` | Pascal architecture specifics | 27 documents |
 || `#mcp` | Model Context Protocol | 1 document |
 || `#ascii-art` | ASCII art generation, rendering & tools | 1 document |
-|| `#testing` | Testing & QA | 5 documents |
+|| `#testing` | Testing & QA | 6 documents |
 || `#design` | Design systems & UX | 8 documents |
 || `#audio` | Audio analysis & processing | 31 documents |
 || `#visualization` | Visualization techniques | 19 documents |

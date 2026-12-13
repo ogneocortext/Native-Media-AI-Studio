@@ -474,5 +474,6 @@ every browser and forces a full re-download.
 - [[tagging-guide]] — how this article is tagged
 
 ## Related
+- [[comfyui-custom-node-audit-2026-12]] :see-also — ComfyUI Custom Node Audit 2026-12
 
 - [[agent-skill-authoring-and-maintenance-lessons-2026]] :see-also — Agent Skill Authoring and Maintenance Lessons 2026

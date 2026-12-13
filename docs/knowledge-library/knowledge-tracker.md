@@ -66,7 +66,8 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `video-intro-recipe-schema-2026-10.md`  → `#production`, `#schema`, `#documentation`
 - ✅ `organizational-consistency-2026.md`  → `#production`, `#documentation`, `#knowledge-library`
 
-### 🛠️ Technical Implementation (68/68 completed) ✅
+### 🛠️ Technical Implementation (69/69 completed) ✅
+- ✅ `comfyui-git-config-permission-issues-and-skip-worktree-protection-2026-12.md`  → `#technical`
 - ✅ `visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026.md`  → `#technical`
 - ✅ `retrieval-service-2026.md`  → `#technical`
 - ✅ `local-voice-stack-2026.md`  → `#technical`
@@ -137,7 +138,9 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `agent-code-authoring-quick-reference-2026.md`  → `#technical`, `#documentation`
 - ✅ `agent-troubleshooting-2026.md`  → `#technical`, `#documentation`
 
-### 🎮 MCP & Platform Integrations (16/16 completed) ✅
+### 🎮 MCP & Platform Integrations (18/18 completed) ✅
+- ✅ `comfyui-gguf-node-display-name-mappings-fix-2026-12.md`  → `#platform`
+- ✅ `comfyui-custom-node-audit-2026-12.md`  → `#platform`
 - ✅ `atomic-chat-integration-2026.md`  → `#platform`
 - ✅ `go-tools-operator-summary-2026.md`  → `#platform`
 - ✅ `acp-agent-registry-2026.md`  → `#platform`

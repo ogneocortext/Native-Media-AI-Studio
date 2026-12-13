@@ -79,5 +79,7 @@ A lookup table, not a framework. Scene tags from the A1 plan (energy/mood/sectio
 *Source: platform research [[ai-music-video-platforms-2026]] (2026-09-29) plus follow-up tooling analysis. Status: proposed, not implemented — goes through the plan-approval flow.*
 
 ## Related
+- [[comfyui-git-config-permission-issues-and-skip-worktree-protection-2026-12]] :see-also — ComfyUI Git Config Permission Issues and skip-worktree Protection 2026-12
+- [[comfyui-custom-node-audit-2026-12]] :see-also — ComfyUI Custom Node Audit 2026-12
 
 - [[musetalk-quality-and-stylized-lip-sync-options-2026]] :see-also — MuseTalk Quality and Stylized Lip-Sync Options 2026

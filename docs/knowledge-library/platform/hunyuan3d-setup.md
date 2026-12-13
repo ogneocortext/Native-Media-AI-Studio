@@ -44,3 +44,7 @@ Please read the consolidated article for complete, up-to-date information.
 - [[best-utilizing-torch-2-14-cu126-on-gtx-1070-ti-pascal-8gb-november-2026|torch 2.14 best practices]] — torch version pinning and dtype rules
 - [[blender-mcp|Blender MCP]] — Import meshes to Blender for cleanup
 - [[comfyui-workflows|ComfyUI Workflows]] — General ComfyUI workflows
+
+## Related
+
+- [[comfyui-gguf-node-display-name-mappings-fix-2026-12]] :see-also — ComfyUI GGUF NODE_DISPLAY_NAME_MAPPINGS Fix 2026-12

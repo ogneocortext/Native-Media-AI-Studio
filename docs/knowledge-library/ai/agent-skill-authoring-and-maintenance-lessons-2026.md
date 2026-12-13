@@ -98,6 +98,7 @@ kind of thing only a real incident teaches:
    checks before committing. Never copy by hand.
 
 ## Related
+- [[comfyui-custom-node-audit-2026-12]] :see-also — ComfyUI Custom Node Audit 2026-12
 
 - [[playwright-e2e-2026|playwright-e2e-2026]] :see-also
 - [[agent-chat-architecture-2026|agent-chat-architecture-2026]] :see-also
