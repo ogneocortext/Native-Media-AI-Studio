@@ -42,6 +42,30 @@ type: entity
 
 > **Nov 2026 update**: ComfyUI models folder cleaned (2026-11-12): removed 9.6 GB of `.incomplete` partial downloads from `.cache/huggingface/download/` and 3.6 GB exact duplicate (`hunyuan3d-2mini` turbo variant). **Total freed: 13.2 GB**. Post-cleanup models folder: **131.9 GB** (was 145.1 GB). Largest subfolders: `text_encoders` 45.1 GB, `checkpoints` 30.4 GB, `diffusion_models` 26.0 GB, `unet` 20.4 GB, `vae` 9.2 GB, `controlnet` 6.7 GB.
 
+### Image checkpoints and LoRAs — live inventory 2026-12-12
+
+Read live from the running backend on 2026-12-12 (`GET /api/integrations/comfyui/checkpoints`, `GET /api/integrations/comfyui/loras`). This table is the record to check before sending anyone to the filesystem: reference size is the publisher's file, on-disk status says what has actually been verified here.
+
+| File | Family | Role | Reference size | On-disk status |
+|---|---|---|---|---|
+| `Illustrious-XL-v2.0.safetensors` | SDXL anime | Uncensored-capable image lane (canary candidate) | **6.94 GB** (publisher file; consistent across Hugging Face listings, checked 2026-12-12) | **UNVERIFIED — suspect.** A 2026-12-12 submit through the Studio's verified-correct SDXL graph (T-PLT-153/T-PLT-155 session) completed but produced blob output, the signature of weights not loading clean. Pending test: the identical payload on `animagine-xl-4.0` — coherent there convicts this file. |
+| `animagine-xl-4.0.safetensors` | SDXL anime | Primary image lane (settled, see below) | SDXL full-checkpoint class | Installed; control arm of the pending A/B above |
+| `v1-5-pruned-emaonly.safetensors` | SD 1.5 | AnimateDiff base | 4.3 GB | Audited on-disk 2026-09-22 |
+| `triposr.ckpt` | 3D reconstruction | NOT an image checkpoint — excluded from the image selector by the `is_image_checkpoint()` keyword filter; lives in `checkpoints/` because `gen3d_service.py` references it by exact path | 1.6 GB | Audited on-disk (see Nov 2026 notes) |
+| `sd3.5_large_turbo-Q4_0.gguf`, `flux1-dev-Q4_0.gguf`, `flux1-schnell-Q4_0.gguf`, `flux-2-klein-4b-Q4_K_M.gguf` | GGUF UNet | Draft / general-quality lanes via the GGUF graph | — | Listed by the live endpoint 2026-12-12; per-file sizes not yet inventoried |
+
+Installed LoRAs (live-verified sizes, 2026-12-12; all SDXL-era — expect them to error or no-op on the Flux/SD3.5 GGUF graphs):
+
+| LoRA | Size |
+|---|---|
+| `flaticon_v1_2` | 36 MB |
+| `icon2` | 151 MB |
+| `jacinta_arknights` | 171 MB |
+| `modernlogo` | 172 MB |
+| `vector_illustration` | 26 MB |
+
+No character LoRA for the house character exists yet; the training run is parked at dataset curation (16 of 48).
+
 ### Installed Models (8GB-local only)
 
 > [!note] Audited on-disk 2026-09-22 (verified against live `/object_info`)
