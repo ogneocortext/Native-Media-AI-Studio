@@ -251,6 +251,33 @@ When Devin (Windsurf) reasons through your comfyui files, these are the dtype-re
 Change one flag at a time, same seed, so you know which change fixed it.
 ```
 
+## Silent quality degradation (mush) — investigation state 2026-12-13
+
+A different failure from the black-image/NaN family above: SDXL generations complete with `execution_success`, no warnings, prompt semantics intact (subject, hair, eyes, setting all land), but fine detail smears, hands merge, and irregular white torn-paper patches with chromatic fringing appear. Observed on this rig's install: ComfyUI 0.47.0, comfy-aimdo 0.6.0, PyTorch 2.14.0+cu126, launch line `--vram-headroom 2 --preview-method none --disable-smart-memory --disable-pinned-memory --use-split-cross-attention` (script path), with `--force-fp32` appended on the current instance.
+
+**Cleared by direct test (do not re-suspect without new evidence):**
+
+- Both SDXL checkpoint files — identical payload on `animagine-xl-4.0` mushed the same as `Illustrious-XL-v2.0`.
+- The Studio's workflow graph — read in full; textbook SDXL.
+- Sampler/scheduler mapping — fixed in T-PLT-158; submit proven live.
+- Runtime precision — the `--force-fp32` run (2026-12-13) mushed identically. The checklist above ends at "fp32 doesn't fix → bad checkpoint or wrong sampler"; both of those are cleared here, so this failure lives below that map.
+- Text encoders / conditioning — prompt semantics land in the output.
+- PyTorch build — 2.14.0+cu126 is the correct, recommended, and last Pascal-capable line. CUDA 13 (cu130) dropped sm_61 and cannot run on this card; do not "fix" anything by moving to cu130.
+
+**Prime suspect, unconvicted: Dynamic VRAM (comfy-aimdo).** It is enabled in the running instance (the launch line carries none of `--disable-dynamic-vram` / `--highvram` / `--gpu-only` / `--novram` / `--cpu`), it touches every weight of every model on every run, and `--vram-headroom 2` on 8 GB caps usable VRAM near 6 GB against a 6.94 GB checkpoint, so the fault-in path is exercised constantly. A sourced research pass (2026-12-13, `~/workspace/research_notes/comfyui-aimdo-dynamic-vram-quality-20261213-1005/`) found **no documented case** of Dynamic VRAM causing this subtle quality loss on NVIDIA: every documented DV quality failure is gross corruption (static/false colour/black), on AMD, or the ModelSampling schedule leak fixed in ComfyUI 0.46.0. A controlled 51-job 8 GB test (RTX 2080 SUPER, Turing) found no quality difference with DV on vs off. Two open tensions: aimdo's own support matrix states **CUDA 12.8+** while this stack runs cu126 (unresolved whether that means driver or torch runtime), and **no aimdo test on any Pascal card exists** in the public record.
+
+**Second suspect: `--use-split-cross-attention`.** The only flag in the line that changes the math rather than memory handling: it suppresses auto-selected PyTorch SDPA and forces the split attention path for every layer. No documented SDXL quality case; strongest remaining single-flag A/B after Dynamic VRAM itself.
+
+**Diagnostic ladder (same pinned seed, identical payload, one variable per run):**
+
+1. Add `--disable-dynamic-vram` to the launch line; fire.
+2. All optional flags removed; fire.
+3. Only `--use-split-cross-attention` removed; fire.
+4. Check the ComfyUI log for a tiled-VAE fallback line (its signature is grid-aligned seams, not this pattern — a mismatch would itself be informative).
+5. If every software A/B is negative, test VRAM hardware integrity (e.g. OCCT) — at least one public cross-model corruption report traced back to failing VRAM.
+
+aimdo latest is 0.6.2 (in ComfyUI 0.48.0, with comfy-kitchen 0.2.43); 0.48.0's notes contain no SDXL/image-quality fix, so an upgrade is an A/B variable, not an evidence-backed remedy.
+
 ## Related
 - [[comfyui-gguf-node-display-name-mappings-fix-2026-12]] :see-also — ComfyUI GGUF NODE_DISPLAY_NAME_MAPPINGS Fix 2026-12
 - [[character-adaptation-lora-best-practices-november-2026]] :see-also — Character adaptation LoRA best practices (November 2026)
