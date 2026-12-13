@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import aiohttp
-from fastapi import APIRouter, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, HTTPException, Query, Request, Response, UploadFile
 
 from ..adapters.registry import adapter_registry
 from ..core import comfyui_client as _cu
@@ -351,6 +351,9 @@ async def generate_image(service_name: str, request: ImageGenerationRequest) -> 
             # Submit the prompt and get the prompt_id immediately
             prompt_id = await adapter.submit_only(params)
             logger.debug("prompt_id=%s", prompt_id)
+            # Make sure the preview websocket listener is running so the
+            # page's Live Preview receives decode frames for this prompt.
+            _cu.ensure_preview_listener(config.comfyui_url)
             return {
                 "success": True,
                 "prompt_id": prompt_id,
@@ -407,6 +410,11 @@ async def get_progress(prompt_id: str) -> dict:
                     exec_meta = hist_data[prompt_id].get("execution_metadata", {})
                     step = exec_meta.get("step", 0)
                     total_steps = exec_meta.get("steps", 0)
+                # History metadata only exists after the run; the preview
+                # stream carries the live step while sampling (T-PLT-160).
+                live_progress = _cu.get_preview_progress(prompt_id)
+                if live_progress is not None:
+                    step, total_steps = live_progress
                 return {
                     "status": "running",
                     "prompt_id": prompt_id,
@@ -494,6 +502,19 @@ async def get_active_progress(kind: str = "gen3d") -> dict:
 async def get_preview(prompt_id: str) -> dict:
     """Get the latest intermediate preview image for a running prompt."""
     base_url = config.comfyui_url
+    # Live frames from the preview websocket stream (T-PLT-160). History,
+    # the fallback below, is only written after the prompt finishes, so it
+    # can never answer mid-run.
+    live = _cu.get_preview_frame(prompt_id)
+    if live is not None:
+        return {
+            "filename": f"live-frame-{live['seq']}",
+            "live": True,
+            "seq": live["seq"],
+            "step": live.get("step", 0),
+            "total_steps": live.get("total_steps", 0),
+            "content_type": live.get("content_type", "image/jpeg"),
+        }
     try:
         history = await _cu.fetch_history(base_url, prompt_id)
         if not history:
@@ -517,6 +538,18 @@ async def get_preview(prompt_id: str) -> dict:
         return {"error": "No preview available"}
     except Exception as e:
         return {"error": str(e)}
+
+
+@router.get("/comfyui/frame/{prompt_id}")
+async def get_preview_frame(prompt_id: str) -> Response:
+    """Serve the newest live preview frame captured for a running prompt."""
+    frame = _cu.get_preview_frame(prompt_id)
+    if frame is None:
+        raise HTTPException(status_code=404, detail="No live preview frame yet")
+    return Response(
+        content=frame["image"],
+        media_type=frame.get("content_type", "image/jpeg"),
+    )
 
 
 @router.get("/comfyui/result/{prompt_id}")

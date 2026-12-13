@@ -2175,6 +2175,13 @@ export interface GenerationPreviewResponse {
   type?: string;
   node_id?: string;
   error?: string;
+  /** Live decode frame from the preview stream (T-PLT-160): served by the
+   * frame endpoint, keyed by seq instead of a filename on disk. */
+  live?: boolean;
+  seq?: number;
+  step?: number;
+  total_steps?: number;
+  content_type?: string;
 }
 
 // recovered from pre-typed-fetch rewrite

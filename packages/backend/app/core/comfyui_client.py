@@ -23,6 +23,9 @@ import asyncio
 import json
 import logging
 import shutil
+import struct
+import time
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -55,6 +58,11 @@ __all__ = [
     "resolve_models_dir",
     "resolve_comfyui_log_path",
     "fetch_comfyui_log_tail",
+    "parse_preview_binary",
+    "PreviewStreamCache",
+    "ensure_preview_listener",
+    "get_preview_frame",
+    "get_preview_progress",
 ]
 
 logger = logging.getLogger(__name__)
@@ -648,3 +656,202 @@ async def fetch_comfyui_log_tail(base_url: str, max_lines: int = 200) -> str | N
             logger.warning("Could not read ComfyUI log %s: %s", log_path, e)
     # Fallback: ComfyUI does not expose a /log endpoint in stock builds.
     return None
+
+
+# ---------------------------------------------------------------------------
+# Live preview stream (websocket)
+#
+# ComfyUI broadcasts sampling progress and preview frames on its /ws socket
+# when it runs with a preview method (the Studio launcher passes
+# --preview-method auto). History — the source the preview endpoint used
+# before T-PLT-160 — is only written after a prompt finishes, so the Image
+# Generation page's "Live Preview" could never show a frame mid-run. The
+# listener below keeps one socket open and caches the newest frame + step
+# per prompt for the preview/progress endpoints to serve.
+# ---------------------------------------------------------------------------
+
+_PREVIEW_FRAME_TTL_SECONDS = 600.0
+
+
+def parse_preview_binary(data: bytes) -> tuple[str, bytes, str | None] | None:
+    """Parse one ComfyUI binary websocket message.
+
+    Returns ``(content_type, image_bytes, prompt_id)`` or ``None`` when the
+    message is not a preview frame this client can serve. Classic frames
+    (event 1) are ``>II`` (event, image format) followed by the image bytes
+    and carry no prompt id (``None`` — the caller attributes them to the
+    executing prompt). Metadata frames (event 4) insert a ``>I`` length +
+    JSON block naming the prompt between the image format and the bytes.
+    Image format 1 is JPEG, 2 is PNG.
+    """
+    if len(data) < 8:
+        return None
+    event_type, image_format = struct.unpack(">II", data[:8])
+    content_type = {1: "image/jpeg", 2: "image/png"}.get(image_format)
+    if content_type is None:
+        return None
+    if event_type == 1:
+        return content_type, data[8:], None
+    if event_type == 4:
+        if len(data) < 12:
+            return None
+        (meta_len,) = struct.unpack(">I", data[8:12])
+        meta_end = 12 + meta_len
+        if len(data) < meta_end:
+            return None
+        prompt_id = None
+        try:
+            meta = json.loads(data[12:meta_end])
+            if isinstance(meta, dict) and meta.get("prompt_id"):
+                prompt_id = str(meta["prompt_id"])
+        except (ValueError, UnicodeDecodeError):
+            pass
+        return content_type, data[meta_end:], prompt_id
+    return None
+
+
+class PreviewStreamCache:
+    """Newest preview frame + sampling step per prompt, fed by ws messages.
+
+    Classic binary frames carry no prompt id, so they are attributed to the
+    prompt the text stream most recently reported progress for — sound
+    because ComfyUI executes one prompt at a time. Metadata frames name
+    their prompt directly and always win.
+    """
+
+    def __init__(self, ttl_seconds: float = _PREVIEW_FRAME_TTL_SECONDS) -> None:
+        self._ttl = ttl_seconds
+        self._frames: dict[str, dict[str, Any]] = {}
+        self._current_prompt_id: str | None = None
+
+    def handle_text(self, payload: dict[str, Any]) -> None:
+        msg_type = payload.get("type")
+        data = payload.get("data")
+        if not isinstance(data, dict):
+            return
+        prompt_id = data.get("prompt_id")
+        if not prompt_id:
+            return
+        prompt_id = str(prompt_id)
+        if msg_type == "progress":
+            self._current_prompt_id = prompt_id
+            entry = self._entry(prompt_id)
+            entry["step"] = int(data.get("value") or 0)
+            entry["total_steps"] = int(data.get("max") or 0)
+            entry["updated_at"] = time.monotonic()
+        elif msg_type == "execution_start":
+            self._current_prompt_id = prompt_id
+        elif msg_type == "executing" and data.get("node") is None:
+            entry = self._entry(prompt_id)
+            entry["done"] = True
+            entry["updated_at"] = time.monotonic()
+        elif msg_type == "execution_success":
+            entry = self._entry(prompt_id)
+            entry["done"] = True
+            entry["updated_at"] = time.monotonic()
+
+    def handle_binary(self, data: bytes) -> None:
+        parsed = parse_preview_binary(data)
+        if parsed is None:
+            return
+        content_type, image, prompt_id = parsed
+        target = prompt_id or self._current_prompt_id
+        if not target:
+            return
+        entry = self._entry(target)
+        entry["image"] = image
+        entry["content_type"] = content_type
+        entry["seq"] = int(entry.get("seq") or 0) + 1
+        entry["updated_at"] = time.monotonic()
+        self._evict_stale()
+
+    def get_frame(self, prompt_id: str) -> dict[str, Any] | None:
+        entry = self._frames.get(prompt_id)
+        if not entry or "image" not in entry:
+            return None
+        return entry
+
+    def get_progress(self, prompt_id: str) -> tuple[int, int] | None:
+        entry = self._frames.get(prompt_id)
+        if not entry or not entry.get("total_steps"):
+            return None
+        return int(entry.get("step") or 0), int(entry["total_steps"])
+
+    def _entry(self, prompt_id: str) -> dict[str, Any]:
+        return self._frames.setdefault(prompt_id, {"seq": 0, "done": False})
+
+    def _evict_stale(self) -> None:
+        now = time.monotonic()
+        stale = [
+            pid
+            for pid, entry in self._frames.items()
+            if now - float(entry.get("updated_at") or now) > self._ttl
+        ]
+        for pid in stale:
+            del self._frames[pid]
+
+
+_preview_cache = PreviewStreamCache()
+_preview_listener_task: asyncio.Task[None] | None = None
+_preview_listener_base: str | None = None
+
+
+def get_preview_frame(prompt_id: str) -> dict[str, Any] | None:
+    """Newest cached live preview frame for a prompt, if one has arrived."""
+    return _preview_cache.get_frame(prompt_id)
+
+
+def get_preview_progress(prompt_id: str) -> tuple[int, int] | None:
+    """Live (step, total_steps) for a prompt from the preview stream."""
+    return _preview_cache.get_progress(prompt_id)
+
+
+def ensure_preview_listener(base_url: str) -> None:
+    """Start the ComfyUI preview websocket listener if it is not running.
+
+    Fire-and-forget: safe to call on every generation submit. One listener
+    serves all prompts (ComfyUI broadcasts every frame on the socket) and
+    the loop reconnects on its own for the life of the backend process.
+    """
+    global _preview_listener_task, _preview_listener_base
+    if (
+        _preview_listener_task is not None
+        and not _preview_listener_task.done()
+        and _preview_listener_base == base_url
+    ):
+        return
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return
+    _preview_listener_base = base_url
+    _preview_listener_task = loop.create_task(_preview_listener_loop(base_url))
+
+
+async def _preview_listener_loop(base_url: str) -> None:
+    ws_base = base_url.rstrip("/")
+    if ws_base.startswith("http://"):
+        ws_base = "ws://" + ws_base[len("http://") :]
+    elif ws_base.startswith("https://"):
+        ws_base = "wss://" + ws_base[len("https://") :]
+    url = f"{ws_base}/ws?clientId=studio-preview-{uuid.uuid4().hex[:12]}"
+    while True:
+        try:
+            session = await get_shared_session()
+            async with session.ws_connect(url, heartbeat=30) as ws:
+                logger.info("ComfyUI preview listener connected: %s", url)
+                async for msg in ws:
+                    if msg.type == aiohttp.WSMsgType.BINARY:
+                        _preview_cache.handle_binary(msg.data)
+                    elif msg.type == aiohttp.WSMsgType.TEXT:
+                        try:
+                            payload = json.loads(msg.data)
+                        except ValueError:
+                            continue
+                        if isinstance(payload, dict):
+                            _preview_cache.handle_text(payload)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.debug("ComfyUI preview listener dropped; reconnecting", exc_info=True)
+        await asyncio.sleep(2)
