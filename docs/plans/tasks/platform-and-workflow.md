@@ -3749,3 +3749,14 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/frontend/src/features/dashboard/Dashboard.tsx, packages/frontend/src/utils/visitorIdentity.ts, packages/frontend/src/utils/visitorIdentity.test.ts, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
 - **Acceptance:** met at code level — the identity rule is a pure function with unit coverage, verified by source parse; scoped check-all passes on the touched files. Live acceptance rides on the owner's next pull: localhost shows NeoCortext, and Maya verifies the tailnet side on her next visit to the page.
 - **Last session:** Maya, 2026-12-14 — owner directed the change and picked the address rule; built and pushed in the same pass.
+
+### T-PLT-172 — Upscale page: progress bar instead of percentages
+- **Status:** done
+- **Goal:** While an upscale runs, the Upscale page (/create/upscale) showed its progress as a text percentage ("Running · 47%") via comfyStatusLabel. Owner's preference (2026-12-14): a progress bar instead of percentages.
+- **What changed:**
+  - `UpscalePage.tsx`: while processing, a progress bar renders under the Upscale button. When the active-progress poll reports a percent, the bar is determinate (width = percent, clamped 0–100, role="progressbar" with aria-valuenow) and the text line under it reads just "Running" — the number is gone. When no percent is available yet (queued, submitting, step-only), the bar is indeterminate (sliding fill) and the phase label (Queued / Submitting… / step counts / Finalizing…) shows as before.
+  - `UpscalePage.module.css`: progressBlock / progressTrack / progressFill / progressFillIndeterminate + progressSlide keyframes, in the page's own tokens (--color-primary fill on a primary-tinted track).
+  - Scope: the Upscale page only. The Media Library UpscalePanel and the 3D page still use the comfyStatusLabel text (including its percent) — matching them is a separate owner call.
+- **Files:** packages/frontend/src/features/upscale/UpscalePage.tsx, packages/frontend/src/features/upscale/UpscalePage.module.css, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** met at code level — verified by source parse of the render branch (determinate vs indeterminate selection keys on the same percent the label used to print); scoped check-all passes on the touched files. Live visual acceptance rides on the owner's next pull and upscale run.
+- **Last session:** Maya, 2026-12-14 — owner requested the bar in chat; built and pushed in the same pass.

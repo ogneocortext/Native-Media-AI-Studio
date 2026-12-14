@@ -37,6 +37,15 @@ export function UpscalePage() {
   const [result, setResult] = useState<UpscaleResponse | null>(null);
   const [processing, setProcessing] = useState(false);
   const jobProgress = useComfyActiveProgress("upscale", processing);
+  // Progress shows as a bar, not a percentage (owner preference, 2026-12-14):
+  // while the run reports a percent the bar is determinate and the text line
+  // drops the number; other phases keep their plain status label.
+  const progressPercent =
+    jobProgress?.status === "running" && jobProgress.percent != null
+      ? Math.min(100, Math.max(0, jobProgress.percent))
+      : null;
+  const statusLabel =
+    progressPercent != null ? "Running" : comfyStatusLabel(jobProgress);
   const [error, setError] = useState<string | null>(null);
 
   const [model, setModel] = useState<UpscaleModel>("4x-UltraSharp.pth");
@@ -273,7 +282,30 @@ export function UpscalePage() {
               {processing ? "Upscaling…" : "Upscale Image"}
             </button>
             {processing && (
-              <p className={styles.processingNotice}>{comfyStatusLabel(jobProgress)}</p>
+              <div className={styles.progressBlock}>
+                <div
+                  className={styles.progressTrack}
+                  role="progressbar"
+                  aria-label="Upscale progress"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={
+                    progressPercent != null ? Math.round(progressPercent) : undefined
+                  }
+                >
+                  {progressPercent != null ? (
+                    <div
+                      className={styles.progressFill}
+                      style={{ width: `${progressPercent}%` }}
+                    />
+                  ) : (
+                    <div
+                      className={`${styles.progressFill} ${styles.progressFillIndeterminate}`}
+                    />
+                  )}
+                </div>
+                <p className={styles.processingNotice}>{statusLabel}</p>
+              </div>
             )}
           </div>
         </div>
