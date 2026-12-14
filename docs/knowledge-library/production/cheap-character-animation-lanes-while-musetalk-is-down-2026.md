@@ -5,12 +5,12 @@ aliases:
   - Cheap Character Animation Lanes While MuseTalk Is Down
 cssclasses:
   - production-guide
-date: 2026-11-10
+date: 2026-12-14
 type: synthesis
 ---
 
 > [!info] Purpose
-> Prepared 2026-11-10 (Maya, planner lane) while Devin + Nemotron debug the MuseTalk service and the rig GPU sits at ~6/8 GB used by their ComfyUI work. Nothing here runs until the GPU frees up; this packet is written so the owner can pull it and execute in order. Companion research: [[musetalk-quality-and-stylized-lip-sync-options-2026]] (lip-sync paths B/C) and [[anime-checkpoint-selection-for-8gb-vram-inpainting-2026]] (checkpoint picks for this card).
+> Prepared 2026-12-14 (Kilo). Companion research: [[musetalk-quality-and-stylized-lip-sync-options-2026]] (lip-sync paths B/C) and [[anime-checkpoint-selection-for-8gb-vram-inpainting-2026]] (checkpoint picks for this card).
 
 ---
 
@@ -29,26 +29,31 @@ MuseTalk is the studio's only audio-driven lip-sync path, and it is down for deb
 
 ## Install state -- verified on the rig 2026-11-10 (Bolt + Route B executor, raw listings)
 
-- **LivePortraitKJ: NOT installed.** Lane A's install step is real.
+- **LivePortraitKJ: NOT installed.** Lane A's install step is real. Current pack version is **v1.1.0** (Jul 2024); no newer tagged release, but the `main` branch was reworked after v1.1.0 — old workflows need the `legacy` branch, new workflows run faster (~80–100 ms/frame).
 - **ComfyUI-Manager: present but `.disabled`** -- the Manager install route below is unavailable until it is re-enabled; use the `git clone` route.
 - **AnimateDiff-Evolved, WanVideoWrapper, LTX-Video: all present but `.disabled`.** The motion lanes need a folder rename, not a download.
 - **ComfyUI-LatentSync: present and ENABLED** -- an audio-driven lip-sync lane is already installed (see [[musetalk-quality-and-stylized-lip-sync-options-2026]] for where it fits the lip-sync paths).
 - `input/` already holds `avatar_masked.png` and `character_2d_v2_00001_.png` from earlier character work.
+- **ComfyUI restart required** after installing any custom node pack -- Lane A won't show its nodes until ComfyUI is restarted.
 
 ## Lane A -- LivePortrait via ComfyUI (attempt first)
 
-**Node pack:** `kijai/ComfyUI-LivePortraitKJ` -- install via ComfyUI Manager (search "ComfyUI-LivePortraitKJ") or `git clone` into `ComfyUI/custom_nodes`. Example workflows ship in the pack's `examples/` folder; start from one, do not build the graph from scratch.
+**Node pack:** `kijai/ComfyUI-LivePortraitKJ` -- install via ComfyUI Manager (search "ComfyUI-LivePortraitKJ") or `git clone` into `ComfyUI/custom_nodes`. Example workflows ship in the pack's `examples/` folder; start from one, do not build the graph from scratch. **Restart ComfyUI after installing** -- the pack's nodes won't appear until the ComfyUI process restarts.
 
 **Models:** auto-download on first run from Hugging Face `Kijai/LivePortrait_safetensors` into `ComfyUI/models/liveportrait/` (appearance feature extractor, motion extractor, warping module, SPADE generator, stitching/retargeting). First queue stalls while ~1 GB downloads; one-time.
 
-**Licensing trap (matters -- the channel is monetization-bound):** the InsightFace cropper path uses `buffalo_l` weights, which are **non-commercial**. Use the pack's **MediaPipe cropper** instead; it needs no InsightFace install and keeps the output commercially clean.
+**Licensing trap (matters -- the channel is monetization-bound):** the InsightFace cropper path uses `buffalo_l` weights, which are **non-commercial**. Use the pack's **MediaPipe cropper** instead; it needs no InsightFace install and keeps the output commercially clean. A third option, **Face-Alignment** (blazeface back camera / SFD), is better than MediaPipe for small or anime-style faces and is also license-clean -- worth trying if MediaPipe misses Maya's face (the known anime-face risk). Face-Alignment has a long initial warmup but is quick after.
 
-**Dependency caution:** the pack pins `numpy<=1.26.4` and pulls `onnxruntime`, `mediapipe`, `opencv-python`, `pykalman`. Install into the **ComfyUI env only** (`D:\py-envs\comfyui-cuda`) -- never the backend env.
+**Dependency caution:** the pack pins `numpy<=1.26.4` and pulls `onnxruntime`, `onnxruntime-gpu`, `mediapipe`, `opencv-python`, `pykalman`, `onnx2torch`. Install into the **ComfyUI env only** (`D:\py-envs\comfyui-cuda`) -- never the backend env. Known gotchas:
+- `mediapipe` 0.10.31 broke some modules; if the MediaPipe cropper throws import errors, pin `mediapipe==0.10.30` (Dec 2025, fixes numpy<2) or reinstall mediapipe cleanly.
+- The landmark runner can run as a converted PyTorch `.pth` (torch_gpu option in the MediaPipe cropper node) instead of ONNX -- this skips the `onnxruntime` dependency entirely and runs on GPU.
+
+**VRAM / timing expectations:** ~2–3 GB VRAM at 512 crop on the 1070 Ti; roughly 80–100 ms/frame end-to-end in ComfyUI with the reworked main branch. A 5–10 s driving clip at 24 fps takes about 2–3 minutes including model load.
 
 **Inputs -- stage these on the rig first** (gap caught by Bolt E4B review, 2026-11-10): neither input below lives on the rig yet. The source image is `04-avatar-cut-gemini-v3.jpg` in the Google Drive folder "Maya -- Design Reference & Backup" (also in Maya's workspace `your_files/`); copy it into the ComfyUI input folder before the first run. The driving clip does not exist yet -- the owner records it (step 2).
 
 **Test protocol (acceptance):**
-1. Source image: the Gemini v3 avatar cut (1024x1024, face large in frame). If the cropper struggles with the anime face, fall back to the master bust portrait.
+1. Source image: the Gemini v3 avatar cut (1024x1024, face large in frame). If the cropper struggles with the anime face, fall back to the master bust portrait, or switch to the **Face-Alignment** cropper (blazeface_back_camera / SFD) which handles smaller/anime faces better than MediaPipe.
 2. Driving source: a 5-10 s front-facing performance clip (owner on webcam is fine): neutral -> smile -> the approved test line's expressions, slow head turns, two blinks.
 3. Settings: 512x512 crop, relative motion on, stitching on.
 4. **Pass:** identity reads as the same character in every frame; headset ears/paw cup do not melt or detach; no background wobble inside the crop. **Fail:** ear geometry warps (the known anime-face risk) -- record the failure mode and stop; do not tune blindly.
@@ -91,3 +96,15 @@ Record which step discriminates before changing anything else (repo rule: measur
 
 - [[character-animation-2026-summer-synthesis|character-animation-2026-summer-synthesis]] :see-also
 - [[silhouette-character-animation|silhouette-character-animation]] :extends
+
+## Sources
+
+- kijai/ComfyUI-LivePortraitKJ (v1.1.0): https://github.com/kijai/ComfyUI-LivePortraitKJ
+- LivePortraitKJ registry page: https://registry.comfy.org/nodes/comfyui-liveportraitkj
+- LivePortraitKJ issues (numpy/mediapipe version conflicts, torch_gpu landmark runner): https://github.com/kijai/ComfyUI-LivePortraitKJ/issues
+- Face-Alignment detector (blazeface back camera/SFD, better for small/anime faces): https://github.com/1adrianb/face-alignment
+- LivePortrait core (KwaiVGI): https://github.com/KwaiVGI/LivePortrait
+- LivePortrait inference config (flag_stitching, flag_relative_motion, flag_do_rot, etc.): https://github.com/KlingAIResearch/LivePortrait/blob/main/src/config/inference_config.py
+- InsightFace licensing (buffalo_l non-commercial): https://github.com/KlingAIResearch/LivePortrait/issues/193
+- MediaPipe numpy<2 fix (mediapipe 0.10.30, Dec 2025): https://github.com/google-ai-edge/mediapipe/issues/6023
+- mediapipe 0.10.31 breakage report: https://github.com/kijai/ComfyUI-LivePortraitKJ/issues/170#issuecomment-3695102951
