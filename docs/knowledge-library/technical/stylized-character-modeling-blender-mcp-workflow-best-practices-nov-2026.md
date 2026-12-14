@@ -58,13 +58,17 @@ and the Blender MCP ecosystem docs. Consensus is strong across sources.
 - **Headless for reproducible steps, MCP for interactive look-dev** — the
   repo's split (see blender-headless-vs-mcp doc) holds: `blender -b --python`
   for pipeline steps, MCP `execute_code` for iterative sculpting/QA.
-- **Blender 5.x addon reality (verified 2026-11-22)**: the mcp-for-blender
-  addon is a single-file legacy addon at
+- **Blender 5.x addon reality (verified 2026-11-22, updated 2026-12-14)**:
+  the mcp-for-blender addon is a single-file legacy addon at
   `%APPDATA%\Blender Foundation\Blender\<ver>\scripts\addons\blender_mcp.py`.
   After a minor-version upgrade the file does NOT carry over (issue #431) —
   reinstall per-version via `uvx mcp-for-blender@latest install-addon`, and
   if Blender was open during install, restart it (stale addon cache →
-  "No module named blender_mcp").
+  "No module named blender_mcp"). Since 2.1 the addon self-updates from the
+  sidebar / on startup, and `uvx mcp-for-blender@latest update` refreshes the
+  server plus every installed addon copy (keeps `.bak`, `--dry-run` to
+  preview). ≥2.4.0 is GPL-3.0+ (≤2.3.4 MIT) and renamed the tool surface —
+  see [[blender-mcp]] §"Upstream mcp-for-blender 2.4+".
 - **glTF export gotchas**: animations export as named clips via NLA-stashed
   actions + `export_animation_mode='ACTIONS'`; this repo's
   `tools/characters/idle_clip.py` regenerates the idle clip deterministically

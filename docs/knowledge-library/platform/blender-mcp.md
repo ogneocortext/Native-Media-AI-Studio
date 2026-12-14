@@ -38,10 +38,93 @@ type: entity
 | Setting          | Value         |
 | ---------------- | ------------- |
 | Blender Version  | 5.3.0        |
-| Addon Version    | 1.5           |
-| Protocol Version | 4             |
-| Transport        | WebSocket     |
-| MCP Server       | `blender-mcp` |
+| Addon Version    | 1.5 (repo fork `tools/blender_mcp_addon.py`) |
+| Protocol Version | 4 (fork) / 15 (upstream GUI addon) |
+| Transport        | WebSocket (9876) / raw TCP via `tools/mcp/blender-mcp-bridge.mjs` |
+| MCP Server       | `blender-mcp` (fork) / `mcp-for-blender` (upstream PyPI) |
+
+> [!note] Two different "Blender MCP" stacks share port 9876 — never run both.
+> The **repo fork** (`tools/blender_mcp_addon.py` + `blender-mcp-bridge.mjs`,
+> addon v1.5, protocol 4) is what `BlenderAdapter`/`BlenderService` and all
+> `blender_*` tool examples on this page use. The **upstream**
+> `mcp-for-blender` PyPI package (formerly `blender-mcp`, renamed at 2.0;
+> `uvx blender-mcp` still resolves) is pinned in `opencode.json` and runs a
+> different, newer tool surface — see below.
+
+---
+
+## Upstream `mcp-for-blender` 2.4+ — Blockout to Video
+
+> [!info] Verified 2026-12-14 against PyPI (`mcp-for-blender` 2.4.0–2.5.3)
+> and mcp-for-blender.com docs. The `nma-studio-cuda` env has **2.5.0**
+> installed; `opencode.json` still pins **`mcp-for-blender@2.0.0`** — the
+> pin predates every change below, so the opencode Blender server exposes
+> the old tool names and none of the 2.4 features.
+
+### Version landmarks
+
+| Version | Change |
+| ------- | ------ |
+| 2.0.0   | Package renamed `blender-mcp` → `mcp-for-blender` (old name still works); safe mode `BLENDER_MCP_SAFE_MODE=1`; `export_scene` (GLB/FBX); `describe_node_type`/`bpy_api_lookup`; `--host`/`--port` flags; Docker image |
+| 2.1.x   | One-command install (`uvx mcp-for-blender setup`); addon self-update check on startup + sidebar update |
+| **2.4.0** | **Blockout to Video** — `generate_image` + `generate_video`; tool surface consolidated to ~12 tools; **license changed MIT → GPL-3.0-or-later** (≤2.3.4 stays MIT) |
+| 2.5.x   | Latest is 2.5.3 (PyPI); env here has 2.5.0 |
+
+### 2.4.0 tool consolidation (breaking for prompts/scripts by name)
+
+The AI now writes Blender Python itself for modelling/layout/materials/
+animation/rigging/retopology; the MCP keeps only what Python can't do.
+
+| Removed (≤2.3.x) | Replaced by (≥2.4.0) |
+| --------------- | ------------------- |
+| `get_viewport_screenshot` | `look` (multi-angle sheet, through-camera, topology/rig views, animation strip) |
+| `get_object_info` | `get_scene_info(root=...)` or `execute_blender_code` |
+| `search_/get_/download_` per Poly Haven, Sketchfab, Poly Pizza | `search_assets` / `import_asset` (one pair; Poly Haven textures applicable in same call) |
+| `generate_hyper3d_*`, `generate_hunyuan3d_*`, `generate_tripo_*` + `poll_*`/`import_generated_asset*` | `generate_3d` (Tripo/Hunyuan3D/Hyper3D Rodin; Premium generators tried first) |
+| `export_scene`, `describe_node_type`, `bpy_api_lookup` | `execute_blender_code` |
+| — | `get_guide`: workflow guides (`bpy`, scene building, level design, animation, rigging, retopology, materials), also `guide://` resources |
+| — | `get_scene_info` is now a compact one-line-per-object summary with `root`/`query` drill-down |
+
+### `generate_image` / `generate_video` — turn a blockout into a realistic video
+
+- **`generate_image`**: images via Google's **Nano Banana** (concept art,
+  references for `generate_3d`, or the shot through the scene camera
+  finished into a realistic still keeping layout). Saved as PNG.
+- **`generate_video`**: renders the scene camera's animation as a quick
+  flat-shaded layout video (≤15 s of scene frame range) and has **MiniMax
+  H3 Max** turn it into a realistic MP4, keeping camera/motion/timing/
+  placement. Up to 8 reference images (style frame + key frames).
+- **Auth**: Premium (no key; images on every plan, videos need Pro/Studio/
+  Max) **or** your own `fal.ai` key (`BLENDERMCP_FAL_API_KEY` env or addon
+  prefs). Enable under **3D Blockout to Video** in the N-panel sidebar;
+  requires addon + server ≥ 2.4.0.
+- **Workflow**: block out shot → `look` review → approve style frame →
+  approve 2–4 key frames → pick resolution → `generate_video` (job handle,
+  several minutes; repeat call resumes the same job).
+- **Files**: saved to a `generated/` folder next to the `.blend` (temp dir
+  until the .blend is saved); nothing is added to the scene.
+- **Costs** (2026-12): Premium — image 15 credits; video 480p/768p/1080p =
+  135/180/290 credits. Own fal.ai key — image at fal price (Nano Banana Pro
+  default or Nano Banana 2); video ≈ $0.75–1.25 / $0.90–1.70 / $1.30–2.90
+  ($0.50/request + $0.05/s, billed 5–15 s). Failed generations are free.
+- **Params**: `generate_image(prompt, images[≤6], frame, aspect_ratio,
+  name, job)` — `images` may include `"camera"` for the scene-camera shot.
+  `generate_video(prompt, references[≤8], frame_start, frame_end,
+  resolution, name, job)` — resolution `480p|768p|1080p`.
+- **Limits**: scene needs a camera; video is 1–15 s; H3 keeps layout/motion
+  but not exact geometry; layout render + images are uploaded (fal.ai or
+  Premium server); chat-attached images can't be passed — use file paths/URLs.
+
+### Updating upstream
+
+- `uvx mcp-for-blender@latest update` — updates the server **and every
+  installed copy of the addon** in one step, keeping a `.bak` per file;
+  `--dry-run` previews.
+- The addon also checks for new versions on startup and can self-update
+  from the sidebar (since 2.1).
+- After a Blender minor-version upgrade the addon file does NOT carry over
+  (issue #431) — reinstall per-version. See
+  [[stylized-character-modeling-blender-mcp-workflow-best-practices-nov-2026]].
 
 ---
 
@@ -558,7 +641,7 @@ graph TD
 | --------------------------- | ----------------- | ----------------------------------- |
 | `Could not connect`         | Addon not enabled | Enable in Preferences → Add-ons     |
 | `Server not running`        | MCP stopped       | Click "Start MCP Server" in sidebar |
-| `Protocol version mismatch` | Outdated addon    | Run `uvx blender-mcp install-addon` |
+| `Protocol version mismatch` | Outdated addon    | Run `uvx mcp-for-blender@latest install-addon` (or `update` to refresh server + all addon copies) |
 
 ### Rendering Issues
 
@@ -582,4 +665,4 @@ graph TD
 
 ---
 
-_Last updated: 2026-08-24_
+_Last updated: 2026-12-14 (added upstream mcp-for-blender 2.4/2.5 notes)_
