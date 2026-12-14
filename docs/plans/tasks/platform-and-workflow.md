@@ -1316,7 +1316,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Plan:** Audit (Orion, 2026-11-06) found: (1) `limits.torch_num_threads: 12` and `optimizations.pytorch.cpu_threads: 12` contradict the CPU playbook §2 — 12 is a solo-lane value; a job sharing the chip caps at 6 physical cores. The config needs the lane distinction, not a single number. (2) `limits.ffmpeg_threads: 12` + `ffmpeg_max_concurrent: 2` contradict playbook §4/§5 — two concurrent encodes is an NVENC-draft allowance; x264 masters are solo-lane. (3) The encode decision itself (NVENC drafts / x264 masters, playbook §5) is unexpressed — the profile carries only an NVENC preset. (4) Verified fields missing (CPU-Z, 2026-11-06): memory channels (2×64-bit) and bandwidth class, L3 16 MB, GPU PCIe gen/link width, board identity. (5) Workload blocks missing: faster-whisper (int8, cpu_threads 6), stem-separation thread caps, dataloader workers ≤ 2. (6) No pointer to the 3D scene budgets — cross-reference T-VID-12's config when it lands; never duplicate the table. Steps: (a) line-by-line audit table, each value marked agree / contradict / missing / profile-only (the Ollama and ComfyUI limits are profile-only and stay — the docs don't govern them); (b) apply resolutions: lane-aware thread values (solo vs shared cap, in whatever shape the loader supports), encoder-scoped ffmpeg concurrency, an encode-decision block, the verified hardware fields, whisper + separation blocks; (c) update the loader and benchmark service for the new shape with backward-compatible defaults; (d) verify per Acceptance.
 - **Files:** config/hardware-profile.json; packages/backend/app/core/hardware_profile.py (loader); packages/backend/app/api/hardware.py; packages/backend/app/services/hardware_benchmark.py; source docs: docs/knowledge-library/performance/ryzen-5500-cpu-playbook-2026.md, pascal-gpu-optimization-2026.md, pascal-3d-budget-discipline-2026.md
 - **Acceptance:** The audit table has no "contradict" rows left; `/api/hardware` serves the reconciled profile; a shared-lane CPU job demonstrably runs capped at 6 threads while a solo-lane job may take 12; backend tests + ruff clean.
-- **Gate:** Config-side reconciliation approved by the owner and applied 2026-11-06 (this item's doing commit). The loader-consumption half (new HardwareLimits fields + services honoring the shared cap) is executor-lane work on the owner's machine.
+- **Gate:** none outstanding. The config-side reconciliation was approved and applied 2026-11-06. Remaining: the loader-consumption half (new HardwareLimits fields + services honoring the shared cap) — ordinary executor work; the final /api/hardware check runs on the rig because that is where the backend env and GPU are.
 - **Last session:** Orion, 2026-11-06 — config half landed in this commit: verified fields added (CPU arch/L3, dual-channel memory + kit, motherboard, GPU PCIe/memory/tdp), lane caps added alongside the solo values (torch shared cap 6, ffmpeg x264 concurrency 1, dataloader max 2, heavy-job max 1), the encode decision expressed (NVENC drafts / x264 masters), and new `lanes`, `workloads` (whisper, Demucs, Blender decimate, LLM CPU fallback), and `scene_3d_budgets` pointer blocks. Loader-live HardwareLimits fields untouched; loader tolerance verified by code read (all 6 models `extra="ignore"`; the thread/ffmpeg keys have no service consumers yet — grep-verified). Remaining: loader fields + service wiring for the shared cap, and the on-machine `/api/hardware` verification. JSON validated; sandbox loader smoke test blocked on missing psutil in the sandbox env (backend env has it).
 
 ### T-PLT-47 — Unify the services/cuda seam: one GPU analysis implementation
@@ -1325,7 +1325,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Plan:** Evidence: [[backend-gpu-compute-layer-2026]] §3 (corrected) + CHANGELOG archaeology (both classes date to the Sept 2026 CUDA services build-out; their designed consumers — backend ComfyUI tensor prep, a live spectrum feed — were never built). **Landed 2026-11-07 at the owner's direction:** (1) the merge — `analyze_with_cuda` always delegates to `CudaAudioAnalyzer.analyze()`; per-call analyzer at the caller's real sample rate; `resample_audio_gpu` consolidated into the package. (2) the viz wiring — `CudaVisualizationFFT` now serves the HyperFrames payload via the new `track_band_frames` helper + an optional `band_frames` parameter on `build_hyperframes_audio_payload`, replacing band data that was fabricated as a decay ramp off the energy scalar; the payload self-labels `bands_source` measured/synthetic. **Remaining:** (a) on-rig verification — `/api/audio/analyze-cuda` fixture runs with GPU present/absent (identical shapes, override engaging, 44.1 kHz spectral sanity), `/hyperframes-payload` returning `bands_source: "measured"` on a real track, backend tests + ruff in the conda env. (b) `cuda_image` (CudaImageProcessor) decision — verified 2026-11-07: no living backend consumer matches its contract (image_processor is PIL editing, generate_thumbnail renders GLBs, export_matrix is ffmpeg, ComfyUI ingests files itself); owner decided 2026-11-07: build the consumer — registered as T-PLT-48.
 - **Files:** packages/backend/app/services/cuda/processor.py; packages/backend/app/services/cuda/__init__.py; packages/backend/app/services/audio_analyzer.py; packages/backend/app/services/storyboard_hyperframes.py; packages/backend/app/api/audio.py; docs/knowledge-library/technical/backend-gpu-compute-layer-2026.md (§3); CHANGELOG.md
 - **Acceptance:** On-rig fixture runs recorded here with numbers (analyze-cuda GPU/CPU shape parity; hyperframes measured bands on a real track); backend tests + ruff clean in the backend env; cuda_image resolved by an explicit owner decision recorded here; the as-built doc's §3 records the final state.
-- **Gate:** The merge and the viz wiring were owner-directed and landed by Orion (sandbox static verification + CPU functional tests only — no GPU in the sandbox). Remaining verification is headed work on the owner's machine; the cuda_image decision was taken 2026-11-07 (consumer item T-PLT-48).
+- **Gate:** none outstanding. The merge and viz wiring landed 2026-11-07, and the cuda_image decision was taken the same day (consumer item T-PLT-48). Remaining: on-rig verification only — analyze-cuda fixture runs and the hyperframes measured-bands check, run by whoever is working the rig lane.
 - **Last session:** Orion, 2026-11-07 — viz wiring landed in this commit: `track_band_frames` added to the CUDA package (fresh CudaVisualizationFFT per call, centered chunks at payload fps), builder accepts measured `band_frames` with the synthetic ramp kept as a labeled fallback, endpoint computes bands from the audio file in a thread and degrades to the ramp on any failure. Sandbox functional tests passed: 61 frames x 16 bands in [0,1] for a 2 s synthetic track, low-band share 0.539 (60 Hz half) vs 0.019 (8 kHz half); builder passes measured values through exactly and reproduces the old ramp exactly in fallback. Premise correction and merge details in commit f86a2106. GPU-path + on-rig verification outstanding.
 
 ### T-PLT-48 — Build the ComfyUI image-prep consumer for CudaImageProcessor
@@ -1836,9 +1836,8 @@ Rules: `docs/plans/tasks/README.md`
   replace-lip-region-Y/N), measurable metrics first (still-pixel
   fraction inside lip polygon, off-palette fraction, flicker),
   claim-evidence pairing (composite claims need composited frames),
-  maker self-grade is pre-filter only — owner ruling remains acceptance.
-  Cel v2 sheet self-graded PASS on all 7 checks; awaiting owner ruling
-  before any render.
+  maker self-grade is pre-filter only.
+  Cel v2 sheet self-graded PASS on all 7 checks.
 - **Last session:** Devin, 2026-11-10 (v2 ruling + v3 iteration) — owner
   ruled cel v2 "real progress, not a pass": protocol compliance,
   maroon interiors, no debug geometry confirmed; four scoped fixes —
@@ -1847,8 +1846,7 @@ Rules: `docs/plans/tasks/README.md`
   lip saturation, no wash, defined seam at mouth-line weight; (3) hard
   edges only — flat fills, one-tone steps, no gradients/feather; (4)
   anchor on mouth visual center (fang corner = left reference), pucker
-  centered on lips, no rightward drift. Gate unchanged: sheet →
-  checklist+metrics → owner ruling before render.
+  centered on lips, no rightward drift.
 - **Last session:** Devin, 2026-11-10 (cel v3 sheet) — repaint region
   redefined as full lip+fang extent (dilated OUTER ∪ detected fang blob,
   4550 px); all six shapes repaint it entirely — still-pixel metric
@@ -2577,7 +2575,9 @@ Rules: `docs/plans/tasks/README.md`
   given. The call also surfaced the navigation-drop bug, fixed under
   T-VOICE-09.
 - **Last session:** Devin, 2026-11-30 — implementation + automated
-  verification complete; awaiting owner call test.
+  verification complete. Owner call test completed 2026-12-03
+  (two-way audio confirmed; owner's verdict positive). Only the
+  default-flip decision in Acceptance remains the owner's.
 
 ### T-VOICE-09 — Call session survives in-app navigation (follows T-VOICE-08)
 

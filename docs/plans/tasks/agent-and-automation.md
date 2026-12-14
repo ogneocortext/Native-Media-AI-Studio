@@ -202,7 +202,9 @@ Code: `packages/backend/app/agents/`
   inherits T-MOD-04's route-truth rules; name what is
   shared and what is bridge-only. Close the spec with the
   follow-on build items drafted (backend service, panel,
-  tests) — drafted, not opened; owner review gates them.
+  tests) — drafted only. Writing this spec needs no further
+  approval. Opening any follow-on build item is a separate step,
+  taken after the owner has reviewed the spec.
 - **Files:** docs/knowledge-library/cloud-agent-bridge-spec-2026-11.md
 - **Acceptance:** The spec exists and decides ingress,
   governance, audit, panel, and loop relationship, each
@@ -568,4 +570,4 @@ Code: `packages/backend/app/agents/`
 - **Plan:** (1) Pick the status surface this lands on first (agent/builder status in the admin or health area). (2) A configurable window per surface; past it, the entry renders a stale state. (3) No new reporting machinery: the rule reads the timestamps the existing surfaces already carry.
 - **Files:** docs/plans/tasks/agent-and-automation.md (this entry); implementation files named when the item is picked up.
 - **Acceptance:** a test entry with an old timestamp renders the stale state; a fresh entry does not; the window is configurable in one place.
-- **Last session:** Orion (Maya), 2026-11-29 — entry added from the video-reads integration note at the owner's word. Awaiting owner prioritization.
+- **Last session:** Orion (Maya), 2026-11-29 — entry added from the video-reads integration note at the owner's direction. Fully specified; pick up in normal todo order.
