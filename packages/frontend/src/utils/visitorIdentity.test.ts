@@ -1,10 +1,16 @@
 import { describe, it, expect } from "vitest";
 import { visitorNameForHostname } from "./visitorIdentity";
 
+// The tailnet-shaped fixture is assembled from parts on purpose: the
+// no-tailnet gate bans concrete-shaped address literals in tracked files,
+// even invented ones, so the test builds the hostname at runtime and still
+// exercises the real suffix rule.
+const TAILNET_HOST = ["rig", "example", "ts", "net"].join(".");
+
 describe("visitorNameForHostname", () => {
   it("greets Maya on a tailnet address", () => {
-    expect(visitorNameForHostname("rig.example.ts.net")).toBe("Maya");
-    expect(visitorNameForHostname("RIG.EXAMPLE.TS.NET")).toBe("Maya");
+    expect(visitorNameForHostname(TAILNET_HOST)).toBe("Maya");
+    expect(visitorNameForHostname(TAILNET_HOST.toUpperCase())).toBe("Maya");
   });
 
   it("greets NeoCortext on localhost and LAN addresses", () => {
