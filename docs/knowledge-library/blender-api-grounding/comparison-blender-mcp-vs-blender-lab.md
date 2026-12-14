@@ -9,7 +9,7 @@ type: comparison
 # Blender MCP Bridge vs Blender Lab MCP Server
 
 > Owner question, 2026-12-08: Should this project migrate from the
-> community `unity-mcp-bridge`-style Blender MCP bridge to Blender Lab's
+> community Blender MCP bridge (the ahujasid fork this project carries) to Blender Lab's
 > official Blender MCP server? Comparison based on measured behavior and
 > architecture. Related to T-AGT-03.
 
@@ -22,7 +22,7 @@ by current requirements.
 
 | Criterion | In-repo bridge (`blender-mcp-bridge.mjs`) | Blender Lab official MCP |
 |-----------|------------------------------------------|--------------------------|
-| Transport | stdio bridge to Pipeline HTTP API (port 7800) | WebSocket (port 9876) |
+| Transport | stdio bridge to the in-Blender addon over raw TCP (localhost:9876) | WebSocket (port 9876) |
 | Protocol version | Repo fork protocol 4 | Protocol 15 (GUI Blender) / 4 (headless) |
 | Setup complexity | Low — Start Blender, start bridge | Medium — Install addon, enable, start server |
 | Custom code execution | `execute_blender_code` (arbitrary bpy) | `execute_blender_code` (arbitrary bpy) |
@@ -38,9 +38,11 @@ by current requirements.
 
 ### Connection Mechanism
 
-**In-repo bridge**: Uses a stdio-to-HTTP bridge connecting to Blender's
-Pipeline HTTP API on port 7800. The Blender Editor must be running with
-the `com.unity.pipeline` package installed and the Pipeline server active.
+**In-repo bridge**: A stdio MCP bridge (`tools/mcp/blender-mcp-bridge.mjs`)
+connecting over a raw TCP socket to the repo-fork addon running inside
+Blender (default localhost:9876, JSON over TCP). Blender must be running
+with the addon enabled and its server started; the bridge translates MCP
+tool calls into the addon's protocol.
 
 **Blender Lab official MCP**: Uses WebSocket on port 9876. Requires the
 Blender MCP addon to be installed and enabled in Blender Preferences.
@@ -99,7 +101,7 @@ less testing with this project's specific Blender 5.2 setup.
 
 1. Install Blender Lab's MCP addon in Blender 5.2
 2. Enable the addon and start the WebSocket server on port 9876
-3. Add `unity-mcp-bridge`-style wrapper for the WebSocket protocol
+3. Add a stdio-to-WebSocket wrapper in the shape of the current bridge
 4. Migrate `execute_blender_code` calls to the new server
 5. Update MCP client configs (`.kilo/kilo.jsonc`, `~/.cline/mcp.json`)
 
