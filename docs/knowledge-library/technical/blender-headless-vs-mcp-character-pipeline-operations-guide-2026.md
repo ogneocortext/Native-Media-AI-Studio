@@ -32,9 +32,10 @@ interchangeable**:
    - *Repo-local*: `tools/mcp/blender-mcp-bridge.mjs` → raw TCP JSON →
      `tools/blender_mcp_addon.py` (custom fork, protocol 4). Consumed
      by `BlenderAdapter`/`BlenderService`.
-   - *Upstream*: `mcp-for-blender` in `opencode.json` — **pinned
-     `@2.0.0`** (stale as of 2026-12-14; `nma-studio-cuda` env has 2.5.0,
-     PyPI latest 2.5.3). ≥2.4 consolidated the tool surface: `look`
+   - *Upstream*: `mcp-for-blender` in `opencode.json` — pinned
+     `@2.5.0` since 2026-12-14 (was `@2.0.0`; env `nma-studio-cuda` also
+     has 2.5.0, PyPI latest 2.5.3). ≥2.4 consolidated the tool surface:
+     `look`
      replaces `get_viewport_screenshot`, `generate_3d` /
      `search_assets`+`import_asset` replace the per-source asset tools,
      and `describe_node_type`/`bpy_api_lookup`/`export_scene` were
@@ -139,8 +140,9 @@ spec→bpy-script philosophy.
 2. **Repo MCP bridge is thin:** 120 s `execute_code` cap, no
    `get_guide`/workflow-guide resources, screenshot returns filepath.
    Upstream `mcp-for-blender` ≥2.4 has the consolidated tool set
-   (`look`, `get_guide`, `generate_3d`) but `opencode.json` still pins
-   `@2.0.0` — bump the pin or extend the bridge for heavy authoring.
+   (`look`, `get_guide`, `generate_3d`); `opencode.json` was bumped to
+   `@2.5.0` on 2026-12-14 — restart the opencode Blender server to pick
+   it up, or extend the repo bridge for heavy authoring.
 3. **Addon `_snapshot_animation` broken on 5.x slotted actions** (above).
 4. **No weight/rig QA script** — T-VID-26's intake gate has a planned
    script seam but nothing implemented; the character build is the
@@ -164,4 +166,4 @@ spec→bpy-script philosophy.
 
 - Repo: `tools/mcp/blender-mcp-bridge.mjs`, `tools/blender_mcp_addon.py`, `packages/backend/app/adapters/blender_adapter.py`, `packages/backend/app/services/gen3d/{decimate_glb,texture_glb,apply_chrome}.py`, `tools/convert_blend_to_glb.py`, `tools/blender/{builder,frame_package,tri_ladder}.py`, `packages/backend/app/api/native_open.py`
 - Blender 5.0/5.1/5.2 release notes (slotted actions, compositor, GN API, `gpu.init()`), Blender glTF exporter 5.0 API listing
-- Upstream `mcp-for-blender` (PyPI; `opencode.json` pins @2.0.0, env has 2.5.0, latest 2.5.3), ahujasid/blender-mcp addon protocol history; 2.4.0 "Blockout to Video" + tool consolidation + GPL relicense per mcp-for-blender.com changelog
+- Upstream `mcp-for-blender` (PyPI; `opencode.json` + `nma-studio-cuda` env on 2.5.0, latest 2.5.3), ahujasid/blender-mcp addon protocol history; 2.4.0 "Blockout to Video" + tool consolidation + GPL relicense per mcp-for-blender.com changelog

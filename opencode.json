@@ -60,14 +60,14 @@
       "type": "local",
       "command": [
         "uvx",
-        "mcp-for-blender@2.0.0"
+        "mcp-for-blender@2.5.0"
       ],
       "environment": {
         "BLENDER_EXECUTABLE": "C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe",
         "DISABLE_TELEMETRY": "1"
       },
       "enabled": true,
-      "security_note": "Official PyPI package mcp-for-blender@2.0.0, MIT license. DISABLE_TELEMETRY=1 disables telemetry. GPU guard protects ComfyUI VRAM sharing."
+      "security_note": "Official PyPI package mcp-for-blender@2.5.0, GPL-3.0-or-later (>=2.4.0; <=2.3.4 was MIT). DISABLE_TELEMETRY=1 disables telemetry. GPU guard protects ComfyUI VRAM sharing. 2.4+ tool surface: look/generate_3d/search_assets+import_asset/get_guide — see docs/knowledge-library/platform/blender-mcp.md."
     },
     "unity": {
       "type": "local",

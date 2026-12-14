@@ -56,10 +56,9 @@ type: entity
 ## Upstream `mcp-for-blender` 2.4+ — Blockout to Video
 
 > [!info] Verified 2026-12-14 against PyPI (`mcp-for-blender` 2.4.0–2.5.3)
-> and mcp-for-blender.com docs. The `nma-studio-cuda` env has **2.5.0**
-> installed; `opencode.json` still pins **`mcp-for-blender@2.0.0`** — the
-> pin predates every change below, so the opencode Blender server exposes
-> the old tool names and none of the 2.4 features.
+> and mcp-for-blender.com docs. The `nma-studio-cuda` env and the
+> `opencode.json` pin are both on **2.5.0** (2.5.3 released same-day, held
+> back per the 7-day dependency rule); PyPI latest is 2.5.3.
 
 ### Version landmarks
 
@@ -68,7 +67,7 @@ type: entity
 | 2.0.0   | Package renamed `blender-mcp` → `mcp-for-blender` (old name still works); safe mode `BLENDER_MCP_SAFE_MODE=1`; `export_scene` (GLB/FBX); `describe_node_type`/`bpy_api_lookup`; `--host`/`--port` flags; Docker image |
 | 2.1.x   | One-command install (`uvx mcp-for-blender setup`); addon self-update check on startup + sidebar update |
 | **2.4.0** | **Blockout to Video** — `generate_image` + `generate_video`; tool surface consolidated to ~12 tools; **license changed MIT → GPL-3.0-or-later** (≤2.3.4 stays MIT) |
-| 2.5.x   | Latest is 2.5.3 (PyPI); env here has 2.5.0 |
+| 2.5.x   | Latest is 2.5.3 (PyPI, released 2026-12-14); pinned/installed here is 2.5.0 |
 
 ### 2.4.0 tool consolidation (breaking for prompts/scripts by name)
 
