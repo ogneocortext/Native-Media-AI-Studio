@@ -106,7 +106,19 @@ export function DuplicatesPanel({ isOpen, onClose, onRefetch }: DuplicatesPanelP
 
         {loading && <div className="p-8 text-center text-muted">Scanning for duplicates…</div>}
 
-        {!loading && groups.length === 0 && (
+        {!loading && error && (
+          <div className="p-8 text-center">
+            <p className="text-red-300 text-sm mb-3">Duplicate scan failed: {error}</p>
+            <button
+              onClick={() => void findDuplicates()}
+              className="px-4 py-2 bg-violet-600/30 text-violet-300 hover:bg-violet-600 rounded border border-violet-500/40 text-sm"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+
+        {!loading && !error && groups.length === 0 && (
           <div className="p-8 text-center text-muted">No exact duplicates found.</div>
         )}
 
@@ -138,7 +150,7 @@ export function DuplicatesPanel({ isOpen, onClose, onRefetch }: DuplicatesPanelP
                         <X size={10} className="animate-spin" />
                       </span>
                     ) : (
-                      "Keep oldest, delete rest"
+                      "Keep oldest, trash rest"
                     )}
                   </button>
                 </div>
@@ -148,7 +160,7 @@ export function DuplicatesPanel({ isOpen, onClose, onRefetch }: DuplicatesPanelP
                       {fi === 0 ? (
                         <span className="text-green-400 text-[10px]">▸ keep</span>
                       ) : (
-                        <span className="text-red-400 text-[10px]">✕ delete</span>
+                        <span className="text-red-400 text-[10px]">✕ trash</span>
                       )}
                       <span className="truncate">{fp}</span>
                     </div>
@@ -156,6 +168,11 @@ export function DuplicatesPanel({ isOpen, onClose, onRefetch }: DuplicatesPanelP
                 </div>
               </div>
             ))}
+
+            <p className="text-xs text-muted">
+              Trashed duplicates move to the library trash, not permanent deletion — restore them
+              from the Trash panel if you change your mind.
+            </p>
 
             <div className="mt-4 pt-4 border-t border-white/10">
               <button
@@ -168,11 +185,6 @@ export function DuplicatesPanel({ isOpen, onClose, onRefetch }: DuplicatesPanelP
           </div>
         )}
 
-        {error && (
-          <div className="p-4 bg-red-900/30 border border-red-700 rounded text-red-300 text-sm">
-            {error}
-          </div>
-        )}
       </div>
     </div>
   );

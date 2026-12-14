@@ -11,8 +11,10 @@ for Pydantic schemas.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
+from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
@@ -190,6 +192,74 @@ async def set_nsfw_flag(body: NsfwFlagRequest) -> dict:
         "nsfw": state,
         "show_nsfw": gate_enabled(),
     }
+
+
+def _sha256_file(path: Path) -> str:
+    """Streamed sha256 of a file (same pattern as the audio dedup scan)."""
+    digest = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def find_duplicate_groups(outputs: list[OutputFile]) -> list[dict]:
+    """Group byte-identical outputs, hashing only same-size candidates.
+
+    Size is the cheap first pass: a file whose size is unique in the
+    library cannot have an exact duplicate, so it is never read. Only
+    same-size candidates get a sha256. Members come back oldest first
+    (index 0 is the keeper the panel's keep-oldest action preserves),
+    and ``wasted_bytes`` is what trashing the rest would reclaim.
+    """
+    by_size: dict[int, list[OutputFile]] = defaultdict(list)
+    for output in outputs:
+        if output.size_bytes > 0:
+            by_size[output.size_bytes].append(output)
+
+    groups: list[dict] = []
+    for size, candidates in by_size.items():
+        if len(candidates) < 2:
+            continue
+        by_hash: dict[str, list[OutputFile]] = defaultdict(list)
+        for candidate in candidates:
+            try:
+                digest = _sha256_file(Path(candidate.path))
+            except OSError:
+                continue
+            by_hash[digest].append(candidate)
+        for digest, members in by_hash.items():
+            if len(members) < 2:
+                continue
+            members.sort(key=lambda o: (o.created_at, o.relative_path))
+            groups.append(
+                {
+                    "hash": digest,
+                    "files": [o.relative_path for o in members],
+                    "wasted_bytes": size * (len(members) - 1),
+                }
+            )
+    groups.sort(key=lambda g: (-g["wasted_bytes"], g["hash"]))
+    return groups
+
+
+@router.get("/duplicates/groups")
+async def list_duplicate_groups(
+    quick: bool = Query(
+        default=True,
+        description="Accepted for the panel's call shape; grouping is always size-first",
+    ),
+) -> list[dict]:
+    """Exact-duplicate groups across the visible library.
+
+    Declared before ``/{file_type}``: this two-segment path previously
+    matched only the ``DELETE /{file_path:path}`` route shape, so the
+    panel's GET answered 405 and the finder could never work (T-PLT-176).
+    Runs over ``visible_outputs()`` so NSFW-gated items never leak into
+    a group, and in a thread because hashing can read large files.
+    """
+    del quick  # size-first grouping is the only mode; see find_duplicate_groups
+    return await asyncio.to_thread(find_duplicate_groups, visible_outputs())
 
 
 @router.get("/{file_type}", response_model=list[OutputFile])

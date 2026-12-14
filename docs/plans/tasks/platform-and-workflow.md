@@ -3798,12 +3798,12 @@ Rules: `docs/plans/tasks/README.md`
 - **Last session:** Maya, 2026-12-14 — owner reported the button, Maya traced it to the bookkeeping-only backend, owner picked the real-delete fix; built and pushed in the same pass.
 
 ### T-PLT-176 — Duplicates finder calls a route that does not exist: add the endpoint, honest panel states
-- **Status:** todo
+- **Status:** done
 - **Goal:** Find Duplicates must actually find duplicates (owner direction, 2026-12-14: the Media Library audit's redesign set, Maya builds, fleet stays out).
 - **Evidence:** traced in code, 2026-12-14. `DuplicatesPanel.tsx` calls `GET /api/outputs/duplicates/groups?quick=true`; no such route exists in `api/outputs_endpoints.py`, and the two-segment GET matches the `DELETE /{file_path:path}` route shape, so FastAPI answers 405 — the raw "duplicates 405" the audit saw leaked under the panel's "No exact duplicates found." The panel renders that empty sentence whenever `groups` is empty, including after an error, so failure and empty are indistinguishable. Visible duplicates sit unflagged in the grid (same Choir cover under two names, identical size/date; audio.wav three times).
 - **Files:** packages/backend/app/api/outputs_endpoints.py, packages/backend/tests/test_duplicates_groups.py (new), packages/frontend/src/features/media-library/components/DuplicatesPanel.tsx, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
 - **Acceptance:** endpoint declared before `/{file_type}`; grouping is size-first with sha256 only over same-size candidates (reuse the `_sha256_file` pattern from the audio dedup scan); groups ordered oldest first with `wasted_bytes` = size × (n−1); backend tests cover same-size/different-content not grouped, exact dupes grouped oldest-first, wasted bytes; the panel shows a distinct error state instead of the empty sentence; panel copy notes that keep-oldest-delete-rest now trashes physically (T-PLT-175).
-- **Last session:** Maya, 2026-12-14 — filed from the Media Library UX audit and code trace.
+- **Last session:** Maya, 2026-12-14 — built: `GET /duplicates/groups` declared before `/{file_type}`, size-first grouping with sha256 only over same-size candidates over `visible_outputs()` (NSFW-gated items never leak into a group), oldest first, `wasted_bytes` = size × (n−1); panel error state is distinct from empty with a retry, and keep-oldest copy now says trash (T-PLT-175). Tests: `test_duplicates_groups.py` 5/5 in studio-venv. Live visual grade rides on the owner's next pull.
 
 ### T-PLT-177 — Blank thumbnails are silent image failures: measure the cause, honest failed state
 - **Status:** todo
