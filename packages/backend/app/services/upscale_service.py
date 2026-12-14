@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import shutil
 import subprocess
 import time
@@ -145,28 +146,70 @@ async def _list_upscale_models() -> list[str]:
     return extract_combo_options(data.get("UpscaleModelLoader", {}), "model_name")
 
 
-def _build_upscale_workflow(image_name: str, model: str, scale: int, filename_prefix: str) -> dict:
-    """ComfyUI API workflow: LoadImage -> UpscaleModelLoader ->
-    ImageUpscaleWithModel -> SaveImage.
+def _native_factor(model: str) -> float | None:
+    """The model's built-in upscale factor, parsed from its name ("4x-...").
 
-    The model upscales at its native factor (e.g. 4x); a scale!=model-factor
-    result is accepted as-is (ComfyUI ImageScale percent resizing is not
-    uniform across versions), keeping the workflow minimal and robust.
+    Returns None when the name carries no factor prefix.
     """
-    return {
-        "prompt": {
-            "1": {"class_type": "LoadImage", "inputs": {"image": image_name}},
-            "2": {"class_type": "UpscaleModelLoader", "inputs": {"model_name": model}},
-            "3": {
-                "class_type": "ImageUpscaleWithModel",
-                "inputs": {"upscale_model": ["2", 0], "image": ["1", 0]},
-            },
-            "5": {
-                "class_type": "SaveImage",
-                "inputs": {"filename_prefix": filename_prefix, "images": ["3", 0]},
+    m = re.match(r"(\d+(?:\.\d+)?)x", Path(model).name, re.IGNORECASE)
+    return float(m.group(1)) if m else None
+
+
+def _source_size(src: Path) -> tuple[int, int] | None:
+    """Pixel dimensions of the source image, or None when unreadable."""
+    try:
+        from PIL import Image
+
+        with Image.open(src) as im:
+            return im.size
+    except Exception:
+        return None
+
+
+def _build_upscale_workflow(
+    image_name: str,
+    model: str,
+    scale: int,
+    filename_prefix: str,
+    source_size: tuple[int, int] | None = None,
+) -> dict:
+    """ComfyUI API workflow: LoadImage -> UpscaleModelLoader ->
+    ImageUpscaleWithModel -> [ImageScale] -> SaveImage.
+
+    The model upscales at its native factor (e.g. 4x). When the requested
+    scale differs from that factor and the source size is known, an
+    ImageScale step resizes the model output to exactly source x scale, so
+    the requested scale is the pixel truth and not just the output label
+    (T-PLT-173). When the source size is unknown the model output is saved
+    as-is and the caller reports that the scale was not applied.
+    """
+    prompt: dict = {
+        "1": {"class_type": "LoadImage", "inputs": {"image": image_name}},
+        "2": {"class_type": "UpscaleModelLoader", "inputs": {"model_name": model}},
+        "3": {
+            "class_type": "ImageUpscaleWithModel",
+            "inputs": {"upscale_model": ["2", 0], "image": ["1", 0]},
+        },
+    }
+    save_from: list = ["3", 0]
+    native = _native_factor(model)
+    if source_size is not None and native != scale:
+        prompt["4"] = {
+            "class_type": "ImageScale",
+            "inputs": {
+                "image": ["3", 0],
+                "upscale_method": "lanczos",
+                "width": round(source_size[0] * scale),
+                "height": round(source_size[1] * scale),
+                "crop": "disabled",
             },
         }
+        save_from = ["4", 0]
+    prompt["5"] = {
+        "class_type": "SaveImage",
+        "inputs": {"filename_prefix": filename_prefix, "images": save_from},
     }
+    return {"prompt": prompt}
 
 
 async def _upscale_via_comfyui(src: Path, model: str, scale: int) -> UpscaleResult:
@@ -200,7 +243,12 @@ async def _upscale_via_comfyui(src: Path, model: str, scale: int) -> UpscaleResu
             load_name = src.name
 
         prefix = f"nma_upscale_{uuid.uuid4().hex[:8]}"
-        workflow = _build_upscale_workflow(load_name, chosen, scale, prefix)
+        source_size = await asyncio.to_thread(_source_size, src)
+        if source_size is None and _native_factor(chosen) != scale:
+            warnings.append(
+                "source size unreadable; requested scale could not be applied to the output"
+            )
+        workflow = _build_upscale_workflow(load_name, chosen, scale, prefix, source_size)
 
         session = await _cu.get_shared_session()
         prompt_id = await _cu.submit_prompt(
