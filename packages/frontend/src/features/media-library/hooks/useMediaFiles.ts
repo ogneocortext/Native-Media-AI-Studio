@@ -21,6 +21,8 @@ export interface MediaFile {
   loudness?: number;
   loudness_lufs?: number;
   waveform?: number[];
+  width?: number | null;
+  height?: number | null;
   analysis?: Record<string, unknown>;
   thumbnail?: string;
   recording?: boolean;
@@ -94,6 +96,8 @@ export function useMediaFiles(scope: MediaScope = "all") {
         duration: f.duration_seconds ?? f.duration,
         loudness: f.loudness_lufs ?? f.loudness,
         waveform: f.waveform,
+        width: f.width ?? null,
+        height: f.height ?? null,
         analysis: f.analysis,
         thumbnail: f.thumbnail,
         recording: f.recording ?? false,

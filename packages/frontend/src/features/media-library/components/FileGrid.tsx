@@ -117,15 +117,28 @@ export function FileGrid({
         onToggleFavorite={onToggleFavorite}
         onGenerateThumbnail={onGenerateThumbnail}
         collisionNames={collisionNames}
-        className={
-          viewMode === "list" ? "flex items-center gap-3 p-2 hover:bg-black/40 rounded" : undefined
-        }
+        className={undefined}
       />
     );
   };
 
   if (viewMode === "list") {
-    return <div className="divide-y divide-white/5">{files.map(renderCard)}</div>;
+    return (
+      <div>
+        {/* Column header matching the FileCard list-row grid (T-PLT-178):
+            thumbnail + name, type, dimensions, size, date, actions. */}
+        <div className="hidden lg:grid grid-cols-[56px_minmax(0,1fr)_110px_110px_90px_170px_auto] gap-x-4 px-2 py-1 text-[11px] uppercase tracking-wide text-muted">
+          <span />
+          <span>Name</span>
+          <span>Type</span>
+          <span>Dimensions</span>
+          <span>Size</span>
+          <span>Date</span>
+          <span>Actions</span>
+        </div>
+        <div className="divide-y divide-white/5">{files.map(renderCard)}</div>
+      </div>
+    );
   }
 
   return (

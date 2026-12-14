@@ -335,6 +335,36 @@ def _iter_media_files(dir_path: Path):
         return
 
 
+# Image dimensions cache keyed by (path, mtime_ns, size): a header read is
+# cheap, but the scanner walks the whole library, so unchanged files are
+# never re-opened (T-PLT-178).
+_dimensions_cache: dict[tuple[str, int, int], tuple[int | None, int | None]] = {}
+_dimensions_cache_lock = threading.Lock()
+
+
+def _image_dimensions(
+    file_path: Path, mtime_ns: int, size: int
+) -> tuple[int | None, int | None]:
+    """Width/height from the image header only; (None, None) if unreadable."""
+    key = (str(file_path), mtime_ns, size)
+    with _dimensions_cache_lock:
+        cached = _dimensions_cache.get(key)
+    if cached is not None:
+        return cached
+    result: tuple[int | None, int | None] = (None, None)
+    try:
+        from PIL import Image
+
+        with Image.open(file_path) as img:
+            result = (int(img.width), int(img.height))
+    except Exception:
+        result = (None, None)
+    with _dimensions_cache_lock:
+        if len(_dimensions_cache) > 4096:
+            _dimensions_cache.clear()
+        _dimensions_cache[key] = result
+    return result
+
 def _scan_file(
     file_path: Path,
     top_name: str,
@@ -394,6 +424,9 @@ def _scan_file(
     audio_fields = (
         _extract_audio_fields(metadata) if file_type in ("audio", "video") else {}
     )
+    width = height = None
+    if file_type == "image":
+        width, height = _image_dimensions(file_path, stat.st_mtime_ns, stat.st_size)
 
     return OutputFile(
         filename=file_path.name,
@@ -407,6 +440,8 @@ def _scan_file(
         has_cover=cover_rel is not None,
         metadata=metadata,
         job_id=metadata.get("job_id") if metadata else None,
+        width=width,
+        height=height,
         **audio_fields,
     )
 

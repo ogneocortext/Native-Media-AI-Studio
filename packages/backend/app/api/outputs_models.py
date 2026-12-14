@@ -30,6 +30,10 @@ class OutputFile(BaseModel):
     duration_seconds: float | None = None
     loudness_lufs: float | None = None
     waveform: list[float] | None = None  # Downsampled amplitude envelope (~50 points)
+    # Image dimensions from the file header (scanner, T-PLT-178); None for
+    # non-images and unreadable headers. Never probed via ffprobe.
+    width: int | None = None
+    height: int | None = None
 
 
 class OutputsResponse(BaseModel):

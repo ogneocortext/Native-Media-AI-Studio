@@ -32,6 +32,20 @@ const TYPE_PREVIEW_TINT: Record<string, string> = {
 
 const WAVEFORM_BAR_COUNT = 48;
 
+/** Middle-truncate a filename, keeping the extension and the tail of the
+ *  stem, so an original and its upscale stay distinguishable (T-PLT-178).
+ *  The full name stays on the title attribute. */
+export function middleTruncateFilename(name: string, max = 30): string {
+  if (name.length <= max) return name;
+  const dot = name.lastIndexOf(".");
+  const ext = dot > 0 ? name.slice(dot) : "";
+  const stem = ext ? name.slice(0, dot) : name;
+  const keep = Math.max(6, max - ext.length - 1);
+  const head = Math.ceil(keep / 2);
+  const tail = Math.floor(keep / 2);
+  return `${stem.slice(0, head)}\u2026${stem.slice(stem.length - tail)}${ext}`;
+}
+
 /** Tracks audio elements currently playing so only one track plays at a time. */
 const playingAudios = new Set<HTMLAudioElement>();
 
@@ -308,6 +322,9 @@ export function FileCard({
   // Parent folder, used to disambiguate same-named files in different folders.
   const folder = file.relative_path ? file.relative_path.split("/").slice(0, -1).join("/") : "";
   const durationLabel = file.duration != null ? file.duration.toFixed(0) + "s" : "";
+  const dimensionsLabel =
+    file.width && file.height ? `${file.width}\u00d7${file.height}` : "";
+  const shownName = middleTruncateFilename(displayName, viewMode === "list" ? 48 : 30);
 
   const handleCardClick = () => {
     if (onSelect) onSelect(file);
@@ -346,7 +363,7 @@ export function FileCard({
   return (
     <div
       className={`
-        ${className ?? ""} p-2 transition-colors rounded-lg cursor-pointer group
+        relative ${className ?? ""} p-2 transition-colors rounded-lg cursor-pointer group
         ${selected ? "ring-2 ring-violet-500 bg-black/60" : "bg-black/40 border border-white/10 hover:bg-black/50"}
       `}
       onClick={handleCardClick}
@@ -354,7 +371,7 @@ export function FileCard({
     >
       {/* Selection checkbox */}
       {onSelect && (
-        <div className="absolute top-1 right-1 z-10">
+        <div className="absolute top-1 left-1 z-20 rounded bg-black/70 p-0.5">
           <input
             type="checkbox"
             checked={selected}
@@ -375,7 +392,7 @@ export function FileCard({
             e.stopPropagation();
             void onToggleFavorite(file);
           }}
-          className={`absolute top-1 left-1 z-10 p-1 rounded ${
+          className={`absolute top-1 left-8 z-20 p-1 rounded ${
             isFavorited
               ? "text-violet-400 bg-violet-900/30"
               : "text-gray-500 bg-black/50 hover:text-white hover:bg-black/80"
@@ -396,11 +413,11 @@ export function FileCard({
         </div>
       )}
 
-      <div className="flex flex-col gap-1.5">
+      <div className={viewMode === "list" ? "flex flex-row items-center gap-3" : "flex flex-col gap-1.5"}>
         {/* Media area */}
         <div
           className={`relative aspect-square overflow-hidden ${TYPE_PREVIEW_TINT[file.file_type] || "bg-black/40"} ${
-            viewMode === "list" ? "w-20 h-20 flex-shrink-0" : "w-full"
+            viewMode === "list" ? "w-14 h-14 flex-shrink-0" : "w-full"
           }`}
         >
           {/* Audio: hidden audio element + play/pause button + static waveform with playhead */}
@@ -597,19 +614,30 @@ export function FileCard({
           )}
         </div>
 
-        <div className="flex flex-col gap-1">
+        <div
+          className={
+            viewMode === "list"
+              ? "grid flex-1 min-w-0 items-center gap-x-4 gap-y-1 grid-cols-[minmax(0,1fr)_auto_auto_auto] lg:grid-cols-[minmax(0,1fr)_110px_110px_90px_170px]"
+              : "flex flex-col gap-1"
+          }
+        >
           <div
-            className="text-base font-semibold text-white truncate leading-tight"
+            className="text-base font-semibold text-white truncate leading-tight min-w-0"
             title={file.filename}
           >
-            {displayName}
+            {shownName}
           </div>
           <div className="flex items-center gap-3 text-xs text-muted truncate">
             <span className={`inline-flex items-center gap-1 px-1.5 py-0 rounded ${typeColor}`}>
               {typeIcon} {file.file_type}
             </span>
-            <span>{sizeLabel}</span>
+            {viewMode !== "list" && dimensionsLabel && <span>{dimensionsLabel}</span>}
+            {viewMode !== "list" && <span>{sizeLabel}</span>}
           </div>
+          {viewMode === "list" && (
+            <span className="text-xs text-muted">{dimensionsLabel || "\u2014"}</span>
+          )}
+          {viewMode === "list" && <span className="text-xs text-muted">{sizeLabel}</span>}
           <div className="flex items-center gap-1 text-xs text-muted truncate">
             <time
               title={formatDateTime(file.modified_at ?? file.modified_time ?? "")}
@@ -657,9 +685,13 @@ export function FileCard({
           )}
         </div>
 
-        {/* Hover actions (grid only) */}
-        {viewMode === "grid" && (
-          <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        {/* Actions: hover-revealed in grid, always visible in list rows */}
+        {(
+          <div
+            className={`flex gap-1 transition-opacity ${
+              viewMode === "list" ? "opacity-100 flex-shrink-0" : "opacity-0 group-hover:opacity-100"
+            }`}
+          >
             {onDelete && (
               <button
                 onClick={(e) => {
