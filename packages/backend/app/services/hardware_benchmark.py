@@ -99,6 +99,27 @@ class HardwareBenchmarkRunner:
         self.resource_monitor = resource_monitor
         self.persist_result = persist_result
         self._semaphore = asyncio.Semaphore(max(1, self.profile.limits.max_concurrent_benchmarks))
+        logger.info(
+            "HardwareBenchmarkRunner initialized: solo thread cap=%d, "
+            "shared thread cap=%d, max concurrent=%d",
+            self.profile.limits.torch_num_threads_solo,
+            self.profile.limits.torch_num_threads_shared_cap,
+            self.profile.limits.max_concurrent_benchmarks,
+        )
+
+    def thread_limit_for_lane(self, lane: str = "shared") -> int:
+        """Return the CPU thread limit for the given lane.
+
+        ``solo`` = the job owns the chip (full thread count).
+        ``shared`` = cap at the shared limit so concurrent jobs don't
+        oversubscribe the chip. Consumers (Ollama adapter, ComfyUI
+        adapter, ffmpeg, dataloader) should pass this to their thread
+        or process settings instead of claiming all logical cores.
+        """
+
+        if lane == "solo":
+            return self.profile.limits.torch_num_threads_solo
+        return self.profile.limits.torch_num_threads_shared_cap
 
     async def run(self, request: BenchmarkRequest) -> BenchmarkResult:
         """Run a request while enforcing the configured concurrency limit."""

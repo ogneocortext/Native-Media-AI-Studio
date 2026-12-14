@@ -86,14 +86,38 @@ class HardwareLimits(BaseModel):
     comfyui_cfg: float = 7.0
     benchmark_timeout_seconds: int = 300
     vram_safety_margin_mb: int = 1536
+    # Lane-aware CPU thread caps (ryzen-5500-cpu-playbook-2026 §2/§5).
+    # solo = the job owns the chip; shared_cap = cap when sharing the chip.
+    torch_num_threads_solo: int = 12
+    torch_num_threads_shared_cap: int = 6
+    ffmpeg_max_concurrent: int = 2
+    ffmpeg_max_concurrent_x264: int = 1
+    dataloader_workers_max: int = 2
+    max_concurrent_heavy_cpu_jobs: int = 1
+    # CUDA / precision passthrough for service consumers.
+    torch_cuda_arch_list: str = "6.1"
+    torch_cuda_alloc_conf: str = "max_split_size_mb:128,garbage_collection_threshold:0.8"
+    comfyui_precision: str = "fp16"
+    comfyui_vae_tiling: bool = True
+    comfyui_attention_slicing: bool = True
+    ollama_num_gpu: int = 99
+    ollama_max_vram_gb: int = 7
 
     @field_validator(
         "max_concurrent_benchmarks",
         "ollama_context_tokens",
         "ollama_max_output_tokens",
+        "ollama_num_gpu",
+        "ollama_max_vram_gb",
         "comfyui_width",
         "comfyui_height",
         "comfyui_steps",
+        "torch_num_threads_solo",
+        "torch_num_threads_shared_cap",
+        "ffmpeg_max_concurrent",
+        "ffmpeg_max_concurrent_x264",
+        "dataloader_workers_max",
+        "max_concurrent_heavy_cpu_jobs",
         "benchmark_timeout_seconds",
         "vram_safety_margin_mb",
     )
@@ -235,6 +259,21 @@ def _limits_for_gpu(gpus: list[GPUInfo], configured: dict[str, Any]) -> Hardware
             "comfyui_height": 512,
             "comfyui_steps": 16,
             "vram_safety_margin_mb": 768,
+            # Lane-aware thread caps (ryzen-5500-cpu-playbook-2026 §2/§5).
+            "torch_num_threads_solo": 8,
+            "torch_num_threads_shared_cap": 4,
+            "ffmpeg_max_concurrent": 1,
+            "ffmpeg_max_concurrent_x264": 1,
+            "dataloader_workers_max": 1,
+            "max_concurrent_heavy_cpu_jobs": 1,
+            # CUDA / precision passthrough for service consumers.
+            "torch_cuda_arch_list": "6.1",
+            "torch_cuda_alloc_conf": "max_split_size_mb:64,garbage_collection_threshold:0.8",
+            "comfyui_precision": "fp16",
+            "comfyui_vae_tiling": True,
+            "comfyui_attention_slicing": True,
+            "ollama_num_gpu": 99,
+            "ollama_max_vram_gb": 3,
         }
     elif total_vram_mb and total_vram_mb <= 8192:
         defaults = {
@@ -244,6 +283,21 @@ def _limits_for_gpu(gpus: list[GPUInfo], configured: dict[str, Any]) -> Hardware
             "comfyui_height": 768,
             "comfyui_steps": 20,
             "vram_safety_margin_mb": 1536,
+            # Lane-aware thread caps (ryzen-5500-cpu-playbook-2026 §2/§5).
+            "torch_num_threads_solo": 12,
+            "torch_num_threads_shared_cap": 6,
+            "ffmpeg_max_concurrent": 2,
+            "ffmpeg_max_concurrent_x264": 1,
+            "dataloader_workers_max": 2,
+            "max_concurrent_heavy_cpu_jobs": 1,
+            # CUDA / precision passthrough for service consumers.
+            "torch_cuda_arch_list": "6.1",
+            "torch_cuda_alloc_conf": "max_split_size_mb:128,garbage_collection_threshold:0.8",
+            "comfyui_precision": "fp16",
+            "comfyui_vae_tiling": True,
+            "comfyui_attention_slicing": True,
+            "ollama_num_gpu": 99,
+            "ollama_max_vram_gb": 7,
         }
     else:
         defaults = {
@@ -253,6 +307,21 @@ def _limits_for_gpu(gpus: list[GPUInfo], configured: dict[str, Any]) -> Hardware
             "comfyui_height": 1024,
             "comfyui_steps": 28,
             "vram_safety_margin_mb": 2048,
+            # Lane-aware thread caps (ryzen-5500-cpu-playbook-2026 §2/§5).
+            "torch_num_threads_solo": 16,
+            "torch_num_threads_shared_cap": 8,
+            "ffmpeg_max_concurrent": 4,
+            "ffmpeg_max_concurrent_x264": 2,
+            "dataloader_workers_max": 4,
+            "max_concurrent_heavy_cpu_jobs": 2,
+            # CUDA / precision passthrough for service consumers.
+            "torch_cuda_arch_list": "8.0",
+            "torch_cuda_alloc_conf": "max_split_size_mb:256,garbage_collection_threshold:0.8",
+            "comfyui_precision": "fp16",
+            "comfyui_vae_tiling": True,
+            "comfyui_attention_slicing": True,
+            "ollama_num_gpu": 99,
+            "ollama_max_vram_gb": 15,
         }
 
     limits_data = dict(defaults)

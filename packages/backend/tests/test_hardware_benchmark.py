@@ -230,3 +230,31 @@ def test_hardware_profile_config_is_valid_json() -> None:
     data = json.loads(config_path.read_text(encoding="utf-8"))
     assert data["version"] >= 1
     assert data["limits"]["max_concurrent_benchmarks"] == 1
+
+
+def test_hardware_limits_have_lane_aware_fields(tmp_path: Path) -> None:
+    """The reconciled config's lane/thread values land in HardwareLimits."""
+    profile = detect_hardware_profile(_profile_path(tmp_path))
+    limits = profile.limits
+
+    assert limits.torch_num_threads_solo == 12
+    assert limits.torch_num_threads_shared_cap == 6
+    assert limits.ffmpeg_max_concurrent == 2
+    assert limits.ffmpeg_max_concurrent_x264 == 1
+    assert limits.dataloader_workers_max == 2
+    assert limits.max_concurrent_heavy_cpu_jobs == 1
+    assert limits.torch_cuda_arch_list == "6.1"
+    assert limits.torch_cuda_alloc_conf == "max_split_size_mb:128,garbage_collection_threshold:0.8"
+    assert limits.comfyui_precision == "fp16"
+    assert limits.comfyui_vae_tiling is True
+    assert limits.comfyui_attention_slicing is True
+    assert limits.ollama_num_gpu == 99
+    assert limits.ollama_max_vram_gb == 7
+
+
+def test_thread_limit_for_lane_returns_solo_and_shared_caps(tmp_path: Path) -> None:
+    """thread_limit_for_lane returns solo vs shared thread caps."""
+    runner = HardwareBenchmarkRunner(_profile_path(tmp_path))
+    assert runner.thread_limit_for_lane("solo") == 12
+    assert runner.thread_limit_for_lane("shared") == 6
+    assert runner.thread_limit_for_lane() == 6  # default is shared
