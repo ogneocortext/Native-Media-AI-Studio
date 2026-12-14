@@ -93,15 +93,15 @@
       "type": "local",
       "command": [
         "uvx",
-        "mcp-for-blender@2.0.0"
+        "mcp-for-blender@2.5.0"
       ],
       "environment": {
-        "BLENDER_EXECUTABLE": "C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe",
+        "BLENDER_EXECUTABLE": "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe",
         "DISABLE_TELEMETRY": "1"
       },
       "enabled": true,
       "timeout": 300000,
-      "security_note": "Version-pinned MCP server (mcp-for-blender@2.0.0). Official PyPI package, MIT license. DISABLE_TELEMETRY=1 disables anonymous usage telemetry. GPU guard protects ComfyUI VRAM sharing. Pre-install with 'uv pip install mcp-for-blender==2.0.0' then run offline. See docs/knowledge-library/technical/npx-best-practices-2026.md."
+      "security_note": "Version-pinned MCP server (mcp-for-blender@2.5.0). Official PyPI package GPL-3.0-or-later (>=2.4.0; <=2.3.4 was MIT). DISABLE_TELEMETRY=1 disables telemetry. GPU guard protects ComfyUI VRAM sharing. 2.4+ tool surface: look/generate_3d/search_assets+import_asset/get_guide — see docs/knowledge-library/platform/blender-mcp.md."
     },
     "playwright": {
       "type": "remote",
