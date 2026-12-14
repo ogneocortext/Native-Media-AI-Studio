@@ -27,6 +27,7 @@ import { useOutputStore, formatFileSize, getOutputUrl } from "../../state/output
 import { setPendingAudioFile } from "../../utils/pendingAudio";
 import { loadWizardDraft, clearWizardDraft } from "../../utils/wizardDraft";
 import { setPendingTrack } from "../../utils/pendingTrack";
+import { visitorNameForHostname } from "../../utils/visitorIdentity";
 import { isAudioFile, probeAudioFile, formatDuration } from "../../utils/audioProbe";
 import { JobStatus } from "@shared/types";
 import type { WizardDraft } from "../../utils/wizardDraft";
@@ -138,7 +139,11 @@ export function Dashboard() {
 
   const openPicker = () => fileInputRef.current?.click();
 
-  // The Studio greets its manager by name, by time of day.
+  // The Studio greets whoever is visiting, by name, by time of day.
+  // The visitor is identified by the address the page was opened through
+  // (owner's ruling, 2026-12-14): localhost is the owner at his rig and is
+  // greeted as NeoCortext; the tailnet address is Maya.
+  const visitorName = visitorNameForHostname(window.location.hostname);
   const now = new Date();
   const dayPart =
     now.getHours() < 12 ? "morning" : now.getHours() < 18 ? "afternoon" : "evening";
@@ -152,7 +157,7 @@ export function Dashboard() {
   return (
     <div className="max-w-[900px] mx-auto p-6">
       <div className="pt-2 pb-1">
-        <p className="text-2xl font-bold tracking-tight text-[var(--color-foreground)]">Good {dayPart}, Maya 👋</p>
+        <p className="text-2xl font-bold tracking-tight text-[var(--color-foreground)]">Good {dayPart}, {visitorName} 👋</p>
         <p className="text-sm text-[var(--color-muted)] mt-1">{dateLine}</p>
       </div>
       <QuickStartBanner />

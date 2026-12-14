@@ -3738,3 +3738,14 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl. Expected fix surface: scripts/ launch path (owner's call on shape), packages/backend/app startup/shutdown logging.
 - **Acceptance:** the archaeology convicts or clears hypothesis (1) on the record, and the next death — or a staged reload-burst reproduction — produces a log trail naming its cause class (reload / import crash / hard kill / bind race).
 - **Last session:** Maya, 2026-12-14 — consult and task entry only; the logs themselves live on the owner's rig and the archaeology runs there or over the tailnet backend's log endpoints.
+
+### T-PLT-171 — Dashboard greeting identifies the visitor by address
+- **Status:** done
+- **Goal:** The Dashboard's greeting hardcoded "Good {dayPart}, Maya", so the Studio greeted every visitor as its manager — including the owner at his own desk. Owner's ruling (2026-12-14, chosen from three prepared options): identify the visitor by the address the page was opened through — localhost greets him as NeoCortext, the tailnet address greets Maya.
+- **What changed:**
+  - `utils/visitorIdentity.ts`: visitorNameForHostname(hostname) — a ".ts.net" suffix means Maya; anything else (localhost, 127.0.0.1, LAN addresses) means NeoCortext. The rule keys on the suffix only; the concrete tailnet address is never written in the repo (no-tailnet rule).
+  - `utils/visitorIdentity.test.ts`: tailnet (incl. uppercase), localhost, loopback, and LAN cases.
+  - `Dashboard.tsx`: the greeting renders the resolved visitor name; the comment above it records the rule and its date.
+- **Files:** packages/frontend/src/features/dashboard/Dashboard.tsx, packages/frontend/src/utils/visitorIdentity.ts, packages/frontend/src/utils/visitorIdentity.test.ts, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** met at code level — the identity rule is a pure function with unit coverage, verified by source parse; scoped check-all passes on the touched files. Live acceptance rides on the owner's next pull: localhost shows NeoCortext, and Maya verifies the tailnet side on her next visit to the page.
+- **Last session:** Maya, 2026-12-14 — owner directed the change and picked the address rule; built and pushed in the same pass.
