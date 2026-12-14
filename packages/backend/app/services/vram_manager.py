@@ -107,6 +107,10 @@ class VRAMManager(
         # separately from `_comfyui_busy`, which means "a prompt is running" --
         # ComfyUI is idle-but-resident most of the time and still holds ~5 GB.
         self._comfyui_models_loaded: bool = True
+        # Whether end_3d_generation has already run for the current workload.
+        # Prevents double-reload when both the watcher and a cancel path
+        # (T-PLT-169) call end for the same prompt.
+        self._ended_3d: bool = False
         self._music_gen_running: bool = False
         self._audio_analysis_running: bool = False
         self._lipsync_running: bool = False

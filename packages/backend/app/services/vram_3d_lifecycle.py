@@ -54,6 +54,7 @@ class Vram3DLifecycleMixin:
             logger.info("VRAM Manager: 3D generation starting")
             self._current_workload = GPUWorkload.RENDER_3D
             self._comfyui_busy = True
+            self._ended_3d = False
 
             vram = await self.get_vram_status()
             actions = []
@@ -129,16 +130,37 @@ class Vram3DLifecycleMixin:
         """
         Signal that 3D generation is complete.
         Reloads Ollama models if they were offloaded.
+        Idempotent: a second call for the same workload is a no-op,
+        so T-PLT-169's cancel path and the completion watcher can both
+        call it safely without double-reloading.
         Returns:
             Dict with status and actions taken
         """
         async with self._lock:
+            # Idempotency guard: if _ended_3d is True, this workload was
+            # already ended by the watcher or a cancel path. Return early
+            # to avoid double-reloading Ollama. Reset the flag when called
+            # without a preceding begin_3d_generation (e.g. in error paths
+            # or tests) so the full lifecycle runs.
+            if not self._comfyui_busy:
+                self._ended_3d = False
+            if self._ended_3d:
+                return {
+                    "success": True,
+                    "already_ended": True,
+                    "actions": [],
+                    "vram_after": await self.get_vram_status(),
+                    "ollama_loaded": self._ollama_loaded,
+                    "atomic_chat_loaded": self._atomic_chat_loaded,
+                }
+
             logger.info("VRAM Manager: 3D generation complete")
             self._current_workload = GPUWorkload.IDLE
             self._comfyui_busy = False
             # ComfyUI reloaded its models during the render (lazy load on prompt),
             # so they are resident again.
             self._comfyui_models_loaded = True
+            self._ended_3d = True
 
             vram = await self.get_vram_status()
             actions = []

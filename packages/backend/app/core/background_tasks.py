@@ -14,6 +14,7 @@ import shutil
 import time
 
 from ..adapters.registry import adapter_registry
+from ..core import comfyui_client as _cu
 from ..core.event_bus import HealthEventData, event_bus
 from ..core.logging_config import structured_logger
 from ..diagnostics.health import health_monitor
@@ -374,6 +375,114 @@ class SupervisedTaskManager:
 
 # Global supervised task manager
 _task_manager = SupervisedTaskManager()
+
+
+async def comfyui_completion_watcher() -> None:
+    """Periodically scan active 3D prompt_ids for terminal state.
+
+    When ComfyUI history shows a prompt as finished (or the prompt has
+    vanished from both queue and history), calls ``vram_manager.end_3d_generation``
+    exactly once so Ollama stays offloaded for the render's whole duration
+    and is reloaded only after the terminal state.
+
+    Idempotent: ``end_3d_generation`` guards against double calls, so the
+    watcher and T-PLT-169's cancel path can safely share it.
+    """
+    from ..api.integrations_comfyui import _active_3d_prompts
+    from ..core.comfyui_client import fetch_history, fetch_queue
+    from ..services.vram_manager import vram_manager
+
+    logger.info("ComfyUI completion watcher started")
+    _recovered = False
+    while True:
+        try:
+            await asyncio.sleep(5)
+
+            base_url = None
+            try:
+                from ..core.config import config as _cfg
+                base_url = _cfg.comfyui_url
+            except Exception:
+                pass
+            if not base_url:
+                continue
+
+            if not _recovered:
+                # Startup recovery: re-register any prompts still running in
+                # ComfyUI's queue after a backend restart, so the watcher can
+                # track them to completion. If none are running, residents
+                # stay offloaded until the next submission cycle.
+                try:
+                    queue_data = await fetch_queue(base_url, timeout=5)
+                    running = queue_data.get("queue_running", queue_data.get("running", []))
+                    for item in running:
+                        item_id = None
+                        if isinstance(item, list) and len(item) > 1:
+                            item_id = item[1]
+                        elif isinstance(item, dict):
+                            item_id = item.get("id") or item.get("prompt_id") or item.get("task_id")
+                        if item_id and item_id not in _active_3d_prompts:
+                            _active_3d_prompts.add(item_id)
+                            logger.info(
+                                "Startup recovery: re-registered running prompt",
+                                prompt_id=item_id,
+                            )
+                    if not _active_3d_prompts:
+                        logger.info(
+                            "Startup recovery: no running 3D prompts; "
+                            "residents stay offloaded until next submission"
+                        )
+                except Exception as exc:
+                    logger.warning("Startup recovery queue check failed: %s", exc)
+                _recovered = True
+                continue
+
+            if not _active_3d_prompts:
+                continue
+
+            # Snapshot the active set so we can modify it during iteration
+            for prompt_id in list(_active_3d_prompts):
+                try:
+                    # Check queue first - if still running or pending, keep watching
+                    queue_data = await fetch_queue(base_url, timeout=5)
+                    in_queue = (
+                        _cu.find_queue_entry(queue_data, prompt_id) is not None
+                    )
+
+                    # Check history - if present, terminal
+                    history = await fetch_history(base_url, prompt_id, timeout=5)
+                    in_history = bool(history)
+
+                    if in_queue:
+                        continue  # Still running or queued
+
+                    if in_history:
+                        # Terminal state in history
+                        await vram_manager.end_3d_generation()
+                        _active_3d_prompts.discard(prompt_id)
+                        logger.info(
+                            "3D generation complete via watcher",
+                            prompt_id=prompt_id,
+                        )
+                        continue
+
+                    # Not in queue and not in history - vanished, treat as terminal
+                    await vram_manager.end_3d_generation()
+                    _active_3d_prompts.discard(prompt_id)
+                    logger.warning(
+                        "3D prompt vanished from queue and history, treating as terminal",
+                        prompt_id=prompt_id,
+                    )
+                except Exception as exc:
+                    logger.warning(
+                        "Watcher error for prompt %s: %s", prompt_id, exc
+                    )
+        except asyncio.CancelledError:
+            logger.info("ComfyUI completion watcher cancelled")
+            break
+        except Exception as exc:
+            structured_logger.error("watcher.crashed", error=str(exc))
+            await asyncio.sleep(5)
 
 
 async def _cancel_background_tasks():

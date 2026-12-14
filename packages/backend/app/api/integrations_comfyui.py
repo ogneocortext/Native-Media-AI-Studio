@@ -34,6 +34,12 @@ logger = logging.getLogger(__name__)
 # Router without prefix - included by main.py with prefix "/api/integrations"
 router = APIRouter(tags=["Integrations-ComfyUI"])
 
+# Active 3D generation prompt_ids awaiting completion. The completion watcher
+# (registered in main.py lifespan) polls ComfyUI history for these and calls
+# end_3d_generation exactly once when each reaches a terminal state. Populated
+# at submit, drained by the watcher.
+_active_3d_prompts: set[str] = set()
+
 
 @router.get("/models/status")
 async def get_models_status() -> dict:
@@ -376,6 +382,12 @@ async def generate_image(service_name: str, request: ImageGenerationRequest) -> 
             # Make sure the preview websocket listener is running so the
             # page's Live Preview receives decode frames for this prompt.
             _cu.ensure_preview_listener(config.comfyui_url)
+            # Register the prompt with the completion watcher. The watcher
+            # (not this request) calls end_3d_generation when ComfyUI history
+            # shows a terminal state, so Ollama stays offloaded for the
+            # render's whole duration instead of being reloaded seconds after
+            # submit.
+            _active_3d_prompts.add(prompt_id)
             return {
                 "success": True,
                 "prompt_id": prompt_id,
@@ -383,18 +395,17 @@ async def generate_image(service_name: str, request: ImageGenerationRequest) -> 
                 "message": f"Generation started. Poll /api/integrations/comfyui/progress/{prompt_id} for progress.",
             }
         finally:
-            # VRAM postflight: reload Ollama after ComfyUI generation
-            from ..services.vram_manager import vram_manager
-
-            vram_cleanup = await vram_manager.end_3d_generation()
-            logger.debug("VRAM post-ComfyUI generation: %s", vram_cleanup)
+            # NOTE: end_3d_generation is NOT called here. It is called by the
+            # completion watcher when ComfyUI history shows a terminal state.
+            # Calling it here would reload Ollama seconds after submit, before
+            # ComfyUI has even started sampling (T-PLT-168 defect).
+            pass
     except Exception as e:
         logger.debug("exception in generate_image: %s", e)
         logger.error("Generate endpoint error: %s", e, exc_info=True)
-        # Ensure Ollama is reloaded even on error
+        # Ensure Ollama is reloaded even on error when begin ran but submit
+        # never returned a prompt_id (nothing to watch).
         try:
-            from ..services.vram_manager import vram_manager
-
             await vram_manager.end_3d_generation()
         except Exception:
             pass

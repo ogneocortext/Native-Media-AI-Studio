@@ -46,6 +46,7 @@ from .core.background_tasks import (
     _on_job_update,
     _task_manager,
     adapter_health_loop,
+    comfyui_completion_watcher,
     comfyui_output_sync_loop,
     health_broadcast_loop,
 )
@@ -296,6 +297,12 @@ async def lifespan(app: FastAPI):
         coro_factory=comfyui_output_sync_loop,
         restart_on_failure=True,
         restart_delay=30.0,
+    )
+    _task_manager.add_task(
+        name="comfyui_completion_watcher",
+        coro_factory=comfyui_completion_watcher,
+        restart_on_failure=True,
+        restart_delay=5.0,
     )
     await _task_manager.start_all()
     logger.info("Health broadcast background task started")
