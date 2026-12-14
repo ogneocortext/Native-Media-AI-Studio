@@ -349,6 +349,34 @@ const SCHEDULER_OPTIONS: { value: string; label: string }[] = [
   { value: "ddim_uniform", label: "DDIM Uniform" },
 ];
 
+// Fine-Tune choices (T-PLT-183). The lists must include the knowledge
+// library's training-aligned values, not only generic round sizes: the
+// Animagine recipe runs 832x1216 at 32 steps (model-card band 25-28), and
+// before this the selects offered none of 32, 832, or 1216, so the page
+// could not reproduce a single known-good generation on this rig. The
+// dimension list is symmetric so every training-aligned size in the KB
+// resolution table (640/768/832/896/1024/1152/1216/1344/1536, portrait and
+// landscape) is reachable on both axes; the smaller generic sizes stay for
+// the non-SDXL models.
+const STEP_OPTIONS: { value: number; label: string }[] = [
+  { value: 10, label: "10 (fast)" },
+  { value: 20, label: "20 (balanced)" },
+  { value: 25, label: "25 (fine)" },
+  { value: 28, label: "28 (Animagine band)" },
+  { value: 30, label: "30 (quality)" },
+  { value: 32, label: "32 (house recipe)" },
+  { value: 40, label: "40 (detailed)" },
+  { value: 50, label: "50 (max)" },
+];
+
+const WIDTH_OPTIONS: number[] = [
+  432, 512, 576, 640, 768, 832, 896, 1024, 1152, 1216, 1344, 1536,
+];
+
+const HEIGHT_OPTIONS: number[] = [
+  328, 432, 512, 576, 640, 768, 832, 896, 1024, 1152, 1216, 1344, 1536,
+];
+
 const colorMap: Partial<Record<string, PresetColors>> = {
   amber: {
     bg: "bg-amber-500/10",
@@ -879,12 +907,11 @@ export function ImageGeneration() {
                   value={options.steps}
                   onChange={(e) => setOptions({ ...options, steps: Number(e.target.value) })}
                 >
-                  <option value={10}>10 (fast)</option>
-                  <option value={20}>20 (balanced)</option>
-                  <option value={25}>25 (fine)</option>
-                  <option value={30}>30 (quality)</option>
-                  <option value={40}>40 (detailed)</option>
-                  <option value={50}>50 (max)</option>
+                  {STEP_OPTIONS.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -910,11 +937,11 @@ export function ImageGeneration() {
                   value={options.width}
                   onChange={(e) => setOptions({ ...options, width: Number(e.target.value) })}
                 >
-                  <option value={432}>432</option>
-                  <option value={512}>512</option>
-                  <option value={576}>576</option>
-                  <option value={768}>768</option>
-                  <option value={1024}>1024</option>
+                  {WIDTH_OPTIONS.map((w) => (
+                    <option key={w} value={w}>
+                      {w}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -925,12 +952,11 @@ export function ImageGeneration() {
                   value={options.height}
                   onChange={(e) => setOptions({ ...options, height: Number(e.target.value) })}
                 >
-                  <option value={328}>328</option>
-                  <option value={432}>432</option>
-                  <option value={512}>512</option>
-                  <option value={576}>576</option>
-                  <option value={768}>768</option>
-                  <option value={1024}>1024</option>
+                  {HEIGHT_OPTIONS.map((h) => (
+                    <option key={h} value={h}>
+                      {h}
+                    </option>
+                  ))}
                 </select>
               </div>
 
