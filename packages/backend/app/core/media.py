@@ -6,8 +6,10 @@ Extracted from packages/backend/app/core/database.py (was 4121 lines).
 
 from __future__ import annotations
 
+import shutil
 import uuid
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from .connection import get_db
@@ -325,8 +327,126 @@ def get_all_item_tags() -> dict[str, list[dict]]:
     return out
 
 
+
+# ---------------------------------------------------------------------------
+# Trash file operations (T-PLT-175)
+#
+# Trash is physical, not bookkeeping: a trashed item's file lives under
+# ``<output_dir>/trash/<relative_path>`` (a scanner-excluded dir), restore
+# moves it back, and purge deletes it. Rows written before T-PLT-175 never
+# moved their file; every operation below therefore checks both the trash
+# location and the live location, so legacy rows behave correctly too.
+# ---------------------------------------------------------------------------
+
+
+def _output_base() -> Path:
+    from .config import config
+
+    return Path(config.output_dir).resolve()
+
+
+def _live_file(relative_path: str) -> Path | None:
+    """The item's file at its library location, or None on a bad path."""
+    from .paths import resolve_within
+
+    if relative_path.startswith("trash/"):
+        return None
+    try:
+        return resolve_within(_output_base(), relative_path)
+    except ValueError:
+        return None
+
+
+def _trash_file(relative_path: str) -> Path | None:
+    """Where a trashed item's file is parked, or None on a bad path."""
+    from .paths import resolve_within
+
+    try:
+        return resolve_within(_output_base() / "trash", relative_path)
+    except ValueError:
+        return None
+
+
+def _relocate(src: Path, dst: Path) -> None:
+    """Move ``src`` to ``dst`` with its sidecars; an existing ``dst`` goes.
+
+    Sidecar pairing reuses the outputs scanner's rename pairs (the single
+    source for which sidecars belong to a media file), imported lazily to
+    keep core free of api-layer imports at module load.
+    """
+    from ..api.outputs_scanner import _sidecar_rename_pairs
+
+    pairs = [(src, dst)]
+    pairs.extend(
+        (old, new) for old, new in _sidecar_rename_pairs(src, dst) if old != src
+    )
+    for old, new in pairs:
+        if not old.exists() or not old.is_file():
+            continue
+        new.parent.mkdir(parents=True, exist_ok=True)
+        if new.exists():
+            new.unlink()
+        shutil.move(str(old), str(new))
+
+
+def _delete_file_and_sidecars(full_path: Path) -> None:
+    """Unlink a media file and its sidecars (best effort per sidecar)."""
+    from ..api.outputs_scanner import _sidecar_candidates
+
+    for cand in [full_path, *_sidecar_candidates(full_path)]:
+        try:
+            if cand.exists() and cand.is_file():
+                cand.unlink()
+        except OSError:
+            pass
+
+
+def _delete_item_files(relative_path: str) -> None:
+    """Delete a trashed item's file wherever it currently sits.
+
+    Checks the trash location first, then the live location (legacy rows).
+    A generated image (``images/NativeMediaAI_*``) also loses its source
+    copy in the ComfyUI output tree: the output sync would otherwise copy
+    it straight back into the library, and purge would not be final.
+    """
+    for candidate in (_trash_file(relative_path), _live_file(relative_path)):
+        if candidate is not None and candidate.exists() and candidate.is_file():
+            _delete_file_and_sidecars(candidate)
+            break
+    if relative_path.startswith("images/"):
+        name = Path(relative_path).name
+        if name.startswith("NativeMediaAI_"):
+            from .paths import comfyui_output_dir
+
+            try:
+                src_dir = comfyui_output_dir()
+                if src_dir.exists():
+                    for src in src_dir.rglob(name):
+                        if src.is_file():
+                            try:
+                                src.unlink()
+                            except OSError:
+                                pass
+            except Exception:
+                pass
+
+
+def trashed_paths() -> set[str]:
+    """Every relative_path currently in the trash (the output sync's skip set)."""
+    with get_db() as conn:
+        rows = conn.execute("SELECT relative_path FROM media_trash").fetchall()
+        return {r["relative_path"] for r in rows}
+
 def move_to_trash(relative_path: str, file_type: str, retention_days: int = 30) -> bool:
-    """Move a media item to trash (soft delete). Returns True if moved."""
+    """Move a media item to trash: its file is parked under output/trash/.
+
+    Returns True once the trash record is written. A missing file (a row
+    for an item whose file already vanished) still records, as before.
+    """
+    src = _live_file(relative_path)
+    dst = _trash_file(relative_path)
+    if src is not None and dst is not None and src.exists() and src.is_file():
+        _relocate(src, dst)
     now = datetime.now()
     expires_at = (now.timestamp() + retention_days * 86400) * 1000
     expires_iso = datetime.fromtimestamp(expires_at / 1000).isoformat()
@@ -359,21 +479,49 @@ def list_trash() -> list[dict]:
 
 
 def restore_from_trash(relative_path: str) -> bool:
-    """Remove an item from trash (cancel soft delete). Returns True if restored."""
+    """Return a trashed item: its file moves back to the library location.
+
+    Returns False when the item is not in trash, or when a different file
+    now sits at the library location (restoring would overwrite it).
+    Legacy rows (file never moved) simply lose their record.
+    """
     with get_db() as conn:
-        cursor = conn.execute("DELETE FROM media_trash WHERE relative_path = ?", (relative_path,))
-        return cursor.rowcount > 0
+        row = conn.execute(
+            "SELECT 1 FROM media_trash WHERE relative_path = ?", (relative_path,)
+        ).fetchone()
+    if row is None:
+        return False
+    src = _trash_file(relative_path)
+    dst = _live_file(relative_path)
+    if src is not None and dst is not None and src.exists() and src.is_file():
+        if dst.exists():
+            return False
+        _relocate(src, dst)
+    with get_db() as conn:
+        conn.execute("DELETE FROM media_trash WHERE relative_path = ?", (relative_path,))
+    return True
 
 
 def purge_from_trash(relative_path: str) -> bool:
-    """Permanently mark a trashed item as gone (bookkeeping only)."""
+    """Permanently delete a trashed item: its file is unlinked, then the
+    record is dropped. Returns False when the item is not in trash."""
     with get_db() as conn:
-        cursor = conn.execute("DELETE FROM media_trash WHERE relative_path = ?", (relative_path,))
-        return cursor.rowcount > 0
+        row = conn.execute(
+            "SELECT 1 FROM media_trash WHERE relative_path = ?", (relative_path,)
+        ).fetchone()
+    if row is None:
+        return False
+    _delete_item_files(relative_path)
+    with get_db() as conn:
+        conn.execute("DELETE FROM media_trash WHERE relative_path = ?", (relative_path,))
+    return True
 
 
 def empty_trash() -> int:
-    """Clear every trashed item. Returns count removed."""
+    """Purge every trashed item, files included. Returns count removed."""
+    paths = trashed_paths()
+    for relative_path in paths:
+        _delete_item_files(relative_path)
     with get_db() as conn:
         cursor = conn.execute("DELETE FROM media_trash")
         return int(cursor.rowcount or 0)
@@ -383,10 +531,16 @@ def purge_expired_trash() -> int:
     """Purge trash records whose retention period has expired.
 
     Returns the count removed. Honors the 30-day (or configured) retention:
-    once ``expires_at`` is reached the bookkeeping record is dropped. The
-    underlying file is never touched by this function.
+    once ``expires_at`` is reached the item's file is deleted along with
+    its record (T-PLT-175: expiry is a real purge, not just bookkeeping).
     """
     now = datetime.now().isoformat()
+    with get_db() as conn:
+        rows = conn.execute(
+            "SELECT relative_path FROM media_trash WHERE expires_at <= ?", (now,)
+        ).fetchall()
+    for row in rows:
+        _delete_item_files(row["relative_path"])
     with get_db() as conn:
         cursor = conn.execute("DELETE FROM media_trash WHERE expires_at <= ?", (now,))
         return int(cursor.rowcount or 0)

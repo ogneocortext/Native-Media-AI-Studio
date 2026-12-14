@@ -23,6 +23,7 @@ if str(BACKEND_ROOT) not in sys.path:
 from app.core import connection as connection_module  # noqa: E402
 from app.core import database as database_module  # noqa: E402
 from app.core import migrations as migrations_module  # noqa: E402
+from app.core.config import config as app_config  # noqa: E402
 from app.main import app  # noqa: E402
 
 
@@ -293,3 +294,116 @@ async def test_trash_purge_expired_on_list(media_db, client):
 
     res = await client.get("/api/media-library/trash")
     assert all(t["relative_path"] != expired_path for t in res.json())
+
+
+# ---------------------------------------------------------------------------
+# T-PLT-175: trash is physical — the file moves, restore moves it back,
+# purge deletes it. Before this, every verb only edited the trash table.
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def output_dir(monkeypatch, tmp_path):
+    """Point the library's output dir at a throwaway tree."""
+    out = tmp_path / "output"
+    (out / "images").mkdir(parents=True)
+    monkeypatch.setattr(app_config, "output_dir", str(out))
+    return out
+
+
+def _make_file(base: Path, rel: str, content: bytes = b"img") -> Path:
+    p = base / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(content)
+    return p
+
+
+@pytest.mark.asyncio
+async def test_trash_moves_file_and_restore_brings_it_back(client, output_dir):
+    live = _make_file(output_dir, "images/pic.png")
+    _make_file(output_dir, "images/pic.png.json", b"{}")  # sidecar follows
+    parked = output_dir / "trash" / "images" / "pic.png"
+
+    res = await client.post(
+        "/api/media-library/trash", json={"relative_path": "images/pic.png"}
+    )
+    assert res.status_code == 201
+    assert not live.exists(), "trashing must move the file out of the library"
+    assert parked.exists(), "the file is parked under output/trash/"
+    assert (output_dir / "trash" / "images" / "pic.png.json").exists()
+
+    res = await client.post("/api/media-library/trash/images/pic.png/restore")
+    assert res.status_code == 200
+    assert res.json()["restored"] is True
+    assert live.exists(), "restore moves the file back"
+    assert not parked.exists()
+
+
+@pytest.mark.asyncio
+async def test_trash_purge_deletes_the_parked_file(client, output_dir):
+    _make_file(output_dir, "images/gone.png")
+    await client.post(
+        "/api/media-library/trash", json={"relative_path": "images/gone.png"}
+    )
+    parked = output_dir / "trash" / "images" / "gone.png"
+    assert parked.exists()
+
+    res = await client.delete("/api/media-library/trash/images/gone.png")
+    assert res.status_code == 204
+    assert not parked.exists(), "purge unlinks the parked file"
+
+
+@pytest.mark.asyncio
+async def test_trash_purge_legacy_row_deletes_live_file(client, output_dir, media_db):
+    """Rows written before T-PLT-175 never moved their file; purging one
+    must still delete the file where it sits."""
+    live = _make_file(output_dir, "images/legacy.png")
+    now = datetime.now(UTC)
+    with connection_module.get_connection() as conn:
+        conn.execute(
+            "INSERT INTO media_trash (relative_path, file_type, deleted_at, expires_at) "
+            "VALUES (?, ?, ?, ?)",
+            ("images/legacy.png", "image", now.isoformat(),
+             (now + timedelta(days=30)).isoformat()),
+        )
+
+    res = await client.delete("/api/media-library/trash/images/legacy.png")
+    assert res.status_code == 204
+    assert not live.exists()
+
+
+@pytest.mark.asyncio
+async def test_trash_expired_purge_deletes_the_file(client, output_dir, media_db):
+    _make_file(output_dir, "images/old.png")
+    await client.post(
+        "/api/media-library/trash", json={"relative_path": "images/old.png"}
+    )
+    parked = output_dir / "trash" / "images" / "old.png"
+    assert parked.exists()
+    now = datetime.now(UTC)
+    with connection_module.get_connection() as conn:
+        conn.execute(
+            "UPDATE media_trash SET expires_at = ? WHERE relative_path = ?",
+            ((now - timedelta(days=1)).isoformat(), "images/old.png"),
+        )
+
+    res = await client.post("/api/media-library/trash/purge-expired")
+    assert res.status_code == 200
+    assert res.json()["removed"] == 1
+    assert not parked.exists(), "expiry is a real purge, not just bookkeeping"
+
+
+@pytest.mark.asyncio
+async def test_restore_refuses_to_clobber_a_new_file(client, output_dir):
+    _make_file(output_dir, "images/clash.png", b"old")
+    await client.post(
+        "/api/media-library/trash", json={"relative_path": "images/clash.png"}
+    )
+    _make_file(output_dir, "images/clash.png", b"new")  # regenerated meanwhile
+
+    res = await client.post("/api/media-library/trash/images/clash.png/restore")
+    assert res.status_code == 200
+    assert res.json()["restored"] is False
+    assert (output_dir / "images" / "clash.png").read_bytes() == b"new"
+    res = await client.get("/api/media-library/trash")
+    assert any(t["relative_path"] == "images/clash.png" for t in res.json())

@@ -371,7 +371,8 @@ async def move_item_to_trash(
     body: CollectionItemAction,
     retention_days: int = Query(30, ge=1, le=365),
 ) -> TrashItemResponse:
-    """Soft-delete a media item into the trash queue."""
+    """Move a media item into the trash (its file is parked under
+    output/trash/ until restored or purged)."""
     file_type = get_file_type(body.relative_path)
     ok = move_to_trash(body.relative_path, file_type, retention_days=retention_days)
     if not ok:
@@ -415,7 +416,7 @@ async def purge_expired_trash_endpoint() -> TrashEmptyResponse:
 async def restore_item(
     relative_path: str = PathParam(..., description="Library relative_path"),
 ) -> TrashRestoreResponse:
-    """Cancel a soft delete (return item from trash)."""
+    """Return a trashed item: its file moves back to the library."""
     restored = restore_from_trash(relative_path)
     return TrashRestoreResponse(relative_path=relative_path, restored=restored)
 
@@ -424,13 +425,13 @@ async def restore_item(
 async def purge_item(
     relative_path: str = PathParam(..., description="Library relative_path"),
 ) -> None:
-    """Permanently remove a trashed item's trash record (bookkeeping only)."""
+    """Permanently delete a trashed item, file included."""
     if not purge_from_trash(relative_path):
         raise HTTPException(status_code=404, detail="Item not in trash")
 
 
 @router.delete("/trash", response_model=TrashEmptyResponse)
 async def empty_trash_endpoint() -> TrashEmptyResponse:
-    """Clear every trashed item."""
+    """Purge every trashed item, files included."""
     removed = empty_trash()
     return TrashEmptyResponse(removed=removed)

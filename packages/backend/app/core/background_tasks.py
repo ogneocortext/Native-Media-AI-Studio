@@ -184,6 +184,7 @@ async def comfyui_output_sync_loop():
     which otherwise stay invisible to the outputs scanner by design.
     """
     from .config import PROJECT_ROOT
+    from .media import trashed_paths
     from .paths import comfyui_output_dir
 
     dest_dir = PROJECT_ROOT / "output" / "images"
@@ -191,12 +192,21 @@ async def comfyui_output_sync_loop():
         try:
             src_dir = comfyui_output_dir()
             if src_dir.exists():
+                # Trashed items stay trashed (T-PLT-175): without this skip
+                # the sync would copy a deleted generated image straight
+                # back into the library on the next pass.
+                try:
+                    trashed = trashed_paths()
+                except Exception:
+                    trashed = set()
                 dest_dir.mkdir(parents=True, exist_ok=True)
                 now = time.time()
                 for src in src_dir.rglob("*"):
                     if not src.is_file() or src.suffix.lower() not in _COMFYUI_IMAGE_EXTENSIONS:
                         continue
                     if not src.name.startswith(_COMFYUI_IMAGE_PREFIX):
+                        continue
+                    if f"images/{src.name}" in trashed:
                         continue
                     # Skip files still being written.
                     if now - src.stat().st_mtime < _COMFYUI_IMAGE_SYNC_SETTLE_SECONDS:

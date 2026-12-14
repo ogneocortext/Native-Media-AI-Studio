@@ -1,5 +1,5 @@
 /**
- * TrashPanel — soft-delete trash. Shows trashed media items with restore /
+ * TrashPanel — trash. Shows trashed media items with restore /
  * purge actions and an empty-trash option.
  */
 import { useState, useEffect } from "react";
@@ -75,7 +75,7 @@ export function TrashPanel({
         </div>
 
         <div className="p-4 text-xs text-muted">
-          Items here were soft-deleted and can be restored. Use Purge to permanently remove a trash
+          Items here were moved to the trash and can be restored. Use Purge to permanently remove a trash
           record.
         </div>
 

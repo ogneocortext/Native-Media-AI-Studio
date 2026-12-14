@@ -40,7 +40,7 @@ _SCAN_EXCLUDE_DIRS = frozenset({
     "benchmarks", "cache", "fingerprints", "image-tests",
     "interaction-audit", "kb-context-cache", "kb-embed-cache", "logs",
     "metadata", "qa", "runtime", "scratch", "screenshots", "setup-env",
-    "structure", "tests", "thumbnails", "uploads", "workflows",
+    "structure", "tests", "thumbnails", "trash", "uploads", "workflows",
 })
 
 # Frame-sequence dumps (frame_0001.png, f000123.png) are pipeline
