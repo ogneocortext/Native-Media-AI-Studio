@@ -11,10 +11,8 @@ import { useState } from "react";
 import { ZoomIn, Loader2, Check, AlertTriangle, Download } from "lucide-react";
 import { upscaleImage, type UpscaleResponse } from "../../services/api";
 import { getOutputUrl } from "../../utils/url";
-import {
-  comfyStatusLabel,
-  useComfyActiveProgress,
-} from "../../hooks/useComfyActiveProgress";
+import { useComfyActiveProgress } from "../../hooks/useComfyActiveProgress";
+import { ComfyProgressBar } from "../../components/common/ComfyProgressBar";
 
 interface Props {
   imagePath: string; // output-relative path, e.g. "images/foo.png"
@@ -91,9 +89,7 @@ export function UpscalePanel({ imagePath, onComplete }: Props) {
         )}
       </button>
 
-      {running && (
-        <p className="mt-2 text-[11px] text-muted text-center">{comfyStatusLabel(jobProgress)}</p>
-      )}
+      {running && <ComfyProgressBar progress={jobProgress} />}
 
       {error && (
         <p className="mt-3 text-xs text-red-400 flex items-center gap-1.5">

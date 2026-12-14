@@ -205,3 +205,4 @@ export { EmptySection } from "./EmptySection";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { ToggleSwitch } from "./ToggleSwitch";
 export { ServiceOfflineBanner } from "./ServiceOfflineBanner";
+export { ComfyProgressBar } from "./ComfyProgressBar";

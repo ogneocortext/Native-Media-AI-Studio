@@ -40,6 +40,7 @@ import { listCollectionItems, setNsfwFlag } from "../../services/api";
 import type { MediaProbeResponse } from "../../services/api/media";
 import { EmptySection } from "../../components/common";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
+import { UpscalePanel } from "./UpscalePanel";
 import { formatFileSize, formatDateTime } from "../../utils/format";
 import { audioEntryLabel } from "../../state/audioNaming";
 import { DS } from "../../styles/designSystem";
@@ -1126,6 +1127,18 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                   </p>
                 )}
               </div>
+
+              {/* Upscale — the panel was built for this view but never
+                  mounted (T-PLT-174). Images only; keyed by file so its
+                  state resets per item, and a completed upscale refreshes
+                  the grid so the new file appears. */}
+              {selectedFile.file_type === "image" && (
+                <UpscalePanel
+                  key={selectedFile.relative_path || selectedFile.filename}
+                  imagePath={selectedFile.relative_path || selectedFile.filename}
+                  onComplete={() => void refetchFiles()}
+                />
+              )}
 
               <div className="mt-4 flex flex-wrap gap-2">
                 {(selectedFile.file_type === "audio" ||

@@ -19,10 +19,8 @@ import { Link } from "react-router-dom";
 import { getApiBase, fetchWithTimeout } from "@/services/api/core";
 import { type UpscaleResponse } from "@/services/api";
 import { getOutputUrl } from "@/utils/url";
-import {
-  comfyStatusLabel,
-  useComfyActiveProgress,
-} from "@/hooks/useComfyActiveProgress";
+import { useComfyActiveProgress } from "@/hooks/useComfyActiveProgress";
+import { ComfyProgressBar } from "@/components/common/ComfyProgressBar";
 import styles from "./UpscalePage.module.css";
 
 type UpscaleModel = "4x-UltraSharp.pth" | "4x-ClearRealityV1.safetensors";
@@ -37,15 +35,6 @@ export function UpscalePage() {
   const [result, setResult] = useState<UpscaleResponse | null>(null);
   const [processing, setProcessing] = useState(false);
   const jobProgress = useComfyActiveProgress("upscale", processing);
-  // Progress shows as a bar, not a percentage (owner preference, 2026-12-14):
-  // while the run reports a percent the bar is determinate and the text line
-  // drops the number; other phases keep their plain status label.
-  const progressPercent =
-    jobProgress?.status === "running" && jobProgress.percent != null
-      ? Math.min(100, Math.max(0, jobProgress.percent))
-      : null;
-  const statusLabel =
-    progressPercent != null ? "Running" : comfyStatusLabel(jobProgress);
   const [error, setError] = useState<string | null>(null);
 
   const [model, setModel] = useState<UpscaleModel>("4x-UltraSharp.pth");
@@ -281,32 +270,7 @@ export function UpscalePage() {
             >
               {processing ? "Upscaling…" : "Upscale Image"}
             </button>
-            {processing && (
-              <div className={styles.progressBlock}>
-                <div
-                  className={styles.progressTrack}
-                  role="progressbar"
-                  aria-label="Upscale progress"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={
-                    progressPercent != null ? Math.round(progressPercent) : undefined
-                  }
-                >
-                  {progressPercent != null ? (
-                    <div
-                      className={styles.progressFill}
-                      style={{ width: `${progressPercent}%` }}
-                    />
-                  ) : (
-                    <div
-                      className={`${styles.progressFill} ${styles.progressFillIndeterminate}`}
-                    />
-                  )}
-                </div>
-                <p className={styles.processingNotice}>{statusLabel}</p>
-              </div>
-            )}
+            {processing && <ComfyProgressBar progress={jobProgress} />}
           </div>
         </div>
       </div>

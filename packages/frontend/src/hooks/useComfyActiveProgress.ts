@@ -41,6 +41,13 @@ export function comfyStatusLabel(p: ComfyActiveProgress | null): string {
  * ("gen3d", "upscale"). Polls every 2.5s while `active`; returns null when
  * idle so callers can fall back to elapsed-time estimates.
  */
+/** The status label without the percentage, for surfaces that render
+ *  the percent as a progress bar instead (owner preference, 2026-12-14). */
+export function comfyPhaseLabel(p: ComfyActiveProgress | null): string {
+  if (p?.status === "running" && p.percent != null) return "Running";
+  return comfyStatusLabel(p);
+}
+
 export function useComfyActiveProgress(
   kind: string | null,
   active: boolean,
