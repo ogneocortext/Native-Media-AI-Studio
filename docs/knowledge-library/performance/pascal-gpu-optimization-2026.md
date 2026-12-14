@@ -192,6 +192,47 @@ The desktop display burns ~1.4GB VRAM if driven by the NVIDIA GPU. **Note:** Thi
 
 ---
 
+## 8a. ComfyUI Dynamic VRAM (v0.18+, 2026-03-25+) (new 2026-12-14)
+
+ComfyUI v0.18.0+ ships **Dynamic VRAM** by default on NVIDIA GPUs — a custom
+PyTorch VRAM allocator that replaces the old model-offloading approach:
+
+| Aspect | Old model management | Dynamic VRAM |
+|--------|---------------------|--------------|
+| Unloading | `POST /free` to drop weights from VRAM to RAM | Uncommitted memory allocations held for model lifetime |
+| `--lowvram` | Splits model loading, streams parts from RAM | **Ignored** (no effect when Dynamic VRAM is active) |
+| `--novram` | Keeps weights in CPU, moves active compute to GPU | Last resort, 50–70% slower |
+| `--normalvram` | Forces standard mode | Use only when Dynamic VRAM causes fragmentation OOM |
+| `--reserve-vram N` | Reserves N GB for OS | Still works, reserve 2–4 GB recommended |
+| `--preview-method none` | Disables preview generation | Still recommended (~0.5–1 GB saved) |
+
+**Behavioral changes on Pascal:**
+
+- ComfyUI no longer unloads models from VRAM back to RAM. Instead, weights
+  are held in uncommitted (pageable) memory. Windows can reclaim this memory
+  when needed, but ComfyUI doesn't push to pagefile.
+- Model loaders execute almost instantly (safetensors mapped to uncommitted
+  memory, assigned by pointer).
+- VRAM utilization appears higher — this is normal, indicating effective use.
+- OOM from insufficient weight offloading "should be fully resolved" per
+  ComfyUI blog, but fragmentation-related OOM is still possible on some
+  workflows.
+
+**Launch flag guidance for this rig:**
+
+```
+--vram-headroom 2 --preview-method none --disable-smart-memory
+--disable-pinned-memory --use-split-cross-attention --force-fp32
+```
+
+- `--force-fp32` is required (FP16 VAE overflows to black images on Pascal;
+  see [[comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026]])
+- `--disable-smart-memory` was A/B-verified 2026-11-29: same speed,
+  ~1.5 GB lower peak VRAM, ~4.5 GB lower idle VRAM vs smart-memory ON
+- Do **not** pass `--lowvram` — it's ignored when Dynamic VRAM is active
+
+---
+
 ## 9. ACE-Step Tier 3 Configuration (GTX 1070 Ti)
 
 ```python

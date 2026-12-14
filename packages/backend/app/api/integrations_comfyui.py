@@ -8,6 +8,7 @@ by main.py.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from pathlib import Path
@@ -38,7 +39,10 @@ router = APIRouter(tags=["Integrations-ComfyUI"])
 # (registered in main.py lifespan) polls ComfyUI history for these and calls
 # end_3d_generation exactly once when each reaches a terminal state. Populated
 # at submit, drained by the watcher.
+# Guarded by _active_3d_prompts_lock because the set is accessed from both
+# request handlers and the watcher background task (concurrent coroutines).
 _active_3d_prompts: set[str] = set()
+_active_3d_prompts_lock: asyncio.Lock = asyncio.Lock()
 
 
 @router.get("/models/status")
@@ -387,7 +391,8 @@ async def generate_image(service_name: str, request: ImageGenerationRequest) -> 
             # shows a terminal state, so Ollama stays offloaded for the
             # render's whole duration instead of being reloaded seconds after
             # submit.
-            _active_3d_prompts.add(prompt_id)
+            async with _active_3d_prompts_lock:
+                _active_3d_prompts.add(prompt_id)
             return {
                 "success": True,
                 "prompt_id": prompt_id,

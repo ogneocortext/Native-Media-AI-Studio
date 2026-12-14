@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any
 from .vram_adapters import (
     _comfyui_is_idle,
     _comfyui_is_idle_sync,
+    _comfyui_models_loaded,
     _comfyui_queue_depth_sync,
     _reload_ollama_models,
     _reload_ollama_models_sync,
@@ -137,7 +138,8 @@ class VRAMManager(
         self._init_thresholds()
 
     async def sync_resident_state(self) -> None:
-        """Reconcile _ollama_loaded / _atomic_chat_loaded with /api/ps reality.
+        """Reconcile _ollama_loaded / _atomic_chat_loaded / _comfyui_models_loaded
+        with backend reality.
 
         Call before any load/unload decision so the manager never assumes a
         model is resident when it isn't (or vice versa).  On an 8 GB card a
@@ -158,6 +160,20 @@ class VRAMManager(
             self._atomic_chat_model_name = (
                 atomic_resident[0] if atomic_resident else None
             )
+
+            # ComfyUI state: probe /system_stats to estimate whether its
+            # models are resident. Only update the flag when the reading is
+            # unambiguous (<10% used = not loaded, >30% used = likely loaded).
+            # Leave the flag unchanged on ambiguous/unreachable readings so
+            # a stale but directionally-correct flag is better than a wrong one.
+            comfyui_state = await _comfyui_models_loaded()
+            if comfyui_state is not None:
+                self._comfyui_models_loaded = comfyui_state
+                logger.debug(
+                    "VRAM Manager: ComfyUI models_loaded synced to %s",
+                    comfyui_state,
+                )
+
         except Exception as exc:
             logger.warning("VRAM resident state sync failed: %s", exc)
             # Leave flags unchanged on failure - safer than assuming wrong state

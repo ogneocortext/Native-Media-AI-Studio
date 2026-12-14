@@ -101,8 +101,13 @@ class VramLipsyncVoiceMixin:
             logger.info("VRAM Manager: Lip-sync complete")
             self._current_workload = GPUWorkload.IDLE
             self._lipsync_running = False
-            # ComfyUI reloads models lazily on the next prompt.
-            self._comfyui_models_loaded = True
+            # Do NOT unconditionally set _comfyui_models_loaded = True here.
+            # If ComfyUI was offloaded during this workload, its models are
+            # still not resident (ComfyUI loads them lazily on the next
+            # prompt). Setting the flag True would cause a later workload to
+            # skip offloading ComfyUI even though its models are not resident.
+            # The flag is corrected at the start of each workload by
+            # sync_resident_state(), which queries ComfyUI's actual state.
 
             vram = await self.get_vram_status()
             actions = []
@@ -227,8 +232,13 @@ class VramLipsyncVoiceMixin:
             logger.info("VRAM Manager: Voice synthesis complete")
             self._current_workload = GPUWorkload.IDLE
             self._voice_synthesis_running = False
-            # ComfyUI reloads models lazily on the next prompt.
-            self._comfyui_models_loaded = True
+            # Do NOT unconditionally set _comfyui_models_loaded = True here.
+            # If ComfyUI was offloaded during this workload, its models are
+            # still not resident (ComfyUI loads them lazily on the next
+            # prompt). Setting the flag True would cause a later workload to
+            # skip offloading ComfyUI even though its models are not resident.
+            # The flag is corrected at the start of each workload by
+            # sync_resident_state(), which queries ComfyUI's actual state.
 
             vram = await self.get_vram_status()
             actions = []

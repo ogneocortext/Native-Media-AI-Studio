@@ -49,6 +49,7 @@ from .core.background_tasks import (
     comfyui_completion_watcher,
     comfyui_output_sync_loop,
     health_broadcast_loop,
+    vram_watchdog,
 )
 from .core.config import PROJECT_ROOT, config, tailnet_config
 from .core.cors import get_all_origins, get_public_origin_regex
@@ -303,6 +304,12 @@ async def lifespan(app: FastAPI):
         coro_factory=comfyui_completion_watcher,
         restart_on_failure=True,
         restart_delay=5.0,
+    )
+    _task_manager.add_task(
+        name="vram_watchdog",
+        coro_factory=vram_watchdog,
+        restart_on_failure=True,
+        restart_delay=10.0,
     )
     await _task_manager.start_all()
     logger.info("Health broadcast background task started")

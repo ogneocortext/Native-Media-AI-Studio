@@ -445,6 +445,33 @@ if "num_ctx" in options:
         options["num_ctx"] = 16384
 ```
 
+### 5.4 Ollama Runtime Tuning for 8 GB Pascal (new 2026-12-14)
+
+Four levers from current research, applied in order. Each one frees
+VRAM the next one needs. All are environment variables read by the
+Ollama server at startup; set them before `ollama serve`.
+
+| Lever | Env var | Value | Effect | Why first |
+|-------|---------|-------|--------|-----------|
+| **Pin model warm** | `OLLAMA_KEEP_ALIVE` | `-1` (or `5m` if sharing GPU) | Prevents cold-load latency on user requests. Cold-loading a 4B model takes 30–100 s. | Removes latency cliff |
+| **Flash Attention** | `OLLAMA_FLASH_ATTENTION` | `1` | ~10–15% attention speedup at negligible quality cost; prerequisite for KV cache quantization | Prerequisite for lever 3 |
+| **KV cache quantization** | `OLLAMA_KV_CACHE_TYPE` | `q8_0` | Roughly halves KV cache footprint; on 8 GB this is often the difference between all-layers-GPU and one layer on CPU | Creates headroom for lever 4 |
+| **Full GPU offload** | Request `num_gpu: 999` | `999` | Forces all layers onto GPU; removes per-token CPU hop (the throughput ceiling) | Final unlock |
+
+**Context-size trade-off:** The all-layers-GPU layout holds only up to
+~4096 tokens on an 8 GB card. Beyond that, the KV cache expands past
+the near-zero free margin and a layer spills to CPU. Design callers to
+know which regime they're in (short prompts = fast path; long context
+= one-time reload, slower).
+
+**Ollama server version:** Verified `0.40.21` (2026-12-04). No endpoint
+or capability change affects this Windows `ggml`/`llamacpp` build beyond
+the new `licenses` field in `/api/show`.
+
+**Num parallel:** `OLLAMA_NUM_PARALLEL=1` for single-user interactive
+work; parallelism multiplies effective context allocation and can
+consume the headroom that made a model stable.
+
 ---
 
 ## 6. Utilization Gaps & Opportunities

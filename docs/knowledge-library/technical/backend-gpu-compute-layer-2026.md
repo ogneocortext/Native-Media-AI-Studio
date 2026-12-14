@@ -164,6 +164,51 @@ playbook's solo/shared rules keep CPU-heavy stages from colliding
 with GPU stages. Any future kernel work inherits those caps; it
 does not get its own VRAM.
 
+### 5.1 VRAM lifecycle discipline (T-PLT-168, 2026-12-14)
+
+**Before:** `end_3d_generation()` ran in the image submit's `finally`
+block — seconds after `submit_only()` queued the prompt, and typically
+before ComfyUI had loaded its checkpoint. On the rig this was measured:
+Ollama was reloaded 3 seconds after submit, before ComfyUI sampling.
+The reload raced the render for VRAM on an 8 GB card.
+
+**After:** `end_3d_generation()` is deferred to a **completion watcher**
+(`comfyui_completion_watcher` in `background_tasks.py`) that polls
+ComfyUI history every 5 seconds and calls `end_3d_generation` exactly
+once when the prompt reaches a terminal state (or vanishes from both
+queue and history). The `prompt_id` is registered in `_active_3d_prompts`
+at submit, guarded by `asyncio.Lock` for thread-safety between the
+request handler and the watcher. `end_3d_generation()` is idempotent
+(guarded by `_ended_3d`) so T-PLT-169's cancel path can share it.
+Startup recovery re-registers still-running prompts from ComfyUI's
+queue after a backend restart.
+
+### 5.2 VRAM watchdog (2026-12-14)
+
+A `vram_watchdog` background task (10 second interval) calls
+`vram_manager.check_and_prevent_oom()` between workloads — catching VRAM
+pressure from Ollama loaded by another agent, ComfyUI models left
+resident, or system process growth. On critical VRAM with resident
+backends, it triggers an emergency offload.
+
+### 5.3 Resident state sync includes ComfyUI (2026-12-14)
+
+`sync_resident_state()` now also probes ComfyUI's `/system_stats` to
+estimate whether its models are resident (<10% VRAM used = not loaded,
+>30% = likely loaded). This corrects `_comfyui_models_loaded` at the
+start of each workload, replacing the old behavior where `end_*`
+methods unconditionally set it to `True` even when ComfyUI had been
+offloaded during the workload.
+
+### 5.4 end_* flag discipline (2026-12-14)
+
+`end_3d_generation()`, `end_audio_analysis()`, `end_music_generation()`,
+`end_lipsync_generation()`, and `end_voice_synthesis()` no longer
+unconditionally set `_comfyui_models_loaded = True`. If ComfyUI was
+offloaded during the workload, its models remain non-resident until
+ComfyUI lazily reloads them on the next prompt. The flag is corrected
+by `sync_resident_state()` at the next workload entry.
+
 ## 6. Decision triggers — what would reopen the kernel question
 
 All three, not any one:

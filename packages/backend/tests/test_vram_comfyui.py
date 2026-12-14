@@ -243,9 +243,13 @@ class TestBeginAudioAnalysisOrdering:
 
         asyncio.run(m.end_audio_analysis())
 
-        # ComfyUI lazy-loads on the next prompt, so the flag must read loaded
-        # again or a later offload would be skipped as unnecessary.
-        assert m._comfyui_models_loaded is True
+        # end_audio_analysis no longer unconditionally sets
+        # _comfyui_models_loaded = True. If ComfyUI was offloaded during
+        # begin, its models are still not resident after end (ComfyUI loads
+        # them lazily on the next prompt). The flag is corrected at the start
+        # of the next workload by sync_resident_state(), which queries
+        # ComfyUI's actual /system_stats state.
+        assert m._comfyui_models_loaded is False
 
     def test_status_exposes_comfyui_model_state(self):
         assert "comfyui_models_loaded" in _mgr().get_status()

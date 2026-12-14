@@ -387,8 +387,14 @@ async def comfyui_completion_watcher() -> None:
 
     Idempotent: ``end_3d_generation`` guards against double calls, so the
     watcher and T-PLT-169's cancel path can safely share it.
+
+    Thread-safe: ``_active_3d_prompts`` is guarded by its lock because it is
+    accessed from both request handlers and this watcher coroutine.
     """
-    from ..api.integrations_comfyui import _active_3d_prompts
+    from ..api.integrations_comfyui import (
+        _active_3d_prompts,
+        _active_3d_prompts_lock,
+    )
     from ..core.comfyui_client import fetch_history, fetch_queue
     from ..services.vram_manager import vram_manager
 
@@ -415,33 +421,41 @@ async def comfyui_completion_watcher() -> None:
                 try:
                     queue_data = await fetch_queue(base_url, timeout=5)
                     running = queue_data.get("queue_running", queue_data.get("running", []))
+                    recovered_ids: list[str] = []
                     for item in running:
                         item_id = None
                         if isinstance(item, list) and len(item) > 1:
                             item_id = item[1]
                         elif isinstance(item, dict):
                             item_id = item.get("id") or item.get("prompt_id") or item.get("task_id")
-                        if item_id and item_id not in _active_3d_prompts:
-                            _active_3d_prompts.add(item_id)
+                        if item_id:
+                            recovered_ids.append(item_id)
+                    if recovered_ids:
+                        async with _active_3d_prompts_lock:
+                            for item_id in recovered_ids:
+                                if item_id not in _active_3d_prompts:
+                                    _active_3d_prompts.add(item_id)
+                                    logger.info(
+                                        "Startup recovery: re-registered running prompt",
+                                        prompt_id=item_id,
+                                    )
+                    async with _active_3d_prompts_lock:
+                        if not _active_3d_prompts:
                             logger.info(
-                                "Startup recovery: re-registered running prompt",
-                                prompt_id=item_id,
+                                "Startup recovery: no running 3D prompts; "
+                                "residents stay offloaded until next submission"
                             )
-                    if not _active_3d_prompts:
-                        logger.info(
-                            "Startup recovery: no running 3D prompts; "
-                            "residents stay offloaded until next submission"
-                        )
                 except Exception as exc:
                     logger.warning("Startup recovery queue check failed: %s", exc)
                 _recovered = True
                 continue
 
-            if not _active_3d_prompts:
+            async with _active_3d_prompts_lock:
+                active_ids = list(_active_3d_prompts)
+            if not active_ids:
                 continue
 
-            # Snapshot the active set so we can modify it during iteration
-            for prompt_id in list(_active_3d_prompts):
+            for prompt_id in active_ids:
                 try:
                     # Check queue first - if still running or pending, keep watching
                     queue_data = await fetch_queue(base_url, timeout=5)
@@ -459,7 +473,8 @@ async def comfyui_completion_watcher() -> None:
                     if in_history:
                         # Terminal state in history
                         await vram_manager.end_3d_generation()
-                        _active_3d_prompts.discard(prompt_id)
+                        async with _active_3d_prompts_lock:
+                            _active_3d_prompts.discard(prompt_id)
                         logger.info(
                             "3D generation complete via watcher",
                             prompt_id=prompt_id,
@@ -468,7 +483,8 @@ async def comfyui_completion_watcher() -> None:
 
                     # Not in queue and not in history - vanished, treat as terminal
                     await vram_manager.end_3d_generation()
-                    _active_3d_prompts.discard(prompt_id)
+                    async with _active_3d_prompts_lock:
+                        _active_3d_prompts.discard(prompt_id)
                     logger.warning(
                         "3D prompt vanished from queue and history, treating as terminal",
                         prompt_id=prompt_id,
@@ -482,6 +498,40 @@ async def comfyui_completion_watcher() -> None:
             break
         except Exception as exc:
             structured_logger.error("watcher.crashed", error=str(exc))
+            await asyncio.sleep(5)
+
+
+async def vram_watchdog() -> None:
+    """Periodically scan VRAM pressure and take preventive action.
+
+    Runs ``vram_manager.check_and_prevent_oom()`` every 10 seconds to catch
+    VRAM pressure between workloads (e.g. Ollama loaded by another agent,
+    ComfyUI models left resident, system process growth). On critical VRAM
+    with resident backends, triggers an emergency offload.
+
+    This is the between-workloads safety net that check_and_prevent_oom()
+    provides when no begin_*/end_* cycle is running to call it.
+    """
+    from ..services.vram_manager import vram_manager
+
+    logger.info("VRAM watchdog started")
+    while True:
+        try:
+            await asyncio.sleep(10)
+            result = await vram_manager.check_and_prevent_oom()
+            if result is not None:
+                action = result.get("action", "unknown")
+                percent = result.get("vram_percent", 0)
+                logger.warning(
+                    "VRAM watchdog: %s at %.1f%% VRAM",
+                    action,
+                    percent,
+                )
+        except asyncio.CancelledError:
+            logger.info("VRAM watchdog cancelled")
+            break
+        except Exception as exc:
+            structured_logger.error("watchdog.crashed", error=str(exc))
             await asyncio.sleep(5)
 
 

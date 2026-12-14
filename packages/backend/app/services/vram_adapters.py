@@ -354,6 +354,50 @@ async def _comfyui_is_idle() -> bool:
     return await asyncio.to_thread(_comfyui_is_idle_sync)
 
 
+def _comfyui_models_loaded_sync() -> bool | None:
+    """Probe ComfyUI's /system_stats to estimate whether its models are resident.
+
+    ComfyUI has no dedicated "list loaded models" endpoint, so we infer
+    residency from device VRAM usage: if the card's VRAM is near-total with
+    ComfyUI as the only GPU consumer, models are likely loaded. If VRAM is
+    nearly all free, models are likely not loaded.
+
+    Returns True if models appear loaded, False if they appear unloaded,
+    None if ComfyUI is unreachable or the reading is ambiguous.
+    """
+    import urllib.request
+
+    try:
+        req = urllib.request.Request(comfyui_url("/system_stats"))
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read())
+    except Exception:
+        return None
+
+    device = data.get("device", {}) or {}
+    vram_total = device.get("vram_total", 0)
+    vram_free = device.get("vram_free", 0)
+
+    if vram_total <= 0:
+        return None
+
+    used_pct = (vram_total - vram_free) / vram_total * 100
+
+    # If VRAM is nearly all free, no models are loaded. If VRAM is mostly
+    # used (and ComfyUI is the only GPU consumer), models are likely loaded.
+    # These thresholds are heuristics; the flag is treated as advisory.
+    if used_pct < 10:
+        return False  # Models not loaded
+    if used_pct > 30:
+        return True   # Models likely loaded
+    return None       # Ambiguous - leave flag unchanged
+
+
+async def _comfyui_models_loaded() -> bool | None:
+    """Async wrapper for _comfyui_models_loaded_sync."""
+    return await asyncio.to_thread(_comfyui_models_loaded_sync)
+
+
 # ---------------------------------------------------------------------------
 # Combined offload
 # ---------------------------------------------------------------------------

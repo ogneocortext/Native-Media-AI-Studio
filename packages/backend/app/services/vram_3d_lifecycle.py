@@ -157,9 +157,13 @@ class Vram3DLifecycleMixin:
             logger.info("VRAM Manager: 3D generation complete")
             self._current_workload = GPUWorkload.IDLE
             self._comfyui_busy = False
-            # ComfyUI reloaded its models during the render (lazy load on prompt),
-            # so they are resident again.
-            self._comfyui_models_loaded = True
+            # Do NOT unconditionally set _comfyui_models_loaded = True here.
+            # If ComfyUI was offloaded during this workload, its models are
+            # still not resident (ComfyUI loads them lazily on the next
+            # prompt). Setting the flag True would cause a later workload to
+            # skip offloading ComfyUI even though its models are not resident.
+            # The flag is corrected at the start of each workload by
+            # sync_resident_state(), which queries ComfyUI's actual state.
             self._ended_3d = True
 
             vram = await self.get_vram_status()

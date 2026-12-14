@@ -139,18 +139,17 @@ class VramAudioLifecycleMixin:
             logger.info("VRAM Manager: Audio analysis complete")
             self._current_workload = GPUWorkload.IDLE
             self._audio_analysis_running = False
-            # ComfyUI reloads models lazily on the next prompt; assume resident
-            # so future offload attempts are not skipped.
-            self._comfyui_models_loaded = True
+            # Do NOT unconditionally set _comfyui_models_loaded = True here.
+            # If ComfyUI was offloaded during this workload, its models are
+            # still not resident (ComfyUI loads them lazily on the next
+            # prompt). Setting the flag True would cause a later workload to
+            # skip offloading ComfyUI even though its models are not resident.
+            # The flag is corrected at the start of each workload by
+            # sync_resident_state(), which queries ComfyUI's actual state.
 
             vram = await self.get_vram_status()
             free_mb = vram.get("free_mb", 0)
             actions: list[dict[str, Any]] = []
-
-            # ComfyUI reloads its models lazily on the next prompt, so there is
-            # nothing to call here - but flip the flag back so a later workload
-            # knows it is free to offload ComfyUI again.
-            self._comfyui_models_loaded = True
 
             if not self._ollama_loaded:
                 # Reload only when there is room. The audio pass is done by
