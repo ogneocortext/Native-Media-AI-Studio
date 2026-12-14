@@ -825,9 +825,12 @@ they are not part of this project and should never be invoked for repo tasks.
 - ComfyUI's real launch flags live in `scripts/manage-servers.ps1` (`comfyui`
   service `Args`) — read that before concluding which flags are active.
   Current verified set: `--vram-headroom 2 --preview-method none
-  --disable-smart-memory --disable-pinned-memory --use-split-cross-attention`,
-  **no VAE dtype flag** (auto per-model dtype; `--fp16-vae` caused the FLUX
-  black-image bug — see `docs/knowledge-library/technical/flux-vae-fp16-nan-black-images-pascal-2026.md`).
+  --disable-smart-memory --disable-pinned-memory --use-split-cross-attention
+  --force-fp32` (`--force-fp32` added to `manage-servers.ps1` in
+  b837ddd5, 2026-12-13, matching `comfyui_manager.py` `EXTRA_ARGS`). Pascal:
+  FP16 = 1/64th FP32 throughput, and fp16 VAE overflows to black images, so
+  no VAE dtype flag is passed — VAE dtype stays per-model `working_dtypes`
+  (see `docs/knowledge-library/technical/flux-vae-fp16-nan-black-images-pascal-2026.md`).
   `--disable-smart-memory` was A/B-verified 2026-11-29: same speed, ~1.5 GB
   lower peak VRAM, ~4.5 GB lower idle VRAM than smart-memory ON.
 

@@ -15,7 +15,10 @@ type: concept
 # ComfyUI Pascal GPU Performance Guide (November 2026)
 
 > **Hardware baseline:** GTX 1070 Ti 8 GB VRAM / Pascal (sm_61) / Windows 11
-> **ComfyUI version:** v0.36.0+ (current as of November 2026)
+> **ComfyUI version:** v0.48.x — installed instance is v0.48.0 + 28 local/upstream
+> commits (`f07fc5e2a`, last touched 2026-12-13); latest stable release is
+> v0.48.2 (2026-12-10), v0.48.1 the same day. Pascal-safe torch pins
+> (2.14.0+cu126) preserved across the 0.47→0.48 roll-forward.
 > **PyTorch:** 2.14.x+cu126 (last prebuilt Pascal wheel — corrected 2026-12-12; earlier revision said 2.8.0, which was stale. PyTorch 2.15 stops publishing CUDA 12.x wheels and CUDA 13.x drops Maxwell/Pascal/Volta entirely, so 2.14 is the final release with sm_61 binaries. Stay on `torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126`.)
 > **Companion doc:** [[pascal-gpu-optimization-2026|pascal-gpu-optimization-2026]] (general Pascal optimization)
 
@@ -30,7 +33,7 @@ This rig has **no integrated GPU** — the GTX 1070 Ti is the sole display adapt
 - **Alternative:** If a second low-end GPU (e.g., GT 710) is available, install it for display output only — this frees the full 8 GB for inference
 - **Reduce display overhead:** Lower desktop resolution, disable transparency effects, close browser tabs before generating
 
-Since ComfyUI v0.16.0 (March 2026), **Dynamic VRAM is enabled by default**. This fundamentally changes how launch flags work:
+Since ComfyUI 0.43.0 (Oct 2026; the VAE guide dates default-on DynamicVRAM to that release), **Dynamic VRAM is enabled by default** on this stack — verified against the installed source: `comfy/cli_args.py::enables_dynamic_vram()` returns `True` unless `--disable-dynamic-vram`, `--highvram`, `--gpu-only`, `--novram` or `--cpu` is passed. (Two docs carry different version anchors for when it became default — `v0.16.0 / March 2026` here vs `0.43.0` in the VAE guide — but the behavior is verified on the installed 0.48.x: `--lowvram`'s own help text says "Doesn't do anything if dynamic vram is enabled".) This fundamentally changes how launch flags work:
 
 - **`--lowvram` does nothing** when Dynamic VRAM is active (its own help text says so)
 - **`--medvram` and `--medvram-sdxl` no longer exist** — they are argparse errors and ComfyUI won't launch

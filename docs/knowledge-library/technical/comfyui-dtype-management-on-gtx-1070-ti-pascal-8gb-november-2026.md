@@ -195,21 +195,23 @@ If you see **fp16 latent + bf16 decoder weights**, the fix is to either:
 
 ---
 
-> [!note] Installed-model check (2026-12-13)
+> [!note] Installed-model check (2026-12-13; launch config updated 2026-12-13)
 > Krea 2 Turbo, SDXL base, and Pony rows below are *candidate* models —
 > not installed here. Installed image GGUFs are flux1-schnell/dev
 > Q4_0, sd3.5_large_turbo Q4_0, and **flux-2-klein-4b Q4_K_M** (added +
 > verified 2026-12-13, T-PLT-163); checkpoints are animagine-xl-4.0 and
-> Illustrious-XL-v2.0. Launch config differs by start path:
-> `scripts/manage-servers.ps1` uses `--vram-headroom 2 --preview-method none
-> --disable-smart-memory --disable-pinned-memory --use-split-cross-attention`,
-> **no VAE dtype flag** (auto per-model dtype — the verified fix for the FLUX
-> fp16 black-image bug). The frontend Start button goes through
-> `comfyui_manager.start()`, which appends `EXTRA_ARGS` =
+> Illustrious-XL-v2.0. Since commit b837ddd5 (2026-12-13) both start paths
+> run `--force-fp32`; the remaining difference is that
+> `scripts/manage-servers.ps1` also appends `--vram-headroom 2
+> --preview-method none --disable-smart-memory --use-split-cross-attention`,
+> while `comfyui_manager.py` `EXTRA_ARGS` is just
 > `--disable-pinned-memory --force-fp32` (since 2026-12-12; was
-> `--force-fp16`). Backend-started sessions therefore run forced-fp32 while
-> script-started sessions auto-detect — see the `--force-fp32` semantics
-> subsection above.
+> `--force-fp16`). ComfyUI version reference: installed instance is
+> v0.48.0-based (`f07fc5e2a`, touched 2026-12-13); latest stable release is
+> v0.48.2 (2026-12-10). No VAE dtype flag is passed anywhere — VAE dtype is
+> per-model `working_dtypes` (FLUX `ae.safetensors` → bf16/fp32,
+> Wan/LTXV → fp16/fp32), which is the verified fix for the FLUX fp16
+> black-image bug.
 
 ## Model management files to inspect when Devin steps through
 
