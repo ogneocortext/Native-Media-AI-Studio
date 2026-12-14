@@ -41,6 +41,7 @@ from .audio_analysis import (  # noqa: E402
 from .audio_common import (  # noqa: E402
     ALLOWED_EXTENSIONS,
     AUDIO_DIR,
+    confined_audio_path,
 )
 from .audio_state import (
     ANALYSIS_DIR,
@@ -536,7 +537,9 @@ async def ensure_analysis(body: EnsureAnalysisRequest):
     logger.info(f"Re-analyzing '{normalized}': {resolution.reason}")
 
     # Find the audio file
-    file_path = AUDIO_DIR / normalized
+    file_path = confined_audio_path(normalized)
+    if file_path is None:
+        raise HTTPException(status_code=400, detail=f"Invalid filename: {filename}")
     if not file_path.exists():
         raise HTTPException(status_code=404, detail=f"Audio file not found: {filename}")
 

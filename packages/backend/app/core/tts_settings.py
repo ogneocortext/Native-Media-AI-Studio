@@ -19,7 +19,7 @@ import json
 import logging
 from typing import Any
 
-from .config import CONFIG_DIR, tailnet_ipv4
+from .config import CONFIG_DIR, load_local_config, tailnet_ipv4
 from .config import deep_merge as _deep_merge
 
 logger = logging.getLogger(__name__)
@@ -88,6 +88,40 @@ _DEFAULTS: dict[str, Any] = {
 _cache: dict[str, Any] | None = None
 _cache_mtime: float | None = None
 
+_LOCAL_OVERRIDE_SECTIONS = ("pocket", "zonos", "live")
+
+
+def _merge_local_overrides(cache: dict[str, Any]) -> dict[str, Any]:
+    """Merge config/local.json section overrides onto the TTS config.
+
+    local.json is gitignored and holds this machine's real service
+    addresses (e.g. the Pocket TTS base_url on the tailnet IP); tracked
+    tts.json only carries ``${TAILSCALE_IPV4}`` placeholders (D90). Without
+    this merge those local.json sections were dead config.
+    """
+    local = load_local_config()
+    for section in _LOCAL_OVERRIDE_SECTIONS:
+        override = local.get(section)
+        if isinstance(override, dict):
+            cache[section] = _deep_merge(cache.get(section, {}), override)
+    return cache
+
+
+def _normalize_base_urls(cache: dict[str, Any]) -> dict[str, Any]:
+    """Default a missing URL scheme to http:// on engine base_urls.
+
+    base_url values may be written schemeless ("host:port"); httpx rejects
+    those, so the scheme is normalized here rather than in every caller.
+    """
+    for section in ("pocket", "zonos"):
+        sec = cache.get(section)
+        if not isinstance(sec, dict):
+            continue
+        url = sec.get("base_url")
+        if isinstance(url, str) and url and "://" not in url:
+            sec["base_url"] = "http://" + url
+    return cache
+
 
 def load(*, force: bool = False) -> dict[str, Any]:
     """Return the merged TTS config (defaults + config/tts.json)."""
@@ -115,8 +149,10 @@ def load(*, force: bool = False) -> dict[str, Any]:
         data = {}
 
     _cache = _deep_merge(_DEFAULTS, data)
+    _cache = _merge_local_overrides(_cache)
     # Substitute ${TAILSCALE_IPV4} placeholders with the actual tailnet IP
     _cache = _substitute_tailnet_in_dict(_cache)
+    _cache = _normalize_base_urls(_cache)
     _cache_mtime = mtime
     return _cache
 

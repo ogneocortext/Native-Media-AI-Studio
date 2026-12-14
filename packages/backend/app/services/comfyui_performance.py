@@ -248,14 +248,18 @@ def get_comfyui_performance_stats(
 
     with get_db() as conn:
         _ensure_table(conn)
-        # Overall stats
+        # Overall stats. Duration aggregates use NULLIF(duration_seconds, 0)
+        # so untimed rows (test fixtures, callers that omit the field) do not
+        # drag avg/min/max/p95 to zero; timed_count reports how many rows
+        # actually carried a measurement.
         row = conn.execute(
             f"""
             SELECT
                 COUNT(*) as count,
-                AVG(duration_seconds) as avg_duration,
-                MIN(duration_seconds) as min_duration,
-                MAX(duration_seconds) as max_duration
+                COUNT(NULLIF(duration_seconds, 0)) as timed_count,
+                AVG(NULLIF(duration_seconds, 0)) as avg_duration,
+                MIN(NULLIF(duration_seconds, 0)) as min_duration,
+                MAX(NULLIF(duration_seconds, 0)) as max_duration
             FROM comfyui_run_times
             WHERE {where_clause}
             """,
@@ -263,19 +267,24 @@ def get_comfyui_performance_stats(
         ).fetchone()
 
         total_count = row[0] or 0
-        avg_duration = row[1] or 0.0
-        min_duration = row[2] or 0.0
-        max_duration = row[3] or 0.0
+        timed_count = row[1] or 0
+        avg_duration = row[2] or 0.0
+        min_duration = row[3] or 0.0
+        max_duration = row[4] or 0.0
 
-        # p95 duration
+        # p95 duration over timed rows only. SQLite rejects aggregate
+        # functions inside LIMIT/OFFSET ("misuse of aggregate function
+        # COUNT()"), so the offset comes from timed_count fetched above.
+        # Nearest-rank p95: index ceil(0.95*n)-1 in the ascending sort.
+        p95_offset = max(0, (timed_count * 95 + 99) // 100 - 1)
         p95_row = conn.execute(
             f"""
             SELECT duration_seconds FROM comfyui_run_times
-            WHERE {where_clause}
+            WHERE {where_clause} AND duration_seconds > 0
             ORDER BY duration_seconds
-            LIMIT 1 OFFSET CAST(COUNT(*) * 0.95 AS INTEGER)
+            LIMIT 1 OFFSET ?
             """,
-            params,
+            [*params, p95_offset],
         ).fetchone()
         p95_duration = p95_row[0] if p95_row else 0.0
 
@@ -283,9 +292,10 @@ def get_comfyui_performance_stats(
         model_rows = conn.execute(
             f"""
             SELECT model_name, COUNT(*) as count,
-                   AVG(duration_seconds) as avg_duration,
-                   MIN(duration_seconds) as min_duration,
-                   MAX(duration_seconds) as max_duration
+                   COUNT(NULLIF(duration_seconds, 0)) as timed_count,
+                   AVG(NULLIF(duration_seconds, 0)) as avg_duration,
+                   MIN(NULLIF(duration_seconds, 0)) as min_duration,
+                   MAX(NULLIF(duration_seconds, 0)) as max_duration
             FROM comfyui_run_times
             WHERE {where_clause} AND model_name != ''
             GROUP BY model_name
@@ -298,9 +308,10 @@ def get_comfyui_performance_stats(
             {
                 "model_name": r[0],
                 "count": r[1],
-                "avg_duration_seconds": round(r[2], 2),
-                "min_duration_seconds": round(r[3], 2),
-                "max_duration_seconds": round(r[4], 2),
+                "timed_count": r[2],
+                "avg_duration_seconds": round(r[3] or 0.0, 2),
+                "min_duration_seconds": round(r[4] or 0.0, 2),
+                "max_duration_seconds": round(r[5] or 0.0, 2),
             }
             for r in model_rows
         ]
@@ -309,7 +320,8 @@ def get_comfyui_performance_stats(
         type_rows = conn.execute(
             f"""
             SELECT workflow_type, COUNT(*) as count,
-                   AVG(duration_seconds) as avg_duration
+                   COUNT(NULLIF(duration_seconds, 0)) as timed_count,
+                   AVG(NULLIF(duration_seconds, 0)) as avg_duration
             FROM comfyui_run_times
             WHERE {where_clause}
             GROUP BY workflow_type
@@ -322,7 +334,8 @@ def get_comfyui_performance_stats(
             {
                 "workflow_type": r[0],
                 "count": r[1],
-                "avg_duration_seconds": round(r[2], 2),
+                "timed_count": r[2],
+                "avg_duration_seconds": round(r[3] or 0.0, 2),
             }
             for r in type_rows
         ]
@@ -330,6 +343,7 @@ def get_comfyui_performance_stats(
     return {
         "days": days,
         "total_count": total_count,
+        "timed_count": timed_count,
         "avg_duration_seconds": round(avg_duration, 2),
         "min_duration_seconds": round(min_duration, 2),
         "max_duration_seconds": round(max_duration, 2),

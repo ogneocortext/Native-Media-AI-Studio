@@ -89,33 +89,47 @@ def resolve_track_key(reference: str) -> str:
         raise ValueError("No separated stems exist yet -- run separation first.")
 
     # 1. The reference is already the stem key (or its normalized form
-    #    is unique among stem directories).
-    direct = _normalize_track_name(Path(basename).stem)
-    if direct in candidates:
-        return candidates[direct]
+    #    is unique among stem directories). The full basename is tried
+    #    before the stemmed form: Path.stem eats a dotted suffix that is
+    #    part of the name ("take_1.4dB" -> "take_1"), which made probe and
+    #    render fail to resolve a track the sources list had just offered.
+    #    The stemmed form stays as a fallback for real library extensions
+    #    (_normalize_track_name already strips those itself).
+    names: list[str] = []
+    for candidate_name in (basename, Path(basename).stem):
+        norm = _normalize_track_name(candidate_name)
+        if norm and norm not in names:
+            names.append(norm)
 
-    # 2. Normalized with hash prefixes stripped from BOTH sides: a library
-    #    filename like `2f9a5ced_Suno-....m4a` normalizes to the same
-    #    identity as its stem directory.
-    matches = {key for norm, key in candidates.items() if norm == direct}
-    if not matches:
-        # 3. A suffix relationship covers `take-the-crown` <-> `NeoCortext -
-        #    Take the Crown.mp3`: the stem dir is often a shortened form.
-        matches = {
-            key
-            for norm, key in candidates.items()
-            if norm and (norm.endswith(direct) or direct.endswith(norm))
-        }
-    if len(matches) == 1:
-        return next(iter(matches))
-    if not matches:
+    ambiguous: set[str] | None = None
+    for direct in names:
+        if direct in candidates:
+            return candidates[direct]
+
+        # 2. Normalized with hash prefixes stripped from BOTH sides: a library
+        #    filename like `2f9a5ced_Suno-....m4a` normalizes to the same
+        #    identity as its stem directory.
+        matches = {key for norm, key in candidates.items() if norm == direct}
+        if not matches:
+            # 3. A suffix relationship covers `take-the-crown` <-> `NeoCortext -
+            #    Take the Crown.mp3`: the stem dir is often a shortened form.
+            matches = {
+                key
+                for norm, key in candidates.items()
+                if norm and (norm.endswith(direct) or direct.endswith(norm))
+            }
+        if len(matches) == 1:
+            return next(iter(matches))
+        if len(matches) > 1:
+            ambiguous = matches
+    if ambiguous is not None:
         raise ValueError(
-            f"{reference!r} is not a separated source. Call GET /api/audio/remix/sources "
-            "for the available tracks."
+            f"{reference!r} is ambiguous -- it matches {', '.join(sorted(ambiguous))}. "
+            "Pass one of those exactly."
         )
     raise ValueError(
-        f"{reference!r} is ambiguous -- it matches {', '.join(sorted(matches))}. "
-        "Pass one of those exactly."
+        f"{reference!r} is not a separated source. Call GET /api/audio/remix/sources "
+        "for the available tracks."
     )
 
 

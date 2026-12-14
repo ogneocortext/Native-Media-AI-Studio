@@ -354,7 +354,6 @@ async def serve_stem_file(track_name: str, stem_name: str, format: str = "wav"):
     does not break path segmentation. Stem names are simple (vocals/drums/bass/other)
     and stay as a single segment.
     """
-    import re
     import urllib.parse
 
     track_name = urllib.parse.unquote(track_name)
@@ -363,9 +362,12 @@ async def serve_stem_file(track_name: str, stem_name: str, format: str = "wav"):
         raise HTTPException(status_code=400, detail="stem_name must be vocals|drums|bass|other")
     if format not in {"wav", "mp3"}:
         raise HTTPException(status_code=400, detail="format must be wav|mp3")
-    # Track dirs are derived from source stems -- sanitize aggressively.
-    safe_track = re.sub(r"[^A-Za-z0-9_\- .()\[\]]", "", track_name).strip()
-    if not safe_track or ".." in safe_track:
+    # Track dirs are derived from source stems. Resolve rather than sanitize:
+    # the old character whitelist stripped ':' (which real track dirs carry,
+    # e.g. "<name>:0") and any future punctuation, turning valid stems into
+    # 404s. is_relative_to still blocks traversal, including %2F-decoded
+    # separators, since the resolved path must stay under SEPARATION_DIR.
+    if not track_name or "/" in track_name or "\\" in track_name or ".." in track_name:
         raise HTTPException(status_code=400, detail="Invalid track name")
 
     base_dir = SEPARATION_DIR.resolve()
@@ -376,11 +378,14 @@ async def serve_stem_file(track_name: str, stem_name: str, format: str = "wav"):
     for model_dir in sorted(SEPARATION_DIR.iterdir()):
         if not model_dir.is_dir():
             continue
-        candidate = (model_dir / safe_track / f"{stem_name}.{format}").resolve()
+        track_dir = (model_dir / track_name).resolve()
+        if not track_dir.is_dir() or not track_dir.is_relative_to(base_dir):
+            continue
+        candidate = (track_dir / f"{stem_name}.{format}").resolve()
         if candidate.exists() and candidate.is_relative_to(base_dir):
             stem_path = candidate
             break
-        wav_candidate = (model_dir / safe_track / f"{stem_name}.wav").resolve()
+        wav_candidate = (track_dir / f"{stem_name}.wav").resolve()
         if wav_candidate.exists() and wav_candidate.is_relative_to(base_dir):
             wav_path = wav_candidate
             stem_path = wav_path
@@ -389,7 +394,7 @@ async def serve_stem_file(track_name: str, stem_name: str, format: str = "wav"):
     if not stem_path:
         raise HTTPException(
             status_code=404,
-            detail=f"Stem not found: {safe_track}/{stem_name}.{format} -- run POST /api/audio/separate first",
+            detail=f"Stem not found: {track_name}/{stem_name}.{format} -- run POST /api/audio/separate first",
         )
 
     if format == "mp3" and stem_path.suffix.lower() != ".mp3":
@@ -400,7 +405,10 @@ async def serve_stem_file(track_name: str, stem_name: str, format: str = "wav"):
             for model_dir in sorted(SEPARATION_DIR.iterdir()):
                 if not model_dir.is_dir():
                     continue
-                wav_candidate = (model_dir / safe_track / f"{stem_name}.wav").resolve()
+                track_dir = (model_dir / track_name).resolve()
+                if not track_dir.is_dir() or not track_dir.is_relative_to(base_dir):
+                    continue
+                wav_candidate = (track_dir / f"{stem_name}.wav").resolve()
                 if wav_candidate.exists() and wav_candidate.is_relative_to(base_dir):
                     wav_path = wav_candidate
                     break
@@ -412,12 +420,12 @@ async def serve_stem_file(track_name: str, stem_name: str, format: str = "wav"):
     if not stem_path.exists():
         raise HTTPException(
             status_code=404,
-            detail=f"Stem not found: {safe_track}/{stem_name}.{format} -- run POST /api/audio/separate first",
+            detail=f"Stem not found: {track_name}/{stem_name}.{format} -- run POST /api/audio/separate first",
         )
 
     media_type = "audio/mpeg" if format == "mp3" else "audio/wav"
     return FileResponse(
-        str(stem_path), media_type=media_type, filename=f"{safe_track}_{stem_name}.{format}"
+        str(stem_path), media_type=media_type, filename=f"{track_name}_{stem_name}.{format}"
     )
 
 
@@ -430,16 +438,13 @@ async def check_stem_phase_mono(track_name: str, stem_name: str):
     ("ok"|"risk"|"cancel") with human-readable recommendations.
     See studio-quality-2026-10.md Phase 3 M3 (stem mixer honesty).
     """
-    import re
     import urllib.parse
 
     track_name = urllib.parse.unquote(track_name)
     stem_name = urllib.parse.unquote(stem_name)
     if stem_name not in set(source_separation.STEM_NAMES):
         raise HTTPException(status_code=400, detail="stem_name must be vocals|drums|bass|other")
-
-    safe_track = re.sub(r"[^A-Za-z0-9_\- .()\[\]]", "", track_name).strip()
-    if not safe_track or ".." in safe_track:
+    if not track_name or "/" in track_name or "\\" in track_name or ".." in track_name:
         raise HTTPException(status_code=400, detail="Invalid track name")
 
     base_dir = SEPARATION_DIR.resolve()
@@ -449,7 +454,10 @@ async def check_stem_phase_mono(track_name: str, stem_name: str):
     for model_dir in sorted(SEPARATION_DIR.iterdir()):
         if not model_dir.is_dir():
             continue
-        candidate = (model_dir / safe_track / f"{stem_name}.wav").resolve()
+        track_dir = (model_dir / track_name).resolve()
+        if not track_dir.is_dir() or not track_dir.is_relative_to(base_dir):
+            continue
+        candidate = (track_dir / f"{stem_name}.wav").resolve()
         if candidate.exists() and candidate.is_relative_to(base_dir):
             stem_path = candidate
             break
@@ -458,7 +466,7 @@ async def check_stem_phase_mono(track_name: str, stem_name: str):
         raise HTTPException(
             status_code=404,
             detail=(
-                f"Stem not found: {safe_track}/{stem_name}.wav -- "
+                f"Stem not found: {track_name}/{stem_name}.wav -- "
                 "run POST /api/audio/separate-file first"
             ),
         )

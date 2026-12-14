@@ -325,8 +325,16 @@ async def rename_audio(body: RenameAudioRequest) -> dict:
         raise HTTPException(
             status_code=409, detail=f"A file with that name already exists: {new_filename}"
         )
+    if not new_path.parent.is_dir():
+        raise HTTPException(
+            status_code=400,
+            detail=f"Target directory does not exist: {new_path.parent.name}",
+        )
 
-    old_path.rename(new_path)
+    try:
+        old_path.rename(new_path)
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail=f"Rename failed: {exc}") from exc
 
     return {"success": True, "old_filename": old_filename, "new_filename": new_filename}
 

@@ -43,6 +43,7 @@ from .audio_analysis import (  # noqa: E402
 # audio_stems.py and audio_edit.py under the same /api/audio prefix).
 from .audio_common import (  # noqa: E402
     AUDIO_DIR,
+    confined_audio_path,
 )
 from .audio_state import (
     ANALYSIS_DIR,
@@ -61,6 +62,22 @@ from .audio_state import (
 router = APIRouter()
 
 logger = logging.getLogger(__name__)
+
+
+def _audio_file_path(normalized: str, filename: str) -> Path:
+    """Resolve a normalized library name to a path confined under AUDIO_DIR.
+
+    Callers already reject ``..`` and a leading ``/``, but an absolute path
+    (``C:/x.wav``) survives those checks and ``AUDIO_DIR / absolute`` lets
+    pathlib substitute the absolute operand wholesale -- which would analyze
+    arbitrary files outside the audio library.
+    """
+    resolved = confined_audio_path(normalized)
+    if resolved is None:
+        raise HTTPException(status_code=400, detail=f"Invalid filename: {filename}")
+    return resolved
+
+
 from .audio_analyze_all import router as _analyze_all_router  # noqa: E402
 
 router.include_router(_analyze_all_router)
@@ -164,6 +181,10 @@ async def get_beat_map(
         return _build_beat_map_response(cached)
 
     # Analyze if not cached or stale
+    file_path = _audio_file_path(normalized, filename)
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail=f"Audio file not found: {filename}")
+
     try:
         _check_backend_available(backend)
     except Exception as exc:
@@ -177,11 +198,11 @@ async def get_beat_map(
     unique_id = hash_prefix(normalized) or str(uuid.uuid4())[:8]
     result = await asyncio.to_thread(
         analyzer.analyze_file,
-        str(AUDIO_DIR / normalized),
+        str(file_path),
         job_id=unique_id,
         backend=backend,
     )
-    analysis_result = _build_analysis_result(result, unique_id, AUDIO_DIR / normalized, analyzer)
+    analysis_result = _build_analysis_result(result, unique_id, file_path, analyzer)
 
     return _build_beat_map_response(analysis_result)
 
@@ -459,7 +480,7 @@ async def get_hyperframes_payload(filename: str, fps: int = 30, bands: int = 16)
         normalized = filename.replace("\\", "/")
         if normalized.startswith(str(AUDIO_DIR).replace("\\", "/")):
             normalized = str(Path(normalized).relative_to(AUDIO_DIR).as_posix())
-        audio_path = AUDIO_DIR / normalized
+        audio_path = _audio_file_path(normalized, filename)
         if audio_path.exists():
             y, sr_loaded = await asyncio.to_thread(_load_audio, str(audio_path), None)
             if y is not None and len(y):
@@ -501,7 +522,7 @@ async def get_spectral_timeline(
     if normalized.startswith(str(AUDIO_DIR).replace("\\", "/")):
         normalized = str(Path(normalized).relative_to(AUDIO_DIR).as_posix())
 
-    audio_path = AUDIO_DIR / normalized
+    audio_path = _audio_file_path(normalized, filename)
     if not audio_path.exists():
         raise HTTPException(status_code=404, detail=f"Audio file not found: {filename}")
 

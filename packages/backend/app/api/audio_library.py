@@ -31,6 +31,7 @@ from .audio_analysis import (  # noqa: E402
 from .audio_common import (  # noqa: E402
     ALLOWED_EXTENSIONS,
     AUDIO_DIR,
+    confined_audio_path,
 )
 from .audio_state import (
     ANALYSIS_DIR,
@@ -332,7 +333,9 @@ async def get_audio_duration(filename: str) -> dict:
     if normalized.startswith(str(AUDIO_DIR).replace("\\", "/")):
         normalized = str(Path(normalized).relative_to(AUDIO_DIR).as_posix())
 
-    audio_path = AUDIO_DIR / normalized
+    audio_path = confined_audio_path(normalized)
+    if audio_path is None:
+        raise HTTPException(status_code=400, detail=f"Invalid filename: {filename}")
     if not audio_path.exists():
         raise HTTPException(status_code=404, detail=f"Audio file not found: {filename}")
 

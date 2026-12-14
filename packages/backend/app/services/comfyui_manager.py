@@ -74,7 +74,17 @@ def _get_venv_python() -> Path:
 #   overflow -> black images. Force fp32 globally so auto-detection can't
 #   accidentally pick fp16 (Windows should_use_fp16() returns True on Pascal)
 #   or bf16 (unsupported on sm_61, "no kernel image available").
-EXTRA_ARGS = ["--disable-pinned-memory", "--force-fp32"]
+EXTRA_ARGS = [
+    "--disable-pinned-memory",
+    "--force-fp32",
+    # The frontend calls ComfyUI's REST API straight from the browser
+    # (services/comfyui.ts -> /system_stats, /object_info, /history/...).
+    # Without this flag aiohttp answers cross-origin requests with 403 and
+    # every one of those calls fails CORS; the WebSocket path was never
+    # affected, which is why generation appeared to work while stats pages
+    # showed nothing.
+    "--enable-cors-header",
+]
 
 # Persisted version cache file (survives backend restarts so git subprocesses
 # are not re-spawned on every startup / status poll).
