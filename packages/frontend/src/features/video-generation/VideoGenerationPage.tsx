@@ -77,6 +77,18 @@ interface VideoGenSettingsSnapshot {
 const RERUN_SETTINGS_KEY = "nma:videogen:rerun_settings";
 const RERUN_SETTINGS_MAX = 50;
 
+// INTERIM (T-PLT-167): /generate-video is a synchronous route. It awaits the
+// shared VRAM preflight (up to 120 s) and then runs the entire render inside
+// this one request (adapter budget: max(900 s, frames * fps * 2)), returning
+// output_path only when the video is finished. This timeout therefore has to
+// cover a whole render: 120 s preflight + the adapter's 900 s floor + 60 s
+// headroom. It is NOT a submit timeout and must never be merged with the
+// image page's 300000, which only covers a submit that returns a prompt_id
+// immediately. Long clips whose adapter budget exceeds this can still orphan
+// in the UI; the real fix is the submit/poll conversion in T-PLT-167, and
+// this constant dies with the blocking route.
+const VIDEO_SYNC_TIMEOUT_MS = 1_080_000;
+
 function saveRerunSettings(key: string, snapshot: VideoGenSettingsSnapshot) {
   try {
     const map = JSON.parse(localStorage.getItem(RERUN_SETTINGS_KEY) ?? "{}") as Record<
@@ -290,7 +302,7 @@ export function VideoGenerationPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
-        timeout: 30000,
+        timeout: VIDEO_SYNC_TIMEOUT_MS,
       });
       if (!res.ok) throw new Error(`Generation failed: ${res.status}`);
       const data = (await res.json()) as { output_path?: string | null; prompt_id: string };
@@ -868,7 +880,7 @@ export function VideoGenerationPage() {
             {generation.isGenerating ? (
               <>
                 <Loader2 className="animate-spin" size={18} />
-                {generation.status === "queued" ? "Queued…" : "Generating…"}
+                {generation.status === "queued" ? "Queued…" : "Rendering video…"}
               </>
             ) : (
               <>
