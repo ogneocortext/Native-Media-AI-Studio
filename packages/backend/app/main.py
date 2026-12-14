@@ -725,7 +725,18 @@ app.openapi = lambda: custom_openapi(app)
 # not exist yet at boot, and a missing mount 404s every roll/WAV the UI
 # links to (the chiptune page's previews were the visible symptom).
 config.output_dir.mkdir(parents=True, exist_ok=True)
-app.mount("/output", StaticFiles(directory=str(config.output_dir)), name="output")
+# follow_symlink: producer dirs under output/ may be junctions to
+# elsewhere on disk (measured 2026-12-14, T-PLT-177: every
+# output/video-editor/* item the scanner lists answered 404 here,
+# because StaticFiles refuses paths whose real location escapes the
+# served directory). The scanner already lists those files as library
+# items, so serving them is the consistent half; a junction the owner
+# placed inside output/ is library content by construction.
+app.mount(
+    "/output",
+    StaticFiles(directory=str(config.output_dir), follow_symlink=True),
+    name="output",
+)
 
 
 @app.get("/", response_model=dict)

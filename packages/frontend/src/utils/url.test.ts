@@ -51,4 +51,29 @@ describe("getOutputUrl", () => {
     mockGetCachedConfig.mockReturnValue(null);
     expect(getOutputUrl("audio/track.mp3")).toBe("/output/audio/track.mp3");
   });
+
+  it("percent-encodes spaces and unicode in filenames, keeping slashes", () => {
+    expect(
+      getOutputUrl("images/audio-covers/03c5fbfd_NeoCortext - I Won\u2019t Ride.jpg"),
+    ).toBe(
+      "/output/images/audio-covers/03c5fbfd_NeoCortext%20-%20I%20Won%E2%80%99t%20Ride.jpg",
+    );
+  });
+
+  it("percent-encodes # ? and : so they cannot truncate the URL", () => {
+    expect(getOutputUrl("images/take #2?.png")).toBe("/output/images/take%20%232%3F.png");
+    expect(getOutputUrl("audio/norm_preview_1.4dB:0.png")).toBe(
+      "/output/audio/norm_preview_1.4dB%3A0.png",
+    );
+  });
+
+  it("treats backslashes as separators, not filename characters", () => {
+    expect(getOutputUrl("images\\my file.png")).toBe("/output/images/my%20file.png");
+  });
+
+  it("percent-encodes comfyui file parts the same way", () => {
+    expect(getOutputUrl("comfyui/3d/my cube #1.glb")).toBe(
+      "/api/outputs/comfyui/3d/my%20cube%20%231.glb",
+    );
+  });
 });

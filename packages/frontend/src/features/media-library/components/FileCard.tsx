@@ -3,7 +3,7 @@ import type { MediaFile } from "../hooks/useMediaFiles";
 import type { Collection, Tag } from "../../../services/api";
 import { formatFileSize, formatDateTime } from "../../../utils/format";
 import { getOutputUrl } from "../../../utils/url";
-import { Heart, Pause, Play, Image, RefreshCw } from "lucide-react";
+import { Heart, Pause, Play, Image, ImageOff, RefreshCw } from "lucide-react";
 import { getMediaWaveform } from "../../../services/api/media";
 import { audioEntryLabel } from "../../../state/audioNaming";
 
@@ -291,6 +291,9 @@ export function FileCard({
   const coverUrl = file.cover_image ? getOutputUrl(file.cover_image) : null;
   const mediaUrl = getOutputUrl(file.relative_path);
   const [generatingThumbnail, setGeneratingThumbnail] = useState(false);
+  // Which preview URL failed to load, if any. Keyed by URL so a card
+  // reused for a different file never inherits the failure (T-PLT-177).
+  const [failedPreviewUrl, setFailedPreviewUrl] = useState<string | null>(null);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -514,15 +517,23 @@ export function FileCard({
               )}
             </div>
           ) : file.file_type === "image" ? (
-            <div className="relative">
-              <img
-                src={mediaUrl}
-                alt={file.filename}
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).style.display = "none";
-                }}
-              />
+            <div className="relative w-full h-full">
+              {failedPreviewUrl === mediaUrl ? (
+                <div className="w-full h-full flex flex-col items-center justify-center gap-1 px-2 text-center">
+                  <ImageOff size={24} className="text-green-300/70" />
+                  <span className="text-[11px] text-green-200/80">Preview failed</span>
+                  <span className="text-[10px] text-muted break-all line-clamp-2">
+                    {file.filename}
+                  </span>
+                </div>
+              ) : (
+                <img
+                  src={mediaUrl}
+                  alt={file.filename}
+                  className="w-full h-full object-cover"
+                  onError={() => setFailedPreviewUrl(mediaUrl)}
+                />
+              )}
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -535,15 +546,23 @@ export function FileCard({
               </button>
             </div>
           ) : coverUrl ? (
-            <div className="relative">
-              <img
-                src={coverUrl}
-                alt={file.filename}
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).style.display = "none";
-                }}
-              />
+            <div className="relative w-full h-full">
+              {failedPreviewUrl === coverUrl ? (
+                <div className="w-full h-full flex flex-col items-center justify-center gap-1 px-2 text-center">
+                  <ImageOff size={24} className="text-muted" />
+                  <span className="text-[11px] text-muted">Preview failed</span>
+                  <span className="text-[10px] text-muted break-all line-clamp-2">
+                    {file.filename}
+                  </span>
+                </div>
+              ) : (
+                <img
+                  src={coverUrl}
+                  alt={file.filename}
+                  className="w-full h-full object-cover"
+                  onError={() => setFailedPreviewUrl(coverUrl)}
+                />
+              )}
               <button
                 onClick={(e) => {
                   e.stopPropagation();
