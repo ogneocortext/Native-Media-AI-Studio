@@ -164,7 +164,7 @@ torch==2.14.0+cu126
 **Env:**
 
 - `CUDA_VISIBLE_DEVICES=0` (single 1070 Ti)
-- `BLENDER_EXECUTABLE=C:\Program Files\Blender Foundation\Blender 5.2\blender.exe` (if not in PATH)
+- `BLENDER_EXECUTABLE=C:\Program Files\Blender Foundation\Blender 5.3\blender.exe` (if not in PATH)
 - `OLLAMA_URL=http://127.0.0.1:11434` (only if using vision)
 
 ## Performance (measured on this host, not estimates)

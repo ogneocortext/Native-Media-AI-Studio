@@ -361,7 +361,7 @@ Hunyuan3D-3.x has no native ComfyUI nodes (cloud-only weights) — reach it via 
 - [[best-utilizing-torch-2-14-cu126-on-gtx-1070-ti-pascal-8gb-november-2026|torch 2.14 best practices]] — torch version pinning and dtype rules
 - [[comfyui-workflows|ComfyUI Workflows]] — General ComfyUI workflows
 - [[blender-mcp|Blender MCP]] — Import meshes to Blender for cleanup
-- [[3d-rendering|3D Rendering]] — GPU rendering, Blender 5.2 EEVEE Next
+- [[3d-rendering|3D Rendering]] — GPU rendering, Blender EEVEE Next / Cycles CUDA
 - [[kv-cache-management-for-gtx-1070-ti-pascal-8gb-november-2026|KV cache management]] — VRAM-constrained decode strategies
 - [[vae-nodes-and-low-vram-decode-strategies-for-comfyui-on-gtx-1070-ti-8gb-pascal-november-2026|VAE nodes]] — Low-VRAM decode for ComfyUI
 - [[running-video-image-and-3d-gen-models-on-gtx-1070-ti-8gb-pascal-november-2026|Gen models on 8GB Pascal]] — Broader model fit context

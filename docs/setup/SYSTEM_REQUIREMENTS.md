@@ -41,7 +41,7 @@ What this machine ran on 2026-10-28, kept as history. These rows are not require
 
 | Tool | Purpose | Install |
 |------|---------|---------|
-| **Blender 5.2+** | 3D scene generation, thumbnail rendering, GLB conversion | https://www.blender.org/download/ |
+| **Blender 5.3+** | 3D scene generation, thumbnail rendering, GLB conversion | https://www.blender.org/download/ |
 | **fpcalc** (Chromaprint) | Audio fingerprinting / AcoustID lookup | `choco install chromaprint` |
 | **demucs** | Audio source separation (stems: vocals/drums/bass/other) | `pip install demucs` |
 | **spleeter** | Audio source separation (lighter-weight alternative to demucs) | `pip install spleeter` |

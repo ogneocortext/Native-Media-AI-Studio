@@ -13,7 +13,7 @@
 | Video Editor (Remotion) | 8080 | `http://127.0.0.1:8080` | `config/ports.json` dynamic |
 | ComfyUI | 8188 | `GET http://127.0.0.1:8188/system_stats` | Hunyuan3D-2mini, Wan 2.2 5B, AnimateDiff; started via `manage-servers.ps1` with `--disable-pinned-memory` |
 | Unity MCP Bridge | 7800 (REST) | `POST http://127.0.0.1:7800/api/exec {command:"editor_status"}` | `tools/mcp/unity-mcp-bridge.mjs` |
-| Blender MCP | 9876 (TCP) | Blender addon sidebar “Start MCP Server” | `uvx blender-mcp`, executable `C:\Program Files\Blender Foundation\Blender 5.2\blender.exe` |
+| Blender MCP | 9876 (TCP) | Blender addon sidebar “Start MCP Server” | `uvx blender-mcp`, executable `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe` |
 | Ollama | 11434 | `GET http://127.0.0.1:11434/api/tags` | `gemma4:e2b-it-qat`, `qwen3-vl:4b` |
 All seven Go listeners are hosted by the single `go-studio` binary (D70, watcher added D87, MCP server added D88);
 the rows below are its ports/routes, not separate processes.

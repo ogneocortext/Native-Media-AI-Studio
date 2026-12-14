@@ -16,7 +16,7 @@ type: entity
 # 🖥️ Blender MCP Integration
 
 > [!info] Scope
-> Controlling Blender 5.2 via MCP protocol for automated scene building.
+> Controlling Blender 5.3 via MCP protocol for automated scene building.
 > Part of the Native Media AI Studio music video pipeline.
 
 ---
@@ -27,7 +27,7 @@ type: entity
 
 > [!warning] Enable Addon
 >
-> 1. Open Blender 5.2
+> 1. Open Blender 5.3
 > 2. Edit → Preferences → Add-ons
 > 3. Search "Blender MCP"
 > 4. Enable the checkbox
@@ -37,7 +37,7 @@ type: entity
 
 | Setting          | Value         |
 | ---------------- | ------------- |
-| Blender Version  | 5.2.0 LTS     |
+| Blender Version  | 5.3.0        |
 | Addon Version    | 1.5           |
 | Protocol Version | 4             |
 | Transport        | WebSocket     |

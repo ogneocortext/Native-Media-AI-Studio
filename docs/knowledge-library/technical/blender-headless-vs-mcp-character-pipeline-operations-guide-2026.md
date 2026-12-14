@@ -19,7 +19,7 @@ type: synthesis
 
 ## Overview
 
-This repo drives Blender 5.2.3 two ways that are **not
+This repo drives Blender 5.3 two ways that are **not
 interchangeable**:
 
 1. **Headless CLI** — `blender --background --python script.py -- args`,
