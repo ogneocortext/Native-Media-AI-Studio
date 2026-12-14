@@ -1,0 +1,73 @@
+---
+tags:
+  - ai
+aliases:
+  - Uncensored Anime Models
+cssclasses:
+  - ai-guide
+date: 2026-12-14
+type: concept
+---
+
+> [!info] Purpose
+> One page that answers a question the library previously answered only in
+> pieces: **which image models on this rig are uncensored anime models, and
+> which are not.** Every row names where its claim comes from. The inventory
+> of record is the live checkpoint inventory in [[comfyui-workflows]]
+> (read from the running backend 2026-12-12); the rating-dial behavior is in
+> [[animagine-xl-4-0-tag-reference-order-rating-score-and-temporal-tags-2026]].
+
+---
+
+## The answer
+
+Two installed models are documented as uncensored anime. Everything else on
+disk is either not anime, not documented as uncensored here, or not an image
+checkpoint at all.
+
+| Model | Family | Anime? | Uncensored status | Evidence |
+|---|---|---|---|---|
+| `animagine-xl-4.0` | SDXL anime | Yes | **Uncensored, rig-tested** — the coverage matrix records it tested SFW→explicit (cel + soft-shaded stacks, 8-pose matrix); the settled-lane note calls it "anime + explicit-capable" and it is the primary image lane | [[comfyui-workflows]] test coverage matrix + settled lanes; rating behavior verified on-rig 2026-11-13 in [[animagine-xl-4-0-tag-reference-order-rating-score-and-temporal-tags-2026]] |
+| `Illustrious-XL-v2.0` | SDXL anime | Yes | **Uncensored-capable** — the live inventory's role line, verbatim: "Uncensored-capable image lane" | [[comfyui-workflows]] live inventory 2026-12-12. Note: no separate explicit-range QA row exists for this file; the label is inventory-level, and its 2026-12-13 A/B was a quality investigation, not a rating test |
+| `sd3.5_large_turbo` GGUF | SD 3.5 | No | General-purpose draft/quality lane; no uncensored or anime status recorded in this library | [[comfyui-workflows]] coverage matrix (smoke + img2img/inpaint) |
+| `flux1-dev` / `flux1-schnell` GGUF | FLUX.1 | No | General-quality lanes; not anime, no uncensored label recorded here | [[comfyui-workflows]] coverage matrix |
+| `flux-2-klein-4b-Q4_K_M` GGUF | FLUX.2 | No | Compact draft lane; not anime | [[comfyui-workflows]] live inventory (T-PLT-163) |
+| FLUX 3 Image Klein int8 | FLUX 3 | No | Editor / multi-reference model; not anime | [[comfyui-workflows]] installed-models table (added 2026-12-03) |
+| `v1-5-pruned-emaonly` | SD 1.5 base | No | Not an anime model. AnimateDiff base only, excluded from txt2img by `is_txt2img_checkpoint()` | [[comfyui-workflows]] live inventory + settled lanes |
+| `triposr.ckpt` | 3D reconstruction | — | **Not an image checkpoint.** Lives in `checkpoints/` only because `gen3d_service.py` references it by path; excluded from the image selector by `is_image_checkpoint()` | [[comfyui-workflows]] live inventory |
+
+Removed in the December 2026 cleanup and therefore not candidates:
+`sd_xl_base_1.0` (base SDXL — no anime prior in the first place) and the
+Kandinsky 5 Lite I2V checkpoint (video, not viable on 8 GB).
+
+## Evaluated but not installed
+
+The checkpoint-selection survey
+([[anime-checkpoint-selection-for-8gb-vram-inpainting-2026]]) graded these
+by license, size, and prompt contract; it did not grade censorship, and none
+of them appear in the live inventory, so none are on disk per the record:
+
+| Candidate | Lineage | Note |
+|---|---|---|
+| NoobAI-XL (v-pred) | Illustrious-based | Deepest Danbooru tag knowledge of the set; non-commercial license disqualifies catalog use |
+| Pony Diffusion V6 XL | SDXL | Native rating tags (`rating_safe`, …) plus the `score_9` prefix contract and CLIP Skip 2; fiddliest prompt contract |
+| Anything V5 / Counterfeit V3 | SD 1.5 anime | Legacy class; cannot compete at 1024² native |
+| Anima (~2.9B) | Own architecture | Tiny GGUF footprint, young ecosystem (few LoRAs/workflows) at survey time |
+
+## How the uncensored pair actually behaves
+
+Both uncensored models are Danbooru-trained, so content level is steered by
+the rating slot, not by a filter: `safe` / `general` → `sensitive`
+(suggestive, clothed) → `nsfw` (nudity) → `explicit` (sexual content). The
+dial is a bias, not a switch — on this rig `explicit` alone undershot until
+clothing terms were also negated. Full ladder, rig observations, and the
+SFW-hygiene recipe live in
+[[animagine-xl-4-0-tag-reference-order-rating-score-and-temporal-tags-2026]];
+the tag vocabulary behind it is
+[[danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026]].
+
+## Related
+
+- [[danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026|danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026]] :see-also
+- [[prompting-guide-for-local-gguf-image-models-flux-1-schnell-and-sd3-5-turbo-2026|prompting-guide-for-local-gguf-image-models-flux-1-schnell-and-sd3-5-turbo-2026]] :see-also
+- [[running-video-image-and-3d-gen-models-on-gtx-1070-ti-8gb-pascal-november-2026|running-video-image-and-3d-gen-models-on-gtx-1070-ti-8gb-pascal-november-2026]] :see-also

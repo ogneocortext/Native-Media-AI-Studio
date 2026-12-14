@@ -404,4 +404,6 @@ for AI agents.
 
 ## 2026-12-13 — Knowledge library additions
 - Added `docs/knowledge-library/ai/flux-1-dev-and-flux-2-klein-4b-local-gguf-2026.md` → `#ai`, `#platform-comfyui`, `#technical`
+## 2026-12-14 — Knowledge library additions
+- Added `docs/knowledge-library/ai/uncensored-anime-image-models-on-this-rig-2026.md` → `#ai`
 
