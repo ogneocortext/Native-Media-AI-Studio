@@ -297,6 +297,7 @@ Supplement to [[visualization-effects#6. Blender 5.2 LTS|Visualization Effects �
 - [[visualization-effects|✨ Visualization Effects & 3D Rendering Techniques]] — Full 2026 effects library (shaders, particles, post, volumetrics, audio mapping, 8 engines)
 - [[music-video-production]] — Full production workflow
 - [[blender-mcp]] — Blender MCP integration
+- [[blender-detail-quality-2026|🎨 Blender Detail & Quality]] — AI mesh cleanup, PBR materials, 3-point lighting, EEVEE Next quality settings so MCP-rendered models look less "basic"
 - [[comfyui-workflows]] — ComfyUI for image/video generation
 - [[three-js-studio]] — Browser studio implementation
 - [[technical-reference]] — System architecture

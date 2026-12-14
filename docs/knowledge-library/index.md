@@ -136,6 +136,7 @@ date: 2026-09-30
 - [[unity-integration-2026|🎮 Unity MCP Integration]] — Canonical Unity workflow, render-path, hardware-fit, and operations guide
 - [[unity-audio-visualization-2026|🎮 Unity Audio Visualization 2026]] — Unity audio visualization reference (moved from docs/knowledge/)
 - [[blender-mcp|🧊 Blender MCP]] — Blender MCP integration for 3D scene construction
+- [[blender-detail-quality-2026|🎨 Blender Detail & Quality]] — Make MCP-rendered models look less "basic": AI mesh cleanup, PBR materials, 3-point lighting, EEVEE Next quality settings
 - [[integration-ollama|🤖 Ollama Integration]] — Local LLM inference, tool calling, agent loop patterns
 - [[hunyuan3d-setup|🧊 Hunyuan3D-2mini Setup (redirect)]] — ComfyUI 3D generation with Kijai wrapper → see [[3d-generation-on-gtx-1070-ti-8gb-pascal-november-2026]]
 - [[three-js-studio|🌐 Three.js Studio]] — Browser-based 3D scene builder with particles & reflections
@@ -286,7 +287,7 @@ date: 2026-09-30
 || Tag Category | Description | Documents |
 ||--------------|-------------|-----------|
 || `#production/*` | Production workflow & creative guides | 26 documents |
-|| `#technical/*` | System implementation & code | 70 documents |
+|| `#technical/*` | System implementation & code | 71 documents |
 || `#platform/*` | Platform-specific integrations | 18 documents |
 || `#creative/*` | Design, effects & visualization | 45 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
@@ -299,7 +300,7 @@ date: 2026-09-30
 ||-----|-------------|-----------|
 || `#platform-youtube` | YouTube-specific content | 4 documents |
 || `#platform-unity` | Unity-specific integration | 3 documents |
-|| `#platform-blender` | Blender-specific | 3 documents |
+|| `#platform-blender` | Blender-specific | 4 documents |
 || `#platform-comfyui` | ComfyUI-specific | 30 documents |
 || `#platform-remotion` | Remotion video compositing | 3 documents |
 || `#hardware-8gb` | 8GB VRAM constraints | 37 documents |
@@ -310,7 +311,7 @@ date: 2026-09-30
 || `#design` | Design systems & UX | 8 documents |
 || `#audio` | Audio analysis & processing | 31 documents |
 || `#visualization` | Visualization techniques | 19 documents |
-|| `#3d` | 3D generation & rendering | 21 documents |
+|| `#3d` | 3D generation & rendering | 22 documents |
 || `#webgpu` | WebGPU/TSL/compute shaders | 3 documents |
 
 ---

@@ -22,7 +22,7 @@ type: tracker
 
 ## Migration Summary
 
-**Documents in library:** 118 content docs (`docs/knowledge-library/*.md`, excluding `index.md`, `README.md`, and the six other meta files per R4 of `organizational-consistency-2026.md`; count corrected 2026-11-06 under T-LIB-05)
+**Documents in library:** 119 content docs (`docs/knowledge-library/*.md`, excluding `index.md`, `README.md`, and the six other meta files per R4 of `organizational-consistency-2026.md`; count corrected 2026-11-06 under T-LIB-05)
 **Migrated:** all tagged (100%)
 **Remaining:** 0
 
@@ -66,7 +66,7 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `video-intro-recipe-schema-2026-10.md`  → `#production`, `#schema`, `#documentation`
 - ✅ `organizational-consistency-2026.md`  → `#production`, `#documentation`, `#knowledge-library`
 
-### 🛠️ Technical Implementation (69/69 completed) ✅
+### 🛠️ Technical Implementation (70/70 completed) ✅
 - ✅ `comfyui-git-config-permission-issues-and-skip-worktree-protection-2026-12.md`  → `#technical`
 - ✅ `visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026.md`  → `#technical`
 - ✅ `retrieval-service-2026.md`  → `#technical`
@@ -122,6 +122,7 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `modern-css-2026.md`  → `#technical`, `#design`
 - ✅ `javascript-upgrade-research-2026.md`  → `#technical`
 - ✅ `stack-extensions-2026.md`  → `#technical`, `#python`
+- ✅ `blender-detail-quality-2026.md`  → `#technical`, `#3d`, `#platform-blender`
 - ✅ `tagging-guide.md`  → `#technical`, `#documentation`, `#tagging`
 - ✅ `hyperframes-results-improvement-2026.md`  → `#technical`, `#creative`, `#performance`
 - ✅ `wangp-local-video-generation-2026.md`  → `#technical`, `#ai`, `#performance`
