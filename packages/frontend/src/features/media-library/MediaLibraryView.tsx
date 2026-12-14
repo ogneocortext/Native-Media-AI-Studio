@@ -42,6 +42,7 @@ import { EmptySection } from "../../components/common";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { UpscalePanel } from "./UpscalePanel";
 import { formatFileSize, formatDateTime } from "../../utils/format";
+import { showToast } from "../../utils/toast";
 import { audioEntryLabel } from "../../state/audioNaming";
 import { DS } from "../../styles/designSystem";
 
@@ -266,6 +267,16 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
       void refetchFiles();
       void refetchOrg();
       setCurrentPage(1);
+      showToast(
+        `Moved ${result.deleted} file${result.deleted === 1 ? "" : "s"} to trash`,
+        "success",
+      );
+    }
+    if (result.failed > 0) {
+      showToast(
+        `${result.failed} file${result.failed === 1 ? "" : "s"} could not be moved to trash`,
+        "warning",
+      );
     }
     setBulkDeleteConfirm(false);
   };
@@ -273,12 +284,42 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
   const handleDeleteFile = async (file: MediaFile) => {
     try {
       await moveToTrash(file.relative_path);
+      showToast(`Moved ${file.filename} to trash`, "success");
     } catch (e) {
       setOperationError(e instanceof Error ? e.message : "Failed to move to trash");
     } finally {
       clearSelection();
       void refetchFiles();
       void refetchOrg();
+    }
+  };
+
+  const handleRestoreTrashItem = async (relativePath: string) => {
+    const name = relativePath.split("/").pop() ?? relativePath;
+    try {
+      await restoreTrashItem(relativePath);
+      showToast(`Restored ${name}`, "success");
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "Restore failed", "error");
+    }
+  };
+
+  const handlePurgeTrashItem = async (relativePath: string) => {
+    const name = relativePath.split("/").pop() ?? relativePath;
+    try {
+      await purgeTrashItem(relativePath);
+      showToast(`Permanently deleted ${name}`, "success");
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "Purge failed", "error");
+    }
+  };
+
+  const handleEmptyTrash = async () => {
+    try {
+      await emptyTrash();
+      showToast("Trash emptied", "success");
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "Empty trash failed", "error");
     }
   };
 
@@ -729,15 +770,9 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           isOpen
           onClose={() => setView("library")}
           trash={trash}
-          restoreTrashItem={(relativePath) => {
-            void restoreTrashItem(relativePath);
-          }}
-          purgeTrashItem={(relativePath) => {
-            void purgeTrashItem(relativePath);
-          }}
-          emptyTrash={() => {
-            void emptyTrash();
-          }}
+          restoreTrashItem={handleRestoreTrashItem}
+          purgeTrashItem={handlePurgeTrashItem}
+          emptyTrash={handleEmptyTrash}
           // Restores/purges change the file listing too, not just org state.
           refetchOrg={() => {
             void refetchOrg();
