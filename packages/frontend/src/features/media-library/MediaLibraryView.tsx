@@ -142,6 +142,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
   const [renameValue, setRenameValue] = useState("");
   const [expandedCollection, setExpandedCollection] = useState<string | null>(null);
   const [collectionItems, setCollectionItems] = useState<string[]>([]);
+  const [collectionHiddenCount, setCollectionHiddenCount] = useState(0);
   const [duplicatesOpen, setDuplicatesOpen] = useState(false);
   const [nsfwSaving, setNsfwSaving] = useState(false);
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
@@ -236,9 +237,35 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
     }
     setExpandedCollection(collectionId);
     try {
-      setCollectionItems(await listCollectionItems(collectionId));
+      const result = await listCollectionItems(collectionId);
+      setCollectionItems(result.items);
+      setCollectionHiddenCount(result.hidden_count);
     } catch {
       setCollectionItems([]);
+      setCollectionHiddenCount(0);
+    }
+  };
+
+  const handleRemoveCollectionItem = async (
+    collectionId: string,
+    collectionName: string,
+    path: string,
+  ) => {
+    try {
+      await removeItemFromCollection(collectionId, path);
+      const result = await listCollectionItems(collectionId);
+      setCollectionItems(result.items);
+      setCollectionHiddenCount(result.hidden_count);
+      void refetchOrg();
+      showToast(
+        `Removed ${path.split("/").pop() ?? path} from ${collectionName}`,
+        "success",
+      );
+    } catch (err) {
+      showToast(
+        `Could not remove item: ${err instanceof Error ? err.message : String(err)}`,
+        "error",
+      );
     }
   };
 
@@ -740,20 +767,44 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                     </div>
                     {isOpen && (
                       <div className="px-3 pb-3 pt-1 border-t border-[color-mix(in_oklch,var(--color-foreground)_5%,_transparent)]">
-                        {collectionItems.length === 0 ? (
+                        {collectionItems.length === 0 && collectionHiddenCount === 0 ? (
                           <div className="text-xs text-[var(--color-muted)] py-2">No items in this collection.</div>
                         ) : (
-                          <ul className="space-y-1 max-h-48 overflow-y-auto">
-                            {collectionItems.map((path) => (
-                              <li
-                                key={path}
-                                className="text-xs text-[var(--color-muted)] font-mono truncate"
-                                title={path}
-                              >
-                                {path}
-                              </li>
-                            ))}
-                          </ul>
+                          <>
+                            {collectionItems.length > 0 && (
+                              <ul className="space-y-1 max-h-48 overflow-y-auto">
+                                {collectionItems.map((path) => (
+                                  <li
+                                    key={path}
+                                    className="flex items-center gap-2 text-xs text-[var(--color-muted)] font-mono"
+                                  >
+                                    <span className="truncate" title={path}>
+                                      {path}
+                                    </span>
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        void handleRemoveCollectionItem(collection.id, collection.name, path);
+                                      }}
+                                      className="shrink-0 text-[var(--color-muted)] hover:text-[var(--color-danger)]"
+                                      title="Remove from collection"
+                                    >
+                                      ×
+                                    </button>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                            {collectionHiddenCount > 0 && (
+                              <div className="text-xs text-[var(--color-muted)] py-2">
+                                {collectionHiddenCount}{" "}
+                                {collectionHiddenCount === 1 ? "item is" : "items are"}{" "}
+                                flagged NSFW and hidden from this list.{" "}
+                                {collectionHiddenCount === 1 ? "It lives" : "They live"}{" "}
+                                in the NSFW section.
+                              </div>
+                            )}
+                          </>
                         )}
                       </div>
                     )}

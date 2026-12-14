@@ -3868,3 +3868,19 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/frontend/src/features/image-generation/ImageGeneration.tsx, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
 - **Acceptance:** Steps includes 32 (and the KB's documented 25-28 band stays reachable); Width includes 832; Height includes 1216; the six Quick Presets keep working and the derived preset highlight still behaves (a page set to 832x1216 / 32 / CFG 6 / DPM++ 2M Karras matches no stale highlight); a generation fired from the page at the recipe values verifies in ComfyUI history at exactly those values.
 - **Last session:** Maya, 2026-12-14 — found while loading the Illustrious test run into the owner's form; the refused values are the finding.
+
+## T-PLT-184: Collection item lists hide NSFW-flagged members silently
+
+- Status: done
+- Goal: Adding an NSFW-flagged image to a collection looked broken: the add wrote the membership row, but `GET /collections/{id}/items` filtered the flagged member out through `_visible_paths` with no trace, so the collection read as empty. The endpoint now reports the exclusion instead of performing it silently.
+- Files: `packages/backend/app/api/media_library.py`, `packages/backend/tests/test_media_library.py`, `packages/frontend/src/services/api/media_library.ts`, `packages/frontend/src/features/media-library/MediaLibraryView.tsx`
+- Fix: the items endpoint returns `CollectionItemsResponse {items, hidden_count}` — visible paths as before, plus the count of members the NSFW gate withheld (paths of flagged members are never returned; the gate's no-leak rule stands). The expanded collection view says how many items are flagged NSFW and hidden from the list, and that they live in the NSFW section. The favorites and tag item lists share the `_visible_paths` pattern and still filter silently; noted here, not changed.
+- Evidence (2026-12-14, Maya): live trace against the owner's backend first — `GET /items/images/NativeMediaAI_00017_.png/collections` showed the membership existed while `GET /collections/{id}/items` returned `[]`. Backend suite: new regression test `test_collection_items_report_hidden_nsfw_members` (flagged member leaves `items`, lands in `hidden_count`), `test_collection_crud` updated to the new response shape; 13/13 media-library tests pass in studio-venv. Scoped check-all passed. TypeScript gate cannot run in the VM (no pnpm); the frontend change is a typed response-shape update plus render logic. Goes live on the owner's next pull + backend restart.
+
+## T-PLT-185: No way to remove an item from a collection in the collection view
+
+- Status: done
+- Goal: The expanded collection member list rendered member paths as plain text — no remove control. The only removal path in the app was the small × on the collection chip inside a file's detail modal, so from the collection itself (the natural place to manage it) an item could never be taken out. The owner hit this trying to move an image back out of a collection.
+- Files: `packages/frontend/src/features/media-library/MediaLibraryView.tsx`
+- Fix: each member row in the expanded collection view now carries a remove (×) button wired to the existing `DELETE /collections/{id}/items/{path}` endpoint through a named handler that refetches the member list (including the T-PLT-184 hidden count), refreshes the organization state, and toasts success or failure. Removal is membership-only, as everywhere in the library: the file itself stays in the main library untouched.
+- Evidence (2026-12-14, Maya): code trace confirmed the member list had no action controls and the modal chip was the sole remove path. Scoped check-all passed (same run as T-PLT-184). Goes live on the owner's next pull.

@@ -67,8 +67,14 @@ export async function deleteCollection(collectionId: string): Promise<void> {
   await deleteJson<void>(`${BASE}/collections/${encodeURIComponent(collectionId)}`, { timeout: 15000 });
 }
 
-export async function listCollectionItems(collectionId: string): Promise<string[]> {
-  return getJson<string[]>(
+export interface CollectionItems {
+  items: string[];
+  /** Members hidden from `items` by the NSFW gate; counted, never named. */
+  hidden_count: number;
+}
+
+export async function listCollectionItems(collectionId: string): Promise<CollectionItems> {
+  return getJson<CollectionItems>(
     `${BASE}/collections/${encodeURIComponent(collectionId)}/items`,
     { timeout: 15000 },
   );

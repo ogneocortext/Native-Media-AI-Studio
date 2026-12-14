@@ -84,6 +84,11 @@ class CollectionItemAction(BaseModel):
     relative_path: str
 
 
+class CollectionItemsResponse(BaseModel):
+    items: list[str]
+    hidden_count: int = 0
+
+
 class TagBase(BaseModel):
     name: str = Field(..., min_length=1, max_length=60)
     color: str = Field(default="#8b5cf6", pattern=r"^#[0-9a-fA-F]{6}$")
@@ -231,14 +236,25 @@ async def delete_collection_endpoint(
         raise HTTPException(status_code=404, detail="Collection not found")
 
 
-@router.get("/collections/{collection_id}/items", response_model=list[str])
+@router.get("/collections/{collection_id}/items", response_model=CollectionItemsResponse)
 async def list_collection_items(
     collection_id: str = PathParam(..., description="Collection ID"),
-) -> list[str]:
-    """Return relative_paths in a collection, newest added first."""
+) -> CollectionItemsResponse:
+    """Return a collection's visible relative_paths, newest added first.
+
+    Members flagged NSFW are excluded from ``items`` — the gate's standing
+    rule for general surfaces — but the exclusion is reported in
+    ``hidden_count`` so a collection never silently looks emptier than it
+    is. The flagged members themselves live in the dedicated NSFW section;
+    their paths are never returned here.
+    """
     if not get_collection(collection_id):
         raise HTTPException(status_code=404, detail="Collection not found")
-    return _visible_paths(get_items_in_collection(collection_id))
+    all_items = get_items_in_collection(collection_id)
+    visible = _visible_paths(all_items)
+    return CollectionItemsResponse(
+        items=visible, hidden_count=len(all_items) - len(visible)
+    )
 
 
 @router.post("/collections/{collection_id}/items", status_code=204)

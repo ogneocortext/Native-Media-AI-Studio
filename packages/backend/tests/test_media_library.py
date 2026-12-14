@@ -146,7 +146,9 @@ async def test_collection_crud(client):
 
     res = await client.get(f"/api/media-library/collections/{collection_id}/items")
     assert res.status_code == 200
-    assert res.json() == ["audio/track.mp3"]
+    body = res.json()
+    assert body["items"] == ["audio/track.mp3"]
+    assert body["hidden_count"] == 0
 
     res = await client.put(
         f"/api/media-library/collections/{collection_id}",
@@ -160,6 +162,40 @@ async def test_collection_crud(client):
 
     res = await client.get(f"/api/media-library/collections/{collection_id}")
     assert res.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_collection_items_report_hidden_nsfw_members(client):
+    """A flagged member leaves the items list but is counted, not vanished.
+
+    Regression (T-PLT-184): the items endpoint filtered NSFW-flagged members
+    out silently, so a collection holding a flagged image read as empty and
+    the owner's add looked broken even though the membership row existed.
+    """
+    from app.core import nsfw as nsfw_module
+
+    res = await client.post(
+        "/api/media-library/collections",
+        json={"name": "Mixed", "cover_path": None},
+    )
+    assert res.status_code == 201
+    collection_id = res.json()["id"]
+
+    await client.post(
+        f"/api/media-library/collections/{collection_id}/items",
+        json={"relative_path": "images/visible.png"},
+    )
+    await client.post(
+        f"/api/media-library/collections/{collection_id}/items",
+        json={"relative_path": "images/flagged.png"},
+    )
+    nsfw_module.set_flagged("images/flagged.png", flagged=True)
+
+    res = await client.get(f"/api/media-library/collections/{collection_id}/items")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["items"] == ["images/visible.png"]
+    assert body["hidden_count"] == 1
 
 
 # ---------------------------------------------------------------------------
