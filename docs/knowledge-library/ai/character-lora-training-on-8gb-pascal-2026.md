@@ -46,13 +46,29 @@ character sheet — see [[flux-3-klein-local-vs-muse-image-division-of-labor-202
 Good for series consistency; a trained LoRA is better for hundreds of
 variations.
 
-## Trainer: kohya sd-scripts — INSTALLED 2026-12-03
+## Trainer: kohya sd-scripts — INSTALLED 2026-12-03, v0.13.1 available
 
 **Install (done):** `D:\Backup of Important Data for Windows 11 Upgrade\sd-scripts`
 — git clone of `kohya-ss/sd-scripts` (main @ 2026-12-03) with its own
 uv-managed venv at `sd-scripts\venv\` (Python 3.11.9, torch
 2.14.1+cu126, bitsandbytes 0.50.2 — verified `torch.cuda.is_available()`
 on the 1070 Ti and `sdxl_train_network.py --help` runs clean).
+
+**Upgrade available:** sd-scripts **v0.13.1** (released 2026-11-23) is the
+latest tagged release, 204 commits after the installed checkout. Notable
+additions since v0.12.0: `--run_control` (observe/pause/resume a running
+training from outside — see below), post-hoc LoRA EMA merging, and
+`--svd_method qr` for faster rank-resize. Upgrade with:
+
+```powershell
+cd "D:\Backup of Important Data for Windows 11 Upgrade\sd-scripts"
+git pull
+.\venv\Scripts\python.exe -m pip install --upgrade -r requirements.txt
+```
+
+sd-scripts now requires **PyTorch 2.6.0+** (diffusers 0.40+ pins it).
+Your torch 2.14.1+cu126 still satisfies this; no change needed unless you
+upgrade.
 
 Invoke everything through the venv interpreter:
 
@@ -78,12 +94,30 @@ From kohya's own SDXL guide + a measured 8 GB training run
 | `--cache_latents` / `--cache_latents_to_disk` | ON | Latents cached once; huge speed+VRAM win on repeated epochs. |
 | `--cache_text_encoder_outputs` (+ `_to_disk`) | ON | Same for TE outputs. |
 | Optimizer | `AdamW8bit` or `Adafactor` | 8-bit optimizers are the standard 8 GB choice. Prodigy also works and removes LR tuning. |
-| `--mixed_precision` | `fp16` (or `no`+`full_fp16`) | **Pascal has no bf16** — do not use bf16 flags. fp16 mixed is the path. `fp8_base` is experimental and untested on sm_61 — skip it. |
+| `--mixed_precision` | `fp16` (or `no`+`full_fp16`) | **Pascal has no bf16** — do not use bf16 flags. fp16 mixed is the path. `fp8_base` is experimental and untested on sm_61 — skip it. **Always pair `--mixed_precision fp16` with `--no_half_vae`**: SDXL's VAE can produce NaNs in fp16 without it (kohya maintainer recommendation). |
+| `--no_half_vae` | ON when using fp16 | Keeps the VAE in float32 even during fp16 training; prevents NaN latents. |
 | Network dim/alpha | dim **8–16**, alpha = dim/2 | kohya recommends dim 4–8 at 8 GB; the measured run used the recommended preset. Start 8, raise to 16 only if likeness under-trains. |
 | Resolution | 1024 (SDXL native) with `--bucket_reso_steps 32` | 768 works if VRAM is tight; 1024 is the quality target. |
 | Batch size | **1** | Non-negotiable at 8 GB. |
 | LR | unet ≈ 1e-4, TE ≈ 5e-5 (if TE trained) — or let Prodigy/Adafactor handle it | |
 | Steps | ~1500–3000 total | 20 imgs × 10 repeats × ~7–10 epochs ≈ 1400–2000 steps |
+
+### Optimizer choice on 8 GB
+
+`AdamW8bit` (default in the draft command) is the safe, well-understood
+choice — explicit LR, constant or cosine scheduler, no surprises.
+
+`Prodigy` is available and adapts its internal scale, which removes most
+LR tuning. **But it uses a different learning-rate convention:** configure
+`--learning_rate 1` (around 1.0), `--lr_scheduler constant`, and do **not**
+combine it with LoRA+. When separate U-Net/text-encoder rates are supplied,
+only the first takes effect. If you're happy tuning an explicit LR, stick
+with `AdamW8bit`; if you'd rather not tune, try `Prodigy` on a smoke run
+first and compare checkpoints at a fixed seed/prompt before committing to
+an overnight run.
+
+`Adafactor` is the third 8 GB option — most memory-efficient, but more
+complex to configure (use `relative_step=True`, `adafactor` scheduler).
 
 ### ⚠️ The silent 69–203× slowdown
 
@@ -98,6 +132,23 @@ shared system memory and each step goes from ~1.3 s to 88–258 s
 
 Check step-time after the first ~30 steps before walking away. If it's
 minutes-per-step, kill and fix flags — do not let it run overnight.
+
+### Monitoring a long run: `--run_control` (sd-scripts v0.13.0+)
+
+If you upgraded to v0.13.1, pass `--run_control` on the launch command.
+kohya writes a `<output_name>_run/` directory next to your output with:
+
+- `status.json` — current step, loss, LR, speed, ETA, VRAM, last outputs
+- `events.jsonl` — checkpoints, sample images, anomalies, end-of-run
+- `loss.jsonl` — per-sample loss (helpful to spot a mismatched caption)
+
+You can also send commands without waiting: `pause`/`resume` (frees VRAM
+temporarily), `save`/`save_state`, `stop`. Control via
+`tools/run_control_cli.py` or by writing a JSON file into the run dir.
+
+This is the practical safety net for an overnight 1070 Ti run: check
+`status.json` from another terminal instead of guessing from GPU power
+draw. See `docs/run_control.md` in the sd-scripts repo.
 
 ## Dataset spec (recap from the usage doc, training-side)
 
@@ -135,6 +186,7 @@ cd "D:\Backup of Important Data for Windows 11 Upgrade\sd-scripts"
   --cache_text_encoder_outputs --cache_text_encoder_outputs_to_disk `
   --optimizer_type AdamW8bit `
   --mixed_precision fp16 `
+  --no_half_vae `
   --learning_rate 1e-4 `
   --lr_scheduler cosine `
   --max_train_steps 1600 `
@@ -150,6 +202,11 @@ Notes on the draft:
   (`docs/train_config.md`); one `[[datasets]]` entry per resolution
   bucket, `num_repeats` ~10.
 - `--max_train_steps 1600` ≈ 20 imgs × 10 repeats × 8 epochs.
+- `--no_half_vae` is included because fp16 + Pascal can produce VAE NaNs
+  without it.
+- Optional: add `--run_control` if you upgraded to sd-scripts v0.13.1 —
+  it lets you monitor step-time/loss/ETA from `status.json` and pause or
+  stop the run without killing the process.
 - First run is a **smoke test**: ~300 steps on ~10 images to validate
   the pipeline before the full overnight run.
 - Watch step time + GPU power draw for the first 30 steps (see the
@@ -183,8 +240,12 @@ Notes on the draft:
 
 - kohya sd-scripts SDXL guide: https://github.com/kohya-ss/sd-scripts/blob/main/docs/train_SDXL-en.md
 - kohya advanced training params: https://github.com/kohya-ss/sd-scripts/blob/main/docs/train_network_advanced.md
+- kohya run_control (observe/pause/resume training): https://github.com/kohya-ss/sd-scripts/blob/main/docs/run_control.md
 - Measured 8 GB run + slowdown postmortem (Japanese, RTX 5060 Ti):
   https://hackde-ai.gameagelayer.com/articles/lora-training-8gb-gpu
 - SDXL character LoRA guide (12 GB reference, settings transferable):
   https://github.com/mikeabakumoff/sdxl-character-lora-guide
+- kohya sd-scripts releases (v0.13.1 latest, Nov 2026):
+  https://github.com/kohya-ss/sd-scripts/releases
+- Prodigy optimizer convention (lr≈1.0, constant scheduler): https://offlinecreator.com/guide/lora-optimizer-comparison
 - Usage-side rules: [[character-adaptation-lora-best-practices-november-2026]]
