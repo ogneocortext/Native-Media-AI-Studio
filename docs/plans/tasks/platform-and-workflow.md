@@ -3760,3 +3760,11 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/frontend/src/features/upscale/UpscalePage.tsx, packages/frontend/src/features/upscale/UpscalePage.module.css, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
 - **Acceptance:** met at code level — verified by source parse of the render branch (determinate vs indeterminate selection keys on the same percent the label used to print); scoped check-all passes on the touched files. Live visual acceptance rides on the owner's next pull and upscale run.
 - **Last session:** Maya, 2026-12-14 — owner requested the bar in chat; built and pushed in the same pass.
+
+### T-PLT-173 — Upscale scale is label-only: a 2x request returns the model's native-factor pixels
+- **Status:** todo
+- **Evidence (measured 2026-12-14, browser test on the owner's rig at his request):** NativeMediaAI_00013_.png (832x1216) upscaled with 2x selected; the result panel and the output filename (NativeMediaAI_00013__upscaled_2x.png) both said 2x, but Probe Analysis measured the output at 3328x4864 — exactly 4x. Elapsed 212.01 s, output 15.7 MB.
+- **Trace:** the frontend sends {image, model, scale} correctly (UpscalePage handleUpscale). The backend's upscale_service._build_upscale_workflow builds LoadImage → UpscaleModelLoader → ImageUpscaleWithModel → SaveImage with no resize step, and its docstring states a scale != model-factor result "is accepted as-is". Both installed models are 4x-native (4x-UltraSharp, 4x-ClearRealityV1), so a 2x request is honored in the filename and result metadata only, never in the pixels. Not a UI race: the output would be 4x even with the selection perfectly registered.
+- **Fix shapes (owner's call):** (a) honor the scale — add a resize step down to the requested factor when the requested scale is below the model's native factor, so 2x means 2x; (b) honesty stopgap — drop the 2x choice and label outputs with the model's native factor. (a) is the real fix; (b) stands if the docstring's resize-uniformity concern still holds.
+- **Acceptance:** a 2x upscale of a known 832x1216 image produces a 1664x2432 output whose filename and result panel agree with its pixels; the 4x path is unchanged.
+- **Last session:** Maya, 2026-12-14 — measured and traced; fix not yet assigned.
