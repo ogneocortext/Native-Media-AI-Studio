@@ -163,7 +163,7 @@ export function Dashboard() {
       <QuickStartBanner />
       {/* Hero — one job, one button */}
       <div className="text-center py-8">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full viz-glass-accent text-xs text-[color-mix(in_oklch,var(--color-text-inverse)_80%_transparent)] border border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full viz-glass-accent text-xs text-[color-mix(in_oklch,var(--color-text-inverse)_80%,_transparent)] border border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)]">
           <Sparkles size={12} /> Local • private • no upload limits
         </div>
         <h1 className="text-4xl font-extrabold tracking-tight mt-4 text-[var(--color-foreground)]">
@@ -233,10 +233,10 @@ export function Dashboard() {
             openPicker();
           }
         }}
-        className={`group relative rounded-2xl border-2 p-10 text-center cursor-pointer transition-all ${dragOver ? "viz-interactive viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]" : "viz-interactive viz-glass border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] hover:bg-[color-mix(in_oklch,var(--color-primary)_10%_transparent)]"}`}
+        className={`group relative rounded-2xl border-2 p-10 text-center cursor-pointer transition-all ${dragOver ? "viz-interactive viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)]" : "viz-interactive viz-glass border-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)] hover:bg-[color-mix(in_oklch,var(--color-primary)_10%,_transparent)]"}`}
       >
         <div
-          className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto shadow-lg shadow-[color-mix(in_oklch,var(--color-primary)_35%_transparent)] group-hover:scale-105 transition-transform"
+          className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto shadow-lg shadow-[color-mix(in_oklch,var(--color-primary)_35%,_transparent)] group-hover:scale-105 transition-transform"
           style={{
             background:
               "linear-gradient(in oklch, 135deg, oklch(55% 0.22 260), oklch(65% 0.25 310))",
@@ -249,7 +249,7 @@ export function Dashboard() {
           MP3, WAV, FLAC • max 500 MB • or click to browse • paste works too
         </p>
         {probing && (
-          <p className="text-xs text-[color-mix(in_oklch,var(--color-primary)_70%_transparent)] mt-3 inline-flex items-center gap-1.5">
+          <p className="text-xs text-[color-mix(in_oklch,var(--color-primary)_70%,_transparent)] mt-3 inline-flex items-center gap-1.5">
             <Loader2 size={12} className="animate-spin" /> Checking audio…
           </p>
         )}
@@ -257,7 +257,7 @@ export function Dashboard() {
         {dropError && (
           <p
             role="alert"
-            className="text-xs text-[color-mix(in_oklch,var(--color-danger)_70%_transparent)] mt-3 inline-flex items-center gap-1.5 max-w-[480px] mx-auto"
+            className="text-xs text-[color-mix(in_oklch,var(--color-danger)_70%,_transparent)] mt-3 inline-flex items-center gap-1.5 max-w-[480px] mx-auto"
           >
             <AlertCircle size={12} className="shrink-0" /> {dropError}
           </p>
@@ -267,7 +267,7 @@ export function Dashboard() {
           sections auto-detected
         </p>
         <div className="mt-6">
-          <span className="viz-interactive viz-glass-accent inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-semibold shadow-[color-mix(in_oklch,var(--color-primary)_35%_transparent)]">
+          <span className="viz-interactive viz-glass-accent inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-semibold shadow-[color-mix(in_oklch,var(--color-primary)_35%,_transparent)]">
             <Wand2 size={16} /> Start — 3 steps <ArrowRight size={14} />
           </span>
         </div>
@@ -279,12 +279,12 @@ export function Dashboard() {
       {wizardDraft && (
         <Card
           title="Continue your music video"
-          className="mt-6 viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]"
+          className="mt-6 viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)]"
         >
           <div className="p-4 space-y-2">
             <p className="text-sm font-semibold text-[var(--color-foreground)]">
               "{wizardDraft.audioName ?? "untitled"}" — step{" "}
-              <span className="text-[color-mix(in_oklch,var(--color-primary)_70%_transparent)]">
+              <span className="text-[color-mix(in_oklch,var(--color-primary)_70%,_transparent)]">
                 {STEPS.find((s) => s.id === wizardDraft.step)?.label ?? wizardDraft.step}
               </span>
               saved
@@ -311,9 +311,9 @@ export function Dashboard() {
         ].map((s) => (
           <div
             key={s.n}
-            className="viz-interactive viz-glass rounded-xl border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] p-4 text-center hover:border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]"
+            className="viz-interactive viz-glass rounded-xl border-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] p-4 text-center hover:border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)]"
           >
-            <div className="w-7 h-7 rounded-full bg-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] flex items-center justify-center mx-auto text-xs font-bold text-[var(--color-foreground)]">
+            <div className="w-7 h-7 rounded-full bg-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] flex items-center justify-center mx-auto text-xs font-bold text-[var(--color-foreground)]">
               {s.n}
             </div>
             <p className="text-sm font-bold text-[var(--color-foreground)] mt-2">{s.title}</p>
@@ -327,11 +327,11 @@ export function Dashboard() {
         <Card title="Your recent videos" className="mt-6 viz-glass">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="rounded-xl overflow-hidden border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] viz-glass">
-                <div className="aspect-video bg-[color-mix(in_oklch,var(--color-foreground)_5%_transparent)] animate-pulse" />
+              <div key={i} className="rounded-xl overflow-hidden border border-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] viz-glass">
+                <div className="aspect-video bg-[color-mix(in_oklch,var(--color-foreground)_5%,_transparent)] animate-pulse" />
                 <div className="p-2 space-y-1.5">
-                  <div className="h-3 bg-[color-mix(in_oklch,var(--color-foreground)_5%_transparent)] rounded animate-pulse" />
-                  <div className="h-2 bg-[color-mix(in_oklch,var(--color-foreground)_5%_transparent)] rounded w-2/3 animate-pulse" />
+                  <div className="h-3 bg-[color-mix(in_oklch,var(--color-foreground)_5%,_transparent)] rounded animate-pulse" />
+                  <div className="h-2 bg-[color-mix(in_oklch,var(--color-foreground)_5%,_transparent)] rounded w-2/3 animate-pulse" />
                 </div>
               </div>
             ))}
@@ -344,7 +344,7 @@ export function Dashboard() {
             {recentOutputs.slice(0, 4).map((o) => (
               <div
                 key={o.path}
-                className="group relative rounded-xl overflow-hidden border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] viz-glass hover:border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] transition-colors"
+                className="group relative rounded-xl overflow-hidden border border-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] viz-glass hover:border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)] transition-colors"
               >
                 <a
                   href={getOutputUrl(o.relative_path)}
@@ -352,7 +352,7 @@ export function Dashboard() {
                   rel="noreferrer"
                   className="block"
                 >
-                  <div className="aspect-video bg-[color-mix(in_oklch,var(--color-foreground)_5%_transparent)] flex items-center justify-center">
+                  <div className="aspect-video bg-[color-mix(in_oklch,var(--color-foreground)_5%,_transparent)] flex items-center justify-center">
                     {o.cover_image && !failedThumbs.has(o.cover_image) ? (
                       <img
                         src={getOutputUrl(o.cover_image)}
@@ -383,7 +383,7 @@ export function Dashboard() {
                 <button
                   onClick={(e) => void handleDelete(e, o)}
                   disabled={deleting === o.relative_path}
-                  className="absolute top-1 right-1 p-1.5 rounded-lg viz-interactive viz-glass-accent-2 text-[color-mix(in_oklch,var(--color-danger)_70%_transparent)] hover:text-[var(--color-danger)] hover:bg-[color-mix(in_oklch,var(--color-danger)_15%_transparent)] opacity-0 group-hover:opacity-100 transition-all disabled:opacity-50"
+                  className="absolute top-1 right-1 p-1.5 rounded-lg viz-interactive viz-glass-accent-2 text-[color-mix(in_oklch,var(--color-danger)_70%,_transparent)] hover:text-[var(--color-danger)] hover:bg-[color-mix(in_oklch,var(--color-danger)_15%,_transparent)] opacity-0 group-hover:opacity-100 transition-all disabled:opacity-50"
                   title="Delete"
                 >
                   <Trash2 size={14} />
@@ -412,8 +412,8 @@ export function Dashboard() {
       )}
 
       {!hasOutputs && !hasActiveJobs && (
-        <div className="mt-6 rounded-xl border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] viz-glass p-4 flex items-start gap-3">
-          <div className="w-8 h-8 rounded-lg viz-glass-accent border border-[color-mix(in_oklch,var(--color-success)_45%_transparent)] flex items-center justify-center shrink-0">
+        <div className="mt-6 rounded-xl border border-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] viz-glass p-4 flex items-start gap-3">
+          <div className="w-8 h-8 rounded-lg viz-glass-accent border border-[color-mix(in_oklch,var(--color-success)_45%,_transparent)] flex items-center justify-center shrink-0">
             <Image size={14} className="text-[var(--color-success)]" />
           </div>
           <div>
@@ -427,7 +427,7 @@ export function Dashboard() {
             </p>
             <button
               onClick={() => void navigate("/music-video-wizard")}
-              className="viz-interactive viz-glass-accent mt-2 text-xs text-[color-mix(in_oklch,var(--color-primary)_70%_transparent)] hover:underline"
+              className="viz-interactive viz-glass-accent mt-2 text-xs text-[color-mix(in_oklch,var(--color-primary)_70%,_transparent)] hover:underline"
             >
               Open wizard →
             </button>
@@ -451,7 +451,7 @@ export function Dashboard() {
               <button
                 key={l.path}
                 onClick={() => void navigate(l.path)}
-                className="viz-interactive viz-glass px-3 py-1.5 rounded-lg border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] text-xs text-[color-mix(in_oklch,var(--color-muted)_70%_transparent)] hover:text-[var(--color-foreground)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] hover:bg-[color-mix(in_oklch,var(--color-primary)_10%_transparent)] transition-colors"
+                className="viz-interactive viz-glass px-3 py-1.5 rounded-lg border-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] text-xs text-[color-mix(in_oklch,var(--color-muted)_70%,_transparent)] hover:text-[var(--color-foreground)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)] hover:bg-[color-mix(in_oklch,var(--color-primary)_10%,_transparent)] transition-colors"
               >
                 {l.label}
               </button>
@@ -485,12 +485,12 @@ function QuickStartBanner() {
 
   return (
     <div
-      className="mb-4 rounded-xl border border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] viz-glass-accent p-4 flex items-center gap-3"
+      className="mb-4 rounded-xl border border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)] viz-glass-accent p-4 flex items-center gap-3"
       data-testid="quick-start-banner"
     >
       <div className="flex-1">
         <p className="text-sm text-[var(--color-text-inverse)]">New here? Make your first clip in five minutes.</p>
-        <p className="text-xs text-[color-mix(in_oklch,var(--color-text-inverse)_60%_transparent)] mt-0.5">
+        <p className="text-xs text-[color-mix(in_oklch,var(--color-text-inverse)_60%,_transparent)] mt-0.5">
           Six steps, no settings — you can leave at any time.
         </p>
       </div>
@@ -509,7 +509,7 @@ function QuickStartBanner() {
           setDismissed(true);
         }}
         aria-label="Dismiss"
-        className="viz-interactive viz-glass text-[color-mix(in_oklch,var(--color-text-inverse)_30%_transparent)] hover:text-[color-mix(in_oklch,var(--color-text-inverse)_60%_transparent)] transition px-1"
+        className="viz-interactive viz-glass text-[color-mix(in_oklch,var(--color-text-inverse)_30%,_transparent)] hover:text-[color-mix(in_oklch,var(--color-text-inverse)_60%,_transparent)] transition px-1"
       >
         ×
       </button>

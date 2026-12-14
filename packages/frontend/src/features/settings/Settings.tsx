@@ -222,7 +222,7 @@ export function Settings() {
           <p className="text-[var(--color-muted)] mt-1">Configure the application</p>
         </div>
         {hasUnsavedChanges && (
-          <span className="flex items-center gap-1.5 text-xs text-[var(--color-warning)] bg-[color-mix(in_oklch,var(--color-warning)_10%_transparent)] border border-[color-mix(in_oklch,var(--color-warning)_20%_transparent)] px-2.5 py-1 rounded-full">
+          <span className="flex items-center gap-1.5 text-xs text-[var(--color-warning)] bg-[color-mix(in_oklch,var(--color-warning)_10%,_transparent)] border border-[color-mix(in_oklch,var(--color-warning)_20%,_transparent)] px-2.5 py-1 rounded-full">
             <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-warning)] animate-pulse" />
             Unsaved changes
           </span>
@@ -244,7 +244,7 @@ export function Settings() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Error Banner */}
         {error && (
-          <div className="col-span-2 p-3 viz-glass-accent-2 border border-[color-mix(in_oklch,var(--color-danger)_30%_transparent)] rounded-lg flex items-start gap-2 text-[var(--color-danger)] text-sm">
+          <div className="col-span-2 p-3 viz-glass-accent-2 border border-[color-mix(in_oklch,var(--color-danger)_30%,_transparent)] rounded-lg flex items-start gap-2 text-[var(--color-danger)] text-sm">
             <span>{error}</span>
             <button
               onClick={() => setError(null)}
@@ -406,7 +406,7 @@ export function Settings() {
                     checked={settings.atomic_chat_enabled}
                     onChange={(e) => updateSetting("atomic_chat_enabled", e.target.checked)}
                   />
-                  <div className="w-11 h-6 bg-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[var(--color-foreground)] after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--color-primary)]"></div>
+                  <div className="w-11 h-6 bg-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[var(--color-foreground)] after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--color-primary)]"></div>
                 </label>
               </div>
               <div>
@@ -703,7 +703,7 @@ function NotificationPreferencesCard() {
                 })
               }
             />
-            <div className="w-11 h-6 bg-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[var(--color-foreground)] after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--color-primary)]"></div>
+            <div className="w-11 h-6 bg-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[var(--color-foreground)] after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--color-primary)]"></div>
           </label>
         </div>
         {preferences.quietHours.enabled && (
@@ -767,7 +767,7 @@ function ToggleRow({
           checked={checked}
           onChange={onToggle}
         />
-        <div className="w-11 h-6 bg-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[var(--color-foreground)] after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--color-primary)]"></div>
+        <div className="w-11 h-6 bg-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[var(--color-foreground)] after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--color-primary)]"></div>
       </label>
     </div>
   );

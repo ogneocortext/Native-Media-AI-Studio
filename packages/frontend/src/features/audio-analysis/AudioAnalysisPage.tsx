@@ -157,7 +157,7 @@ export function AudioAnalysisPage() {
       {!file && !libraryTrack && !audio.analysis && !error && (
         <div className={DS.card} style={{ borderStyle: "dashed" }}>
           <div className="text-center py-8">
-            <Film size={32} className="text-[color-mix(in_oklch,var(--color-foreground)_30%_transparent)] mx-auto mb-4" />
+            <Film size={32} className="text-[color-mix(in_oklch,var(--color-foreground)_30%,_transparent)] mx-auto mb-4" />
             <h3 className={DS.cardTitle}>Analyze an audio track</h3>
             <p className={`${DS.textXs} mb-6`}>
               Upload an audio file or select one from your library to analyze
@@ -235,7 +235,7 @@ export function AudioAnalysisPage() {
 
       {/* Error Display */}
       {error && (
-        <div className="viz-glass-accent-2 border border-[color-mix(in_oklch,var(--color-danger)_30%_transparent)] p-4 flex items-start gap-2 text-[var(--color-danger)] text-sm">
+        <div className="viz-glass-accent-2 border border-[color-mix(in_oklch,var(--color-danger)_30%,_transparent)] p-4 flex items-start gap-2 text-[var(--color-danger)] text-sm">
           <AlertCircle size={20} />
           <div>
             <p className="font-semibold">Error</p>

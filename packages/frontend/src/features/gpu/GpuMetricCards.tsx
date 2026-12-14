@@ -100,13 +100,13 @@ export function GpuMetricCards({ snapshot, historyLength }: MetricCardsProps) {
             />
           </svg>
         </div>
-        <div className="mt-2 h-1.5 rounded-full bg-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] overflow-hidden relative">
+        <div className="mt-2 h-1.5 rounded-full bg-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] overflow-hidden relative">
           <div
             className="h-full rounded-full transition-all"
             style={{ width: `${Math.min(memPct, 100)}%`, background: getUsageColor(memPct) }}
           />
           <div
-            className="absolute top-0 bottom-0 w-0.5 bg-[color-mix(in_oklch,var(--color-foreground)_30%_transparent)]"
+            className="absolute top-0 bottom-0 w-0.5 bg-[color-mix(in_oklch,var(--color-foreground)_30%,_transparent)]"
             style={{ left: "75%" }}
             title="75% warn"
           />
@@ -125,7 +125,7 @@ export function GpuMetricCards({ snapshot, historyLength }: MetricCardsProps) {
         <p className="text-2xl font-bold" style={{ color: utilColor }}>
           {util == null ? "n/a" : `${util.toFixed(0)}%`}
         </p>
-        <div className="mt-2 h-1.5 rounded-full bg-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] overflow-hidden">
+        <div className="mt-2 h-1.5 rounded-full bg-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] overflow-hidden">
           <div
             className="h-full rounded-full transition-all"
             style={{ width: `${Math.min(util ?? 0, 100)}%`, background: utilColor }}
@@ -167,15 +167,15 @@ export function GpuMetricCards({ snapshot, historyLength }: MetricCardsProps) {
           }
         >
           <div
-            className={`h-1.5 flex-1 rounded-full ${zone === "cool" ? "bg-[var(--color-success)]" : "bg-[color-mix(in_oklch,var(--color-success)_25%_transparent)]"}`}
+            className={`h-1.5 flex-1 rounded-full ${zone === "cool" ? "bg-[var(--color-success)]" : "bg-[color-mix(in_oklch,var(--color-success)_25%,_transparent)]"}`}
             title="Cool zone (<65°C)"
           />
           <div
-            className={`h-1.5 flex-1 rounded-full ${zone === "hot" ? "bg-[color-mix(in_oklch,var(--color-warning)_30%_transparent)]" : zone === "warm" ? "bg-[var(--color-warning)]" : "bg-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)]"}`}
+            className={`h-1.5 flex-1 rounded-full ${zone === "hot" ? "bg-[color-mix(in_oklch,var(--color-warning)_30%,_transparent)]" : zone === "warm" ? "bg-[var(--color-warning)]" : "bg-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)]"}`}
             title="Warm zone (65–85°C)"
           />
           <div
-            className={`h-1.5 flex-1 rounded-full ${zone === "hot" ? "bg-[var(--color-danger)]" : "bg-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)]"}`}
+            className={`h-1.5 flex-1 rounded-full ${zone === "hot" ? "bg-[var(--color-danger)]" : "bg-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)]"}`}
             title={`Hot zone (≥85°C, throttle at ${THROTTLE_TEMP}°C)`}
           />
         </div>

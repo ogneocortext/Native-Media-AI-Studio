@@ -628,7 +628,7 @@ export function AgentChat() {
                                 className="w-full h-48 object-cover group-hover:scale-105 transition-transform"
                                 loading="lazy"
                               />
-                              <div className="absolute bottom-1 right-1 bg-[color-mix(in_oklch,var(--color-foreground)_60%_transparent)] px-2 py-1 rounded text-xs text-[var(--color-foreground)]">
+                              <div className="absolute bottom-1 right-1 bg-[color-mix(in_oklch,var(--color-foreground)_60%,_transparent)] px-2 py-1 rounded text-xs text-[var(--color-foreground)]">
                                 <Download className="w-3 h-3 mr-1" />
                                 Download
                               </div>

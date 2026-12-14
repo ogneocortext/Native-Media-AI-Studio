@@ -45,16 +45,16 @@ export function GpuMonitorHeader({
             <Loader2 size={14} className="animate-spin text-[var(--color-primary)]" aria-label="Refreshing" />
           )}
           {paused && (
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[color-mix(in_oklch,var(--color-warning)_15%_transparent)] text-[var(--color-warning)] border border-[color-mix(in_oklch,var(--color-warning)_20%_transparent)]">
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[color-mix(in_oklch,var(--color-warning)_15%,_transparent)] text-[var(--color-warning)] border border-[color-mix(in_oklch,var(--color-warning)_20%,_transparent)]">
               Paused
             </span>
           )}
           {inferenceEngine === "none" ? (
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[color-mix(in_oklch,var(--color-foreground)_5%_transparent)] text-[var(--color-muted)] border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)]">
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[color-mix(in_oklch,var(--color-foreground)_5%,_transparent)] text-[var(--color-muted)] border border-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)]">
               No inference engine running
             </span>
           ) : inferenceEngine ? (
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[color-mix(in_oklch,var(--color-success)_15%_transparent)] text-[var(--color-success)] border border-[color-mix(in_oklch,var(--color-success)_20%_transparent)]">
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[color-mix(in_oklch,var(--color-success)_15%,_transparent)] text-[var(--color-success)] border border-[color-mix(in_oklch,var(--color-success)_20%,_transparent)]">
               Inference: {inferenceEngine}
             </span>
           ) : null}
@@ -81,7 +81,7 @@ export function GpuMonitorHeader({
         )}
       </div>
       <div className="flex items-center gap-2 flex-wrap">
-        <div className="flex items-center gap-1 rounded-lg bg-[color-mix(in_oklch,var(--color-foreground)_5%_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] p-1">
+        <div className="flex items-center gap-1 rounded-lg bg-[color-mix(in_oklch,var(--color-foreground)_5%,_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] p-1">
           {POLL_OPTIONS.map((s) => (
             <button
               key={s}
@@ -89,7 +89,7 @@ export function GpuMonitorHeader({
               className={`text-[11px] px-2 py-1 rounded-md transition ${
                 intervalSec === s
                   ? "viz-interactive viz-glass-accent text-[var(--color-text-inverse)]"
-                  : "viz-interactive viz-glass text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)]"
+                  : "viz-interactive viz-glass text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)]"
               }`}
             >
               {s}s

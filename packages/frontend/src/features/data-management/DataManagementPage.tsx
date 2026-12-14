@@ -225,14 +225,14 @@ export function DataManagementPage() {
       </div>
 
       {tabStates[activeTab].error && (
-        <div className="mb-4 rounded-lg border border-[color-mix(in_oklch,var(--color-danger)_30%_transparent)] viz-glass-accent-2 p-3">
+        <div className="mb-4 rounded-lg border border-[color-mix(in_oklch,var(--color-danger)_30%,_transparent)] viz-glass-accent-2 p-3">
           <div className="flex items-start gap-2">
             <AlertCircle size={16} className="text-[var(--color-danger)] mt-0.5" />
             <div className="text-sm text-[var(--color-danger)]">
               {tabStates[activeTab].error}
               <button
                 onClick={() => reloadTab(activeTab)}
-                className="ml-2 text-xs text-[var(--color-danger)] underline underline-offset-4 hover:text-[color-mix(in_oklch,var(--color-danger)_80%_transparent)]"
+                className="ml-2 text-xs text-[var(--color-danger)] underline underline-offset-4 hover:text-[color-mix(in_oklch,var(--color-danger)_80%,_transparent)]"
               >
                 Retry
               </button>
@@ -261,8 +261,8 @@ export function DataManagementPage() {
                 onClick={() => setActiveTab(t.id as TabKey)}
                 className={`px-3 py-2 text-sm border-b-2 -mb-px transition-colors ${
                   activeTab === t.id
-                    ? "viz-interactive viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] text-[var(--color-text-inverse)]"
-                    : "viz-interactive viz-glass border-transparent text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]/30"
+                    ? "viz-interactive viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)] text-[var(--color-text-inverse)]"
+                    : "viz-interactive viz-glass border-transparent text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)]/30"
                 }`}
               >
                 {isLoading ? (
@@ -324,7 +324,7 @@ export function DataManagementPage() {
                             e.stopPropagation();
                             void toggleFavorite(p.id);
                           }}
-                          className="p-1 hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] rounded"
+                          className="p-1 hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] rounded"
                           title={p.is_favorite ? "Unfavorite" : "Favorite"}
                         >
                           <Star

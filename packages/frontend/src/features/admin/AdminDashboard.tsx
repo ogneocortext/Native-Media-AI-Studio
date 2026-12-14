@@ -113,30 +113,30 @@ const BADGE_VARIANTS: Record<string, string> = {
   core: "viz-badge--accent text-xs px-2 py-0.5 rounded-full text-[var(--color-primary)]",
   db: "viz-badge--accent text-xs px-2 py-0.5 rounded-full text-[var(--color-success)]",
   audio: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[var(--color-accent)]",
-  queue: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%_transparent)]",
-  ml: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%_transparent)]",
+  queue: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%,_transparent)]",
+  ml: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%,_transparent)]",
   infra: "viz-badge text-xs px-2 py-0.5 rounded-full text-[var(--color-muted)]",
   service: "viz-badge--accent text-xs px-2 py-0.5 rounded-full text-[var(--color-primary)]",
-  api: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%_transparent)]",
-  worker: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%_transparent)]",
-  ui: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%_transparent)]",
+  api: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%,_transparent)]",
+  worker: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%,_transparent)]",
+  ui: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%,_transparent)]",
   ai: "viz-badge--accent text-xs px-2 py-0.5 rounded-full text-[var(--color-warning)]",
   ext: "viz-badge text-xs px-2 py-0.5 rounded-full text-[var(--color-muted)]",
   port: "viz-badge--accent text-xs px-2 py-0.5 rounded-full text-[var(--color-primary)]",
-  model: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%_transparent)]",
-  embed: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%_transparent)]",
-  rerank: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%_transparent)]",
+  model: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%,_transparent)]",
+  embed: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%,_transparent)]",
+  rerank: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%,_transparent)]",
   chat: "viz-badge--accent text-xs px-2 py-0.5 rounded-full text-[var(--color-warning)]",
   analysis: "viz-badge--accent text-xs px-2 py-0.5 rounded-full text-[var(--color-primary)]",
-  stems: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%_transparent)]",
-  remix: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%_transparent)]",
-  enhance: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%_transparent)]",
+  stems: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%,_transparent)]",
+  remix: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%,_transparent)]",
+  enhance: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%,_transparent)]",
   visual: "viz-badge--accent text-xs px-2 py-0.5 rounded-full text-[var(--color-warning)]",
   output: "viz-badge--accent text-xs px-2 py-0.5 rounded-full text-[var(--color-success)]",
   monitoring: "viz-badge--accent text-xs px-2 py-0.5 rounded-full text-[var(--color-warning)]",
-  docs: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%_transparent)]",
+  docs: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%,_transparent)]",
   // Phase variants for version checkpoints - higher opacity for visibility
-  planning: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%_transparent)]",
+  planning: "viz-badge--accent-2 text-xs px-2 py-0.5 rounded-full text-[color-mix(in_oklch,var(--color-accent)_70%,_transparent)]",
   development: "viz-badge--accent text-xs px-2 py-0.5 rounded-full text-[var(--color-primary)]",
   testing: "viz-badge--accent text-xs px-2 py-0.5 rounded-full text-[var(--color-warning)]",
   release: "viz-badge--accent text-xs px-2 py-0.5 rounded-full text-[var(--color-success)]",
@@ -145,7 +145,7 @@ const BADGE_VARIANTS: Record<string, string> = {
 
 function StatusDot({ status }: { status: string }) {
   const colorClass = STATUS_COLORS[status as keyof typeof STATUS_COLORS] || "text-[var(--color-muted)]";
-  const bgClass = STATUS_BG[status] || "bg-[color-mix(in_oklch,var(--color-muted)_20%_transparent)]";
+  const bgClass = STATUS_BG[status] || "bg-[color-mix(in_oklch,var(--color-muted)_20%,_transparent)]";
   return (
     <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium ${colorClass} ${bgClass} border border-current/20`}>
       <span className="w-1.5 h-1.5 rounded-full bg-current" />
@@ -155,18 +155,18 @@ function StatusDot({ status }: { status: string }) {
 }
 
 const STATUS_BG: Record<string, string> = {
-  pass: "bg-[color-mix(in_oklch,var(--color-success)_20%_transparent)]",
-  fail: "bg-[color-mix(in_oklch,var(--color-danger)_20%_transparent)]",
-  warn: "bg-[color-mix(in_oklch,var(--color-warning)_20%_transparent)]",
-  skip: "bg-[color-mix(in_oklch,var(--color-warning)_20%_transparent)]",
-  running: "bg-[color-mix(in_oklch,var(--color-success)_20%_transparent)]",
-  stopped: "bg-[color-mix(in_oklch,var(--color-danger)_20%_transparent)]",
-  optional: "bg-[color-mix(in_oklch,var(--color-warning)_20%_transparent)]",
-  active: "bg-[color-mix(in_oklch,var(--color-success)_20%_transparent)]",
-  experimental: "bg-[color-mix(in_oklch,var(--color-warning)_20%_transparent)]",
-  stable: "bg-[color-mix(in_oklch,var(--color-success)_20%_transparent)]",
-  deprecated: "bg-[color-mix(in_oklch,var(--color-danger)_20%_transparent)]",
-  config: "bg-[color-mix(in_oklch,var(--color-primary)_20%_transparent)]",
+  pass: "bg-[color-mix(in_oklch,var(--color-success)_20%,_transparent)]",
+  fail: "bg-[color-mix(in_oklch,var(--color-danger)_20%,_transparent)]",
+  warn: "bg-[color-mix(in_oklch,var(--color-warning)_20%,_transparent)]",
+  skip: "bg-[color-mix(in_oklch,var(--color-warning)_20%,_transparent)]",
+  running: "bg-[color-mix(in_oklch,var(--color-success)_20%,_transparent)]",
+  stopped: "bg-[color-mix(in_oklch,var(--color-danger)_20%,_transparent)]",
+  optional: "bg-[color-mix(in_oklch,var(--color-warning)_20%,_transparent)]",
+  active: "bg-[color-mix(in_oklch,var(--color-success)_20%,_transparent)]",
+  experimental: "bg-[color-mix(in_oklch,var(--color-warning)_20%,_transparent)]",
+  stable: "bg-[color-mix(in_oklch,var(--color-success)_20%,_transparent)]",
+  deprecated: "bg-[color-mix(in_oklch,var(--color-danger)_20%,_transparent)]",
+  config: "bg-[color-mix(in_oklch,var(--color-primary)_20%,_transparent)]",
 };
 
 function Badge({ variant, children }: { variant: string; children: React.ReactNode }) {
@@ -723,7 +723,7 @@ function ModelsTab() {
       )}
 
       {!loading && error && (
-        <div className="p-4 viz-glass-accent-2 border border-[color-mix(in_oklch,var(--color-danger)_30%_transparent)] rounded-lg text-sm text-[var(--color-danger)]">
+        <div className="p-4 viz-glass-accent-2 border border-[color-mix(in_oklch,var(--color-danger)_30%,_transparent)] rounded-lg text-sm text-[var(--color-danger)]">
           {error}
         </div>
       )}
@@ -796,7 +796,7 @@ function ModelsTab() {
                     </td>
                     <td className="py-2 px-3 text-sm">
                       {m.trigger_words.map((tw: string) => (
-                        <span key={tw} className="px-2 py-0.5 rounded text-xs font-mono bg-[color-mix(in_oklch,var(--color-primary)_40%_transparent)] border border-[color-mix(in_oklch,var(--color-primary)_30%_transparent)] text-[var(--color-primary)]">
+                        <span key={tw} className="px-2 py-0.5 rounded text-xs font-mono bg-[color-mix(in_oklch,var(--color-primary)_40%,_transparent)] border border-[color-mix(in_oklch,var(--color-primary)_30%,_transparent)] text-[var(--color-primary)]">
                           {tw}
                         </span>
                       ))}
@@ -962,7 +962,7 @@ function ConfigTab({ portConfig }: { portConfig: PortConfig | null }) {
           </div>
         )}
         {retrievalError && (
-          <div className="p-3 viz-glass-accent-2 border border-[color-mix(in_oklch,var(--color-danger)_30%_transparent)] rounded-lg text-sm text-[var(--color-danger)]">
+          <div className="p-3 viz-glass-accent-2 border border-[color-mix(in_oklch,var(--color-danger)_30%,_transparent)] rounded-lg text-sm text-[var(--color-danger)]">
             Failed to load retrieval status: {retrievalError}
           </div>
         )}
@@ -972,10 +972,10 @@ function ConfigTab({ portConfig }: { portConfig: PortConfig | null }) {
             <div className={`
               p-3 rounded-lg border
               ${retrievalStatus.built && retrievalStatus.embedding_model_available
-                ? "bg-[color-mix(in_oklch,var(--color-success)_10%_transparent)] border border-[color-mix(in_oklch,var(--color-success)_50%_transparent)]"
+                ? "bg-[color-mix(in_oklch,var(--color-success)_10%,_transparent)] border border-[color-mix(in_oklch,var(--color-success)_50%,_transparent)]"
                 : retrievalStatus.built
-                  ? "bg-[color-mix(in_oklch,var(--color-warning)_10%_transparent)] border border-[color-mix(in_oklch,var(--color-warning)_50%_transparent)]"
-                  : "bg-[color-mix(in_oklch,var(--color-danger)_10%_transparent)] border border-[color-mix(in_oklch,var(--color-danger)_50%_transparent)]"}
+                  ? "bg-[color-mix(in_oklch,var(--color-warning)_10%,_transparent)] border border-[color-mix(in_oklch,var(--color-warning)_50%,_transparent)]"
+                  : "bg-[color-mix(in_oklch,var(--color-danger)_10%,_transparent)] border border-[color-mix(in_oklch,var(--color-danger)_50%,_transparent)]"}
             `}>
               <div className="flex items-center gap-2">
                 <StatusDot status={
@@ -999,7 +999,7 @@ function ConfigTab({ portConfig }: { portConfig: PortConfig | null }) {
               )}
               {!retrievalStatus.built && (
                 <p className="text-[10px] text-[var(--color-danger)] mt-1">
-                  Index not built. Run <code className="bg-[color-mix(in_oklch,var(--color-warning)_10%_transparent)] px-1">POST /api/retrieval/index</code> to index the docs corpus.
+                  Index not built. Run <code className="bg-[color-mix(in_oklch,var(--color-warning)_10%,_transparent)] px-1">POST /api/retrieval/index</code> to index the docs corpus.
                 </p>
               )}
             </div>
@@ -1390,10 +1390,10 @@ function TestAnalyticsTab() {
 
 function AdminNavCard({ item, isActive }: { item: AdminNavItem; isActive?: boolean }) {
   const categoryColors: Record<string, string> = {
-    core: "border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] bg-[color-mix(in_oklch,var(--color-primary)_10%_transparent)]",
-    monitoring: "border-[color-mix(in_oklch,var(--color-warning)_45%_transparent)] bg-[color-mix(in_oklch,var(--color-warning)_10%_transparent)]",
-    data: "border-[color-mix(in_oklch,var(--color-success)_45%_transparent)] bg-[color-mix(in_oklch,var(--color-success)_10%_transparent)]",
-    docs: "border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] bg-[color-mix(in_oklch,var(--color-primary)_10%_transparent)]",
+    core: "border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)] bg-[color-mix(in_oklch,var(--color-primary)_10%,_transparent)]",
+    monitoring: "border-[color-mix(in_oklch,var(--color-warning)_45%,_transparent)] bg-[color-mix(in_oklch,var(--color-warning)_10%,_transparent)]",
+    data: "border-[color-mix(in_oklch,var(--color-success)_45%,_transparent)] bg-[color-mix(in_oklch,var(--color-success)_10%,_transparent)]",
+    docs: "border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)] bg-[color-mix(in_oklch,var(--color-primary)_10%,_transparent)]",
   };
   
   const borderColor = categoryColors[item.category] || "border-border";
@@ -1450,16 +1450,16 @@ function AdminHub() {
 
       {/* Category Legend */}
       <div className="flex flex-wrap gap-2 text-xs text-[var(--color-muted)]">
-        <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[color-mix(in_oklch,var(--color-primary)_10%_transparent)] text-[var(--color-primary)] border border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]">
+        <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[color-mix(in_oklch,var(--color-primary)_10%,_transparent)] text-[var(--color-primary)] border border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)]">
           <span className="w-2 h-2 rounded-full bg-[var(--color-primary)]"></span> Core
         </span>
-        <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[color-mix(in_oklch,var(--color-warning)_10%_transparent)] text-[var(--color-warning)] border border-[color-mix(in_oklch,var(--color-warning)_45%_transparent)]">
+        <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[color-mix(in_oklch,var(--color-warning)_10%,_transparent)] text-[var(--color-warning)] border border-[color-mix(in_oklch,var(--color-warning)_45%,_transparent)]">
           <span className="w-2 h-2 rounded-full bg-[var(--color-warning)]"></span> Monitoring
         </span>
-        <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[color-mix(in_oklch,var(--color-success)_10%_transparent)] text-[var(--color-success)] border border-[color-mix(in_oklch,var(--color-success)_45%_transparent)]">
+        <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[color-mix(in_oklch,var(--color-success)_10%,_transparent)] text-[var(--color-success)] border border-[color-mix(in_oklch,var(--color-success)_45%,_transparent)]">
           <span className="w-2 h-2 rounded-full bg-[var(--color-success)]"></span> Data
         </span>
-        <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[color-mix(in_oklch,var(--color-primary)_10%_transparent)] text-[var(--color-primary)] border border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]">
+        <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[color-mix(in_oklch,var(--color-primary)_10%,_transparent)] text-[var(--color-primary)] border border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)]">
           <span className="w-2 h-2 rounded-full bg-[var(--color-primary)]"></span> Docs
         </span>
       </div>

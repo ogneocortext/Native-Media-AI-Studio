@@ -58,7 +58,7 @@ export function ProgressBar({ progress, showPercentage = false, size = "md" }: P
   const heightClass = size === "sm" ? "h-1.5" : size === "lg" ? "h-3" : "h-2";
   return (
     <div className="flex items-center gap-3">
-      <div className={`progress-bar ${heightClass} flex-1 bg-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] rounded-full overflow-hidden`}>
+      <div className={`progress-bar ${heightClass} flex-1 bg-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] rounded-full overflow-hidden`}>
         <div className="progress-fill bg-[var(--color-primary)] rounded-full" style={{ width: `${Math.min(progress * 100, 100)}%` }} />
       </div>
       {showPercentage && (
@@ -119,7 +119,7 @@ export function LoadingSpinner({ size = "md" }: LoadingSpinnerProps) {
   const sizeClasses = { sm: "w-4 h-4", md: "w-8 h-8", lg: "w-12 h-12" };
   return (
     <div
-      className={`${sizeClasses[size]} rounded-full border-2 border-[color-mix(in_oklch,var(--color-primary)_30%_transparent)] border-t-[var(--color-primary)] animate-spin-slow`}
+      className={`${sizeClasses[size]} rounded-full border-2 border-[color-mix(in_oklch,var(--color-primary)_30%,_transparent)] border-t-[var(--color-primary)] animate-spin-slow`}
     />
   );
 }

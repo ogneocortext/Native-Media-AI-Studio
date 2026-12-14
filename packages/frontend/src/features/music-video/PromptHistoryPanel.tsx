@@ -97,7 +97,7 @@ export function PromptHistoryPanel({ trackFilename, section = "full", onApplyPro
 
   return (
     <div
-      className="viz-glass rounded-xl border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] p-4 mt-3"
+      className="viz-glass rounded-xl border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] p-4 mt-3"
       data-testid="prompt-history"
     >
       <div className="flex items-center justify-between mb-3">
@@ -127,7 +127,7 @@ export function PromptHistoryPanel({ trackFilename, section = "full", onApplyPro
         {entries.map((e) => (
           <div
             key={e.id}
-            className="viz-interactive viz-glass border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] rounded-lg px-3 py-2 hover:border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]"
+            className="viz-interactive viz-glass border-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] rounded-lg px-3 py-2 hover:border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)]"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs">
@@ -135,10 +135,10 @@ export function PromptHistoryPanel({ trackFilename, section = "full", onApplyPro
                 <span
                   className={`px-1.5 py-0.5 rounded-md text-[10px] border ${
                     e.action === "repair"
-                      ? "viz-interactive viz-glass-accent text-[var(--color-warning)] border-[color-mix(in_oklch,var(--color-warning)_45%_transparent)]"
+                      ? "viz-interactive viz-glass-accent text-[var(--color-warning)] border-[color-mix(in_oklch,var(--color-warning)_45%,_transparent)]"
                       : e.action === "create"
-                        ? "viz-interactive viz-glass-accent text-[var(--color-success)] border-[color-mix(in_oklch,var(--color-success)_45%_transparent)]"
-                        : "viz-interactive viz-glass text-[var(--color-primary)] border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]"
+                        ? "viz-interactive viz-glass-accent text-[var(--color-success)] border-[color-mix(in_oklch,var(--color-success)_45%,_transparent)]"
+                        : "viz-interactive viz-glass text-[var(--color-primary)] border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)]"
                   }`}
                 >
                   {e.action}
@@ -185,7 +185,7 @@ export function PromptHistoryPanel({ trackFilename, section = "full", onApplyPro
             {onApplyPrompt && (
               <button
                 onClick={() => onApplyPrompt(e.prompt, e.negative_prompt)}
-                className="mt-1.5 text-[10px] text-[var(--color-primary)] hover:text-[color-mix(in_oklch,var(--color-primary)_80%_transparent)] flex items-center gap-1"
+                className="mt-1.5 text-[10px] text-[var(--color-primary)] hover:text-[color-mix(in_oklch,var(--color-primary)_80%,_transparent)] flex items-center gap-1"
                 title="Restore this version into the composer"
               >
                 <RotateCcw size={11} /> restore
@@ -198,7 +198,7 @@ export function PromptHistoryPanel({ trackFilename, section = "full", onApplyPro
                   value={forkReason}
                   onChange={(e) => setForkReason(e.target.value)}
                   placeholder="Repair reason (e.g. 'drums clashed with vocal mix')"
-                  className="flex-1 text-xs viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] rounded-lg px-2 py-1.5 text-[var(--color-foreground)] placeholder-[var(--color-muted)]"
+                  className="flex-1 text-xs viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] rounded-lg px-2 py-1.5 text-[var(--color-foreground)] placeholder-[var(--color-muted)]"
                 />
                 <button
                   onClick={() => setShowFork(null)}
@@ -221,7 +221,7 @@ export function PromptHistoryPanel({ trackFilename, section = "full", onApplyPro
       </div>
 
       {chain && chainEntry && (
-        <div className="mt-3 rounded-lg viz-glass border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] p-3">
+        <div className="mt-3 rounded-lg viz-glass border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] p-3">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-[var(--color-foreground)]">Version chain</span>
             <button

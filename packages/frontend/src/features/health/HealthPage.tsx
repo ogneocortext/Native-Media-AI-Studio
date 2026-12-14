@@ -83,7 +83,7 @@ function SectionHeader({ children }: { children: string }) {
   return (
     <div className="flex items-center gap-3 mb-4">
       <h2 className="text-[13px] font-semibold uppercase tracking-wider text-[var(--color-muted)]">{children}</h2>
-      <div className="flex-1 h-px bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)]" />
+      <div className="flex-1 h-px bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)]" />
     </div>
   );
 }
@@ -566,10 +566,10 @@ export function HealthPage() {
             <div
               className={`w-12 h-12 rounded-xl flex items-center justify-center ${
                 overallHealth === "healthy"
-                  ? "bg-[color-mix(in_oklch,var(--color-success)_20%_transparent)]"
+                  ? "bg-[color-mix(in_oklch,var(--color-success)_20%,_transparent)]"
                   : overallHealth === "degraded"
-                    ? "bg-[color-mix(in_oklch,var(--color-warning)_20%_transparent)]"
-                    : "bg-[color-mix(in_oklch,var(--color-danger)_20%_transparent)]"
+                    ? "bg-[color-mix(in_oklch,var(--color-warning)_20%,_transparent)]"
+                    : "bg-[color-mix(in_oklch,var(--color-danger)_20%,_transparent)]"
               }`}
             >
               {overallHealth === "healthy" ? (
@@ -627,7 +627,7 @@ export function HealthPage() {
       {/* High-VRAM start confirmation (non-blocking — replaces window.confirm) */}
       {pendingHighVram != null && (
         <div
-          className="rounded-lg bg-[color-mix(in_oklch,var(--color-warning)_10%_transparent)] border border-[color-mix(in_oklch,var(--color-warning)_25%_transparent)] px-3 py-2.5 mb-6 flex flex-wrap items-center gap-2"
+          className="rounded-lg bg-[color-mix(in_oklch,var(--color-warning)_10%,_transparent)] border border-[color-mix(in_oklch,var(--color-warning)_25%,_transparent)] px-3 py-2.5 mb-6 flex flex-wrap items-center gap-2"
           role="alert"
         >
           <AlertTriangle size={14} className="text-[var(--color-warning)]" />
@@ -649,7 +649,7 @@ export function HealthPage() {
               setPendingHighVram(null);
               addLog("Start cancelled by user", "warning");
             }}
-            className="viz-interactive viz-glass text-[11px] px-2.5 py-1.5 rounded-md text-[var(--viz-glass-text-2)] border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] hover:text-[var(--color-foreground)] hover:border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] disabled:opacity-50"
+            className="viz-interactive viz-glass text-[11px] px-2.5 py-1.5 rounded-md text-[var(--viz-glass-text-2)] border border-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] hover:text-[var(--color-foreground)] hover:border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] disabled:opacity-50"
           >
             Cancel
           </button>
@@ -703,8 +703,8 @@ export function HealthPage() {
               <div
                 className={`w-10 h-10 rounded-lg flex items-center justify-center ${
                   pocketTTS?.running
-                    ? "bg-[color-mix(in_oklch,var(--color-success)_20%_transparent)]"
-                    : "bg-[color-mix(in_oklch,var(--color-danger)_20%_transparent)]"
+                    ? "bg-[color-mix(in_oklch,var(--color-success)_20%,_transparent)]"
+                    : "bg-[color-mix(in_oklch,var(--color-danger)_20%,_transparent)]"
                 }`}
               >
                 {pocketTTS?.running ? (
@@ -879,10 +879,10 @@ export function HealthPage() {
                     key={name}
                     className={`p-4 rounded-lg border ${
                       isHealthy
-                        ? "border-[color-mix(in_oklch,var(--color-success)_20%_transparent)] bg-[color-mix(in_oklch,var(--color-success)_5%_transparent)]"
+                        ? "border-[color-mix(in_oklch,var(--color-success)_20%,_transparent)] bg-[color-mix(in_oklch,var(--color-success)_5%,_transparent)]"
                         : isWarning
-                          ? "border-[color-mix(in_oklch,var(--color-warning)_20%_transparent)] bg-[color-mix(in_oklch,var(--color-warning)_5%_transparent)]"
-                          : "border-[color-mix(in_oklch,var(--color-danger)_20%_transparent)] bg-[color-mix(in_oklch,var(--color-danger)_5%_transparent)]"
+                          ? "border-[color-mix(in_oklch,var(--color-warning)_20%,_transparent)] bg-[color-mix(in_oklch,var(--color-warning)_5%,_transparent)]"
+                          : "border-[color-mix(in_oklch,var(--color-danger)_20%,_transparent)] bg-[color-mix(in_oklch,var(--color-danger)_5%,_transparent)]"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-3">
@@ -890,10 +890,10 @@ export function HealthPage() {
                         <div
                           className={`w-8 h-8 rounded-lg flex items-center justify-center ${
                             isHealthy
-                              ? "bg-[color-mix(in_oklch,var(--color-success)_20%_transparent)]"
+                              ? "bg-[color-mix(in_oklch,var(--color-success)_20%,_transparent)]"
                               : isWarning
-                                ? "bg-[color-mix(in_oklch,var(--color-warning)_20%_transparent)]"
-                    : "bg-[color-mix(in_oklch,var(--color-danger)_20%_transparent)]"
+                                ? "bg-[color-mix(in_oklch,var(--color-warning)_20%,_transparent)]"
+                    : "bg-[color-mix(in_oklch,var(--color-danger)_20%,_transparent)]"
                           }`}
                         >
                           {isHealthy ? (
@@ -923,7 +923,7 @@ export function HealthPage() {
 
                     {/* Error Message */}
                     {error && (
-                      <div className="mt-2 p-2 bg-[color-mix(in_oklch,var(--color-danger)_10%_transparent)] border border-[color-mix(in_oklch,var(--color-danger)_20%_transparent)] rounded text-xs text-[var(--color-error-text)]">
+                      <div className="mt-2 p-2 bg-[color-mix(in_oklch,var(--color-danger)_10%,_transparent)] border border-[color-mix(in_oklch,var(--color-danger)_20%,_transparent)] rounded text-xs text-[var(--color-error-text)]">
                         {error}
                       </div>
                     )}
@@ -1073,11 +1073,11 @@ function AccessibilityAuditCard() {
   const impactColor = (impact: string) => {
     switch (impact) {
       case "critical":
-        return "text-[var(--color-danger)] bg-[color-mix(in_oklch,var(--color-danger)_10%_transparent)] border border-[color-mix(in_oklch,var(--color-danger)_20%_transparent)]";
+        return "text-[var(--color-danger)] bg-[color-mix(in_oklch,var(--color-danger)_10%,_transparent)] border border-[color-mix(in_oklch,var(--color-danger)_20%,_transparent)]";
       case "serious":
         return "text-orange-400 bg-orange-500/10 border-orange-500/20";
       case "moderate":
-        return "text-[var(--color-warning)] bg-[color-mix(in_oklch,var(--color-warning)_10%_transparent)] border border-[color-mix(in_oklch,var(--color-warning)_20%_transparent)]";
+        return "text-[var(--color-warning)] bg-[color-mix(in_oklch,var(--color-warning)_10%,_transparent)] border border-[color-mix(in_oklch,var(--color-warning)_20%,_transparent)]";
       default:
         return "text-yellow-400 bg-yellow-500/10 border-yellow-500/20";
     }
@@ -1108,7 +1108,7 @@ function AccessibilityAuditCard() {
         </button>
 
         {error && (
-          <div className="p-3 viz-glass-accent-2 border border-[color-mix(in_oklch,var(--color-danger)_30%_transparent)] rounded-lg text-[var(--color-danger)] text-sm">
+          <div className="p-3 viz-glass-accent-2 border border-[color-mix(in_oklch,var(--color-danger)_30%,_transparent)] rounded-lg text-[var(--color-danger)] text-sm">
             {error}
           </div>
         )}

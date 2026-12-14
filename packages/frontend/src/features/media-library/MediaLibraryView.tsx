@@ -454,7 +454,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
       </h1>
       <p className={DS.pageSubtitle}>{pageSubtitle}</p>
       {combinedError && (
-        <div className="mb-4 viz-interactive viz-glass-accent border border-[color-mix(in_oklch,var(--color-danger)_30%_transparent)] p-4 flex items-center gap-3">
+        <div className="mb-4 viz-interactive viz-glass-accent border border-[color-mix(in_oklch,var(--color-danger)_30%,_transparent)] p-4 flex items-center gap-3">
           <span className="text-[var(--color-error-text)]">Error loading files</span>
           <button
             onClick={() => {
@@ -473,8 +473,8 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           onClick={() => setView("library")}
           className={`viz-interactive viz-glass px-3 py-1 text-xs rounded-md ${
             view === "library"
-              ? "viz-interactive viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] text-[var(--color-text-inverse)] shadow-sm"
-              : "text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border-transparent"
+              ? "viz-interactive viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)] text-[var(--color-text-inverse)] shadow-sm"
+              : "text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border-transparent"
           }`}
         >
           Library
@@ -483,8 +483,8 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           onClick={() => setView("favorites")}
           className={`viz-interactive viz-glass px-3 py-1 text-xs rounded-md ${
             view === "favorites"
-              ? "viz-interactive viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] text-[var(--color-text-inverse)] shadow-sm"
-              : "text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border-transparent"
+              ? "viz-interactive viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)] text-[var(--color-text-inverse)] shadow-sm"
+              : "text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border-transparent"
           }`}
         >
           <Heart size={14} className="mr-1" /> Favorites
@@ -498,8 +498,8 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           onClick={() => setView("collections")}
           className={`viz-interactive viz-glass px-3 py-1 text-xs rounded-md ${
             view === "collections"
-              ? "viz-interactive viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] text-[var(--color-text-inverse)] shadow-sm"
-              : "text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border-transparent"
+              ? "viz-interactive viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)] text-[var(--color-text-inverse)] shadow-sm"
+              : "text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border-transparent"
           }`}
         >
           <Tag size={14} className="mr-1" /> Collections
@@ -513,8 +513,8 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           onClick={() => setView("trash")}
           className={`viz-interactive viz-glass px-3 py-1 text-xs rounded-md ${
             view === "trash"
-              ? "viz-interactive viz-glass-accent-2 border-[color-mix(in_oklch,var(--color-accent)_45%_transparent)] text-[var(--color-text-inverse)] shadow-sm"
-              : "text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border-transparent"
+              ? "viz-interactive viz-glass-accent-2 border-[color-mix(in_oklch,var(--color-accent)_45%,_transparent)] text-[var(--color-text-inverse)] shadow-sm"
+              : "text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border-transparent"
           }`}
         >
           <Trash2 size={14} className="mr-1" /> Trash
@@ -534,7 +534,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               className={`px-2 py-1 text-xs rounded-md transition-colors ${
                 viewMode === "grid"
                   ? "bg-primary/20 text-primary border border-primary/30 shadow-sm"
-                  : "viz-glass text-[var(--color-muted)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border border-transparent"
+                  : "viz-glass text-[var(--color-muted)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border border-transparent"
               }`}
             >
               <LayoutGrid size={14} /> Grid
@@ -544,7 +544,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               className={`px-2 py-1 text-xs rounded-md transition-colors ${
                 viewMode === "list"
                   ? "bg-primary/20 text-primary border border-primary/30 shadow-sm"
-                  : "viz-glass text-[var(--color-muted)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border border-transparent"
+                  : "viz-glass text-[var(--color-muted)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border border-transparent"
               }`}
             >
               <List size={14} /> List
@@ -556,7 +556,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               className={`px-3 py-1 text-xs rounded-md transition-colors ${
                 selectedPaths.size > 0
                   ? "bg-primary/20 text-primary border border-primary/30 shadow-sm"
-                  : "viz-glass text-[var(--color-muted)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border border-transparent"
+                  : "viz-glass text-[var(--color-muted)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border border-transparent"
               }`}
             >
               {selectedPaths.size === filesForView.length ? "Select none" : `Select all (${filesForView.length})`}
@@ -588,7 +588,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               void refetchFiles();
               void refetchOrg();
             }}
-            className="px-3 py-1 text-sm text-[var(--color-muted)] hover:text-[var(--color-foreground)] border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] rounded"
+            className="px-3 py-1 text-sm text-[var(--color-muted)] hover:text-[var(--color-foreground)] border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] rounded"
             title="Refresh file list"
           >
             <RefreshCw size={16} className="mr-1" /> Refresh
@@ -663,13 +663,13 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               {collections.map((collection) => {
                 const isOpen = expandedCollection === collection.id;
                 return (
-                  <div key={collection.id} className="viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] rounded-lg">
+                  <div key={collection.id} className="viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] rounded-lg">
                     <div
-                      className="p-3 flex items-center justify-between group hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] cursor-pointer"
+                      className="p-3 flex items-center justify-between group hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] cursor-pointer"
                       onClick={() => void handleToggleCollection(collection.id)}
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded bg-[color-mix(in_oklch,var(--color-primary)_20%_transparent)] flex items-center justify-center text-[var(--color-primary)]">
+                        <div className="w-8 h-8 rounded bg-[color-mix(in_oklch,var(--color-primary)_20%,_transparent)] flex items-center justify-center text-[var(--color-primary)]">
                           <Tag size={16} />
                         </div>
                         <div>
@@ -690,14 +690,14 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                             name: collection.name,
                           });
                         }}
-                        className="text-xs text-[var(--color-danger)] hover:text-[color-mix(in_oklch,var(--color-danger)_80%_transparent)]"
+                        className="text-xs text-[var(--color-danger)] hover:text-[color-mix(in_oklch,var(--color-danger)_80%,_transparent)]"
                         title="Delete collection"
                       >
                         Delete
                       </button>
                     </div>
                     {isOpen && (
-                      <div className="px-3 pb-3 pt-1 border-t border-[color-mix(in_oklch,var(--color-foreground)_5%_transparent)]">
+                      <div className="px-3 pb-3 pt-1 border-t border-[color-mix(in_oklch,var(--color-foreground)_5%,_transparent)]">
                         {collectionItems.length === 0 ? (
                           <div className="text-xs text-[var(--color-muted)] py-2">No items in this collection.</div>
                         ) : (
@@ -755,7 +755,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
 
       {detailOpen && selectedFile && (
         <div
-          className="fixed inset-0 bg-[color-mix(in_oklch,var(--color-foreground)_80%_transparent)] backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
           onClick={() => {
             setDetailOpen(false);
             setSelectedFile(null);
@@ -764,7 +764,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           aria-modal="true"
         >
           <div
-            className="bg-[color-mix(in_oklch,var(--color-foreground)_90%_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] rounded-xl max-w-lg w-full p-6"
+            className="bg-black/90 border border-white/10 rounded-xl max-w-lg w-full p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
@@ -797,7 +797,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               <button
                 type="button"
                 onClick={() => setLightboxFile(selectedFile)}
-                className="block w-full mb-3 rounded-lg overflow-hidden border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] hover:border-[color-mix(in_oklch,var(--color-accent)_50%,transparent)] transition-colors cursor-zoom-in"
+                className="block w-full mb-3 rounded-lg overflow-hidden border border-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] hover:border-[color-mix(in_oklch,var(--color-accent)_50%,transparent)] transition-colors cursor-zoom-in"
                 title="View full size"
               >
                 <img
@@ -812,7 +812,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               <div className="mb-3">
                 <Suspense
                   fallback={
-                    <div className="aspect-square rounded-lg border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] viz-glass flex items-center justify-center text-sm text-[var(--color-muted)]">
+                    <div className="aspect-square rounded-lg border border-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] viz-glass flex items-center justify-center text-sm text-[var(--color-muted)]">
                       Loading 3D viewer…
                     </div>
                   }
@@ -830,7 +830,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                 onKeyDown={(e) => {
                   if (e.key === "Enter") void handleSaveRename();
                 }}
-                className="flex-1 text-sm viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] rounded px-2 py-1.5 text-[var(--color-foreground)] focus:outline-none focus:border-[var(--color-accent)]"
+                className="flex-1 text-sm viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] rounded px-2 py-1.5 text-[var(--color-foreground)] focus:outline-none focus:border-[var(--color-accent)]"
                 aria-label="Rename file"
               />
               <button
@@ -866,7 +866,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               {/* Per-item NSFW flag. Manual by design: no scanning, no
                   classification, no bulk edit. The flag is the `nsfw` tag,
                   written server-side, and it only changes visibility. */}
-              <div className="flex items-center justify-between border-t border-[color-mix(in_oklch,var(--color-foreground)_5%_transparent)] pt-2">
+              <div className="flex items-center justify-between border-t border-[color-mix(in_oklch,var(--color-foreground)_5%,_transparent)] pt-2">
                 <div>
                   <p className="text-sm text-[var(--color-foreground)]">NSFW</p>
                   <p className="text-xs text-[var(--color-muted)]">
@@ -883,7 +883,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                     disabled={nsfwSaving}
                     onChange={(e) => void handleToggleNsfw(selectedFile, e.target.checked)}
                   />
-                  <div className="w-11 h-6 bg-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                  <div className="w-11 h-6 bg-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
                 </label>
               </div>
 
@@ -899,7 +899,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                   {itemTags.get(selectedFile.relative_path || selectedFile.filename)?.map((tag) => (
                     <span
                       key={tag.id}
-                      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] text-xs text-[var(--color-muted)] border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]"
+                      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] text-xs text-[var(--color-muted)] border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)]"
                     >
                       <span className="font-medium">{tag.name}</span>
                       <button
@@ -919,7 +919,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                       id="new-tag-input"
                       type="text"
                       placeholder="Add tag…"
-                      className="w-32 text-xs viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] rounded px-2 py-1 text-[var(--color-foreground)] placeholder-[var(--color-muted)] focus:outline-none focus:border-[var(--color-accent)]"
+                      className="w-32 text-xs viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] rounded px-2 py-1 text-[var(--color-foreground)] placeholder-[var(--color-muted)] focus:outline-none focus:border-[var(--color-accent)]"
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
                           const name = (e.target as HTMLInputElement).value.trim();
@@ -939,7 +939,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                         input.value = "";
                         void handleAddTagByName(selectedFile, name);
                       }}
-                      className="text-xs text-[var(--color-primary)] hover:text-[color-mix(in_oklch,var(--color-primary)_80%_transparent)]"
+                      className="text-xs text-[var(--color-primary)] hover:text-[color-mix(in_oklch,var(--color-primary)_80%,_transparent)]"
                     >
                       Add
                     </button>
@@ -961,7 +961,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                     ?.map((c) => (
                       <span
                         key={c.id}
-                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[color-mix(in_oklch,var(--color-primary)_30%_transparent)] text-xs text-[var(--color-primary)] border border-[color-mix(in_oklch,var(--color-primary)_50%_transparent)]"
+                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[color-mix(in_oklch,var(--color-primary)_30%,_transparent)] text-xs text-[var(--color-primary)] border border-[color-mix(in_oklch,var(--color-primary)_50%,_transparent)]"
                       >
                         <span className="font-medium">{c.name}</span>
                         <button
@@ -969,7 +969,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                             e.stopPropagation();
                             void handleRemoveFromCollection(selectedFile, c.id);
                           }}
-                          className="text-[var(--color-primary)] hover:text-[color-mix(in_oklch,var(--color-primary)_80%_transparent)] ml-1"
+                          className="text-[var(--color-primary)] hover:text-[color-mix(in_oklch,var(--color-primary)_80%,_transparent)] ml-1"
                           title="Remove from collection"
                         >
                           ×
@@ -979,7 +979,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                   {collections.length > 0 && (
                     <select
                       id="add-to-collection"
-                      className="w-32 text-xs viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] rounded px-2 py-1 text-[var(--color-foreground)] placeholder-[var(--color-muted)] focus:outline-none focus:border-[var(--color-accent)]"
+                      className="w-32 text-xs viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] rounded px-2 py-1 text-[var(--color-foreground)] placeholder-[var(--color-muted)] focus:outline-none focus:border-[var(--color-accent)]"
                       onChange={(e) => {
                         const collectionId = e.target.value;
                         if (!collectionId) return;
@@ -1006,7 +1006,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               </div>
 
               {/* Technical section — probe results from ffprobe */}
-              <div className="mt-4 border-t border-[color-mix(in_oklch,var(--color-foreground)_5%_transparent)] pt-2">
+              <div className="mt-4 border-t border-[color-mix(in_oklch,var(--color-foreground)_5%,_transparent)] pt-2">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-medium text-[var(--color-muted)] uppercase tracking-wider">
                     Technical
@@ -1153,7 +1153,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                       );
                     })();
                   }}
-                  className="px-3 py-1 text-sm viz-interactive viz-glass-accent rounded hover:bg-[color-mix(in_oklch,var(--color-primary)_20%_transparent)]"
+                  className="px-3 py-1 text-sm viz-interactive viz-glass-accent rounded hover:bg-[color-mix(in_oklch,var(--color-primary)_20%,_transparent)]"
                 >
                   Probe Analysis
                 </button>
@@ -1162,7 +1162,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                     setDetailOpen(false);
                     setSelectedFile(null);
                   }}
-                  className="px-3 py-1 text-sm viz-glass text-[var(--color-muted)] rounded hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)]"
+                  className="px-3 py-1 text-sm viz-glass text-[var(--color-muted)] rounded hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)]"
                 >
                   Close
                 </button>
@@ -1196,7 +1196,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
 
       {lightboxFile && (
         <div
-          className="fixed inset-0 bg-[color-mix(in_oklch,var(--color-foreground)_90%_transparent)] z-[60] flex items-center justify-center p-6"
+          className="fixed inset-0 bg-black/80 z-[60] flex items-center justify-center p-6"
           onClick={() => setLightboxFile(null)}
           role="dialog"
           aria-modal="true"

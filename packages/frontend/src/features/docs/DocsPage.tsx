@@ -288,7 +288,7 @@ export function DocsPage() {
             aria-label={
               isDir ? `${isExpanded ? "Collapse" : "Expand"} ${node.name}` : `File ${node.name}`
             }
-            className={`w-full flex items-center gap-2 px-2 py-1 hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] rounded text-sm transition-colors focus:outline-none focus:ring-1 focus:ring-[color-mix(in_oklch,var(--color-primary)_50%_transparent)] ${
+            className={`w-full flex items-center gap-2 px-2 py-1 hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] rounded text-sm transition-colors focus:outline-none focus:ring-1 focus:ring-[color-mix(in_oklch,var(--color-primary)_50%,_transparent)] ${
               isDir ? "text-[var(--color-primary)]" : "text-[var(--color-muted)]"
             }`}
             style={{ paddingLeft: `${depth * 14 + 8}px` }}
@@ -383,11 +383,11 @@ export function DocsPage() {
         </div>
         {bootstrap && (
           <div className="flex items-center gap-2 text-xs">
-            <span className="px-2 py-1 bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] rounded border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] text-[var(--color-muted)]">
+            <span className="px-2 py-1 bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] rounded border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] text-[var(--color-muted)]">
               v{bootstrap.version ?? "—"}
             </span>
             {bootstrap.ports && (
-              <span className="px-2 py-1 bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] rounded border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] text-[var(--color-muted)] hidden sm:inline">
+              <span className="px-2 py-1 bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] rounded border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] text-[var(--color-muted)] hidden sm:inline">
                 :{bootstrap.ports.backend} · :{bootstrap.ports.frontend} · :
                 {bootstrap.ports.comfyui}
               </span>
@@ -397,7 +397,7 @@ export function DocsPage() {
       </div>
 
       {/* Search */}
-      <div className="bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] rounded-lg p-4 border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]">
+      <div className="bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] rounded-lg p-4 border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)]">
         <div className="flex gap-2">
           <div className="flex-1 relative">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-muted)]" />
@@ -418,7 +418,7 @@ export function DocsPage() {
                 if (e.key === "Enter") void handleSearch();
                 if (e.key === "Escape") handleClearSearch();
               }}
-              className="w-full pl-9 pr-8 py-2 bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] rounded-lg text-[var(--color-foreground)] placeholder-[var(--color-muted)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[color-mix(in_oklch,var(--color-primary)_50%_transparent)] text-sm"
+              className="w-full pl-9 pr-8 py-2 bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] rounded-lg text-[var(--color-foreground)] placeholder-[var(--color-muted)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[color-mix(in_oklch,var(--color-primary)_50%,_transparent)] text-sm"
               placeholder="Search docs by title, tag, or content… (try 'visualization', 'webgpu', 'eevee')"
             />
             {query && (
@@ -448,10 +448,10 @@ export function DocsPage() {
               onClick={() => setDocsFilter(f)}
               aria-pressed={docsFilter === f}
               aria-label={`Filter ${f}`}
-              className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors focus:outline-none focus:ring-1 focus:ring-[color-mix(in_oklch,var(--color-primary)_50%_transparent)] ${
+              className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors focus:outline-none focus:ring-1 focus:ring-[color-mix(in_oklch,var(--color-primary)_50%,_transparent)] ${
                 docsFilter === f
                   ? "viz-interactive viz-glass-accent text-[var(--color-text-inverse)]"
-                  : "viz-interactive viz-glass border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]"
+                  : "viz-interactive viz-glass border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)]"
               }`}
             >
               {f === "all"
@@ -465,7 +465,7 @@ export function DocsPage() {
             <button
               onClick={() => setActiveTag(null)}
               aria-label={`Clear tag filter ${activeTag}`}
-              className="viz-interactive viz-glass-accent px-2.5 py-1 rounded-full text-xs font-medium border transition-colors focus:outline-none focus:ring-1 focus:ring-[color-mix(in_oklch,var(--color-primary)_50%_transparent)] inline-flex items-center gap-1"
+              className="viz-interactive viz-glass-accent px-2.5 py-1 rounded-full text-xs font-medium border transition-colors focus:outline-none focus:ring-1 focus:ring-[color-mix(in_oklch,var(--color-primary)_50%,_transparent)] inline-flex items-center gap-1"
             >
               <Tag size={10} /> {activeTag} <X size={10} />
             </button>
@@ -483,10 +483,10 @@ export function DocsPage() {
                 onClick={() => setDocsSort(s)}
                 aria-pressed={docsSort === s}
                 aria-label={`Sort ${label}`}
-              className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors focus:outline-none focus:ring-1 focus:ring-[color-mix(in_oklch,var(--color-primary)_50%_transparent)] ${
+              className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors focus:outline-none focus:ring-1 focus:ring-[color-mix(in_oklch,var(--color-primary)_50%,_transparent)] ${
                 docsSort === s
                   ? "viz-interactive viz-glass-accent text-[var(--color-text-inverse)]"
-                  : "viz-interactive viz-glass border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]"
+                  : "viz-interactive viz-glass border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)]"
               }`}
               >
                 {label}
@@ -509,7 +509,7 @@ export function DocsPage() {
         <div className="lg:col-span-2 space-y-4 order-1">
           {/* Search Results — respects Filter */}
           {hasSearched ? (
-            <div className="viz-glass rounded-lg p-4 border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]">
+            <div className="viz-glass rounded-lg p-4 border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)]">
               <h3 className="text-[var(--color-foreground)] font-medium mb-3 flex items-center gap-2">
                 <Search size={16} className="text-[var(--color-primary)]" />
                 Search Results ({filteredResults.length}
@@ -525,13 +525,13 @@ export function DocsPage() {
                     <button
                       key={i}
                       onClick={() => void openDoc(r.path)}
-                      className="w-full text-left p-3 viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] rounded-lg hover:border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] transition-colors group"
+                      className="w-full text-left p-3 viz-glass border border-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] rounded-lg hover:border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)] transition-colors group"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[var(--color-primary)] text-sm font-medium group-hover:text-[color-mix(in_oklch,var(--color-primary)_80%_transparent)] truncate">
+                        <span className="text-[var(--color-primary)] text-sm font-medium group-hover:text-[color-mix(in_oklch,var(--color-primary)_80%,_transparent)] truncate">
                           {r.title}
                         </span>
-                        <span className="text-xs px-1.5 py-0.5 rounded bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] text-[var(--color-muted)] shrink-0">
+                        <span className="text-xs px-1.5 py-0.5 rounded bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] text-[var(--color-muted)] shrink-0">
                           {r.score.toFixed(1)}
                         </span>
                       </div>
@@ -548,7 +548,7 @@ export function DocsPage() {
                           {r.tags.slice(0, 3).map((t) => (
                             <span
                               key={t}
-                              className="viz-interactive viz-glass-accent px-1.5 py-0.5 rounded text-[10px] text-[var(--color-primary)] border border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]"
+                              className="viz-interactive viz-glass-accent px-1.5 py-0.5 rounded text-[10px] text-[var(--color-primary)] border border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)]"
                             >
                               {t}
                             </span>
@@ -556,7 +556,7 @@ export function DocsPage() {
                         </div>
                       )}
                       {r.snippet && (
-                        <p className="text-[var(--color-muted)] text-sm mt-2 line-clamp-2 bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] p-2 rounded border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]">
+                        <p className="text-[var(--color-muted)] text-sm mt-2 line-clamp-2 bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] p-2 rounded border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)]">
                           {r.snippet}
                         </p>
                       )}
@@ -570,7 +570,7 @@ export function DocsPage() {
             </div>
           ) : (
             /* Docs Browsing */
-            <div className="viz-glass rounded-lg p-4 border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]">
+            <div className="viz-glass rounded-lg p-4 border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)]">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-[var(--color-foreground)] font-medium flex items-center gap-2">
                   <Layers size={16} className="text-[var(--color-primary)]" />
@@ -592,7 +592,7 @@ export function DocsPage() {
               ) : docsError ? (
                 <p className="text-[var(--color-warning)] text-sm py-6 text-center">
                   Failed to load docs ({docsError}).{" "}
-                  <button onClick={() => void loadDocsList()} className="underline hover:text-[color-mix(in_oklch,var(--color-warning)_80%_transparent)]">
+                  <button onClick={() => void loadDocsList()} className="underline hover:text-[color-mix(in_oklch,var(--color-warning)_80%,_transparent)]">
                     Retry
                   </button>
                 </p>
@@ -617,8 +617,8 @@ export function DocsPage() {
                         }}
                         className={`text-left p-3 rounded-lg border transition-colors group cursor-pointer viz-glass ${
                           selectedPath === d.path
-                            ? "viz-interactive viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]"
-                            : "border-[color-mix(in_oklch,var(--color-foreground)_10%_transparent)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]"
+                            ? "viz-interactive viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)]"
+                            : "border-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)]"
                         }`}
                       >
                         <div className="flex items-start gap-2">
@@ -630,7 +630,7 @@ export function DocsPage() {
                             <FileText size={14} className="text-[var(--color-muted)] mt-0.5 shrink-0" />
                           )}
                           <div className="min-w-0 flex-1">
-                            <p className="text-sm font-medium text-[var(--color-foreground)] truncate group-hover:text-[color-mix(in_oklch,var(--color-primary)_80%_transparent)]">
+                            <p className="text-sm font-medium text-[var(--color-foreground)] truncate group-hover:text-[color-mix(in_oklch,var(--color-primary)_80%,_transparent)]">
                               {d.title}
                             </p>
                             <p className="text-xs text-[var(--color-muted)] truncate">{d.path}</p>
@@ -661,8 +661,8 @@ export function DocsPage() {
                                     }
                                     className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] border transition-colors ${
                                       activeTag?.toLowerCase() === t.toLowerCase()
-                                        ? "viz-interactive viz-glass-accent text-[var(--color-text-inverse)] border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]"
-                                        : "viz-interactive viz-glass border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]"
+                                        ? "viz-interactive viz-glass-accent text-[var(--color-text-inverse)] border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)]"
+                                        : "viz-interactive viz-glass border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)]"
                                     }`}
                                   >
                                     <Tag size={8} /> {t}
@@ -683,7 +683,7 @@ export function DocsPage() {
                   {visibleCount < browsingDocs.length && (
                     <button
                       onClick={() => setVisibleCount((v) => Math.min(v + 24, browsingDocs.length))}
-                      className="w-full mt-3 py-2 text-xs text-[var(--color-primary)] hover:text-[color-mix(in_oklch,var(--color-primary)_80%_transparent)] border border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]/30 hover:border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)] rounded-lg bg-[color-mix(in_oklch,var(--color-primary)_5%_transparent)] hover:bg-[color-mix(in_oklch,var(--color-primary)_10%_transparent)] transition-colors"
+                      className="w-full mt-3 py-2 text-xs text-[var(--color-primary)] hover:text-[color-mix(in_oklch,var(--color-primary)_80%,_transparent)] border border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)]/30 hover:border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)] rounded-lg bg-[color-mix(in_oklch,var(--color-primary)_5%,_transparent)] hover:bg-[color-mix(in_oklch,var(--color-primary)_10%,_transparent)] transition-colors"
                     >
                       Show {Math.min(24, browsingDocs.length - visibleCount)} more · {visibleCount}/
                       {browsingDocs.length}
@@ -700,12 +700,12 @@ export function DocsPage() {
 
           {/* System Info — fixed [object Object] */}
           {bootstrapError && (
-            <div className="viz-glass-accent-2 border border-[color-mix(in_oklch,var(--color-danger)_30%_transparent)] rounded-lg p-3 text-xs text-[var(--color-danger)]">
+            <div className="viz-glass-accent-2 border border-[color-mix(in_oklch,var(--color-danger)_30%,_transparent)] rounded-lg p-3 text-xs text-[var(--color-danger)]">
               System info unavailable: {bootstrapError}
             </div>
           )}
           {bootstrap && (
-            <div className="viz-glass rounded-lg p-4 border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]">
+            <div className="viz-glass rounded-lg p-4 border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)]">
               <h3 className="text-[var(--color-foreground)] font-medium mb-3 flex items-center gap-2">
                 <Code size={16} className="text-[var(--color-success)]" />
                 System Info
@@ -713,13 +713,13 @@ export function DocsPage() {
               <div className="space-y-3">
                   <p className="text-sm text-[var(--color-muted)] leading-relaxed">{bootstrap.description}</p>
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="p-2.5 bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]">
+                  <div className="p-2.5 bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)]">
                     <span className="text-[var(--color-muted)] text-xs block">Project</span>
                     <span className="text-[var(--color-foreground)] text-sm font-medium">
                       {String(bootstrap.project ?? "—")}
                     </span>
                   </div>
-                  <div className="p-2.5 bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]">
+                  <div className="p-2.5 bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)]">
                     <span className="text-[var(--color-muted)] text-xs block">Version</span>
                     <span className="text-white text-sm font-mono">
                       {String(bootstrap.version ?? "—")}
@@ -727,25 +727,25 @@ export function DocsPage() {
                   </div>
                   {bootstrap.ports && (
                     <>
-                      <div className="p-2.5 bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]">
+                      <div className="p-2.5 bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)]">
                         <span className="text-[var(--color-muted)] text-xs block">Backend</span>
                         <span className="text-white text-sm font-mono">
                           :{bootstrap.ports.backend}
                         </span>
                       </div>
-                      <div className="p-2.5 bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]">
+                      <div className="p-2.5 bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)]">
                         <span className="text-[var(--color-muted)] text-xs block">Frontend</span>
                         <span className="text-white text-sm font-mono">
                           :{bootstrap.ports.frontend}
                         </span>
                       </div>
-                      <div className="p-2.5 bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]">
+                      <div className="p-2.5 bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)]">
                         <span className="text-[var(--color-muted)] text-xs block">ComfyUI</span>
                         <span className="text-white text-sm font-mono">
                           :{bootstrap.ports.comfyui}
                         </span>
                       </div>
-                      <div className="p-2.5 bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]">
+                      <div className="p-2.5 bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)]">
                         <span className="text-[var(--color-muted)] text-xs block">Vault Docs</span>
                         <span className="text-white text-sm">
                           {docs.filter((d) => d.in_vault).length} files
@@ -755,7 +755,7 @@ export function DocsPage() {
                   )}
                 </div>
                 {bootstrap.quick_start && (
-                  <div className="pt-3 border-t border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]/50">
+                  <div className="pt-3 border-t border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)]/50">
                     <span className="text-[var(--color-muted)] text-xs block mb-2">
                       Quick Start (for agents)
                     </span>
@@ -777,7 +777,7 @@ export function DocsPage() {
         {/* Right column: Project Structure + Doc Viewer — sticky on desktop */}
         <div className="space-y-4 order-2 lg:sticky lg:top-6 self-start">
           {/* Project Structure — fixed parser */}
-          <div className="bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] rounded-lg p-4 border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)]">
+          <div className="bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] rounded-lg p-4 border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)]">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-white font-medium flex items-center gap-2">
                 <Code size={16} className="text-[var(--color-primary)]" />
@@ -793,7 +793,7 @@ export function DocsPage() {
                     className={`w-6 h-6 rounded text-xs font-mono border transition-colors ${
                       structureDepth === d
                         ? "viz-interactive viz-glass-accent text-[var(--color-text-inverse)]"
-                        : "viz-interactive viz-glass border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%_transparent)]"
+                        : "viz-interactive viz-glass border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)]"
                     }`}
                   >
                     {d}
@@ -806,7 +806,7 @@ export function DocsPage() {
                 Failed to load structure ({structureError}).{" "}
                 <button
                   onClick={() => void loadStructure()}
-                  className="underline hover:text-[color-mix(in_oklch,var(--color-warning)_80%_transparent)]"
+                  className="underline hover:text-[color-mix(in_oklch,var(--color-warning)_80%,_transparent)]"
                 >
                   Retry
                 </button>
@@ -817,7 +817,7 @@ export function DocsPage() {
               </p>
             ) : (
               <div
-                className="max-h-80 overflow-y-auto bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)] rounded border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] p-2"
+                className="max-h-80 overflow-y-auto bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] rounded border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] p-2"
                 role="tree"
                 aria-label="Project file structure"
               >
@@ -828,8 +828,8 @@ export function DocsPage() {
 
           {/* Doc Viewer */}
           {selectedPath && (
-            <div className="viz-glass rounded-lg border border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] overflow-hidden">
-              <div className="flex items-center justify-between p-3 border-b border-[color-mix(in_oklch,var(--color-foreground)_20%_transparent)] bg-[color-mix(in_oklch,var(--color-foreground)_8%_transparent)]">
+            <div className="viz-glass rounded-lg border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] overflow-hidden">
+              <div className="flex items-center justify-between p-3 border-b border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)]">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-[var(--color-foreground)] truncate flex items-center gap-2">
                     <FileText size={14} className="text-[var(--color-primary)] shrink-0" />
