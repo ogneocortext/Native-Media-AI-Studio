@@ -56,9 +56,10 @@ type: synthesis
 
 | Model | VRAM | Open Source | License | Runs on 8 GB? | ComfyUI |
 |-------|------|-------------|---------|---------------|---------|
-| **Hunyuan3D-3.0** | ~4–5 GB | Yes | Tencent Community | ✅ shape+segmentation+UV | ✅ native (nightly templates) |
 | **Hunyuan3D-2mini** | ~5–6 GB | Yes | Tencent Community | ✅ shape only | ✅ native |
+| **Hunyuan3D-2.1** | ~8–12 GB shape + ~21 GB texture | Yes | Tencent Community | ⚠️ shape tight; texture needs cloud/offload | ❌ Kijai wrapper only |
 | **Hunyuan3D-2GP** | < 6 GB (profile 4) | Yes | Tencent Community | ✅ shape + low texture | ❌ standalone Gradio/API |
+| **Hunyuan3D-3.0 / 3.1 / 3.5 / 3.6** | N/A (hosted) | No | Tencent Cloud | ❌ cloud API only, no local weights | ❌ partner nodes (Tripo H3.5) |
 | **TRELLIS-text-large** | ~10–12 GB | Yes | MIT | ❌ cloud on 8 GB | ✅ Modly extension (cloud) |
 | **Point-E** | ~4–6 GB | Yes | MIT | ✅ | ❌ |
 | **Shap-E** | ~6–8 GB | Yes | MIT | ✅ tight | ❌ |
@@ -66,7 +67,7 @@ type: synthesis
 | **Super-3D-Pro** | 4 GB+ | Yes | MIT | ✅ (hybrid local/cloud) | ❌ |
 | **MyMeshy (SDXL→TripoSR)** | ~5–7 GB | Yes | MIT | ✅ (2-stage) | ❌ |
 | **ComfyUI-Lux3D** | Minimal | Yes | MIT | ✅ (cloud API) | ✅ custom node |
-| **Tripo3.0 / Meshy 6** | N/A | No | Commercial | N/A (cloud) | ❌ |
+| **Tripo3.0 / Meshy 6 / Tripo H3.5** | N/A | No | Commercial | N/A (cloud) | ✅ ComfyUI-Tripo partner nodes |
 
 ---
 
@@ -123,29 +124,48 @@ Right Image ─┘              ↑
 
 ---
 
-## Text-to-3D (Hunyuan3D-3.0 with `--enable_t23d`)
+## Text-to-3D (Hunyuan3D-2 local, Hunyuan3D-3.x cloud)
 
-Hunyuan3D 3.0 (Sep 2026) adds text-to-3D support on the same ~4–5 GB geometry footprint as 2mini, plus local segmentation/UV post-processing:
+### Hunyuan3D-2 — local text-to-3D on 8 GB
+
+Hunyuan3D-2 (2mini / 2.1) is the latest **open-weights** line (Tencent publishes no 3.x weights). The local gradio app supports text→3D on the 2mini footprint:
 
 ```bash
 python gradio_app.py   --model_path tencent/Hunyuan3D-2mini   --subfolder hunyuan3d-dit-v2-mini-turbo   --low_vram_mode   --enable_t23d   --profile 3
 ```
 
+- `--enable_t23d` enables text→3D on Hunyuan3D-2 (shape only)
 - `--profile 3` for geometry + segmentation + UV (fits 8 GB)
 - `--profile 4` if you need <6 GB VRAM
 - Texture generation still requires ~12 GB extra — skip locally, use cloud
 
-### ComfyUI 3.0 Templates (nightly)
+Hunyuan3D-2.1 adds a separate paint stage for PBR materials (~8–12 GB shape + ~21 GB texture, beyond this card for the full pipeline).
 
-| Goal | 2mini Nodes | 3.0 Nodes (nightly) |
-|------|-------------|---------------------|
-| Text → 3D | `EmptyImage` → `Hy3DGenerateMesh` | `HunYuan3D: Text to Model` |
-| Image → 3D | `Hy3DGenerateMesh` | `HY 3D: Image to Model` |
-| Segmentation | — | `HY 3D: 3D Parts Decomposition` |
-| UV prep | `Hy3DMeshUVWrap` | `HY 3D: UV Map Preparation` |
-| Optimization | — | `HY 3D: Intelligent Mesh Optimization` |
+### Hunyuan3D-3.x — cloud API only (no local weights)
 
-**8 GB rule:** Segmentation/UV/optimization are now **8 GB local**; only PBR texture (`Hy3DSampleMultiView`/`Hy3DBake`) is cloud on GTX 1070 Ti.
+Tencent's Hunyuan3D 3.x line (3.0, 3.1, 3.5, and 3.6 released Nov 30, 2026) is **hosted-only** on Tencent Cloud / TokenHub — there are no downloadable weights past Hunyuan3D-2.1. These run via API, not locally, so they don't consume your 8 GB VRAM but do require network access and credits.
+
+| Version | Position | Weights | Access |
+|---------|----------|---------|--------|
+| Hunyuan3D-3.0 | Architecture baseline (Sep 2025) | Hosted only | Tencent Cloud Pro API |
+| Hunyuan3D-3.1 | Better geometry + up to 8 input views (Jan 2026) | Hosted only | Tencent Cloud Pro API |
+| Hunyuan3D-3.5 | ~60 s generation, 8K output | Hosted only | Tencent Cloud API |
+| Hy3D 3.6 | Watertight meshes up to 2M faces, 8K PBR (Nov 30, 2026) | Hosted only | TokenHub |
+
+### ComfyUI templates for Hunyuan3D
+
+ComfyUI core ships native Hunyuan3D-2 nodes (geometry only). Hunyuan3D-3.x has **no native ComfyUI nodes** — it's reached via the Tripo partner-node family (ComfyUI-Tripo v2.0.0+, Tripo API v3) which offers Tripo H3.5 (`v3.5-20261108`) for text/image/multiview-to-3D through the cloud API.
+
+| Goal | Hunyuan3D-2 Nodes (local) | Hunyuan3D-3.x / Tripo (cloud) |
+|------|---------------------------|-------------------------------|
+| Text → 3D | `EmptyImage` → `Hy3DGenerateMesh` (gradio `--enable_t23d`) | `TripoAPIDraft` mode `text_to_model` |
+| Image → 3D | `Hy3DGenerateMesh` | `TripoAPIDraft` mode `image_to_model` |
+| Multi-view → 3D | `Hy3DGenerateMeshMultiView` + `hunyuan3d-dit-v2-mv` | `TripoAPIDraft` mode `multiview_to_model` |
+| Segmentation | — | `TripoMeshSegmentation` |
+| UV prep | `Hy3DMeshUVWrap` | `TripoMeshUV` |
+| Optimization | — | `TripoSmartLowPoly` |
+
+**8 GB rule:** Hunyuan3D-2 geometry-only is **8 GB local**; Hunyuan3D-3.x texture/PBR and all Tripo cloud texture stages are remote-only.
 
 ---
 
@@ -232,7 +252,7 @@ Output: Textured GLB
 
 ### Native Core Support (No Custom Nodes)
 
-As of ComfyUI August 2026, the following are built into core:
+Hunyuan3D-2 shape nodes are built into ComfyUI core (verified on the installed v0.48.x instance, ComfyUI 0.43.0+ added the native Hunyuan3Dv2 nodes):
 
 | Model | Nodes | Notes |
 |-------|-------|-------|
@@ -241,6 +261,8 @@ As of ComfyUI August 2026, the following are built into core:
 | TRELLIS.2 | `Trellis2ShapeStage`, `Trellis2TextureStage`, etc. | Requires 12 GB+ VRAM |
 | Pixal3D | `Pixal3DConditioning` + shared TRELLIS stages | Requires 12 GB+ VRAM |
 | MoGe depth | `LoadMoGeModel`, `MoGeInference`, `MoGePointMapToMesh` | Works on 8 GB |
+
+Hunyuan3D-3.x has no native ComfyUI nodes (cloud-only weights) — reach it via ComfyUI-Tripo partner nodes instead.
 
 ### Custom Nodes Still Needed
 
@@ -301,8 +323,8 @@ As of ComfyUI August 2026, the following are built into core:
 | `models/diffusion_models/hunyuan3d-2mini/hunyuan3d-dit-v2-mini-turbo/model.fp16.safetensors` | Fast variant |
 | `models/diffusion_models/hunyuan3d-2mini/hunyuan3d-vae-v2-mini/model.fp16.safetensors` | VAE |
 | `models/diffusion_models/hunyuan3d-dit-v2-mv/model.fp16.safetensors` | Multi-view variant |
-| `models/unet/hunyuan3d-dit-v2-0-fp16.safetensors` | Hunyuan3D 3.0 shape (nightly) |
-| `models/diffusers/hunyuan3d-delight/paint-v2-0` | Hunyuan3D 3.0 texture (nightly) |
+| `models/unet/hunyuan3d-dit-v2-0-fp16.safetensors` | Hunyuan3D-2 shape (open weights, local) |
+| `models/diffusers/hunyuan3d-delight/paint-v2-0` | Hunyuan3D-2.1 paint texture (open weights, local; ~8–12 GB VRAM for full pipeline) |
 
 ---
 
@@ -360,10 +382,14 @@ As of ComfyUI August 2026, the following are built into core:
 - [Super 3D Pro GitHub](https://github.com/ceil-z/super-3d-pro)
 - [Kijai ComfyUI-Hunyuan3DWrapper](https://github.com/kijai/ComfyUI-Hunyuan3DWrapper)
 - [DeepWiki - Kijai Wrapper](https://deepwiki.com/kijai/ComfyUI-Hunyuan3DWrapper)
+- [SupaVoxel Hunyuan3D versions & specs (checked Dec 2026)](https://supavoxel.com/models/hunyuan3d) — open weights stop at 2.1; 3.x hosted-only
+- [Tencent Cloud Hy3D 3.1 API Guide (updated 2026-11-30)](https://www.tencentcloud.com/document/product/1300/86355)
+- [ComfyUI-Tripo v2.0.0 changelog — Tripo API v3, Tripo H3.5 `v3.5-20261108`](https://developers.tripo3d.com/en/docs/comfyui-nodes)
+- [ComfyUI Changelog](https://docs.comfy.org/changelog/index) — v0.48.x release series (Dec 2026)
 
 ---
 
-_Last updated: 2026-11-29 — Consolidated from 3d-generation-options-2026, text-to-3d-options-2026, 3d-generation-2026-updates, and hunyuan3d-setup_
+_Last updated: 2026-12-14 — Consolidated from 3d-generation-options-2026, text-to-3d-options-2026, 3d-generation-2026-updates, and hunyuan3d-setup. Hunyuan3D 3.x clarified as cloud-only (open weights stop at 2.1); Hy3D 3.6 (Nov 30, 2026) and ComfyUI-Tripo 2.0.0 added._
 
 ## Related
 

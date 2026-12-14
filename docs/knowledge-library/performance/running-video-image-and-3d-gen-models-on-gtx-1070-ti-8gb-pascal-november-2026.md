@@ -50,7 +50,7 @@ The practical rule for 8 GB Pascal: **small distilled models at quantized precis
 
 | Model | Variant / Precision | VRAM | Output | Timing (8 GB Pascal) | Verdict |
 |-------|---------------------|------|--------|----------------------|---------|
-| FLUX.2 | klein 4B GGUF | ~7 GB (with model swapping) | 1024×1024 | ~138 s cold first image (torch 2.8.0+cu126, ComfyUI v0.31.0) | ✅ Fits — distilled, 4 steps |
+| FLUX.2 | klein 4B GGUF | ~7 GB (with model swapping) | 1024×1024 | ~138 s cold first image (torch 2.14.0+cu126, ComfyUI v0.48.x) | ✅ Fits — distilled, 4 steps |
 | FLUX | GGUF Q4 + model swapping | ~7.3 GB | 1024×1024 | — | ✅ Fits with one-model-at-a-time loading + tiled VAE |
 | Krea 2 Turbo | Q2_K GGUF | ~4.8 GB VRAM (text encoder on CPU) | 640×640 | ~155 s per frame, 20 refinement steps (GTX 1070 baseline; 1070 Ti similar) | ✅ Fits — text encoder on CPU |
 | SDXL | base FP16 | ~7 GB weights | 1024×1024 | ~26.4 s per image | ✅ Fits — dependable baseline |
@@ -65,7 +65,8 @@ The practical rule for 8 GB Pascal: **small distilled models at quantized precis
 
 | Model | Variant | VRAM | Output | Timing | Verdict |
 |-------|---------|------|--------|--------|---------|
-| Hunyuan3D | 2mini / 3.0 | ~4–5 GB | GLB mesh (geometry) | — | ✅ Fits — kijai ComfyUI wrapper installed (`models/diffusion_models/hunyuan3d-2mini/`) |
+| Hunyuan3D | 2mini / 2.1 shape | ~4–5 GB shape | GLB mesh (geometry) | — | ✅ Fits — kijai ComfyUI wrapper installed (`models/diffusion_models/hunyuan3d-2mini/`) |
+| Hunyuan3D | 3.x (cloud) | N/A | GLB with PBR maps | — | ❌ cloud API only, no local weights |
 | TripoSR | — | ~6 GB | GLB mesh | sub-second previews | ✅ Fits |
 | Stable Fast 3D | — | ~6 GB | GLB mesh | — | ✅ Fits |
 | TripoSG | — | 8 GB | GLB mesh (geometry only) | — | ⚠️ Fits at the floor — geometry only, bring your own texturing |
@@ -93,7 +94,7 @@ The practical rule for 8 GB Pascal: **small distilled models at quantized precis
 
 - **Video:** Wan 2.2 TI2V-5B Q8_0 GGUF via ComfyUI is the only practical local video path — ~10 min per 5 s clip at 1280×704. Expect long waits; quality trails cloud models but is usable for B-roll/social clips.
 - **Image:** FLUX.2 klein 4B GGUF (~138 s/image) and SDXL FP16 (~26 s/image) both fit. FLUX.1 Dev and SD 3.5 Large do not.
-- **3D:** Hunyuan3D-2mini/3.0 (~4–5 GB) for geometry; TripoSR (~6 GB) or TripoSG (8 GB, geometry only) for lightweight meshes. TRELLIS.2 (24 GB) and Hunyuan3D 2.1 (license-restricted) are out.
+- **3D:** Hunyuan3D-2mini (~4–5 GB) for geometry; TripoSR (~6 GB) or TripoSG (8 GB, geometry only) for lightweight meshes. TRELLIS.2 (24 GB) and Hunyuan3D-3.x (cloud-only, no local weights) are out of reach for local 8 GB; Hunyuan3D-2.1 texture stage needs ~21 GB and is cloud/offload territory.
 
 ## Related
 - [[comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026]] :see-also — ComfyUI dtype management on GTX 1070 Ti Pascal 8GB (November 2026)

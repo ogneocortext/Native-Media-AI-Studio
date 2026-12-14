@@ -284,9 +284,11 @@ POST /api/3d/generate
 
 > [!note] Audio: ComfyUI doesn't handle audio — export video then add audio in Remotion/FFmpeg. See [[technical-reference#audio-analysis-service]].
 
-### 4d. Native Hunyuan3D 3.0 (Sep 2026 — 8GB-compatible)
+### 4d. Hunyuan3D (2 local, 3.x cloud)
 
-> Hunyuan3D 3.0 adds production post-processing in ComfyUI: **asset segmentation** (split into plates/attachments), **UV map preparation**, **intelligent mesh optimization**. Templates in ComfyUI ≥0.34 nightly: `HunYuan3D: Text to Model`, `HY 3D: Image to Model` (2-4 multi-view). Local 8GB geometry + segmentation fits; full PBR texture still needs 12GB+ (cloud). Download `hunyuan3d-dit-v2-0-fp16.safetensors` to `models/unet/`, `hunyuan3d-delight/paint-v2-0` to `models/diffusers/`.
+> Hunyuan3D-2 (2mini / 2.1) is the latest **open-weights** line — native ComfyUI nodes `Hunyuan3Dv2Conditioning` / `Hunyuan3Dv2ConditioningMultiView` + `SaveGLB` ship in core, geometry-only, 8 GB-compatible. Download `hunyuan3d-dit-v2-0-fp16.safetensors` to `models/unet/`, `hunyuan3d-delight/paint-v2-0` to `models/diffusers/` (2.1 paint stage needs ~8–12 GB VRAM, beyond this card for the full pipeline).
+>
+> Hunyuan3D-3.x (3.0, 3.1, 3.5, 3.6) is **cloud API only** — Tencent publishes no 3.x weights. Reach it via ComfyUI-Tripo partner nodes (Tripo API v3, Tripo H3.5 `v3.5-20261108`) for text/image/multiview-to-3D through the cloud API. No native ComfyUI nodes exist for 3.x.
 
 ### 4e. Gemma 4 Native LLM (Sep 2026 — 8GB E2B)
 
@@ -358,7 +360,7 @@ comfyui_generate_image(
 
 ```python
 # Images (8GB local)
-# 512x512 - Always safe       ~4 GB  (Hunyuan3D 3.0, SD1.5, Gemma 4 E2B)
+# 512x512 - Always safe       ~4 GB  (Hunyuan3D-2mini, SD1.5, Gemma 4 E2B)
 # 768x768 - With optimization ~6 GB  (use --disable-pinned-memory)
 # 1024x1024 - Risky            ~8+ GB (only if nothing else on GPU)
 

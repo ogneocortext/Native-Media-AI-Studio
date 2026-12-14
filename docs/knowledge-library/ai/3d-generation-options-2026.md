@@ -25,7 +25,7 @@ redirects-to: 3d-generation-on-gtx-1070-ti-8gb-pascal-november-2026
 
 The consolidated article covers:
 
-- **Model landscape** — image-to-3D (TripoSR, Hunyuan3D-2mini/2/2mv, Stable Fast 3D, MoGe), text-to-3D (Hunyuan3D-3.0, TRELLIS-text, Point-E, Shap-E, GSGEN, Super-3D-Pro, MyMeshy), and models that don't fit on 8 GB (Hunyuan3D-2.1 at 29 GB, TRELLIS-large at 10–12 GB, etc.)
+- **Model landscape** — image-to-3D (TripoSR, Hunyuan3D-2mini/2/2mv, Stable Fast 3D, MoGe), text-to-3D (Hunyuan3D-2mini/2.1 local; Hunyuan3D-3.x cloud API only), TRELLIS-text, Point-E, Shap-E, GSGEN, Super-3D-Pro, MyMeshy), and models that don't fit on 8 GB (Hunyuan3D-2.1 texture stage at 21 GB, TRELLIS-large at 10–12 GB, etc.)
 - **ComfyUI integration** — native Hunyuan3D nodes, ComfyUI-3D-Pack, Kijai wrapper, node chains, recommended settings
 - **Texture strategies** — geometry-only local, cloud texture, manual Blender painting, simplified textures
 - **PyTorch 2.14 optimizations** — NVGEMM, CUDA graphs, torch.compile, dynamic shapes

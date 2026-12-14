@@ -32,7 +32,8 @@ The consolidated article covers:
 - **Backend integration** — VRAM manager import error fix, gen3d_service.py registration
 - **2026 best practices** — path selection table, input image rules, node schema updates
 - **Current machine status** — PyTorch environment, ComfyUI install path, known issues
-- **Hunyuan3D 3.0** — Sep 2026 update, node mapping, 8 GB rule
+- **Hunyuan3D 2.x** — local open weights, native ComfyUI nodes, 8 GB geometry rule
+- **Hunyuan3D 3.x** — Sep 2026+ update, cloud API only (no local weights), reached via ComfyUI-Tripo partner nodes
 
 Please read the consolidated article for complete, up-to-date information.
 

@@ -24,11 +24,11 @@ redirects-to: 3d-generation-on-gtx-1070-ti-8gb-pascal-november-2026
 
 The consolidated article covers:
 
-- **Text-to-3D model matrix** — Hunyuan3D-3.0, Hunyuan3D-2mini, Hunyuan3D-2GP, TRELLIS-text-large, Point-E, Shap-E, GSGEN, Super-3D-Pro, MyMeshy, ComfyUI-Lux3D, Tripo3.0/Meshy
+- **Text-to-3D model matrix** — Hunyuan3D-2mini/2.1 (local open weights), Hunyuan3D-3.x (cloud API only, no local weights), TRELLIS-text-large, Point-E, Shap-E, GSGEN, Super-3D-Pro, MyMeshy, ComfyUI-Lux3D, Tripo3.0/Meshy
 - **VRAM feasibility table** — which models run on 8 GB vs. which need cloud/12 GB+
 - **Decision matrix** — which model to use for which scenario
 - **Installation commands** — each model's setup command
-- **Recommended setup for this project** — Hunyuan3D-3.0 primary, MyMeshy fallback, ComfyUI-3D-Pack for TripoSR
+- **Recommended setup for this project** — Hunyuan3D-2mini primary (local, 8 GB), Hunyuan3D-3.x via cloud API when local isn't enough, MyMeshy fallback, ComfyUI-3D-Pack for TripoSR
 
 Please read the consolidated article for complete, up-to-date information.
 

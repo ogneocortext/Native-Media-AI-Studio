@@ -24,7 +24,8 @@ type: concept
 ## What Changed in 2026 — TL;DR for App
 
 - **Blender 5.1:** GPU rendering +10% various benchmark scenes, CPU Windows +20%, AMD HIP RT default enabled — free perf if you upgrade from 5.2 LTS path. Docs: blender.org 5.1 release.
-- **Blender 5.2 LTS EEVEE Next:** Ground-up rewrite — screen-space raytracing overhaul (energy-conserving), Fast GI, better probe lighting; ray-traced shadows/GI are slower → enable only when needed. Viewport rewrite fixes 3 fps stutter on heavy scenes; if <24 fps, optimize.
+- **Blender 5.2 LTS EEVEE Next:** Ground-up rewrite — screen-space raytracing overhaul (energy-conserving), Fast GI, better probe lighting; ray-traced shadows/GI are slower → enable only when needed. Viewport rewrite fixes 3 fps stutter on heavy scenes; if <24 fps, optimize. **Current LTS patch: 5.2.5 (Nov 24, 2026); supported until July 2028.**
+- **Blender 5.3 (current stable, Nov 10, 2026):** non-LTS successor to 5.2 LTS; use 5.2 LTS for production stability, 5.3 for newer features.
 - **Backend choice is 30-50%:** Edit → Preferences → System → Cycles Render Devices. NVIDIA RTX → **OptiX** (fastest); GTX 1070 Ti → CUDA (no RT cores). Check GPU box + set Render Properties Device → GPU Compute; CPU+GPU combined helps only if CPU is high-core, else GPU alone.
 - **Decimation matters:** `Collapse` = general/LOD target-ratio; `Un-Subdivide` only reverses Subsurf (no-op otherwise); `Planar` for flat surfaces. Use instances not duplicates, merge by distance, remove custom split normals, UDIM atlases.
 
@@ -245,9 +246,9 @@ bpy.context.scene.render.ffmpeg.ffmpeg_preset = 'GOOD'
 
 > [!info] New companion: [[visualization-effects|✨ Visualization Effects]] covers the full shader/particle/post-processing library. This section summarizes the browser-side pipeline for `three-js-studio`.
 
-### WebGPURenderer (Three.js r185)
+### WebGPURenderer (Three.js r187)
 
-- **Import path**: `import * as THREE from 'three/webgpu'` + `await renderer.init()` — WebGPU is async; `setAnimationLoop` awaits automatically, custom RAF must await manually. Fallback to WebGL2 is automatic (`forceWebGL:true` only for debug).
+- **Import path**: `import * as THREE from 'three/webgpu'` + `await renderer.init()` — WebGPU is async; `setAnimationLoop` awaits automatically, custom RAF must await manually. Fallback to WebGL2 is automatic (`forceWebGL:true` only for debug). r187 (Oct 30, 2026) removed code deprecated in r177 and changed custom-light registration to `CustomLight.registerNode()`.
 - **TSL**: Replaces GLSL `ShaderMaterial`/`onBeforeCompile` — write `Fn()` nodes once, compiled to WGSL or GLSL. Never mix `from 'three'` + `from 'three/webgpu'` (bundles 2× renderer).
 - **Post-processing**: `EffectComposer` → `RenderPipeline` node graph — built-in MRT, new **SSGI/SSS/DoF** exclusive to WebGPU, 2× faster merge. Bloom now via `RenderPipeline` node, not `UnrealBloomPass`.
 - **Compressed textures**: `KTX2Loader.detectSupport(renderer)` must run _after_ `renderer.init()` — before = silent black meshes.
@@ -303,4 +304,4 @@ Supplement to [[visualization-effects#6. Blender 5.2 LTS|Visualization Effects �
 
 ---
 
-_Last updated: 2026-08-29 — expanded with WebGPU/TSL compute path, Blender 5.2 LTS, 3DGS, and link to new Visualization Effects library_
+_Last updated: 2026-12-14 — Blender 5.2.5 LTS / 5.3 current-stable note added; Three.js r185 → r187 (Oct 2026)._
