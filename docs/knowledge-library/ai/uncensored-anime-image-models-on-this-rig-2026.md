@@ -28,7 +28,7 @@ checkpoint at all.
 | Model | Family | Anime? | Uncensored status | Evidence |
 |---|---|---|---|---|
 | `animagine-xl-4.0` | SDXL anime | Yes | **Uncensored, rig-tested** — the coverage matrix records it tested SFW→explicit (cel + soft-shaded stacks, 8-pose matrix); the settled-lane note calls it "anime + explicit-capable" and it is the primary image lane | [[comfyui-workflows]] test coverage matrix + settled lanes; rating behavior verified on-rig 2026-11-13 in [[animagine-xl-4-0-tag-reference-order-rating-score-and-temporal-tags-2026]] |
-| `Illustrious-XL-v2.0` | SDXL anime | Yes | **Uncensored-capable** — the live inventory's role line, verbatim: "Uncensored-capable image lane" | [[comfyui-workflows]] live inventory 2026-12-12. Note: no separate explicit-range QA row exists for this file; the label is inventory-level, and its 2026-12-13 A/B was a quality investigation, not a rating test |
+| `Illustrious-XL-v2.0` | SDXL anime | Yes | **Uncensored, rig-tested 2026-12-14** — first explicit-range run completed with full nudity rendered (see the head-to-head below); before that run the label was inventory-level only | [[comfyui-workflows]] live inventory 2026-12-12 ("Uncensored-capable image lane"); first-run evidence 2026-12-14, this page |
 | `sd3.5_large_turbo` GGUF | SD 3.5 | No | General-purpose draft/quality lane; no uncensored or anime status recorded in this library | [[comfyui-workflows]] coverage matrix (smoke + img2img/inpaint) |
 | `flux1-dev` / `flux1-schnell` GGUF | FLUX.1 | No | General-quality lanes; not anime, no uncensored label recorded here | [[comfyui-workflows]] coverage matrix |
 | `flux-2-klein-4b-Q4_K_M` GGUF | FLUX.2 | No | Compact draft lane; not anime | [[comfyui-workflows]] live inventory (T-PLT-163) |
@@ -65,6 +65,32 @@ SFW-hygiene recipe live in
 [[animagine-xl-4-0-tag-reference-order-rating-score-and-temporal-tags-2026]];
 the tag vocabulary behind it is
 [[danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026]].
+
+### First head-to-head (2026-12-14)
+
+One scene (a nude woman turned in an office chair at a desk, looking back),
+one prompt, the T-PLT-182 Explicit preset stack verbatim, seed 3003 on both:
+
+- **Animagine control** — `NativeMediaAI_00016_.png`, 832×1216, 32 steps,
+  CFG 6.0, dpmpp_2m + karras, via the API path. Execution 399.6 s (ComfyUI
+  history). Fully nude; the pose traded to a front-facing legs-raised
+  composition; hands/feet weak (the model's known #1 defect class).
+- **Illustrious** — `NativeMediaAI_00017_.png`, 768×512, 30 steps, same CFG /
+  sampler / scheduler, fired from the create page (the page's size lists cap
+  below the recipe values — T-PLT-183). Execution 217.4 s including the
+  checkpoint swap; normalized per pixel-step it ran *slower* than Animagine,
+  so the smaller frame, not the model, accounts for the shorter clock.
+
+Findings: the rating dial works on Illustrious — full nudity and explicit
+content rendered under the same stack, no clothing leak. It followed the
+looking-back pose intent more closely than Animagine's take. Its anatomy
+discipline at Animagine's settings was worse: both arms omitted (merged into
+torso/chair), one leg rendered as a jointless tube, mismatched eyes. The
+`streaked hair` tag proved unstable on **both** models (blonde streak on
+Animagine, neon lime-green on Illustrious; neither produced the intended
+violet). Verdict: Illustrious's uncensored status is now test-confirmed, but
+at Animagine's settings it draws below Animagine; a fair fight needs its own
+guidance/sampler tuning, which has not been done.
 
 ## Related
 
