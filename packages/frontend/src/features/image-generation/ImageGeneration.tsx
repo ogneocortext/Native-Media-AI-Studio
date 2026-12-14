@@ -50,6 +50,12 @@ import type {
 } from "../../services/api";
 import { getGenerationProgress } from "../../services/api";
 import { showToast } from "../../utils/toast";
+import {
+  RATING_PRESETS,
+  applyRatingPreset,
+  detectRatingPreset,
+  type RatingPreset,
+} from "../../utils/ratingPresets";
 
 interface CheckpointModel {
   name: string;
@@ -682,6 +688,21 @@ export function ImageGeneration() {
     }));
   }, []);
 
+  // Rating presets (T-PLT-182): the Animagine rating dial from the KB tag
+  // reference, applied to the prompt text itself. The highlight is derived
+  // from the text, like the Quick Presets highlight, so hand edits move it.
+  const activeRatingId = detectRatingPreset(options.prompt, options.negativePrompt);
+
+  const handleApplyRating = useCallback(
+    (preset: RatingPreset | null) => {
+      setOptions((prev) => {
+        const next = applyRatingPreset(prev.prompt, prev.negativePrompt, preset);
+        return { ...prev, prompt: next.prompt, negativePrompt: next.negativePrompt };
+      });
+    },
+    [],
+  );
+
   return (
     <div className="p-6 animate-fade-in">
       <div className="mb-6 flex items-center justify-between">
@@ -791,6 +812,58 @@ export function ImageGeneration() {
                         {preset.settings.width}×{preset.settings.height}
                       </span>
                     </div>
+                  </button>
+                );
+              })}
+            </div>
+          </Card>
+
+          <Card title="Rating Presets" icon={<Sparkles size={18} />}>
+            <p className="text-xs text-muted mb-3">
+              The Animagine rating dial, from the knowledge library's tag reference. A preset
+              rewrites only the tags it owns in your prompt and negative prompt; your own tags
+              stay where they are. Built for Danbooru-dialect models (Animagine XL, Illustrious XL).
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <button
+                className={`relative p-3 rounded-lg border text-left transition-all duration-200 ${
+                  activeRatingId === null
+                    ? "bg-blue-500/10 border-blue-500/30 ring-2 ring-blue-500/50 shadow-sm"
+                    : "border-border bg-background hover:border-border/80 hover:bg-white/5"
+                }`}
+                onClick={() => handleApplyRating(null)}
+              >
+                <div
+                  className={`flex items-center gap-1.5 mb-1 ${
+                    activeRatingId === null ? "text-blue-400" : "text-foreground"
+                  }`}
+                >
+                  <span className="text-xs font-semibold">None</span>
+                </div>
+                <p className="text-[10px] text-muted leading-tight">
+                  No rating tags. Your prompt, exactly as written.
+                </p>
+              </button>
+              {RATING_PRESETS.map((preset) => {
+                const isActive = activeRatingId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    className={`relative p-3 rounded-lg border text-left transition-all duration-200 ${
+                      isActive
+                        ? "bg-purple-500/10 border-purple-500/30 ring-2 ring-purple-500/50 shadow-sm"
+                        : "border-border bg-background hover:border-border/80 hover:bg-white/5"
+                    }`}
+                    onClick={() => handleApplyRating(preset)}
+                  >
+                    <div
+                      className={`flex items-center gap-1.5 mb-1 ${
+                        isActive ? "text-purple-400" : "text-foreground"
+                      }`}
+                    >
+                      <span className="text-xs font-semibold">{preset.name}</span>
+                    </div>
+                    <p className="text-[10px] text-muted leading-tight">{preset.description}</p>
                   </button>
                 );
               })}
