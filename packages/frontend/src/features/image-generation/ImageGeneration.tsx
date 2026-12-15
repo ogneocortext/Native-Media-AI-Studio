@@ -152,6 +152,14 @@ function getModelInfo(modelName: string): ModelInfo {
       time: "2-4 min",
     };
   }
+  if (baseName.includes("flux3")) {
+    return {
+      description: "Flux.3 Klein (UNETLoader + Qwen3-VL 4B CLIP + Flux2 VAE) — distilled 8-step model",
+      type: "Image (Flux.3 Klein)",
+      bestFor: "High-quality image generation — UNET-based Flux model, ~1-2 min on GTX 1070 Ti",
+      time: "1-2 min",
+    };
+  }
   if (baseName.includes("flux")) {
     return {
       description: baseName.includes("schnell")
