@@ -23,6 +23,8 @@ interface FileGridProps {
   onToggleFavorite?: (file: MediaFile) => void | Promise<void>;
   /** Display names that collide elsewhere in the library, for folder disambiguation. */
   collisionNames?: Set<string>;
+  /** Empty-state copy that names the active filter, supplied by the view. */
+  emptyDescription?: string;
 }
 
 export function FileGrid({
@@ -39,6 +41,7 @@ export function FileGrid({
   itemCollections = new Map(),
   itemTags = new Map(),
   collisionNames = new Set(),
+  emptyDescription,
   onToggleFavorite,
 }: FileGridProps) {
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
@@ -87,7 +90,10 @@ export function FileGrid({
         <EmptySection
           icon={<Upload />}
           title="No files found"
-          description="No files match the current view. Upload audio or video files to add media to the library."
+          description={
+            emptyDescription ??
+            "No files match the current view. Upload audio or video files to add media to the library."
+          }
           action={{
             label: uploading ? "Uploading…" : "Upload files",
             icon: <Upload />,

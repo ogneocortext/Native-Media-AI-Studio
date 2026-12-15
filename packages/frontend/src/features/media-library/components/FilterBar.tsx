@@ -1,5 +1,5 @@
 import type { ChangeEvent } from "react";
-import { Search, X, Tag as TagIcon } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { DS } from "../../../styles/designSystem";
 import type { Tag } from "../../../services/api";
 
@@ -19,154 +19,136 @@ const FILE_TYPE_OPTIONS: { value: string; label: string; icon?: string }[] = [
   { value: "other", label: "Other", icon: "📁" },
 ];
 
+/** Direction words for the active sort field — never a bare arrow. */
+export function sortDirectionOptions(
+  sortBy: FilterState["sortBy"],
+): { value: "asc" | "desc"; label: string }[] {
+  switch (sortBy) {
+    case "date":
+      return [
+        { value: "desc", label: "Newest first" },
+        { value: "asc", label: "Oldest first" },
+      ];
+    case "size":
+      return [
+        { value: "desc", label: "Largest first" },
+        { value: "asc", label: "Smallest first" },
+      ];
+    case "name":
+    default:
+      return [
+        { value: "asc", label: "A to Z" },
+        { value: "desc", label: "Z to A" },
+      ];
+  }
+}
+
 interface FilterBarProps {
   filter: FilterState;
   tags: Tag[];
   onChange: (filter: FilterState) => void;
   /** Hide the file-type filter chips (used when the page is already scoped to one type). */
   hideFileTypeFilter?: boolean;
-  /** Number of files in the current view; shown next to the heading label. */
-  totalCount?: number;
 }
 
-export function FilterBar({
-  filter,
-  tags,
-  onChange,
-  hideFileTypeFilter = false,
-  totalCount,
-}: FilterBarProps) {
+export function FilterBar({ filter, tags, onChange, hideFileTypeFilter = false }: FilterBarProps) {
   const handleQueryChange = (e: ChangeEvent<HTMLInputElement>) => {
     onChange({ ...filter, query: e.target.value });
   };
 
-  const handleFileTypeChange = (fileType: string) => {
-    onChange({ ...filter, fileType, tagFilter: null });
-  };
-
-  const handleTagChange = (tagId: string | null) => {
-    // Keep the active file-type filter; tag selection composes with it.
-    onChange({ ...filter, tagFilter: tagId });
-  };
-
-  const selectedTag = tags.find((t) => t.id === filter.tagFilter);
-
   return (
-    <div className={`${DS.card} p-4 space-y-3`}>
-      {/* Search */}
-      <div className="flex items-center gap-2">
-        <Search size={16} className="text-muted" />
-        <input
-          type="text"
-          placeholder="Search files…"
-          value={filter.query}
-          onChange={handleQueryChange}
-          className={`${DS.input} max-w-xs sm:max-w-md flex-1`}
-        />
-        {filter.query && (
-          <button
-            onClick={() => onChange({ ...filter, query: "" })}
-            className="text-muted hover:text-white"
-          >
-            <X size={14} />
-          </button>
-        )}
-      </div>
-
-      {/* Tag filter */}
+    <div className={`${DS.card} px-3 py-2 mb-3`}>
       <div className="flex flex-wrap items-center gap-2">
-        <TagIcon size={16} className="text-muted" />
-        <span className="text-xs text-muted">Tag:</span>
-        <button
-          onClick={() => handleTagChange(null)}
-          className={`px-2.5 py-1 rounded-md text-sm font-medium ${
-            !filter.tagFilter
-              ? "bg-primary text-white border border-primary/50 shadow-sm"
-              : "bg-black/40 text-muted border border-transparent hover:bg-black/50 hover:text-white"
-          }`}
-        >
-          All
-        </button>
-        {tags.map((tag) => (
-          <button
-            key={tag.id}
-            onClick={() => handleTagChange(tag.id)}
-            className={`px-2.5 py-1 rounded-md text-sm font-medium ${
-              filter.tagFilter === tag.id
-                ? `bg-primary text-white border border-primary/50 shadow-sm`
-                : "bg-black/40 text-muted border border-transparent hover:bg-black/50 hover:text-white"
-            }`}
-            style={{ borderColor: tag.color }}
-            title={tag.name}
-          >
-            <span
-              className="inline-block w-3 h-3 rounded-full mr-1"
-              style={{ backgroundColor: tag.color }}
-            />
-            {tag.name}
-          </button>
-        ))}
-      </div>
-
-      {!hideFileTypeFilter && (
-        // File type filter — single combined filter (Category + Type merged)
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted">Type:</span>
-          {FILE_TYPE_OPTIONS.map((opt) => (
+        {/* Search */}
+        <div className="flex items-center gap-2 flex-1 min-w-[180px]">
+          <Search size={16} className="text-muted shrink-0" />
+          <input
+            type="text"
+            placeholder="Search files…"
+            value={filter.query}
+            onChange={handleQueryChange}
+            className={`${DS.input} flex-1 min-w-0`}
+          />
+          {filter.query && (
             <button
-              key={opt.value}
-              onClick={() => handleFileTypeChange(opt.value)}
-              className={`px-2.5 py-1 rounded-md text-sm font-medium ${
-                filter.fileType === opt.value
-                  ? "bg-primary text-white border border-primary/50 shadow-sm"
-                  : "bg-black/40 text-muted border border-transparent hover:bg-black/50 hover:text-white"
-              }`}
-              title={opt.label}
+              onClick={() => onChange({ ...filter, query: "" })}
+              className="text-muted hover:text-white shrink-0"
+              title="Clear search"
             >
-              {opt.icon} {opt.label}
+              <X size={14} />
             </button>
-          ))}
+          )}
         </div>
-      )}
 
-      {/* Sort */}
-      <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-muted uppercase tracking-wider">Sort:</span>
+        {/* File type */}
+        {!hideFileTypeFilter && (
+          <div className="flex flex-wrap items-center gap-1">
+            {FILE_TYPE_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => onChange({ ...filter, fileType: opt.value, tagFilter: null })}
+                className={`px-2.5 py-1 rounded-md text-sm font-medium ${
+                  filter.fileType === opt.value
+                    ? "bg-primary text-white border border-primary/50 shadow-sm"
+                    : "bg-black/40 text-muted border border-transparent hover:bg-black/50 hover:text-white"
+                }`}
+                title={opt.label}
+              >
+                {opt.icon} {opt.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Tag — a select fed by the real tag list, so it works no matter
+            how many tags exist (the old chip row overflowed the bar). */}
+        <label className="flex items-center gap-1.5">
+          <span className="text-xs text-muted">Tag</span>
           <select
-            value={filter.sortBy}
+            value={filter.tagFilter ?? ""}
             onChange={(e) =>
-              onChange({
-                ...filter,
-                sortBy: e.target.value as FilterState["sortBy"],
-              })
+              onChange({ ...filter, tagFilter: e.target.value === "" ? null : e.target.value })
             }
             className={DS.selectSm}
           >
-            <option value="name">Name</option>
+            <option value="">All tags</option>
+            {tags.map((tag) => (
+              <option key={tag.id} value={tag.id}>
+                {tag.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        {/* Sort — field plus direction in words */}
+        <label className="flex items-center gap-1.5">
+          <span className="text-xs text-muted">Sort</span>
+          <select
+            value={filter.sortBy}
+            onChange={(e) =>
+              onChange({ ...filter, sortBy: e.target.value as FilterState["sortBy"] })
+            }
+            className={DS.selectSm}
+          >
             <option value="date">Date Added</option>
+            <option value="name">Name</option>
             <option value="size">File Size</option>
           </select>
-          <button
-            onClick={() =>
-              onChange({
-                ...filter,
-                sortOrder: filter.sortOrder === "asc" ? "desc" : "asc",
-              })
+          <select
+            value={filter.sortOrder}
+            onChange={(e) =>
+              onChange({ ...filter, sortOrder: e.target.value as FilterState["sortOrder"] })
             }
-            className="text-xs text-muted hover:text-white"
+            className={DS.selectSm}
+            aria-label="Sort direction"
           >
-            {filter.sortOrder === "asc" ? "↑" : "↓"}
-          </button>
-        </div>
-        <span className="text-sm font-medium text-foreground">
-          {filter.query
-            ? `Results for "${filter.query}"`
-            : selectedTag
-              ? `Tag: "${selectedTag.name}"`
-              : `Total files`}
-          {totalCount !== undefined ? ` (${totalCount})` : ""}
-        </span>
+            {sortDirectionOptions(filter.sortBy).map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
     </div>
   );

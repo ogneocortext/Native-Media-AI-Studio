@@ -6,6 +6,9 @@ interface PaginationProps {
   onPageChange: (page: number) => void;
   pageSize: number;
   totalCount: number;
+  /** When provided, a per-page size select renders beside the count. */
+  onPageSizeChange?: (size: number) => void;
+  pageSizeOptions?: number[];
 }
 
 export function Pagination({
@@ -14,6 +17,8 @@ export function Pagination({
   onPageChange,
   pageSize,
   totalCount,
+  onPageSizeChange,
+  pageSizeOptions = [25, 50, 100],
 }: PaginationProps) {
   const goToPage = useCallback(
     (page: number) => {
@@ -36,7 +41,7 @@ export function Pagination({
     }
   }, [currentPage, goToPage]);
 
-  if (totalPages <= 1) return null;
+  if (totalPages <= 1 && !onPageSizeChange) return null;
 
   // Window the page list so large libraries don't render hundreds of buttons.
   const DELTA = 2;
@@ -55,9 +60,27 @@ export function Pagination({
 
   return (
     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 py-2 border-t border-white/10">
-      <div className="text-xs text-muted shrink-0">
-        {(currentPage - 1) * pageSize + 1}-{Math.min(currentPage * pageSize, totalCount)} of{" "}
-        {totalCount}
+      <div className="flex items-center gap-3 shrink-0">
+        <span className="text-xs text-muted">
+          {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, totalCount)} of{" "}
+          {totalCount}
+        </span>
+        {onPageSizeChange && (
+          <label className="flex items-center gap-1 text-xs text-muted">
+            Per page
+            <select
+              value={pageSize}
+              onChange={(e) => onPageSizeChange(Number(e.target.value))}
+              className="px-1.5 py-0.5 bg-black/30 rounded text-xs text-[var(--color-foreground)]"
+            >
+              {pageSizeOptions.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       <div className="flex flex-wrap gap-1 overflow-x-auto pb-2">
         <button

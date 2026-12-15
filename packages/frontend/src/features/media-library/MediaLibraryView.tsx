@@ -69,6 +69,33 @@ export interface MediaLibraryViewProps {
   scope?: MediaScope;
 }
 
+interface StoredUi {
+  filter?: {
+    query?: string;
+    fileType?: string;
+    tagFilter?: string | null;
+    sortBy?: "name" | "size" | "date";
+    sortOrder?: "asc" | "desc";
+  };
+  pageSize?: number;
+  viewMode?: "grid" | "list";
+}
+
+function loadStoredUi(key: string): StoredUi {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as StoredUi;
+    if (!parsed || typeof parsed !== "object") return {};
+    if (parsed.pageSize !== undefined && ![25, 50, 100].includes(parsed.pageSize)) {
+      delete parsed.pageSize;
+    }
+    return parsed;
+  } catch {
+    return {};
+  }
+}
+
 export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibraryViewProps) {
   const { files: allFiles, loading: filesLoading, error, refetch: refetchFiles } =
     useMediaFiles(scope);
@@ -105,6 +132,12 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
     emptyTrash,
   } = useMediaLibrary();
 
+  // Filter, page size, and view mode persist across reloads (T-PLT-180):
+  // the audit found every reload reset them, which read as the page
+  // forgetting the owner's place. Stored per page scope so the library,
+  // audio, video, and NSFW sections each keep their own state.
+  const uiStorageKey = `media-library-ui:${scope}:${defaultFileType}`;
+  const [initialUi] = useState(() => loadStoredUi(uiStorageKey));
   const [filter, setFilter] = useState<{
     query: string;
     fileType: string;
@@ -112,15 +145,16 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
     sortBy: "name" | "size" | "date";
     sortOrder: "asc" | "desc";
   }>({
-    query: "",
-    fileType: defaultFileType,
-    tagFilter: null,
-    sortBy: "name",
-    sortOrder: "asc",
+    query: initialUi.filter?.query ?? "",
+    fileType: defaultFileType !== "all" ? defaultFileType : (initialUi.filter?.fileType ?? "all"),
+    tagFilter: initialUi.filter?.tagFilter ?? null,
+    sortBy: initialUi.filter?.sortBy ?? "date",
+    sortOrder: initialUi.filter?.sortOrder ?? "desc",
   });
   const [currentPage, setCurrentPage] = useState(1);
   const [view, setView] = useState<View>("library");
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [viewMode, setViewMode] = useState<"grid" | "list">(initialUi.viewMode ?? "grid");
+  const [pageSize, setPageSize] = useState<number>(initialUi.pageSize ?? PAGE_SIZE);
   const [selectedPaths, setSelectedPaths] = useState<Set<string>>(new Set());
 
   const collectionItemCounts = new Map<string, number>();
@@ -174,7 +208,6 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
       ? filteredFiles.filter((f) => favorites.has(f.relative_path || f.filename))
       : filteredFiles;
 
-  const pageSize = PAGE_SIZE;
   const totalPages = Math.ceil(filesForView.length / pageSize) || 1;
   const startIndex = (currentPage - 1) * pageSize;
   const paginatedFiles = filesForView.slice(startIndex, startIndex + pageSize);
@@ -457,7 +490,31 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [filter.query, filter.fileType, filter.tagFilter, filter.sortBy, filter.sortOrder, view]);
+  }, [
+    filter.query,
+    filter.fileType,
+    filter.tagFilter,
+    filter.sortBy,
+    filter.sortOrder,
+    view,
+    pageSize,
+  ]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(uiStorageKey, JSON.stringify({ filter, pageSize, viewMode }));
+    } catch {
+      // Storage full or unavailable: persistence is a convenience, not a requirement.
+    }
+  }, [uiStorageKey, filter, pageSize, viewMode]);
+
+  // A persisted tag filter can outlive the tag itself; clear it instead of
+  // leaving an invisible filter that empties the grid.
+  useEffect(() => {
+    if (filter.tagFilter && tags.length > 0 && !tags.some((t) => t.id === filter.tagFilter)) {
+      setFilter((f) => ({ ...f, tagFilter: null }));
+    }
+  }, [filter.tagFilter, tags]);
 
   // Clear the previous file's probe result when the detail modal switches files.
   useEffect(() => {
@@ -519,6 +576,22 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
       : defaultFileType === "audio"
         ? "Browse and manage audio files in output/ — play, rename, delete, duplicates, favorites, collections, tags, and trash."
         : "Browse and manage files in output/ — covers, thumbnails, rename, delete, duplicates, favorites, collections, tags, and trash.";
+
+  const activeFilterParts: string[] = [];
+  if (filter.query) activeFilterParts.push(`search "${filter.query}"`);
+  if (filter.tagFilter) {
+    const tagName = tags.find((t) => t.id === filter.tagFilter)?.name;
+    activeFilterParts.push(tagName ? `tag "${tagName}"` : "a tag filter");
+  }
+  if (!isTypeScoped && filter.fileType !== "all") {
+    activeFilterParts.push(`type "${filter.fileType}"`);
+  }
+  const emptyDescription =
+    view === "favorites" && favorites.size === 0 && activeFilterParts.length === 0
+      ? "No favorites yet. Star a file and it will show up here."
+      : activeFilterParts.length > 0
+        ? `No files match the active filter (${activeFilterParts.join(", ")}). Clear a filter to see more of the library.`
+        : undefined;
 
   return (
     <main className={DS.page}>
@@ -633,7 +706,9 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                   : "viz-glass text-[var(--color-muted)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border border-transparent"
               }`}
             >
-              {selectedPaths.size === filesForView.length ? "Select none" : `Select all (${filesForView.length})`}
+              {selectedPaths.size === filesForView.length
+                ? "Select none"
+                : `Select all ${filesForView.length} (all pages)`}
             </button>
           )}
 
@@ -670,61 +745,112 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
         </div>
       ) : null}
 
-      {loading ? (
-        <div className="text-center py-12 text-[var(--color-muted)]">Loading…</div>
-      ) : view === "library" || view === "favorites" ? (
-        isNsfwScope && filesForView.length === 0 ? (
-          <EmptySection
-            icon={<EyeOff />}
-            title="Nothing flagged NSFW"
-            description="Flag an item from its detail view in the library and it will show up here."
+      {view === "library" || view === "favorites" ? (
+        <>
+          <FilterBar
+            filter={filter}
+            tags={tags}
+            hideFileTypeFilter={isTypeScoped}
+            onChange={(next) =>
+              setFilter({
+                ...next,
+                fileType: isTypeScoped ? defaultFileType : next.fileType,
+              })
+            }
           />
-        ) : (
-          <>
-            <FilterBar
-              filter={filter}
-              tags={tags}
-              totalCount={filesForView.length}
-              hideFileTypeFilter={isTypeScoped}
-              onChange={(next) =>
-                setFilter({
-                  ...next,
-                  fileType: isTypeScoped ? defaultFileType : next.fileType,
-                })
-              }
+          {loading ? (
+            viewMode === "list" ? (
+              <div className="space-y-2" aria-label="Loading files">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="h-14 rounded-lg bg-[color-mix(in_oklch,var(--color-foreground)_6%,_transparent)] animate-pulse"
+                  />
+                ))}
+              </div>
+            ) : (
+              <div
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"
+                aria-label="Loading files"
+              >
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="aspect-square rounded-lg bg-[color-mix(in_oklch,var(--color-foreground)_6%,_transparent)] animate-pulse"
+                  />
+                ))}
+              </div>
+            )
+          ) : combinedError && allFiles.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-[var(--color-muted)] mb-3">
+                The library could not be loaded. Use Refresh to try again.
+              </p>
+              <button
+                onClick={() => {
+                  void refetchFiles();
+                  void refetchOrg();
+                }}
+                className="px-3 py-1 text-sm text-[var(--color-foreground)] border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] rounded"
+              >
+                <RefreshCw size={16} className="mr-1" /> Refresh
+              </button>
+            </div>
+          ) : isNsfwScope && filesForView.length === 0 ? (
+            <EmptySection
+              icon={<EyeOff />}
+              title="Nothing flagged NSFW"
+              description="Flag an item from its detail view in the library and it will show up here."
             />
-            <FileGrid
-              files={paginatedFiles}
-              viewMode={viewMode}
-              onFileClick={handleFileClick}
-              onSelect={toggleSelect}
-              onDelete={handleDeleteFile}
-              onRename={(file) => {
-                // Rename lives in the detail modal now (no window.prompt).
-                handleFileClick(file);
-              }}
-              onSendToWizard={(file) => {
-                window.dispatchEvent(new CustomEvent("send-to-wizard", { detail: { file } }));
-              }}
-              selectedPaths={selectedPaths}
-              favoritedPaths={favorites}
-              itemCollections={itemCollections}
-              itemTags={itemTags}
-              onToggleFavorite={handleToggleFavorite}
-              onGenerateThumbnail={(file) => {
-                void handleGenerateThumbnail(file);
-              }}
-              collisionNames={collisionNames}
-            />
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={setCurrentPage}
-              pageSize={pageSize}
-              totalCount={filesForView.length}
-            />
-          </>
-        )
+          ) : (
+            <>
+              {totalPages > 1 && (
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={setCurrentPage}
+                  pageSize={pageSize}
+                  totalCount={filesForView.length}
+                  onPageSizeChange={setPageSize}
+                />
+              )}
+              <FileGrid
+                files={paginatedFiles}
+                viewMode={viewMode}
+                onFileClick={handleFileClick}
+                onSelect={toggleSelect}
+                onDelete={handleDeleteFile}
+                onRename={(file) => {
+                  // Rename lives in the detail modal now (no window.prompt).
+                  handleFileClick(file);
+                }}
+                onSendToWizard={(file) => {
+                  window.dispatchEvent(new CustomEvent("send-to-wizard", { detail: { file } }));
+                }}
+                selectedPaths={selectedPaths}
+                favoritedPaths={favorites}
+                itemCollections={itemCollections}
+                itemTags={itemTags}
+                onToggleFavorite={handleToggleFavorite}
+                onGenerateThumbnail={(file) => {
+                  void handleGenerateThumbnail(file);
+                }}
+                collisionNames={collisionNames}
+                emptyDescription={emptyDescription}
+              />
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+                pageSize={pageSize}
+                totalCount={filesForView.length}
+                onPageSizeChange={setPageSize}
+              />
+            </>
+          )}
+        </>
+      ) : loading ? (
+        <div className="text-center py-12 text-[var(--color-muted)]">Loading…</div>
       ) : view === "collections" ? (
         <div className="space-y-3">
           <h3 className="text-sm font-semibold text-[var(--color-foreground)]">Collections</h3>
