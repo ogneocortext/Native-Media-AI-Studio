@@ -25,6 +25,20 @@ loads. Trust tiers - which model may be given which work - live separately in
 | `bonsai-2:9b` | 3.2 GB | Chat/Reasoning/Vision (Prism ML ternary ~9B, arch qwen35; tools+thinking+vision, 256K ctx) | ✅ Installed | 2026-12-15 |
 | `bonsai-2:4b` | 1.6 GB | Chat/Reasoning/Vision (Prism ML ternary ~4B; tools+thinking+vision, 256K ctx) | ✅ Installed | 2026-12-15 |
 
+### ComfyUI Image Generation Models (on disk)
+
+| Checkpoint | Size | Purpose | Verified |
+|------------|------|---------|----------|
+| `animagine-xl-4.0.safetensors` | 6.46 GB | SDXL anime image generation | 2026-12-15 |
+| `Illustrious-XL-v2.0.safetensors` | 6.46 GB | SDXL anime image generation | 2026-12-15 |
+| `v1-5-pruned-emaonly.safetensors` | 4.07 GB | SD1.5 AnimateDiff base only — excluded from txt2img (prompt drift) | — |
+
+Both SDXL checkpoints verified live via `packages/backend/tests/test_comfyui_image_live.py`
+(`@pytest.mark.integration`, excluded from the default gate). Each submitted a
+minimal txt2img workflow through `ComfyUIAdapter._generate_image` and returned
+a completed image. The SD1.5 checkpoint is not tested for image generation —
+it serves only as the AnimateDiff video base.
+
 **Evaluated and rejected — do NOT re-pull:**
 
 - `ibm/granite4.2:3b` — removed 2026-11-29. Ran the skill-routing eval
@@ -63,6 +77,7 @@ loads. Trust tiers - which model may be given which work - live separately in
 | **Chat/Reasoning (router/best local)** | `bonsai-2:9b` (3.2 GB) | `llama3.1:8b` (4.9 GB) | Local/Ollama | ~4 GB |
 | **Embedding (fallback)** | `embeddinggemma-2:270m` (303 MB) | `nomic-embed-text:latest` | Local/Ollama | ~0.5 GB |
 | **Vision (lightweight/alt)** | `moondream:latest` (1.7 GB) — opt-in only, never auto-routed | — | Local/Ollama | ~2 GB |
+| **Image generation (ComfyUI)** | `animagine-xl-4.0.safetensors` / `Illustrious-XL-v2.0.safetensors` | — | Local/ComfyUI | ~6.5 GB per checkpoint |
 | **Chat (Atomic Chat)** | `unsloth/Qwen3_5-4B-GGUF` | — | Atomic Chat (port 1337) | CPU/GPU |
 
 **Route Selection Rules:**
