@@ -144,6 +144,28 @@ See [[ollama-utilization-2026]] §3 for the full task → model map and
 - [[gemma4-comfyui-mcp-2026]] — gemma4 tool-use on 8 GB VRAM
 - D37 in `docs/architecture/decision-log.md` — the routing decision
 
+## 7. Measured per-model results (2026-12-15)
+
+Live per-model tests against three real media-library images
+(`output/images/` — PNG, WebP, JPEG), one test per model per format,
+via `packages/backend/tests/test_ollama_vision_live.py`
+(`@pytest.mark.integration`, excluded from the default gate):
+
+| Model | PNG | WebP | JPG | Notes |
+|-------|-----|------|-----|-------|
+| `gemma4:e2b-it-qat` | pass | pass | pass | Vision primary, reliable on all formats |
+| `qwen3-vl:4b-instruct` | pass | pass | pass | Heavyweight QA fallback |
+| `bonsai-2:9b` | pass | pass | pass | Vision-capable per inventory; first live test |
+| `bonsai-2:4b` | pass | pass | pass | Vision-capable per inventory; first live test |
+| `moondream:latest` | **empty content** | **empty content** | pass | Returns `done=True` with `content=''` on PNG and WebP; works on JPG. Lightweight (~1.7 GB), opt-in only, never auto-routed. |
+
+**moondream PNG/WebP limitation:** `moondream:latest` returns HTTP 200 with
+`done_reason="stop"` but an empty `content` string on PNG and WebP inputs.
+JPG works. This is a per-format behavior, not a server error — the test
+asserts non-empty content and fails on PNG/WebP. Do not auto-route
+moondream for general vision work; use it only for smoke checks on known-good
+inputs (JPG confirmed).
+
 ---
 
 _Last updated: 2026-10-10_

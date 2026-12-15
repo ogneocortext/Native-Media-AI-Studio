@@ -31,10 +31,15 @@ OLLAMA_URL = os.environ.get("NMA_OLLAMA_URL", "http://127.0.0.1:11434").rstrip("
 FORCE = os.environ.get("NMA_OLLAMA_TESTS") == "1"
 
 # Vision models installed on this host that lack per-model functional tests.
+# Includes bonsai-2:9b / bonsai-2:4b — listed as vision-capable
+# (tools+thinking+vision) in docs/agents/local-model-inventory.md but never
+# functionally tested for image input.
 VISION_MODELS = [
     "gemma4:e2b-it-qat",
     "qwen3-vl:4b-instruct",
     "moondream:latest",
+    "bonsai-2:9b",
+    "bonsai-2:4b",
 ]
 
 # Real images from the media library — one PNG, one WebP, one JPEG — so the
@@ -133,7 +138,7 @@ def test_all_installed_vision_models_are_covered():
              if not (m.get("remote_host") or m.get("remote_model"))]
     installed_vision = [
         m["name"] for m in local
-        if any(vm in m["name"] for vm in ("gemma4", "qwen3-vl", "moondream", "vision"))
+        if any(vm in m["name"] for vm in ("gemma4", "qwen3-vl", "moondream", "bonsai-2", "vision"))
     ]
     missing = [m for m in installed_vision if m not in VISION_MODELS]
     assert not missing, (
