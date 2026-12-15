@@ -15,6 +15,7 @@ from .comfyui_models import (
     _GGUF_CLIP_CANDIDATES,
     _GGUF_VAE_CANDIDATES,
     _gguf_image_family,
+    _is_flux3_model,
     _map_scheduler,
     _resolve_model_file,
     is_gguf_image_model,
@@ -59,6 +60,21 @@ class ComfyUIImageWorkflowMixin:
         """
         if ckpt_name and is_gguf_image_model(ckpt_name):
             return self._build_gguf_image_workflow(
+                prompt,
+                negative_prompt,
+                steps,
+                cfg,
+                width,
+                height,
+                seed,
+                sampler,
+                scheduler,
+                ckpt_name,
+                lora_name,
+                lora_strength,
+            )
+        if ckpt_name and _is_flux3_model(ckpt_name):
+            return self._build_flux3_workflow(
                 prompt,
                 negative_prompt,
                 steps,
@@ -589,3 +605,97 @@ class ComfyUIImageWorkflowMixin:
             nodes["4"]["inputs"]["clip"] = ["11", 1]
             nodes["5"]["inputs"]["clip"] = ["11", 1]
         return workflow
+
+    def _build_flux3_workflow(
+        self,
+        prompt: str,
+        negative_prompt: str,
+        steps: int,
+        cfg: float,
+        width: int,
+        height: int,
+        seed: int,
+        sampler: str,
+        scheduler: str,
+        ckpt_name: str,
+        lora_name: str = "",
+        lora_strength: float = 1.0,
+    ) -> dict[str, Any]:
+        """Flux3 Klein txt2img: UNETLoader + CLIPLoader(type=flux3)
+        + VAELoader(flux2-vae) + KSampler + VAEDecode.
+
+        Flux3 loads through ComfyUI's UNETLoader from models/diffusion_models/,
+        conditions through a Qwen3-VL 4B CLIP with type "flux3", and decodes
+        through flux2-vae.safetensors. Steps are clamped to 8 like other
+        distilled Flux models.
+        """
+        if steps > 8:
+            logger.info("Flux3: clamping steps %d -> 8 (distilled model)", steps)
+            steps = 8
+        clip = _resolve_model_file(
+            ["qwen3vl_4b_int8_convrot.safetensors"],
+            ("text_encoders", "clip"),
+        )
+        vae = _resolve_model_file(
+            ["flux2-vae.safetensors"],
+            ("vae",),
+        )
+        logger.info(
+            "Flux3 workflow model=%s clip=%s vae=%s steps=%d",
+            ckpt_name, clip, vae, steps,
+        )
+
+        nodes: dict[str, Any] = {
+            "1": {
+                "class_type": "UNETLoader",
+                "inputs": {"unet_name": ckpt_name, "weight_dtype": "default"},
+            },
+            "2": {
+                "class_type": "CLIPLoader",
+                "inputs": {
+                    "clip_name": clip,
+                    "type": "flux3",
+                    "device": "default",
+                },
+            },
+            "3": {
+                "class_type": "VAELoader",
+                "inputs": {"vae_name": vae},
+            },
+            "4": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {"clip": ["2", 0], "text": prompt},
+            },
+            "5": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {"clip": ["2", 0], "text": negative_prompt},
+            },
+            "6": {
+                "class_type": "EmptyLatentImage",
+                "inputs": {"batch_size": 1, "height": height, "width": width},
+            },
+            "7": {
+                "class_type": "KSampler",
+                "inputs": {
+                    "seed": seed,
+                    "steps": steps,
+                    "cfg": 1.0,
+                    "sampler_name": sampler,
+                    "scheduler": _map_scheduler(scheduler),
+                    "denoise": 1.0,
+                    "model": ["1", 0],
+                    "positive": ["4", 0],
+                    "negative": ["5", 0],
+                    "latent_image": ["6", 0],
+                },
+            },
+            "8": {
+                "class_type": "VAEDecode",
+                "inputs": {"samples": ["7", 0], "vae": ["3", 0]},
+            },
+            "9": {
+                "class_type": "SaveImage",
+                "inputs": {"filename_prefix": "NativeMediaAI", "images": ["8", 0]},
+            },
+        }
+        return {"prompt": nodes}

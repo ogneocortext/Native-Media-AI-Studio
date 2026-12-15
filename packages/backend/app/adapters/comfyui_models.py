@@ -174,6 +174,21 @@ def is_gguf_image_model(name: str) -> bool:
     )
 
 
+def _is_flux3_model(name: str) -> bool:
+    """True if a model name is the Flux3 Klein safetensors diffusion model.
+
+    Flux3 loads through ComfyUI's UNETLoader (from models/diffusion_models/),
+    not CheckpointLoaderSimple and not UnetLoaderGGUF. It needs a dedicated
+    workflow graph.
+    """
+    n = str(name).lower()
+    return (
+        n.endswith(".safetensors")
+        and "flux3" in n
+        and is_image_checkpoint(n)
+    )
+
+
 def _gguf_image_family(name: str) -> str:
     """Return 'flux2_klein', 'flux' or 'sd3' for a GGUF image model name.
 

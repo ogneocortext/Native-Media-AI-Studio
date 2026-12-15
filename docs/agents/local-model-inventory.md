@@ -31,13 +31,19 @@ loads. Trust tiers - which model may be given which work - live separately in
 |------------|------|---------|----------|
 | `animagine-xl-4.0.safetensors` | 6.46 GB | SDXL anime image generation | 2026-12-15 |
 | `Illustrious-XL-v2.0.safetensors` | 6.46 GB | SDXL anime image generation | 2026-12-15 |
-| `v1-5-pruned-emaonly.safetensors` | 4.07 GB | SD1.5 AnimateDiff base only — excluded from txt2img (prompt drift) | — |
+| `v1-5-pruned-emaonly.safetensors` | 4.07 GB | SD1.5 AnimateDiff base only — prompt-drifts on general txt2img but generates | 2026-12-15 |
+| `flux1-dev-Q4_0.gguf` | 6.79 GB | FLUX.1 Dev GGUF (UnetLoaderGGUF + DualCLIPLoaderGGUF + ae.safetensors) | 2026-12-15 |
+| `flux1-schnell-Q4_0.gguf` | 6.77 GB | FLUX.1 Schnell GGUF (guidance-distilled, ~4 steps) | 2026-12-15 |
+| `flux-2-klein-4b-Q4_K_M.gguf` | 2.60 GB | FLUX.2 Klein GGUF (UnetLoaderGGUF + CLIPLoader type=flux2 + EmptyFlux2LatentImage) | 2026-12-15 |
+| `sd3.5_large_turbo-Q4_0.gguf` | 4.77 GB | SD3.5 Turbo GGUF (UnetLoaderGGUF + TripleCLIPLoaderGGUF + ModelSamplingSD3) | 2026-12-15 |
+| `flux3-image-klein-intand-convrot.safetensors` | 5.83 GB | Flux3 Klein diffusion model (UNETLoader + CLIPLoader type=flux3 + flux2-vae) | 2026-12-15 |
 
-Both SDXL checkpoints verified live via `packages/backend/tests/test_comfyui_image_live.py`
+All 8 image models verified live via `packages/backend/tests/test_comfyui_image_live.py`
 (`@pytest.mark.integration`, excluded from the default gate). Each submitted a
 minimal txt2img workflow through `ComfyUIAdapter._generate_image` and returned
-a completed image. The SD1.5 checkpoint is not tested for image generation —
-it serves only as the AnimateDiff video base.
+a completed image. GGUF models use `UnetLoaderGGUF` with family-specific text
+encoders and VAEs; Flux3 uses `UNETLoader` with `qwen3vl_4b_int8_convrot.safetensors`
+(type "flux3") and `flux2-vae.safetensors`.
 
 **Evaluated and rejected — do NOT re-pull:**
 

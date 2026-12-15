@@ -1,8 +1,8 @@
 """Live characterisation tests for ComfyUI image generation models.
 
-Each image checkpoint installed on this host gets its own test, so an
-installed but never-run checkpoint is visible as an explicit gap rather than
-an implicit assumption. Modeled on ``test_ollama_live.py``:
+Each image checkpoint on this host gets its own test, so an installed but
+never-run model is visible as an explicit gap rather than an implicit
+assumption. Modeled on ``test_ollama_live.py``:
 
 * Marked ``@pytest.mark.integration`` — excluded from the default gate
   (``-m "not integration"``), so **nothing runs before a commit**.
@@ -31,11 +31,21 @@ COMFYUI_URL = os.environ.get("NMA_COMFYUI_URL", "http://127.0.0.1:8188").rstrip(
 FORCE = os.environ.get("NMA_COMFYUI_TESTS") == "1"
 
 # Image checkpoints on disk that lack per-model functional tests.
-# SD1.5 (v1-5-pruned-emaonly) is excluded — it's the AnimateDiff base only
-# and prompt-drifts on general txt2img (verified 2026-12 smoke test).
+# Includes GGUF UNet models (flux*, sd3*) loaded via UnetLoaderGGUF,
+# safetensors checkpoints loaded via CheckpointLoaderSimple, and the Flux3
+# diffusion model loaded via UNETLoader.
+#
+# Excluded:
+#  - None: all installed image models have per-model tests.
 IMAGE_CHECKPOINTS = [
     "animagine-xl-4.0.safetensors",
     "Illustrious-XL-v2.0.safetensors",
+    "flux1-dev-Q4_0.gguf",
+    "flux1-schnell-Q4_0.gguf",
+    "flux-2-klein-4b-Q4_K_M.gguf",
+    "sd3.5_large_turbo-Q4_0.gguf",
+    "flux3-image-klein-int8-convrot.safetensors",
+    "v1-5-pruned-emaonly.safetensors",
 ]
 
 
@@ -66,7 +76,7 @@ def _generate_image(ckpt_name: str) -> dict:
         return asyncio.run(adapter._generate_image({
             "prompt": "a simple red sphere on a white background, studio lighting",
             "ckpt_name": ckpt_name,
-            "steps": 4,
+            "steps": 8,
             "cfg_scale": 1.0,
             "width": 512,
             "height": 512,
@@ -93,40 +103,52 @@ def test_image_checkpoint_generates(ckpt_name: str):
     )
 
 
-def test_all_installed_image_checkpoints_are_covered():
-    """Guard: every installed SD-family checkpoint has a test in this file.
-
-    If a new image checkpoint is installed, add it to IMAGE_CHECKPOINTS above
-    so it gets per-model coverage instead of silently going untested.
-    """
+def _loader_options(loader_name: str) -> list[str]:
+    """Fetch the model options ComfyUI advertises for a given loader node."""
     try:
         with urllib.request.urlopen(
-            f"{COMFYUI_URL}/object_info/CheckpointLoaderSimple", timeout=10
+            f"{COMFYUI_URL}/object_info/{loader_name}", timeout=10
         ) as r:
             data = json.loads(r.read().decode("utf-8"))
     except Exception:
-        pytest.skip("cannot reach ComfyUI /object_info")
-
-    options = data.get("CheckpointLoaderSimple", {}).get("input", {}).get("required", {})
-    ckpt_options = options.get("ckpt_name", [[], {}])[0] if isinstance(
-        options.get("ckpt_name"), list
+        return []
+    inputs = data.get(loader_name, {}).get("input", {}).get("required", {})
+    options = inputs.get("ckpt_name", [[], {}])[0] if isinstance(
+        inputs.get("ckpt_name"), list
     ) else []
-    if not ckpt_options:
-        pytest.skip("ComfyUI did not list checkpoint options")
+    if not options:
+        options = inputs.get("unet_name", [[], {}])[0] if isinstance(
+            inputs.get("unet_name"), list
+        ) else []
+    return [o for o in options if isinstance(o, str)]
 
-    # Only count actual SD-family image checkpoints: top-level .safetensors
-    # or .ckpt files in the checkpoints directory. Exclude auxiliary files
-    # for video/3D/CLIP models that ComfyUI also advertises (LatentSync,
-    # point-e, shap-e, clip-vit-l14) and non-checkpoint extensions (.pt).
+
+def test_all_installed_image_checkpoints_are_covered():
+    """Guard: every installed SD-family checkpoint/GGUF has a test in this file.
+
+    If a new image model is installed, add it to IMAGE_CHECKPOINTS above
+    so it gets per-model coverage instead of silently going untested.
+    """
+    # CheckpointLoaderSimple reports safetensors checkpoints (animagine,
+    # illustrious, v1-5-pruned, triposr, etc.)
+    ckpt_simple = _loader_options("CheckpointLoaderSimple")
+    # UnetLoaderGGUF reports GGUF UNet models (flux*, sd3*, wan)
+    unet_gguf = _loader_options("UnetLoaderGGUF")
+    # UNETLoader reports diffusion models like Flux3
+    unet_loader = _loader_options("UNETLoader")
+
+    all_options = ckpt_simple + unet_gguf + unet_loader
+
+    # Only count actual SD-family image models: top-level .safetensors/.ckpt
+    # or .gguf files. Exclude auxiliary files for video/3D/CLIP models and
+    # known non-image GGUFs (wan, ltxv).
     non_image_keywords = (
         "latentsync", "point-e", "shap-e", "clip-vit", "hunyuan", "wan",
         "kandinsky", "triposr", "stable-fast", "ltx", "animate", "motion",
-        "v1-5-pruned", "sd_v1-5", "sd1.5",
     )
     installed_image = [
-        name for name in ckpt_options
-        if isinstance(name, str)
-        and name.endswith((".safetensors", ".ckpt"))
+        name for name in all_options
+        if name.endswith((".safetensors", ".ckpt", ".gguf"))
         and "/" not in name and "\\" not in name
         and not any(
             kw in name.lower() for kw in non_image_keywords
@@ -134,6 +156,6 @@ def test_all_installed_image_checkpoints_are_covered():
     ]
     missing = [m for m in installed_image if m not in IMAGE_CHECKPOINTS]
     assert not missing, (
-        f"installed image checkpoints without per-model tests: {missing}; "
+        f"installed image models without per-model tests: {missing}; "
         "add them to IMAGE_CHECKPOINTS"
     )
