@@ -538,3 +538,6 @@ packages/Framework/
 
 # Local go build artifacts
 tools/go-studio/*.exe
+
+# Local Godot editor binaries (owner-local toolchain, never commit)
+Godot_v4.8-stable_win64.exe/
