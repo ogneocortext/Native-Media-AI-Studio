@@ -189,3 +189,36 @@ func TestCountWorkerStatuses(t *testing.T) {
 		t.Fatalf("unexpected counts: %v", counts)
 	}
 }
+
+func TestDeliverWithRetryRecoversAfterFailures(t *testing.T) {
+	calls := 0
+	retries := 0
+	post := func() bool {
+		calls++
+		return calls >= 3 // fail twice, then succeed
+	}
+	ok := deliverWithRetry(post, []time.Duration{time.Millisecond, time.Millisecond, time.Millisecond},
+		func(time.Duration) {}, func() { retries++ })
+	if !ok {
+		t.Fatal("expected delivery to succeed on the third attempt")
+	}
+	if calls != 3 {
+		t.Fatalf("post called %d times, want 3", calls)
+	}
+	if retries != 2 {
+		t.Fatalf("onRetry fired %d times, want 2", retries)
+	}
+}
+
+func TestDeliverWithRetryGivesUp(t *testing.T) {
+	calls := 0
+	post := func() bool { calls++; return false }
+	ok := deliverWithRetry(post, []time.Duration{time.Millisecond, time.Millisecond},
+		func(time.Duration) {}, nil)
+	if ok {
+		t.Fatal("expected delivery to report failure")
+	}
+	if calls != 3 { // first attempt + one per delay
+		t.Fatalf("post called %d times, want 3", calls)
+	}
+}

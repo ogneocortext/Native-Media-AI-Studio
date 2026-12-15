@@ -41,15 +41,18 @@ const (
 
 // watcherState is the runtime status surface for /api/health and /status.
 type watcherState struct {
-	mu         sync.Mutex
-	root       string
-	backendURL string
-	eventsSent int64
-	eventsFail int64
-	lastEvent  string
-	lastError  string
-	watcherErr string
-	startedAt  time.Time
+	mu              sync.Mutex
+	root            string
+	backendURL      string
+	eventsSent      int64
+	eventsFail      int64
+	eventsRetried   int64
+	eventsRecovered int64
+	eventsDropped   int64
+	lastEvent       string
+	lastError       string
+	watcherErr      string
+	startedAt       time.Time
 }
 
 var watchState = &watcherState{}
@@ -329,39 +332,106 @@ func isFrameSeqName(stem string) bool {
 	return true
 }
 
-func reportWatchEvent(path, event string) {
-	// The backend resolves the path against ITS cwd, which is not
-	// necessarily the go-studio working dir -- always send absolute paths.
-	if abs, err := filepath.Abs(path); err == nil {
-		path = abs
-	}
+// watchRetryDelays is the backoff schedule for re-delivering a report
+// the backend did not accept (usually because it is mid-restart). Total
+// coverage is about two minutes -- long enough to ride out a restart,
+// short enough that a truly dead backend stops costing attempts.
+var watchRetryDelays = []time.Duration{
+	2 * time.Second, 5 * time.Second, 15 * time.Second,
+	30 * time.Second, 60 * time.Second,
+}
+
+// postWatchEvent makes one delivery attempt; success is a response with
+// no transport error and a status below 400.
+func postWatchEvent(path, event string) bool {
 	payload, err := json.Marshal(map[string]string{
 		"path":  path,
 		"event": event,
 	})
 	if err != nil {
-		return
+		return false
 	}
 	resp, err := watchHTTPClient.Post(
 		backendBaseURL()+"/api/outputs/watch-event",
 		"application/json",
 		bytes.NewReader(payload),
 	)
-	watchState.mu.Lock()
-	watchState.lastEvent = fmt.Sprintf("%s %s", event, path)
 	if err != nil {
-		watchState.eventsFail++
+		watchState.mu.Lock()
 		watchState.lastError = err.Error()
 		watchState.mu.Unlock()
-		logger.Debug("watcher: report failed", "path", path, "error", err)
-		return
+		return false
 	}
 	resp.Body.Close()
-	watchState.eventsSent++
-	if resp.StatusCode >= 400 {
-		watchState.eventsFail++
+	return resp.StatusCode < 400
+}
+
+// deliverWithRetry calls post until it succeeds or the delays run out,
+// sleeping between attempts. Sleep and post are parameters so tests can
+// drive the schedule without real time or a real backend.
+func deliverWithRetry(post func() bool, delays []time.Duration, sleep func(time.Duration), onRetry func()) bool {
+	if post() {
+		return true
 	}
+	for _, d := range delays {
+		sleep(d)
+		if onRetry != nil {
+			onRetry()
+		}
+		if post() {
+			return true
+		}
+	}
+	return false
+}
+
+func reportWatchEvent(path, event string) {
+	// The backend resolves the path against ITS cwd, which is not
+	// necessarily the go-studio working dir -- always send absolute paths.
+	if abs, err := filepath.Abs(path); err == nil {
+		path = abs
+	}
+	watchState.mu.Lock()
+	watchState.lastEvent = fmt.Sprintf("%s %s", event, path)
 	watchState.mu.Unlock()
+
+	if postWatchEvent(path, event) {
+		watchState.mu.Lock()
+		watchState.eventsSent++
+		watchState.mu.Unlock()
+		return
+	}
+	watchState.mu.Lock()
+	watchState.eventsFail++
+	watchState.mu.Unlock()
+	logger.Debug("watcher: report failed, scheduling retries", "path", path, "event", event)
+
+	// A failed report used to be the end of the story, so a backend
+	// restart silently ate library events. Retry in the background with
+	// backoff; the outcome lands in the retry/recovered/dropped counters.
+	go func() {
+		ok := deliverWithRetry(
+			func() bool { return postWatchEvent(path, event) },
+			watchRetryDelays,
+			time.Sleep,
+			func() {
+				watchState.mu.Lock()
+				watchState.eventsRetried++
+				watchState.mu.Unlock()
+			},
+		)
+		watchState.mu.Lock()
+		if ok {
+			watchState.eventsSent++
+			watchState.eventsRecovered++
+		} else {
+			watchState.eventsDropped++
+		}
+		watchState.mu.Unlock()
+		if !ok {
+			logger.Warn("watcher: report dropped after retries", "path", path, "event", event)
+		}
+	}()
 }
 
 var watchHTTPClient = &http.Client{Timeout: 5 * time.Second}
@@ -373,13 +443,16 @@ func watcherPayload() map[string]any {
 	pending := len(watchPending)
 	watchPendingMu.Unlock()
 	payload := map[string]any{
-		"watch_root":     watchState.root,
-		"backend_url":    watchState.backendURL,
-		"pending":        pending,
-		"events_sent":    watchState.eventsSent,
-		"events_failed":  watchState.eventsFail,
-		"last_event":     watchState.lastEvent,
-		"uptime_seconds": time.Since(watchState.startedAt).Seconds(),
+		"watch_root":       watchState.root,
+		"backend_url":      watchState.backendURL,
+		"pending":          pending,
+		"events_sent":      watchState.eventsSent,
+		"events_failed":    watchState.eventsFail,
+		"events_retried":   watchState.eventsRetried,
+		"events_recovered": watchState.eventsRecovered,
+		"events_dropped":   watchState.eventsDropped,
+		"last_event":       watchState.lastEvent,
+		"uptime_seconds":   time.Since(watchState.startedAt).Seconds(),
 	}
 	if watchState.lastError != "" {
 		payload["last_error"] = watchState.lastError

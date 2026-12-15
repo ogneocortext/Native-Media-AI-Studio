@@ -3906,7 +3906,8 @@ Rules: `docs/plans/tasks/README.md`
 
 ## T-PLT-188: Watcher drops output events silently when the backend is unreachable
 
-- Status: todo
+- Status: done
+- Evidence (2026-12-15, Maya): reportWatchEvent now makes one immediate attempt (unchanged latency on the happy path); on failure the event goes to a background retry with backoff (2s/5s/15s/30s/60s, about two minutes of coverage, enough to ride out a backend restart). Delivery attempts are factored into postWatchEvent and the schedule into deliverWithRetry (injectable post/sleep for tests). /status and health now report events_retried, events_recovered and events_dropped alongside the existing counters, and a dropped event logs a warning. Verified: go build/vet/test (11 tests incl. retry-recovery and give-up) and GOOS=windows build pass. Goes live on the owner's next sidecar rebuild/restart.
 - Goal: reportWatchEvent counts a failed POST to /api/outputs/watch-event and moves on, so a backend restart window silently loses library events. Retry failed reports with bounded backoff and surface retry counts in /status. Source: Grok consult round, 2026-12-15 (ranked #5, watcher hardening; the existing debounce/size-stability already covers the rest of that item).
 - Files: `tools/go-studio/watcher.go`, `tools/go-studio/main_test.go`, `docs/plans/tasks/platform-and-workflow.md` (this entry), `tools/model-reliability/observed.jsonl`
 - Acceptance: `go build`/`go vet`/`go test` pass plus Windows cross-compile; a test shows a report failing twice then succeeding is delivered and counted; scoped check-all passes.
