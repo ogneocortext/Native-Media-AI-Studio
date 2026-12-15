@@ -92,27 +92,25 @@ violet). Verdict: Illustrious's uncensored status is now test-confirmed, but
 at Animagine's settings it draws below Animagine; a fair fight needs its own
 guidance/sampler tuning, which has not been done.
 
-### Illustrious XL retune (2026-12-15)
+### Model-specific generation presets (2026-12-15)
 
-Added an Illustrious-tuned generation preset to the Image Generation page
-(`packages/frontend/src/features/image-generation/ImageGeneration.tsx`,
-preset id `illustrious`), because Illustrious XL oversaturates at Animagine's
-CFG 6 and its anatomy discipline improves at lower guidance:
+Each installed image model now has a tuned preset on the Image Generation
+page (`packages/frontend/src/features/image-generation/ImageGeneration.tsx`).
+Presets are model-agnostic in the UI — select the one matching your loaded
+checkpoint. The preset highlight matches on settings, not model name, so the
+owner picks it deliberately.
 
-| Setting | Animagine (head-to-head) | Illustrious tuned preset |
-|---|---|---|
-| CFG scale | 6.0 | **4.5** |
-| Steps | 30 | 30 |
-| Sampler | dpmpp_2m + karras | DPM++ 2M Karras + karras |
-| Resolution | 768×512 | **832×1216** (portrait) |
+| Checkpoint | Preset id | CFG | Steps | Sampler | Scheduler | Resolution | Rationale |
+|---|---|---|---|---|---|---|---|
+| `animagine-xl-4.0.safetensors` | `animagine` | 5.5 | 28 | DPM++ 2M Karras | karras | 832×1216 | SDXL anime primary lane; CFG 4–7 range, 5.5 mid-point per tag reference; 832×1216 @ 28 steps ≈ 7.5 GiB peak on 8 GB |
+| `Illustrious-XL-v2.0.safetensors` | `illustrious` | 4.5 | 30 | DPM++ 2M Karras | karras | 832×1216 | Lower CFG avoids Illustrious oversaturation; anatomy defects (merged arms, tube legs, mismatched eyes) improve below CFG 6 |
+| `flux1-dev-Q4_0.gguf` | `flux-dev` | 1.0 | 20 | Euler | normal | 1024×1024 | FLUX conditions through guidance embedding, not classic CFG; dev gets FluxGuidance(3.5); cfg passed is ignored |
+| `flux1-schnell-Q4_0.gguf` | `flux-schnell` | 1.0 | 4 | Euler | normal | 1024×1024 | Guidance-distilled; no FluxGuidance node; backend clamps steps > 8 to 8; extra steps burn VRAM/time |
+| `sd3.5_large_turbo-Q4_0.gguf` | `sd35-turbo` | 1.2 | 4 | Euler | sgm_uniform | 1024×1024 | Official turbo guidance: steps=4, cfg=1.2; backend clamps CFG > 2.0; high CFG oversaturates |
+| `flux-2-klein-4b-Q4_K_M.gguf` | `flux2-klein` | 1.0 | 4 | Euler | normal | 1024×1024 | Compact distilled draft lane; cfg=1.0 with negative conditioning zeroed; 2.6 GB fits 8 GB Pascal |
+| `flux3-image-klein-int8-convrot.safetensors` | `flux3-klein` | 1.0 | 16 | Euler | normal | 768×768 | Editor/multi-ref model; 768×768 t2i verified; 1024 OOM'd under GPU contention |
 
-The preset is model-agnostic in the UI — select it manually when generating
-with Illustrious XL. It is not auto-applied by checkpoint name (the preset
-highlight matches on settings, not model), so the owner must pick it
-deliberately. Verify by generating the same scene with both presets and
-comparing anatomy (arms, legs, eyes) against the head-to-head outputs
-`NativeMediaAI_00016_.png` (Animagine) and `NativeMediaAI_00017_.png`
-(Illustrious at Animagine's settings).
+Verification: generate the same scene with each model using its tuned preset and compare against the head-to-head reference outputs `NativeMediaAI_00016_.png` (Animagine at CFG 6) and `NativeMediaAI_00017_.png` (Illustrious at CFG 6). Illustrious at its own CFG 4.5 preset should draw closer to Animagine quality.
 
 ## Related
 
