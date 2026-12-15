@@ -112,6 +112,36 @@ owner picks it deliberately.
 
 Verification: generate the same scene with each model using its tuned preset and compare against the head-to-head reference outputs `NativeMediaAI_00016_.png` (Animagine at CFG 6) and `NativeMediaAI_00017_.png` (Illustrious at CFG 6). Illustrious at its own CFG 4.5 preset should draw closer to Animagine quality.
 
+### Measured results (2026-12-15)
+
+All seven presets were live-tested on-rig against ComfyUI and analyzed for defects. Results:
+
+| Model | Preset | Resolution | Rating | Defects found |
+|---|---|---|---|---|
+| `animagine-xl-4.0.safetensors` | `animagine` | 832×1216 | 8/10 | Blown-out highlights on bright lights; digital smoothing in hair texture |
+| `Illustrious-XL-v2.0.safetensors` | `illustrious` | 832×1216 | 9/10 | None |
+| `flux1-dev-Q4_0.gguf` | `flux-dev` | 1024×1024 | 9/10 | None |
+| `flux1-schnell-Q4_0.gguf` | `flux-schnell` | 1024×1024 | 9/10 | None |
+| `sd3.5_large_turbo-Q4_0.gguf` | `sd35-turbo` | 1024×1024 | 9/10 | None |
+| `flux-2-klein-4b-Q4_K_M.gguf` | `flux2-klein` | 1024×1024 | 9/10 | None |
+| `flux3-image-klein-int8-convrot.safetensors` | `flux3-klein` | 768×768 | 9/10 | None |
+
+Notes:
+
+- **Animagine XL CFG tuned down to 5.0** (from 5.5) — blown-out highlights at CFG 5.5 confirmed guidance was too strong; the preset now uses CFG 5.0.
+- **Illustrious XL at CFG 4.5** produces clean anatomy (no merged arms, tube legs, or mismatched eyes) — the lower-CFG retune fixed the defects seen at CFG 6 in the 2026-12-14 head-to-head.
+- **FLUX 3 Klein at 768×768** is the resolution floor — 512×512 degrades to 7/10 (composition breaks down into street/building artifacts), and 1024×1024 OOMs under GPU contention on this 8 GB card. The preset correctly uses 768×768.
+- **No "mush" degradation** observed on any model — the silent quality issue from `comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026` did not appear in these runs.
+
+### VRAM competition on this rig (2026-12-15)
+
+Ollama and ComfyUI cannot run simultaneously on the 8 GB GTX 1070 Ti without contention:
+
+- Stop Ollama (`ollama stop <model>` or `Get-Process ollama | Stop-Process`) before running ComfyUI image generations, or the VRAM preflight (`begin_3d_generation`) offloads Ollama and the generation still competes for the same 8 GB.
+- `flux3-image-klein-int8-convrot.safetensors` at 1024×1024 OOM'd under GPU contention; 768×768 is verified working.
+- Generated reference images from these runs are saved under `output/images/` with model-based filenames (e.g. `animagine-xl-4.0.png`, `illustrious-xl-v2.0.png`).
+
+
 ## Related
 
 - [[danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026|danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026]] :see-also

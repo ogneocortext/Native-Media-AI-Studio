@@ -321,7 +321,7 @@ const presets: GenerationPreset[] = [
     icon: <Sparkles size={16} />,
     settings: {
       steps: 28,
-      cfgScale: 5.5,
+      cfgScale: 5.0,
       width: 832,
       height: 1216,
       sampler: "DPM++ 2M Karras",
