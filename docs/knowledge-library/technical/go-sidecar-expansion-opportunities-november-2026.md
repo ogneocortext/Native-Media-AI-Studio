@@ -48,6 +48,39 @@ Legacy single-purpose binaries (`go-dashboard`, `go-gateway`, `go-media`, `go-po
 4. ~~**go-worker job registry activation**~~ — **done**: `PUT /jobs/{id}` upsert on :3849; `queue/manager.py` mirrors create/update/dead-letter/retry/delete transitions fire-and-forget via `go_worker_client.put_job`. Verified live: a failing `image_generation` job shows `dead` in both SQLite-backed API and the Go registry. `GET /jobs/{id}` / `GET /jobs` on the sidecar survive backend restarts.
 5. ~~**go-gateway bridge expansion**~~ — **done**: bridge table covers unity/blender/comfyui/ollama; optional `GO_GATEWAY_TOKEN` bearer gates `/proxy/*` (health/bridges stay open). CORS `PUT` added for the worker upsert path.
 
+## Follow-through: the 2026-12-15 consult round (T-PLT-186..190)
+
+A second review round (external consult, graded against the codebase and
+implemented by Maya directly) landed four changes and three verdicts:
+
+- **Media jobs are crash-safe and cancel-true** (T-PLT-186): MediaJob
+  carries lifecycle state; terminal jobs stay queryable in a bounded
+  history; cancel kills the ffmpeg process tree (taskkill /T /F on
+  Windows, process-group kill on Unix); the worker registry reconciles
+  restored non-terminal jobs to "interrupted" on startup.
+- **Structured observability** (T-PLT-187): JSON logs to stdout plus a
+  rotating file at `output/logs/go-studio.jsonl` (5 MiB, one backup), a
+  startup banner (pid, Go version, ffmpeg path, listener ports), and
+  health payloads reporting live job/slot/status counts.
+- **Watcher report retry** (T-PLT-188): a failed `/api/outputs/watch-event`
+  report retries with backoff (2s/5s/15s/30s/60s) instead of dropping;
+  `/status` counts retried/recovered/dropped events.
+- **GPU window aggregates** (T-PLT-189): `GET /api/gpu/summary?minutes=N`
+  returns avg/max for temp, util, memory and power from the ring buffer.
+  Persisted history still lives in `gpu_telemetry`; no VRAM lifecycle
+  ownership moved into Go.
+
+Verdicts recorded in T-PLT-190, so they stop resurfacing as open items:
+
+- The async `/process` operations normalize/concat/extract_audio (and
+  async thumbnail) are **available-but-unused, formally shelved**. Wiring
+  a first caller (proxy transcodes for playback) is a product decision.
+- The **gateway already meets the bar**: 15 s proxy timeout, 2 s health
+  timeout, per-bridge status and latency. No code change; it stays thin.
+- Python's FFmpeg subprocess **fallback stays by design**: it is
+  resilience for when the sidecar is down, not residue, so "Go is the
+  only process that runs FFmpeg" is rejected as a goal.
+
 ## Non-goals / cautions
 
 - Do **not** port Python ML work into Go — the research consensus and this repo's own split agree: Go owns process/orchestration/I/O, Python owns torch/onnx inference.

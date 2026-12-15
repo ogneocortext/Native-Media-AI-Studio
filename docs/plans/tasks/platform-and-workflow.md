@@ -3922,7 +3922,8 @@ Rules: `docs/plans/tasks/README.md`
 
 ## T-PLT-190: Go sidecar housekeeping verdicts from the 2026-12-15 consult (recorded, not built)
 
-- Status: todo
+- Status: done
+- Evidence (2026-12-15, Maya): the media.go header now marks the caller-less async /process operations as available-but-unused and formally shelved, naming proxy transcodes as the candidate first caller and a product decision as the trigger. The KB inventory (`go-sidecar-expansion-opportunities-november-2026.md`) gained a "Follow-through: the 2026-12-15 consult round" section recording T-PLT-186..189 and all three verdicts: the unused ops shelved, the gateway verified as already meeting the bar (no code change), and the Python FFmpeg fallback kept by design as sidecar-down resilience (the absorb-probing item closed as rejected-by-design).
 - Goal: Close out the remaining consult items as explicit verdicts so they stop resurfacing as open questions. (a) The async /process operations normalize/concat/extract_audio have no callers: mark them available-but-unused in the media.go header and the KB inventory; wiring a first caller (proxy transcodes) is a product decision for later. (b) The gateway already meets the consult's bar (15 s proxy timeout, 2 s health timeout, per-bridge status+latency): no code change. (c) Python's FFmpeg subprocess fallback in ffmpeg_tools.py stays: it is deliberate resilience for when the sidecar is down, not residue, so the "Go is the only FFmpeg runner" item is closed as rejected-by-design. Source: Grok consult round, 2026-12-15 (ranked #3, #4, #7).
 - Files: `tools/go-studio/media.go`, `docs/knowledge-library/technical/go-sidecar-expansion-opportunities-november-2026.md`, `docs/plans/tasks/platform-and-workflow.md` (this entry), `tools/model-reliability/observed.jsonl`
 - Acceptance: the media.go header and the KB doc state the caller status of every /process operation; scoped check-all passes.

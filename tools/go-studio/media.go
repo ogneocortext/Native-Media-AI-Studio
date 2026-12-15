@@ -12,7 +12,11 @@ package main
 // ffmpeg_tools.py routes through them with a Python-subprocess fallback, and
 // outputs_scanner.py uses them for library poster frames. The async POST
 // /process job API is live for scene_detect (edit-analysis cut/silence
-// detection); thumbnail/normalize/concat/extract_audio remain available.
+// detection). The remaining async operations (thumbnail, normalize, concat,
+// extract_audio) are AVAILABLE-BUT-UNUSED: no caller exists, and per
+// T-PLT-190 (2026-12-15) they are formally shelved rather than quietly
+// rotting -- wiring a first caller (proxy transcodes for playback is the
+// named candidate) is a product decision, not a cleanup task.
 //
 // Operations (async /process): thumbnail, normalize (loudnorm I=-16),
 // concat (segment cut), extract_audio (PCM 16-bit 44.1kHz stereo WAV),
