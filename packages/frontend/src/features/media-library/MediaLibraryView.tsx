@@ -218,6 +218,11 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
     setRenameValue(file.filename);
     setOperationError(null);
     setDetailOpen(true);
+    // The inspector reads tags/collections from these maps; without loading
+    // them here the NSFW toggle and tag list read as empty for every file
+    // that was never edited this session (T-PLT-179).
+    void loadItemTags(file.relative_path).catch(() => undefined);
+    void loadItemCollections(file.relative_path).catch(() => undefined);
   };
 
   const handleSaveRename = async () => {
@@ -851,10 +856,10 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           aria-modal="true"
         >
           <div
-            className="bg-black/90 border border-white/10 rounded-xl max-w-lg w-full p-6"
+            className="bg-[var(--color-card)] border border-[color-mix(in_oklch,var(--color-foreground)_15%,_transparent)] rounded-xl max-w-5xl w-full max-h-[90vh] flex flex-col p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center justify-between mb-4 shrink-0">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-lg viz-interactive viz-glass-accent flex items-center justify-center shrink-0">
                   {selectedFile.file_type === "audio" ? (
@@ -874,12 +879,16 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                   setDetailOpen(false);
                   setSelectedFile(null);
                 }}
-                className="text-[var(--color-muted)] hover:text-[var(--color-foreground)]"
+                className="text-[var(--color-muted)] hover:text-[var(--color-foreground)] px-2 py-1"
+                aria-label="Close"
+                title="Close"
               >
                 ✕
               </button>
             </div>
 
+            <div className="grid gap-6 min-h-0 overflow-y-auto md:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] md:overflow-visible">
+              <div className="min-w-0">
             {selectedFile.file_type === "image" && (
               <button
                 type="button"
@@ -890,7 +899,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                 <img
                   src={getOutputUrl(selectedFile.relative_path)}
                   alt={selectedFile.filename}
-                  className="w-full max-h-96 object-contain viz-glass"
+                  className="w-full max-h-[70vh] object-contain bg-[var(--color-background)]"
                 />
               </button>
             )}
@@ -909,6 +918,25 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               </div>
             )}
 
+            {selectedFile.file_type !== "image" && selectedFile.file_type !== "3d" && (
+              <div className="rounded-lg border border-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] bg-[var(--color-background)] aspect-[4/3] flex flex-col items-center justify-center gap-3 p-6 text-center">
+                {selectedFile.file_type === "audio" ? (
+                  <Music size={48} className="text-[var(--color-muted)]" />
+                ) : selectedFile.file_type === "video" ? (
+                  <Video size={48} className="text-[var(--color-muted)]" />
+                ) : (
+                  <Square size={48} className="text-[var(--color-muted)]" />
+                )}
+                <p className="text-sm text-[var(--color-foreground)] break-all">
+                  {selectedFile.filename}
+                </p>
+                <p className="text-xs uppercase tracking-wider text-[var(--color-muted)]">
+                  {selectedFile.file_type}
+                </p>
+              </div>
+            )}
+              </div>
+              <div className="min-w-0 md:max-h-[calc(90vh-7.5rem)] md:overflow-y-auto md:pr-2">
             <div className="flex items-center gap-2 mb-3">
               <input
                 type="text"
@@ -934,9 +962,20 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               </p>
             )}
 
-            <div className="space-y-2 text-sm text-[var(--color-muted)]">
+            <div className="space-y-2 text-sm text-[var(--color-foreground)]">
               <p>File Type: {selectedFile.file_type}</p>
+              {selectedFile.width && selectedFile.height ? (
+                <p>
+                  Dimensions: {selectedFile.width} × {selectedFile.height}
+                </p>
+              ) : null}
               <p>Size: {formatFileSize(selectedFile.size_bytes)}</p>
+              <p className="break-all">
+                Path:{" "}
+                <span className="text-[color-mix(in_oklch,var(--color-foreground)_75%,_transparent)]">
+                  {selectedFile.relative_path}
+                </span>
+              </p>
               <p>
                 Modified:{" "}
                 {formatDateTime(selectedFile.modified_at ?? selectedFile.modified_time ?? "")}
@@ -956,7 +995,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               <div className="flex items-center justify-between border-t border-[color-mix(in_oklch,var(--color-foreground)_5%,_transparent)] pt-2">
                 <div>
                   <p className="text-sm text-[var(--color-foreground)]">NSFW</p>
-                  <p className="text-xs text-[var(--color-muted)]">
+                  <p className="text-[13px] leading-snug text-[color-mix(in_oklch,var(--color-foreground)_75%,_transparent)]">
                     Kept out of the home feed and library until you turn on "Show NSFW content"
                     in Settings.
                   </p>
@@ -1001,7 +1040,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                       </button>
                     </span>
                   ))}
-                  <div className="relative">
+                  <div className="inline-flex items-center gap-2">
                     <input
                       id="new-tag-input"
                       type="text"
@@ -1026,7 +1065,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                         input.value = "";
                         void handleAddTagByName(selectedFile, name);
                       }}
-                      className="text-xs text-[var(--color-primary)] hover:text-[color-mix(in_oklch,var(--color-primary)_80%,_transparent)]"
+                      className="px-2 py-1 text-xs rounded border border-[color-mix(in_oklch,var(--color-primary)_50%,_transparent)] text-[var(--color-primary)] hover:bg-[color-mix(in_oklch,var(--color-primary)_15%,_transparent)]"
                     >
                       Add
                     </button>
@@ -1208,9 +1247,15 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                   </div>
                 )}
                 {!probeResult?.probe && !probeError && (
-                  <p className="text-xs text-[var(--color-muted)]">
-                    Click "Probe Analysis" to load technical details.
-                  </p>
+                  <div className="space-y-1 text-xs text-[color-mix(in_oklch,var(--color-foreground)_80%,_transparent)]">
+                    {selectedFile.width && selectedFile.height ? (
+                      <p>
+                        Dimensions: {selectedFile.width} × {selectedFile.height}
+                      </p>
+                    ) : null}
+                    <p>Size: {formatFileSize(selectedFile.size_bytes)}</p>
+                    <p>Probe Analysis adds container and codec details.</p>
+                  </div>
                 )}
               </div>
 
@@ -1257,14 +1302,25 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                   Probe Analysis
                 </button>
                 <button
+                  onClick={() => void handleToggleFavorite(selectedFile)}
+                  className="px-3 py-1 text-sm viz-interactive viz-glass-accent rounded"
+                >
+                  {favorites.has(selectedFile.relative_path || selectedFile.filename)
+                    ? "Unfavorite"
+                    : "Favorite"}
+                </button>
+                <button
                   onClick={() => {
+                    void handleDeleteFile(selectedFile);
                     setDetailOpen(false);
                     setSelectedFile(null);
                   }}
-                  className="px-3 py-1 text-sm viz-glass text-[var(--color-muted)] rounded hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)]"
+                  className="px-3 py-1 text-sm rounded bg-[color-mix(in_oklch,var(--color-danger)_15%,_transparent)] text-[var(--color-danger)] hover:bg-[color-mix(in_oklch,var(--color-danger)_25%,_transparent)]"
                 >
-                  Close
+                  Move to trash
                 </button>
+              </div>
+            </div>
               </div>
             </div>
           </div>
