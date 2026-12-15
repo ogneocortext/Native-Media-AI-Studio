@@ -3898,7 +3898,8 @@ Rules: `docs/plans/tasks/README.md`
 
 ## T-PLT-187: Go sidecar observability: structured log file, startup banner, honest health payloads
 
-- Status: todo
+- Status: done
+- Evidence (2026-12-15, Maya): the logger is now a JSON handler writing to stdout plus a rotating file at output/logs/go-studio.jsonl (5 MiB cap, one .1 backup, size tracked across restarts). main() opens the log first and emits a startup banner (pid, goVersion, projectRoot, logFile, ffmpeg path, all eight listener ports); shutdown also logs through it. Media health reports active_jobs/finished_jobs/slots live; worker health reports by_status counts. The stale main.go header comments are corrected (media live, gateway covers four bridges). Verified: go build/vet/test (9 tests incl. rotation + status counts) and GOOS=windows build pass, and a live smoke run of the compiled binary in the VM served both health payloads in the new shape and wrote the banner line into the log file. Goes live on the owner's next sidecar rebuild/restart.
 - Goal: go-studio logs only to stdout as text, so a silent death leaves nothing on disk (the failure mode behind T-PLT-170 on the backend). Give the sidecar one structured JSON log stream mirrored to a rotating file, a startup banner (PID, Go version, ports, ffmpeg path), health payloads that report live load (media active jobs and free slots, worker registry counts by status), and fix the stale main.go header comments (media is live, the gateway covers four bridges). Source: Grok consult round, 2026-12-15 (ranked #2).
 - Files: `tools/go-studio/shared.go`, `tools/go-studio/main.go`, `tools/go-studio/media.go`, `tools/go-studio/worker.go`, `docs/plans/tasks/platform-and-workflow.md` (this entry), `tools/model-reliability/observed.jsonl`
 - Acceptance: `go build`/`go vet`/`go test` pass plus Windows cross-compile; the log file appears under output/logs with JSON lines and rotates at the size cap; scoped check-all passes.

@@ -151,3 +151,41 @@ func TestMediaHistoryIsBounded(t *testing.T) {
 		t.Fatal("newest job should be retained")
 	}
 }
+
+func TestRotatingFileWriterRotates(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "logs", "go-studio.jsonl")
+	w, err := newRotatingFileWriter(path, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	chunk := []byte("0123456789abcdef") // 16 bytes
+	for i := 0; i < 10; i++ {
+		if _, err := w.Write(chunk); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := os.Stat(path + ".1"); err != nil {
+		t.Fatalf("expected a rotated backup file: %v", err)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Size() > 64 {
+		t.Fatalf("live log file size = %d, want <= 64 after rotation", info.Size())
+	}
+}
+
+func TestCountWorkerStatuses(t *testing.T) {
+	jobs := map[string]*WorkerJob{
+		"a": {ID: "a", Status: "running"},
+		"b": {ID: "b", Status: "Running"},
+		"c": {ID: "c", Status: "dead"},
+		"d": {ID: "d", Status: ""},
+	}
+	counts := countWorkerStatuses(jobs)
+	if counts["running"] != 2 || counts["dead"] != 1 || counts["unknown"] != 1 {
+		t.Fatalf("unexpected counts: %v", counts)
+	}
+}

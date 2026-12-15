@@ -618,8 +618,21 @@ func mediaMux() *http.ServeMux {
 	mediaBus.CreateStream("jobs")
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/health", healthHandler(mediaService, mediaVersion, map[string]any{
-		"ffmpeg": ffmpegPath(),
+	mux.HandleFunc("GET /api/health", cors(func(w http.ResponseWriter, r *http.Request) {
+		mediaMu.Lock()
+		active := len(mediaJobs)
+		finished := len(mediaHistory)
+		mediaMu.Unlock()
+		writeJSON(w, http.StatusOK, map[string]any{
+			"status":        "ok",
+			"service":       mediaService,
+			"version":       mediaVersion,
+			"ffmpeg":        ffmpegPath(),
+			"active_jobs":   active,
+			"finished_jobs": finished,
+			"slots_in_use":  len(mediaSlots),
+			"slots_total":   cap(mediaSlots),
+		})
 	}))
 	mux.HandleFunc("GET /version", versionHandler(mediaService, mediaVersion))
 

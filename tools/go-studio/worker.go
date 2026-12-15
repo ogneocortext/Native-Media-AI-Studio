@@ -105,6 +105,23 @@ func persistWorkerJobs() error {
 	return nil
 }
 
+// countWorkerStatuses tallies registry jobs by status for the health
+// payload, so a wedged queue shape is visible at a glance.
+func countWorkerStatuses(jobs map[string]*WorkerJob) map[string]int {
+	counts := make(map[string]int)
+	for _, job := range jobs {
+		if job == nil {
+			continue
+		}
+		status := strings.ToLower(job.Status)
+		if status == "" {
+			status = "unknown"
+		}
+		counts[status]++
+	}
+	return counts
+}
+
 // terminalWorkerStatuses are the registry states that mean a job's story
 // is finished. Anything else found in the snapshot at startup belongs to a
 // job whose owner died with the previous sidecar process.
@@ -165,12 +182,14 @@ func workerMux() *http.ServeMux {
 	mux.HandleFunc("GET /health", cors(func(w http.ResponseWriter, r *http.Request) {
 		workerMu.RLock()
 		count := len(workerJobs)
+		byStatus := countWorkerStatuses(workerJobs)
 		workerMu.RUnlock()
 		writeJSON(w, http.StatusOK, map[string]any{
-			"status":  "ok",
-			"service": workerService,
-			"version": workerVersion,
-			"jobs":    count,
+			"status":    "ok",
+			"service":   workerService,
+			"version":   workerVersion,
+			"jobs":      count,
+			"by_status": byStatus,
 		})
 	}))
 

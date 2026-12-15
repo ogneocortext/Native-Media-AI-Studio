@@ -7,16 +7,98 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
+	"path/filepath"
 	"runtime"
+	"sync"
 	"time"
 )
 
-var logger = slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
+// The logger writes structured JSON lines to stdout and, once
+// initLogFile runs (first thing in main), also to a rotating file under
+// output/logs -- so a sidecar that dies silently still leaves its last
+// words on disk (the T-PLT-170 lesson, applied to the sidecar itself).
+var logger = slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
 	Level: slog.LevelInfo,
 }))
+
+const logFileMaxBytes = 5 << 20 // 5 MiB, one .1 backup kept
+
+// rotatingFileWriter appends to a file, renaming it to <name>.1 (replacing
+// any previous backup) once a write would push it past maxBytes.
+type rotatingFileWriter struct {
+	mu       sync.Mutex
+	path     string
+	maxBytes int64
+	size     int64
+	file     *os.File
+}
+
+func newRotatingFileWriter(path string, maxBytes int64) (*rotatingFileWriter, error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return nil, err
+	}
+	w := &rotatingFileWriter{path: path, maxBytes: maxBytes}
+	if info, err := os.Stat(path); err == nil {
+		w.size = info.Size()
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		return nil, err
+	}
+	w.file = f
+	return w, nil
+}
+
+func (w *rotatingFileWriter) Write(p []byte) (int, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.size+int64(len(p)) > w.maxBytes && w.size > 0 {
+		if err := w.rotate(); err != nil {
+			return 0, err
+		}
+	}
+	n, err := w.file.Write(p)
+	w.size += int64(n)
+	return n, err
+}
+
+func (w *rotatingFileWriter) rotate() error {
+	if err := w.file.Close(); err != nil {
+		return err
+	}
+	backup := w.path + ".1"
+	_ = os.Remove(backup)
+	if err := os.Rename(w.path, backup); err != nil {
+		return err
+	}
+	f, err := os.OpenFile(w.path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	w.file = f
+	w.size = 0
+	return nil
+}
+
+// initLogFile points the logger at stdout + the rotating file and returns
+// the file's path. Failure is non-fatal: stdout logging continues and the
+// error is reported there.
+func initLogFile() string {
+	path := filepath.Join(projectRoot(), "output", "logs", "go-studio.jsonl")
+	fw, err := newRotatingFileWriter(path, logFileMaxBytes)
+	if err != nil {
+		logger.Error("log file unavailable, stdout only", "path", path, "error", err)
+		return ""
+	}
+	logger = slog.New(slog.NewJSONHandler(io.MultiWriter(os.Stdout, fw), &slog.HandlerOptions{
+		Level: slog.LevelInfo,
+	}))
+	return path
+}
 
 const buildTime = "unknown"
 

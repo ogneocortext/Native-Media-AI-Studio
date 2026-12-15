@@ -17,9 +17,10 @@
 //
 //	dashboard :3847  SSE publish/events mirror (optional; frontend uses
 //	                the backend's canonical /api/events)
-//	media     :3848  FFmpeg job runner (reserved — no backend callers yet)
+//	media     :3848  FFmpeg job runner (live: /run ops + scene_detect)
 //	worker    :3849  JSON sidecar writer for output/ (live: 4 callers)
-//	gateway   :3850  MCP bridge proxy (live: unity bridge only)
+//	gateway   :3850  Bridge proxy to unity/blender/comfyui/ollama
+//	                (all four configured; unity is the exercised caller)
 //	ports     :3851  TCP port-in-use checker (optional accelerator)
 //	watcher   :3852  output/ dir watcher -> /api/outputs/watch-event
 //	mcp       :3853  native MCP server (streamable HTTP, stateless)
@@ -34,10 +35,10 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime"
 	"syscall"
 	"time"
 )
@@ -100,7 +101,23 @@ func listeners() []listener {
 }
 
 func main() {
+	logPath := initLogFile()
 	initWorker()
+
+	// Startup banner: one structured line that answers "what started,
+	// where, and with what" when a log file is all that survives a crash.
+	ports := make([]string, 0, 8)
+	for _, l := range listeners() {
+		ports = append(ports, l.name+":"+l.port)
+	}
+	logger.Info("go-studio starting",
+		"pid", os.Getpid(),
+		"goVersion", runtime.Version(),
+		"projectRoot", projectRoot(),
+		"logFile", logPath,
+		"ffmpeg", ffmpegPath(),
+		"listeners", ports,
+	)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -144,5 +161,5 @@ func main() {
 			logger.Error("listener shutdown failed", "role", listeners()[i].name, "error", err)
 		}
 	}
-	fmt.Fprintln(os.Stderr, "go-studio stopped")
+	logger.Info("go-studio stopped", "pid", os.Getpid())
 }
