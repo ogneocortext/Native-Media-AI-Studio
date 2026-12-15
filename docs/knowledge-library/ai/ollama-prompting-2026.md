@@ -167,7 +167,7 @@ One prompt skeleton serves all models; per-model differences live in
 | ocr / table / chart | gemma4:e2b-it-qat | Vision primary; temp 0. Fallback `qwen3-vl:4b-instruct` (`vision.py`, re-pulled 2026-11-23). `minicpm-v:8b`/`qwen3-vl:*` pruned 2026-10-22 |
 | compare / multicomp | gemma4:e2b-it-qat | Routed via Atomic Chat `unsloth/Qwen3_5-4B-…` in current `MODE_MODEL` |
 | everything else     | gemma4:e2b-it-qat | best detailed audits                            |
-| opt-in second opinion | `bonsai-2:9b`   | Ternary ~9B, 3.2 GB; verified vision read 2026-11-29 — pass via `--model`, never auto-routed |
+| opt-in second opinion | `bonsai-2:9b`   | Ternary ~9B, 3.2 GB; verified vision read 2026-12-15 (3/3 on PNG, WebP, JPG) — pass via `--model`, never auto-routed |
 
 Resolution rule: `min(computed, profile.maxDim)` — bigger is NOT better
 past a model's native patches (qwen capped 1280; `minicpm-v` allowed

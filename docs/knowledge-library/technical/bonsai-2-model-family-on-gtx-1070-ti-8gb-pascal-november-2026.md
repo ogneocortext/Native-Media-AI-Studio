@@ -26,8 +26,8 @@ type: synthesis
 
 | Model | Size | Role | VRAM budget | Context | Status |
 |-------|------|------|-------------|---------|--------|
-| `bonsai-2:9b` | 3.2 GB | Best local router / reasoner | ~4 GB | 256K | ✅ Installed, verified 2026-11-29 |
-| `bonsai-2:4b` | 1.6 GB | Cheap router / section-chain slot | ~2.2 GB | 256K | ✅ Installed, verified 2026-11-29 |
+| `bonsai-2:9b` | 3.2 GB | Best local router / reasoner | ~4 GB | 256K | ✅ Installed, verified 2026-11-29; live vision test 2026-12-15 (3/3 on PNG, WebP, JPG) |
+| `bonsai-2:4b` | 1.6 GB | Cheap router / section-chain slot | ~2.2 GB | 256K | ✅ Installed, verified 2026-11-29; live vision test 2026-12-15 (3/3 on PNG, WebP, JPG) |
 | `hf.co/lmstudio-community/Bonsai-27B-GGUF:Q1_0` | 4.7 GB download (~7.6 GB resident) | 27B extreme-quant GGUF, batch/offline only | ~8 GB | 8192 | ✅ Installed, verified 2026-11-12 |
 
 **Key hardware constraint:** gemma4 (~6 GB) + qwen3.5 (~4.8 GB) = ~10.8 GB — they cannot share the 8 GB card simultaneously. bonsai-2:9b at 3.2 GB is the sweet spot: 9B-class quality in a 3.2 GB footprint that leaves ~3 GB headroom for KV cache and activations.
@@ -53,7 +53,7 @@ Skill-routing eval (`tools/evals/run-skill-routing-evals.py`, 40 cases):
 | Vision | ✅ | ✅ | ✅ |
 | Tools | Advertised by Ollama, loop unverified — treat as best-effort | Advertised by Ollama, loop unverified — treat as best-effort | Advertised, verified for chat only |
 | Thinking | ✅ | ✅ | ✅ |
-| Verified features | chat, vision | chat, vision | chat |
+| Verified features | chat, vision (live tested 2026-12-15: 3/3 on PNG, WebP, JPG via `test_ollama_vision_live.py`) | chat, vision (live tested 2026-12-15: 3/3 on PNG, WebP, JPG via `test_ollama_vision_live.py`) | chat |
 | PONG smoke test | ✅ | ✅ | ✅ |
 
 **Thinking mode:** bonsai-2 is thinking-capable (same qwen3.5 architecture family). For code generation and structured output, use `/api/chat` with `think: false` — see `docs/knowledge-library/ai/ollama-thinking-structured-outputs.md`. Do not use `/api/generate` with `think: false` for Qwen3.5-family models; it does not reliably emit JSON.
@@ -62,7 +62,7 @@ Skill-routing eval (`tools/evals/run-skill-routing-evals.py`, 40 cases):
 
 ### bonsai-2:9b — best local router/reasoner
 
-- **Primary role:** Skill routing, chat, reasoning, vision (opt-in second vision option — never auto-routed)
+- **Primary role:** Skill routing, chat, reasoning, vision (opt-in second vision option — never auto-routed). Live vision test 2026-12-15: 3/3 on PNG, WebP, and JPG via `test_ollama_vision_live.py`.
 - **VRAM:** ~4 GB budget, leaves ~3 GB headroom on 8 GB card
 - **Cold load:** 3.2 GB off SATA — loads far faster than the old fp16 9B but still pays a cold-load cost (tens of seconds)
 - **Usage rule:** synchronous callers (vision-script calls, agent tool calls) default to the 4B class or smaller. The 9B is warm-only or batch — use when already resident, or pre-warm at pipeline start and pin with `keep_alive`.
@@ -70,7 +70,7 @@ Skill-routing eval (`tools/evals/run-skill-routing-evals.py`, 40 cases):
 
 ### bonsai-2:4b — cheap router / section-chain
 
-- **Primary role:** Audio section-labeling chain (`audio_analysis.py::_section_models`, ahead of `qwen3.5:4b`, inside the 12 s per-model budget), cheap chat fallback
+- **Primary role:** Audio section-labeling chain (`audio_analysis.py::_section_models`, ahead of `qwen3.5:4b`, inside the 12 s per-model budget), cheap chat fallback, vision (live test 2026-12-15: 3/3 on PNG, WebP, JPG).
 - **VRAM:** ~2.2 GB budget, very comfortable on 8 GB card
 - **Known issue:** Over-triggers on negative prompts — do not use for gate/decision logic where false positives matter
 - **Usage rule:** Fits alongside ComfyUI (~5.3 GB measured) if ComfyUI is offloaded first
