@@ -1,0 +1,1 @@
+Standard-connector push route test, 2026-12-15. This file exists only to prove the GitHub connector can land a commit without the custom.github PAT route. It will be deleted by a follow-up delete_file call in the same test.
