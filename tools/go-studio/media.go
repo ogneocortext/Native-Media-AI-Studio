@@ -39,6 +39,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"io"
 	"math"
 	"net/http"
 	"os"
@@ -65,19 +66,100 @@ var (
 	mediaCancels = make(map[string]context.CancelFunc)
 	mediaMu      sync.Mutex
 	mediaSlots   = make(chan struct{}, 4)
+	// Terminal jobs stay readable for a while: a poller asking about a job
+	// that just finished gets its terminal state, not a 404. Bounded so a
+	// long-lived sidecar does not accumulate history forever.
+	mediaHistory     []*MediaJob
+	mediaHistoryByID = make(map[string]*MediaJob)
 )
 
-// MediaJob is one ffmpeg invocation.
+const mediaHistoryCap = 100
+
+// MediaJob is one ffmpeg invocation plus its lifecycle state. Status moves
+// queued -> running -> done | error | cancelled; UpdatedAt refreshes on any
+// ffmpeg output, so a stale UpdatedAt on a running job means it is wedged.
 type MediaJob struct {
-	JobID     string `json:"job_id,omitempty"`
-	Input     string `json:"input"`
-	Output    string `json:"output"`
+	JobID     string  `json:"job_id,omitempty"`
+	Input     string  `json:"input"`
+	Output    string  `json:"output"`
 	Operation string  `json:"operation"` // "thumbnail", "concat", "normalize", "extract_audio", "scene_detect"
 	Start     string  `json:"start,omitempty"`
 	Duration  string  `json:"duration,omitempty"`
 	Threshold float64 `json:"threshold,omitempty"` // scene_detect: scdet threshold (default 10)
 	LUFS      float64 `json:"lufs,omitempty"`      // normalize: integrated loudness target (default -16)
 	TP        float64 `json:"tp,omitempty"`        // normalize: true-peak ceiling dBTP (default -1.5)
+
+	Status     string    `json:"status,omitempty"` // queued | running | done | error | cancelled
+	Error      string    `json:"error,omitempty"`
+	QueuedAt   time.Time `json:"queued_at,omitempty"`
+	StartedAt  time.Time `json:"started_at,omitempty"`
+	UpdatedAt  time.Time `json:"updated_at,omitempty"`
+	FinishedAt time.Time `json:"finished_at,omitempty"`
+}
+
+// touchMediaJob refreshes a job's UpdatedAt (throttled by the caller where
+// the write rate is high, e.g. the stderr tap).
+func touchMediaJob(job *MediaJob) {
+	mediaMu.Lock()
+	job.UpdatedAt = time.Now()
+	mediaMu.Unlock()
+}
+
+// finishMediaJob moves a job to its terminal state and into the bounded
+// history, so its outcome stays queryable after it leaves the active set.
+func finishMediaJob(job *MediaJob, status string, runErr error) {
+	mediaMu.Lock()
+	defer mediaMu.Unlock()
+	job.Status = status
+	job.FinishedAt = time.Now()
+	job.UpdatedAt = job.FinishedAt
+	if runErr != nil {
+		job.Error = runErr.Error()
+	}
+	delete(mediaJobs, job.JobID)
+	delete(mediaCancels, job.JobID)
+	mediaHistory = append(mediaHistory, job)
+	mediaHistoryByID[job.JobID] = job
+	for len(mediaHistory) > mediaHistoryCap {
+		oldest := mediaHistory[0]
+		mediaHistory = mediaHistory[1:]
+		delete(mediaHistoryByID, oldest.JobID)
+	}
+}
+
+// lookupMediaJob finds a job in the active set first, then in the terminal
+// history.
+func lookupMediaJob(id string) (*MediaJob, bool) {
+	mediaMu.Lock()
+	defer mediaMu.Unlock()
+	if job, ok := mediaJobs[id]; ok {
+		return job, true
+	}
+	job, ok := mediaHistoryByID[id]
+	return job, ok
+}
+
+// progressTapWriter counts any ffmpeg output as job progress: it forwards
+// to the real destination and refreshes the job's UpdatedAt at most every
+// 250 ms so a chatty encode cannot churn the mutex.
+type progressTapWriter struct {
+	dst  io.Writer
+	job  *MediaJob
+	last time.Time
+	mu   sync.Mutex
+}
+
+func (w *progressTapWriter) Write(p []byte) (int, error) {
+	w.mu.Lock()
+	if time.Since(w.last) > 250*time.Millisecond {
+		w.last = time.Now()
+		job := w.job
+		w.mu.Unlock()
+		touchMediaJob(job)
+	} else {
+		w.mu.Unlock()
+	}
+	return w.dst.Write(p)
 }
 
 func lookFFmpeg() (string, error) {
@@ -113,7 +195,7 @@ func emitMediaProgress(jobID, stage string, pct float64) {
 	})
 }
 
-func runMediaJob(ctx context.Context, job MediaJob) error {
+func runMediaJob(ctx context.Context, job *MediaJob) error {
 	ffmpeg, err := lookFFmpeg()
 	if err != nil {
 		return err
@@ -169,8 +251,11 @@ func runMediaJob(ctx context.Context, job MediaJob) error {
 	}
 
 	cmd := exec.CommandContext(ctx, ffmpeg, args...)
+	prepareCommand(cmd)
+	cmd.Cancel = func() error { return killProcessTree(cmd.Process) }
+	cmd.WaitDelay = 5 * time.Second
 	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
+	cmd.Stderr = &progressTapWriter{dst: os.Stderr, job: job}
 	return cmd.Run()
 }
 
@@ -195,7 +280,7 @@ type silenceSpan struct {
 	End   float64 `json:"end"`
 }
 
-func runSceneDetect(ctx context.Context, job MediaJob) error {
+func runSceneDetect(ctx context.Context, job *MediaJob) error {
 	ffmpeg, err := lookFFmpeg()
 	if err != nil {
 		return err
@@ -217,16 +302,21 @@ func runSceneDetect(ctx context.Context, job MediaJob) error {
 		"-f", "null", "-")
 
 	var stderr bytes.Buffer
-	cmd := exec.CommandContext(ctx, ffmpeg, args...)
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = &stderr
+	newDetectCmd := func(cmdArgs []string) *exec.Cmd {
+		c := exec.CommandContext(ctx, ffmpeg, cmdArgs...)
+		prepareCommand(c)
+		c.Cancel = func() error { return killProcessTree(c.Process) }
+		c.WaitDelay = 5 * time.Second
+		c.Stdout = os.Stdout
+		c.Stderr = io.MultiWriter(&stderr, &progressTapWriter{dst: io.Discard, job: job})
+		return c
+	}
+	cmd := newDetectCmd(args)
 	runErr := cmd.Run()
 	if runErr != nil && !strings.Contains(stderr.String(), "silence") {
 		videoOnly := append(append([]string{}, baseArgs...), "-f", "null", "-")
-		cmd = exec.CommandContext(ctx, ffmpeg, videoOnly...)
-		cmd.Stdout = os.Stdout
 		stderr.Reset()
-		cmd.Stderr = &stderr
+		cmd = newDetectCmd(videoOnly)
 		runErr = cmd.Run()
 	}
 	if runErr != nil {
@@ -235,11 +325,11 @@ func runSceneDetect(ctx context.Context, job MediaJob) error {
 
 	scenes, silences := parseDetectLog(stderr.String(), threshold)
 	result := map[string]any{
-		"input":      job.Input,
-		"threshold":  threshold,
-		"scenes":     scenes,
-		"silences":   silences,
-		"scene_count": len(scenes),
+		"input":         job.Input,
+		"threshold":     threshold,
+		"scenes":        scenes,
+		"silences":      silences,
+		"scene_count":   len(scenes),
 		"silence_count": len(silences),
 	}
 	data, err := json.MarshalIndent(result, "", "  ")
@@ -556,6 +646,9 @@ func mediaMux() *http.ServeMux {
 
 		jobID := newJobID()
 		job.JobID = jobID
+		job.Status = "queued"
+		job.QueuedAt = time.Now()
+		job.UpdatedAt = job.QueuedAt
 		ctx, cancel := context.WithCancel(context.Background())
 
 		mediaMu.Lock()
@@ -570,15 +663,25 @@ func mediaMux() *http.ServeMux {
 		case mediaSlots <- struct{}{}:
 			go func() {
 				defer func() { <-mediaSlots }()
-				err := runMediaJob(ctx, job)
-				cancel()
 				mediaMu.Lock()
-				delete(mediaJobs, jobID)
-				delete(mediaCancels, jobID)
+				job.Status = "running"
+				job.StartedAt = time.Now()
+				job.UpdatedAt = job.StartedAt
 				mediaMu.Unlock()
+				err := runMediaJob(ctx, &job)
+				cancelled := ctx.Err() != nil
+				cancel()
+				status := "done"
 				if err != nil {
-					emitMediaProgress(jobID, "error", 0.0)
-					logger.Error("media job failed", "jobID", jobID, "error", err)
+					status = "error"
+					if cancelled {
+						status = "cancelled"
+					}
+				}
+				finishMediaJob(&job, status, err)
+				if err != nil {
+					emitMediaProgress(jobID, status, 0.0)
+					logger.Error("media job ended", "jobID", jobID, "status", status, "error", err)
 					return
 				}
 				emitMediaProgress(jobID, "done", 1.0)
@@ -643,9 +746,7 @@ func mediaMux() *http.ServeMux {
 	}))
 
 	mux.HandleFunc("GET /jobs/{id}", cors(func(w http.ResponseWriter, r *http.Request) {
-		mediaMu.Lock()
-		job, ok := mediaJobs[r.PathValue("id")]
-		mediaMu.Unlock()
+		job, ok := lookupMediaJob(r.PathValue("id"))
 		if !ok {
 			writeErr(w, http.StatusNotFound, "job not found")
 			return
@@ -654,15 +755,24 @@ func mediaMux() *http.ServeMux {
 	}))
 
 	mux.HandleFunc("DELETE /jobs/{id}", cors(func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
 		mediaMu.Lock()
-		cancel, ok := mediaCancels[r.PathValue("id")]
+		cancel, active := mediaCancels[id]
 		mediaMu.Unlock()
-		if !ok {
-			writeErr(w, http.StatusNotFound, "job not found")
+		if active {
+			// The job's goroutine observes the context, kills the ffmpeg
+			// process tree, and lands the job in history as "cancelled".
+			cancel()
+			w.WriteHeader(http.StatusAccepted)
 			return
 		}
-		cancel()
-		w.WriteHeader(http.StatusAccepted)
+		if job, ok := lookupMediaJob(id); ok {
+			// Already terminal: report the state instead of pretending a
+			// cancel happened.
+			writeJSON(w, http.StatusOK, job)
+			return
+		}
+		writeErr(w, http.StatusNotFound, "job not found")
 	}))
 
 	mux.HandleFunc("GET /events", cors(func(w http.ResponseWriter, r *http.Request) {

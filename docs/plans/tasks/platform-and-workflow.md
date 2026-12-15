@@ -3886,3 +3886,40 @@ Rules: `docs/plans/tasks/README.md`
 - Files: `packages/frontend/src/features/media-library/MediaLibraryView.tsx`
 - Fix: each member row in the expanded collection view now carries a remove (×) button wired to the existing `DELETE /collections/{id}/items/{path}` endpoint through a named handler that refetches the member list (including the T-PLT-184 hidden count), refreshes the organization state, and toasts success or failure. Removal is membership-only, as everywhere in the library: the file itself stays in the main library untouched.
 - Evidence (2026-12-14, Maya): code trace confirmed the member list had no action controls and the modal chip was the sole remove path. Scoped check-all passed (same run as T-PLT-184). Goes live on the owner's next pull.
+
+## T-PLT-186: Go media jobs are not crash-safe or cancel-true
+
+- Status: done
+- Evidence (2026-12-15, Maya): MediaJob carries status/timestamps/error; terminal jobs land in a bounded 100-entry history that GET /jobs/{id} reads, and DELETE on a terminal job returns its state instead of a fake cancel. ffmpeg stderr is tapped as progress (UpdatedAt refresh, 250 ms throttle). Cancel kills the process tree (Windows taskkill /T /F with Kill fallback; Unix process-group kill via Setpgid). initWorker reconciles restored non-terminal registry entries to "interrupted" and persists. Verified in Maya's VM with Go 1.27.5: `go build`, `go vet`, `go test` (7 tests incl. reconcile, terminal retention, history cap) and `GOOS=windows go build` all pass; gofmt clean on touched files (gpu.go's CRLF style pre-exists and is untouched). Live acceptance rides on the owner's next sidecar restart: cancel a scene_detect and no ffmpeg survives, and its job reads "cancelled".
+- Goal: go-studio's async media jobs live only in memory: a job's state vanishes the moment it finishes, a cancel reaches only the direct ffmpeg process (not its tree), and nothing reconciles state after a sidecar restart. Make job state observable to a terminal state, make cancel kill the whole process tree, and reconcile the persisted worker registry on startup. Source: Grok consult round, 2026-12-15 (ranked #1); owner directed Maya to implement the consult results herself.
+- Files: `tools/go-studio/media.go`, `tools/go-studio/worker.go`, `tools/go-studio/proc_windows.go`, `tools/go-studio/proc_unix.go`, `tools/go-studio/main_test.go`, `docs/plans/tasks/platform-and-workflow.md` (this entry), `tools/model-reliability/observed.jsonl`
+- Plan: MediaJob gains status (queued/running/done/error/cancelled), started/updated/finished timestamps and an error field; finished jobs stay in a bounded history so GET /jobs/{id} reports the terminal state instead of 404. ffmpeg stderr is tapped so any output counts as progress and refreshes updated_at. Cancel uses a platform process-tree kill (Windows: taskkill /T /F; Unix: process-group kill) wired through cmd.Cancel with a WaitDelay. initWorker marks registry entries left in non-terminal states by a previous life as "interrupted" and persists the reconciliation.
+- Acceptance: `go build`, `go vet`, `go test` pass on Linux and `GOOS=windows go build` passes; new tests cover terminal-state retention and the startup reconcile; scoped check-all passes. Live acceptance rides on the owner's next sidecar restart: a cancelled scene_detect leaves no ffmpeg process behind and its job reads "cancelled".
+
+## T-PLT-187: Go sidecar observability: structured log file, startup banner, honest health payloads
+
+- Status: todo
+- Goal: go-studio logs only to stdout as text, so a silent death leaves nothing on disk (the failure mode behind T-PLT-170 on the backend). Give the sidecar one structured JSON log stream mirrored to a rotating file, a startup banner (PID, Go version, ports, ffmpeg path), health payloads that report live load (media active jobs and free slots, worker registry counts by status), and fix the stale main.go header comments (media is live, the gateway covers four bridges). Source: Grok consult round, 2026-12-15 (ranked #2).
+- Files: `tools/go-studio/shared.go`, `tools/go-studio/main.go`, `tools/go-studio/media.go`, `tools/go-studio/worker.go`, `docs/plans/tasks/platform-and-workflow.md` (this entry), `tools/model-reliability/observed.jsonl`
+- Acceptance: `go build`/`go vet`/`go test` pass plus Windows cross-compile; the log file appears under output/logs with JSON lines and rotates at the size cap; scoped check-all passes.
+
+## T-PLT-188: Watcher drops output events silently when the backend is unreachable
+
+- Status: todo
+- Goal: reportWatchEvent counts a failed POST to /api/outputs/watch-event and moves on, so a backend restart window silently loses library events. Retry failed reports with bounded backoff and surface retry counts in /status. Source: Grok consult round, 2026-12-15 (ranked #5, watcher hardening; the existing debounce/size-stability already covers the rest of that item).
+- Files: `tools/go-studio/watcher.go`, `tools/go-studio/main_test.go`, `docs/plans/tasks/platform-and-workflow.md` (this entry), `tools/model-reliability/observed.jsonl`
+- Acceptance: `go build`/`go vet`/`go test` pass plus Windows cross-compile; a test shows a report failing twice then succeeding is delivered and counted; scoped check-all passes.
+
+## T-PLT-189: GPU mirror serves raw samples only; add window aggregates
+
+- Status: todo
+- Goal: go-gpu exposes latest + raw history; every consumer wanting "max VRAM in the last 10 minutes" re-derives it. Add GET /api/gpu/summary?minutes=N returning current plus avg/max for temp, util, memory used and power over the window, computed from the ring buffer. The backend remains the persisted-history source of truth; VRAM lifecycle ownership does not move. Source: Grok consult round, 2026-12-15 (ranked #6).
+- Files: `tools/go-studio/gpu.go`, `tools/go-studio/main_test.go`, `docs/plans/tasks/platform-and-workflow.md` (this entry), `tools/model-reliability/observed.jsonl`
+- Acceptance: `go build`/`go vet`/`go test` pass plus Windows cross-compile; aggregate math covered by a unit test over synthetic samples; scoped check-all passes.
+
+## T-PLT-190: Go sidecar housekeeping verdicts from the 2026-12-15 consult (recorded, not built)
+
+- Status: todo
+- Goal: Close out the remaining consult items as explicit verdicts so they stop resurfacing as open questions. (a) The async /process operations normalize/concat/extract_audio have no callers: mark them available-but-unused in the media.go header and the KB inventory; wiring a first caller (proxy transcodes) is a product decision for later. (b) The gateway already meets the consult's bar (15 s proxy timeout, 2 s health timeout, per-bridge status+latency): no code change. (c) Python's FFmpeg subprocess fallback in ffmpeg_tools.py stays: it is deliberate resilience for when the sidecar is down, not residue, so the "Go is the only FFmpeg runner" item is closed as rejected-by-design. Source: Grok consult round, 2026-12-15 (ranked #3, #4, #7).
+- Files: `tools/go-studio/media.go`, `docs/knowledge-library/technical/go-sidecar-expansion-opportunities-november-2026.md`, `docs/plans/tasks/platform-and-workflow.md` (this entry), `tools/model-reliability/observed.jsonl`
+- Acceptance: the media.go header and the KB doc state the caller status of every /process operation; scoped check-all passes.

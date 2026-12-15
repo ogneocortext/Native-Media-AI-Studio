@@ -105,6 +105,35 @@ func persistWorkerJobs() error {
 	return nil
 }
 
+// terminalWorkerStatuses are the registry states that mean a job's story
+// is finished. Anything else found in the snapshot at startup belongs to a
+// job whose owner died with the previous sidecar process.
+var terminalWorkerStatuses = map[string]bool{
+	"done": true, "completed": true, "complete": true,
+	"failed": true, "error": true, "dead": true,
+	"cancelled": true, "canceled": true, "interrupted": true,
+}
+
+// reconcileWorkerJobs marks every restored job that never reached a
+// terminal state as "interrupted": the process that was tracking it is
+// gone, so leaving it "running" would be a lie the registry tells every
+// future reader. The backend's SQLite stays the source of truth and will
+// re-mirror any job that is actually still alive on its next transition.
+// Returns how many jobs were reconciled.
+func reconcileWorkerJobs(jobs map[string]*WorkerJob, now time.Time) int {
+	n := 0
+	for _, job := range jobs {
+		if job == nil || terminalWorkerStatuses[strings.ToLower(job.Status)] {
+			continue
+		}
+		job.Status = "interrupted"
+		job.Error = "go-studio restarted before this job reached a terminal state"
+		job.UpdatedAt = now
+		n++
+	}
+	return n
+}
+
 func initWorker() {
 	root := os.Getenv("PROJECT_ROOT")
 	if root == "" {
@@ -118,6 +147,12 @@ func initWorker() {
 		if json.Unmarshal(data, &loaded) == nil {
 			workerJobs = loaded
 			logger.Info("jobs restored from snapshot", "count", len(workerJobs))
+			if n := reconcileWorkerJobs(workerJobs, time.Now().UTC()); n > 0 {
+				logger.Warn("jobs reconciled to interrupted on startup", "count", n)
+				if err := persistWorkerJobs(); err != nil {
+					logger.Error("failed to persist reconciled jobs", "error", err)
+				}
+			}
 		} else {
 			logger.Warn("ignoring invalid job snapshot", "error", err)
 		}

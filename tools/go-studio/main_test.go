@@ -1,10 +1,13 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
+	"time"
 )
 
 func TestNewJobIDIsUnique(t *testing.T) {
@@ -64,5 +67,87 @@ func TestPersistWorkerJobsRoundTrip(t *testing.T) {
 	}
 	if loaded["job-1"].Type != "test" {
 		t.Fatalf("unexpected persisted job: %#v", loaded["job-1"])
+	}
+}
+
+func TestReconcileWorkerJobsMarksOnlyNonTerminal(t *testing.T) {
+	now := time.Now()
+	jobs := map[string]*WorkerJob{
+		"a": {ID: "a", Status: "running"},
+		"b": {ID: "b", Status: "pending"},
+		"c": {ID: "c", Status: "completed"},
+		"d": {ID: "d", Status: "dead"},
+		"e": {ID: "e", Status: "retrying"},
+	}
+	if n := reconcileWorkerJobs(jobs, now); n != 3 {
+		t.Fatalf("expected 3 reconciled jobs, got %d", n)
+	}
+	for _, id := range []string{"a", "b", "e"} {
+		if jobs[id].Status != "interrupted" {
+			t.Errorf("job %s: status = %q, want interrupted", id, jobs[id].Status)
+		}
+		if jobs[id].Error == "" {
+			t.Errorf("job %s: expected an explanatory error", id)
+		}
+	}
+	for _, id := range []string{"c", "d"} {
+		if jobs[id].Error != "" {
+			t.Errorf("job %s: terminal job should be untouched, got error %q", id, jobs[id].Error)
+		}
+	}
+}
+
+func TestFinishMediaJobRetainsTerminalState(t *testing.T) {
+	mediaMu.Lock()
+	mediaJobs = make(map[string]*MediaJob)
+	mediaCancels = make(map[string]context.CancelFunc)
+	mediaHistory = nil
+	mediaHistoryByID = make(map[string]*MediaJob)
+	mediaMu.Unlock()
+
+	job := &MediaJob{JobID: "job-x", Operation: "scene_detect", Status: "running"}
+	mediaMu.Lock()
+	mediaJobs["job-x"] = job
+	mediaMu.Unlock()
+
+	finishMediaJob(job, "cancelled", context.Canceled)
+
+	if job.Status != "cancelled" || job.FinishedAt.IsZero() {
+		t.Fatalf("job not landed in terminal state: %+v", job)
+	}
+	got, ok := lookupMediaJob("job-x")
+	if !ok || got != job {
+		t.Fatalf("finished job not findable in history: ok=%v", ok)
+	}
+	mediaMu.Lock()
+	_, active := mediaJobs["job-x"]
+	mediaMu.Unlock()
+	if active {
+		t.Fatal("finished job still in the active set")
+	}
+}
+
+func TestMediaHistoryIsBounded(t *testing.T) {
+	mediaMu.Lock()
+	mediaJobs = make(map[string]*MediaJob)
+	mediaCancels = make(map[string]context.CancelFunc)
+	mediaHistory = nil
+	mediaHistoryByID = make(map[string]*MediaJob)
+	mediaMu.Unlock()
+
+	for i := 0; i < mediaHistoryCap+5; i++ {
+		finishMediaJob(&MediaJob{JobID: "h" + strconv.Itoa(i), Status: "running"}, "done", nil)
+	}
+	mediaMu.Lock()
+	n := len(mediaHistory)
+	mediaMu.Unlock()
+	if n != mediaHistoryCap {
+		t.Fatalf("history len = %d, want cap %d", n, mediaHistoryCap)
+	}
+	if _, ok := lookupMediaJob("h0"); ok {
+		t.Fatal("oldest job should have been evicted")
+	}
+	if _, ok := lookupMediaJob("h" + strconv.Itoa(mediaHistoryCap+4)); !ok {
+		t.Fatal("newest job should be retained")
 	}
 }
