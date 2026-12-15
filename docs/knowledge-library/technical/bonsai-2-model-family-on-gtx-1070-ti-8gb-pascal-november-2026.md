@@ -70,6 +70,28 @@ generates at ~95 tok/s; bonsai-2:4b uses ~1,476 MiB VRAM at 4K context and
 generates at ~160 tok/s. Context, not weights, dominates memory — the 262K
 context KV cache far exceeds model weight size.
 
+**Measured on this rig** (GTX 1070 Ti, 8 GB VRAM, Pascal sm_61, Ollama 0.40.22,
+2026-12-15): `packages/backend/tests/bench_bonsai_perf.py` — cold load via
+`/api/generate` with `think: false`, `num_ctx 8192`, 512-token generation cap,
+peak VRAM via `nvidia-smi`.
+
+| Metric | bonsai-2:9b | bonsai-2:4b |
+|--------|-------------|-------------|
+| Peak VRAM | 5,056 MiB | 3,434 MiB |
+| VRAM delta (cold load) | +3,924 MiB | +2,324 MiB |
+| Short prompt (24 tok) processing | 82.4 tok/s | 181.3 tok/s |
+| Short prompt eval | 31.6 tok/s | 49.5 tok/s |
+| Short prompt wall (incl. cold load) | 18.8 s | 9.7 s |
+| Long prompt (512 tok gen) eval | 32.2 tok/s | 50.2 tok/s |
+| Long prompt overall | 31.7 tok/s | 49.4 tok/s |
+| Long prompt wall | 16.2 s | 10.4 s |
+
+**Interpretation:** The short-prompt wall time includes cold-load (model not
+resident), so the long-prompt numbers better represent steady-state
+performance. bonsai-2:4b is ~1.6x faster than bonsai-2:9b on generation and
+uses ~32% less VRAM. Both fit comfortably on the 8 GB card with headroom for
+concurrent workloads (e.g., ComfyUI offloaded first).
+
 **Ollama invocation:** `ollama run hf.co/prism-ml/Ternary-Bonsai-2-{SIZE}-gguf:{packing}` — e.g.
 `ollama run hf.co/prism-ml/Ternary-Bonsai-2-9B-gguf:Q2_0`. The Ollama
 distribution bundles language model + vision projector together.

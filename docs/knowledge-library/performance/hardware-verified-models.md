@@ -8,7 +8,7 @@ aliases:
   - 8GB VRAM Models
 cssclasses:
   - performance-guide
-date: 2026-11-12
+date: 2026-12-15
 type: entity
 ---
 
@@ -285,4 +285,41 @@ For structure/pose guidance on AnimateDiff clips:
 
 ---
 
-_Last updated: 2026-11-12_
+## 9. Bonsai 2 (9B / 4B) — Verified on the GTX 1070 Ti (2026-12-15)
+
+**What it is:** PrismML's Ternary Bonsai 2 — ternary rebuilds of Qwen3.5-9B and
+Qwen3.5-4B, Apache 2.0, installed via Ollama (`bonsai-2:9b`, `bonsai-2:4b`).
+Ollama bundles language model + vision projector, so reported Ollama size
+(3.2 GB / 1.6 GB) exceeds the language-only GGUF file size. Thinking capable.
+
+**Measured on this hardware (GTX 1070 Ti 8 GB, Pascal):**
+`/api/generate`, `think: false`, `num_ctx 8192`, 512-token generation cap,
+peak VRAM via `nvidia-smi`, benchmark script at
+`packages/backend/tests/bench_bonsai_perf.py`.
+
+| Metric | bonsai-2:9b | bonsai-2:4b |
+|--------|-------------|-------------|
+| Peak VRAM | 5,056 MiB | 3,434 MiB |
+| VRAM delta (cold load) | +3,924 MiB | +2,324 MiB |
+| Short prompt (24 tok) processing | 82.4 tok/s | 181.3 tok/s |
+| Short prompt eval | 31.6 tok/s | 49.5 tok/s |
+| Short prompt wall (incl. cold load) | 18.8 s | 9.7 s |
+| Long prompt (512 tok gen) eval | 32.2 tok/s | 50.2 tok/s |
+| Long prompt overall | 31.7 tok/s | 49.4 tok/s |
+| Long prompt wall | 16.2 s | 10.4 s |
+
+**Interpretation:** Short-prompt wall time includes cold-load (model not
+resident); long-prompt numbers better represent steady-state performance.
+bonsai-2:4b is ~1.6x faster than bonsai-2:9b on generation and uses ~32% less
+VRAM. Both fit comfortably on the 8 GB card with headroom for concurrent
+workloads (e.g., ComfyUI offloaded first). bonsai-2:9b at ~5 GB peak VRAM
+leaves ~3 GB headroom — consistent with the ~4 GB budget documented in
+`docs/knowledge-library/technical/bonsai-2-model-family-on-gtx-1070-ti-8gb-pascal-november-2026.md`.
+
+**Skill-routing eval** (2026-11-29, 40 cases): bonsai-2:9b 97.5%, bonsai-2:4b
+87.5%. Vision test (2026-12-15): both 3/3 on PNG, WebP, JPG via
+`test_ollama_vision_live.py`.
+
+---
+
+_Last updated: 2026-12-15_
