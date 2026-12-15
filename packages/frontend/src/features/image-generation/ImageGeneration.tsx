@@ -405,6 +405,21 @@ const presets: GenerationPreset[] = [
     color: "cyan",
   },
   {
+    id: "pony",
+    name: "Pony Diffusion V6 XL",
+    description: "Tuned for Pony Diffusion V6 XL — CLIP Skip 2, Danbooru tags",
+    icon: <Zap size={16} />,
+    settings: {
+      steps: 28,
+      cfgScale: 6.0,
+      width: 832,
+      height: 1216,
+      sampler: "Euler a",
+      scheduler: "normal",
+    },
+    color: "purple",
+  },
+  {
     id: "landscape",
     name: "Landscape",
     description: "768 x 512 — wide images",

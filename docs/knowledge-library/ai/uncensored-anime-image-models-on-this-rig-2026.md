@@ -33,6 +33,7 @@ checkpoint at all.
 | `flux1-dev` / `flux1-schnell` GGUF | FLUX.1 | No | General-quality lanes; not anime, no uncensored label recorded here | [[comfyui-workflows]] coverage matrix |
 | `flux-2-klein-4b-Q4_K_M` GGUF | FLUX.2 | No | Compact draft lane; not anime | [[comfyui-workflows]] live inventory (T-PLT-163) |
 | FLUX 3 Image Klein int8 | FLUX 3 | No | Editor / multi-reference model; not anime | [[comfyui-workflows]] installed-models table (added 2026-12-03) |
+| `pony-diffusion-v6-xl` | SDXL anime | Yes | **Uncensored, installed 2026-12-15** — PurpleSmartAI SDXL fine-tune, 6.94 GB fp16, installed to `ComfyUI/models/checkpoints/pony-diffusion-v6-xl.safetensors`. Strongest LoRA ecosystem of any 2026 anime checkpoint. Requires CLIP Skip 2. See [[pony-diffusion-v6-xl-prompting-guide-2026]] for prompting. | Local install verified; architecture confirmed SDXL |
 | `v1-5-pruned-emaonly` | SD 1.5 base | No | Not an anime model. AnimateDiff base only, excluded from txt2img by `is_txt2img_checkpoint()` | [[comfyui-workflows]] live inventory + settled lanes |
 | `triposr.ckpt` | 3D reconstruction | — | **Not an image checkpoint.** Lives in `checkpoints/` only because `gen3d_service.py` references it by path; excluded from the image selector by `is_image_checkpoint()` | [[comfyui-workflows]] live inventory |
 
@@ -166,5 +167,6 @@ Notes:
 
 - [[danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026|danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026]] :see-also
 - [[illustrious-xl-v2-0-prompting-guide-2026|illustrious-xl-v2-0-prompting-guide-2026]] :see-also — Illustrious XL v2.0 prompting guide (hybrid tag+NLP dialect, CFG sweet spot, negative prompt behavior)
+- [[pony-diffusion-v6-xl-prompting-guide-2026|pony-diffusion-v6-xl-prompting-guide-2026]] :see-also — Pony Diffusion V6 XL prompting guide (Danbooru tags, CLIP Skip 2, score_ quality prefix, rating tags)
 - [[prompting-guide-for-local-gguf-image-models-flux-1-schnell-and-sd3-5-turbo-2026|prompting-guide-for-local-gguf-image-models-flux-1-schnell-and-sd3-5-turbo-2026]] :see-also
 - [[running-video-image-and-3d-gen-models-on-gtx-1070-ti-8gb-pascal-november-2026|running-video-image-and-3d-gen-models-on-gtx-1070-ti-8gb-pascal-november-2026]] :see-also

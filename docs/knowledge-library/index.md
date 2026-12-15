@@ -220,6 +220,7 @@ date: 2026-09-30
 - [[danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026|Danbooru Tags]] — Danbooru: The Tag Vocabulary Behind Anime Diffusion Models
 - [[animagine-xl-4-0-tag-reference-order-rating-score-and-temporal-tags-2026|Animagine XL Tag Guide]] — Animagine XL 4.0 Tag Reference: Order, Rating, Score and Temporal Tags
 - [[illustrious-xl-v2-0-prompting-guide-2026|Illustrious XL Prompting]] — Illustrious XL v2.0 Prompting Guide: Hybrid Tag+NLP Dialect, CFG Sweet Spot, Negative Prompts
+- [[pony-diffusion-v6-xl-prompting-guide-2026|Pony Diffusion V6 XL Prompting]] — Pony Diffusion V6 XL Prompting Guide: Danbooru Tags, CLIP Skip 2, score_ Quality Prefix, Rating Tags
 - [[defect-analysis-for-ai-generated-images-multi-pass-vision-qa-2026|AI Image Defect Analysis]] — Defect Analysis for AI-Generated Images: Multi-Pass Vision QA
 - [[owner-judgment-pack-for-small-models-2026|Owner Judgment Pack for Small Models]] — Owner Judgment Pack for Small Models
 - [[musetalk-quality-and-stylized-lip-sync-options-2026|MuseTalk lip sync quality]] — MuseTalk Quality and Stylized Lip-Sync Options 2026
@@ -293,7 +294,7 @@ date: 2026-09-30
 || `#platform/*` | Platform-specific integrations | 18 documents |
 || `#creative/*` | Design, effects & visualization | 45 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
-|| `#ai/*` | AI models, training & ML | 34 documents |
+|| `#ai/*` | AI models, training & ML | 35 documents |
 || `#research/*` | Industry trends & analysis | 27 documents |
 
 ### Cross-Cutting Tags
