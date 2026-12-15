@@ -151,6 +151,16 @@
       "enabled": false,
       "timeout": 60000,
       "security_note": "Official Upstash Context7 MCP. Library documentation lookup and version resolution. Enable for API/docs lookup. Maintained by Upstash."
+    },
+    "godot": {
+      "type": "local",
+      "command": [
+        "uvx",
+        "godot-editor-mcp"
+      ],
+      "enabled": true,
+      "timeout": 120000,
+      "security_note": "Godot Editor MCP (hybridindie/godot-mcp 2026.12.11). Local-only, drives Godot 4.8 editor. Addon installed in projects/godot-scratch-test/addons/godot_mcp/. Enable addon in Godot Project Settings -> Plugins before connecting."
     }
   }
 }

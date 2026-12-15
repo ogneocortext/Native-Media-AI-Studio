@@ -541,3 +541,15 @@ tools/go-studio/*.exe
 
 # Local Godot editor binaries (owner-local toolchain, never commit)
 Godot_v4.8-stable_win64.exe/
+
+# Godot editor cache (regenerable — never commit)
+.godot/
+
+# Godot unique ID files (regenerable — never commit)
+*.uid
+
+# Godot MCP tooling and server addon (machine-local, never commit)
+# Custom Godot MCP client scripts and the Godot Editor MCP server addon are owner-local tooling; they are not pushed to remote.
+godot_mcp_*.py
+projects/godot-scratch-test/addons/godot_mcp/
+projects/godot-scratch-test/godot_mcp_addon.zip

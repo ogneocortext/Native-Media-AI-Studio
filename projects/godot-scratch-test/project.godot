@@ -1,0 +1,9 @@
+application/config/name = "Godot Scratch Test"
+application/main_scene = "res://PlaytestMain.tscn"
+rendering/quality/driver/driver_name = "OpenGL3"
+
+[editor_plugins]
+"res://addons/godot_mcp/godot_mcp.gd" = true
+
+[autoload]
+McpRuntimeProbe = "res://addons/godot_mcp/mcp_runtime_probe.gd"
