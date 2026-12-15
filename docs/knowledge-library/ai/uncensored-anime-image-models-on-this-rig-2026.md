@@ -165,5 +165,6 @@ Notes:
 ## Related
 
 - [[danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026|danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026]] :see-also
+- [[illustrious-xl-v2-0-prompting-guide-2026|illustrious-xl-v2-0-prompting-guide-2026]] :see-also — Illustrious XL v2.0 prompting guide (hybrid tag+NLP dialect, CFG sweet spot, negative prompt behavior)
 - [[prompting-guide-for-local-gguf-image-models-flux-1-schnell-and-sd3-5-turbo-2026|prompting-guide-for-local-gguf-image-models-flux-1-schnell-and-sd3-5-turbo-2026]] :see-also
 - [[running-video-image-and-3d-gen-models-on-gtx-1070-ti-8gb-pascal-november-2026|running-video-image-and-3d-gen-models-on-gtx-1070-ti-8gb-pascal-november-2026]] :see-also
