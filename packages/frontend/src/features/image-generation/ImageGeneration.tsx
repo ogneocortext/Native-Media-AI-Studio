@@ -31,6 +31,8 @@ import {
   Crown,
   SkipForward,
   StopCircle,
+  CheckCircle,
+  AlertTriangle,
 } from "lucide-react";
 import {
   Card,
@@ -544,6 +546,11 @@ export function ImageGeneration() {
   const [models, setModels] = useState<CheckpointModel[]>([]);
   const [loadingModels, setLoadingModels] = useState(true);
   const [loras, setLoras] = useState<string[]>([]);
+  const [loraDownloadInput, setLoraDownloadInput] = useState("");
+  const [loraDownloadStatus, setLoraDownloadStatus] = useState<
+    "idle" | "downloading" | "success" | "error"
+  >("idle");
+  const [loraDownloadMessage, setLoraDownloadMessage] = useState("");
   const [comfyUiStatus, setComfyUiStatus] = useState<{ running: boolean; port?: number } | null>(
     null,
   );
@@ -708,6 +715,62 @@ export function ImageGeneration() {
         void 0;
       });
   }, []);
+
+  // Download a LoRA from Civitai into ComfyUI's loras folder
+  const downloadLora = async () => {
+    const input = loraDownloadInput.trim();
+    if (!input) return;
+
+    setLoraDownloadStatus("downloading");
+    setLoraDownloadMessage("");
+
+    // Detect if input is a bare model version ID (digits only) or a full URL
+    const isVersionId = /^\d+$/.test(input);
+    const body = isVersionId
+      ? { model_version_id: parseInt(input, 10) }
+      : { url: input };
+
+    try {
+      const res = await fetch("/api/integrations/comfyui/loras/download", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as {
+          detail?: string;
+        };
+        throw new Error(err.detail ?? `HTTP ${res.status}`);
+      }
+
+      const result = (await res.json()) as {
+        filename: string;
+        size_mb: number;
+        path: string;
+        url: string;
+      };
+      setLoraDownloadStatus("success");
+      setLoraDownloadMessage(
+        `Downloaded "${result.filename}" (${result.size_mb} MB). Refreshing list…`,
+      );
+
+      // Refresh the LoRA list so the new one appears in the picker
+      const listRes = await fetch("/api/integrations/comfyui/loras");
+      if (listRes.ok) {
+        const listData = (await listRes.json()) as { loras?: string[] };
+        if (listData.loras?.length) setLoras(listData.loras);
+      }
+
+      // Auto-select the downloaded LoRA
+      setOptions((prev) => ({ ...prev, loraName: result.filename }));
+    } catch (err) {
+      setLoraDownloadStatus("error");
+      setLoraDownloadMessage(
+        err instanceof Error ? err.message : "Download failed",
+      );
+    }
+  };
 
   useEffect(() => {
     if (models.length > 0 && !options.model) {
@@ -1309,6 +1372,55 @@ export function ImageGeneration() {
             {loras.length === 0 && (
               <div className="text-sm text-muted py-2">No LoRAs found in the loras folder</div>
             )}
+          </Card>
+
+          {/* LoRA download from Civitai */}
+          <Card title="Download LoRA from Civitai" icon={<Download size={18} />}>
+            <p className="text-xs text-muted mb-3">
+              Paste a Civitai model version ID (digits only) or a full download URL.
+              LoRAs are saved to ComfyUI's loras folder and appear in the picker above.
+              Some creators require login — those will return a 401.
+            </p>
+            <div className="space-y-3">
+              <div className="grid grid-2 gap-3">
+                <input
+                  className="input"
+                  value={loraDownloadInput}
+                  onChange={(e) => setLoraDownloadInput(e.target.value)}
+                  placeholder="e.g. 750428 or https://civitai.com/api/download/models/750428"
+                />
+                <button
+                  className="btn btn-primary"
+                  disabled={loraDownloadStatus === "downloading" || !loraDownloadInput.trim()}
+                  onClick={() => {
+                    void downloadLora();
+                  }}
+                >
+                  {loraDownloadStatus === "downloading" ? (
+                    <>
+                      <LoadingSpinner size="sm" /> Downloading…
+                    </>
+                  ) : (
+                    "Download"
+                  )}
+                </button>
+              </div>
+              {loraDownloadStatus === "success" && (
+                <div className="flex items-center gap-2 text-xs text-success">
+                  <CheckCircle size={14} /> {loraDownloadMessage}
+                </div>
+              )}
+              {loraDownloadStatus === "error" && (
+                <div className="flex items-center gap-2 text-xs text-destructive">
+                  <AlertTriangle size={14} /> {loraDownloadMessage}
+                </div>
+              )}
+              {loraDownloadStatus === "idle" && loraDownloadInput.trim() && (
+                <div className="text-xs text-muted">
+                  Civitai model version IDs are digits only. Full download URLs also work.
+                </div>
+              )}
+            </div>
           </Card>
 
           {/* Error — offers a next action, never a dead end */}

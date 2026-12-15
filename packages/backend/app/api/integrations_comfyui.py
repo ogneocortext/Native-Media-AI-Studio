@@ -146,6 +146,87 @@ async def list_comfyui_loras() -> dict:
     }
 
 
+@router.post("/comfyui/loras/download")
+async def download_comfyui_lora(request: Request) -> dict:
+    """Download a LoRA from Civitai into ComfyUI's loras folder.
+
+    Accepts either:
+    - {"model_version_id": 12345} — Civitai model version ID
+    - {"url": "https://civitai.com/api/download/models/12345"} — direct download URL
+
+    Returns the saved filename and size. Civitai creators can require login;
+    those LoRAs return a 401.
+    """
+    import re
+
+    body = await request.json()
+    model_version_id = body.get("model_version_id")
+    url = body.get("url")
+
+    if not model_version_id and not url:
+        raise HTTPException(status_code=400, detail="Either model_version_id or url is required")
+
+    if model_version_id:
+        url = f"https://civitai.com/api/download/models/{model_version_id}"
+
+    comfyui_models_dir = _cu.resolve_models_dir()
+    lora_dir = comfyui_models_dir / "loras" if comfyui_models_dir else None
+
+    if lora_dir is None:
+        raise HTTPException(status_code=500, detail="ComfyUI models directory not found")
+
+    lora_dir.mkdir(parents=True, exist_ok=True)
+
+    async with aiohttp.ClientSession() as session:
+        async with session.get(url, headers={"User-Agent": "Mozilla/5.0"}) as resp:
+            if resp.status == 401:
+                raise HTTPException(
+                    status_code=401,
+                    detail="Civitai requires login for this LoRA (creator gated download)",
+                )
+            if resp.status != 200:
+                raise HTTPException(status_code=resp.status, detail=f"Download failed: HTTP {resp.status}")
+
+            # Get filename from Content-Disposition header
+            filename = None
+            cd = resp.headers.get("Content-Disposition", "")
+            if cd:
+                match = re.search(r'filename[^;=\n]*=(([\'"])(.*?)\2|[^\n;]*)', cd)
+                if match:
+                    filename = match.group(3) or match.group(1)
+
+            if not filename:
+                filename = url.split("/")[-1].split("?")[0]
+                if not filename or not filename.endswith((".safetensors", ".ckpt")):
+                    filename = f"lora_{model_version_id or 'unknown'}.safetensors"
+
+            # Sanitize filename
+            filename = "".join(c for c in filename if c.isalnum() or c in "._- ")
+
+            out_path = lora_dir / filename
+
+            # Avoid overwriting existing files
+            counter = 1
+            stem = out_path.stem
+            suffix = out_path.suffix
+            while out_path.exists():
+                out_path = lora_dir / f"{stem}_{counter}{suffix}"
+                counter += 1
+
+            total = 0
+            with open(out_path, "wb") as f:
+                async for chunk in resp.content.read_chunked():
+                    f.write(chunk)
+                    total += len(chunk)
+
+            return {
+                "filename": out_path.name,
+                "path": str(out_path),
+                "size_mb": round(total / 1e6, 1),
+                "url": url,
+            }
+
+
 def _scan_gguf_image_models(models_dir) -> list[str]:
     """GGUF UNet weights usable for still-image txt2img.
 
