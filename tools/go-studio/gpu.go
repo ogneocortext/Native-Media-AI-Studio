@@ -15,7 +15,8 @@ package main
 // Power fields parse "[N/A]"/"N/A" as null rather than failing.
 //
 // Routes: GET /api/health, GET /version, GET /api/gpu/latest,
-// GET /api/gpu/history?seconds=N&limit=N.
+// GET /api/gpu/history?seconds=N&limit=N,
+// GET /api/gpu/summary?minutes=N (window avg/max aggregates).
 // Config: GO_GPU_PORT (default 3854), GPU_POLL_MS (default 2000),
 // GPU_HISTORY_CAP (default 8192 samples ~= 4.5 h at 2 s),
 // NVIDIA_SMI (path override).
@@ -249,6 +250,61 @@ func gpuPayload() map[string]any {
 	return payload
 }
 
+// gpuAgg is one field's average/maximum over a summary window. Nil
+// fields mean no sample in the window carried that reading.
+type gpuAgg struct {
+	Avg *float64 `json:"avg"`
+	Max *float64 `json:"max"`
+}
+
+func aggGPUField(samples []gpuSample, get func(*gpuSample) *float64) gpuAgg {
+	var sum, max float64
+	n := 0
+	for i := range samples {
+		v := get(&samples[i])
+		if v == nil {
+			continue
+		}
+		if n == 0 || *v > max {
+			max = *v
+		}
+		sum += *v
+		n++
+	}
+	if n == 0 {
+		return gpuAgg{}
+	}
+	avg := sum / float64(n)
+	return gpuAgg{Avg: &avg, Max: &max}
+}
+
+// summarizeGPU reduces the ring buffer to window aggregates so a
+// consumer asking "how hot / how loaded was the last N minutes" does
+// not re-derive it from raw samples. The backend's gpu_telemetry table
+// remains the persisted history; this is a live read model only.
+func summarizeGPU(samples []gpuSample, minutes int) map[string]any {
+	cutoff := time.Now().Add(-time.Duration(minutes) * time.Minute).UnixMilli()
+	window := make([]gpuSample, 0, len(samples))
+	for _, s := range samples {
+		if s.TsMs >= cutoff {
+			window = append(window, s)
+		}
+	}
+	out := map[string]any{
+		"minutes": minutes,
+		"samples": len(window),
+		"temp_c": aggGPUField(window, func(s *gpuSample) *float64 { return s.TempC }),
+		"gpu_util": aggGPUField(window, func(s *gpuSample) *float64 { return s.GpuUtil }),
+		"mem_used_mb": aggGPUField(window, func(s *gpuSample) *float64 { return s.MemUsedMb }),
+		"power_draw_w": aggGPUField(window, func(s *gpuSample) *float64 { return s.PowerDrawW }),
+	}
+	if len(window) > 0 {
+		latest := window[len(window)-1]
+		out["latest"] = &latest
+	}
+	return out
+}
+
 func gpuMux() *http.ServeMux {
 	mux := http.NewServeMux()
 
@@ -308,6 +364,23 @@ func gpuMux() *http.ServeMux {
 			"count":   len(out),
 			"seconds": seconds,
 		})
+	}))
+
+	mux.HandleFunc("GET /api/gpu/summary", cors(func(w http.ResponseWriter, r *http.Request) {
+		minutes := 10
+		if v := r.URL.Query().Get("minutes"); v != "" {
+			if n, err := strconv.Atoi(v); err == nil && n > 0 {
+				minutes = n
+			}
+		}
+		if minutes > 240 {
+			minutes = 240
+		}
+		gpu.mu.RLock()
+		samples := make([]gpuSample, len(gpu.samples))
+		copy(samples, gpu.samples)
+		gpu.mu.RUnlock()
+		writeJSON(w, http.StatusOK, summarizeGPU(samples, minutes))
 	}))
 
 	return mux

@@ -222,3 +222,41 @@ func TestDeliverWithRetryGivesUp(t *testing.T) {
 		t.Fatalf("post called %d times, want 3", calls)
 	}
 }
+
+func f64(v float64) *float64 { return &v }
+
+func TestSummarizeGPUAggregatesWindow(t *testing.T) {
+	now := time.Now().UnixMilli()
+	samples := []gpuSample{
+		{TsMs: now - 20*60*1000, TempC: f64(99), GpuUtil: f64(99)}, // outside a 10-minute window
+		{TsMs: now - 60 * 1000, TempC: f64(40), GpuUtil: f64(10), MemUsedMb: f64(1000), PowerDrawW: f64(50)},
+		{TsMs: now - 30 * 1000, TempC: f64(60), GpuUtil: f64(30), MemUsedMb: f64(3000), PowerDrawW: nil},
+		{TsMs: now, TempC: f64(50), GpuUtil: f64(20), MemUsedMb: f64(2000), PowerDrawW: f64(70)},
+	}
+	out := summarizeGPU(samples, 10)
+	if out["samples"] != 3 {
+		t.Fatalf("samples = %v, want 3 (oldest sample outside the window)", out["samples"])
+	}
+	temp := out["temp_c"].(gpuAgg)
+	if temp.Avg == nil || *temp.Avg != 50 || temp.Max == nil || *temp.Max != 60 {
+		t.Fatalf("temp agg = %+v, want avg 50 max 60", temp)
+	}
+	power := out["power_draw_w"].(gpuAgg)
+	if power.Avg == nil || *power.Avg != 60 || power.Max == nil || *power.Max != 70 {
+		t.Fatalf("power agg = %+v, want avg 60 max 70 (nil sample skipped)", power)
+	}
+	if _, ok := out["latest"]; !ok {
+		t.Fatal("summary should carry the latest sample")
+	}
+}
+
+func TestSummarizeGPUEmptyWindow(t *testing.T) {
+	out := summarizeGPU(nil, 10)
+	if out["samples"] != 0 {
+		t.Fatalf("samples = %v, want 0", out["samples"])
+	}
+	temp := out["temp_c"].(gpuAgg)
+	if temp.Avg != nil || temp.Max != nil {
+		t.Fatalf("empty window should give nil aggregates, got %+v", temp)
+	}
+}

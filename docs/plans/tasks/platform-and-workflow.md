@@ -3914,7 +3914,8 @@ Rules: `docs/plans/tasks/README.md`
 
 ## T-PLT-189: GPU mirror serves raw samples only; add window aggregates
 
-- Status: todo
+- Status: done
+- Evidence (2026-12-15, Maya): GET /api/gpu/summary?minutes=N (default 10, clamped to 240) returns the window sample count, the latest sample, and avg/max aggregates for temp_c, gpu_util, mem_used_mb and power_draw_w computed from the ring buffer (nil readings skipped; empty window yields null aggregates). gpu.go's CRLF style was preserved via a write_text_like patch (74 insertions, 1 deletion). Verified: go build/vet/test (13 tests incl. window math and the empty window) and GOOS=windows build pass; a live smoke run served the summary in the correct shape (null aggregates in the VM, which has no NVIDIA GPU; the math is unit-tested with synthetic samples). Goes live on the owner's next sidecar rebuild/restart.
 - Goal: go-gpu exposes latest + raw history; every consumer wanting "max VRAM in the last 10 minutes" re-derives it. Add GET /api/gpu/summary?minutes=N returning current plus avg/max for temp, util, memory used and power over the window, computed from the ring buffer. The backend remains the persisted-history source of truth; VRAM lifecycle ownership does not move. Source: Grok consult round, 2026-12-15 (ranked #6).
 - Files: `tools/go-studio/gpu.go`, `tools/go-studio/main_test.go`, `docs/plans/tasks/platform-and-workflow.md` (this entry), `tools/model-reliability/observed.jsonl`
 - Acceptance: `go build`/`go vet`/`go test` pass plus Windows cross-compile; aggregate math covered by a unit test over synthetic samples; scoped check-all passes.
