@@ -60,6 +60,7 @@ router = APIRouter(prefix="/api/outputs", tags=["Outputs"])
 async def list_outputs(
     file_type: str | None = Query(None, description="Filter by file type (image, video, audio)"),
     search: str | None = Query(None, description="Search in filename and metadata"),
+    model: str | None = Query(None, description="Filter by generation model (matches metadata.model)"),
     date_from: str | None = Query(None, description="Filter by creation date from (ISO format)"),
     date_to: str | None = Query(None, description="Filter by creation date to (ISO format)"),
     limit: int = Query(200, ge=1, le=500, description="Maximum number of results"),
@@ -98,6 +99,15 @@ async def list_outputs(
             for o in all_outputs
             if search_lower in o.filename.lower()
             or (o.metadata and search_lower in str(o.metadata).lower())
+        ]
+
+    # Model filter — matches metadata.model from sidecar metadata
+    if model:
+        model_lower = model.lower()
+        all_outputs = [
+            o
+            for o in all_outputs
+            if o.metadata and model_lower in str(o.metadata.get("model", "")).lower()
         ]
 
     # Date filters
@@ -245,7 +255,7 @@ def find_duplicate_groups(outputs: list[OutputFile]) -> list[dict]:
 
 @router.get("/duplicates/groups")
 async def list_duplicate_groups(
-    quick: bool = Query(
+    quick: bool = Query(  # noqa: FBT001 — legacy call shape for duplicate panel
         default=True,
         description="Accepted for the panel's call shape; grouping is always size-first",
     ),

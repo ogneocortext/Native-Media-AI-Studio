@@ -7,6 +7,7 @@ export interface FilterState {
   query: string;
   fileType: string;
   tagFilter: string | null;
+  modelFilter: string | null;
   sortBy: "name" | "size" | "date";
   sortOrder: "asc" | "desc";
 }
@@ -118,6 +119,32 @@ export function FilterBar({ filter, tags, onChange, hideFileTypeFilter = false }
               </option>
             ))}
           </select>
+        </label>
+
+        {/* Model — filters by the generation model stored in sidecar metadata. */}
+        <label className="flex items-center gap-1.5">
+          <span className="text-xs text-muted">Model</span>
+          <input
+            type="text"
+            placeholder="Model name…"
+            value={filter.modelFilter ?? ""}
+            onChange={(e) =>
+              onChange({
+                ...filter,
+                modelFilter: e.target.value === "" ? null : e.target.value,
+              })
+            }
+            className={DS.inputSm}
+          />
+          {filter.modelFilter && (
+            <button
+              onClick={() => onChange({ ...filter, modelFilter: null })}
+              className="text-muted hover:text-white shrink-0"
+              title="Clear model filter"
+            >
+              <X size={14} />
+            </button>
+          )}
         </label>
 
         {/* Sort — field plus direction in words */}

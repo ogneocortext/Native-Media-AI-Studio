@@ -9,14 +9,17 @@ registers these via _task_manager.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import shutil
 import time
+from datetime import datetime
 
 from ..adapters.registry import adapter_registry
 from ..core import comfyui_client as _cu
 from ..core.event_bus import HealthEventData, event_bus
 from ..core.logging_config import structured_logger
+from ..core.paths import comfyui_output_dir
 from ..diagnostics.health import health_monitor
 from ..queue.manager import queue_manager
 
@@ -377,6 +380,132 @@ class SupervisedTaskManager:
 _task_manager = SupervisedTaskManager()
 
 
+# ---------------------------------------------------------------------------
+# ComfyUI image sidecar writing
+# ---------------------------------------------------------------------------
+
+_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
+
+
+def _extract_model_from_workflow(prompt_data: dict) -> str | None:
+    """Extract the generation model name from a ComfyUI workflow's stored prompt.
+
+    Looks at ``CheckpointLoaderSimple`` (``ckpt_name``), ``UNETLoader`` and
+    ``UnetLoaderGGUF`` (``unet_name``) node inputs, in that order. Returns the
+    first match or ``None``.
+    """
+    if not isinstance(prompt_data, dict):
+        return None
+    for _node_id, node in prompt_data.items():
+        if not isinstance(node, dict):
+            continue
+        class_type = node.get("class_type", "")
+        inputs = node.get("inputs", {})
+        if not isinstance(inputs, dict):
+            continue
+        if class_type == "CheckpointLoaderSimple":
+            ckpt = inputs.get("ckpt_name")
+            if ckpt:
+                return str(ckpt)
+        if class_type in ("UNETLoader", "UnetLoaderGGUF"):
+            unet = inputs.get("unet_name")
+            if unet:
+                return str(unet)
+    return None
+
+
+def _is_image_output(output: dict) -> bool:
+    """True if a ComfyUI history output entry carries image data."""
+    return isinstance(output, dict) and "images" in output
+
+
+def _write_comfyui_image_sidecars(
+    prompt_id: str, base_url: str
+) -> list[str]:
+    """Write sidecar JSON files for a completed ComfyUI image generation.
+
+    Fetches ComfyUI history for ``prompt_id``, extracts the generation model
+    name from the stored workflow and the output image filenames from history
+    outputs, then writes a ``<image>.json`` sidecar next to each output image
+    in ComfyUI's output directory.
+
+    Returns the list of sidecar paths that were written.
+    """
+    import urllib.error
+    import urllib.request
+
+    written: list[str] = []
+    comfy_out = comfyui_output_dir()
+    if not comfy_out or not comfy_out.exists():
+        return written
+
+    try:
+        with urllib.request.urlopen(
+            f"{base_url}/history/{prompt_id}", timeout=10
+        ) as resp:
+            history = json.loads(resp.read().decode("utf-8"))
+    except (urllib.error.URLError, OSError, json.JSONDecodeError, ValueError):
+        return written
+
+    entry = history.get(prompt_id) if isinstance(history, dict) else None
+    if not isinstance(entry, dict):
+        return written
+
+    prompt_data = entry.get("prompt", {})
+    model_name = _extract_model_from_workflow(prompt_data)
+
+    outputs = entry.get("outputs", {}) or {}
+    for _node_id, output in outputs.items():
+        if not _is_image_output(output):
+            continue
+        images = output.get("images", [])
+        if not isinstance(images, list):
+            continue
+        for img in images:
+            if not isinstance(img, dict):
+                continue
+            filename = img.get("filename")
+            if not filename:
+                continue
+            # ComfyUI output images live in comfyui_output_dir/ (or subdirs).
+            # Search for the file there.
+            image_path = None
+            for candidate in comfy_out.rglob(filename):
+                if candidate.is_file() and candidate.suffix.lower() in _IMAGE_EXTS:
+                    image_path = candidate
+                    break
+            if image_path is None:
+                continue
+            sidecar_path = image_path.with_suffix(".json")
+            if sidecar_path.exists():
+                continue  # Don't clobber an existing sidecar
+            sidecar_data = {
+                "prompt_id": prompt_id,
+                "model": model_name or "default",
+                "source": "comfyui",
+                "generation_time": datetime.now().isoformat(),
+                "seed": img.get("seed"),
+                "subfolder": img.get("subfolder", ""),
+                "type": img.get("type", "output"),
+            }
+            try:
+                with open(sidecar_path, "w", encoding="utf-8") as f:
+                    json.dump(sidecar_data, f, indent=2)
+                written.append(str(sidecar_path))
+                logger.info(
+                    "ComfyUI image sidecar written",
+                    prompt_id=prompt_id,
+                    image=filename,
+                    model=model_name,
+                )
+            except OSError as exc:
+                logger.warning(
+                    "Failed to write ComfyUI sidecar for %s: %s",
+                    image_path, exc,
+                )
+    return written
+
+
 async def comfyui_completion_watcher() -> None:
     """Periodically scan active 3D prompt_ids for terminal state.
 
@@ -473,6 +602,18 @@ async def comfyui_completion_watcher() -> None:
                     if in_history:
                         # Terminal state in history
                         await vram_manager.end_3d_generation()
+                        # Write sidecar metadata for image outputs so they
+                        # are model-attributed in the media library.
+                        if base_url:
+                            try:
+                                await asyncio.to_thread(
+                                    _write_comfyui_image_sidecars, prompt_id, base_url
+                                )
+                            except Exception as exc:  # noqa: BLE001
+                                logger.warning(
+                                    "ComfyUI sidecar write failed for %s: %s",
+                                    prompt_id, exc,
+                                )
                         async with _active_3d_prompts_lock:
                             _active_3d_prompts.discard(prompt_id)
                         logger.info(

@@ -39,11 +39,15 @@ export interface FilterState {
   query: string;
   fileType: string;
   tagFilter: string | null;
+  modelFilter: string | null;
   sortBy: "name" | "size" | "date";
   sortOrder: "asc" | "desc";
 }
 
-export function useMediaFiles(scope: MediaScope = "all") {
+export function useMediaFiles(
+  scope: MediaScope = "all",
+  modelFilter: string | null = null,
+) {
   const [files, setFiles] = useState<MediaFile[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,12 +63,14 @@ export function useMediaFiles(scope: MediaScope = "all") {
       // needs no gate logic of its own.
       const PAGE = 500;
       const listPath = scope === "nsfw" ? "/api/outputs/nsfw" : "/api/outputs";
+      const modelParam = modelFilter ? `&model=${encodeURIComponent(modelFilter)}` : "";
       const allRaw: Record<string, unknown>[] = [];
       let total = Infinity;
       while (allRaw.length < total) {
-        const res = await fetchWithTimeout(`${listPath}?limit=${PAGE}&offset=${allRaw.length}`, {
-          timeout: 15000,
-        });
+        const res = await fetchWithTimeout(
+          `${listPath}?limit=${PAGE}&offset=${allRaw.length}${modelParam}`,
+          { timeout: 15000 },
+        );
         if (!res.ok) throw new Error(`Failed to load files: ${res.status}`);
         const data = (await res.json()) as
           { outputs?: Record<string, unknown>[]; total?: number } | Record<string, unknown>[];
@@ -109,7 +115,7 @@ export function useMediaFiles(scope: MediaScope = "all") {
     } finally {
       setLoading(false);
     }
-  }, [scope]);
+  }, [scope, modelFilter]);
 
   useEffect(() => {
     void loadFiles();

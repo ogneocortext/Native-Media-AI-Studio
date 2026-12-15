@@ -74,6 +74,7 @@ interface StoredUi {
     query?: string;
     fileType?: string;
     tagFilter?: string | null;
+    modelFilter?: string | null;
     sortBy?: "name" | "size" | "date";
     sortOrder?: "asc" | "desc";
   };
@@ -85,8 +86,8 @@ function loadStoredUi(key: string): StoredUi {
   try {
     const raw = window.localStorage.getItem(key);
     if (!raw) return {};
-    const parsed = JSON.parse(raw) as StoredUi;
-    if (!parsed || typeof parsed !== "object") return {};
+    const parsed = JSON.parse(raw) as StoredUi | null;
+    if (!parsed) return {};
     if (parsed.pageSize !== undefined && ![25, 50, 100].includes(parsed.pageSize)) {
       delete parsed.pageSize;
     }
@@ -97,8 +98,6 @@ function loadStoredUi(key: string): StoredUi {
 }
 
 export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibraryViewProps) {
-  const { files: allFiles, loading: filesLoading, error, refetch: refetchFiles } =
-    useMediaFiles(scope);
   const {
     handleBulkDelete,
     handleRename,
@@ -142,15 +141,19 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
     query: string;
     fileType: string;
     tagFilter: string | null;
+    modelFilter: string | null;
     sortBy: "name" | "size" | "date";
     sortOrder: "asc" | "desc";
   }>({
     query: initialUi.filter?.query ?? "",
     fileType: defaultFileType !== "all" ? defaultFileType : (initialUi.filter?.fileType ?? "all"),
     tagFilter: initialUi.filter?.tagFilter ?? null,
+    modelFilter: initialUi.filter?.modelFilter ?? null,
     sortBy: initialUi.filter?.sortBy ?? "date",
     sortOrder: initialUi.filter?.sortOrder ?? "desc",
   });
+  const { files: allFiles, loading: filesLoading, error, refetch: refetchFiles } =
+    useMediaFiles(scope, filter.modelFilter);
   const [currentPage, setCurrentPage] = useState(1);
   const [view, setView] = useState<View>("library");
   const [viewMode, setViewMode] = useState<"grid" | "list">(initialUi.viewMode ?? "grid");
@@ -494,6 +497,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
     filter.query,
     filter.fileType,
     filter.tagFilter,
+    filter.modelFilter,
     filter.sortBy,
     filter.sortOrder,
     view,
@@ -579,6 +583,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
 
   const activeFilterParts: string[] = [];
   if (filter.query) activeFilterParts.push(`search "${filter.query}"`);
+  if (filter.modelFilter) activeFilterParts.push(`model "${filter.modelFilter}"`);
   if (filter.tagFilter) {
     const tagName = tags.find((t) => t.id === filter.tagFilter)?.name;
     activeFilterParts.push(tagName ? `tag "${tagName}"` : "a tag filter");
@@ -952,9 +957,9 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           isOpen
           onClose={() => setView("library")}
           trash={trash}
-          restoreTrashItem={handleRestoreTrashItem}
-          purgeTrashItem={handlePurgeTrashItem}
-          emptyTrash={handleEmptyTrash}
+          restoreTrashItem={(path) => void handleRestoreTrashItem(path)}
+          purgeTrashItem={(path) => void handlePurgeTrashItem(path)}
+          emptyTrash={() => void handleEmptyTrash()}
           // Restores/purges change the file listing too, not just org state.
           refetchOrg={() => {
             void refetchOrg();

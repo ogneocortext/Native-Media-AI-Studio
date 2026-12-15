@@ -23,6 +23,16 @@ export function useFileFilters(
       });
     }
 
+    // Filter by model — matches metadata.model from sidecar metadata
+    if (filter.modelFilter) {
+      const model = filter.modelFilter.toLowerCase();
+      filtered = filtered.filter(
+        (f) =>
+          typeof f.metadata.model === "string" &&
+          f.metadata.model.toLowerCase().includes(model),
+      );
+    }
+
     // Filter by file type (single combined filter). "other" means
     // anything that is not audio/video/image (e.g. "3d", "model").
     if (filter.fileType === "other") {
