@@ -102,13 +102,13 @@ owner picks it deliberately.
 
 | Checkpoint | Preset id | CFG | Steps | Sampler | Scheduler | Resolution | Rationale |
 |---|---|---|---|---|---|---|---|
-| `animagine-xl-4.0.safetensors` | `animagine` | 5.5 | 28 | DPM++ 2M Karras | karras | 832×1216 | SDXL anime primary lane; CFG 4–7 range, 5.5 mid-point per tag reference; 832×1216 @ 28 steps ≈ 7.5 GiB peak on 8 GB |
-| `Illustrious-XL-v2.0.safetensors` | `illustrious` | 4.5 | 30 | DPM++ 2M Karras | karras | 832×1216 | Lower CFG avoids Illustrious oversaturation; anatomy defects (merged arms, tube legs, mismatched eyes) improve below CFG 6 |
-| `flux1-dev-Q4_0.gguf` | `flux-dev` | 1.0 | 20 | Euler | normal | 1024×1024 | FLUX conditions through guidance embedding, not classic CFG; dev gets FluxGuidance(3.5); cfg passed is ignored |
-| `flux1-schnell-Q4_0.gguf` | `flux-schnell` | 1.0 | 4 | Euler | normal | 1024×1024 | Guidance-distilled; no FluxGuidance node; backend clamps steps > 8 to 8; extra steps burn VRAM/time |
+| `animagine-xl-4.0.safetensors` | `animagine` | 5.0 | 28 | Euler a | normal | 832×1216 | SDXL anime primary lane; CFG 4–7 range per tag reference; 5.0 avoids blown-out highlights seen at CFG 5.5; Euler a is the preferred SDXL sampler per model card; 832×1216 @ 28 steps ≈ 7.5 GiB peak on 8 GB |
+| `Illustrious-XL-v2.0.safetensors` | `illustrious` | 4.5 | 30 | Euler a | normal | 832×1216 | Lower CFG avoids Illustrious oversaturation; anatomy defects (merged arms, tube legs, mismatched eyes) improve below CFG 6; Euler a preferred sampler per model card; CFG sweet spot is 4.5–5 |
+| `flux1-dev-Q4_0.gguf` | `flux-dev` | 1.0 | 20 | Euler | simple | 1024×1024 | FLUX conditions through guidance embedding, not classic CFG; dev gets FluxGuidance(3.5); cfg passed is ignored; scheduler "simple" per official FLUX workflow |
+| `flux1-schnell-Q4_0.gguf` | `flux-schnell` | 1.0 | 4 | Euler | simple | 1024×1024 | Guidance-distilled; no FluxGuidance node; backend clamps steps > 8 to 8; scheduler "simple" per official FLUX workflow |
 | `sd3.5_large_turbo-Q4_0.gguf` | `sd35-turbo` | 1.2 | 4 | Euler | sgm_uniform | 1024×1024 | Official turbo guidance: steps=4, cfg=1.2; backend clamps CFG > 2.0; high CFG oversaturates |
-| `flux-2-klein-4b-Q4_K_M.gguf` | `flux2-klein` | 1.0 | 4 | Euler | normal | 1024×1024 | Compact distilled draft lane; cfg=1.0 with negative conditioning zeroed; 2.6 GB fits 8 GB Pascal |
-| `flux3-image-klein-int8-convrot.safetensors` | `flux3-klein` | 1.0 | 16 | Euler | normal | 768×768 | Editor/multi-ref model; 768×768 t2i verified; 1024 OOM'd under GPU contention |
+| `flux-2-klein-4b-Q4_K_M.gguf` | `flux2-klein` | 1.0 | 4 | Euler | Flux2Scheduler | 1024×1024 | Compact distilled draft lane; cfg=1.0 with negative conditioning zeroed; 2.6 GB fits 8 GB Pascal; Flux2Scheduler required for proper noise schedule |
+| `flux3-image-klein-int8-convrot.safetensors` | `flux3-klein` | 1.0 | 16 | Euler | simple | 768×768 | Editor/multi-ref model; 768×768 t2i verified; 1024 OOM'd under GPU contention |
 
 Verification: generate the same scene with each model using its tuned preset and compare against the head-to-head reference outputs `NativeMediaAI_00016_.png` (Animagine at CFG 6) and `NativeMediaAI_00017_.png` (Illustrious at CFG 6). Illustrious at its own CFG 4.5 preset should draw closer to Animagine quality.
 
@@ -132,6 +132,7 @@ Notes:
 - **Illustrious XL at CFG 4.5** produces clean anatomy (no merged arms, tube legs, or mismatched eyes) — the lower-CFG retune fixed the defects seen at CFG 6 in the 2026-12-14 head-to-head.
 - **FLUX 3 Klein at 768×768** is the resolution floor — 512×512 degrades to 7/10 (composition breaks down into street/building artifacts), and 1024×1024 OOMs under GPU contention on this 8 GB card. The preset correctly uses 768×768.
 - **No "mush" degradation** observed on any model — the silent quality issue from `comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026` did not appear in these runs.
+- **FLUX 3 Klein base vs distilled** — the file we have on disk, `flux3-image-klein-int8-convrot.safetensors` (without `_sd_`), is the **Base** checkpoint per Black Forest Labs' naming convention. Base officially runs at 50 steps / CFG 3.5; the distilled variant (`_sd_` in filename) runs at 16 steps / CFG 1.0. We tested the base file with distilled settings (16 steps, CFG 1.0) and it produced clean 9/10 results, so the preset keeps those settings. If you switch to the distilled `_sd_` file, the same preset (16 steps, CFG 1.0) is correct.
 
 ### VRAM competition on this rig (2026-12-15)
 
@@ -140,6 +141,25 @@ Ollama and ComfyUI cannot run simultaneously on the 8 GB GTX 1070 Ti without con
 - Stop Ollama (`ollama stop <model>` or `Get-Process ollama | Stop-Process`) before running ComfyUI image generations, or the VRAM preflight (`begin_3d_generation`) offloads Ollama and the generation still competes for the same 8 GB.
 - `flux3-image-klein-int8-convrot.safetensors` at 1024×1024 OOM'd under GPU contention; 768×768 is verified working.
 - Generated reference images from these runs are saved under `output/images/` with model-based filenames (e.g. `animagine-xl-4.0.png`, `illustrious-xl-v2.0.png`).
+
+## Official settings reference (web research, Dec 2026)
+
+Cross-checked against ComfyUI docs and model cards:
+
+| Model family | Official CFG | Official steps | Preferred sampler | Preferred scheduler | Native resolution |
+|---|---|---|---|---|---|
+| SDXL anime (Animagine XL 4.0, Illustrious XL v2.0) | 4–7 (Animagine), 4.5–5 (Illustrious sweet spot) | 20–40 (28 typical) | `Euler a` | normal | 832×1216 / 1024×1024 |
+| FLUX.1 Dev / Schnell | 1.0 (guidance via FluxGuidance at ~3.5 for Dev) | 20–30 (Dev), 4 (Schnell) | `Euler` | `simple` | 1024×1024 |
+| SD3.5 Large Turbo | 1.0–1.2 | 4 | `Euler` | `sgm_uniform` | 1024×1024 |
+| FLUX.2 Klein 4B distilled | 1.0 | 4 | `Euler` | `Flux2Scheduler` | 1024×1024 |
+| FLUX 3 Image Klein distilled (`_sd_`) | 1.0 | 16 | `Euler` | `simple` | 1024×1024 |
+| FLUX 3 Image Klein base (no `_sd_`) | 3.5 | 50 | `Euler` | `simple` | 1024×1024 |
+
+Notes:
+- FLUX models do **not** use classic CFG guidance — FLUX.1 Dev uses a separate `FluxGuidance` node (~3.5 default), while distilled variants (Schnell, Klein) run at CFG 1.0 with no guidance node. Setting CFG above 1.0 on FLUX models can wash out the image.
+- Negative prompts are effectively ignored at CFG 1.0 on FLUX models by design.
+- Euler a is the preferred sampler for SDXL-family models (Animagine, Illustrious) per their model cards.
+
 
 
 ## Related
