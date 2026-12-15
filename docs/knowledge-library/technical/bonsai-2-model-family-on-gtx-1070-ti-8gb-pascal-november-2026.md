@@ -30,7 +30,50 @@ type: synthesis
 | `bonsai-2:4b` | 1.6 GB | Cheap router / section-chain slot | ~2.2 GB | 256K | ✅ Installed, verified 2026-11-29; live vision test 2026-12-15 (3/3 on PNG, WebP, JPG) |
 | `hf.co/lmstudio-community/Bonsai-27B-GGUF:Q1_0` | 4.7 GB download (~7.6 GB resident) | 27B extreme-quant GGUF, batch/offline only | ~8 GB | 8192 | ✅ Installed, verified 2026-11-12 |
 
-**Key hardware constraint:** gemma4 (~6 GB) + qwen3.5 (~4.8 GB) = ~10.8 GB — they cannot share the 8 GB card simultaneously. bonsai-2:9b at 3.2 GB is the sweet spot: 9B-class quality in a 3.2 GB footprint that leaves ~3 GB headroom for KV cache and activations.
+## 2. PrismML Release Details (released 2026-10-15)
+
+bonsai-2:9b and bonsai-2:4b were released October 15, 2026 by PrismML as part
+of the Ternary Bonsai 2 family (2B / 4B / 9B / 27B). They are ternary rebuilds
+of Qwen3.5 — architecture unchanged, language-model matrix weights quantized
+to {-1, 0, +1} with FP16 group-wise scales and a fixed blockwise
+Hadamard rotation folded into the stored weights. Released under Apache 2.0.
+
+**GGUF packings** (Hugging Face: `prism-ml/Ternary-Bonsai-2-{SIZE}-gguf`):
+
+| Size | PTQ1_0 (dense trits) | PQ2_0 (2-bit slots, demo default) | Q2_0 (upstream type) | Vision tower (mmproj Q8_0) |
+|------|---------------------|----------------------------------|---------------------|---------------------------|
+| 9B | 2.00 GB (~1.78 bpw) | 2.42 GB (~2.16 bpw) | 2.56 GB (~2.28 bpw) | 0.62 GB |
+| 4B | 0.95 GB (~1.81 bpw) | 1.15 GB (~2.18 bpw) | 1.21 GB (~2.31 bpw) | 0.37 GB |
+
+**Runtime requirement:** All three packings need PrismML's llama.cpp fork
+(custom kernels for ternary packing). The `Q2_0` packing also runs on upstream
+llama.cpp `b11556` or newer. The vision tower is a separate `mmproj` pack
+loaded only when an image arrives — Ollama bundles language + vision, which is
+why the reported Ollama size (3.2 GB / 1.6 GB) exceeds the language-only GGUF
+file size.
+
+**Benchmark retention vs Qwen3.5 baseline** (PrismML announcement, 19 benchmarks
+across 6 skill sets):
+
+| Skill set | bonsai-2:9b retention | bonsai-2:4b retention |
+|-----------|----------------------|----------------------|
+| Agentic & Tool Calling | 97.3% | 98.1% |
+| Math | 99.6% | 99.3% |
+| Instruction Following | 99.6% | 100.0% |
+| Coding | 100.1% | 100.1% |
+| Knowledge / Reasoning | ~82.9–93.0% | ~82.9–93.0% |
+| Vision | ~89–92.5% | ~89–92.5% |
+
+**Third-party VRAM measurement** (RTX 3060 Laptop, 6 GB VRAM, PrismML llama.cpp
+fork, thinking off): bonsai-2:9b uses ~2,518 MiB VRAM at 4K context and
+generates at ~95 tok/s; bonsai-2:4b uses ~1,476 MiB VRAM at 4K context and
+generates at ~160 tok/s. Context, not weights, dominates memory — the 262K
+context KV cache far exceeds model weight size.
+
+**Ollama invocation:** `ollama run hf.co/prism-ml/Ternary-Bonsai-2-{SIZE}-gguf:{packing}` — e.g.
+`ollama run hf.co/prism-ml/Ternary-Bonsai-2-9B-gguf:Q2_0`. The Ollama
+distribution bundles language model + vision projector together.
+
 
 ## Routing evals — measured 2026-11-29
 
