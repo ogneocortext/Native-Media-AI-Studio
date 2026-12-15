@@ -1,240 +1,192 @@
-# PlatformerPlaytest.gd
-# Attach this script to a Node2D in your scene, then press F6 to run.
-# It builds a 2D platformer room, auto-playtests it, and reports results.
-#
-# Setup:
-# 1. Create a new 2D scene in Godot
-# 2. Add a Node2D as the root
-# 3. Attach this script to the root node
-# 4. Press F6 (Play Scene) to run the playtest
-#
-# The script will:
-#   - Create a floor, three rising platforms, a player, and a goal
-#   - Auto-play: move right, jump to reach each platform
-#   - Print results to the Output panel
-#   - Leave the scene running so you can inspect it
-
-@tool
 extends Node2D
 
-# ---- Tunables ----
-const FLOOR_Y := 400.0
-const PLATFORM_HEIGHTS := [280.0, 180.0, 80.0]  # Three platforms, rising
-const PLATFORM_X_OFFSETS := [100.0, 300.0, 500.0]
-const PLAYER_START := Vector2(50.0, 350.0)
-const PLAYER_SPEED := 200.0
-const PLAYER_JUMP := -350.0
-const GOAL_X := 550.0
-const GOAL_Y := 30.0
+# PlatformerPlaytest: builds a small 2D platformer room in code, walks an
+# autoplay player through it one waypoint at a time, and reports whether
+# the room is beatable and where the player got stuck.
+#
+# Run it by playing the main scene (PlaytestMain.tscn has this script on
+# its root). Results print to the Output panel, then the run quits.
+#
+# Written for Godot 4.8 / GDScript 4: no string-built scripts, no @tool
+# (an earlier draft rebuilt the room inside the editor and baked three
+# generations of duplicate nodes into the saved scene), and the player
+# is a real script file (AutoPlayer.gd) using the CharacterBody2D
+# property model: velocity is the body's own property, move_and_slide()
+# takes no arguments, and gravity is applied by hand via get_gravity().
 
-# ---- References ----
-@onready var player: CharacterBody2D
-@onready var floor: StaticBody2D
-@onready var platforms: Array[StaticBody2D]
-@onready var goal: Marker2D
+const AutoPlayerScript := preload("res://AutoPlayer.gd")
 
-# ---- Playtest state ----
-var playtest_phase := 0  # 0=setup, 1=moving_to_platform_1, 2=moving_to_platform_2, 3=moving_to_goal, 4=done
-var playtest_timer := 0.0
-var results: Array[String] = []
-var player_on_platform_1 := false
-var player_on_platform_2 := false
-var player_on_platform_3 := false
-var player_reached_goal := false
-var player_fell := false
+const FLOOR_TOP := 400.0
+const PLATFORM_TOPS := [280.0, 180.0, 80.0]
+const PLATFORM_LEFTS := [100.0, 300.0, 500.0]
+const PLATFORM_WIDTH := 120.0
+const PLATFORM_THICK := 20.0
+const PLAYER_RADIUS := 12.0
+const PLAYER_START := Vector2(20.0, 380.0)
+const PHASE_TIMEOUT := 6.0
+const FELL_Y := 620.0
+
+var player: CharacterBody2D
+var platforms: Array[Rect2] = []
+var goal := Vector2.ZERO
+var waypoint_index := 0
+var phase_time := 0.0
+var elapsed := 0.0
+var landed: Array[bool] = [false, false, false]
+var reached_goal := false
+var fell := false
+var finished := false
+
 
 func _ready() -> void:
-	build_scene()
-	# Give physics a frame to settle, then start playtest
-	await get_tree().create_timer(0.5).timeout
-	start_playtest()
+	_build_room()
+	_give_waypoint()
+	print("Scene built: floor, 3 platforms, player, goal")
+	print("=== PLAYTEST STARTED ===")
 
-func build_scene() -> void:
-	# Clear any existing children (except this node)
-	for child in get_children():
-		if child != self:
-			child.queue_free()
 
-	# ---- Floor ----
-	floor = StaticBody2D.new()
-	floor.name = "Floor"
-	var floor_cs = CollisionShape2D.new()
-	floor_cs.shape = RectangleShape2D.new()
-	floor_cs.shape.size = Vector2(800.0, 40.0)
-	floor_cs.position = Vector2(400.0, FLOOR_Y + 20.0)
-	floor.add_child(floor_cs)
-	floor.position = Vector2(0.0, FLOOR_Y)
-	add_child(floor)
+func _build_room() -> void:
+	_add_static("Floor", Rect2(0.0, FLOOR_TOP, 800.0, 40.0), Color(0.45, 0.47, 0.52))
+	for i in PLATFORM_TOPS.size():
+		var rect := Rect2(PLATFORM_LEFTS[i], PLATFORM_TOPS[i], PLATFORM_WIDTH, PLATFORM_THICK)
+		platforms.append(rect)
+		_add_static("Platform%d" % (i + 1), rect, Color(0.35, 0.5, 0.75))
 
-	# ---- Platforms ----
-	platforms = []
-	for i in range(3):
-		p = StaticBody2D.new()
-		p.name = "Platform_$(i + 1)"
-		var cs = CollisionShape2D.new()
-		cs.shape = RectangleShape2D.new()
-		cs.shape.size = Vector2(120.0, 20.0)
-		cs.position = Vector2(60.0, 10.0)
-		p.add_child(cs)
-		p.position = Vector2(PLATFORM_X_OFFSETS[i], PLATFORM_HEIGHTS[i])
-		add_child(p)
-		platforms.append(p)
+	# The goal is the standing point on the top platform.
+	goal = Vector2(PLATFORM_LEFTS[2] + PLATFORM_WIDTH * 0.5, PLATFORM_TOPS[2] - PLAYER_RADIUS)
+	var flag := Polygon2D.new()
+	flag.name = "GoalFlag"
+	flag.polygon = PackedVector2Array([
+		Vector2(-3.0, 0.0), Vector2(3.0, 0.0), Vector2(3.0, -22.0),
+		Vector2(17.0, -27.0), Vector2(3.0, -32.0)])
+	flag.color = Color(0.3, 0.85, 0.4)
+	flag.position = goal + Vector2(0.0, PLAYER_RADIUS)
+	add_child(flag)
 
-	# ---- Player ----
 	player = CharacterBody2D.new()
 	player.name = "Player"
-	var sprite = Sprite2D.new()
-	sprite.name = "Sprite"
-	sprite.texture = load("res://icon.png") if FileAccess.file_exists("res://icon.png") else null
-	sprite.scale = Vector2(0.5, 0.5)
-	player.add_child(sprite)
-	var cs = CollisionShape2D.new()
-	cs.shape = CircleShape2D.new()
-	cs.shape.radius = 12.0
-	cs.position = Vector2(0.0, 0.0)
+	player.set_script(AutoPlayerScript)
+	var body := Polygon2D.new()
+	body.name = "Body"
+	body.polygon = PackedVector2Array([
+		Vector2(-10.0, -10.0), Vector2(10.0, -10.0),
+		Vector2(10.0, 10.0), Vector2(-10.0, 10.0)])
+	body.color = Color(0.62, 0.4, 0.95)
+	player.add_child(body)
+	var cs := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = PLAYER_RADIUS
+	cs.shape = circle
 	player.add_child(cs)
 	player.position = PLAYER_START
 	add_child(player)
 
-	# Player movement script
-	var player_script = GDScript.new()
-	player_script.source = """
-extends CharacterBody2D
 
-const SPEED := 200.0
-const JUMP := -350.0
-var move_dir := 0.0
-var auto_jump_timer := 0.0
-var auto_move_timer := 0.0
-var playtest_phase := 0
+func _add_static(node_name: String, rect: Rect2, color: Color) -> void:
+	var body := StaticBody2D.new()
+	body.name = node_name
+	body.position = rect.get_center()
+	var cs := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = rect.size
+	cs.shape = shape
+	body.add_child(cs)
+	var poly := Polygon2D.new()
+	var half := rect.size * 0.5
+	poly.polygon = PackedVector2Array([
+		Vector2(-half.x, -half.y), Vector2(half.x, -half.y),
+		Vector2(half.x, half.y), Vector2(-half.x, half.y)])
+	poly.color = color
+	body.add_child(poly)
+	add_child(body)
 
-func _physics_process(delta: float) -> void:
-	var velocity := velocity
-	
-	# Auto-play movement
-	if auto_move_timer > 0:
-		auto_move_timer -= delta
-		if auto_move_timer <= 0:
-			auto_move_timer = 0
-			move_dir = 0.0
-	
-	if playtest_phase == 0:
-		# Waiting to start
-		velocity.x = 0
-	elif playtest_phase == 1:
-		# Move right to platform 1
-		move_dir = 1.0
-		auto_move_timer = 2.0
-	elif playtest_phase == 2:
-		# Jump to platform 1, then move to platform 2
-		if is_on_floor():
-			velocity.y = JUMP
-		move_dir = 1.0
-	elif playtest_phase == 3:
-		# Jump to platform 2, then to goal
-		if is_on_floor():
-			velocity.y = JUMP
-		move_dir = 1.0
-	elif playtest_phase == 4:
-		# Move to goal
-		move_dir = 1.0
-	elif playtest_phase == 5:
-		# Done - stand still
-		move_dir = 0.0
-	
-	velocity.x = move_dir * SPEED
-	velocity = move_and_slide()
-	
-	# Store phase for external reading
-	"""
 
-	player.set_script(player_script)
+func _standing_point(index: int) -> Vector2:
+	var rect := platforms[index]
+	return Vector2(rect.get_center().x, rect.position.y - PLAYER_RADIUS)
 
-	# ---- Goal ----
-	goal = Marker2D.new()
-	goal.name = "Goal"
-	goal.position = Vector2(GOAL_X, GOAL_Y)
-	add_child(goal)
 
-	print("Scene built: floor, 3 platforms, player, goal")
+# The waypoint is a landing point inset from the platform's near edge,
+# not its center: aiming at the center makes the player reverse
+# direction mid-jump and hop in place underneath the platform.
+func _landing_point(index: int) -> Vector2:
+	var rect := platforms[index]
+	return Vector2(rect.position.x + 36.0, rect.position.y - PLAYER_RADIUS)
 
-func start_playtest() -> void:
-	playtest_phase = 1
-	playtest_timer = 0.0
-	print("=== PLAYTEST STARTED ===")
-	print("Phase 1: Moving to platform 1...")
+
+func _give_waypoint() -> void:
+	if waypoint_index < platforms.size():
+		player.set_target(_landing_point(waypoint_index), platforms[waypoint_index])
+		print("Phase %d: heading for platform %d..." % [waypoint_index + 1, waypoint_index + 1])
+	else:
+		player.set_target(goal, platforms[platforms.size() - 1])
+		print("Phase %d: heading for the goal..." % (platforms.size() + 1))
+
 
 func _physics_process(delta: float) -> void:
-	playtest_timer += delta
+	if finished or player == null:
+		return
+	elapsed += delta
+	phase_time += delta
 
-	# Update player's phase from our playtest state
-	if player.has_method("set_playtest_phase"):
-		player.set_playtest_phase(playtest_phase)
-
-	# Check player state
 	if player.is_on_floor():
-		# Check which platform
-		for i, p in enumerate(platforms):
-			if abs(player.global_position.y - p.global_position.y) < 30.0:
-				if i == 0 and not player_on_platform_1:
-					player_on_platform_1 = true
-					print(f"Landed on platform 1 at t={playtest_timer:.1f}s, pos={player.global_position}")
-				if i == 1 and not player_on_platform_2:
-					player_on_platform_2 = true
-					print(f"Landed on platform 2 at t={playtest_timer:.1f}s, pos={player.global_position}")
-				if i == 2:
-					print(f"Landed on platform 3 at t={playtest_timer:.1f}s, pos={player.global_position}")
+		for i in platforms.size():
+			if landed[i]:
+				continue
+			var rect := platforms[i]
+			if absf(player.global_position.y - _standing_point(i).y) < 6.0 \
+					and player.global_position.x >= rect.position.x - 4.0 \
+					and player.global_position.x <= rect.end.x + 4.0:
+				landed[i] = true
+				print("Landed on platform %d at t=%.1fs, pos=%s" % [i + 1, elapsed, str(player.global_position)])
 
-		# Check goal
-		if abs(player.global_position.x - GOAL_X) < 40.0 and abs(player.global_position.y - GOAL_Y) < 40.0:
-			if not player_reached_goal:
-				player_reached_goal = true
-				print(f"*** REACHED GOAL at t={playtest_timer:.1f}s! ***")
-				playtest_phase = 5
-				print("=== PLAYTEST COMPLETE ===")
-				print_results()
+	if not reached_goal and player.is_on_floor() and player.global_position.distance_to(goal) < 26.0:
+		reached_goal = true
+		_finish()
+		return
 
-	# Check if player fell
-	if player.global_position.y > FLOOR_Y + 100.0:
-		if not player_fell:
-			player_fell = true
-			print(f"*** PLAYER FELL at t={playtest_timer:.1f}s, pos={player.global_position} ***")
-			print("=== PLAYTEST FAILED ===")
-			print_results()
+	if player.global_position.y > FELL_Y:
+		fell = true
+		_finish()
+		return
 
-	# Phase transitions based on timer
-	if playtest_phase == 1 and playtest_timer > 2.5:
-		# Should be on platform 1 by now, jump to platform 2
-		playtest_phase = 2
-		print("Phase 2: Jumping to platform 2...")
-	elif playtest_phase == 2 and playtest_timer > 5.0:
-		# Should be on platform 2 by now, jump to platform 3
-		playtest_phase = 3
-		print("Phase 3: Jumping to platform 3...")
-	elif playtest_phase == 3 and playtest_timer > 7.5:
-		# Should be on platform 3 by now, move to goal
-		playtest_phase = 4
-		print("Phase 4: Moving to goal...")
+	if waypoint_index < platforms.size() and landed[waypoint_index]:
+		waypoint_index += 1
+		phase_time = 0.0
+		_give_waypoint()
 
-func print_results() -> void:
+	if phase_time > PHASE_TIMEOUT:
+		_finish()
+
+
+func _finish() -> void:
+	finished = true
+	player.clear_target()
 	print("")
 	print("========== PLAYTEST RESULTS ==========")
-	print(f"Platform 1 reached: {player_on_platform_1}")
-	print(f"Platform 2 reached: {player_on_platform_2}")
-	print(f"Platform 3 reached: {player_on_platform_3 if 'player_on_platform_3' in globals() else 'N/A'}")
-	print(f"Goal reached: {player_reached_goal}")
-	print(f"Player fell: {player_fell}")
-	print(f"Total time: {playtest_timer:.1f}s")
-	print(f"Final position: {player.global_position}")
-	print("========================================")
-	print("")
+	print("Platform 1 reached: %s" % str(landed[0]))
+	print("Platform 2 reached: %s" % str(landed[1]))
+	print("Platform 3 reached: %s" % str(landed[2]))
+	print("Goal reached: %s" % str(reached_goal))
+	print("Player fell: %s" % str(fell))
+	print("Total time: %.1fs" % elapsed)
+	print("Final position: %s" % str(player.global_position))
 	print("ISSUES FOUND:")
-	if not player_on_platform_1:
-		print("  - Cannot reach platform 1 (jump too short or platform too far)")
-	if not player_on_platform_2:
-		print("  - Cannot reach platform 2")
-	if player_fell:
-		print("  - Player fell off the level")
-	if player_on_platform_1 and player_on_platform_2 and player_reached_goal and not player_fell:
-		print("  - None! Platformer is beatable.")
-	print("========================================")
+	var issues := 0
+	for i in platforms.size():
+		if not landed[i]:
+			print("  - Never landed on platform %d" % (i + 1))
+			issues += 1
+	if not reached_goal and not fell:
+		if waypoint_index < platforms.size():
+			print("  - Timed out heading for platform %d (stuck point)" % (waypoint_index + 1))
+		else:
+			print("  - Timed out heading for the goal (stuck point)")
+		issues += 1
+	if fell:
+		print("  - Player fell out of the room")
+		issues += 1
+	if issues == 0:
+		print("  - None. The room is beatable.")
+	print("======================================")
+	get_tree().create_timer(1.5).timeout.connect(func() -> void: get_tree().quit())
