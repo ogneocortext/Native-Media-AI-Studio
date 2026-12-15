@@ -92,6 +92,28 @@ violet). Verdict: Illustrious's uncensored status is now test-confirmed, but
 at Animagine's settings it draws below Animagine; a fair fight needs its own
 guidance/sampler tuning, which has not been done.
 
+### Illustrious XL retune (2026-12-15)
+
+Added an Illustrious-tuned generation preset to the Image Generation page
+(`packages/frontend/src/features/image-generation/ImageGeneration.tsx`,
+preset id `illustrious`), because Illustrious XL oversaturates at Animagine's
+CFG 6 and its anatomy discipline improves at lower guidance:
+
+| Setting | Animagine (head-to-head) | Illustrious tuned preset |
+|---|---|---|
+| CFG scale | 6.0 | **4.5** |
+| Steps | 30 | 30 |
+| Sampler | dpmpp_2m + karras | DPM++ 2M Karras + karras |
+| Resolution | 768×512 | **832×1216** (portrait) |
+
+The preset is model-agnostic in the UI — select it manually when generating
+with Illustrious XL. It is not auto-applied by checkpoint name (the preset
+highlight matches on settings, not model), so the owner must pick it
+deliberately. Verify by generating the same scene with both presets and
+comparing anatomy (arms, legs, eyes) against the head-to-head outputs
+`NativeMediaAI_00016_.png` (Animagine) and `NativeMediaAI_00017_.png`
+(Illustrious at Animagine's settings).
+
 ## Related
 
 - [[danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026|danbooru-the-tag-vocabulary-behind-anime-diffusion-models-2026]] :see-also

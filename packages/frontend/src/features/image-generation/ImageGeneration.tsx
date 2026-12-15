@@ -300,6 +300,21 @@ const presets: GenerationPreset[] = [
     color: "pink",
   },
   {
+    id: "illustrious",
+    name: "Illustrious XL",
+    description: "Tuned for Illustrious XL — lower CFG, portrait",
+    icon: <Sparkles size={16} />,
+    settings: {
+      steps: 30,
+      cfgScale: 4.5,
+      width: 832,
+      height: 1216,
+      sampler: "DPM++ 2M Karras",
+      scheduler: "karras",
+    },
+    color: "violet",
+  },
+  {
     id: "landscape",
     name: "Landscape",
     description: "768 x 512 — wide images",
