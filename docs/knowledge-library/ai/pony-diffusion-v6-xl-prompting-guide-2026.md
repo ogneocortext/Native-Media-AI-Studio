@@ -83,12 +83,12 @@ Recommended stack: `score_9, score_8_up, score_7_up` — dropping below `score_7
 | Setting | Value | Notes |
 |---|---|---|
 | CLIP Skip | **2** | Mandatory — without it, output degrades to blobs |
-| CFG | **6.0** | Pony tolerates higher CFG than Illustrious; 4–8 is the working range |
-| Steps | 28 | Valid range 20–40 |
-| Sampler | **Euler a** | Preferred per model card |
-| Scheduler | normal | Paired with Euler a |
+| CFG | **7.5** | Higher than default for sharper contrast and detail; range 4–8 |
+| Steps | **35** | More steps = sharper detail; valid range 20–40 |
+| Sampler | **DPM++ 2M Karras** | Sharper than Euler a for fine detail |
+| Scheduler | karras | Paired with DPM++ 2M Karras |
 | Resolution | 832×1216 | Portrait orientation; ~7.5 GiB peak on 8 GB |
-| Negative prompt | used | Effective at CFG 6.0 |
+| Negative prompt | used | Effective at CFG 7.5 |
 
 These match the `pony` preset on the Image Generation page — set CLIP Skip 2 separately.
 
@@ -96,7 +96,7 @@ These match the `pony` preset on the Image Generation page — set CLIP Skip 2 s
 
 > source_anime, rating_explicit, score_9, score_8_up, score_7_up, 1girl, solo, long hair, silver hair, red eyes, school uniform, white shirt, standing, classroom, window, afternoon, sunlight, masterpiece, best quality  
 > Negative: bad anatomy, bad hands, missing fingers, extra digits, fewer digits, cropped, worst quality, low quality, blurry, watermark, username  
-> CLIP Skip 2, CFG 6.0, 28 steps, Euler a, normal, 832×1216
+> CLIP Skip 2, CFG 7.5, 35 steps, DPM++ 2M Karras, karras, 832×1216
 
 ## What to avoid
 
