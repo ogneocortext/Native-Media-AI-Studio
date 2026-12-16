@@ -3,7 +3,8 @@ import type { MediaFile } from "../hooks/useMediaFiles";
 import type { Collection, Tag } from "../../../services/api";
 import { formatFileSize, formatDateTime } from "../../../utils/format";
 import { getOutputUrl } from "../../../utils/url";
-import { Heart, Pause, Play, Image, ImageOff, RefreshCw } from "lucide-react";
+import { Heart, Pause, Play, Image, ImageOff, RefreshCw, Music, Clapperboard, Box, File } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { getMediaWaveform } from "../../../services/api/media";
 import { audioEntryLabel } from "../../../state/audioNaming";
 
@@ -14,11 +15,13 @@ const FILE_TYPE_COLORS: Record<string, string> = {
   "3d": "bg-amber-500/20 text-amber-300 border-amber-500/30",
 };
 
-const FILE_TYPE_ICONS: Record<string, string> = {
-  audio: "🎵",
-  video: "🎬",
-  image: "🖼️",
-  "3d": "🤖",
+// Lucide components, matching the icon set used across the app --
+// these were emoji characters before, which clashed with it.
+const FILE_TYPE_ICONS: Record<string, LucideIcon> = {
+  audio: Music,
+  video: Clapperboard,
+  image: Image,
+  "3d": Box,
 };
 
 /** Subtle per-type tint behind the preview so the media kind reads even
@@ -326,7 +329,7 @@ export function FileCard({
   const audioRef = useRef<HTMLAudioElement>(null);
   const sizeLabel = formatFileSize(file.size_bytes);
   const typeColor = FILE_TYPE_COLORS[file.file_type] || "bg-gray-500/20";
-  const typeIcon = FILE_TYPE_ICONS[file.file_type] || "📁";
+  const TypeIcon = FILE_TYPE_ICONS[file.file_type] || File;
   // audioEntryLabel handles unnamed files (bare hash/uuid names) by rendering
   // "Unnamed track <n>" instead of raw hex. The raw filename stays on `title`
   // and is used for rename so the real file is untouched.
@@ -609,7 +612,7 @@ export function FileCard({
             <div
               className={`w-full h-full ${TYPE_PREVIEW_TINT[file.file_type] || "bg-black/40"} flex items-center justify-center border border-white/5 group`}
             >
-              <span className="text-3xl">{typeIcon}</span>
+              <TypeIcon size={28} className="text-white/70" />
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -643,7 +646,7 @@ export function FileCard({
           </div>
           <div className="flex items-center gap-3 text-xs text-muted truncate">
             <span className={`inline-flex items-center gap-1 px-1.5 py-0 rounded ${typeColor}`}>
-              {typeIcon} {file.file_type}
+              <TypeIcon size={12} className="shrink-0" /> {file.file_type}
             </span>
             {viewMode !== "list" && dimensionsLabel && <span>{dimensionsLabel}</span>}
             {viewMode !== "list" && <span>{sizeLabel}</span>}

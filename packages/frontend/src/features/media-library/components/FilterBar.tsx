@@ -1,5 +1,6 @@
 import type { ChangeEvent } from "react";
-import { Search, X } from "lucide-react";
+import { Search, X, Music, Clapperboard, Image as ImageIcon, Folder, LayoutGrid } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { DS } from "../../../styles/designSystem";
 import type { Tag } from "../../../services/api";
 
@@ -12,12 +13,15 @@ export interface FilterState {
   sortOrder: "asc" | "desc";
 }
 
-const FILE_TYPE_OPTIONS: { value: string; label: string; icon?: string }[] = [
-  { value: "all", label: "All Files" },
-  { value: "audio", label: "Audio", icon: "🎵" },
-  { value: "video", label: "Video", icon: "🎬" },
-  { value: "image", label: "Image", icon: "🖼️" },
-  { value: "other", label: "Other", icon: "📁" },
+// Category icons come from the app's Lucide set, like every other
+// icon in the UI -- they were emoji characters before, which rendered
+// in a different style (and a different weight) from the icon set.
+const FILE_TYPE_OPTIONS: { value: string; label: string; icon: LucideIcon }[] = [
+  { value: "all", label: "All Files", icon: LayoutGrid },
+  { value: "audio", label: "Audio", icon: Music },
+  { value: "video", label: "Video", icon: Clapperboard },
+  { value: "image", label: "Image", icon: ImageIcon },
+  { value: "other", label: "Other", icon: Folder },
 ];
 
 /** Direction words for the active sort field — never a bare arrow. */
@@ -93,20 +97,23 @@ export function FilterBar({
             sidebar pages cover the same categories one level up. */}
         {!hideFileTypeFilter && (
           <div className="flex flex-wrap items-center gap-1">
-            {FILE_TYPE_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => onChange({ ...filter, fileType: opt.value, tagFilter: null })}
-                className={`px-2.5 py-1 rounded-md text-sm font-medium whitespace-nowrap ${
-                  filter.fileType === opt.value
-                    ? "bg-primary text-white border border-primary/50 shadow-sm"
-                    : "bg-black/40 text-muted border border-transparent hover:bg-black/50 hover:text-white"
-                }`}
-                title={opt.label}
-              >
-                {opt.icon} {opt.label}
-              </button>
-            ))}
+            {FILE_TYPE_OPTIONS.map((opt) => {
+              const Icon = opt.icon;
+              return (
+                <button
+                  key={opt.value}
+                  onClick={() => onChange({ ...filter, fileType: opt.value, tagFilter: null })}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-sm font-medium whitespace-nowrap ${
+                    filter.fileType === opt.value
+                      ? "bg-primary text-white border border-primary/50 shadow-sm"
+                      : "bg-black/40 text-muted border border-transparent hover:bg-black/50 hover:text-white"
+                  }`}
+                  title={opt.label}
+                >
+                  <Icon size={14} /> {opt.label}
+                </button>
+              );
+            })}
           </div>
         )}
 
