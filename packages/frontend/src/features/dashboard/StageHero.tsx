@@ -4,7 +4,7 @@
  * is empty, the signature blue→pink sweep as an invitation.
  */
 import { useEffect, useRef, useState } from "react";
-import { Clapperboard, Pause, Volume2, VolumeX, Zap, Play } from "lucide-react";
+import { Clapperboard, Maximize, Minimize, Pause, Volume2, VolumeX, Zap, Play } from "lucide-react";
 import type { OutputFile } from "@shared/types";
 import { getOutputUrl, formatFileSize } from "../../state/outputStore";
 
@@ -78,24 +78,40 @@ export function StageHero({
       }
     }
   };
+  // Clicking the picture fullscreen the stage itself -- the old caption
+  // link opened the raw file in a new tab, which is not what "watch it
+  // bigger" means on a dashboard (T-PLT-214).
+  const sectionRef = useRef<HTMLElement>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
+  const toggleFullscreen = () => {
+    const el = sectionRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => null);
+    } else {
+      void el.requestFullscreen().catch(() => null);
+    }
+  };
   return (
     <section
+      ref={sectionRef}
       aria-label="Stage"
-      className="stage-alive relative rounded-2xl overflow-hidden border border-white/10 bg-black/30 mb-6"
+      className={`stage-alive relative overflow-hidden border border-white/10 bg-black/30 mb-6 ${isFullscreen ? "rounded-none" : "rounded-2xl"}`}
     >
       {video ? (
         <>
-          <a
-            href={getOutputUrl(video.relative_path)}
-            target="_blank"
-            rel="noreferrer"
-            className="block group"
-            aria-label={`Open ${isAuto ? "latest render" : "featured video"} ${video.filename}`}
-          >
+          <div className="block">
             <video
               ref={videoRef}
               src={getOutputUrl(video.relative_path)}
-              className="w-full aspect-video object-cover"
+              className="w-full aspect-video object-cover cursor-pointer"
+              title="Click for fullscreen"
+              onClick={toggleFullscreen}
               autoPlay
               muted={isMuted}
               loop
@@ -112,7 +128,7 @@ export function StageHero({
               onPlay={() => setIsPlaying(true)}
               onPause={() => setIsPlaying(false)}
             />
-          </a>
+          </div>
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
           <div className="pointer-events-none absolute top-3 left-3 z-10 flex items-center gap-1.5 rounded-full bg-black/55 backdrop-blur-sm px-2.5 py-1 border border-white/15">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -128,6 +144,14 @@ export function StageHero({
               title={isPlaying ? "Pause" : "Play"}
             >
               {isPlaying ? <Pause size={14} /> : <Play size={14} />}
+            </button>
+            <button
+              onClick={toggleFullscreen}
+              className="text-white/85 hover:text-white"
+              aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen stage"}
+              title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+            >
+              {isFullscreen ? <Minimize size={14} /> : <Maximize size={14} />}
             </button>
             <button
               onClick={toggleMute}

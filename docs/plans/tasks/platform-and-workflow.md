@@ -4154,3 +4154,12 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/frontend/src/features/dashboard/StageHero.tsx, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
 - **Acceptance:** the stage pauses and resumes inline; the button icon and aria-label track the real playback state.
 - **Last session:** Devin, 2026-12-16 -- built at the owner's report. Evidence: verified live in the browser (pause click sets video.paused true and the label flips to Play; second click resumes and time advances), eslint clean on the touched file. Frontend only; takes effect on the owner's next reload.
+
+### T-PLT-214 — Stage hero click fullscreened nothing: the picture still opened the raw file
+- **Status:** done
+- **Goal:** owner, 2026-12-16: "when i click it it takes me to another page even though i want to stay on the same page but just make it full screen."
+- **Evidence:** the stage `<video>` sat inside `<a href={getOutputUrl(...)} target="_blank">` - every click on the picture navigated to the raw media file in a new tab instead of enlarging it in place.
+- **What changed:** the anchor wrapper is gone; clicking the video now toggles the Fullscreen API on the stage `<section>` itself, so the picture, transport chip, caption and progress hairline all stay visible at full size (Escape exits natively). A fullscreen/exit button joins the transport chip between pause and mute for discoverability, and the section drops its rounded corners while fullscreen. The raw file remains reachable via the featured-video picker and the Media Library.
+- **Files:** packages/frontend/src/features/dashboard/StageHero.tsx, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** clicking the stage picture keeps the user on /system and fills the screen; clicking again (or the chip button, or Escape) restores the dashboard.
+- **Last session:** Devin, 2026-12-16 -- built at the owner's report. Evidence: verified in the browser that the anchor is gone, a click no longer navigates (URL stays /system), and requestFullscreen reaches the browser (the embedded preview denies the permission itself - "Permissions check failed" - a real browser tab allows it on a genuine click). tsc and eslint clean. Frontend only; takes effect on the owner's next reload.
