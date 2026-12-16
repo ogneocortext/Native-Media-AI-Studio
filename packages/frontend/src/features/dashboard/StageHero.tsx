@@ -4,7 +4,7 @@
  * is empty, the signature blue→pink sweep as an invitation.
  */
 import { useEffect, useRef, useState } from "react";
-import { Clapperboard, Volume2, VolumeX, Zap, Play } from "lucide-react";
+import { Clapperboard, Pause, Volume2, VolumeX, Zap, Play } from "lucide-react";
 import type { OutputFile } from "@shared/types";
 import { getOutputUrl, formatFileSize } from "../../state/outputStore";
 
@@ -47,6 +47,16 @@ export function StageHero({
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isMuted, setIsMuted] = useState(true);
   const [videoVolume, setVideoVolume] = useState(0.8);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const togglePlay = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (v.paused) {
+      void v.play().catch(() => null);
+    } else {
+      v.pause();
+    }
+  };
   const toggleMute = () => {
     const next = !isMuted;
     setIsMuted(next);
@@ -99,6 +109,8 @@ export function StageHero({
                   d: e.currentTarget.duration || 0,
                 })
               }
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
             />
           </a>
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
@@ -109,6 +121,14 @@ export function StageHero({
             </span>
           </div>
           <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5 rounded-full bg-black/55 backdrop-blur-sm px-2.5 py-1 border border-white/15">
+            <button
+              onClick={togglePlay}
+              className="text-white/85 hover:text-white"
+              aria-label={isPlaying ? "Pause stage video" : "Play stage video"}
+              title={isPlaying ? "Pause" : "Play"}
+            >
+              {isPlaying ? <Pause size={14} /> : <Play size={14} />}
+            </button>
             <button
               onClick={toggleMute}
               className="text-white/85 hover:text-white"

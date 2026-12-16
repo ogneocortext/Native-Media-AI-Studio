@@ -4145,3 +4145,12 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/frontend/src/features/dashboard/StageHero.tsx, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
 - **Acceptance:** the stage opens silent; the corner control unmutes and sets volume inline; the featured video's audio plays on the dashboard.
 - **Last session:** Devin, 2026-12-16 -- built at the owner's report. Evidence: verified live in the browser (unmute click flips video.muted to false at volume 0.8 and the button relabels; slider shares the same handler path as the proven card control), tsc -b clean, eslint clean on the touched file. Frontend only; takes effect on the owner's next reload.
+
+### T-PLT-213 — Stage hero pause/play: the loop could not be stopped inline
+- **Status:** done
+- **Goal:** owner, 2026-12-16, same thread as T-PLT-212: "there is also no way to pause it inline either."
+- **Evidence:** the stage `<video>` autoplays and loops with no transport control — the only way to stop it was to leave the dashboard or open the file in a new tab via the caption link.
+- **What changed:** `StageHero.tsx` gained an `isPlaying` state driven by the element's own `onPlay`/`onPause` events (truthful even when the browser blocks or throttles autoplay) and a play/pause button leading the top-right transport chip, before the mute toggle. Pausing freezes the playback clock and hairline with it since both read `currentTime`.
+- **Files:** packages/frontend/src/features/dashboard/StageHero.tsx, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** the stage pauses and resumes inline; the button icon and aria-label track the real playback state.
+- **Last session:** Devin, 2026-12-16 -- built at the owner's report. Evidence: verified live in the browser (pause click sets video.paused true and the label flips to Play; second click resumes and time advances), eslint clean on the touched file. Frontend only; takes effect on the owner's next reload.
