@@ -5,6 +5,7 @@ import { EmptySection } from "../../../components/common";
 import { uploadAudioFile } from "../../../services/api";
 import { showToast } from "../../../utils/toast";
 import type { MediaFile } from "../hooks/useMediaFiles";
+import type { TrackGroupInfo } from "../trackGrouping";
 import type { Collection, Tag } from "../../../services/api";
 
 interface FileGridProps {
@@ -25,6 +26,9 @@ interface FileGridProps {
   collisionNames?: Set<string>;
   /** Empty-state copy that names the active filter, supplied by the view. */
   emptyDescription?: string;
+  /** Track group per file (only multi-file groups); a header renders
+   * whenever the group changes between consecutive files. */
+  groupInfoByPath?: Map<string, TrackGroupInfo>;
 }
 
 export function FileGrid({
@@ -42,6 +46,7 @@ export function FileGrid({
   itemTags = new Map(),
   collisionNames = new Set(),
   emptyDescription,
+  groupInfoByPath,
   onToggleFavorite,
 }: FileGridProps) {
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
@@ -128,6 +133,34 @@ export function FileGrid({
     );
   };
 
+  // With grouping on, interleave a track header whenever the group
+  // changes between consecutive files (the view orders files so each
+  // group's members are contiguous).
+  const renderWithGroups = (inGrid: boolean) => {
+    const nodes: React.ReactNode[] = [];
+    let lastKey: string | null = null;
+    files.forEach((file, index) => {
+      const info = groupInfoByPath?.get(file.relative_path || file.filename);
+      const key = info?.key ?? null;
+      if (info && key !== lastKey) {
+        nodes.push(
+          <div
+            key={`track-header-${key}-${index}`}
+            className={`flex items-baseline gap-2 pt-4 pb-1 ${inGrid ? "col-span-full" : ""}`}
+          >
+            <span className="text-sm font-semibold text-white">{info.label}</span>
+            <span className="text-xs text-muted">
+              {info.count} file{info.count === 1 ? "" : "s"}
+            </span>
+          </div>,
+        );
+      }
+      lastKey = key;
+      nodes.push(renderCard(file));
+    });
+    return nodes;
+  };
+
   if (viewMode === "list") {
     return (
       <div>
@@ -142,14 +175,16 @@ export function FileGrid({
           <span>Date</span>
           <span>Actions</span>
         </div>
-        <div className="divide-y divide-white/5">{files.map(renderCard)}</div>
+        <div className="divide-y divide-white/5">
+          {groupInfoByPath ? renderWithGroups(false) : files.map(renderCard)}
+        </div>
       </div>
     );
   }
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3">
-      {files.map(renderCard)}
+      {groupInfoByPath ? renderWithGroups(true) : files.map(renderCard)}
     </div>
   );
 }

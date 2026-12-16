@@ -11,6 +11,7 @@ export interface FilterState {
   modelFilter: string | null;
   sortBy: "name" | "size" | "date";
   sortOrder: "asc" | "desc";
+  groupByTrack: boolean;
 }
 
 // Category icons come from the app's Lucide set, like every other
@@ -162,6 +163,17 @@ export function FilterBar({
               <X size={14} />
             </button>
           )}
+        </label>
+
+        {/* Group by track — keeps a song's takes, stems and videos together. */}
+        <label className="flex items-center gap-1.5 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={filter.groupByTrack}
+            onChange={(e) => onChange({ ...filter, groupByTrack: e.target.checked })}
+            className="accent-purple-500"
+          />
+          <span className="text-xs text-muted">Group by track</span>
         </label>
 
         {/* Sort — field plus direction in words */}

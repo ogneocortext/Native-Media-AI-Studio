@@ -42,6 +42,7 @@ export interface FilterState {
   modelFilter: string | null;
   sortBy: "name" | "size" | "date";
   sortOrder: "asc" | "desc";
+  groupByTrack: boolean;
 }
 
 export function useMediaFiles(

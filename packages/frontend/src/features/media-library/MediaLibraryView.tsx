@@ -34,6 +34,7 @@ import { useFileFilters } from "./hooks/useFileFilters";
 import { useMediaLibrary } from "./hooks/useMediaLibrary";
 import { FilterBar } from "./components/FilterBar";
 import { FileGrid } from "./components/FileGrid";
+import { groupFilesByTrack } from "./trackGrouping";
 import { Pagination } from "./components/Pagination";
 import { BulkBar } from "./components/BulkBar";
 import { PlaybackModal } from "./components/PlaybackModal";
@@ -83,6 +84,7 @@ interface StoredUi {
     modelFilter?: string | null;
     sortBy?: "name" | "size" | "date";
     sortOrder?: "asc" | "desc";
+    groupByTrack?: boolean;
   };
   pageSize?: number;
   viewMode?: "grid" | "list";
@@ -150,6 +152,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
     modelFilter: string | null;
     sortBy: "name" | "size" | "date";
     sortOrder: "asc" | "desc";
+    groupByTrack: boolean;
   }>({
     query: initialUi.filter?.query ?? "",
     fileType: defaultFileType !== "all" ? defaultFileType : (initialUi.filter?.fileType ?? "all"),
@@ -157,6 +160,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
     modelFilter: initialUi.filter?.modelFilter ?? null,
     sortBy: initialUi.filter?.sortBy ?? "date",
     sortOrder: initialUi.filter?.sortOrder ?? "desc",
+    groupByTrack: initialUi.filter?.groupByTrack ?? false,
   });
   const { files: allFiles, loading: filesLoading, error, refetch: refetchFiles, removeFiles: removeLocalFiles } =
     useMediaFiles(scope, filter.modelFilter);
@@ -218,9 +222,16 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
       ? filteredFiles.filter((f) => favorites.has(f.relative_path || f.filename))
       : filteredFiles;
 
-  const totalPages = Math.ceil(filesForView.length / pageSize) || 1;
+  // Group by track (owner, 2026-12-16): a song's takes, stems and videos
+  // sit together under one header instead of scattering by date. Grouping
+  // orders the whole view before pagination slices it, so a group is only
+  // ever split by a page boundary, never interleaved with other tracks.
+  const trackGrouping = filter.groupByTrack ? groupFilesByTrack(filesForView) : null;
+  const orderedForView = trackGrouping ? trackGrouping.ordered : filesForView;
+
+  const totalPages = Math.ceil(orderedForView.length / pageSize) || 1;
   const startIndex = (currentPage - 1) * pageSize;
-  const paginatedFiles = filesForView.slice(startIndex, startIndex + pageSize);
+  const paginatedFiles = orderedForView.slice(startIndex, startIndex + pageSize);
 
   useEffect(() => {
     if (!lightboxFile) return;
@@ -913,6 +924,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                   void handleGenerateThumbnail(file);
                 }}
                 collisionNames={collisionNames}
+                groupInfoByPath={trackGrouping?.byPath}
                 emptyDescription={emptyDescription}
               />
               <Pagination
