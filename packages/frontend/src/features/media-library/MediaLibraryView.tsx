@@ -26,6 +26,7 @@ import {
   Image as ImageIcon,
   FolderOpen,
   SquareCheck,
+  X,
 } from "lucide-react";
 import { useFileOperations } from "./hooks/useFileOperations";
 import { useMediaFiles, type MediaFile, type MediaScope } from "./hooks/useMediaFiles";
@@ -1072,7 +1073,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                     <Square size={16} className="text-[var(--color-foreground)]" />
                   )}
                 </div>
-                <h3 className="text-lg font-semibold text-[var(--color-foreground)] truncate">
+                <h3 className="text-lg font-semibold text-[var(--color-foreground)] break-words min-w-0">
                   {selectedFile.filename}
                 </h3>
               </div>
@@ -1085,7 +1086,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                 aria-label="Close"
                 title="Close"
               >
-                ✕
+                <X size={18} />
               </button>
             </div>
 
@@ -1562,10 +1563,10 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           <button
             type="button"
             onClick={() => setLightboxFile(null)}
-            className="absolute top-4 right-4 text-[var(--color-foreground)]/70 hover:text-[var(--color-foreground)] text-2xl leading-none px-2"
+            className="absolute top-4 right-4 text-[var(--color-foreground)]/70 hover:text-[var(--color-foreground)] leading-none px-2"
             aria-label="Close"
           >
-            ✕
+            <X size={24} />
           </button>
           <img
             src={getOutputUrl(lightboxFile.relative_path)}

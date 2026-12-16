@@ -3,7 +3,7 @@
  * purge actions and an empty-trash option.
  */
 import { useState, useEffect } from "react";
-import { RefreshCw, Clock, AlertTriangle } from "lucide-react";
+import { RefreshCw, Clock, AlertTriangle, X } from "lucide-react";
 import type { TrashItem } from "../../../services/api";
 import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 
@@ -70,7 +70,7 @@ export function TrashPanel({
             Trash
           </h3>
           <button onClick={onClose} className="text-muted hover:text-white" aria-label="Close">
-            ✕
+            <X size={18} />
           </button>
         </div>
 

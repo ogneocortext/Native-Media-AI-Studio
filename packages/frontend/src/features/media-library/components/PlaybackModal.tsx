@@ -157,7 +157,7 @@ export function PlaybackModal({ isOpen, onClose, file }: PlaybackModalProps) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between w-full px-4 py-2">
-          <h3 className="text-lg font-semibold text-white truncate">{file.filename}</h3>
+          <h3 className="text-lg font-semibold text-white break-words min-w-0">{file.filename}</h3>
           <button
             onClick={onClose}
             className="text-muted hover:text-white"
@@ -177,7 +177,7 @@ export function PlaybackModal({ isOpen, onClose, file }: PlaybackModalProps) {
                 className="max-w-[300px] max-h-[300px] object-contain rounded bg-black"
               />
               <div className="absolute inset-0 flex items-center justify-center">
-                <span className="text-4xl text-violet-400">♫</span>
+                <Music size={40} className="text-violet-400" />
               </div>
             </div>
           ) : null}
