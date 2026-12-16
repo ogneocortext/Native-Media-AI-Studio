@@ -157,7 +157,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
     sortBy: initialUi.filter?.sortBy ?? "date",
     sortOrder: initialUi.filter?.sortOrder ?? "desc",
   });
-  const { files: allFiles, loading: filesLoading, error, refetch: refetchFiles } =
+  const { files: allFiles, loading: filesLoading, error, refetch: refetchFiles, removeFiles: removeLocalFiles } =
     useMediaFiles(scope, filter.modelFilter);
   const [currentPage, setCurrentPage] = useState(1);
   const [view, setView] = useState<View>("library");
@@ -335,6 +335,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
 
   const handleBulkDeleteConfirmed = async () => {
     const paths = Array.from(selectedPaths);
+    removeLocalFiles(paths);
     const result = await handleBulkDelete(paths);
     if (result.deleted > 0) {
       clearSelection();
@@ -356,6 +357,11 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
   };
 
   const handleDeleteFile = async (file: MediaFile) => {
+    // Optimistic: the card leaves at click time instead of waiting on
+    // the trash call plus the full listing refetch (measured live at a
+    // second or more -- the reported delete lag). The refetch in
+    // finally reconciles; a failed trash restores the card.
+    removeLocalFiles([file.relative_path]);
     try {
       await moveToTrash(file.relative_path);
       showToast(`Moved ${file.filename} to trash`, "success");

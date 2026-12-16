@@ -147,10 +147,21 @@ export function useMediaFiles(
     };
   }, [loadFiles]);
 
+  // Optimistic removal for deletes: the caller drops the card from
+  // the grid at click time and the refetch after the server call
+  // reconciles (a failed delete brings the file back, with the error
+  // surfaced by the caller). Without this, a delete visibly waits on
+  // the full library listing, which takes a second or more to return.
+  const removeFiles = useCallback((relativePaths: string[]) => {
+    const drop = new Set(relativePaths);
+    setFiles((prev) => prev.filter((f) => !drop.has(f.relative_path)));
+  }, []);
+
   return {
     files,
     loading,
     error,
     refetch: loadFiles,
+    removeFiles,
   };
 }
