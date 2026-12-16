@@ -96,6 +96,7 @@ export function MusicGenPage() {
   const [pollTimedOut, setPollTimedOut] = useState(false);
   const [error, setError] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showServiceDetails, setShowServiceDetails] = useState(false);
   // Generation history: the backend DB (GET /api/music-gen/history) is the
   // durable source of truth; the shared localStorage store is an instant
   // cache/fallback merged underneath it (see refreshServerHistory).
@@ -455,45 +456,55 @@ export function MusicGenPage() {
           </Card>
 
           <Card title="Service Details" icon={<Info size={18} />}>
-            <div className="space-y-2 text-xs text-muted">
-              <div className="flex justify-between">
-                <span>Engine</span>
-                <span className="text-white">ACE-Step</span>
+            <button
+              onClick={() => setShowServiceDetails((v) => !v)}
+              className="flex items-center gap-1 text-xs text-muted hover:text-white"
+              aria-expanded={showServiceDetails}
+            >
+              {showServiceDetails ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              Service Details
+            </button>
+            {showServiceDetails && (
+              <div className="space-y-2 text-xs text-muted mt-2">
+                <div className="flex justify-between">
+                  <span>Engine</span>
+                  <span className="text-white">ACE-Step</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Port</span>
+                  <span className="text-white">{port}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Model</span>
+                  <span className="text-white truncate max-w-[12rem]" title={ace?.model}>
+                    {ace?.model ?? "—"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Weights</span>
+                  <span className={`text-sm ${loaded ? "text-emerald-400" : "text-amber-400"}`}>
+                    {loaded ? "Loaded" : running ? "Not loaded" : "Offline"}
+                  </span>
+                </div>
+                {status?.vram?.available && (
+                  <>
+                    <div className="flex justify-between">
+                      <span>VRAM free</span>
+                      <span className="text-white">
+                        {status.vram.free_mb?.toLocaleString()} MB /{" "}
+                        {status.vram.total_mb?.toLocaleString()} MB
+                      </span>
+                    </div>
+                    <div className="h-1.5 rounded bg-gray-700 overflow-hidden">
+                      <div
+                        className="h-full bg-accent"
+                        style={{ width: `${100 - (status.vram.percent ?? 0)}%` }}
+                      />
+                    </div>
+                  </>
+                )}
               </div>
-              <div className="flex justify-between">
-                <span>Port</span>
-                <span className="text-white">{port}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Model</span>
-                <span className="text-white truncate max-w-[12rem]" title={ace?.model}>
-                  {ace?.model ?? "—"}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span>Weights</span>
-                <span className={`text-sm ${loaded ? "text-emerald-400" : "text-amber-400"}`}>
-                  {loaded ? "Loaded" : running ? "Not loaded" : "Offline"}
-                </span>
-              </div>
-              {status?.vram?.available && (
-                <>
-                  <div className="flex justify-between">
-                    <span>VRAM free</span>
-                    <span className="text-white">
-                      {status.vram.free_mb?.toLocaleString()} MB /{" "}
-                      {status.vram.total_mb?.toLocaleString()} MB
-                    </span>
-                  </div>
-                  <div className="h-1.5 rounded bg-gray-700 overflow-hidden">
-                    <div
-                      className="h-full bg-accent"
-                      style={{ width: `${100 - (status.vram.percent ?? 0)}%` }}
-                    />
-                  </div>
-                </>
-              )}
-            </div>
+            )}
           </Card>
         </div>
 
@@ -502,7 +513,7 @@ export function MusicGenPage() {
           <Card title="Generate Music" icon={<Sparkles size={18} />}>
             <div className="space-y-4">
               <div>
-                <label className={DS.textLabel}>Style / Caption</label>
+                <label className={DS.textLabel}>Style & Description</label>
                 <textarea
                   value={style}
                   onChange={(e) => setStyle(e.target.value)}
@@ -534,7 +545,7 @@ export function MusicGenPage() {
                   placeholder={
                     instrumental
                       ? "Instrumental track — lyrics not needed"
-                      : "Enter lyrics with [Verse]/[Chorus] tags, or check Instrumental"
+                      : "Enter lyrics with [Verse]/[Chorus] tags"
                   }
                 />
               </div>

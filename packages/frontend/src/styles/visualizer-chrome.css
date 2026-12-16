@@ -1338,9 +1338,12 @@
   z-index: 30;
   cursor: pointer;
   transition: background 0.2s ease;
+  border: 2px dashed color-mix(in oklch, var(--viz-accent) 30%, transparent);
+  border-radius: 12px;
 }
 .viz-upload:hover {
   background: color-mix(in oklch, var(--viz-bg-base) 88%, transparent);
+  border-color: color-mix(in oklch, var(--viz-accent) 50%, transparent);
 }
 .viz-upload:focus-visible {
   outline: 2px solid var(--focus-ring);
@@ -1351,18 +1354,24 @@
   border: 1px dashed color-mix(in oklch, var(--viz-accent) 60%, transparent);
 }
 .viz-upload svg {
-  color: var(--viz-text-3);
+  color: var(--viz-text-2);
+  width: 48px;
+  height: 48px;
 }
 .viz-upload.drag-over svg {
   color: var(--viz-accent);
+  width: 48px;
+  height: 48px;
 }
 .viz-upload span {
-  color: var(--viz-text-2);
-  font-size: 0.9rem;
+  color: var(--viz-text-1);
+  font-size: 1rem;
+  font-weight: 500;
 }
 .viz-upload-hint {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: var(--viz-text-3);
+  margin-top: 0.25rem;
 }
 .viz-upload.quiet {
   /* Quiet is the empty state's drop layer only, and it must not wash or

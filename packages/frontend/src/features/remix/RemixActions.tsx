@@ -76,7 +76,7 @@ export function RemixActions({
         <button
           onClick={() => void onPreview()}
           disabled={busy !== null}
-          className="flex items-center gap-1 px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-[10px] text-white disabled:opacity-40"
+          className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-[11px] font-semibold text-white shadow-lg disabled:opacity-40 disabled:shadow-none"
         >
           {busy === "preview" ? <Loader2 size={10} className="animate-spin" /> : null} Preview
         </button>
@@ -92,9 +92,10 @@ export function RemixActions({
         <button
           onClick={() => void onBuild()}
           disabled={busy !== null}
-          className="flex items-center gap-1 px-2 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-[10px] text-amber-100 disabled:opacity-40"
+          className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[11px] font-semibold text-white shadow-lg disabled:opacity-40 disabled:shadow-none"
         >
-          {busy === "build" ? <Loader2 size={10} className="animate-spin" /> : null} Build
+          {busy === "build" ? <Loader2 size={10} className="animate-spin" /> : null}
+          <span className="font-bold">Build Remix</span>
         </button>
         {/* Cancelling is cooperative - the render stops between slots -
           so this only disappears when the job reaches a terminal

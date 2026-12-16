@@ -9,6 +9,9 @@ interface PaginationProps {
   /** When provided, a per-page size select renders beside the count. */
   onPageSizeChange?: (size: number) => void;
   pageSizeOptions?: number[];
+  /** When true, renders a single "Load More" button instead of numbered pages. */
+  loadMore?: boolean;
+  onLoadMore?: () => void;
 }
 
 export function Pagination({
@@ -19,6 +22,8 @@ export function Pagination({
   totalCount,
   onPageSizeChange,
   pageSizeOptions = [25, 50, 100],
+  loadMore = false,
+  onLoadMore,
 }: PaginationProps) {
   const goToPage = useCallback(
     (page: number) => {
@@ -42,6 +47,22 @@ export function Pagination({
   }, [currentPage, goToPage]);
 
   if (totalPages <= 1 && !onPageSizeChange) return null;
+
+  // Load More mode: single button instead of numbered pagination
+  if (loadMore) {
+    if (currentPage >= totalPages) return null;
+    return (
+      <div className="flex items-center justify-center gap-2 px-4 py-2 border-t border-white/10">
+        <button
+          onClick={onLoadMore}
+          disabled={currentPage >= totalPages}
+          className="px-4 py-1.5 text-xs bg-primary text-white rounded hover:bg-primary/90 transition-colors"
+        >
+          Load more
+        </button>
+      </div>
+    );
+  }
 
   // Window the page list so large libraries don't render hundreds of buttons.
   const DELTA = 2;

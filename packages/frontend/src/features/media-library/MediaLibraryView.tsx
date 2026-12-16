@@ -14,6 +14,7 @@ import {
   Square,
   Music,
   Video,
+  Upload,
   RefreshCw,
   Heart,
   Trash2,
@@ -37,6 +38,7 @@ import { TrashPanel } from "./components/TrashPanel";
 import { extractThumbnailAtTime } from "../../services/api/media";
 import { getOutputUrl } from "../../utils/url";
 import { listCollectionItems, setNsfwFlag } from "../../services/api";
+import { uploadAudioFile } from "../../services/api/audio";
 import type { MediaProbeResponse } from "../../services/api/media";
 import { EmptySection } from "../../components/common";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
@@ -182,6 +184,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
   const [collectionHiddenCount, setCollectionHiddenCount] = useState(0);
   const [duplicatesOpen, setDuplicatesOpen] = useState(false);
   const [nsfwSaving, setNsfwSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
   const [deleteCollectionTarget, setDeleteCollectionTarget] = useState<{
     id: string;
@@ -598,6 +601,34 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
         ? `No files match the active filter (${activeFilterParts.join(", ")}). Clear a filter to see more of the library.`
         : undefined;
 
+  /** Upload one or more audio files into the library via /api/audio/upload. */
+  const uploadAudioFiles = useCallback(
+    async (files: FileList | null) => {
+      if (!files || files.length === 0) return;
+      setUploading(true);
+      let ok = 0;
+      let failed = 0;
+      for (const f of Array.from(files)) {
+        try {
+          await uploadAudioFile(f);
+          ok += 1;
+        } catch {
+          failed += 1;
+        }
+      }
+      setUploading(false);
+      if (ok > 0) {
+        showToast(`${ok} file${ok === 1 ? "" : "s"} added to library`, "success");
+        await refetchFiles();
+        await refetchOrg();
+      }
+      if (failed > 0) {
+        showToast(`${failed} upload${failed === 1 ? "" : "s"} failed`, "error");
+      }
+    },
+    [refetchFiles, refetchOrg],
+  );
+
   return (
     <main className={DS.page}>
       <h1 className={DS.pageTitle}>
@@ -605,6 +636,28 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
         {pageTitle}
       </h1>
       <p className={DS.pageSubtitle}>{pageSubtitle}</p>
+
+      {defaultFileType === "audio" && (
+        <div className="mb-4">
+          <label className={`flex items-center gap-2 px-4 py-2 viz-glass rounded-lg border border-white/10 cursor-pointer hover:bg-white/5 transition-colors ${uploading ? "opacity-70 cursor-not-allowed" : ""}`} tabIndex={0} role="button" aria-label="Upload audio files" aria-busy={uploading}>
+            <Upload size={20} className="text-primary" />
+            <span className="text-sm font-medium text-foreground">
+              {uploading ? "Uploading…" : "Upload Audio"}
+            </span>
+            <input
+              type="file"
+              accept=".wav,.mp3,.flac,.ogg,.m4a"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                void uploadAudioFiles(e.target.files);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        </div>
+      )}
+
       {combinedError && (
         <div className="mb-4 viz-interactive viz-glass-accent border border-[color-mix(in_oklch,var(--color-danger)_30%,_transparent)] p-4 flex items-center gap-3">
           <span className="text-[var(--color-error-text)]">Error loading files</span>
