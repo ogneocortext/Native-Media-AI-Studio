@@ -75,6 +75,10 @@ date: 2026-09-30
 - [[custom-cuda-work-possible-on-gtx-1070-ti-pascal-8gb-november-2026|Custom CUDA Pascal 8GB]] — Custom CUDA work possible on GTX 1070 Ti Pascal 8GB (November 2026)
 - [[comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026|ComfyUI dtype Pascal 8GB]] — ComfyUI dtype management on GTX 1070 Ti Pascal 8GB (November 2026)
 - [[loras-beneficial-for-current-models-on-gtx-1070-ti-8gb-pascal-november-2026|LoRAs for current models 8GB Pascal]] — LoRAs beneficial for current models on GTX 1070 Ti 8GB Pascal (November 2026)
+- [[comfyui-ipadapter-plus-8gb-pascal-2026|IP-Adapter Plus 8GB Pascal]] — ComfyUI IP-Adapter Plus on GTX 1070 Ti 8GB Pascal: model/encoder pairing, VRAM management, weight settings (NEW 2026-12-16)
+- [[comfyui-rife-frame-interpolation-8gb-pascal-2026|RIFE Frame Interpolation 8GB Pascal]] — ComfyUI RIFE frame interpolation on GTX 1070 Ti 8GB Pascal: model placement, FPS math, music-video sync (NEW 2026-12-16)
+- [[comfyui-codeformer-face-restore-8gb-pascal-2026|CodeFormer Face Restore 8GB Pascal]] — ComfyUI CodeFormer face restoration on GTX 1070 Ti 8GB Pascal: model placement, fidelity settings, face detectors (NEW 2026-12-16)
+- [[comfyui-animatediff-evolved-8gb-pascal-2026|AnimateDiff Evolved 8GB Pascal]] — ComfyUI AnimateDiff Evolved on GTX 1070 Ti 8GB Pascal: motion modules, Motion LoRA, keyframe scheduling (NEW 2026-12-16)
 - [[vae-nodes-and-low-vram-decode-strategies-for-comfyui-on-gtx-1070-ti-8gb-pascal-november-2026|VAE nodes 8GB Pascal]] — VAE nodes and low-VRAM decode strategies for ComfyUI on GTX 1070 Ti 8GB Pascal (November 2026)
 - [[three-js-interior-room-quality-2026|Three.js Interior Room Quality 2026]] — Three.js Interior Room Quality 2026
 - [[kilo-code-plugin-hooks-2026|kilo hooks]] — Kilo Code Plugin Hooks
@@ -290,7 +294,7 @@ date: 2026-09-30
 || Tag Category | Description | Documents |
 ||--------------|-------------|-----------|
 || `#production/*` | Production workflow & creative guides | 26 documents |
-|| `#technical/*` | System implementation & code | 71 documents |
+|| `#technical/*` | System implementation & code | 75 documents |
 || `#platform/*` | Platform-specific integrations | 18 documents |
 || `#creative/*` | Design, effects & visualization | 45 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
@@ -304,7 +308,7 @@ date: 2026-09-30
 || `#platform-youtube` | YouTube-specific content | 4 documents |
 || `#platform-unity` | Unity-specific integration | 3 documents |
 || `#platform-blender` | Blender-specific | 4 documents |
-|| `#platform-comfyui` | ComfyUI-specific | 30 documents |
+|| `#platform-comfyui` | ComfyUI-specific | 34 documents |
 || `#platform-remotion` | Remotion video compositing | 3 documents |
 || `#hardware-8gb` | 8GB VRAM constraints | 37 documents |
 || `#hardware-pascal` | Pascal architecture specifics | 27 documents |

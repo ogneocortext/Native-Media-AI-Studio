@@ -22,7 +22,7 @@ type: tracker
 
 ## Migration Summary
 
-**Documents in library:** 119 content docs (`docs/knowledge-library/*.md`, excluding `index.md`, `README.md`, and the six other meta files per R4 of `organizational-consistency-2026.md`; count corrected 2026-11-06 under T-LIB-05)
+**Documents in library:** 123 content docs (`docs/knowledge-library/*.md`, excluding `index.md`, `README.md`, and the six other meta files per R4 of `organizational-consistency-2026.md`; count corrected 2026-12-16)
 **Migrated:** all tagged (100%)
 **Remaining:** 0
 
@@ -66,7 +66,7 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `video-intro-recipe-schema-2026-10.md`  → `#production`, `#schema`, `#documentation`
 - ✅ `organizational-consistency-2026.md`  → `#production`, `#documentation`, `#knowledge-library`
 
-### 🛠️ Technical Implementation (70/70 completed) ✅
+### 🛠️ Technical Implementation (74/74 completed) ✅
 - ✅ `comfyui-git-config-permission-issues-and-skip-worktree-protection-2026-12.md`  → `#technical`
 - ✅ `visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026.md`  → `#technical`
 - ✅ `retrieval-service-2026.md`  → `#technical`
@@ -138,6 +138,10 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `kilo-desktop-mcp-configuration-november-2026.md`  → `#technical`, `#platform-comfyui`
 - ✅ `agent-code-authoring-quick-reference-2026.md`  → `#technical`, `#documentation`
 - ✅ `agent-troubleshooting-2026.md`  → `#technical`, `#documentation`
+- ✅ `comfyui-ipadapter-plus-8gb-pascal-2026.md`  → `#technical`, `#platform-comfyui`, `#performance`, `#ai`, `#music-video`
+- ✅ `comfyui-rife-frame-interpolation-8gb-pascal-2026.md`  → `#technical`, `#platform-comfyui`, `#performance`, `#music-video`, `#video`
+- ✅ `comfyui-codeformer-face-restore-8gb-pascal-2026.md`  → `#technical`, `#platform-comfyui`, `#performance`, `#music-video`, `#ai`
+- ✅ `comfyui-animatediff-evolved-8gb-pascal-2026.md`  → `#technical`, `#platform-comfyui`, `#performance`, `#music-video`, `#video`
 
 ### 🎮 MCP & Platform Integrations (18/18 completed) ✅
 - ✅ `comfyui-gguf-node-display-name-mappings-fix-2026-12.md`  → `#platform`
