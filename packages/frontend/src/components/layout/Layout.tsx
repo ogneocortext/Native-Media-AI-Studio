@@ -97,9 +97,11 @@ export function Layout({ children }: LayoutProps) {
       <Sidebar />
       <div className="layout-content">
         <div className="layout-topbar viz-glass-raised">
-          <ConnectionStatusDot />
+          <div className="flex items-center gap-1 rounded-lg border border-border/50 bg-card/30 px-2 py-1">
+            <ConnectionStatusDot />
+            <NotificationBell />
+          </div>
           <Presence />
-          <NotificationBell />
         </div>
         <main className="layout-main">{children}</main>
         <footer className="layout-footer">

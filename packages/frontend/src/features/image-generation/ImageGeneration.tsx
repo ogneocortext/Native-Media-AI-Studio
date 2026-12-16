@@ -993,7 +993,7 @@ export function ImageGeneration() {
             </h3>
             <textarea
               className="input h-32 resize-none"
-              placeholder="A futuristic city at sunset, cyberpunk style, highly detailed..."
+              placeholder="Describe the image you want to generate..."
               value={options.prompt}
               onChange={(e) => setOptions({ ...options, prompt: e.target.value })}
             />
@@ -1009,7 +1009,7 @@ export function ImageGeneration() {
             </h3>
             <textarea
               className="input h-24 resize-none"
-              placeholder="blurry, low quality, distorted..."
+              placeholder="Describe what to avoid in the image..."
               value={options.negativePrompt}
               onChange={(e) => setOptions({ ...options, negativePrompt: e.target.value })}
             />
@@ -1029,18 +1029,18 @@ export function ImageGeneration() {
                     className={`relative p-3 rounded-lg border text-left transition-all duration-200 ${
                       isActive
                         ? `${colors.bg} ${colors.border} ring-2 ${colors.ring} shadow-sm`
-                        : "border-border bg-background hover:border-border/80 hover:bg-white/5"
+                        : "border-border/50 bg-background hover:border-border hover:bg-white/10"
                     }`}
                     onClick={() => handleApplyPreset(preset)}
                   >
                     <div
-                      className={`flex items-center gap-1.5 mb-1 ${isActive ? colors.text : "text-foreground"}`}
+                      className={`flex items-center gap-1.5 mb-1 ${isActive ? colors.text : "text-foreground/90"}`}
                     >
                       {preset.icon}
                       <span className="text-xs font-semibold">{preset.name}</span>
                     </div>
-                    <p className="text-[10px] text-muted leading-tight">{preset.description}</p>
-                    <div className="mt-1.5 flex items-center gap-1 text-[9px] text-muted/70">
+                    <p className={`text-[10px] ${isActive ? "text-foreground/90" : "text-muted/80"} leading-tight`}>{preset.description}</p>
+                    <div className="mt-1.5 flex items-center gap-1 text-[9px] text-muted/80">
                       <span>{preset.settings.steps} steps</span>
                       <span>·</span>
                       <span>

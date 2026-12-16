@@ -131,6 +131,25 @@ const NAV_GROUPS: NavGroup[] = [
         keywords: "animation studio theatre keyframe remotion hyperframes",
       },
       {
+        path: "/voice-live",
+        label: "Voice Live",
+        icon: <Mic size={18} />,
+        keywords: "voice tts speak pocket live",
+      },
+      {
+        path: "/create/character-sheet",
+        label: "Character Sheet",
+        icon: <LayoutGrid size={18} />,
+        keywords: "character sheet turnaround reference lora maya angles",
+      },
+    ],
+  },
+  {
+    id: "create-extras",
+    title: "More Creation Tools",
+    collapsedByDefault: true,
+    items: [
+      {
         path: "/create/unity",
         label: "Unity Control",
         icon: <Gamepad2 size={18} />,
@@ -147,18 +166,6 @@ const NAV_GROUPS: NavGroup[] = [
         label: "HyperFrames",
         icon: <Play size={18} />,
         keywords: "hyperframes animation frames",
-      },
-      {
-        path: "/voice-live",
-        label: "Voice Live",
-        icon: <Mic size={18} />,
-        keywords: "voice tts speak pocket live",
-      },
-      {
-        path: "/create/character-sheet",
-        label: "Character Sheet",
-        icon: <LayoutGrid size={18} />,
-        keywords: "character sheet turnaround reference lora maya angles",
       },
     ],
   },
