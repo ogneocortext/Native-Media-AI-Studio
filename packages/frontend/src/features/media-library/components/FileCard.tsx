@@ -102,11 +102,13 @@ function WaveformVisualizer({
   file,
   waveform,
   audioRef,
+  isPlaying = false,
   className = "",
 }: {
   file: MediaFile;
   waveform?: number[] | null;
   audioRef?: React.RefObject<HTMLAudioElement | null>;
+  isPlaying?: boolean;
   className?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -165,28 +167,26 @@ function WaveformVisualizer({
   }, []);
 
   // Animation loop: reads currentTime directly from the audio element
-  // so the playhead moves smoothly without depending on React state updates.
+  // so the playhead moves smoothly without depending on React state
+  // updates. Keyed on the card's isPlaying state: the audioRef identity
+  // never changes, so an effect keyed on the ref alone ran once at
+  // mount (paused) and never started the loop when playback began --
+  // the playhead sat still for the whole track.
   useEffect(() => {
-    if (!audioRef?.current) {
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-      return;
-    }
-
-    const audio = audioRef.current;
-    const isPlaying = !audio.paused && !audio.ended;
     if (!isPlaying) {
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
       }
+      // Clear any stale playhead with a static redraw.
+      const data = waveformDataRef.current;
+      if (data && data.length > 0) drawWaveform(data);
       return;
     }
 
+    const audio = audioRef?.current;
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!audio || !canvas) return;
 
     const animate = () => {
       if (audio.paused || audio.ended) return;
@@ -202,9 +202,10 @@ function WaveformVisualizer({
     return () => {
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
       }
     };
-  }, [audioRef, drawWaveform]);
+  }, [isPlaying, audioRef, drawWaveform]);
 
   useEffect(() => {
     return () => {
@@ -459,6 +460,7 @@ export function FileCard({
                   file={file}
                   waveform={file.waveform}
                   audioRef={audioRef}
+                  isPlaying={isAudioPlaying}
                 />
               </div>
               <div className="flex items-center justify-between shrink-0">

@@ -86,12 +86,15 @@ export function useMediaLibrary(): MediaLibraryOrg {
   // closure when toggled rapidly (the Set is recreated on every change).
   const favoritesRef = useRef(favorites);
   favoritesRef.current = favorites;
+  // Same rule as useMediaFiles: only the first load blocks. Refetches
+  // after mutations refresh silently instead of flashing the grid.
+  const hasLoadedRef = useRef(false);
 
   const collectionsById = new Map(collections.map((c) => [c.id, c]));
   const tagsById = new Map(tags.map((t) => [t.id, t]));
 
   const refetch = useCallback(async () => {
-    setLoading(true);
+    if (!hasLoadedRef.current) setLoading(true);
     setError(null);
     try {
       const [favs, cols, tagsList, trashList, org] = await Promise.all([
@@ -110,6 +113,7 @@ export function useMediaLibrary(): MediaLibraryOrg {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load library organization");
     } finally {
+      hasLoadedRef.current = true;
       setLoading(false);
     }
   }, []);

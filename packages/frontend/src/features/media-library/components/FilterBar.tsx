@@ -1,5 +1,4 @@
 import type { ChangeEvent } from "react";
-import { useState } from "react";
 import { Search, X } from "lucide-react";
 import { DS } from "../../../styles/designSystem";
 import type { Tag } from "../../../services/api";
@@ -63,8 +62,6 @@ export function FilterBar({
     onChange({ ...filter, query: e.target.value });
   };
 
-  const [collapsedFileTypes, setCollapsedFileTypes] = useState(true);
-
   return (
     <div className={`${DS.card} px-3 py-2 mb-3`}>
       <div className="flex flex-wrap items-center gap-2">
@@ -89,49 +86,27 @@ export function FilterBar({
           )}
         </div>
 
-        {/* File type */}
+        {/* File type -- the category filter (All / Audio / Video /
+            Image / Other), always visible on the unscoped page. It used
+            to hide behind a "More" toggle, which made filtering the
+            main library by category undiscoverable; the dedicated
+            sidebar pages cover the same categories one level up. */}
         {!hideFileTypeFilter && (
           <div className="flex flex-wrap items-center gap-1">
-            {collapsedFileTypes ? (
-              <>
-                <button
-                  onClick={() => setCollapsedFileTypes(false)}
-                  className="px-2 py-1 rounded-md text-xs font-medium bg-black/40 text-muted border border-transparent hover:bg-black/50 hover:text-white"
-                  title="Show file type filters"
-                >
-                  More
-                </button>
-                {filter.fileType !== "all" && (
-                  <span className="px-2 py-1 rounded-md text-xs font-medium bg-primary text-white border border-primary/50 shadow-sm">
-                    📁 {FILE_TYPE_OPTIONS.find((o) => o.value === filter.fileType)?.label ?? filter.fileType}
-                  </span>
-                )}
-              </>
-            ) : (
-              <>
-                {FILE_TYPE_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value}
-                    onClick={() => onChange({ ...filter, fileType: opt.value, tagFilter: null })}
-                    className={`px-2.5 py-1 rounded-md text-sm font-medium ${
-                      filter.fileType === opt.value
-                        ? "bg-primary text-white border border-primary/50 shadow-sm"
-                        : "bg-black/40 text-muted border border-transparent hover:bg-black/50 hover:text-white"
-                    }`}
-                    title={opt.label}
-                  >
-                    {opt.icon} {opt.label}
-                  </button>
-                ))}
-                <button
-                  onClick={() => setCollapsedFileTypes(true)}
-                  className="px-2 py-1 rounded-md text-xs font-medium bg-black/40 text-muted border border-transparent hover:bg-black/50 hover:text-white"
-                  title="Collapse file type filters"
-                >
-                  Less
-                </button>
-              </>
-            )}
+            {FILE_TYPE_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => onChange({ ...filter, fileType: opt.value, tagFilter: null })}
+                className={`px-2.5 py-1 rounded-md text-sm font-medium whitespace-nowrap ${
+                  filter.fileType === opt.value
+                    ? "bg-primary text-white border border-primary/50 shadow-sm"
+                    : "bg-black/40 text-muted border border-transparent hover:bg-black/50 hover:text-white"
+                }`}
+                title={opt.label}
+              >
+                {opt.icon} {opt.label}
+              </button>
+            ))}
           </div>
         )}
 

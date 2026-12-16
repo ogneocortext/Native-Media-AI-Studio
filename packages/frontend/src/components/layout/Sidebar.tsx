@@ -192,6 +192,12 @@ const NAV_GROUPS: NavGroup[] = [
         keywords: "audio library music tracks manage",
       },
       {
+        path: "/library/image",
+        label: "Image Library",
+        icon: <Image size={18} />,
+        keywords: "image library pictures photos covers manage",
+      },
+      {
         path: "/library/storyboards",
         label: "Storyboards",
         icon: <BookOpen size={18} />,

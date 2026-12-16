@@ -77,6 +77,10 @@ const AudioLibrary = lazyNamed(
   async () => import("./features/media-library/AudioLibrary"),
   "AudioLibrary",
 );
+const ImageLibrary = lazyNamed(
+  async () => import("./features/media-library/ImageLibrary"),
+  "ImageLibrary",
+);
 const MusicVideoWizard = lazyNamed(
   async () => import("./features/music-video/MusicVideoWizard"),
   "MusicVideoWizard",
@@ -211,6 +215,7 @@ registerRouteLoader(
 );
 registerRouteLoader("/library/video", async () => import("./features/media-library/VideoLibrary"));
 registerRouteLoader("/library/audio", async () => import("./features/media-library/AudioLibrary"));
+registerRouteLoader("/library/image", async () => import("./features/media-library/ImageLibrary"));
 registerRouteLoader(
   "/library/storyboards",
   async () => import("./features/storyboards/StoryboardPage"),
@@ -292,6 +297,7 @@ const ROUTE_TITLES: Record<string, string> = {
   "/library": "Media Library",
   "/library/video": "Video Library",
   "/library/audio": "Audio Library",
+  "/library/image": "Image Library",
   "/library/storyboards": "Storyboards",
   "/nsfw": "NSFW",
   "/voice-live": "Voice Live",
@@ -409,6 +415,7 @@ function App() {
               <Route path="/library" element={withErrorBoundary(<MediaLibrary />)} />
               <Route path="/library/video" element={withErrorBoundary(<VideoLibrary />)} />
               <Route path="/library/audio" element={withErrorBoundary(<AudioLibrary />)} />
+              <Route path="/library/image" element={withErrorBoundary(<ImageLibrary />)} />
               <Route path="/library/storyboards" element={withErrorBoundary(<StoryboardPage />)} />
 
               {/* Gated NSFW section. The route exists regardless of the

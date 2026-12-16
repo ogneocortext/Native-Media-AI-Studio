@@ -23,6 +23,7 @@ import {
   List,
   LayoutGrid,
   EyeOff,
+  Image as ImageIcon,
 } from "lucide-react";
 import { useFileOperations } from "./hooks/useFileOperations";
 import { useMediaFiles, type MediaFile, type MediaScope } from "./hooks/useMediaFiles";
@@ -59,7 +60,7 @@ const PAGE_SIZE = 50;
 
 type View = "library" | "favorites" | "collections" | "trash";
 
-type MediaFileType = "all" | "audio" | "video";
+type MediaFileType = "all" | "audio" | "video" | "image";
 
 export interface MediaLibraryViewProps {
   /** Pre-filter to this file type. When not "all", type filter chips are hidden. */
@@ -568,11 +569,15 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
       ? "Video Library"
       : defaultFileType === "audio"
         ? "Audio Library"
-        : "Media Library";
+        : defaultFileType === "image"
+          ? "Image Library"
+          : "Media Library";
   const pageIcon = isNsfwScope ? (
     <EyeOff size={22} />
   ) : defaultFileType === "video" ? (
     <Video size={22} />
+  ) : defaultFileType === "image" ? (
+    <ImageIcon size={22} />
   ) : (
     <Music size={22} />
   );
@@ -582,7 +587,9 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
       ? "Browse and manage video files in output/ — play, rename, delete, duplicates, favorites, collections, tags, and trash."
       : defaultFileType === "audio"
         ? "Browse and manage audio files in output/ — play, rename, delete, duplicates, favorites, collections, tags, and trash."
-        : "Browse and manage files in output/ — covers, thumbnails, rename, delete, duplicates, favorites, collections, tags, and trash.";
+        : defaultFileType === "image"
+          ? "Browse and manage image files in output/ — covers, thumbnails, rename, delete, duplicates, favorites, collections, tags, and trash."
+          : "Browse and manage files in output/ — covers, thumbnails, rename, delete, duplicates, favorites, collections, tags, and trash.";
 
   const activeFilterParts: string[] = [];
   if (filter.query) activeFilterParts.push(`search "${filter.query}"`);

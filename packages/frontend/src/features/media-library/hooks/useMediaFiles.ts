@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { fetchWithTimeout } from "../../../services/fetchWithTimeout";
 import { sseService } from "../../../services/sseService";
 
@@ -51,9 +51,14 @@ export function useMediaFiles(
   const [files, setFiles] = useState<MediaFile[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Only the first load may block the grid with skeletons. Refetches
+  // (delete/rename handlers, the debounced outputs_changed SSE) refresh
+  // silently -- flipping `loading` on each one swapped the whole grid
+  // for skeletons several times per delete, which read as flashing.
+  const hasLoadedRef = useRef(false);
 
   const loadFiles = useCallback(async () => {
-    setLoading(true);
+    if (!hasLoadedRef.current) setLoading(true);
     setError(null);
     try {
       // The API caps pages at 500; the library must show ALL generated
@@ -113,6 +118,7 @@ export function useMediaFiles(
       setError(e instanceof Error ? e.message : "Failed to load files");
       console.error("Error loading files:", e);
     } finally {
+      hasLoadedRef.current = true;
       setLoading(false);
     }
   }, [scope, modelFilter]);
