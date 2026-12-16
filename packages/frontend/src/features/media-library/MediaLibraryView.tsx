@@ -1209,8 +1209,8 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                   in the inspector, not only in the card row and the Model
                   filter. Renders only the keys the sidecar actually has. */}
               {(() => {
-                const meta = selectedFile.metadata ?? {};
-                const rows: Array<[string, string]> = [];
+                const meta = selectedFile.metadata;
+                const rows: [string, string][] = [];
                 const pick = (label: string, ...keys: string[]) => {
                   for (const k of keys) {
                     const v = meta[k];

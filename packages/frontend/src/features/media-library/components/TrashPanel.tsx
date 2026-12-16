@@ -123,18 +123,22 @@ export function TrashPanel({
                 </div>
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={async () => {
-                      await restoreTrashItem(item.relative_path);
-                      refetchOrg();
+                    onClick={() => {
+                      void (async () => {
+                        await restoreTrashItem(item.relative_path);
+                        refetchOrg();
+                      })();
                     }}
                     className="text-xs text-green-400 hover:text-green-300"
                   >
                     Restore
                   </button>
                   <button
-                    onClick={async () => {
-                      await purgeTrashItem(item.relative_path);
-                      refetchOrg();
+                    onClick={() => {
+                      void (async () => {
+                        await purgeTrashItem(item.relative_path);
+                        refetchOrg();
+                      })();
                     }}
                     className="text-xs text-red-500 hover:text-red-300"
                   >
@@ -153,7 +157,9 @@ export function TrashPanel({
         <ConfirmDialog
           title="Empty trash"
           description="Permanently delete all items in the trash? This cannot be undone."
-          onConfirm={handleEmpty}
+          onConfirm={() => {
+            void handleEmpty();
+          }}
           onCancel={() => setConfirmEmpty(false)}
           confirmLabel="Empty Trash"
           cancelLabel="Cancel"

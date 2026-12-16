@@ -120,7 +120,7 @@ export function useMediaFiles(
       const sig = mediaFiles
         .map(
           (f) =>
-            `${f.relative_path}|${f.size_bytes}|${f.modified_at ?? ""}|${typeof f.metadata?.model === "string" ? f.metadata.model : ""}`,
+            `${f.relative_path}|${f.size_bytes}|${f.modified_at ?? ""}|${typeof f.metadata.model === "string" ? f.metadata.model : ""}`,
         )
         .join("\n");
       if (sig !== lastSigRef.current) {
