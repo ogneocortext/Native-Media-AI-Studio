@@ -60,7 +60,7 @@ export function trackTokens(name: string): string[] {
 }
 
 function tokensFor(file: MediaFile): string[] {
-  const title = file.metadata?.title;
+  const title = file.metadata.title;
   if (typeof title === "string" && title.trim().length > 0) {
     const fromTitle = trackTokens(title);
     if (fromTitle.length > 0) return fromTitle;
@@ -83,7 +83,7 @@ function titleCase(tokens: string[]): string {
 function newestOf(files: MediaFile[]): string {
   return files.reduce(
     (max, f) => {
-      const t = f.modified_at ?? f.created_at ?? "";
+      const t = f.modified_at ?? f.created_at;
       return t > max ? t : max;
     },
     "",
