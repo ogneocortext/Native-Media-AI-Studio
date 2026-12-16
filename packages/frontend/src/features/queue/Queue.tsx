@@ -561,7 +561,7 @@ export function Queue() {
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 sm:gap-4 mb-6">
         <Card className="text-center">
           <p className="text-2xl font-bold">{filteredStats.total}</p>
           <p className="text-sm text-muted">Total</p>
@@ -588,39 +588,37 @@ export function Queue() {
           <p className="text-2xl font-bold text-muted">{filteredStats.cancelled}</p>
           <p className="text-sm text-muted">Cancelled</p>
         </Card>
+        {metrics && (
+          <>
+            <Card className="text-center">
+              <p className="text-2xl font-bold text-success-text">
+                {metrics.stats.success_rate.toFixed(1)}%
+              </p>
+              <p className="text-sm text-muted">Success Rate</p>
+            </Card>
+            <Card className="text-center">
+              <p className="text-2xl font-bold text-primary">
+                {metrics.avg_duration_seconds.toFixed(1)}s
+              </p>
+              <p className="text-sm text-muted">Avg Duration</p>
+            </Card>
+            <Card className="text-center">
+              <p className="text-2xl font-bold text-primary">
+                {metrics.processing_rate_per_min.toFixed(2)}
+              </p>
+              <p className="text-sm text-muted">Jobs / min</p>
+            </Card>
+            <Card className="text-center">
+              <p
+                className={`text-2xl font-bold ${metrics.dead_letter_count > 0 ? "text-error-text" : "text-muted"}`}
+              >
+                {metrics.dead_letter_count}
+              </p>
+              <p className="text-sm text-muted">Aborted Jobs</p>
+            </Card>
+          </>
+        )}
       </div>
-
-      {/* Health / metrics panel */}
-      {metrics && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
-          <Card className="text-center">
-            <p className="text-2xl font-bold text-success-text">
-              {metrics.stats.success_rate.toFixed(1)}%
-            </p>
-            <p className="text-sm text-muted">Success Rate</p>
-          </Card>
-          <Card className="text-center">
-            <p className="text-2xl font-bold text-primary">
-              {metrics.avg_duration_seconds.toFixed(1)}s
-            </p>
-            <p className="text-sm text-muted">Avg Duration</p>
-          </Card>
-          <Card className="text-center">
-            <p className="text-2xl font-bold text-primary">
-              {metrics.processing_rate_per_min.toFixed(2)}
-            </p>
-            <p className="text-sm text-muted">Jobs / min</p>
-          </Card>
-          <Card className="text-center">
-            <p
-              className={`text-2xl font-bold ${metrics.dead_letter_count > 0 ? "text-error-text" : "text-muted"}`}
-            >
-              {metrics.dead_letter_count}
-            </p>
-            <p className="text-sm text-muted">Dead Letter</p>
-          </Card>
-        </div>
-      )}
 
       {/* Job List */}
       <Card>
@@ -713,7 +711,7 @@ export function Queue() {
               onDelete={handleDelete}
             />
             <JobListSection
-              heading={`Dead Letter (${deadJobs.length})`}
+              heading={`Aborted Jobs (${deadJobs.length})`}
               titleColor="text-error-text"
               jobs={deadJobs}
               actionLoading={actionLoading}
@@ -754,7 +752,11 @@ export function Queue() {
             action={
               searchQuery || statusFilter
                 ? undefined
-                : { label: "Create a video", onClick: () => void navigate("/music-video-wizard") }
+                : {
+                    label: "Create a video",
+                    icon: <Play size={18} />,
+                    onClick: () => void navigate("/music-video-wizard"),
+                  }
             }
           />
         )}

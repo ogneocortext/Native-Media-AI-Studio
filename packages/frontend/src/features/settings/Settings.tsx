@@ -228,16 +228,40 @@ export function Settings() {
           </span>
         )}
         {hasUnsavedChanges && originalSettings && (
-          <button
-            onClick={() => {
-              setSettings(originalSettings);
-              setHasUnsavedChanges(false);
-              setSaved(false);
-            }}
-            className="text-xs px-2 py-1 text-[var(--color-warning)] hover:text-[var(--color-warning)]/80 underline"
-          >
-            Reset
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                setSettings(originalSettings);
+                setHasUnsavedChanges(false);
+                setSaved(false);
+              }}
+              className="text-xs px-2 py-1 text-[var(--color-warning)] hover:text-[var(--color-warning)]/80 underline"
+            >
+              Reset
+            </button>
+            <button
+              onClick={() => void handleSave()}
+              className={`btn btn-sm ${saved ? "btn-primary" : "btn-accent"} disabled:opacity-50`}
+              disabled={saving}
+            >
+              {saving ? (
+                <>
+                  <Loader2 size={14} className="animate-spin inline mr-1" />
+                  Saving…
+                </>
+                ) : saved ? (
+                <>
+                  <Check size={14} className="inline mr-1" />
+                  Saved
+                </>
+              ) : (
+                <>
+                  <Save size={14} className="inline mr-1" />
+                  Save Changes
+                </>
+              )}
+            </button>
+          </div>
         )}
       </div>
 
@@ -295,9 +319,6 @@ export function Settings() {
                   {connectionTests[`comfyui-${settings.comfyui_url}`]?.message}
                 </p>
               )}
-              <p className="text-xs text-muted mt-1">
-                ComfyUI server address for image and video generation
-              </p>
             </div>
 
             <div className="flex items-center justify-between p-3 viz-glass rounded-lg">
@@ -307,7 +328,7 @@ export function Settings() {
                   <p className="font-medium">ComfyUI Status</p>
                   <p className="text-xs text-muted">
                     {serviceStatus == null
-                      ? "Checking..."
+                      ? "Loading status…"
                       : isHealthyAdapterStatus(serviceStatus.adapters.comfyui)
                         ? "Connected and ready"
                         : "Not connected"}
@@ -364,7 +385,6 @@ export function Settings() {
                   {connectionTests[`ollama-${settings.ollama_url}`]?.message}
                 </p>
               )}
-              <p className="text-xs text-muted mt-1">Base Ollama server for LLM text generation</p>
             </div>
 
             <div className="flex items-center justify-between p-3 viz-glass rounded-lg">
@@ -374,7 +394,7 @@ export function Settings() {
                   <p className="font-medium">Ollama Status</p>
                   <p className="text-xs text-muted">
                     {serviceStatus == null
-                      ? "Checking..."
+                      ? "Loading status…"
                       : isHealthyAdapterStatus(serviceStatus.adapters.ollama)
                         ? "Connected and ready"
                         : "Not connected"}
@@ -472,9 +492,6 @@ export function Settings() {
                 <option value="llama3.1:8b">llama3.1:8b (coding, tool use)</option>
                 <option value="llama3.2:3b">llama3.2:3b (lightweight)</option>
               </select>
-              <p className="text-xs text-muted mt-1">
-                Used for chat, visualizer, and 3D generation
-              </p>
             </div>
           </div>
         </Card>

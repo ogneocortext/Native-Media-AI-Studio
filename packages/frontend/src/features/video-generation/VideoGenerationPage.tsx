@@ -544,6 +544,7 @@ export function VideoGenerationPage() {
           detail="Video generation requires ComfyUI to be running. Start it, then generate — no need to reload."
           onStart={() => void handleStartComfy()}
           starting={startingComfy}
+          startVariant="primary"
           onRetry={() => void refetchModels()}
         />
       )}
@@ -875,7 +876,7 @@ export function VideoGenerationPage() {
               void generation.start({});
             }}
             disabled={generation.isGenerating || validationIssues.length > 0}
-            className={DS.btnFull}
+            className={`${DS.btnFull} mt-4`}
           >
             {generation.isGenerating ? (
               <>
@@ -886,13 +887,13 @@ export function VideoGenerationPage() {
               <>
                 {mode === "i2v" ? (
                   <>
-                    <SkipForward size={18} />
-                    Image → Video
+                    <SkipForward size={20} />
+                    <span className="font-semibold">Image → Video</span>
                   </>
                 ) : (
                   <>
-                    <Wand2 size={18} />
-                    Generate Video
+                    <Wand2 size={20} />
+                    <span className="font-semibold">Generate Video</span>
                   </>
                 )}
               </>
@@ -930,10 +931,15 @@ export function VideoGenerationPage() {
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center group-hover:bg-black/60 transition-colors duration-300">
-                      <PlayCircle
-                        size={24}
-                        className="text-white/95 bg-black/70 rounded-full p-2 shadow-lg"
-                      />
+                      <div className="flex flex-col items-center gap-1">
+                        <PlayCircle
+                          size={24}
+                          className="text-white/95 bg-black/70 rounded-full p-2 shadow-lg"
+                        />
+                        <span className="text-[10px] text-white/90 bg-black/80 px-2 py-0.5 rounded">
+                          Load into Prompt
+                        </span>
+                      </div>
                     </div>
                     <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/80 via-transparent to-transparent">
                       <div className="flex items-center justify-between">
