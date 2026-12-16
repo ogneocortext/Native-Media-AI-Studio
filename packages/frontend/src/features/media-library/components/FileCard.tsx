@@ -3,7 +3,7 @@ import type { MediaFile } from "../hooks/useMediaFiles";
 import type { Collection, Tag } from "../../../services/api";
 import { formatFileSize, formatDateTime } from "../../../utils/format";
 import { getOutputUrl } from "../../../utils/url";
-import { Heart, Pause, Play, Image, ImageOff, RefreshCw, Music, Clapperboard, Box, File } from "lucide-react";
+import { Heart, Pause, Play, Image, ImageOff, RefreshCw, Music, Clapperboard, Box, File, Trash2, Pencil, Sparkles, Volume2, VolumeX, ImagePlus } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { getMediaWaveform } from "../../../services/api/media";
 import { audioEntryLabel } from "../../../state/audioNaming";
@@ -324,6 +324,10 @@ export function FileCard({
   // reused for a different file never inherits the failure (T-PLT-177).
   const [failedPreviewUrl, setFailedPreviewUrl] = useState<string | null>(null);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  // Inline previews start muted (a grid of videos must never blast
+  // sound unasked); the card's volume cluster unmutes on demand.
+  const [isVideoMuted, setIsVideoMuted] = useState(true);
+  const [videoVolume, setVideoVolume] = useState(0.8);
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -500,11 +504,12 @@ export function FileCard({
                 src={mediaUrl}
                 className="w-full h-full object-cover"
                 playsInline
-                muted
+                muted={isVideoMuted}
                 poster={coverUrl ?? undefined}
                 onPlay={() => setIsVideoPlaying(true)}
                 onPause={() => setIsVideoPlaying(false)}
                 onEnded={() => setIsVideoPlaying(false)}
+                onError={() => setIsVideoPlaying(false)}
               />
               <button
                 onClick={(e) => {
@@ -521,15 +526,70 @@ export function FileCard({
                     setIsVideoPlaying(false);
                   }
                 }}
-                className="absolute inset-0 bg-black/25 hover:bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute inset-0 bg-black/25 hover:bg-black/40 flex items-center justify-center opacity-60 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
                 aria-label={isVideoPlaying ? "Pause video" : "Play video"}
               >
-                {isVideoPlaying ? (
-                  <Pause size={28} className="text-white ml-1" />
-                ) : (
-                  <Play size={28} className="text-white ml-1" />
-                )}
+                <span className="flex items-center justify-center w-11 h-11 rounded-full bg-black/55 border border-white/25">
+                  {isVideoPlaying ? (
+                    <Pause size={20} className="text-white" />
+                  ) : (
+                    <Play size={20} className="text-white ml-0.5" />
+                  )}
+                </span>
               </button>
+              {/* Volume cluster (grid cards): mute/unmute + level,
+                  straight from the preview. Clicks stay local. */}
+              {viewMode === "grid" && (
+                <div
+                  className="absolute bottom-2 right-2 z-10 flex items-center gap-1.5 bg-black/70 border border-white/10 rounded-full px-2 py-1 backdrop-blur"
+                  onClick={(e) => e.stopPropagation()}
+                  onDoubleClick={(e) => e.stopPropagation()}
+                >
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const video = videoRef.current;
+                      const next = !isVideoMuted;
+                      setIsVideoMuted(next);
+                      if (video) {
+                        video.muted = next;
+                        if (!next) video.volume = videoVolume;
+                      }
+                    }}
+                    className="text-white/85 hover:text-white"
+                    aria-label={isVideoMuted ? "Unmute video" : "Mute video"}
+                    title={isVideoMuted ? "Unmute" : "Mute"}
+                  >
+                    {isVideoMuted || videoVolume === 0 ? (
+                      <VolumeX size={14} />
+                    ) : (
+                      <Volume2 size={14} />
+                    )}
+                  </button>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={isVideoMuted ? 0 : videoVolume}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      setVideoVolume(v);
+                      const video = videoRef.current;
+                      if (video) {
+                        video.volume = v;
+                        if (v > 0 && isVideoMuted) {
+                          setIsVideoMuted(false);
+                          video.muted = false;
+                        }
+                      }
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-16 accent-violet-500"
+                    aria-label="Video volume"
+                  />
+                </div>
+              )}
               {/* Generate / regenerate thumbnail for ALL video files */}
               {onGenerateThumbnail && (
                 <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1 bg-black/80 border border-white/10 rounded-lg px-2 py-1 backdrop-blur">
@@ -541,9 +601,10 @@ export function FileCard({
                         e.stopPropagation();
                         handleGenerateThumbnail();
                       }}
-                      className="text-xs text-violet-400 hover:text-violet-300"
+                      className="inline-flex items-center gap-1 text-xs text-violet-400 hover:text-violet-300"
                       title={coverUrl ? "Regenerate thumbnail" : "Generate thumbnail"}
                     >
+                      <ImagePlus size={12} />
                       {coverUrl ? "Regenerate thumb" : "Gen thumb"}
                     </button>
                   )}
@@ -715,10 +776,10 @@ export function FileCard({
                   e.stopPropagation();
                   void onDelete(file);
                 }}
-                className="text-xs text-red-500 hover:text-red-300 p-1"
+                className="inline-flex items-center gap-1 text-xs text-red-500 hover:text-red-300 p-1"
                 title="Move to trash"
               >
-                Delete
+                <Trash2 size={12} /> Delete
               </button>
             )}
             {onRename && (
@@ -727,10 +788,10 @@ export function FileCard({
                   e.stopPropagation();
                   void onRename(file);
                 }}
-                className="text-xs text-violet-500 hover:text-violet-300 p-1"
+                className="inline-flex items-center gap-1 text-xs text-violet-500 hover:text-violet-300 p-1"
                 title="Rename"
               >
-                Rename
+                <Pencil size={12} /> Rename
               </button>
             )}
             {onSendToWizard && (
@@ -739,10 +800,10 @@ export function FileCard({
                   e.stopPropagation();
                   onSendToWizard(file);
                 }}
-                className="text-xs text-blue-500 hover:text-blue-300 p-1"
+                className="inline-flex items-center gap-1 text-xs text-blue-500 hover:text-blue-300 p-1"
                 title="Send to Music Video Wizard"
               >
-                Wizard
+                <Sparkles size={12} /> Wizard
               </button>
             )}
           </div>

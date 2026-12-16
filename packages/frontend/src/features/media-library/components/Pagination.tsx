@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface PaginationProps {
   currentPage: number;
@@ -107,9 +108,9 @@ export function Pagination({
         <button
           onClick={goToPrev}
           disabled={currentPage <= 1}
-          className="px-2 py-1 text-xs bg-black/30 hover:bg-black/50 rounded disabled:opacity-70"
+          className="inline-flex items-center gap-0.5 px-2 py-1 text-xs bg-black/30 hover:bg-black/50 rounded disabled:opacity-70"
         >
-          Previous
+          <ChevronLeft size={12} /> Previous
         </button>
         {pageItems.map((page, i) =>
           page === "ellipsis" ? (
@@ -131,9 +132,9 @@ export function Pagination({
         <button
           onClick={goToNext}
           disabled={currentPage >= totalPages}
-          className="px-2 py-1 text-xs bg-black/30 hover:bg-black/50 rounded disabled:opacity-70"
+          className="inline-flex items-center gap-0.5 px-2 py-1 text-xs bg-black/30 hover:bg-black/50 rounded disabled:opacity-70"
         >
-          Next
+          Next <ChevronRight size={12} />
         </button>
       </div>
     </div>

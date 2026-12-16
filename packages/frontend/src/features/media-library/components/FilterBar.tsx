@@ -140,6 +140,7 @@ export function FilterBar({
         {/* Model — filters by the generation model stored in sidecar metadata. */}
         <label className="flex items-center gap-1.5">
           <span className="text-xs text-muted">Model</span>
+          <Search size={14} className="text-muted shrink-0" />
           <input
             type="text"
             placeholder="Model name…"

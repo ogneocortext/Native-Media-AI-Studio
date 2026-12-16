@@ -24,6 +24,8 @@ import {
   LayoutGrid,
   EyeOff,
   Image as ImageIcon,
+  FolderOpen,
+  SquareCheck,
 } from "lucide-react";
 import { useFileOperations } from "./hooks/useFileOperations";
 import { useMediaFiles, type MediaFile, type MediaScope } from "./hooks/useMediaFiles";
@@ -689,7 +691,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               : "text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border-transparent"
           }`}
         >
-          Library
+          <FolderOpen size={14} className="mr-1" /> Library
         </button>
         <button
           onClick={() => setView("favorites")}
@@ -773,6 +775,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                   : "viz-glass text-[var(--color-muted)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border border-transparent"
               }`}
             >
+              <SquareCheck size={14} className="mr-1" />
               {selectedPaths.size === filesForView.length
                 ? "Select none"
                 : `Select all ${filesForView.length} (all pages)`}
