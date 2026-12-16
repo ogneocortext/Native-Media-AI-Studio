@@ -435,6 +435,17 @@ export interface EnhanceStemsResponse {
   duration: number;
 }
 
+export interface DereverbStemResponse {
+  success: boolean;
+  filename: string;
+  dry_path: string | null;
+  reverb_path: string | null;
+  dry_url: string | null;
+  reverb_url: string | null;
+  duration_seconds: number | null;
+  error: string | null;
+}
+
 export interface EnhanceStemsParams {
   filename: string;
   model?: string;

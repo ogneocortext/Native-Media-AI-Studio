@@ -15,9 +15,9 @@
  * this file is the panel view over that hook.
  */
 
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { enhanceStems } from "../../../services/api";
+import { enhanceStems, dereverbStem } from "../../../services/api";
 import { DEFAULT_EQ_PRESETS, type EQBand } from "../audioEQ";
 import { usePanelCollapsed } from "../usePanelCollapsed";
 import { friendlyPipelineError, SEPARATION_FAILED_HEADLINE } from "../../../utils/errorCopy";
@@ -90,6 +90,33 @@ export function StemMixerPanel({
     onStateChange,
     eqPresets,
   });
+
+  // De-reverb state — optional post-separation treatment for the vocals stem.
+  const [derevLoading, setDerevLoading] = useState(false);
+  const [derevError, setDerevError] = useState<string | null>(null);
+  const [derevResult, setDerevResult] = useState<{
+    dryUrl: string;
+    reverbUrl: string;
+  } | null>(null);
+
+  const handleDereverb = useCallback(async () => {
+    if (!audioFilename) return;
+    setDerevLoading(true);
+    setDerevError(null);
+    try {
+      const result = await dereverbStem(audioFilename);
+      if (result.success && result.dry_url) {
+        setDerevResult({ dryUrl: result.dry_url, reverbUrl: result.reverb_url ?? "" });
+        showToast("De-reverb complete — dry stem ready", "success");
+      } else {
+        setDerevError(result.error ?? "De-reverb failed");
+      }
+    } catch (e) {
+      setDerevError(e instanceof Error ? e.message : "De-reverb failed");
+    } finally {
+      setDerevLoading(false);
+    }
+  }, [audioFilename]);
 
   useEffect(() => {
     onStateChange?.({ muted, volumes, eqBands });
@@ -362,6 +389,52 @@ export function StemMixerPanel({
                           {formatDb(gainsDb[name])}
                         </span>
                       </div>
+                      {name === "vocals" && (
+                        <div className="flex flex-wrap items-center gap-2 pl-[4.5rem] pt-1">
+                          {derevResult && (
+                            <>
+                              <button
+                                onClick={() => {
+                                  const el = new Audio(derevResult.dryUrl);
+                                  el.play().catch(() => null);
+                                }}
+                                className="text-[10px] px-2 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-200 border border-emerald-500/30"
+                                title="Preview dry (de-reverbed) stem"
+                              >
+                                ▶ Dry
+                              </button>
+                              {derevResult.reverbUrl && (
+                                <button
+                                  onClick={() => {
+                                    const el = new Audio(derevResult.reverbUrl);
+                                    el.play().catch(() => null);
+                                  }}
+                                  className="text-[10px] px-2 py-1 rounded bg-amber-500/20 hover:bg-amber-500/40 text-amber-200 border border-amber-500/30"
+                                  title="Preview removed reverb layer"
+                                >
+                                  ▶ Reverb
+                                </button>
+                              )}
+                              <p className="text-[9px] text-emerald-400">
+                                De-reverb complete
+                              </p>
+                            </>
+                          )}
+                          {!derevResult && !derevLoading && derevError == null && (
+                            <button
+                              onClick={() => void handleDereverb()}
+                              disabled={derevLoading}
+                              className="text-[10px] px-2 py-1 rounded bg-rose-500/20 hover:bg-rose-500/40 text-rose-200 border border-rose-500/30 disabled:opacity-50"
+                              title="Remove reverb from vocals stem (runs on CPU, ~1-5 min)"
+                            >
+                              De-reverb
+                            </button>
+                          )}
+                          {derevError && (
+                            <p className="text-[9px] text-red-300">{derevError}</p>
+                          )}
+                        </div>
+                      )}
                       {bands.length > 0 && (
                         <div className="grid grid-cols-5 gap-1 pl-[4.5rem]">
                           {bands.map((band, idx: number) => (

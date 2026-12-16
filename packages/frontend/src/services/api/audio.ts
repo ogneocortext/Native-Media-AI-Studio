@@ -66,6 +66,7 @@ import type {
   MasterRequest,
   MasterFinishPreset,
   MasterResponse,
+  DereverbStemResponse,
 } from "./types";
 
 const BASE = "/api/audio";
@@ -540,6 +541,20 @@ export async function generateKineticVideo(
  */
 export async function enhanceStems(params: EnhanceStemsParams): Promise<EnhanceStemsResponse> {
   return postJson<EnhanceStemsResponse>(`${BASE}/enhance-stems`, params, { timeout: 600000 });
+}
+
+/**
+ * De-reverb a vocal stem (optional post-separation treatment).
+ * Runs under the VRAM work lane on the backend; long-running (up to 15 min).
+ * Returns dry / reverb stem URLs playable via GET /api/audio/file/*.
+ */
+export async function dereverbStem(filename: string): Promise<DereverbStemResponse> {
+  return withDirectBackendFallback(
+    async () =>
+      postJson<DereverbStemResponse>(`${BASE}/dereverb`, { filename }, { timeout: 900000 }),
+    `${BASE}/dereverb`,
+    { method: "POST", body: { filename }, timeout: 900000 },
+  );
 }
 
 /* ------------------------------------------------------------------ */

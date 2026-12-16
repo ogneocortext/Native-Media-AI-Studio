@@ -533,6 +533,7 @@ from .api import (  # noqa: E402
     animationstudio,
     assets,
     audio,
+    audio_dereverb,
     audio_edit,
     audio_mastering,
     audio_remix,
@@ -621,6 +622,9 @@ app.include_router(audio_mastering.router)
 # is its own module for the same reason as audio_mastering: same /api/audio
 # prefix, unregistered router = silently dropped routes.
 app.include_router(audio_vocal.router)
+# De-reverb (/api/audio/dereverb) is its own module for the same reason:
+# same /api/audio prefix, unregistered router = silently dropped routes.
+app.include_router(audio_dereverb.router)
 app.include_router(transcription.router)
 app.include_router(lyrics.router)
 app.include_router(comfyui.router)
