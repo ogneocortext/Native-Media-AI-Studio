@@ -52,13 +52,13 @@ export function StageHero({
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
           <div className="absolute bottom-0 inset-x-0 p-4 flex items-end justify-between gap-3 pointer-events-none">
             <div className="min-w-0">
-              <p className="text-[11px] uppercase tracking-widest text-white/60 font-semibold">
+              <p className="text-[11px] uppercase tracking-widest text-white/80 font-semibold">
                 {isAuto ? "Latest render" : "Featured"}
               </p>
-              <p className="text-sm font-semibold text-white truncate" title={video.filename}>
+              <p className="text-sm font-semibold text-white break-words leading-snug" title={video.filename}>
                 {video.filename}
               </p>
-              <p className="text-[11px] text-white/50">{formatFileSize(video.size_bytes)}</p>
+              <p className="text-[11px] text-white/70">{formatFileSize(video.size_bytes)}</p>
             </div>
             <div className="flex items-center gap-2 shrink-0 pointer-events-auto">
               {videos.length > 1 && (
@@ -68,7 +68,7 @@ export function StageHero({
                     aria-label="Choose featured video"
                     value={selectValue}
                     onChange={(e) => onFeaturedChange(e.target.value || null)}
-                    className="bg-black/60 text-white text-xs rounded-md border border-white/20 px-2 py-1.5 max-w-[200px] truncate"
+                    className="bg-black/60 text-white text-xs rounded-md border border-white/20 px-2 py-1.5 max-w-[280px] truncate"
                   >
                     <option value="">Auto — latest</option>
                     {videos.map((v) => (

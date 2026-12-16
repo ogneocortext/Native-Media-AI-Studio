@@ -4,7 +4,7 @@
  */
 
 import type React from "react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Music2,
@@ -87,17 +87,15 @@ export function Dashboard() {
 
   // The stage hero needs the newest videos (not just the newest outputs):
   // an image upload must not push the featured video out of the top-4.
-  useEffect(() => {
-    let cancelled = false;
+  const refreshStageVideos = useCallback(() => {
     fetchOutputsByTypeFromAPI("video", STAGE_VIDEO_COUNT)
-      .then((videos) => {
-        if (!cancelled) setStageVideos(videos);
-      })
+      .then((videos) => setStageVideos(videos))
       .catch(() => null);
-    return () => {
-      cancelled = true;
-    };
   }, []);
+
+  useEffect(() => {
+    refreshStageVideos();
+  }, [refreshStageVideos]);
 
   // Default stays "auto" (newest video wins); a stored pick only applies
   // while that video still exists, so a deleted feature falls back cleanly.
@@ -105,6 +103,12 @@ export function Dashboard() {
     stageVideos.find((v) => v.relative_path === featuredVideoPath) ??
     stageVideos.at(0) ??
     null;
+
+  // "Your recent videos" means videos (T-PLT-203): the grid reads the
+  // stage's video list, not the mixed recent-outputs list, so audio and
+  // image files no longer land in a videos section wearing placeholder
+  // icons.
+  const recentVideos = stageVideos.slice(0, 4);
 
   const handleFeaturedVideoChange = (relativePath: string | null) => {
     setFeaturedVideoPath(relativePath);
@@ -135,6 +139,7 @@ export function Dashboard() {
     } finally {
       setDeleting(null);
       void fetchRecent(4);
+      refreshStageVideos();
     }
   };
 
@@ -196,7 +201,9 @@ export function Dashboard() {
   });
 
   return (
-    <div className="max-w-[900px] mx-auto p-6">
+    <div className="max-w-[1440px] mx-auto p-6 xl:px-10">
+      {/* Wide screens use the room (T-PLT-203): the old 900px column left
+          dead black margins around the stage on desktop monitors. */}
       <div className="pt-2 pb-1">
         <p className="text-2xl font-bold tracking-tight text-[var(--color-foreground)]">Good {dayPart}, {visitorName} 👋</p>
         <p className="text-sm text-[var(--color-muted)] mt-1">{dateLine}</p>
@@ -315,7 +322,7 @@ export function Dashboard() {
             <Wand2 size={16} /> Start — 3 steps <ArrowRight size={14} />
           </span>
         </div>
-        <p className="text-[11px] text-[var(--color-muted)] mt-3">
+        <p className="text-xs text-[var(--color-muted)] mt-3">
           You’ll pick style next. We handle cuts on the beat.
         </p>
       </div>
@@ -382,10 +389,10 @@ export function Dashboard() {
           </div>
         </Card>
       )}
-      {hasOutputs && (
+      {recentVideos.length > 0 && (
         <Card title="Your recent videos" className="mt-6 viz-glass">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {recentOutputs.slice(0, 4).map((o) => (
+            {recentVideos.map((o) => (
               <div
                 key={o.path}
                 className="group relative rounded-xl overflow-hidden border border-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] viz-glass hover:border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)] transition-colors"
@@ -416,7 +423,7 @@ export function Dashboard() {
                     )}
                   </div>
                   <div className="p-2">
-                    <p className="text-xs font-medium text-[var(--color-foreground)] truncate" title={o.filename}>
+                    <p className="text-xs font-medium text-[var(--color-foreground)] break-words" title={o.filename}>
                       {o.filename}
                     </p>
                     <p className="text-[11px] text-[var(--color-muted)]">{formatFileSize(o.size_bytes)}</p>
@@ -479,7 +486,7 @@ export function Dashboard() {
 
       {/* Discovery — the other creation surfaces, one click from landing */}
       <div className="mt-8">
-        <p className="text-center text-[11px] uppercase tracking-wider text-muted mb-3">
+        <p className="text-center text-xs uppercase tracking-wider text-[var(--color-muted)] mb-3">
           More ways to create
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2">
@@ -493,7 +500,7 @@ export function Dashboard() {
               <button
                 key={l.path}
                 onClick={() => void navigate(l.path)}
-                className="viz-interactive viz-glass px-3 py-1.5 rounded-lg border-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] text-xs text-[color-mix(in_oklch,var(--color-muted)_70%,_transparent)] hover:text-[var(--color-foreground)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)] hover:bg-[color-mix(in_oklch,var(--color-primary)_10%,_transparent)] transition-colors"
+                className="viz-interactive viz-glass px-3 py-1.5 rounded-lg border-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] text-xs text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)] hover:bg-[color-mix(in_oklch,var(--color-primary)_10%,_transparent)] transition-colors"
               >
                 {l.label}
               </button>

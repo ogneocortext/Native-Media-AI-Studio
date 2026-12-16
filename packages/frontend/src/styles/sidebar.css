@@ -113,9 +113,12 @@
   font-size: 14px;
   letter-spacing: -0.025em;
   color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* The full wordmark wraps to two lines instead of ellipsising
+     (T-PLT-203): at the 260px sidebar width the single line never fit
+     next to the logo and the collapse toggle, so the brand read
+     "Native Media AI St…". */
+  white-space: normal;
+  line-height: 1.15;
 }
 
 /* Secondary tagline under the wordmark (tertiary measured 2.6:1 here;
