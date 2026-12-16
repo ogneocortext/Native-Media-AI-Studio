@@ -300,6 +300,7 @@ class ComfyUIAdapter(
             ckpt_name=params.get("ckpt_name", ""),
             lora_name=params.get("lora_name", ""),
             lora_strength=float(params.get("lora_strength", 1.0)),
+            clip_skip=int(params.get("clip_skip", 1) or 1),
         )
 
         logger.debug("workflow built: %s", json.dumps(workflow)[:200])
@@ -343,6 +344,7 @@ class ComfyUIAdapter(
             ckpt_name=params.get("ckpt_name", ""),
             lora_name=params.get("lora_name", ""),
             lora_strength=float(params.get("lora_strength", 1.0)),
+            clip_skip=int(params.get("clip_skip", 1) or 1),
         )
 
         # Submit workflow to ComfyUI

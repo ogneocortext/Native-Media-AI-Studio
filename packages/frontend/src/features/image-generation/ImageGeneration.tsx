@@ -203,6 +203,7 @@ interface GenerationOptions {
   seed: number;
   sampler: string;
   scheduler: string;
+  clipSkip: number;
   model: string;
   loraName: string;
   loraStrength: number;
@@ -223,6 +224,7 @@ const defaultOptions: GenerationOptions = {
   seed: -1,
   sampler: "DPM++ 2M Karras",
   scheduler: "karras",
+  clipSkip: 1,
   model: "",
   loraName: "",
   loraStrength: 1.0,
@@ -246,7 +248,7 @@ interface GenerationPreset {
   settings: Pick<
     GenerationOptions,
     "steps" | "cfgScale" | "width" | "height" | "sampler" | "scheduler"
-  >;
+  > & { clipSkip?: number };
   color: string;
 }
 
@@ -428,6 +430,7 @@ const presets: GenerationPreset[] = [
       height: 1216,
       sampler: "DPM++ 2M Karras",
       scheduler: "karras",
+      clipSkip: 2,
     },
     color: "purple",
   },
@@ -498,15 +501,47 @@ const SCHEDULER_OPTIONS: { value: string; label: string }[] = [
 // resolution table (640/768/832/896/1024/1152/1216/1344/1536, portrait and
 // landscape) is reachable on both axes; the smaller generic sizes stay for
 // the non-SDXL models.
+// Every preset's steps and CFG values must exist in STEP_OPTIONS /
+// CFG_OPTIONS below, or the select displays a different value than the
+// state actually holds (T-PLT-202: the pony preset's 35 steps and CFG
+// 7.5 were missing, so applying it appeared to land on Steps 10 / CFG 5).
 const STEP_OPTIONS: { value: number; label: string }[] = [
+  { value: 4, label: "4 (distilled)" },
   { value: 10, label: "10 (fast)" },
+  { value: 16, label: "16" },
   { value: 20, label: "20 (balanced)" },
   { value: 25, label: "25 (fine)" },
   { value: 28, label: "28 (Animagine band)" },
   { value: 30, label: "30 (quality)" },
   { value: 32, label: "32 (house recipe)" },
+  { value: 35, label: "35 (Pony recipe)" },
   { value: 40, label: "40 (detailed)" },
   { value: 50, label: "50 (max)" },
+];
+
+/** Every CFG value a preset or the default can hold (the T-PLT-152 rule,
+ * same as STEP_OPTIONS): the select renders exactly this list, so the
+ * displayed value always matches state. Covers the distilled lanes
+ * (1, 1.2), Illustrious (4.5) and the Pony recipe (7.5, T-PLT-202). */
+const CFG_OPTIONS: { value: number; label: string }[] = [
+  { value: 1, label: "1 (distilled)" },
+  { value: 1.2, label: "1.2 (turbo)" },
+  { value: 4.5, label: "4.5 (Illustrious)" },
+  { value: 5, label: "5 (creative)" },
+  { value: 6, label: "6 (standard)" },
+  { value: 7, label: "7 (balanced)" },
+  { value: 7.5, label: "7.5 (Pony recipe)" },
+  { value: 10, label: "10 (precise)" },
+  { value: 15, label: "15 (strict)" },
+];
+
+/** CLIP skip values the Fine-Tune select offers. 1 = no skip (the
+ * backend inserts no node); Pony Diffusion V6 XL requires 2 (T-PLT-202). */
+const CLIP_SKIP_OPTIONS: { value: number; label: string }[] = [
+  { value: 1, label: "1 (off)" },
+  { value: 2, label: "2 (Pony)" },
+  { value: 3, label: "3" },
+  { value: 4, label: "4" },
 ];
 
 const WIDTH_OPTIONS: number[] = [
@@ -590,6 +625,7 @@ export function ImageGeneration() {
           seed: options.seed,
           sampler: options.sampler,
           scheduler: options.scheduler,
+          clip_skip: options.clipSkip,
           ckpt_name: options.model || undefined,
           lora_name: options.loraName || undefined,
           lora_strength: options.loraStrength,
@@ -897,7 +933,7 @@ export function ImageGeneration() {
   }, [generation.promptId, generation.isGenerating]);
 
   // The highlighted preset is derived, not stored: it stays lit only while
-  // the six preset-controlled settings still match it exactly, so any
+  // the preset-controlled settings still match it exactly, so any
   // manual tweak clears the highlight instead of leaving a stale one.
   const activePresetId = presets.find(
     (p) =>
@@ -906,7 +942,8 @@ export function ImageGeneration() {
       p.settings.width === options.width &&
       p.settings.height === options.height &&
       p.settings.sampler === options.sampler &&
-      p.settings.scheduler === options.scheduler,
+      p.settings.scheduler === options.scheduler &&
+      (p.settings.clipSkip ?? 1) === options.clipSkip,
   )?.id;
 
   const handleReset = useCallback(() => {
@@ -919,6 +956,9 @@ export function ImageGeneration() {
     setOptions((prev) => ({
       ...prev,
       ...preset.settings,
+      // A preset without a clip skip resets it: leaving a previous
+      // preset's skip in place would silently alter this one's renders.
+      clipSkip: preset.settings.clipSkip ?? 1,
     }));
   }, []);
 
@@ -1146,11 +1186,26 @@ export function ImageGeneration() {
                   value={options.cfgScale}
                   onChange={(e) => setOptions({ ...options, cfgScale: Number(e.target.value) })}
                 >
-                  <option value={5}>5 (creative)</option>
-                  <option value={6}>6 (standard)</option>
-                  <option value={7}>7 (balanced)</option>
-                  <option value={10}>10 (precise)</option>
-                  <option value={15}>15 (strict)</option>
+                  {CFG_OPTIONS.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="label">CLIP Skip</label>
+                <select
+                  className="select"
+                  value={options.clipSkip}
+                  onChange={(e) => setOptions({ ...options, clipSkip: Number(e.target.value) })}
+                >
+                  {CLIP_SKIP_OPTIONS.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
                 </select>
               </div>
 

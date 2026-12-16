@@ -194,3 +194,45 @@ def test_ltx_vram_fits_8gb(adapter):
     assert req["max_mb"] <= 8000, f"LTX max VRAM {req['max_mb']}MB exceeds 8GB"
     assert req["recommended_mb"] <= 8000, \
         f"LTX recommended VRAM {req['recommended_mb']}MB exceeds 8GB"
+# ---------------------------------------------------------------------------
+# CLIP skip (T-PLT-202): Pony Diffusion V6 XL requires CLIPSetLastLayer -2.
+# ---------------------------------------------------------------------------
+
+
+def _pony_workflow(adapter, **overrides):
+    kwargs = dict(
+        prompt="score_9, 1girl",
+        negative_prompt="blurry",
+        steps=35, cfg=7.5, width=832, height=1216,
+        seed=7, sampler="dpmpp_2m",
+        scheduler="karras",
+        ckpt_name="pony-diffusion-v6-xl.safetensors",
+    )
+    kwargs.update(overrides)
+    return adapter._build_workflow(**kwargs)
+
+
+def test_pony_workflow_clip_skip_inserts_set_last_layer(adapter):
+    nodes = _nodes(_pony_workflow(adapter, clip_skip=2))
+    skip = [n for n in nodes.values() if n.get("class_type") == "CLIPSetLastLayer"]
+    assert len(skip) == 1
+    assert skip[0]["inputs"]["clip"] == ["4", 1]
+    assert skip[0]["inputs"]["stop_at_clip_layer"] == -2
+    # Both text encodes read the skipped CLIP (node "11").
+    assert nodes["6"]["inputs"]["clip"] == ["11", 0]
+    assert nodes["7"]["inputs"]["clip"] == ["11", 0]
+
+
+def test_pony_workflow_no_clip_skip_by_default(adapter):
+    nodes = _nodes(_pony_workflow(adapter))
+    assert not [n for n in nodes.values() if n.get("class_type") == "CLIPSetLastLayer"]
+    assert nodes["6"]["inputs"]["clip"] == ["4", 1]
+    assert nodes["7"]["inputs"]["clip"] == ["4", 1]
+
+
+def test_pony_workflow_clip_skip_feeds_lora_clip(adapter):
+    nodes = _nodes(_pony_workflow(adapter, clip_skip=2, lora_name="eyes.safetensors"))
+    # Chain order: loader -> CLIPSetLastLayer -> LoraLoader -> text encodes.
+    assert nodes["10"]["inputs"]["clip"] == ["11", 0]
+    assert nodes["6"]["inputs"]["clip"] == ["10", 1]
+    assert nodes["7"]["inputs"]["clip"] == ["10", 1]

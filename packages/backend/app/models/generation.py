@@ -38,6 +38,12 @@ def _check_lora_strength(v: float) -> float:
     return v
 
 
+def _check_clip_skip(v: int) -> int:
+    if v < 1 or v > 12:
+        raise ValueError("clip_skip must be between 1 and 12")
+    return v
+
+
 class VideoModelVariant(StrEnum):
     """Precision / packaging variant for a video generation checkpoint."""
 
@@ -92,6 +98,10 @@ class ImageGenerationRequest(BaseModel):
     # workflow graph at all; strength applies to model and clip alike.
     lora_name: str = ""
     lora_strength: float = 1.0
+    # CLIP skip (T-PLT-202): 1 = no skip (no node in the workflow graph).
+    # Pony Diffusion V6 XL requires 2; on the safetensors checkpoint path
+    # the adapter inserts a CLIPSetLastLayer node when this is 2 or more.
+    clip_skip: int = 1
     enrich_prompt: bool = False  # Explicit opt-in for LLM prompt enrichment
     # Hires fix (T-PLT-164): two-pass upscale + refine for more detail
     # beyond SDXL's native ~1MP limit. Empty/False = single pass.
@@ -120,6 +130,11 @@ class ImageGenerationRequest(BaseModel):
     def validate_lora_strength(cls, v: float) -> float:
         return _check_lora_strength(v)
 
+    @field_validator("clip_skip")
+    @classmethod
+    def validate_clip_skip(cls, v: int) -> int:
+        return _check_clip_skip(v)
+
     def to_adapter_params(self) -> dict:
         """Single conversion from API request to adapter params.
 
@@ -145,6 +160,8 @@ class ImageGenerationRequest(BaseModel):
         if self.lora_name:
             params["lora_name"] = self.lora_name
             params["lora_strength"] = self.lora_strength
+        if self.clip_skip > 1:
+            params["clip_skip"] = self.clip_skip
         if self.hires_fix:
             params["hires_fix"] = self.hires_fix
             params["hires_upscale"] = self.hires_upscale

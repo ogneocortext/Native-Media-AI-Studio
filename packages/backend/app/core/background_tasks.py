@@ -14,6 +14,7 @@ import logging
 import shutil
 import time
 from datetime import datetime
+from pathlib import Path
 
 from ..adapters.registry import adapter_registry
 from ..core import comfyui_client as _cu
@@ -179,6 +180,28 @@ _COMFYUI_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
 _COMFYUI_IMAGE_PREFIX = "NativeMediaAI_"
 
 
+def _copy_sidecar_for_image(src: Path, dest_dir: Path) -> bool:
+    """Copy a generated image's JSON sidecar next to its library copy.
+
+    The completion watcher writes ``<image>.json`` (carrying the generation
+    model) next to the image in ComfyUI's output dir, and the Media Library
+    reads model attribution from the sidecar beside the file in
+    ``output/images``. Copying the image without its sidecar loses the
+    attribution (T-PLT-202). Returns True when a sidecar was copied.
+    """
+    sidecar = src.with_suffix(".json")
+    if not sidecar.is_file():
+        return False
+    dest = dest_dir / sidecar.name
+    try:
+        if dest.exists() and dest.stat().st_size == sidecar.stat().st_size:
+            return False
+        shutil.copy2(sidecar, dest)
+        return True
+    except OSError:
+        return False
+
+
 async def comfyui_output_sync_loop():
     """Copy ``NativeMediaAI_*`` images written directly into ComfyUI's output
     dir into ``output/images`` so they appear in the Media Library.
@@ -218,8 +241,14 @@ async def comfyui_output_sync_loop():
                     dest = dest_dir / src.name
                     try:
                         if dest.exists() and dest.stat().st_size == src.stat().st_size:
+                            # The image is already synced, but its sidecar
+                            # is written by the completion watcher and can
+                            # land after this copy -- keep offering it so
+                            # the attribution is not lost (T-PLT-202).
+                            _copy_sidecar_for_image(src, dest_dir)
                             continue
                         await asyncio.to_thread(shutil.copy2, src, dest)
+                        _copy_sidecar_for_image(src, dest_dir)
                         structured_logger.info("comfyui.output_synced", file=src.name)
                     except OSError as e:
                         structured_logger.warning(

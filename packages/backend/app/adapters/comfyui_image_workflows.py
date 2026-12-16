@@ -49,6 +49,7 @@ class ComfyUIImageWorkflowMixin:
         hires_upscale: float = 1.5,
         hires_denoise: float = 0.45,
         hires_steps: int = 15,
+        clip_skip: int = 1,
     ) -> dict[str, Any]:
         """
         Build a minimal ComfyUI workflow for text-to-image.
@@ -68,6 +69,14 @@ class ComfyUIImageWorkflowMixin:
         ``hires_denoise`` over fewer ``hires_steps``. Only the final decoded
         image is saved. This adds real detail beyond SDXL's native ~1MP
         limit where a single-pass generation saturates.
+
+        With ``clip_skip`` >= 2 (T-PLT-202), a CLIPSetLastLayer node ("11")
+        is inserted on the CLIP chain: the text encodes (and the LoRA, when
+        present) read the skipped CLIP instead of the loader's raw output.
+        Pony Diffusion V6 XL requires skip 2 -- its model card warns the
+        output degrades without it. ``clip_skip`` 1 (the default) returns
+        the graph exactly as before. The GGUF and Flux3 builders have their
+        own CLIP wiring and do not take this node.
         """
         if ckpt_name and is_gguf_image_model(ckpt_name):
             return self._build_gguf_image_workflow(
@@ -140,12 +149,27 @@ class ComfyUIImageWorkflowMixin:
             "class_type": "CLIPTextEncode",
             "inputs": {"clip": ["4", 1], "text": negative_prompt},
         }
+        # CLIP chain source for the text encodes (and for the LoRA, when
+        # one is set): the loader's CLIP output, or the CLIPSetLastLayer
+        # node's output when a clip skip is requested (T-PLT-202).
+        clip_source: list[Any] = ["4", 1]
+        if clip_skip >= 2:
+            nodes["11"] = {
+                "class_type": "CLIPSetLastLayer",
+                "inputs": {
+                    "clip": ["4", 1],
+                    "stop_at_clip_layer": -clip_skip,
+                },
+            }
+            clip_source = ["11", 0]
+            nodes["6"]["inputs"]["clip"] = clip_source
+            nodes["7"]["inputs"]["clip"] = clip_source
         if lora_name:
             nodes["10"] = {
                 "class_type": "LoraLoader",
                 "inputs": {
                     "model": ["4", 0],
-                    "clip": ["4", 1],
+                    "clip": clip_source,
                     "lora_name": lora_name,
                     "strength_model": lora_strength,
                     "strength_clip": lora_strength,
