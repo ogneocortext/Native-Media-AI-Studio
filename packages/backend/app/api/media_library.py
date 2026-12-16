@@ -10,11 +10,14 @@ rescans and never moves or copies files.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi import Path as PathParam
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from ..api.outputs import get_file_type
@@ -47,6 +50,7 @@ from ..core.database import (
     toggle_media_favorite,
     update_collection,
 )
+from ..core.media import _join_under, _output_base
 from ..core.nsfw import NSFW_TAG_NAME, gate_enabled, hidden_paths
 
 logger = logging.getLogger(__name__)
@@ -451,3 +455,82 @@ async def empty_trash_endpoint() -> TrashEmptyResponse:
     """Purge every trashed item, files included."""
     removed = empty_trash()
     return TrashEmptyResponse(removed=removed)
+
+
+# ---------------------------------------------------------------------------
+# Thumbnails
+#
+# Image cards used to load the full original file, so scrolling the grid
+# decoded multi-megabyte PNGs for every card — the library's scroll jank.
+# This endpoint serves a downscaled JPEG, generated once with Pillow and
+# cached under ``<output>/thumbnails/`` (a scanner-excluded directory, so
+# thumbnails never appear as library items). The frontend falls back to
+# the original file whenever a thumbnail cannot be produced.
+# ---------------------------------------------------------------------------
+
+_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
+
+
+def _thumbnail_source(relative_path: str) -> Path | None:
+    if relative_path.startswith("comfyui/"):
+        from ..core.paths import comfyui_output_dir
+
+        return _join_under(
+            comfyui_output_dir().resolve(), relative_path[len("comfyui/"):]
+        )
+    return _join_under(_output_base(), relative_path)
+
+
+def _cached_thumbnail(source: Path, width: int) -> Path | None:
+    """Downscaled JPEG for ``source``, cached by path + mtime + size + width.
+
+    Returns the source itself when it is already within ``width`` on both
+    axes, and None when the image cannot be read.
+    """
+    try:
+        stat = source.stat()
+    except OSError:
+        return None
+    key = hashlib.sha1(
+        f"{source}|{stat.st_mtime_ns}|{stat.st_size}|{width}".encode()
+    ).hexdigest()
+    cache_path = _output_base() / "thumbnails" / f"{key}.jpg"
+    if cache_path.exists():
+        return cache_path
+    try:
+        from PIL import Image, ImageOps
+
+        with Image.open(source) as img:
+            img = ImageOps.exif_transpose(img)
+            if img.width <= width and img.height <= width:
+                return source
+            img.thumbnail((width, width))
+            if img.mode not in ("RGB", "L"):
+                img = img.convert("RGB")
+            cache_path.parent.mkdir(parents=True, exist_ok=True)
+            img.save(cache_path, "JPEG", quality=82)
+    except Exception:
+        logger.debug("thumbnail generation failed for %s", source, exc_info=True)
+        return None
+    return cache_path
+
+
+@router.get("/thumbnail/{relative_path:path}")
+async def get_thumbnail(
+    relative_path: str = PathParam(..., description="Library relative_path"),
+    width: int = Query(480, ge=64, le=1024),
+) -> FileResponse:
+    """Serve a downscaled copy of an image for grid/list previews."""
+    if relative_path in hidden_paths():
+        raise HTTPException(status_code=404, detail="Not found")
+    if Path(relative_path).suffix.lower() not in _IMAGE_SUFFIXES:
+        raise HTTPException(status_code=404, detail="Not an image")
+    source = _thumbnail_source(relative_path)
+    if source is None or not source.is_file():
+        raise HTTPException(status_code=404, detail="Not found")
+    thumb = _cached_thumbnail(source, width)
+    if thumb is None:
+        raise HTTPException(status_code=404, detail="Thumbnail unavailable")
+    return FileResponse(
+        thumb, headers={"Cache-Control": "private, max-age=86400"}
+    )

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { MediaFile } from "../hooks/useMediaFiles";
 import type { Collection, Tag } from "../../../services/api";
 import { formatFileSize, formatDateTime } from "../../../utils/format";
-import { getOutputUrl } from "../../../utils/url";
+import { getOutputUrl, getThumbnailUrl } from "../../../utils/url";
 import { Heart, Pause, Play, Image, ImageOff, RefreshCw, Music, Clapperboard, Box, File, FileText, Trash2, Pencil, Sparkles, Volume2, VolumeX, ImagePlus } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { getMediaWaveform } from "../../../services/api/media";
@@ -354,6 +354,12 @@ export function FileCard({
   // Which preview URL failed to load, if any. Keyed by URL so a card
   // reused for a different file never inherits the failure (T-PLT-177).
   const [failedPreviewUrl, setFailedPreviewUrl] = useState<string | null>(null);
+  const [thumbFailedUrl, setThumbFailedUrl] = useState<string | null>(null);
+  // Image previews load a downscaled thumbnail, not the full original:
+  // decoding multi-megabyte PNGs per card is what made grid scrolling
+  // janky. A failed thumbnail falls back to the original file.
+  const thumbUrl = getThumbnailUrl(file.relative_path);
+  const imagePreviewUrl = thumbFailedUrl === thumbUrl ? mediaUrl : thumbUrl;
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   // Inline previews start muted (a grid of videos must never blast
   // sound unasked); the card's volume cluster unmutes on demand.
@@ -695,10 +701,14 @@ export function FileCard({
                 </div>
               ) : (
                 <img
-                  src={mediaUrl}
+                  src={imagePreviewUrl}
                   alt={file.filename}
                   className="w-full h-full object-cover"
-                  onError={() => setFailedPreviewUrl(mediaUrl)}
+                  loading="lazy"
+                  onError={() => {
+                    if (imagePreviewUrl !== mediaUrl) setThumbFailedUrl(thumbUrl);
+                    else setFailedPreviewUrl(mediaUrl);
+                  }}
                 />
               )}
               <button

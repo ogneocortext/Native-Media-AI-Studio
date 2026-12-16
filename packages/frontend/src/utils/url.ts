@@ -29,6 +29,11 @@ function encodePathSegments(path: string): string {
   return path.replace(/\\/g, "/").split("/").map(encodeURIComponent).join("/");
 }
 
+export function getThumbnailUrl(relativePath: string, width = 480): string {
+  if (!relativePath) return "";
+  return `/api/media-library/thumbnail/${encodePathSegments(relativePath)}?width=${width}`;
+}
+
 export function getOutputUrl(relativePath: string): string {
   if (!relativePath) return "";
 

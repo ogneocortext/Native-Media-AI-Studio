@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { getOutputUrl } from "./url";
+import { getOutputUrl, getThumbnailUrl } from "./url";
 
 vi.mock("../services/portConfig", () => ({
   getCachedConfig: vi.fn(),
@@ -75,5 +75,17 @@ describe("getOutputUrl", () => {
     expect(getOutputUrl("comfyui/3d/my cube #1.glb")).toBe(
       "/api/outputs/comfyui/3d/my%20cube%20%231.glb",
     );
+  });
+});
+
+describe("getThumbnailUrl", () => {
+  it("builds the thumbnail endpoint URL with encoded segments", () => {
+    expect(getThumbnailUrl("images/my pic #1.png")).toBe(
+      "/api/media-library/thumbnail/images/my%20pic%20%231.png?width=480",
+    );
+  });
+
+  it("returns empty string for empty path", () => {
+    expect(getThumbnailUrl("")).toBe("");
   });
 });
