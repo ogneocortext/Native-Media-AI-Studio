@@ -56,6 +56,22 @@ def update(kind: str, prompt_id: str, **fields: Any) -> None:
             return
 
 
+def progress_for(prompt_id: str) -> dict[str, Any] | None:
+    """Return the mirrored ws progress for a prompt, whichever kind holds it.
+
+    Per-prompt endpoints (image/video progress) know their prompt_id but not
+    which registry kind it was filed under; the watcher mirrors real step
+    counts into the entry, so this is the fallback when a caller's primary
+    progress source has nothing.
+    """
+    for bucket in _jobs.values():
+        for job in bucket:
+            if job["prompt_id"] == prompt_id:
+                prog = job.get("progress") or {}
+                return dict(prog) if prog else None
+    return None
+
+
 def spawn_watcher(kind: str, prompt_id: str, comfyui_url: str) -> None:
     """Start a background task mirroring ComfyUI ws progress into the registry."""
     try:

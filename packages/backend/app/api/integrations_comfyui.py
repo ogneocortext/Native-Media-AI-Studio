@@ -471,6 +471,14 @@ async def generate_image(service_name: str, request: ImageGenerationRequest) -> 
             # submit.
             async with _active_3d_prompts_lock:
                 _active_3d_prompts.add(prompt_id)
+            # Register with the job registry and mirror ComfyUI's own ws
+            # progress into it, so /comfyui/progress/{prompt_id} has a step
+            # source that does not depend on the preview-frame stream
+            # (T-PLT-204).
+            from ..services import comfy_jobs
+
+            comfy_jobs.register("image", prompt_id)
+            comfy_jobs.spawn_watcher("image", prompt_id, config.comfyui_url)
             return {
                 "success": True,
                 "prompt_id": prompt_id,
@@ -493,6 +501,21 @@ async def generate_image(service_name: str, request: ImageGenerationRequest) -> 
         except Exception:
             pass
         raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+def _registry_step_progress(prompt_id: str) -> tuple[int, int] | None:
+    """Step counts for a prompt from the comfy_jobs registry watcher.
+
+    The registry mirrors ComfyUI's own ws progress events for prompts the
+    submit endpoints registered (T-PLT-204); it is the progress endpoint's
+    fallback when the preview-stream cache has nothing.
+    """
+    from ..services import comfy_jobs
+
+    reg = comfy_jobs.progress_for(prompt_id)
+    if reg and reg.get("max"):
+        return int(reg.get("value") or 0), int(reg["max"])
+    return None
 
 
 @router.get("/comfyui/progress/{prompt_id}")
@@ -529,6 +552,13 @@ async def get_progress(prompt_id: str) -> dict:
                 # History metadata only exists after the run; the preview
                 # stream carries the live step while sampling (T-PLT-160).
                 live_progress = _cu.get_preview_progress(prompt_id)
+                if live_progress is None:
+                    # Fall back to the registry's ws watcher (T-PLT-204):
+                    # the preview stream is a single fragile source, and
+                    # when it had nothing this endpoint used to report
+                    # step 0 of 0 for the whole run, leaving the page's
+                    # progress bar flat while the render ran.
+                    live_progress = _registry_step_progress(prompt_id)
                 if live_progress is not None:
                     step, total_steps = live_progress
                 return {
@@ -929,6 +959,11 @@ async def submit_video(service_name: str, request: VideoGenerationRequest) -> di
             # Register the prompt with the completion watcher.
             async with _active_3d_prompts_lock:
                 _active_3d_prompts.add(prompt_id)
+            # Same registry + ws progress mirror as image submit (T-PLT-204).
+            from ..services import comfy_jobs
+
+            comfy_jobs.register("video", prompt_id)
+            comfy_jobs.spawn_watcher("video", prompt_id, config.comfyui_url)
             return {
                 "success": True,
                 "prompt_id": prompt_id,
