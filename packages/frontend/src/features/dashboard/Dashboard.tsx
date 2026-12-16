@@ -348,8 +348,6 @@ export function Dashboard() {
               >
                 <a
                   href={getOutputUrl(o.relative_path)}
-                  target="_blank"
-                  rel="noreferrer"
                   className="block"
                 >
                   <div className="aspect-video bg-[color-mix(in_oklch,var(--color-foreground)_5%,_transparent)] flex items-center justify-center">
