@@ -16,6 +16,8 @@
 import type React from "react";
 import { useState, useCallback, useEffect } from "react";
 import {
+  ChevronDown,
+  ChevronUp,
   Image,
   Play,
   Clock,
@@ -567,6 +569,7 @@ export function ImageGeneration() {
   const [livePreviewUrl, setLivePreviewUrl] = useState<string | null>(null);
   const [progressError, setProgressError] = useState<string | null>(null);
   const [queueing, setQueueing] = useState(false);
+  const [fineTuneCollapsed, setFineTuneCollapsed] = useState(false);
 
   // Shared generation lifecycle: start, cancel, progress, ETA, history.
   const generation = useGeneration({
@@ -973,6 +976,7 @@ export function ImageGeneration() {
             })();
           }}
           starting={startingComfy}
+          startVariant="ghost"
           onRetry={() => void fetchComfyStatus()}
         />
       )}
@@ -998,9 +1002,9 @@ export function ImageGeneration() {
 
           <Card>
             <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-secondary/20 text-secondary text-xs flex items-center justify-center font-bold">
-                2
-              </span>
+            <span className="w-6 h-6 rounded-full bg-destructive/20 text-destructive text-xs flex items-center justify-center font-bold">
+              2
+            </span>
               Negative Prompt
             </h3>
             <textarea
@@ -1101,8 +1105,25 @@ export function ImageGeneration() {
             </div>
           </Card>
 
-          <Card title="Fine-Tune Settings" icon={<Settings2 size={18} />}>
-            <div className="grid grid-2 gap-4">
+          <Card
+            title="Fine-Tune Settings"
+            icon={<Settings2 size={18} />}
+            headerActions={
+              <button
+                onClick={() => setFineTuneCollapsed((prev) => !prev)}
+                className="viz-interactive viz-glass p-1 hover:bg-white/5 rounded"
+                title={fineTuneCollapsed ? "Expand settings" : "Collapse settings"}
+              >
+                {fineTuneCollapsed ? (
+                  <ChevronDown size={14} />
+                ) : (
+                  <ChevronUp size={14} />
+                )}
+              </button>
+            }
+          >
+            {!fineTuneCollapsed && (
+              <div className="grid grid-2 gap-4">
               <div>
                 <label className="label">Steps</label>
                 <select
@@ -1279,6 +1300,7 @@ export function ImageGeneration() {
                 </div>
               )}
             </div>
+            )}
           </Card>
 
           {/* Aspect Ratio Quick Select */}
@@ -1512,9 +1534,9 @@ export function ImageGeneration() {
           )}
 
           {/* Actions */}
-          <div className="flex gap-3">
+          <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-border">
             <button
-              className="btn btn-primary flex-1 flex items-center justify-center gap-2"
+              className="btn btn-primary w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 text-lg"
               onClick={() => {
                 void generation.start(options as unknown as Record<string, unknown>);
               }}
@@ -1527,14 +1549,14 @@ export function ImageGeneration() {
                 </>
               ) : (
                 <>
-                  <Play size={16} />
+                  <Play size={18} />
                   Generate
                 </>
               )}
             </button>
 
             <button
-              className="btn btn-secondary flex items-center justify-center gap-2"
+              className="btn btn-secondary w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-3 text-lg"
               onClick={() => {
                 // Queue submits to the backend job queue (/job), not the
                 // synchronous ComfyUI prompt flow useGeneration drives, so

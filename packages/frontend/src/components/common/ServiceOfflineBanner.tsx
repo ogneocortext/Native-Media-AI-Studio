@@ -10,6 +10,8 @@ interface ServiceOfflineBannerProps {
   /** Start the service. When omitted, only Retry is shown. */
   onStart?: () => void;
   starting?: boolean;
+  /** Variant of the Start button ("primary" | "secondary" | "ghost"). Defaults to "primary". */
+  startVariant?: "primary" | "secondary" | "ghost";
   /** Re-check status (e.g. after the service came up). */
   onRetry?: () => void;
 }
@@ -29,8 +31,10 @@ export function ServiceOfflineBanner({
   hint,
   onStart,
   starting = false,
+  startVariant = "primary",
   onRetry,
 }: ServiceOfflineBannerProps) {
+  const startButtonClass = `btn btn-${startVariant} btn-sm flex items-center gap-2 whitespace-nowrap disabled:opacity-50`;
   return (
     <div
       role="status"
@@ -48,7 +52,7 @@ export function ServiceOfflineBanner({
         <button
           onClick={onStart}
           disabled={starting}
-          className="btn btn-primary btn-sm flex items-center gap-2 whitespace-nowrap disabled:opacity-50"
+          className={startButtonClass}
         >
           {starting ? <Loader2 size={12} className="animate-spin" /> : null}
           {starting ? "Starting…" : `Start ${service}`}
