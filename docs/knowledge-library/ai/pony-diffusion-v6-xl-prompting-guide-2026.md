@@ -115,9 +115,9 @@ These match the `pony` preset on the Image Generation page — set CLIP Skip 2 s
 | Dialect | Danbooru tags strongly preferred; plain English accepted |
 | Tag order | source → rating → quality → subject → character → clothing → action → setting → light → quality |
 | CLIP Skip | **2** (mandatory) |
-| CFG | 6.0 (range 4–8) |
-| Steps | 28 (20–40 range) |
-| Sampler | Euler a |
+| CFG | 7.5 (range 4–8) |
+| Steps | 35 (20–40 range) |
+| Sampler | DPM++ 2M Karras (scheduler: karras) |
 | Negative prompt | Effective — use for anatomy fixes |
 | Resolution | 832×1216 portrait |
 | Quality prefix | `score_9, score_8_up, score_7_up` |
