@@ -33,6 +33,7 @@ from .vram_adapters import (
     _unload_ollama_models,
 )
 from .vram_config import (
+    COMFYUI_ADDON_HEADROOM_MB,
     KV_CACHE_DEFAULT_QUANT,
     KV_CACHE_HEADROOM_MB,
     KV_CACHE_MODEL_SPECS,
@@ -157,9 +158,7 @@ class VRAMManager(
             self._ollama_loaded = bool(ollama_resident)
             self._ollama_model_name = ollama_resident[0] if ollama_resident else None
             self._atomic_chat_loaded = bool(atomic_resident)
-            self._atomic_chat_model_name = (
-                atomic_resident[0] if atomic_resident else None
-            )
+            self._atomic_chat_model_name = atomic_resident[0] if atomic_resident else None
 
             # ComfyUI state: probe /system_stats to estimate whether its
             # models are resident. Only update the flag when the reading is
@@ -348,6 +347,11 @@ class VRAMManager(
 
         # Total requirement = workload budget + KV cache headroom.
         total_required = required_mb + kv_cache_mb + KV_CACHE_HEADROOM_MB
+        # When ComfyUI models are resident, reserve headroom for addon models
+        # (IP-Adapter, RIFE, CodeFormer, AnimateDiff motion module) that load
+        # into ComfyUI's VRAM space.
+        if self._comfyui_models_loaded:
+            total_required += COMFYUI_ADDON_HEADROOM_MB
 
         result: dict[str, Any] = {
             "available": True,
@@ -385,6 +389,12 @@ class VRAMManager(
                 result["message"] = "Offloaded backend models to free VRAM"
                 return result
 
+        # ComfyUI holds ~5.3 GB measured on this 8 GB card. If Ollama/Atomic
+        # Chat offloading wasn't enough, try offloading ComfyUI models (only
+        # when ComfyUI is idle so we don't strand a running prompt).
+        if await self._try_comfyui_offload(total_required, result):
+            return result
+
         result["available"] = False
         result["message"] = (
             f"Insufficient VRAM: {result['free_mb']}MB free, {total_required}MB required "
@@ -392,10 +402,12 @@ class VRAMManager(
         )
         return result
 
+        result["available"] = False
+
     async def _poll_vram_after_offload(self, required_mb: int, fallback_free_mb: int) -> int:
         """Poll VRAM briefly after an offload until the eviction lands.
 
-        Ollama eviction is async: ``keep_alive: 0`` returns before the
+        Ollama eviction is async: ``keep_alive=0`` returns before the
         memory is actually freed (measured 2026-12-11: an immediate
         recheck read 765MB free, seconds later 6474MB). A single
         immediate recheck therefore reports a successful offload as
@@ -410,6 +422,48 @@ class VRAMManager(
                 break
             await asyncio.sleep(self.VRAM_POLL_INTERVAL)
         return free_mb
+
+    async def _offload_comfyui_if_idle(self, reason: str) -> dict[str, Any]:
+        """Offload ComfyUI models if ComfyUI is idle (no running/queued prompts).
+
+        ComfyUI holds ~5.3 GB measured on this 8 GB card when models are
+        resident, so offloading it is usually the tier that actually
+        unblocks a GPU workload. Never unload while ComfyUI is running a
+        prompt -- that would strand the job.
+
+        Returns the ComfyUI /free response dict, or a ``skipped`` entry
+        when ComfyUI is busy or unreachable.
+        """
+        if self._comfyui_busy or not await _comfyui_is_idle():
+            return {
+                "success": False,
+                "skipped": "busy_or_not_idle",
+                "reason": reason,
+            }
+        return await _unload_comfyui_models()
+
+    async def _try_comfyui_offload(self, total_required: int, result: dict[str, Any]) -> bool:
+        """Try offloading ComfyUI models to free VRAM.
+
+        ComfyUI holds ~5.3 GB measured on this 8 GB card. Only attempts when
+        ComfyUI models are resident and ComfyUI is idle (no running/queued
+        prompts), so we never strand a running prompt.
+
+        Returns True if offloading freed enough VRAM (result is updated in
+        place and caller should return early), False otherwise.
+        """
+        if not self._comfyui_models_loaded:
+            return False
+        comfy_result = await self._offload_comfyui_if_idle("preflight_check")
+        if not comfy_result.get("success"):
+            return False
+        result["offloaded_comfyui"] = True
+        result.setdefault("models", {})["comfyui"] = comfy_result
+        result["free_mb"] = await self._poll_vram_after_offload(total_required, result["free_mb"])
+        if result["free_mb"] >= total_required:
+            result["message"] = "Offloaded backend models + ComfyUI to free VRAM"
+            return True
+        return False
 
     async def _wait_for_vram(self, required_mb: int | None = None) -> bool:
         """
@@ -645,6 +699,11 @@ class VRAMManager(
 
         # Total = workload + queued jobs + KV cache + headroom.
         total_required = required_mb + queued_reservation + kv_cache_mb + KV_CACHE_HEADROOM_MB
+        # When ComfyUI models are resident, reserve headroom for addon models
+        # (IP-Adapter, RIFE, CodeFormer, AnimateDiff motion module) that load
+        # into ComfyUI's VRAM space.
+        if self._comfyui_models_loaded:
+            total_required += COMFYUI_ADDON_HEADROOM_MB
         result: dict[str, Any] = {
             "available": True,
             "free_mb": free_mb,
@@ -684,6 +743,12 @@ class VRAMManager(
             if result["free_mb"] >= total_required:
                 result["message"] = "Offloaded backend models to free VRAM for queued jobs"
                 return result
+
+        # ComfyUI holds ~5.3 GB measured on this 8 GB card. If Ollama/Atomic
+        # Chat offloading wasn't enough, try offloading ComfyUI models (only
+        # when ComfyUI is idle so we don't strand a running prompt).
+        if await self._try_comfyui_offload(total_required, result):
+            return result
 
         result["available"] = False
         result["message"] = (

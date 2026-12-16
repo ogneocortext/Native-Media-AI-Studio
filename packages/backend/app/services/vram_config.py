@@ -58,6 +58,14 @@ KV_CACHE_DEFAULT_QUANT = "q8_0"
 # On an 8 GB card this is the margin between "fits now" and "OOMs mid-generation".
 KV_CACHE_HEADROOM_MB = 512
 
+# Headroom reserved when ComfyUI models are loaded, to account for addon
+# models (IP-Adapter ~200MB-1GB, RIFE ~23-87MB, CodeFormer ~376MB,
+# AnimateDiff motion module ~1.7GB) that load into ComfyUI's VRAM space.
+# When ComfyUI is resident, this headroom is added on top of KV_CACHE_HEADROOM_MB
+# so a workload doesn't start "just fitting" and then OOM when ComfyUI loads
+# an addon model mid-generation.
+COMFYUI_ADDON_HEADROOM_MB = 1024
+
 
 __all__ = [
     "VRAM_WARNING",
