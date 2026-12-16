@@ -30,7 +30,6 @@ logger = logging.getLogger("app.adapters.comfyui")
 
 
 class ComfyUIImageWorkflowMixin:
-
     def _build_workflow(
         self,
         prompt: str,
@@ -84,10 +83,10 @@ class ComfyUIImageWorkflowMixin:
                 ckpt_name,
                 lora_name,
                 lora_strength,
-                hires_fix,
-                hires_upscale,
-                hires_denoise,
-                hires_steps,
+                hires_fix=hires_fix,
+                hires_upscale=hires_upscale,
+                hires_denoise=hires_denoise,
+                hires_steps=hires_steps,
             )
         if ckpt_name and _is_flux3_model(ckpt_name):
             return self._build_flux3_workflow(
@@ -106,9 +105,7 @@ class ComfyUIImageWorkflowMixin:
             )
         checkpoint = ckpt_name or self._get_available_checkpoint()
         # Use ComfyUI's simpler prompt endpoint
-        workflow: dict[str, Any] = {
-            "prompt": {}
-        }
+        workflow: dict[str, Any] = {"prompt": {}}
         nodes = workflow["prompt"]
 
         # --- Pass 1: native resolution ---
@@ -276,10 +273,10 @@ class ComfyUIImageWorkflowMixin:
             ckpt_name,
             lora_name,
             lora_strength,
-            hires_fix,
-            hires_upscale,
-            hires_denoise,
-            hires_steps,
+            hires_fix=hires_fix,
+            hires_upscale=hires_upscale,
+            hires_denoise=hires_denoise,
+            hires_steps=hires_steps,
         )
 
     def _build_flux_gguf_workflow(
@@ -318,7 +315,11 @@ class ComfyUIImageWorkflowMixin:
             steps = 8
         logger.info(
             "Flux GGUF workflow model=%s clip_l=%s t5=%s vae=%s steps=%d",
-            ckpt_name, clip_l, t5, vae, steps,
+            ckpt_name,
+            clip_l,
+            t5,
+            vae,
+            steps,
         )
 
         nodes: dict[str, Any] = {
@@ -441,13 +442,16 @@ class ComfyUIImageWorkflowMixin:
         # request dims so Flux2Scheduler's seq_len matches the real latent.
         width -= width % 16
         height -= height % 16
-        clip = _resolve_model_file(
-            _GGUF_CLIP_CANDIDATES["flux2_klein"], ("text_encoders", "clip")
-        )
+        clip = _resolve_model_file(_GGUF_CLIP_CANDIDATES["flux2_klein"], ("text_encoders", "clip"))
         vae = _resolve_model_file(_GGUF_VAE_CANDIDATES["flux2_klein"], ("vae",))
         logger.info(
             "Flux2 Klein GGUF workflow model=%s clip=%s vae=%s steps=%d cfg=%.1f base=%s",
-            ckpt_name, clip, vae, steps, cfg, is_base,
+            ckpt_name,
+            clip,
+            vae,
+            steps,
+            cfg,
+            is_base,
         )
 
         nodes: dict[str, Any] = {
@@ -601,7 +605,13 @@ class ComfyUIImageWorkflowMixin:
                 cfg = 2.0
         logger.info(
             "SD3.5 GGUF workflow model=%s clip_l=%s clip_g=%s t5=%s vae=%s steps=%d cfg=%.1f",
-            ckpt_name, clip_l, clip_g, t5, vae, steps, cfg,
+            ckpt_name,
+            clip_l,
+            clip_g,
+            t5,
+            vae,
+            steps,
+            cfg,
         )
 
         workflow: dict[str, Any] = {
@@ -721,7 +731,10 @@ class ComfyUIImageWorkflowMixin:
         )
         logger.info(
             "Flux3 workflow model=%s clip=%s vae=%s steps=%d",
-            ckpt_name, clip, vae, steps,
+            ckpt_name,
+            clip,
+            vae,
+            steps,
         )
 
         nodes: dict[str, Any] = {
