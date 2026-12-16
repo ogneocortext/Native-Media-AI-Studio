@@ -93,6 +93,12 @@ class ImageGenerationRequest(BaseModel):
     lora_name: str = ""
     lora_strength: float = 1.0
     enrich_prompt: bool = False  # Explicit opt-in for LLM prompt enrichment
+    # Hires fix (T-PLT-164): two-pass upscale + refine for more detail
+    # beyond SDXL's native ~1MP limit. Empty/False = single pass.
+    hires_fix: bool = False
+    hires_upscale: float = 1.5
+    hires_denoise: float = 0.45
+    hires_steps: int = 15
 
     @field_validator("steps")
     @classmethod
@@ -139,6 +145,11 @@ class ImageGenerationRequest(BaseModel):
         if self.lora_name:
             params["lora_name"] = self.lora_name
             params["lora_strength"] = self.lora_strength
+        if self.hires_fix:
+            params["hires_fix"] = self.hires_fix
+            params["hires_upscale"] = self.hires_upscale
+            params["hires_denoise"] = self.hires_denoise
+            params["hires_steps"] = self.hires_steps
         return params
 
 

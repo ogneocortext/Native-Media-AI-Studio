@@ -45,6 +45,10 @@ class ComfyUIImageWorkflowMixin:
         ckpt_name: str = "",
         lora_name: str = "",
         lora_strength: float = 1.0,
+        hires_fix: bool = False,
+        hires_upscale: float = 1.5,
+        hires_denoise: float = 0.45,
+        hires_steps: int = 15,
     ) -> dict[str, Any]:
         """
         Build a minimal ComfyUI workflow for text-to-image.
@@ -57,6 +61,13 @@ class ComfyUIImageWorkflowMixin:
         sampler reads the patched model, both text encodes read the
         patched clip, and the VAE keeps reading the loader directly.
         An empty ``lora_name`` returns the graph exactly as before.
+
+        With ``hires_fix`` set (T-PLT-164), a two-pass hires fix workflow is
+        built: pass 1 renders at native resolution (denoise 1.0), the latent
+        is upscaled by ``hires_upscale``, and pass 2 refines at
+        ``hires_denoise`` over fewer ``hires_steps``. Only the final decoded
+        image is saved. This adds real detail beyond SDXL's native ~1MP
+        limit where a single-pass generation saturates.
         """
         if ckpt_name and is_gguf_image_model(ckpt_name):
             return self._build_gguf_image_workflow(
@@ -72,6 +83,10 @@ class ComfyUIImageWorkflowMixin:
                 ckpt_name,
                 lora_name,
                 lora_strength,
+                hires_fix,
+                hires_upscale,
+                hires_denoise,
+                hires_steps,
             )
         if ckpt_name and _is_flux3_model(ckpt_name):
             return self._build_flux3_workflow(
@@ -91,50 +106,43 @@ class ComfyUIImageWorkflowMixin:
         checkpoint = ckpt_name or self._get_available_checkpoint()
         # Use ComfyUI's simpler prompt endpoint
         workflow: dict[str, Any] = {
-            "prompt": {
-                "3": {
-                    "class_type": "KSampler",
-                    "inputs": {
-                        "seed": seed,
-                        "steps": steps,
-                        "cfg": cfg,
-                        "sampler_name": sampler,
-                        "scheduler": _map_scheduler(scheduler),
-                        "denoise": 1.0,
-                        "model": ["4", 0],
-                        "positive": ["6", 0],
-                        "negative": ["7", 0],
-                        "latent_image": ["5", 0],
-                    },
-                },
-                "4": {
-                    "class_type": "CheckpointLoaderSimple",
-                    "inputs": {"ckpt_name": checkpoint},
-                },
-                "5": {
-                    "class_type": "EmptyLatentImage",
-                    "inputs": {"batch_size": 1, "height": height, "width": width},
-                },
-                "6": {
-                    "class_type": "CLIPTextEncode",
-                    "inputs": {"clip": ["4", 1], "text": prompt},
-                },
-                "7": {
-                    "class_type": "CLIPTextEncode",
-                    "inputs": {"clip": ["4", 1], "text": negative_prompt},
-                },
-                "8": {
-                    "class_type": "VAEDecode",
-                    "inputs": {"samples": ["3", 0], "vae": ["4", 2]},
-                },
-                "9": {
-                    "class_type": "SaveImage",
-                    "inputs": {"filename_prefix": "NativeMediaAI", "images": ["8", 0]},
-                },
-            }
+            "prompt": {}
+        }
+        nodes = workflow["prompt"]
+
+        # --- Pass 1: native resolution ---
+        nodes["3"] = {
+            "class_type": "KSampler",
+            "inputs": {
+                "seed": seed,
+                "steps": steps,
+                "cfg": cfg,
+                "sampler_name": sampler,
+                "scheduler": _map_scheduler(scheduler),
+                "denoise": 1.0,
+                "model": ["4", 0],
+                "positive": ["6", 0],
+                "negative": ["7", 0],
+                "latent_image": ["5", 0],
+            },
+        }
+        nodes["4"] = {
+            "class_type": "CheckpointLoaderSimple",
+            "inputs": {"ckpt_name": checkpoint},
+        }
+        nodes["5"] = {
+            "class_type": "EmptyLatentImage",
+            "inputs": {"batch_size": 1, "height": height, "width": width},
+        }
+        nodes["6"] = {
+            "class_type": "CLIPTextEncode",
+            "inputs": {"clip": ["4", 1], "text": prompt},
+        }
+        nodes["7"] = {
+            "class_type": "CLIPTextEncode",
+            "inputs": {"clip": ["4", 1], "text": negative_prompt},
         }
         if lora_name:
-            nodes = workflow["prompt"]
             nodes["10"] = {
                 "class_type": "LoraLoader",
                 "inputs": {
@@ -148,6 +156,58 @@ class ComfyUIImageWorkflowMixin:
             nodes["3"]["inputs"]["model"] = ["10", 0]
             nodes["6"]["inputs"]["clip"] = ["10", 1]
             nodes["7"]["inputs"]["clip"] = ["10", 1]
+
+        if hires_fix:
+            # --- Pass 1: VAE decode (skip; we refine in pass 2) ---
+            # Upscale the latent from pass 1
+            upscale_node = str(len(nodes) + 1)
+            nodes[upscale_node] = {
+                "class_type": "UpscaleLatent",
+                "inputs": {
+                    "samples": ["3", 0],
+                    "upscale_method": "bislerp",
+                    "scale_by": hires_upscale,
+                },
+            }
+            # Pass 2 KSampler over upscaled latent
+            ksampler2_node = str(len(nodes) + 1)
+            nodes[ksampler2_node] = {
+                "class_type": "KSampler",
+                "inputs": {
+                    "seed": seed + 1,
+                    "steps": hires_steps,
+                    "cfg": cfg,
+                    "sampler_name": sampler,
+                    "scheduler": _map_scheduler(scheduler),
+                    "denoise": hires_denoise,
+                    "model": ["4", 0],
+                    "positive": ["6", 0],
+                    "negative": ["7", 0],
+                    "latent_image": [upscale_node, 0],
+                },
+            }
+            # Decode + save the refined latent
+            vae2_node = str(len(nodes) + 1)
+            nodes[vae2_node] = {
+                "class_type": "VAEDecode",
+                "inputs": {"samples": [ksampler2_node, 0], "vae": ["4", 2]},
+            }
+            save2_node = str(len(nodes) + 1)
+            nodes[save2_node] = {
+                "class_type": "SaveImage",
+                "inputs": {"filename_prefix": "NativeMediaAI", "images": [vae2_node, 0]},
+            }
+        else:
+            # Single-pass: decode + save directly
+            nodes["8"] = {
+                "class_type": "VAEDecode",
+                "inputs": {"samples": ["3", 0], "vae": ["4", 2]},
+            }
+            nodes["9"] = {
+                "class_type": "SaveImage",
+                "inputs": {"filename_prefix": "NativeMediaAI", "images": ["8", 0]},
+            }
+
         return workflow
 
     def _build_gguf_image_workflow(
@@ -164,6 +224,10 @@ class ComfyUIImageWorkflowMixin:
         ckpt_name: str,
         lora_name: str = "",
         lora_strength: float = 1.0,
+        hires_fix: bool = False,
+        hires_upscale: float = 1.5,
+        hires_denoise: float = 0.45,
+        hires_steps: int = 15,
     ) -> dict[str, Any]:
         """Dispatch a GGUF UNet image model to its family workflow."""
         family = _gguf_image_family(ckpt_name)
@@ -210,6 +274,10 @@ class ComfyUIImageWorkflowMixin:
             ckpt_name,
             lora_name,
             lora_strength,
+            hires_fix,
+            hires_upscale,
+            hires_denoise,
+            hires_steps,
         )
 
     def _build_flux_gguf_workflow(
@@ -499,6 +567,10 @@ class ComfyUIImageWorkflowMixin:
         ckpt_name: str,
         lora_name: str = "",
         lora_strength: float = 1.0,
+        hires_fix: bool = False,
+        hires_upscale: float = 1.5,
+        hires_denoise: float = 0.45,
+        hires_steps: int = 15,
     ) -> dict[str, Any]:
         """SD3.5 GGUF txt2img: UnetLoaderGGUF + TripleCLIPLoaderGGUF
         (clip_l + clip_g + t5) + sd3_vae.safetensors.
@@ -506,7 +578,11 @@ class ComfyUIImageWorkflowMixin:
         TripleCLIPLoaderGGUF defaults to clip type "sd3" (its INPUT_TYPES
         declares no type input), so none is sent. cfg is honored -- SD3.5
         is not guidance-distilled the way FLUX is.
+
+        hires_fix is accepted for signature compatibility but not yet
+        implemented for GGUF SD3.5; single-pass is used regardless.
         """
+        del hires_fix, hires_upscale, hires_denoise, hires_steps  # unused
         clip_l = _resolve_model_file(_GGUF_CLIP_CANDIDATES["sd3_clip_l"], ("text_encoders", "clip"))
         clip_g = _resolve_model_file(_GGUF_CLIP_CANDIDATES["sd3_clip_g"], ("text_encoders", "clip"))
         t5 = _resolve_model_file(_GGUF_CLIP_CANDIDATES["sd3_t5"], ("text_encoders", "clip"))

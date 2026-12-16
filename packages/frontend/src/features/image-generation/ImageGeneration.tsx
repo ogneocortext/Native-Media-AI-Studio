@@ -205,6 +205,10 @@ interface GenerationOptions {
   loraName: string;
   loraStrength: number;
   enrichPrompt: boolean;
+  hiresFix: boolean;
+  hiresUpscale: number;
+  hiresDenoise: number;
+  hiresSteps: number;
 }
 
 const defaultOptions: GenerationOptions = {
@@ -221,6 +225,10 @@ const defaultOptions: GenerationOptions = {
   loraName: "",
   loraStrength: 1.0,
   enrichPrompt: false,
+  hiresFix: false,
+  hiresUpscale: 1.5,
+  hiresDenoise: 0.45,
+  hiresSteps: 15,
 };
 
 /** Every strength the LoRA control can set (0 to 2 in 0.05 steps). The
@@ -583,6 +591,10 @@ export function ImageGeneration() {
           lora_name: options.loraName || undefined,
           lora_strength: options.loraStrength,
           enrich_prompt: options.enrichPrompt,
+          hires_fix: options.hiresFix,
+          hires_upscale: options.hiresUpscale,
+          hires_denoise: options.hiresDenoise,
+          hires_steps: options.hiresSteps,
         }),
         // The submit request can sit in the backend's VRAM preflight for
         // minutes before the prompt is submitted (wait budget alone is
@@ -1204,6 +1216,68 @@ export function ImageGeneration() {
                   Uses Ollama to expand your prompt before generation
                 </span>
               </div>
+
+              {/* Hires fix toggle */}
+              <div className="flex items-center gap-2 pt-2 border-t border-border">
+                <input
+                  type="checkbox"
+                  checked={options.hiresFix}
+                  onChange={(e) => setOptions({ ...options, hiresFix: e.target.checked })}
+                  className="rounded border-gray-600 bg-gray-700 text-violet-500 focus:ring-violet-500"
+                />
+                <label className="text-sm text-foreground">Hires fix (upscale + refine)</label>
+                <span className="text-xs text-muted ml-2">
+                  Upscales 1.5× then refines — adds detail beyond SDXL's native limit
+                </span>
+              </div>
+
+              {/* Hires fix settings */}
+              {options.hiresFix && (
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs text-muted">Upscale</label>
+                    <input
+                      type="number"
+                      min="1.2"
+                      max="2.0"
+                      step="0.1"
+                      value={options.hiresUpscale}
+                      onChange={(e) =>
+                        setOptions({ ...options, hiresUpscale: Number(e.target.value) })
+                      }
+                      className="input input-xs"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs text-muted">Denoise</label>
+                    <input
+                      type="number"
+                      min="0.2"
+                      max="0.8"
+                      step="0.05"
+                      value={options.hiresDenoise}
+                      onChange={(e) =>
+                        setOptions({ ...options, hiresDenoise: Number(e.target.value) })
+                      }
+                      className="input input-xs"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs text-muted">Steps</label>
+                    <input
+                      type="number"
+                      min="8"
+                      max="30"
+                      step="1"
+                      value={options.hiresSteps}
+                      onChange={(e) =>
+                        setOptions({ ...options, hiresSteps: Number(e.target.value) })
+                      }
+                      className="input input-xs"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </Card>
 
@@ -1481,6 +1555,10 @@ export function ImageGeneration() {
                     ckpt_name: options.model || undefined,
                     lora_name: options.loraName || undefined,
                     lora_strength: options.loraStrength,
+                    hires_fix: options.hiresFix,
+                    hires_upscale: options.hiresUpscale,
+                    hires_denoise: options.hiresDenoise,
+                    hires_steps: options.hiresSteps,
                   })
                   .then((res) => {
                     showToast(`Image job queued (${res.job_id})`, "success");
