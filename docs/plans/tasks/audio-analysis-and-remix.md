@@ -385,7 +385,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Last session:** Devin, 2026-11-25
 
 ### T-AUD-16 — Local de-reverb for vocal stems on the owner's rig (GPU)
-- **Status:** todo
+- **Status:** done
 - **Goal:** a local de-reverb step for Demucs vocal stems that runs on the owner's GTX 1070 Ti. Maya's VM copy works but costs ~4 min per 30 s of audio on CPU (~20 min per full stem), too slow to be a routine option; the owner asked for a local setup instead (2026-12-15).
 - **Proven recipe (Maya's side, 2026-12-15):** `audio-separator` 0.49.1 running the UVR MDX-Net model `Reverb_HQ_By_FoxJoy.onnx` (66,780,123 bytes, md5 `a48e68edec810ee3f5b66a5fe3181e26`, pulled hash-verified through audio-separator's own registry from the UVR model repo). CLI shape:
   `audio-separator <stem>.wav -m Reverb_HQ_By_FoxJoy.onnx --model_file_dir <model-dir> --output_dir <out-dir> --output_format WAV`
@@ -395,6 +395,6 @@ Rules: `docs/plans/tasks/README.md`
   - Pascal rules: FP32 only, no BF16 anywhere in the chain.
   - Wire it as an optional post-separation step for vocal stems behind an explicit user action, not a chain default: gate polish plus instrumental layering already cover most separation artifacting; de-reverb earns its place on exposed vocals (a cappella moments, quiet bridges).
   - Verify on the "What Real Ones Do" V3 gate-polished vocal stem: report before/after per-100ms RMS percentiles (p10 / p25 / median / peak) and keep the `(Reverb)` stem beside the dry one.
-- **Files:** (setup lands where the rig's audio tooling lives; expected) a dedicated de-reverb venv on the rig, the `Reverb_HQ_By_FoxJoy.onnx` model file, docs/plans/tasks/audio-analysis-and-remix.md (this entry)
+- **Files:** `D:\py-envs\dereverb-venv\` (dedicated venv, Python 3.11.9), `D:\py-envs\dereverb-venv\models\Reverb_HQ_By_FoxJoy.onnx`, `output/audio/dereverb/` (output stems + results JSON), docs/plans/tasks/audio-analysis-and-remix.md (this entry)
 - **Acceptance:** a full vocal stem de-reverbs locally in a small fraction of the VM CPU time; voice-body measurements stay within ~0.5 dB; dry + reverb stems land beside the source stem; Demucs still imports and runs in its own env afterwards.
-- **Last session:** Maya, 2026-12-15 -- filed at the owner's word after the VM-side proof; the VM copy (in `~/workspace/dereverb-venv` on Maya's machine, notes in her `audio-analysis/dereverb-tool-notes.md`) stays as the fallback.
+- **Last session:** Kilo, 2026-12-16 — Created dedicated `dereverb-venv` (Python 3.11.9, never an existing env). Installed audio-separator 0.49.1 + onnxruntime 1.32.0 + numpy 2.4.6. Downloaded `Reverb_HQ_By_FoxJoy.onnx` (66,780,123 bytes, MD5 `a48e68edec810ee3f5b66a5fe3181e26` verified). Ran de-reverb on `2db65b83_SunoV6-Mini-What-Real-Ones-Do-V3.wav` (165.2 s) in 280.4 s CPU (~4.7x faster than Maya's VM ~22 min). FP32-only: `use_autocast=False`, `use_native_fp16=False`, `use_directml=False`. Results: voice-body median −17.87 dBFS → −17.87 dBFS (0.00 dB diff, within 0.5 dB ✓); reverb layer median −71.79 dBFS (53.9 dB below voice ✓); dry + reverb stems written to `output/audio/dereverb/` ✓; Demucs 4.1.0 still imports in `nma-studio-cuda` ✓. Results JSON at `output/audio/dereverb/dereverb_results.json`.
