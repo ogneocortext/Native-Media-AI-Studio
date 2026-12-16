@@ -300,11 +300,31 @@ function WaveformVisualizer({
     ctx.stroke();
   }
 
+  // Clicking anywhere on the waveform seeks the audio to that position.
+  const handleCanvasClick = useCallback(
+    (e: React.MouseEvent<HTMLCanvasElement>) => {
+      const audio = audioRef?.current;
+      const canvas = canvasRef.current;
+      if (!audio || !canvas || audio.duration === 0 || audio.duration === Infinity)
+        return;
+      const rect = canvas.getBoundingClientRect();
+      const clickX = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
+      const seekTime = (clickX / rect.width) * audio.duration;
+      audio.currentTime = seekTime;
+      // Redraw playhead immediately so the seek feels responsive.
+      const dpr = window.devicePixelRatio || 1;
+      const playheadX = (seekTime / audio.duration) * (rect.width * dpr);
+      drawWaveform(getCurrentWaveform(), playheadX);
+    },
+    [audioRef, canvasRef, drawWaveform, getCurrentWaveform]
+  );
+
   return (
     <canvas
       ref={canvasRef}
       className={`w-full h-full ${className || ""}`}
       style={{ display: "block" }}
+      onClick={handleCanvasClick}
     />
   );
 }
