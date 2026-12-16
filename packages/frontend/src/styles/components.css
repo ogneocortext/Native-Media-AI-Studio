@@ -1237,3 +1237,61 @@ video:stalled {
 .stage-hero-sweep:hover {
   transform: scale(1.005);
 }
+/* T-PLT-205: the dashboard breathes. Ambient motion only -- box-shadow,
+   background-position and transform/opacity, never layout. Every animated
+   readout on the stage (clock, progress hairline) is real playback data. */
+.stage-alive {
+  animation: stage-breathe 7s ease-in-out infinite;
+}
+@keyframes stage-breathe {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px oklch(65% 0.14 290 / 0.1),
+      0 12px 44px -12px oklch(55% 0.16 290 / 0.28);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px oklch(70% 0.13 330 / 0.16),
+      0 12px 52px -10px oklch(60% 0.15 330 / 0.36);
+  }
+}
+.dash-ambient {
+  background-image:
+    radial-gradient(560px 300px at 12% -40px, oklch(60% 0.14 290 / 0.07), transparent 70%),
+    radial-gradient(640px 340px at 88% -60px, oklch(62% 0.13 330 / 0.05), transparent 70%);
+  background-repeat: no-repeat;
+  animation: dash-drift 26s ease-in-out infinite alternate;
+}
+@keyframes dash-drift {
+  from {
+    background-position:
+      0px 0px,
+      0px 0px;
+  }
+  to {
+    background-position:
+      60px 0px,
+      -60px 0px;
+  }
+}
+.dash-rise {
+  animation: dash-rise 0.55s cubic-bezier(0.22, 0.8, 0.32, 1) both;
+}
+@keyframes dash-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-alive,
+  .dash-ambient,
+  .dash-rise {
+    animation: none;
+  }
+}

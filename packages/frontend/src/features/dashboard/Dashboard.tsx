@@ -201,7 +201,7 @@ export function Dashboard() {
   });
 
   return (
-    <div className="max-w-[1440px] mx-auto p-6 xl:px-10">
+    <div className="dash-ambient max-w-[1440px] mx-auto p-6 xl:px-10">
       {/* Wide screens use the room (T-PLT-203): the old 900px column left
           dead black margins around the stage on desktop monitors. */}
       <div className="pt-2 pb-1">
@@ -362,7 +362,8 @@ export function Dashboard() {
         ].map((s) => (
           <div
             key={s.n}
-            className="viz-interactive viz-glass rounded-xl border-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] p-4 text-center hover:border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)]"
+            className="dash-rise viz-interactive viz-glass rounded-xl border-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] p-4 text-center hover:border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)]"
+            style={{ animationDelay: `${(s.n - 1) * 90}ms` }}
           >
             <div className="w-7 h-7 rounded-full bg-[color-mix(in_oklch,var(--color-foreground)_10%,_transparent)] border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] flex items-center justify-center mx-auto text-xs font-bold text-[var(--color-foreground)]">
               {s.n}

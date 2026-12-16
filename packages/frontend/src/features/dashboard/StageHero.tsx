@@ -3,6 +3,7 @@
  * Shows the latest rendered video (muted ambient loop) or, when the library
  * is empty, the signature blue→pink sweep as an invitation.
  */
+import { useEffect, useState } from "react";
 import { Clapperboard, Zap, Play } from "lucide-react";
 import type { OutputFile } from "@shared/types";
 import { getOutputUrl, formatFileSize } from "../../state/outputStore";
@@ -16,6 +17,13 @@ interface StageHeroProps {
   onOpenStage: () => void;
 }
 
+function fmtClock(sec: number): string {
+  if (!Number.isFinite(sec) || sec < 0) return "0:00";
+  const m = Math.floor(sec / 60);
+  const r = Math.floor(sec % 60);
+  return `${m}:${r.toString().padStart(2, "0")}`;
+}
+
 export function StageHero({
   video,
   videos,
@@ -26,10 +34,17 @@ export function StageHero({
 }: StageHeroProps) {
   const isAuto = !featuredPath || !videos.some((v) => v.relative_path === featuredPath);
   const selectValue = isAuto ? "" : featuredPath;
+  // Live playback clock for the stage readout + progress hairline
+  // (T-PLT-205): real numbers from the playing element, nothing simulated.
+  const [playT, setPlayT] = useState({ t: 0, d: 0 });
+  useEffect(() => {
+    setPlayT({ t: 0, d: 0 });
+  }, [video?.relative_path]);
+  const playPct = playT.d > 0 ? Math.min(100, (playT.t / playT.d) * 100) : 0;
   return (
     <section
       aria-label="Stage"
-      className="relative rounded-2xl overflow-hidden border border-white/10 bg-black/30 mb-6"
+      className="stage-alive relative rounded-2xl overflow-hidden border border-white/10 bg-black/30 mb-6"
     >
       {video ? (
         <>
@@ -47,9 +62,24 @@ export function StageHero({
               muted
               loop
               playsInline
+              onLoadedMetadata={(e) =>
+                setPlayT({ t: 0, d: e.currentTarget.duration || 0 })
+              }
+              onTimeUpdate={(e) =>
+                setPlayT({
+                  t: e.currentTarget.currentTime,
+                  d: e.currentTarget.duration || 0,
+                })
+              }
             />
           </a>
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+          <div className="pointer-events-none absolute top-3 left-3 z-10 flex items-center gap-1.5 rounded-full bg-black/55 backdrop-blur-sm px-2.5 py-1 border border-white/15">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-white/85">
+              Playing
+            </span>
+          </div>
           <div className="absolute bottom-0 inset-x-0 p-4 flex items-end justify-between gap-3 pointer-events-none">
             <div className="min-w-0">
               <p className="text-[11px] uppercase tracking-widest text-white/80 font-semibold">
@@ -58,7 +88,15 @@ export function StageHero({
               <p className="text-sm font-semibold text-white break-words leading-snug" title={video.filename}>
                 {video.filename}
               </p>
-              <p className="text-[11px] text-white/70">{formatFileSize(video.size_bytes)}</p>
+              <p className="text-[11px] text-white/70">
+                {formatFileSize(video.size_bytes)}
+                {playT.d > 0 && (
+                  <span className="font-mono tabular-nums text-white/60">
+                    {"  "}·{"  "}
+                    {fmtClock(playT.t)} / {fmtClock(playT.d)}
+                  </span>
+                )}
+              </p>
             </div>
             <div className="flex items-center gap-2 shrink-0 pointer-events-auto">
               {videos.length > 1 && (
@@ -86,6 +124,17 @@ export function StageHero({
                 <Zap size={14} /> Open stage
               </button>
             </div>
+          </div>
+          <div className="pointer-events-none absolute bottom-0 inset-x-0 h-[3px] bg-white/10 z-10">
+            <div
+              className="h-full"
+              style={{
+                width: `${playPct}%`,
+                background:
+                  "linear-gradient(90deg, oklch(72% 0.13 290), oklch(72% 0.13 330))",
+                transition: "width 0.3s linear",
+              }}
+            />
           </div>
         </>
       ) : (
