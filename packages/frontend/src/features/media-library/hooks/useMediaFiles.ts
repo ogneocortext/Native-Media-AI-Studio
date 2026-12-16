@@ -56,6 +56,9 @@ export function useMediaFiles(
   // silently -- flipping `loading` on each one swapped the whole grid
   // for skeletons several times per delete, which read as flashing.
   const hasLoadedRef = useRef(false);
+  // Signature of the last listing handed to state (T-PLT-206): a refetch
+  // that returns the same listing must not re-render the whole grid.
+  const lastSigRef = useRef<string | null>(null);
 
   const loadFiles = useCallback(async () => {
     if (!hasLoadedRef.current) setLoading(true);
@@ -113,7 +116,16 @@ export function useMediaFiles(
         thumbnail: f.thumbnail,
         recording: f.recording ?? false,
       }));
-      setFiles(mediaFiles);
+      const sig = mediaFiles
+        .map(
+          (f) =>
+            `${f.relative_path}|${f.size_bytes}|${f.modified_at ?? ""}|${typeof f.metadata?.model === "string" ? f.metadata.model : ""}`,
+        )
+        .join("\n");
+      if (sig !== lastSigRef.current) {
+        lastSigRef.current = sig;
+        setFiles(mediaFiles);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load files");
       console.error("Error loading files:", e);
@@ -154,6 +166,10 @@ export function useMediaFiles(
   // the full library listing, which takes a second or more to return.
   const removeFiles = useCallback((relativePaths: string[]) => {
     const drop = new Set(relativePaths);
+    // Invalidate the signature: the reconciling refetch after a delete
+    // must reach state even when it returns the pre-delete listing (a
+    // failed delete brings the file back).
+    lastSigRef.current = null;
     setFiles((prev) => prev.filter((f) => !drop.has(f.relative_path)));
   }, []);
 

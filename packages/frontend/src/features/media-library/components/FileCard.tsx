@@ -3,7 +3,7 @@ import type { MediaFile } from "../hooks/useMediaFiles";
 import type { Collection, Tag } from "../../../services/api";
 import { formatFileSize, formatDateTime } from "../../../utils/format";
 import { getOutputUrl } from "../../../utils/url";
-import { Heart, Pause, Play, Image, ImageOff, RefreshCw, Music, Clapperboard, Box, File, Trash2, Pencil, Sparkles, Volume2, VolumeX, ImagePlus } from "lucide-react";
+import { Heart, Pause, Play, Image, ImageOff, RefreshCw, Music, Clapperboard, Box, File, FileText, Trash2, Pencil, Sparkles, Volume2, VolumeX, ImagePlus } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { getMediaWaveform } from "../../../services/api/media";
 import { audioEntryLabel } from "../../../state/audioNaming";
@@ -354,6 +354,19 @@ export function FileCard({
   const durationLabel = file.duration != null ? file.duration.toFixed(0) + "s" : "";
   const dimensionsLabel =
     file.width && file.height ? `${file.width}\u00d7${file.height}` : "";
+  // Generation model from the sidecar metadata — the same field the
+  // library's Model filter matches on. Shown on image cards so the model
+  // that made a picture is visible without opening it (T-PLT-206).
+  const modelLabel =
+    file.file_type === "image" && typeof file.metadata?.model === "string"
+      ? (file.metadata.model as string)
+      : "";
+  // Text-shaped files (lyrics, subtitles, notes) get a text glyph on the
+  // placeholder tile instead of the generic file mark (T-PLT-206).
+  const TileIcon =
+    file.file_type === "other" && /\.(lrc|srt|txt|md)$/i.test(file.filename)
+      ? FileText
+      : TypeIcon;
   // The full name renders: grid cards wrap it over two lines instead
   // of cutting the middle out at 30 characters (owner report: long
   // names like the Suno takes were unreadable). List rows are wide
@@ -405,7 +418,11 @@ export function FileCard({
     >
       {/* Selection checkbox */}
       {onSelect && (
-        <div className="absolute top-1 left-1 z-20 rounded bg-black/70 p-0.5">
+        <div
+          className="absolute top-1 left-1 z-20 rounded bg-black/70 p-0.5"
+          onClick={(e) => e.stopPropagation()}
+          onDoubleClick={(e) => e.stopPropagation()}
+        >
           <input
             type="checkbox"
             checked={selected}
@@ -708,7 +725,7 @@ export function FileCard({
             <div
               className={`w-full h-full ${TYPE_PREVIEW_TINT[file.file_type] || "bg-black/40"} flex items-center justify-center border border-white/5 group`}
             >
-              <TypeIcon size={28} className="text-white/70" />
+              <TileIcon size={28} className="text-white/70" />
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -748,6 +765,11 @@ export function FileCard({
             </span>
             {viewMode !== "list" && dimensionsLabel && <span>{dimensionsLabel}</span>}
             {viewMode !== "list" && <span>{sizeLabel}</span>}
+            {viewMode !== "list" && modelLabel && (
+              <span className="truncate text-violet-300/80" title={modelLabel}>
+                {modelLabel}
+              </span>
+            )}
           </div>
           {viewMode === "list" && (
             <span className="text-xs text-muted">{dimensionsLabel || "\u2014"}</span>

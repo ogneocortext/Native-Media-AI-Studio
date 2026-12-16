@@ -374,6 +374,14 @@ class HealthMonitor:
         from ..adapters.registry import adapter_registry
 
         results = {}
+        # Core adapters are created lazily by the registry; if no feature
+        # has touched Ollama since startup it is missing from
+        # get_all_adapters() and silently drops out of the aggregate, so
+        # the sidebar SYSTEM panel shows no Ollama row at all (T-PLT-206).
+        # Instantiate the core pair so they are always enumerated and
+        # report their real status.
+        for core in ("comfyui", "ollama"):
+            adapter_registry.get(core)
         for name, adapter in adapter_registry.get_all_adapters().items():
             try:
                 result = await self.check_service_with_timing(name)
@@ -399,6 +407,15 @@ class HealthMonitor:
     async def check_all_adapters(self) -> dict[str, dict[str, Any]]:
         """Check all adapters and return structured response with response times."""
         from ..adapters.registry import adapter_registry
+
+        # Core adapters are created lazily by the registry; if no feature
+        # has touched Ollama since startup it is missing from
+        # get_all_adapters() and silently drops out of the aggregate, so
+        # the sidebar SYSTEM panel shows no Ollama row at all (T-PLT-206).
+        # Instantiate the core pair so they are always enumerated and
+        # report their real status.
+        for core in ("comfyui", "ollama"):
+            adapter_registry.get(core)
 
         adapters = adapter_registry.get_all_adapters()
         results = {}

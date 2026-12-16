@@ -169,9 +169,13 @@ export function FilterBar({
           <span className="text-xs text-muted">Sort</span>
           <select
             value={filter.sortBy}
-            onChange={(e) =>
-              onChange({ ...filter, sortBy: e.target.value as FilterState["sortBy"] })
-            }
+            onChange={(e) => {
+              const sortBy = e.target.value as FilterState["sortBy"];
+              // Reset direction to the field's natural order: keeping
+              // "desc" across a field switch silently turned "Newest
+              // first" into "Z to A" for Name (T-PLT-206).
+              onChange({ ...filter, sortBy, sortOrder: sortBy === "name" ? "asc" : "desc" });
+            }}
             className={DS.selectSm}
           >
             <option value="date">Date Added</option>
