@@ -378,8 +378,8 @@ export function FileCard({
   // library's Model filter matches on. Shown on image cards so the model
   // that made a picture is visible without opening it (T-PLT-206).
   const modelLabel =
-    file.file_type === "image" && typeof file.metadata?.model === "string"
-      ? (file.metadata.model as string)
+    file.file_type === "image" && typeof file.metadata.model === "string"
+      ? file.metadata.model
       : "";
   // Text-shaped files (lyrics, subtitles, notes) get a text glyph on the
   // placeholder tile instead of the generic file mark (T-PLT-206).
