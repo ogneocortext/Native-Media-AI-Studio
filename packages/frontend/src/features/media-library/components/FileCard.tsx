@@ -349,12 +349,18 @@ export function FileCard({
   const isAudio = file.file_type === "audio";
   const isVideo = file.file_type === "video";
   const coverUrl = file.cover_image ? getOutputUrl(file.cover_image) : null;
+  const coverThumbUrl = file.cover_image
+    ? getThumbnailUrl(file.cover_image)
+    : null;
   const mediaUrl = getOutputUrl(file.relative_path);
   const [generatingThumbnail, setGeneratingThumbnail] = useState(false);
   // Which preview URL failed to load, if any. Keyed by URL so a card
   // reused for a different file never inherits the failure (T-PLT-177).
   const [failedPreviewUrl, setFailedPreviewUrl] = useState<string | null>(null);
   const [thumbFailedUrl, setThumbFailedUrl] = useState<string | null>(null);
+  const [coverThumbFailedUrl, setCoverThumbFailedUrl] = useState<string | null>(
+    null,
+  );
   // Image previews load a downscaled thumbnail, not the full original:
   // decoding multi-megabyte PNGs per card is what made grid scrolling
   // janky. A failed thumbnail falls back to the original file.
@@ -734,10 +740,19 @@ export function FileCard({
                 </div>
               ) : (
                 <img
-                  src={coverUrl}
+                  src={
+                    coverThumbUrl && coverThumbFailedUrl !== coverThumbUrl
+                      ? coverThumbUrl
+                      : coverUrl
+                  }
                   alt={file.filename}
                   className="w-full h-full object-cover"
-                  onError={() => setFailedPreviewUrl(coverUrl)}
+                  loading="lazy"
+                  onError={() => {
+                    if (coverThumbUrl && coverThumbFailedUrl !== coverThumbUrl)
+                      setCoverThumbFailedUrl(coverThumbUrl);
+                    else setFailedPreviewUrl(coverUrl);
+                  }}
                 />
               )}
               <button

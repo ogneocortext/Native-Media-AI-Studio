@@ -10,8 +10,11 @@ rescans and never moves or copies files.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
+import os
+import threading
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -505,10 +508,28 @@ def _cached_thumbnail(source: Path, width: int) -> Path | None:
             if img.width <= width and img.height <= width:
                 return source
             img.thumbnail((width, width))
-            if img.mode not in ("RGB", "L"):
+            if img.mode in ("RGBA", "LA") or "transparency" in img.info:
+                # JPEG has no alpha; composite over the dark tile the
+                # cards render on instead of convert("RGB") dropping
+                # alpha and leaving the hidden RGB showing through.
+                rgba = img.convert("RGBA")
+                background = Image.new("RGBA", rgba.size, (0, 0, 0, 255))
+                img = Image.alpha_composite(background, rgba).convert("RGB")
+            elif img.mode not in ("RGB", "L"):
                 img = img.convert("RGB")
             cache_path.parent.mkdir(parents=True, exist_ok=True)
-            img.save(cache_path, "JPEG", quality=82)
+            # A first scroll fires many thumbnail requests at once, and
+            # two can target the same image. Write to a per-thread temp
+            # file and rename, so no reader ever sees a half-written
+            # JPEG and concurrent writers cannot corrupt each other.
+            tmp_path = cache_path.with_name(
+                f"{cache_path.stem}.{os.getpid()}.{threading.get_ident()}.tmp.jpg"
+            )
+            try:
+                img.save(tmp_path, "JPEG", quality=82)
+                os.replace(tmp_path, cache_path)
+            finally:
+                tmp_path.unlink(missing_ok=True)
     except Exception:
         logger.debug("thumbnail generation failed for %s", source, exc_info=True)
         return None
@@ -528,7 +549,10 @@ async def get_thumbnail(
     source = _thumbnail_source(relative_path)
     if source is None or not source.is_file():
         raise HTTPException(status_code=404, detail="Not found")
-    thumb = _cached_thumbnail(source, width)
+    # Pillow decode/resize is CPU work; keep it off the event loop so a
+    # grid full of first-view thumbnails cannot stall every other
+    # request the backend is serving.
+    thumb = await asyncio.to_thread(_cached_thumbnail, source, width)
     if thumb is None:
         raise HTTPException(status_code=404, detail="Thumbnail unavailable")
     return FileResponse(

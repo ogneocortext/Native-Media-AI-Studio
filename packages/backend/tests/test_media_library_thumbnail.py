@@ -65,3 +65,18 @@ async def test_thumbnail_404s(client):
     assert (await client.get("/api/media-library/thumbnail/images/nope.png")).status_code == 404
     assert (await client.get("/api/media-library/thumbnail/images/big.wav")).status_code == 404
     assert (await client.get("/api/media-library/thumbnail/../secret.png")).status_code == 404
+
+
+async def test_transparent_image_composites_over_black(client, output_dir):
+    ghost = output_dir / "images" / "ghost.png"
+    # Fully transparent red: dropping alpha would serve red, compositing
+    # over the dark card tile serves black.
+    Image.new("RGBA", (1200, 900), (255, 0, 0, 0)).save(ghost)
+    resp = await client.get("/api/media-library/thumbnail/images/ghost.png")
+    assert resp.status_code == 200
+    thumbs = list((output_dir / "thumbnails").glob("*.jpg"))
+    assert len(thumbs) == 1
+    with Image.open(thumbs[0]) as thumb:
+        assert thumb.convert("RGB").getpixel((5, 5))[0] < 16
+    # No temp files survive a finished generation.
+    assert not list((output_dir / "thumbnails").glob("*.tmp.jpg"))

@@ -30,6 +30,7 @@ import {
   fetchOutputsByTypeFromAPI,
 } from "../../state/outputStore";
 import { setPendingAudioFile } from "../../utils/pendingAudio";
+import { getThumbnailUrl } from "../../utils/url";
 import { loadWizardDraft, clearWizardDraft } from "../../utils/wizardDraft";
 import { setPendingTrack } from "../../utils/pendingTrack";
 import { visitorNameForHostname } from "../../utils/visitorIdentity";
@@ -76,6 +77,16 @@ export function Dashboard() {
     setFailedThumbs((prev) => {
       const next = new Set(prev);
       next.add(url);
+      return next;
+    });
+  // Previews load the downscaled thumbnail first (full originals are
+  // what made scrolling janky); a failed thumbnail falls back to the
+  // original before the tile gives up and shows the type icon.
+  const [thumbFallbacks, setThumbFallbacks] = useState<Set<string>>(new Set());
+  const markThumbFallback = (path: string) =>
+    setThumbFallbacks((prev) => {
+      const next = new Set(prev);
+      next.add(path);
       return next;
     });
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -405,17 +416,36 @@ export function Dashboard() {
                   <div className="aspect-video bg-[color-mix(in_oklch,var(--color-foreground)_5%,_transparent)] flex items-center justify-center">
                     {o.cover_image && !failedThumbs.has(o.cover_image) ? (
                       <img
-                        src={getOutputUrl(o.cover_image)}
+                        src={
+                          thumbFallbacks.has(o.cover_image)
+                            ? getOutputUrl(o.cover_image)
+                            : getThumbnailUrl(o.cover_image)
+                        }
                         alt={o.filename}
                         className="w-full h-full object-cover"
-                        onError={() => o.cover_image && markThumbFailed(o.cover_image)}
+                        loading="lazy"
+                        onError={() => {
+                          if (!o.cover_image) return;
+                          if (thumbFallbacks.has(o.cover_image))
+                            markThumbFailed(o.cover_image);
+                          else markThumbFallback(o.cover_image);
+                        }}
                       />
                     ) : o.file_type === "image" && !failedThumbs.has(o.relative_path) ? (
                       <img
-                        src={getOutputUrl(o.relative_path)}
+                        src={
+                          thumbFallbacks.has(o.relative_path)
+                            ? getOutputUrl(o.relative_path)
+                            : getThumbnailUrl(o.relative_path)
+                        }
                         alt={o.filename}
                         className="w-full h-full object-cover"
-                        onError={() => markThumbFailed(o.relative_path)}
+                        loading="lazy"
+                        onError={() => {
+                          if (thumbFallbacks.has(o.relative_path))
+                            markThumbFailed(o.relative_path);
+                          else markThumbFallback(o.relative_path);
+                        }}
                       />
                     ) : o.file_type === "audio" ? (
                       <Music2 size={24} className="text-[var(--color-primary)]" />
