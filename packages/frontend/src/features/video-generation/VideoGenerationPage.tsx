@@ -77,16 +77,10 @@ interface VideoGenSettingsSnapshot {
 const RERUN_SETTINGS_KEY = "nma:videogen:rerun_settings";
 const RERUN_SETTINGS_MAX = 50;
 
-// INTERIM (T-PLT-167): /generate-video is a synchronous route. It awaits the
-// shared VRAM preflight (up to 120 s) and then runs the entire render inside
-// this one request (adapter budget: max(900 s, frames * fps * 2)), returning
-// output_path only when the video is finished. This timeout therefore has to
-// cover a whole render: 120 s preflight + the adapter's 900 s floor + 60 s
-// headroom. It is NOT a submit timeout and must never be merged with the
-// image page's 300000, which only covers a submit that returns a prompt_id
-// immediately. Long clips whose adapter budget exceeds this can still orphan
-// in the UI; the real fix is the submit/poll conversion in T-PLT-167, and
-// this constant dies with the blocking route.
+// INTERIM (T-PLT-167): /submit-video submits and returns prompt_id immediately;
+// this page then polls /comfyui/result/{prompt_id} for the finished video.
+// The blocking /generate-video route and its 18-minute timeout die with this
+// conversion. VIDEO_SYNC_TIMEOUT_MS bounds the total submit+poll wait.
 const VIDEO_SYNC_TIMEOUT_MS = 1_080_000;
 
 function saveRerunSettings(key: string, snapshot: VideoGenSettingsSnapshot) {
@@ -298,26 +292,48 @@ export function VideoGenerationPage() {
         promptEnhance,
       });
 
-      const res = await fetchWithTimeout("/api/integrations/comfyui/generate-video", {
+      const res = await fetchWithTimeout("/api/integrations/comfyui/submit-video", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
-        timeout: VIDEO_SYNC_TIMEOUT_MS,
       });
       if (!res.ok) throw new Error(`Generation failed: ${res.status}`);
-      const data = (await res.json()) as { output_path?: string | null; prompt_id: string };
-      setResults((prev) => [
-        ...prev,
-        {
-          ...data,
-          output_path: data.output_path ?? undefined,
-          status: data.output_path ? "completed" : "queued",
-          mode,
-          created_at: Date.now(),
-          job_id: data.prompt_id,
-        },
-      ]);
-      return data;
+      const data = (await res.json()) as { prompt_id: string };
+      const promptId = data.prompt_id;
+
+      // Poll /result until the render is terminal, then return output_path so
+      // the hook can mark the job completed and store the artifact.
+      const startTime = Date.now();
+      while (Date.now() - startTime < VIDEO_SYNC_TIMEOUT_MS) {
+        await new Promise((r) => setTimeout(r, 2000));
+        const resultRes = await fetch(
+          `/api/integrations/comfyui/result/${promptId}`,
+        );
+        const resultData = (await resultRes.json()) as {
+          status: string;
+          output_path?: string | null;
+          error?: string;
+        };
+        if (resultData.status === "completed" && resultData.output_path) {
+          const finalData = { ...data, output_path: resultData.output_path };
+          setResults((prev) => [
+            ...prev,
+            {
+              ...finalData,
+              output_path: finalData.output_path,
+              status: "completed",
+              mode,
+              created_at: Date.now(),
+              job_id: finalData.prompt_id,
+            },
+          ]);
+          return finalData;
+        }
+        if (resultData.status === "error") {
+          throw new Error(resultData.error ?? "Generation failed");
+        }
+      }
+      throw new Error("Generation timed out");
     },
     progressFn: async (promptId: string) => {
       try {

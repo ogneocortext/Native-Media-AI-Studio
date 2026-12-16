@@ -136,9 +136,7 @@ async def list_comfyui_loras() -> dict:
 
     loras: list[str] = []
     if lora_dir is not None and lora_dir.exists():
-        loras = sorted(
-            f.name for f in lora_dir.iterdir() if f.suffix in (".safetensors", ".ckpt")
-        )
+        loras = sorted(f.name for f in lora_dir.iterdir() if f.suffix in (".safetensors", ".ckpt"))
 
     return {
         "loras": loras,
@@ -185,7 +183,9 @@ async def download_comfyui_lora(request: Request) -> dict:
                     detail="Civitai requires login for this LoRA (creator gated download)",
                 )
             if resp.status != 200:
-                raise HTTPException(status_code=resp.status, detail=f"Download failed: HTTP {resp.status}")
+                raise HTTPException(
+                    status_code=resp.status, detail=f"Download failed: HTTP {resp.status}"
+                )
 
             # Get filename from Content-Disposition header
             filename = None
@@ -348,10 +348,7 @@ async def get_video_models() -> dict:
     # custom_nodes/, outside models/. Scan it too so all installed LoRAs are
     # selectable; paths are relative to the ComfyUI root for these entries.
     ade_lora_dir = (
-        comfyui_models_dir.parent
-        / "custom_nodes"
-        / "ComfyUI-AnimateDiff-Evolved"
-        / "motion_lora"
+        comfyui_models_dir.parent / "custom_nodes" / "ComfyUI-AnimateDiff-Evolved" / "motion_lora"
     )
     if ade_lora_dir.is_dir():
         video_models.extend(
@@ -702,7 +699,9 @@ async def get_result(prompt_id: str) -> dict:
                 "prompt_id": prompt_id,
                 "error": status_info.get("message", "Unknown error"),
             }
-        # Extract output image filename from history outputs
+        # Extract output from history outputs. Image nodes report under
+        # ``outputs[].images``; video nodes (AnimateDiff / Wan / LTX) report
+        # under ``outputs[].videos``. Prefer images, fall back to videos.
         outputs = entry.get("outputs", {})
         output_path = None
         for _node_id, output in outputs.items():
@@ -714,15 +713,22 @@ async def get_result(prompt_id: str) -> dict:
                         break
             if output_path:
                 break
+        if not output_path:
+            for _node_id, output in outputs.items():
+                if isinstance(output, dict) and "videos" in output:
+                    for vid in output["videos"]:
+                        filename = vid.get("filename") if isinstance(vid, dict) else None
+                        if filename:
+                            output_path = filename
+                            break
+                if output_path:
+                    break
         # Extract seed from KSampler node inputs in the stored prompt
         seed = 0
         prompt_data = entry.get("prompt", {})
         if isinstance(prompt_data, dict):
             for _node_id, node in prompt_data.items():
-                if (
-                    isinstance(node, dict)
-                    and node.get("class_type") == "KSampler"
-                ):
+                if isinstance(node, dict) and node.get("class_type") == "KSampler":
                     inputs = node.get("inputs", {})
                     if isinstance(inputs, dict):
                         seed = inputs.get("seed", 0)
@@ -775,9 +781,7 @@ async def view_preview(
         session = await _cu.get_shared_session()
         async with session.get(
             f"{base_url.rstrip('/')}/view",
-            params=_cu.view_params(
-                decoded_filename, subfolder=subfolder, file_type=media_type
-            ),
+            params=_cu.view_params(decoded_filename, subfolder=subfolder, file_type=media_type),
             timeout=aiohttp.ClientTimeout(total=30),
         ) as resp:
             if resp.status != 200:
@@ -881,6 +885,67 @@ async def generate_video(service_name: str, request: VideoGenerationRequest) -> 
         try:
             from ..services.vram_manager import vram_manager
 
+            await vram_manager.end_3d_generation()
+        except Exception:
+            pass
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+@router.post("/{service_name}/submit-video")
+async def submit_video(service_name: str, request: VideoGenerationRequest) -> dict:
+    """Submit a video generation and return the prompt_id immediately.
+
+    Splits the synchronous /generate-video render into submit + poll:
+    this endpoint submits the workflow to ComfyUI, registers the prompt_id
+    with the completion watcher, and returns without waiting for the render.
+    The frontend polls /comfyui/progress/{prompt_id} and
+    /comfyui/result/{prompt_id} for progress and artifacts.
+
+    Unlike /generate-video, Ollama stays offloaded for the whole render because
+    end_3d_generation is called only by the completion watcher (not here).
+    """
+    if service_name != "comfyui":
+        raise HTTPException(status_code=400, detail="Video generation is only supported by ComfyUI")
+    adapter = adapter_registry.get(service_name)
+    if not adapter:
+        raise HTTPException(status_code=404, detail=f"Unknown service: {service_name}")
+    if not await adapter.health_check():
+        raise HTTPException(status_code=503, detail=f"Service {service_name} is not available")
+
+    try:
+        # VRAM preflight: offload Ollama before ComfyUI video generation
+        from ..services.vram_manager import vram_manager
+
+        vram_result = await vram_manager.begin_3d_generation()
+        logger.debug("VRAM pre-ComfyUI video submit: %s", vram_result)
+
+        try:
+            params = request.to_adapter_params()
+            prompt_id = await adapter.submit_only(params)
+            logger.debug("Video submit prompt_id=%s", prompt_id)
+            # Make sure the preview websocket listener is running so the
+            # page's Live Preview receives decode frames for this prompt.
+            _cu.ensure_preview_listener(config.comfyui_url)
+            # Register the prompt with the completion watcher.
+            async with _active_3d_prompts_lock:
+                _active_3d_prompts.add(prompt_id)
+            return {
+                "success": True,
+                "prompt_id": prompt_id,
+                "status": "started",
+                "message": (
+                    f"Video generation started. Poll /api/integrations/comfyui/progress/{prompt_id} "
+                    f"and /api/integrations/comfyui/result/{prompt_id}."
+                ),
+            }
+        finally:
+            # NOTE: end_3d_generation is NOT called here. It is called by the
+            # completion watcher when ComfyUI history shows a terminal state,
+            # so Ollama stays offloaded for the render's whole duration.
+            pass
+    except Exception as e:
+        logger.error("Submit-video endpoint error: %s", e, exc_info=True)
+        try:
             await vram_manager.end_3d_generation()
         except Exception:
             pass

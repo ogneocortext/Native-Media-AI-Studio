@@ -406,6 +406,7 @@ POST /api/integrations/vram/reload-ollama
 POST /api/integrations/vram/switch-backend-model
 POST /api/integrations/{service_name}/generate
 POST /api/integrations/{service_name}/generate-video
+POST /api/integrations/{service_name}/submit-video
 POST /api/integrations/{service_name}/job
 POST /api/jobs/
 POST /api/jobs/clear-completed
