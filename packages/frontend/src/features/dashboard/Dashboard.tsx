@@ -23,18 +23,25 @@ import { StageHero } from "./StageHero";
 import { useFirstRunDetector } from "../onboarding/FirstRunDetector";
 import { useAudioLibrary } from "../../hooks/useAudioLibrary";
 import { useJobs } from "../../hooks";
-import { useOutputStore, formatFileSize, getOutputUrl } from "../../state/outputStore";
+import {
+  useOutputStore,
+  formatFileSize,
+  getOutputUrl,
+  fetchOutputsByTypeFromAPI,
+} from "../../state/outputStore";
 import { setPendingAudioFile } from "../../utils/pendingAudio";
 import { loadWizardDraft, clearWizardDraft } from "../../utils/wizardDraft";
 import { setPendingTrack } from "../../utils/pendingTrack";
 import { visitorNameForHostname } from "../../utils/visitorIdentity";
 import { isAudioFile, probeAudioFile, formatDuration } from "../../utils/audioProbe";
-import { JobStatus } from "@shared/types";
+import { JobStatus, type OutputFile } from "@shared/types";
 import type { WizardDraft } from "../../utils/wizardDraft";
 import { STEPS } from "../music-video/types";
 
 const AUDIO_ACCEPT = "audio/*,.mp3,.wav,.flac,.ogg,.m4a";
 const MAX_AUDIO_MB = 500;
+const FEATURED_VIDEO_KEY = "dashboard:featuredVideo";
+const STAGE_VIDEO_COUNT = 20;
 
 export function Dashboard() {
   const navigate = useNavigate();
@@ -46,6 +53,10 @@ export function Dashboard() {
   const [probing, setProbing] = useState(false);
   const [probeHint, setProbeHint] = useState<string | null>(null);
   const [wizardDraft, setWizardDraft] = useState<WizardDraft | null>(null);
+  const [stageVideos, setStageVideos] = useState<OutputFile[]>([]);
+  const [featuredVideoPath, setFeaturedVideoPath] = useState<string | null>(() =>
+    localStorage.getItem(FEATURED_VIDEO_KEY),
+  );
 
   useEffect(() => {
     const draft = loadWizardDraft();
@@ -73,6 +84,36 @@ export function Dashboard() {
   useEffect(() => {
     void fetchRecent(4);
   }, [fetchRecent]);
+
+  // The stage hero needs the newest videos (not just the newest outputs):
+  // an image upload must not push the featured video out of the top-4.
+  useEffect(() => {
+    let cancelled = false;
+    fetchOutputsByTypeFromAPI("video", STAGE_VIDEO_COUNT)
+      .then((videos) => {
+        if (!cancelled) setStageVideos(videos);
+      })
+      .catch(() => null);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Default stays "auto" (newest video wins); a stored pick only applies
+  // while that video still exists, so a deleted feature falls back cleanly.
+  const stageVideo =
+    stageVideos.find((v) => v.relative_path === featuredVideoPath) ??
+    stageVideos.at(0) ??
+    null;
+
+  const handleFeaturedVideoChange = (relativePath: string | null) => {
+    setFeaturedVideoPath(relativePath);
+    if (relativePath) {
+      localStorage.setItem(FEATURED_VIDEO_KEY, relativePath);
+    } else {
+      localStorage.removeItem(FEATURED_VIDEO_KEY);
+    }
+  };
 
   const hasOutputs = recentOutputs.length > 0;
   const hasActiveJobs = jobs.some(
@@ -179,7 +220,10 @@ export function Dashboard() {
       {/* P1 — the stage leads. Latest render (or the sweep) is the hero,
           the drop zone stays the single primary action below it. */}
       <StageHero
-        latestVideo={recentOutputs.find((o) => o.file_type === "video") ?? null}
+        video={stageVideo}
+        videos={stageVideos}
+        featuredPath={featuredVideoPath}
+        onFeaturedChange={handleFeaturedVideoChange}
         hasOutputs={hasOutputs}
         onOpenStage={() => void navigate("/visualizer")}
       />

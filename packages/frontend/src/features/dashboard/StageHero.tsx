@@ -3,33 +3,45 @@
  * Shows the latest rendered video (muted ambient loop) or, when the library
  * is empty, the signature blue→pink sweep as an invitation.
  */
-import { Zap, Play } from "lucide-react";
+import { Clapperboard, Zap, Play } from "lucide-react";
 import type { OutputFile } from "@shared/types";
 import { getOutputUrl, formatFileSize } from "../../state/outputStore";
 
 interface StageHeroProps {
-  latestVideo: OutputFile | null;
+  video: OutputFile | null;
+  videos: OutputFile[];
+  featuredPath: string | null;
+  onFeaturedChange: (relativePath: string | null) => void;
   hasOutputs: boolean;
   onOpenStage: () => void;
 }
 
-export function StageHero({ latestVideo, hasOutputs, onOpenStage }: StageHeroProps) {
+export function StageHero({
+  video,
+  videos,
+  featuredPath,
+  onFeaturedChange,
+  hasOutputs,
+  onOpenStage,
+}: StageHeroProps) {
+  const isAuto = !featuredPath || !videos.some((v) => v.relative_path === featuredPath);
+  const selectValue = isAuto ? "" : featuredPath;
   return (
     <section
       aria-label="Stage"
       className="relative rounded-2xl overflow-hidden border border-white/10 bg-black/30 mb-6"
     >
-      {latestVideo ? (
+      {video ? (
         <>
           <a
-            href={getOutputUrl(latestVideo.relative_path)}
+            href={getOutputUrl(video.relative_path)}
             target="_blank"
             rel="noreferrer"
             className="block group"
-            aria-label={`Open latest render ${latestVideo.filename}`}
+            aria-label={`Open ${isAuto ? "latest render" : "featured video"} ${video.filename}`}
           >
             <video
-              src={getOutputUrl(latestVideo.relative_path)}
+              src={getOutputUrl(video.relative_path)}
               className="w-full aspect-video object-cover"
               autoPlay
               muted
@@ -41,19 +53,39 @@ export function StageHero({ latestVideo, hasOutputs, onOpenStage }: StageHeroPro
           <div className="absolute bottom-0 inset-x-0 p-4 flex items-end justify-between gap-3 pointer-events-none">
             <div className="min-w-0">
               <p className="text-[11px] uppercase tracking-widest text-white/60 font-semibold">
-                Latest render
+                {isAuto ? "Latest render" : "Featured"}
               </p>
-              <p className="text-sm font-semibold text-white truncate" title={latestVideo.filename}>
-                {latestVideo.filename}
+              <p className="text-sm font-semibold text-white truncate" title={video.filename}>
+                {video.filename}
               </p>
-              <p className="text-[11px] text-white/50">{formatFileSize(latestVideo.size_bytes)}</p>
+              <p className="text-[11px] text-white/50">{formatFileSize(video.size_bytes)}</p>
             </div>
-            <button
-              onClick={onOpenStage}
-              className="btn btn-primary btn-sm shrink-0 pointer-events-auto"
-            >
-              <Zap size={14} /> Open stage
-            </button>
+            <div className="flex items-center gap-2 shrink-0 pointer-events-auto">
+              {videos.length > 1 && (
+                <label className="flex items-center gap-1.5">
+                  <Clapperboard size={14} className="text-white/60" />
+                  <select
+                    aria-label="Choose featured video"
+                    value={selectValue}
+                    onChange={(e) => onFeaturedChange(e.target.value || null)}
+                    className="bg-black/60 text-white text-xs rounded-md border border-white/20 px-2 py-1.5 max-w-[200px] truncate"
+                  >
+                    <option value="">Auto — latest</option>
+                    {videos.map((v) => (
+                      <option key={v.relative_path} value={v.relative_path}>
+                        {v.filename}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <button
+                onClick={onOpenStage}
+                className="btn btn-primary btn-sm shrink-0"
+              >
+                <Zap size={14} /> Open stage
+              </button>
+            </div>
           </div>
         </>
       ) : (
