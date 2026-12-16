@@ -282,6 +282,42 @@ function Get-ServiceStatus {
     return Test-ServicePort -Port $port -HealthPath $healthPath -ManagedPattern $managedPattern -TimeoutSec 4
 }
 
+function Write-HealthPulse {
+    param([string]$ServiceName, [string]$LogFile)
+    $config = $ServiceConfig[$ServiceName]
+    $port = $config.Port
+    $healthPath = $config.HealthPath
+    $url = "http://127.0.0.1:$($port)$($healthPath)"
+    $start = Get-Date
+    $ok = $false
+    $error = $null
+    try {
+        $response = Invoke-RestMethod -Uri $url -Method Get -TimeoutSec 4 -ErrorAction Stop
+        $ok = $true
+    } catch {
+        $error = $_.Exception.Message
+    }
+    $elapsed = (Get-Date) - $start
+    $status = if ($ok) { 'OK' } else { 'FAIL' }
+    $line = "{0:yyyy-MM-dd HH:mm:ss} {1} {2} ({3}ms)" -f $start, $status, $url, $elapsed.TotalMilliseconds
+    if ($error) { $line += " error=$error" }
+    Add-Content -Path $LogFile -Value $line
+}
+
+function Test-ServiceHealthPulseLoop {
+    param([string]$ServiceName, [int]$IntervalSec = 30)
+    $config = $ServiceConfig[$ServiceName]
+    $logFile = Join-Path $LogDir ($config.LogFile -replace '\.log$', '.health.log')
+    while ($true) {
+        try {
+            Write-HealthPulse -ServiceName $ServiceName -LogFile $logFile
+        } catch {
+            # Swallow errors - health pulse is best-effort
+        }
+        Start-Sleep -Seconds $IntervalSec
+    }
+}
+
 function Test-PocketUp {
     # Pocket TTS health check. /health requires the Bearer token that
     # tools/pocket/start-pocket.ps1 writes to pocket-token.txt on every
@@ -428,6 +464,24 @@ function Stop-StudioService {
         Write-Warn "$($config.Name): port $port still bound after stop (stale socket may take a few seconds to release)"
     } else {
         Write-Ok "$($config.Name) stopped (port $port free)"
+        # Log exit code + time for backend so a silent death is visible
+        if ($ServiceName -eq 'backend') {
+            $stopLogFile = Join-Path $LogDir ($config.LogFile -replace '\.log$', '.stop.log')
+            $stopTime = Get-Date
+            $exitCode = $null
+            $tracked = Get-TrackedProcesses | Where-Object { $_.Service -eq $ServiceName }
+            foreach ($t in $tracked) {
+                try {
+                    $p = Get-Process -Id $t.ProcessId -ErrorAction Stop
+                    $exitCode = $p.ExitCode
+                } catch {
+                    # Process already gone
+                }
+            }
+            $exitInfo = if ($exitCode -ne $null) { "exitCode=$exitCode" } else { "exitCode=unknown" }
+            $stopLine = "{0:yyyy-MM-dd HH:mm:ss} STOP {1} {2}" -f $stopTime, $config.Name, $exitInfo
+            Add-Content -Path $stopLogFile -Value $stopLine
+        }
     }
 }
 
@@ -605,6 +659,26 @@ function Start-StudioService {
                 -RedirectStandardError $errFile `
                 -PassThru
             Register-StartedProcess -Process $proc -Service $ServiceName -ServiceName $config.Name
+            # Log startup metadata: PID, start time, command line
+            $startupMeta = "{0:yyyy-MM-dd HH:mm:ss} START {1} PID={2} cmd={3}" -f (Get-Date), $config.Name, $proc.Id, ($config.Args -join ' ')
+            Add-Content -Path $startupLogFile -Value $startupMeta
+
+            # Health pulse loop for backend: 30s /api/health probe logged to
+            # backend.health.log so a silent death is visible in the log trail.
+            if ($ServiceName -eq 'backend') {
+                $healthLogFile = Join-Path $LogDir ($config.LogFile -replace '\.log$', '.health.log')
+                $null = Start-Process -FilePath 'pwsh' `
+                    -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', `
+                        (Join-Path $ProjectRoot 'scripts\health-pulse.ps1'), `
+                        '-ServiceName', $config.Name, `
+                        '-Port', $config.Port, `
+                        '-HealthPath', $config.HealthPath, `
+                        '-LogFile', $healthLogFile, `
+                        '-IntervalSec', 30 `
+                    -WorkingDirectory $ProjectRoot `
+                    -WindowStyle Hidden `
+                    -PassThru
+            }
         }
         elseif ($config.LocalCmd -and (Test-Path $config.LocalCmd)) {
             # e.g. video editor: node_modules\.bin\remotion.cmd studio

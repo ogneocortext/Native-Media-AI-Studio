@@ -952,6 +952,36 @@ async def submit_video(service_name: str, request: VideoGenerationRequest) -> di
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 
+@router.post("/comfyui/cancel/{prompt_id}")
+async def cancel_video(prompt_id: str) -> dict:
+    """Cancel a specific submitted video generation by prompt_id.
+
+    Tries ``cancel_prompt`` first (for prompts still queued in ComfyUI's
+    FIFO), then falls back to ``interrupt_current`` (for prompts already
+    executing). Returns whether the cancel was accepted and which method
+    was used.
+    """
+    base_url = config.comfyui_url
+    try:
+        cancelled = await _cu.cancel_prompt(base_url, prompt_id)
+        if cancelled:
+            return {
+                "cancelled": True,
+                "prompt_id": prompt_id,
+                "method": "queue_delete",
+            }
+        # Not in queue — it may be running. Try to interrupt it.
+        interrupted = await _cu.interrupt_current(base_url)
+        return {
+            "cancelled": interrupted,
+            "prompt_id": prompt_id,
+            "method": "interrupt" if interrupted else "not_found",
+        }
+    except Exception as e:
+        logger.error("Cancel-video endpoint error: %s", e, exc_info=True)
+        raise HTTPException(status_code=502, detail=f"Cancel failed: {e}") from e
+
+
 @router.post("/comfyui/upload-image")
 async def upload_image_to_comfyui(request: Request) -> dict:
     """Upload an image to ComfyUI's ``input/`` directory for I2V workflows.

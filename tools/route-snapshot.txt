@@ -469,6 +469,7 @@ POST /api/services/comfyui/bridge/link
 POST /api/services/comfyui/bridge/unlink
 POST /api/services/comfyui/bridge/workflows/{workflow_id}
 POST /api/services/comfyui/interrupt
+POST /api/integrations/comfyui/cancel/{prompt_id}
 POST /api/services/comfyui/restart
 POST /api/services/comfyui/start
 POST /api/services/comfyui/stop

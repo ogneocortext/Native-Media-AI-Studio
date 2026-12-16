@@ -71,6 +71,23 @@ export async function interruptComfyUI(): Promise<{ interrupted: boolean }> {
 }
 
 /**
+ * Cancel a specific ComfyUI prompt by prompt_id.
+ * Tries queue delete first (queued prompts), then interrupt (running prompts).
+ * Returns whether the cancel was accepted and the method used.
+ */
+export async function cancelComfyUI(promptId: string): Promise<{
+  cancelled: boolean;
+  prompt_id: string;
+  method: string;
+}> {
+  return postJson<{
+    cancelled: boolean;
+    prompt_id: string;
+    method: string;
+  }>(`${SERVICES_BASE}/comfyui/cancel/${promptId}`, {}, { timeout: 15000 });
+}
+
+/**
  * Get Pocket TTS status.
  */
 export async function getPocketTTSStatus(): Promise<PocketTTSStatus> {

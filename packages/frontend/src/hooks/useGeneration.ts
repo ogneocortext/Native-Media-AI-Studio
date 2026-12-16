@@ -13,7 +13,7 @@
  * step-based progress tracking.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { interruptComfyUI } from "@/services/api/integrations";
+import { interruptComfyUI, cancelComfyUI } from "@/services/api/integrations";
 import type { GenerationProgressResponse } from "@/services/api/types";
 
 export type GenerationStatus =
@@ -480,11 +480,25 @@ export function useGeneration({
       pollTimerRef.current = null;
     }
 
-    // Ask ComfyUI to interrupt the current prompt
-    try {
-      await interruptComfyUI();
-    } catch {
-      // Interrupt may fail if ComfyUI is already gone; that's fine.
+    // Ask ComfyUI to interrupt the specific prompt first (queued prompts via
+    // queue delete, running prompts via interrupt). Falls back to the generic
+    // interrupt if the per-prompt endpoint is unavailable.
+    const promptId = promptRef.current || state.promptId;
+    let cancelled = false;
+    if (promptId) {
+      try {
+        const result = await cancelComfyUI(promptId);
+        cancelled = result.cancelled;
+      } catch {
+        // Per-prompt endpoint may not exist on older backends; fall back.
+      }
+    }
+    if (!cancelled) {
+      try {
+        await interruptComfyUI();
+      } catch {
+        // Interrupt may fail if ComfyUI is already gone; that's fine.
+      }
     }
 
     setState((prev) => ({

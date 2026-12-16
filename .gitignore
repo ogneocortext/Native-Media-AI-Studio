@@ -122,6 +122,8 @@ scripts/utility/tunnel-urls.json
 # Bandwidth monitor for tunnel debugging (self-relaunches hidden; the old
 # start-monitor-bandwidth.ps1 wrapper was merged into it).
 !scripts/utility/monitor-bandwidth.ps1
+# Health pulse for backend deaths instrumentation (T-PLT-170).
+!scripts/health-pulse.ps1
 
 # Test
 coverage/

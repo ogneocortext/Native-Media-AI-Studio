@@ -410,6 +410,7 @@ export {
   startComfyUI,
   stopComfyUI,
   interruptComfyUI,
+  cancelComfyUI,
   restartComfyUI,
   updateComfyUI,
   getPocketTTSStatus,
