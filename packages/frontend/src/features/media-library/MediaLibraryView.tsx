@@ -586,12 +586,12 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
   const pageSubtitle = isNsfwScope
     ? "Items you flagged NSFW. They stay out of the home feed and the library; this is the only place they appear."
     : defaultFileType === "video"
-      ? "Browse and manage video files in output/ — play, rename, delete, duplicates, favorites, collections, tags, and trash."
+      ? "Browse and manage video files in output/."
       : defaultFileType === "audio"
-        ? "Browse and manage audio files in output/ — play, rename, delete, duplicates, favorites, collections, tags, and trash."
+        ? "Browse and manage audio files in output/."
         : defaultFileType === "image"
-          ? "Browse and manage image files in output/ — covers, thumbnails, rename, delete, duplicates, favorites, collections, tags, and trash."
-          : "Browse and manage files in output/ — covers, thumbnails, rename, delete, duplicates, favorites, collections, tags, and trash.";
+          ? "Browse and manage image files in output/."
+          : "Browse and manage files in output/.";
 
   const activeFilterParts: string[] = [];
   if (filter.query) activeFilterParts.push(`search "${filter.query}"`);
@@ -685,7 +685,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
       <div className="mb-3 flex flex-wrap gap-1">
         <button
           onClick={() => setView("library")}
-          className={`viz-interactive viz-glass px-3 py-1 text-xs rounded-md ${
+          className={`viz-interactive viz-glass inline-flex items-center px-3 py-1 text-xs rounded-md ${
             view === "library"
               ? "viz-interactive viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)] text-[var(--color-text-inverse)] shadow-sm"
               : "text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border-transparent"
@@ -695,7 +695,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
         </button>
         <button
           onClick={() => setView("favorites")}
-          className={`viz-interactive viz-glass px-3 py-1 text-xs rounded-md ${
+          className={`viz-interactive viz-glass inline-flex items-center px-3 py-1 text-xs rounded-md ${
             view === "favorites"
               ? "viz-interactive viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)] text-[var(--color-text-inverse)] shadow-sm"
               : "text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border-transparent"
@@ -710,7 +710,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
         </button>
         <button
           onClick={() => setView("collections")}
-          className={`viz-interactive viz-glass px-3 py-1 text-xs rounded-md ${
+          className={`viz-interactive viz-glass inline-flex items-center px-3 py-1 text-xs rounded-md ${
             view === "collections"
               ? "viz-interactive viz-glass-accent border-[color-mix(in_oklch,var(--color-primary)_45%,_transparent)] text-[var(--color-text-inverse)] shadow-sm"
               : "text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border-transparent"
@@ -725,7 +725,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
         </button>
         <button
           onClick={() => setView("trash")}
-          className={`viz-interactive viz-glass px-3 py-1 text-xs rounded-md ${
+          className={`viz-interactive viz-glass inline-flex items-center px-3 py-1 text-xs rounded-md ${
             view === "trash"
               ? "viz-interactive viz-glass-accent-2 border-[color-mix(in_oklch,var(--color-accent)_45%,_transparent)] text-[var(--color-text-inverse)] shadow-sm"
               : "text-[var(--color-muted)] hover:text-[var(--color-foreground)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border-transparent"

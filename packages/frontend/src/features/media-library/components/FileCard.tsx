@@ -52,6 +52,17 @@ export function middleTruncateFilename(name: string, max = 30): string {
 /** Tracks audio elements currently playing so only one track plays at a time. */
 const playingAudios = new Set<HTMLAudioElement>();
 
+/** Videos currently playing, so starting one preview pauses the
+ *  others -- the audio side has always had this rule (below); the
+ *  video previews could stack sound until now. */
+const playingVideos = new Set<HTMLVideoElement>();
+
+function pauseOtherVideos(current: HTMLVideoElement) {
+  for (const video of playingVideos) {
+    if (video !== current) video.pause();
+  }
+}
+
 /**
  * Pauses every playing audio element except the one that just started.
  * Ensures only one track plays at a time (no duplicated/overlapping audio).
@@ -386,8 +397,8 @@ export function FileCard({
   return (
     <div
       className={`
-        relative ${className ?? ""} h-full flex flex-col p-2 transition-colors rounded-lg cursor-pointer group
-        ${selected ? "ring-2 ring-violet-500 bg-black/60" : "bg-black/40 border border-white/10 hover:bg-black/50"}
+        relative ${className ?? ""} h-full flex flex-col p-2 transition-all rounded-lg cursor-pointer group
+        ${selected ? "ring-2 ring-violet-500 bg-black/60" : "bg-black/40 border border-white/10 hover:bg-black/50 hover:border-white/25 hover:shadow-[0_10px_28px_rgba(0,0,0,0.5)]"}
       `}
       onClick={handleCardClick}
       onDoubleClick={handleCardDoubleClick}
@@ -418,7 +429,7 @@ export function FileCard({
           className={`absolute top-1 left-8 z-20 p-1 rounded ${
             isFavorited
               ? "text-violet-400 bg-violet-900/30"
-              : "text-gray-500 bg-black/50 hover:text-white hover:bg-black/80"
+              : "text-gray-300 bg-black/50 hover:text-white hover:bg-black/80"
           }`}
           aria-label={isFavorited ? "Unfavorite" : "Favorite"}
           title={isFavorited ? "Unfavorite" : "Favorite"}
@@ -510,11 +521,31 @@ export function FileCard({
                 playsInline
                 muted={isVideoMuted}
                 poster={coverUrl ?? undefined}
-                onPlay={() => setIsVideoPlaying(true)}
-                onPause={() => setIsVideoPlaying(false)}
-                onEnded={() => setIsVideoPlaying(false)}
+                onPlay={() => {
+                  setIsVideoPlaying(true);
+                  const v = videoRef.current;
+                  if (v) {
+                    pauseOtherVideos(v);
+                    playingVideos.add(v);
+                  }
+                }}
+                onPause={() => {
+                  setIsVideoPlaying(false);
+                  if (videoRef.current) playingVideos.delete(videoRef.current);
+                }}
+                onEnded={() => {
+                  setIsVideoPlaying(false);
+                  if (videoRef.current) playingVideos.delete(videoRef.current);
+                }}
                 onError={() => setIsVideoPlaying(false)}
               />
+              {/* No cover: a quiet type mark so a black first frame
+                  reads as a placeholder, not a broken thumbnail. */}
+              {!coverUrl && !isVideoPlaying && (
+                <span className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <TypeIcon size={40} className="text-white/20" />
+                </span>
+              )}
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -533,7 +564,7 @@ export function FileCard({
                 className="absolute inset-0 bg-black/25 hover:bg-black/40 flex items-center justify-center opacity-60 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
                 aria-label={isVideoPlaying ? "Pause video" : "Play video"}
               >
-                <span className="flex items-center justify-center w-11 h-11 rounded-full bg-black/55 border border-white/25">
+                <span className="flex items-center justify-center w-11 h-11 rounded-full bg-black/70 border border-white/45 shadow-[0_2px_14px_rgba(0,0,0,0.65)]">
                   {isVideoPlaying ? (
                     <Pause size={20} className="text-white" />
                   ) : (
@@ -596,7 +627,7 @@ export function FileCard({
               )}
               {/* Generate / regenerate thumbnail for ALL video files */}
               {onGenerateThumbnail && (
-                <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1 bg-black/80 border border-white/10 rounded-lg px-2 py-1 backdrop-blur">
+                <div className="absolute bottom-2 left-2 flex gap-1 bg-black/80 border border-white/10 rounded-lg px-2 py-1 backdrop-blur">
                   {generatingThumbnail ? (
                     <RefreshCw size={14} className="animate-spin text-violet-400" />
                   ) : (
@@ -700,12 +731,12 @@ export function FileCard({
           className={
             viewMode === "list"
               ? "grid flex-1 min-w-0 items-center gap-x-4 gap-y-1 grid-cols-[minmax(0,1fr)_auto_auto_auto] lg:grid-cols-[minmax(0,1fr)_110px_110px_90px_170px]"
-              : "flex flex-col gap-1"
+              : "flex flex-col gap-1 flex-1"
           }
         >
           <div
             className={`text-base font-semibold text-white leading-tight min-w-0 ${
-              viewMode === "list" ? "truncate" : "line-clamp-2 break-all"
+              viewMode === "list" ? "truncate" : "line-clamp-2 break-words"
             }`}
             title={file.filename}
           >
