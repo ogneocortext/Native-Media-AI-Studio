@@ -4136,3 +4136,12 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/backend/app/api/media_library.py, packages/backend/tests/test_media_library_thumbnail.py, packages/frontend/src/utils/url.ts, packages/frontend/src/utils/url.test.ts, packages/frontend/src/features/media-library/components/FileCard.tsx, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** scrolling the image grid loads ~480px JPEGs (tens of KB) instead of full PNGs; a brand-new image generates its thumbnail on first view and reuses it after; nothing about the detail view or downloads changes (they still use the original).
 - **Last session:** Maya, 2026-12-16 — verification: backend pytest `test_media_library_thumbnail.py` 3 passed (downscale + cache reuse, small-image passthrough, 404 paths including traversal); frontend vitest `url.test.ts` 13 passed; `tsc -b` clean apart from the two known pre-existing error families. Live check rides on the owner's next pull + backend restart.
+
+### T-PLT-212 — Stage hero volume control: hear the featured video on the dashboard
+- **Status:** done
+- **Goal:** owner, 2026-12-16: "feature video on the dashboard lacks a volume control function so i can hear the song on the same page."
+- **Evidence:** `StageHero`'s `<video>` carried a hard `muted` attribute — the stage looped silently with no way to bring its audio up without leaving the page.
+- **What changed:** the stage video now binds `muted` to state (still starts muted — autoplay with sound is browser-blocked) and a volume cluster joins the top-right corner chip row, mirroring the Media Library card control (T-PLT-194): mute/unmute toggle (VolumeX/Volume2) plus a 0–1 slider at 0.05 steps. Dragging the slider above 0 auto-unmutes; the level and mute state persist across featured-video switches for the session.
+- **Files:** packages/frontend/src/features/dashboard/StageHero.tsx, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** the stage opens silent; the corner control unmutes and sets volume inline; the featured video's audio plays on the dashboard.
+- **Last session:** Devin, 2026-12-16 -- built at the owner's report. Evidence: verified live in the browser (unmute click flips video.muted to false at volume 0.8 and the button relabels; slider shares the same handler path as the proven card control), tsc -b clean, eslint clean on the touched file. Frontend only; takes effect on the owner's next reload.

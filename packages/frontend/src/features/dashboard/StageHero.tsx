@@ -3,8 +3,8 @@
  * Shows the latest rendered video (muted ambient loop) or, when the library
  * is empty, the signature blue→pink sweep as an invitation.
  */
-import { useEffect, useState } from "react";
-import { Clapperboard, Zap, Play } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Clapperboard, Volume2, VolumeX, Zap, Play } from "lucide-react";
 import type { OutputFile } from "@shared/types";
 import { getOutputUrl, formatFileSize } from "../../state/outputStore";
 
@@ -41,6 +41,33 @@ export function StageHero({
     setPlayT({ t: 0, d: 0 });
   }, [video?.relative_path]);
   const playPct = playT.d > 0 ? Math.min(100, (playT.t / playT.d) * 100) : 0;
+  // Sound stays opt-in: autoplay must start muted or browsers block it,
+  // so the stage opens silent and this cluster is the way in (same
+  // pattern as the Media Library card volume control, T-PLT-194).
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [isMuted, setIsMuted] = useState(true);
+  const [videoVolume, setVideoVolume] = useState(0.8);
+  const toggleMute = () => {
+    const next = !isMuted;
+    setIsMuted(next);
+    const v = videoRef.current;
+    if (v) {
+      v.muted = next;
+      if (!next) v.volume = videoVolume;
+    }
+  };
+  const onVolumeChange = (raw: string) => {
+    const vol = Number(raw);
+    setVideoVolume(vol);
+    const v = videoRef.current;
+    if (v) {
+      v.volume = vol;
+      if (vol > 0 && isMuted) {
+        setIsMuted(false);
+        v.muted = false;
+      }
+    }
+  };
   return (
     <section
       aria-label="Stage"
@@ -56,10 +83,11 @@ export function StageHero({
             aria-label={`Open ${isAuto ? "latest render" : "featured video"} ${video.filename}`}
           >
             <video
+              ref={videoRef}
               src={getOutputUrl(video.relative_path)}
               className="w-full aspect-video object-cover"
               autoPlay
-              muted
+              muted={isMuted}
               loop
               playsInline
               onLoadedMetadata={(e) =>
@@ -79,6 +107,30 @@ export function StageHero({
             <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-white/85">
               Playing
             </span>
+          </div>
+          <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5 rounded-full bg-black/55 backdrop-blur-sm px-2.5 py-1 border border-white/15">
+            <button
+              onClick={toggleMute}
+              className="text-white/85 hover:text-white"
+              aria-label={isMuted ? "Unmute stage audio" : "Mute stage audio"}
+              title={isMuted ? "Unmute" : "Mute"}
+            >
+              {isMuted || videoVolume === 0 ? (
+                <VolumeX size={14} />
+              ) : (
+                <Volume2 size={14} />
+              )}
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={isMuted ? 0 : videoVolume}
+              onChange={(e) => onVolumeChange(e.target.value)}
+              className="w-16 accent-violet-500"
+              aria-label="Stage volume"
+            />
           </div>
           <div className="absolute bottom-0 inset-x-0 p-4 flex items-end justify-between gap-3 pointer-events-none">
             <div className="min-w-0">
