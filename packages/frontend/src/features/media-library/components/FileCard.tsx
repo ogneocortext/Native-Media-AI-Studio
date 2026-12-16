@@ -17,7 +17,7 @@ const FILE_TYPE_COLORS: Record<string, string> = {
 
 // Lucide components, matching the icon set used across the app --
 // these were emoji characters before, which clashed with it.
-const FILE_TYPE_ICONS: Record<string, LucideIcon> = {
+const FILE_TYPE_ICONS: Partial<Record<string, LucideIcon>> = {
   audio: Music,
   video: Clapperboard,
   image: Image,
@@ -344,7 +344,7 @@ export function FileCard({
   const audioRef = useRef<HTMLAudioElement>(null);
   const sizeLabel = formatFileSize(file.size_bytes);
   const typeColor = FILE_TYPE_COLORS[file.file_type] || "bg-gray-500/20";
-  const TypeIcon = FILE_TYPE_ICONS[file.file_type] || File;
+  const TypeIcon = FILE_TYPE_ICONS[file.file_type] ?? File;
   // audioEntryLabel handles unnamed files (bare hash/uuid names) by rendering
   // "Unnamed track <n>" instead of raw hex. The raw filename stays on `title`
   // and is used for rename so the real file is untouched.
