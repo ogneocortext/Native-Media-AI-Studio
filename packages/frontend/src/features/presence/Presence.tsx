@@ -253,6 +253,10 @@ export function Presence() {
   const [visible, setVisible] = useState(
     typeof document !== "undefined" ? !document.hidden : true,
   );
+  const [expanded, setExpanded] = useState(false);
+
+  const activeCount = roster?.people.filter((p) => p.state === "active").length ?? 0;
+  const totalCount = roster?.people.length ?? 0;
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -312,18 +316,42 @@ export function Presence() {
       return next;
     });
 
+  // Compact team indicator shown by default; expands on hover to show all chips.
+  const compactTeam = (
+    <span
+      className="group relative inline-flex select-none items-center gap-1.5 rounded-full border border-border bg-card/60 py-0.5 pl-0.5 pr-2 cursor-pointer hover:bg-card/80 transition-colors"
+      title={`${totalCount} team member${totalCount === 1 ? "" : "s"} (${activeCount} active)`}
+    >
+      <span
+        className={`w-2.5 h-2.5 rounded-full ${
+          activeCount > 0 ? "bg-[var(--color-success)] animate-pulse" : "bg-[var(--color-muted)]"
+        }`}
+        aria-hidden
+      />
+      <span className="text-[10px] font-medium text-foreground">
+        {activeCount} active
+      </span>
+    </span>
+  );
+
   return (
     <>
-      <span className="flex max-w-[46rem] flex-wrap items-center justify-end gap-1">
-        {roster?.people.map((person) => (
-          <PersonChip
-            key={person.id ?? person.name}
-            person={person}
-            journal={journal}
-            failed={failed.has(person.name)}
-            onFail={() => markFailed(person.name)}
-          />
-        ))}
+      <span
+        className="flex max-w-[46rem] flex-wrap items-center justify-end gap-1"
+        onMouseEnter={() => setExpanded(true)}
+        onMouseLeave={() => setExpanded(false)}
+      >
+        {!expanded && roster && totalCount > 0 ? compactTeam : (
+          roster?.people.map((person) => (
+            <PersonChip
+              key={person.id ?? person.name}
+              person={person}
+              journal={journal}
+              failed={failed.has(person.name)}
+              onFail={() => markFailed(person.name)}
+            />
+          ))
+        )}
       </span>
 
       {toast && (

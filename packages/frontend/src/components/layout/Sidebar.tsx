@@ -68,6 +68,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     id: "create",
     title: "Create",
+    collapsedByDefault: true,
     items: [
       {
         path: "/create/music-video",
