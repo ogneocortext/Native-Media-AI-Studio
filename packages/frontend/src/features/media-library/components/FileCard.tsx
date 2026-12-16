@@ -343,7 +343,11 @@ export function FileCard({
   const durationLabel = file.duration != null ? file.duration.toFixed(0) + "s" : "";
   const dimensionsLabel =
     file.width && file.height ? `${file.width}\u00d7${file.height}` : "";
-  const shownName = middleTruncateFilename(displayName, viewMode === "list" ? 48 : 30);
+  // The full name renders: grid cards wrap it over two lines instead
+  // of cutting the middle out at 30 characters (owner report: long
+  // names like the Suno takes were unreadable). List rows are wide
+  // enough to carry it on one line; CSS truncation is the backstop.
+  const shownName = displayName;
 
   const handleCardClick = () => {
     if (onSelect) onSelect(file);
@@ -700,7 +704,9 @@ export function FileCard({
           }
         >
           <div
-            className="text-base font-semibold text-white truncate leading-tight min-w-0"
+            className={`text-base font-semibold text-white leading-tight min-w-0 ${
+              viewMode === "list" ? "truncate" : "line-clamp-2 break-all"
+            }`}
             title={file.filename}
           >
             {shownName}
