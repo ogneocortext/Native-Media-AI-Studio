@@ -249,6 +249,17 @@ function WaveformVisualizer({
       });
   }, [file.relative_path, file.filename, waveform, drawWaveform]);
 
+  // Redraw on resize so the canvas matches its box instead of
+  // stretching the bitmap drawn at mount size.
+  useEffect(() => {
+    const onResize = () => {
+      const data = waveformDataRef.current;
+      if (data && data.length > 0) drawWaveform(data);
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [drawWaveform]);
+
   function drawEmptyState() {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -277,7 +288,7 @@ function WaveformVisualizer({
   return (
     <canvas
       ref={canvasRef}
-      className={`w-full h-6 ${className || ""}`}
+      className={`w-full h-full ${className || ""}`}
       style={{ display: "block" }}
     />
   );
@@ -363,7 +374,7 @@ export function FileCard({
   return (
     <div
       className={`
-        relative ${className ?? ""} p-2 transition-colors rounded-lg cursor-pointer group
+        relative ${className ?? ""} h-full flex flex-col p-2 transition-colors rounded-lg cursor-pointer group
         ${selected ? "ring-2 ring-violet-500 bg-black/60" : "bg-black/40 border border-white/10 hover:bg-black/50"}
       `}
       onClick={handleCardClick}
@@ -413,7 +424,7 @@ export function FileCard({
         </div>
       )}
 
-      <div className={viewMode === "list" ? "flex flex-row items-center gap-3" : "flex flex-col gap-1.5"}>
+      <div className={viewMode === "list" ? "flex flex-row items-center gap-3" : "flex flex-col gap-1.5 flex-1"}>
         {/* Media area */}
         <div
           className={`relative aspect-square overflow-hidden ${TYPE_PREVIEW_TINT[file.file_type] || "bg-black/40"} ${
@@ -422,7 +433,7 @@ export function FileCard({
         >
           {/* Audio: hidden audio element + play/pause button + static waveform with playhead */}
           {isAudio ? (
-            <div className="relative w-full h-full">
+            <div className="relative w-full h-full flex flex-col p-1.5 gap-1">
               <audio
                 ref={audioRef}
                 src={mediaUrl}
@@ -443,7 +454,14 @@ export function FileCard({
                   setIsAudioPlaying(false);
                 }}
               />
-              <div className="flex items-center justify-between mt-1">
+              <div className="flex-1 min-h-0 w-full">
+                <WaveformVisualizer
+                  file={file}
+                  waveform={file.waveform}
+                  audioRef={audioRef}
+                />
+              </div>
+              <div className="flex items-center justify-between shrink-0">
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -467,12 +485,6 @@ export function FileCard({
                     <Play size={16} className="text-white" />
                   )}
                 </button>
-                <WaveformVisualizer
-                  file={file}
-                  waveform={file.waveform}
-                  audioRef={audioRef}
-                  className="flex-1"
-                />
               </div>
             </div>
           ) : isVideo ? (
@@ -504,7 +516,7 @@ export function FileCard({
                     setIsVideoPlaying(false);
                   }
                 }}
-                className="absolute inset-0 bg-black/40 hover:bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute inset-0 bg-black/25 hover:bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                 aria-label={isVideoPlaying ? "Pause video" : "Play video"}
               >
                 {isVideoPlaying ? (
@@ -556,7 +568,7 @@ export function FileCard({
                   e.stopPropagation();
                   onClick?.(file);
                 }}
-                className="absolute inset-0 bg-black/40 hover:bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute inset-0 bg-black/25 hover:bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                 aria-label="Open image"
               >
                 <Image size={24} className="text-white" />
@@ -585,7 +597,7 @@ export function FileCard({
                   e.stopPropagation();
                   onClick?.(file);
                 }}
-                className="absolute inset-0 bg-black/40 hover:bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute inset-0 bg-black/25 hover:bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                 aria-label="Open"
               >
                 <Image size={24} className="text-white" />
@@ -601,7 +613,7 @@ export function FileCard({
                   e.stopPropagation();
                   onClick?.(file);
                 }}
-                className="absolute inset-0 bg-black/40 hover:bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute inset-0 bg-black/25 hover:bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                 aria-label="Open"
               >
                 {file.file_type === "image" ? (
@@ -688,8 +700,8 @@ export function FileCard({
         {/* Actions: hover-revealed in grid, always visible in list rows */}
         {(
           <div
-            className={`flex gap-1 transition-opacity ${
-              viewMode === "list" ? "opacity-100 flex-shrink-0" : "opacity-0 group-hover:opacity-100"
+            className={`flex gap-1 mt-auto transition-opacity ${
+              viewMode === "list" ? "opacity-100 flex-shrink-0" : "opacity-60 group-hover:opacity-100 focus-within:opacity-100"
             }`}
           >
             {onDelete && (

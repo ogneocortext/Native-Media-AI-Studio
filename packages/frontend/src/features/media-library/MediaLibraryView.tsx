@@ -630,7 +630,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
   );
 
   return (
-    <main className={DS.page}>
+    <main className={DS.pageFull}>
       <h1 className={DS.pageTitle}>
         {pageIcon}
         {pageTitle}
@@ -737,7 +737,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
             <button
               onClick={() => setViewMode("grid")}
               title="View files as a grid of thumbnails"
-              className={`px-2 py-1 text-xs rounded-md transition-colors ${
+              className={`inline-flex items-center whitespace-nowrap px-2 py-1 text-xs rounded-md transition-colors ${
                 viewMode === "grid"
                   ? "bg-primary/20 text-primary border border-primary/30 shadow-sm"
                   : "viz-glass text-[var(--color-muted)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border border-transparent"
@@ -748,7 +748,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
             <button
               onClick={() => setViewMode("list")}
               title="View files as a list with details"
-              className={`px-2 py-1 text-xs rounded-md transition-colors ${
+              className={`inline-flex items-center whitespace-nowrap px-2 py-1 text-xs rounded-md transition-colors ${
                 viewMode === "list"
                   ? "bg-primary/20 text-primary border border-primary/30 shadow-sm"
                   : "viz-glass text-[var(--color-muted)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border border-transparent"
@@ -760,7 +760,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           {filesForView.length > 0 && (
             <button
               onClick={toggleSelectAll}
-              className={`px-3 py-1 text-xs rounded-md transition-colors ${
+              className={`inline-flex items-center whitespace-nowrap px-3 py-1 text-xs rounded-md transition-colors ${
                 selectedPaths.size > 0
                   ? "bg-primary/20 text-primary border border-primary/30 shadow-sm"
                   : "viz-glass text-[var(--color-muted)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border border-transparent"
@@ -785,7 +785,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
             <>
               <button
                 onClick={handleFindDuplicates}
-                className="px-3 py-1 text-xs viz-interactive viz-glass-accent"
+                className="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1 text-xs viz-interactive viz-glass-accent"
               >
                 <Copy size={14} /> Find Duplicates
               </button>
@@ -797,7 +797,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               void refetchFiles();
               void refetchOrg();
             }}
-            className="px-3 py-1 text-sm text-[var(--color-muted)] hover:text-[var(--color-foreground)] border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] rounded"
+            className="inline-flex items-center whitespace-nowrap px-3 py-1 text-sm text-[var(--color-muted)] hover:text-[var(--color-foreground)] border border-[color-mix(in_oklch,var(--color-foreground)_20%,_transparent)] rounded"
             title="Refresh file list"
           >
             <RefreshCw size={16} className="mr-1" /> Refresh
@@ -830,7 +830,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
               </div>
             ) : (
               <div
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3"
                 aria-label="Loading files"
               >
                 {Array.from({ length: 8 }).map((_, i) => (

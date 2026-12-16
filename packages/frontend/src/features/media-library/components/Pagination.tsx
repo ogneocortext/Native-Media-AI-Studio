@@ -87,7 +87,7 @@ export function Pagination({
           {totalCount}
         </span>
         {onPageSizeChange && (
-          <label className="flex items-center gap-1 text-xs text-muted">
+          <label className="flex items-center gap-1 text-xs text-muted whitespace-nowrap">
             Per page
             <select
               value={pageSize}
@@ -107,7 +107,7 @@ export function Pagination({
         <button
           onClick={goToPrev}
           disabled={currentPage <= 1}
-          className="px-2 py-1 text-xs bg-black/30 hover:bg-black/50 rounded disabled:opacity-50"
+          className="px-2 py-1 text-xs bg-black/30 hover:bg-black/50 rounded disabled:opacity-70"
         >
           Previous
         </button>
@@ -131,7 +131,7 @@ export function Pagination({
         <button
           onClick={goToNext}
           disabled={currentPage >= totalPages}
-          className="px-2 py-1 text-xs bg-black/30 hover:bg-black/50 rounded disabled:opacity-50"
+          className="px-2 py-1 text-xs bg-black/30 hover:bg-black/50 rounded disabled:opacity-70"
         >
           Next
         </button>
