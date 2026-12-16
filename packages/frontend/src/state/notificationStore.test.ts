@@ -137,3 +137,51 @@ describe("notificationStore health toast dedupe", () => {
     });
   });
 });
+
+describe("notificationStore addItem group refresh", () => {
+  beforeEach(() => {
+    resetStore();
+  });
+
+  const warning = (id: string): NotificationItem => ({
+    id,
+    type: "system.resource_warning",
+    data: { resource_type: "memory", level: "warning" },
+    timestamp: "2026-12-16T00:00:00Z",
+    priority: "medium",
+  });
+
+  it("keeps the notification when its group repeats, under the original id", () => {
+    const store = useNotificationStore.getState();
+    store.addItem(warning("1"));
+    store.addItem(warning("2"));
+    const state = useNotificationStore.getState();
+    expect(state.items).toHaveLength(1);
+    expect(state.items[0].id).toBe("1");
+    expect(state.unreadCount).toBe(1);
+  });
+
+  it("keeps a read notification read when its group refreshes", () => {
+    const store = useNotificationStore.getState();
+    store.addItem(warning("1"));
+    store.markRead("1");
+    expect(useNotificationStore.getState().unreadCount).toBe(0);
+    store.addItem(warning("3"));
+    const state = useNotificationStore.getState();
+    expect(state.items).toHaveLength(1);
+    expect(state.unreadCount).toBe(0);
+  });
+
+  it("still appends a notification from a different group", () => {
+    const store = useNotificationStore.getState();
+    store.addItem(warning("1"));
+    store.addItem({
+      id: "9",
+      type: "system.health_changed",
+      data: { status: "degraded" },
+      timestamp: "2026-12-16T00:00:00Z",
+      priority: "medium",
+    });
+    expect(useNotificationStore.getState().items).toHaveLength(2);
+  });
+});

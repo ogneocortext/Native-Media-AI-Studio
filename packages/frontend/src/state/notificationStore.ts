@@ -99,7 +99,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
             .map((existing, index) =>
               index === replacedIdx ? { ...item, id: items[replacedIdx].id } : existing,
             )
-            .filter((existing, index) => existingKeys[index] !== gkey || existing.id === item.id);
+            .filter((existing, index) => existingKeys[index] !== gkey || index === replacedIdx);
         } else {
           // Same id arriving again (reconnect replay, history reload) must
           // update the existing row, never append a duplicate key.
@@ -309,6 +309,7 @@ export function handleIncomingSSE(message: Record<string, unknown>, get: () => N
   }
 
   const directive = toastForEvent({ type: name, data, priority }, prefs);
+  const toastKey = `notif-${groupKeyFor(name, data) ?? id}`;
   if (directive) {
     if (healthStatus) {
       // Compare against the last status we toasted before updating it, so
@@ -320,7 +321,7 @@ export function handleIncomingSSE(message: Record<string, unknown>, get: () => N
           detail: directive.detail,
           duration: directive.duration,
           priority: priority === "urgent" ? "urgent" : priority === "high" ? "high" : "medium",
-          key: `notif-${id}`,
+          key: toastKey,
         });
       }
     } else {
@@ -329,7 +330,7 @@ export function handleIncomingSSE(message: Record<string, unknown>, get: () => N
         detail: directive.detail,
         duration: directive.duration,
         priority: priority === "urgent" ? "urgent" : priority === "high" ? "high" : "medium",
-        key: `notif-${id}`,
+        key: toastKey,
       });
     }
   }
