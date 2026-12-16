@@ -6,6 +6,7 @@ Extracted from packages/backend/app/core/database.py (was 4121 lines).
 
 from __future__ import annotations
 
+import os
 import shutil
 import uuid
 from datetime import datetime
@@ -345,26 +346,38 @@ def _output_base() -> Path:
     return Path(config.output_dir).resolve()
 
 
+def _join_under(base: Path, relative_path: str) -> Path | None:
+    """Join ``relative_path`` under ``base``; None on a lexical escape.
+
+    Deliberately does NOT resolve links in the tail. ``resolve_within``
+    resolves the whole path, so a library subdir that is a junction to a
+    folder outside output/ (the owner's video-editor tree) fails its
+    containment check even though the scanner lists the files there --
+    the trash mover then saw "no source" and recorded deletes that moved
+    nothing (T-PLT-200). Lexical containment keeps the traversal guard
+    (no absolute paths, no ``..`` escapes) while the OS follows the
+    owner's own links during the file operation itself.
+    """
+    rel = Path(str(relative_path).replace("\\", "/"))
+    if rel.is_absolute() or ".." in rel.parts:
+        return None
+    base_resolved = base.resolve()
+    full = Path(os.path.normpath(base_resolved / rel))
+    if full != base_resolved and base_resolved not in full.parents:
+        return None
+    return full
+
+
 def _live_file(relative_path: str) -> Path | None:
     """The item's file at its library location, or None on a bad path."""
-    from .paths import resolve_within
-
     if relative_path.startswith("trash/"):
         return None
-    try:
-        return resolve_within(_output_base(), relative_path)
-    except ValueError:
-        return None
+    return _join_under(_output_base(), relative_path)
 
 
 def _trash_file(relative_path: str) -> Path | None:
     """Where a trashed item's file is parked, or None on a bad path."""
-    from .paths import resolve_within
-
-    try:
-        return resolve_within(_output_base() / "trash", relative_path)
-    except ValueError:
-        return None
+    return _join_under(_output_base() / "trash", relative_path)
 
 
 def _relocate(src: Path, dst: Path) -> None:
@@ -446,7 +459,15 @@ def move_to_trash(relative_path: str, file_type: str, retention_days: int = 30) 
     src = _live_file(relative_path)
     dst = _trash_file(relative_path)
     if src is not None and dst is not None and src.exists() and src.is_file():
-        _relocate(src, dst)
+        try:
+            _relocate(src, dst)
+        except OSError:
+            return False
+        if src.exists():
+            # The move did not happen (the source sits somewhere the OS
+            # would not move it from). Fail loudly: a trash record for a
+            # file still sitting in the library is a delete that lies.
+            return False
     now = datetime.now()
     expires_at = (now.timestamp() + retention_days * 86400) * 1000
     expires_iso = datetime.fromtimestamp(expires_at / 1000).isoformat()
@@ -496,7 +517,12 @@ def restore_from_trash(relative_path: str) -> bool:
     if src is not None and dst is not None and src.exists() and src.is_file():
         if dst.exists():
             return False
-        _relocate(src, dst)
+        try:
+            _relocate(src, dst)
+        except OSError:
+            return False
+        if src.exists():
+            return False
     with get_db() as conn:
         conn.execute("DELETE FROM media_trash WHERE relative_path = ?", (relative_path,))
     return True

@@ -376,6 +376,46 @@ async def test_trash_moves_file_and_restore_brings_it_back(client, output_dir):
 
 
 @pytest.mark.asyncio
+async def test_trash_moves_file_behind_a_symlinked_subdir(client, output_dir, tmp_path):
+    """T-PLT-200: a library subdir linked to a folder outside output/
+    (the owner's video-editor tree is a junction) must still trash
+    physically. Path resolution used to reject those paths, so the
+    delete recorded success and moved nothing."""
+    external = tmp_path / "elsewhere"
+    external.mkdir()
+    target = external / "clip.mp4"
+    target.write_bytes(b"vid")
+    link = output_dir / "linked"
+    try:
+        link.symlink_to(external, target_is_directory=True)
+    except OSError:
+        pytest.skip("symlinks unavailable on this platform")
+
+    res = await client.post(
+        "/api/media-library/trash", json={"relative_path": "linked/clip.mp4"}
+    )
+    assert res.status_code == 201
+    assert not target.exists(), "trashing must move the file out through the link"
+    parked = output_dir / "trash" / "linked" / "clip.mp4"
+    assert parked.exists(), "the file is parked under output/trash/"
+
+    res = await client.post("/api/media-library/trash/linked/clip.mp4/restore")
+    assert res.status_code == 200
+    assert res.json()["restored"] is True
+    assert target.exists(), "restore moves the file back through the link"
+    assert not parked.exists()
+
+
+def test_join_under_rejects_traversal(output_dir):
+    """The lenient join still refuses paths that escape the base."""
+    from app.core.media import _join_under
+
+    assert _join_under(output_dir, "../outside.mp4") is None
+    assert _join_under(output_dir, "a/../../outside.mp4") is None
+    assert _join_under(output_dir, "video/clip.mp4") == output_dir.resolve() / "video" / "clip.mp4"
+
+
+@pytest.mark.asyncio
 async def test_trash_purge_deletes_the_parked_file(client, output_dir):
     _make_file(output_dir, "images/gone.png")
     await client.post(
