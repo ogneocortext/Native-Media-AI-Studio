@@ -1029,9 +1029,9 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           isOpen
           onClose={() => setView("library")}
           trash={trash}
-          restoreTrashItem={(path) => void handleRestoreTrashItem(path)}
-          purgeTrashItem={(path) => void handlePurgeTrashItem(path)}
-          emptyTrash={() => void handleEmptyTrash()}
+          restoreTrashItem={handleRestoreTrashItem}
+          purgeTrashItem={handlePurgeTrashItem}
+          emptyTrash={handleEmptyTrash}
           // Restores/purges change the file listing too, not just org state.
           refetchOrg={() => {
             void refetchOrg();

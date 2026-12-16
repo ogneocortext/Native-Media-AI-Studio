@@ -11,9 +11,9 @@ interface TrashPanelProps {
   isOpen: boolean;
   onClose: () => void;
   trash: TrashItem[];
-  restoreTrashItem: (relativePath: string) => void;
-  purgeTrashItem: (relativePath: string) => void;
-  emptyTrash: () => void;
+  restoreTrashItem: (relativePath: string) => Promise<void>;
+  purgeTrashItem: (relativePath: string) => Promise<void>;
+  emptyTrash: () => Promise<void>;
   refetchOrg: () => void;
 }
 
@@ -40,10 +40,10 @@ export function TrashPanel({
 
   if (!isOpen) return null;
 
-  const handleEmpty = () => {
+  const handleEmpty = async () => {
     setEmptying(true);
     try {
-      emptyTrash();
+      await emptyTrash();
       refetchOrg();
     } finally {
       setEmptying(false);
@@ -61,17 +61,40 @@ export function TrashPanel({
       aria-label="Trash"
     >
       <div
-        className="bg-black/90 border border-white/10 rounded-xl max-w-lg w-full max-h-[80vh] overflow-y-auto"
+        className="bg-black/90 border border-white/10 rounded-xl max-w-lg w-full max-h-[80vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between p-4">
+        <div className="flex items-center justify-between p-4 shrink-0">
           <h3 className="text-lg font-semibold text-white flex items-center gap-2">
             <Trash2Icon size={20} className="text-red-400" />
             Trash
+            {trash.length > 0 && (
+              <span className="text-sm font-normal text-muted">{trash.length} items</span>
+            )}
           </h3>
-          <button onClick={onClose} className="text-muted hover:text-white" aria-label="Close">
-            <X size={18} />
-          </button>
+          <div className="flex items-center gap-2">
+            {trash.length > 0 && (
+              <button
+                onClick={() => setConfirmEmpty(true)}
+                disabled={emptying}
+                className="px-3 py-1 text-xs bg-red-900/30 border border-red-700 rounded text-red-300 hover:bg-red-800/50 disabled:opacity-50"
+              >
+                {emptying ? (
+                  <span className="flex items-center gap-1">
+                    <RefreshCw size={12} className="animate-spin" />
+                    Emptying…
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-1">
+                    <AlertTriangle size={14} /> Empty Trash
+                  </span>
+                )}
+              </button>
+            )}
+            <button onClick={onClose} className="text-muted hover:text-white" aria-label="Close">
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         <div className="p-4 text-xs text-muted">
@@ -85,7 +108,7 @@ export function TrashPanel({
             <p>Trash is empty</p>
           </div>
         ) : (
-          <div className="divide-y divide-white/5">
+          <div className="divide-y divide-white/5 overflow-y-auto">
             {trash.map((item) => (
               <div key={item.relative_path} className="p-3 flex items-center justify-between">
                 <div className="flex items-center gap-3 flex-1">
@@ -100,18 +123,18 @@ export function TrashPanel({
                 </div>
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={() => {
-                      restoreTrashItem(item.relative_path);
-                      void refetchOrg();
+                    onClick={async () => {
+                      await restoreTrashItem(item.relative_path);
+                      refetchOrg();
                     }}
                     className="text-xs text-green-400 hover:text-green-300"
                   >
                     Restore
                   </button>
                   <button
-                    onClick={() => {
-                      purgeTrashItem(item.relative_path);
-                      void refetchOrg();
+                    onClick={async () => {
+                      await purgeTrashItem(item.relative_path);
+                      refetchOrg();
                     }}
                     className="text-xs text-red-500 hover:text-red-300"
                   >
@@ -123,26 +146,6 @@ export function TrashPanel({
           </div>
         )}
 
-        {trash.length > 0 && (
-          <div className="p-4 border-t border-white/10 flex justify-between items-center">
-            <button
-              onClick={() => setConfirmEmpty(true)}
-              disabled={emptying}
-              className="px-3 py-1 text-xs bg-red-900/30 border border-red-700 rounded text-red-300 hover:bg-red-800/50 disabled:opacity-50"
-            >
-              {emptying ? (
-                <span className="flex items-center gap-1">
-                  <RefreshCw size={12} className="animate-spin" />
-                  Emptying…
-                </span>
-              ) : (
-                <>
-                  <AlertTriangle size={14} /> Empty Trash
-                </>
-              )}
-            </button>
-          </div>
-        )}
       </div>
     </div>
 

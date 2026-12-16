@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { useNotificationStore, handleIncomingSSE } from "./notificationStore";
+import { useNotificationStore, handleIncomingSSE, type NotificationItem } from "./notificationStore";
 import { toastForEvent } from "./notificationFormat";
 
 // Mock showToast so we can assert toast calls without touching the DOM.

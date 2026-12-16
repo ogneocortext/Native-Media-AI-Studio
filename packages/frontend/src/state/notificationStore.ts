@@ -99,7 +99,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
             .map((existing, index) =>
               index === replacedIdx ? { ...item, id: items[replacedIdx].id } : existing,
             )
-            .filter((existing, index) => existingKeys[index] !== gkey || index === replacedIdx);
+            .filter((_existing, index) => existingKeys[index] !== gkey || index === replacedIdx);
         } else {
           // Same id arriving again (reconnect replay, history reload) must
           // update the existing row, never append a duplicate key.
