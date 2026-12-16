@@ -328,7 +328,7 @@ export function Settings() {
                   <p className="font-medium">ComfyUI Status</p>
                   <p className="text-xs text-muted">
                     {serviceStatus == null
-                      ? "Loading status…"
+                      ? "Connecting…"
                       : isHealthyAdapterStatus(serviceStatus.adapters.comfyui)
                         ? "Connected and ready"
                         : "Not connected"}
@@ -338,7 +338,7 @@ export function Settings() {
               <StatusBadge
                 status={
                   serviceStatus == null
-                    ? "pending"
+                    ? "connecting"
                     : serviceStatus.adapters.comfyui
                 }
               />
@@ -394,7 +394,7 @@ export function Settings() {
                   <p className="font-medium">Ollama Status</p>
                   <p className="text-xs text-muted">
                     {serviceStatus == null
-                      ? "Loading status…"
+                      ? "Connecting…"
                       : isHealthyAdapterStatus(serviceStatus.adapters.ollama)
                         ? "Connected and ready"
                         : "Not connected"}
@@ -404,7 +404,7 @@ export function Settings() {
               <StatusBadge
                 status={
                   serviceStatus == null
-                    ? "pending"
+                    ? "connecting"
                     : serviceStatus.adapters.ollama
                 }
               />

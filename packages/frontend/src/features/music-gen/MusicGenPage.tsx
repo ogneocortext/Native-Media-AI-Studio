@@ -11,6 +11,7 @@ import {
   ChevronUp,
   Zap,
   Clock,
+  AlertTriangle,
 } from "lucide-react";
 import { getApiBase } from "../../services/api/core";
 import { fetchWithTimeout } from "../../services/api/core";
@@ -451,6 +452,12 @@ export function MusicGenPage() {
             {statusError && (
               <p className="text-xs text-amber-400 mt-3">
                 Status unavailable: {statusError}
+              </p>
+            )}
+            {!running && (
+              <p className="text-xs text-muted mt-3 flex items-center gap-1">
+                <AlertTriangle size={12} className="shrink-0 text-amber-400" />
+                Click Start to launch the ACE-Step engine — it will load automatically on first run.
               </p>
             )}
           </Card>

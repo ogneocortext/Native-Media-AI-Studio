@@ -736,23 +736,25 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           <div className="flex flex-wrap gap-1">
             <button
               onClick={() => setViewMode("grid")}
+              title="View files as a grid of thumbnails"
               className={`px-2 py-1 text-xs rounded-md transition-colors ${
                 viewMode === "grid"
                   ? "bg-primary/20 text-primary border border-primary/30 shadow-sm"
                   : "viz-glass text-[var(--color-muted)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border border-transparent"
               }`}
             >
-              <LayoutGrid size={14} /> Grid
+              <LayoutGrid size={14} className="mr-1" /> Grid view
             </button>
             <button
               onClick={() => setViewMode("list")}
+              title="View files as a list with details"
               className={`px-2 py-1 text-xs rounded-md transition-colors ${
                 viewMode === "list"
                   ? "bg-primary/20 text-primary border border-primary/30 shadow-sm"
                   : "viz-glass text-[var(--color-muted)] hover:bg-[color-mix(in_oklch,var(--color-foreground)_8%,_transparent)] border border-transparent"
               }`}
             >
-              <List size={14} /> List
+              <List size={14} className="mr-1" /> List view
             </button>
           </div>
           {filesForView.length > 0 && (
