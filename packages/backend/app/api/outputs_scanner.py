@@ -95,16 +95,17 @@ def _sidecar_rename_pairs(full_path: Path, new_path: Path) -> list[tuple[Path, P
 _output_cache: dict[str, Any] = {
     "files": [],
     "mtime": 0,
+    "count": -1,
     "timestamp": 0,
 }
 _output_cache_lock = threading.Lock()
 CACHE_TTL_SECONDS = 30  # Refresh cache every 30 seconds max
 
-# _get_dir_mtime does a full recursive stat walk of every scannable dir plus
-# the ComfyUI output tree — expensive enough to matter on every /api/outputs
-# poll. Cache the result briefly; worst case a new file is noticed MTIME_CACHE_TTL
-# seconds later, well inside the 30 s listing TTL.
-_mtime_cache: dict[str, float] = {"value": 0.0, "time": 0.0}
+# _get_dir_signature does a full recursive stat walk of every scannable
+# dir plus the ComfyUI output tree — expensive enough to matter on every
+# /api/outputs poll. Cache the result briefly; worst case a change is
+# noticed MTIME_CACHE_TTL seconds later, well inside the 30 s listing TTL.
+_signature_cache: dict[str, Any] = {"mtime": 0.0, "count": -1, "time": 0.0}
 MTIME_CACHE_TTL_SECONDS = 5.0
 
 
@@ -131,20 +132,28 @@ def _iter_scannable_dirs(output_base: Path):
         yield entry, entry.name
 
 
-def _get_dir_mtime() -> float:
-    """Get the latest mtime across all scannable output dirs (recursive)."""
+def _get_dir_signature() -> tuple[float, int]:
+    """(Latest mtime, file count) across all scannable output dirs.
+
+    The count half is what makes deletions visible to the cache: removing
+    a file never raises the max mtime (it can only lower it), so an
+    mtime-only gate kept serving the pre-delete listing until the TTL
+    expired and deleted files visibly came back.
+    """
     now = time.time()
-    if now - _mtime_cache["time"] < MTIME_CACHE_TTL_SECONDS:
-        return _mtime_cache["value"]
-    value = _compute_dir_mtime()
-    _mtime_cache["value"] = value
-    _mtime_cache["time"] = now
-    return value
+    if now - _signature_cache["time"] < MTIME_CACHE_TTL_SECONDS:
+        return _signature_cache["mtime"], _signature_cache["count"]
+    mtime, count = _compute_dir_signature()
+    _signature_cache["mtime"] = mtime
+    _signature_cache["count"] = count
+    _signature_cache["time"] = now
+    return mtime, count
 
 
-def _compute_dir_mtime() -> float:
+def _compute_dir_signature() -> tuple[float, int]:
     output_base = Path(config.output_dir)
     latest = 0.0
+    count = 0
     for dir_path, _name in _iter_scannable_dirs(output_base):
         try:
             latest = max(latest, dir_path.stat().st_mtime)
@@ -152,6 +161,7 @@ def _compute_dir_mtime() -> float:
                 try:
                     if f.is_file():
                         latest = max(latest, f.stat().st_mtime)
+                        count += 1
                 except OSError:
                     continue
         except OSError:
@@ -162,6 +172,7 @@ def _compute_dir_mtime() -> float:
             try:
                 if f.is_file():
                     latest = max(latest, f.stat().st_mtime)
+                    count += 1
             except OSError:
                 continue
     except OSError:
@@ -175,11 +186,12 @@ def _compute_dir_mtime() -> float:
                 try:
                     if f.is_file():
                         latest = max(latest, f.stat().st_mtime)
+                        count += 1
                 except OSError:
                     continue
         except OSError:
             pass
-    return latest
+    return latest, count
 
 
 def _build_media_stem_set(dir_path: Path) -> dict[Path, set[str]]:
@@ -451,7 +463,7 @@ def _scan_with_cache() -> list[OutputFile]:
     import time
 
     now = time.time()
-    current_mtime = _get_dir_mtime()
+    current_mtime, current_count = _get_dir_signature()
 
     # Return cache if still valid (thread-safe read)
     with _output_cache_lock:
@@ -460,6 +472,7 @@ def _scan_with_cache() -> list[OutputFile]:
             cache["files"]
             and now - cache["timestamp"] < CACHE_TTL_SECONDS
             and cache["mtime"] >= current_mtime
+            and cache["count"] == current_count
         ):
             return cache["files"]
 
@@ -482,6 +495,7 @@ def _scan_with_cache() -> list[OutputFile]:
     with _output_cache_lock:
         _output_cache["files"] = all_outputs
         _output_cache["mtime"] = current_mtime
+        _output_cache["count"] = current_count
         _output_cache["timestamp"] = now
 
     return all_outputs
