@@ -74,6 +74,7 @@ Pick the model for the task, not the biggest one available:
 |------|-------|--------------|---------|----------------|
 | fast iterate | `gemma4:e2b-it-qat` (`--mode fast`/`describe`, default) | ~7 s | "did it render", gross composition, smoke checks | — |
 | workhorse | `gemma4:e2b-it-qat` (default, `--mode ui`) | ~7 s | mesh/UI QA, structured findings, OCR-adjacent | — |
+| vision reasoning | `bonsai-2:9b` (`--model bonsai-2:9b`) | ~20 s warm / ~90 s cold | subtle UI defect hunts, fine detail inspection; 3.2 GB fits alongside gemma4 on 8 GB card | back-to-back iteration loops |
 | deep reasoning | `qwen3.5:4b` (`--model qwen3.5:4b`) | ~27 s warm / ~133 s cold | subtle defect hunts (caught thin-limb + disjointed-part issues gemma4 missed) | back-to-back iteration loops |
 | opt-in only | `moondream` (`model:"moondream"` or `VISION_MODEL_FAST=moondream`) | ~1.5 s | trivial caption smoke checks | everything else — auto-routing excludes it (`AUTO_EXCLUDED_VISION_MODELS`): it loops on compound prompts and emits raw bbox coords (measured 2026-11-12/13) |
 
