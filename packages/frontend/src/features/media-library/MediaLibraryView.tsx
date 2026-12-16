@@ -1192,6 +1192,43 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                 {favorites.has(selectedFile.relative_path || selectedFile.filename) ? "Yes" : "No"}
               </p>
 
+              {/* Generation metadata from the file's sidecar (T-PLT-207):
+                  the model that made a picture, its prompt and seed belong
+                  in the inspector, not only in the card row and the Model
+                  filter. Renders only the keys the sidecar actually has. */}
+              {(() => {
+                const meta = selectedFile.metadata ?? {};
+                const rows: Array<[string, string]> = [];
+                const pick = (label: string, ...keys: string[]) => {
+                  for (const k of keys) {
+                    const v = meta[k];
+                    if (typeof v === "string" && v) return rows.push([label, v]);
+                    if (typeof v === "number") return rows.push([label, String(v)]);
+                  }
+                };
+                pick("Model", "model");
+                pick("Seed", "seed");
+                pick("Steps", "steps");
+                pick("CFG", "cfg", "cfg_scale");
+                pick("Sampler", "sampler");
+                pick("CLIP skip", "clip_skip");
+                pick("Prompt", "prompt");
+                pick("Negative", "negative_prompt");
+                if (rows.length === 0) return null;
+                return (
+                  <div className="border-t border-[color-mix(in_oklch,var(--color-foreground)_5%,_transparent)] pt-2 space-y-1">
+                    {rows.map(([label, value]) => (
+                      <p key={label} className="break-words">
+                        {label}:{" "}
+                        <span className="text-[color-mix(in_oklch,var(--color-foreground)_75%,_transparent)]">
+                          {value}
+                        </span>
+                      </p>
+                    ))}
+                  </div>
+                );
+              })()}
+
               {/* Per-item NSFW flag. Manual by design: no scanning, no
                   classification, no bulk edit. The flag is the `nsfw` tag,
                   written server-side, and it only changes visibility. */}
