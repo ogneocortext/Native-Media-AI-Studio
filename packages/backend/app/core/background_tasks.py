@@ -34,6 +34,10 @@ _health_broadcast_interval: float = 60.0  # Start with idle interval (60s)
 _IDLE_HEALTH_INTERVAL: float = 60.0  # 60s during idle
 _HEAVY_HEALTH_INTERVAL: float = 5.0  # 5s during heavy jobs
 
+# VRAM watchdog intervals: frequent during active GPU workloads, sparse when idle.
+_VRAM_WATCHDOG_IDLE_INTERVAL: float = 60.0  # 60s when no heavy job is running
+_VRAM_WATCHDOG_HEAVY_INTERVAL: float = 10.0  # 10s during heavy GPU workloads
+
 # Job types considered "heavy" (resource-intensive)
 _HEAVY_JOB_TYPES: set = {
     "music_video",
@@ -64,7 +68,7 @@ async def _on_job_update(job):
     was_heavy = _heavy_job_running
     _heavy_job_running = await _check_heavy_job_running()
 
-    # Adjust interval based on heavy job status
+    # Adjust health broadcast interval based on heavy job status
     if _heavy_job_running:
         _health_broadcast_interval = _HEAVY_HEALTH_INTERVAL
     else:
@@ -75,6 +79,13 @@ async def _on_job_update(job):
             "Health broadcast interval changed",
             heavy_job_running=_heavy_job_running,
             interval=_health_broadcast_interval,
+        )
+        logger.info(
+            "VRAM watchdog interval changed",
+            heavy_job_running=_heavy_job_running,
+            interval=_VRAM_WATCHDOG_HEAVY_INTERVAL
+            if _heavy_job_running
+            else _VRAM_WATCHDOG_IDLE_INTERVAL,
         )
 
 
@@ -672,10 +683,10 @@ async def comfyui_completion_watcher() -> None:
 async def vram_watchdog() -> None:
     """Periodically scan VRAM pressure and take preventive action.
 
-    Runs ``vram_manager.check_and_prevent_oom()`` every 10 seconds to catch
-    VRAM pressure between workloads (e.g. Ollama loaded by another agent,
-    ComfyUI models left resident, system process growth). On critical VRAM
-    with resident backends, triggers an emergency offload.
+    Runs ``vram_manager.check_and_prevent_oom()`` on a dynamic interval:
+    every 10 seconds while a heavy GPU workload is running, every 60 seconds
+    when idle. This avoids hammering Ollama / Atomic Chat with resident-model
+    fetches (and logging repeated failures) when nothing is using the GPU.
 
     This is the between-workloads safety net that check_and_prevent_oom()
     provides when no begin_*/end_* cycle is running to call it.
@@ -685,7 +696,13 @@ async def vram_watchdog() -> None:
     logger.info("VRAM watchdog started")
     while True:
         try:
-            await asyncio.sleep(10)
+            # Dynamic interval: frequent during GPU workloads, sparse when idle
+            current_interval = (
+                _VRAM_WATCHDOG_HEAVY_INTERVAL
+                if _heavy_job_running
+                else _VRAM_WATCHDOG_IDLE_INTERVAL
+            )
+            await asyncio.sleep(current_interval)
             result = await vram_manager.check_and_prevent_oom()
             if result is not None:
                 action = result.get("action", "unknown")
