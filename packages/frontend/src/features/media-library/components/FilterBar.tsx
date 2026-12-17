@@ -1,5 +1,5 @@
 import type { ChangeEvent } from "react";
-import { Search, X, Music, Clapperboard, Image as ImageIcon, Folder, LayoutGrid } from "lucide-react";
+import { Search, X, Music, Clapperboard, Image as ImageIcon, Folder, LayoutGrid, EyeOff } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { DS } from "../../../styles/designSystem";
 import type { Tag } from "../../../services/api";
@@ -8,6 +8,7 @@ export interface FilterState {
   query: string;
   fileType: string;
   tagFilter: string | null;
+  excludedTagIds: string[];
   modelFilter: string | null;
   sortBy: "name" | "size" | "date";
   sortOrder: "asc" | "desc";
@@ -137,6 +138,56 @@ export function FilterBar({
             ))}
           </select>
         </label>
+
+        {/* Hide — pick a tag to drop every item carrying it out of the
+            grid (T-PLT-218). Hidden tags sit as chips with an x to bring
+            them back; the choice persists with the rest of the filter. */}
+        <label className="flex items-center gap-1.5">
+          <span className="text-xs text-muted">Hide</span>
+          <select
+            value=""
+            onChange={(e) => {
+              const id = e.target.value;
+              if (id && !filter.excludedTagIds.includes(id)) {
+                onChange({ ...filter, excludedTagIds: [...filter.excludedTagIds, id] });
+              }
+            }}
+            className={DS.selectSm}
+          >
+            <option value="">Hide a tag…</option>
+            {tags
+              .filter((tag) => !filter.excludedTagIds.includes(tag.id))
+              .map((tag) => (
+                <option key={tag.id} value={tag.id}>
+                  {tag.name}
+                </option>
+              ))}
+          </select>
+        </label>
+        {filter.excludedTagIds.map((id) => {
+          const tag = tags.find((t) => t.id === id);
+          if (!tag) return null;
+          return (
+            <span
+              key={id}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs bg-black/40 text-muted border border-white/10"
+            >
+              <EyeOff size={12} /> {tag.name}
+              <button
+                onClick={() =>
+                  onChange({
+                    ...filter,
+                    excludedTagIds: filter.excludedTagIds.filter((x) => x !== id),
+                  })
+                }
+                className="hover:text-white"
+                title={`Show ${tag.name} again`}
+              >
+                <X size={12} />
+              </button>
+            </span>
+          );
+        })}
 
         {/* Model — filters by the generation model stored in sidecar metadata. */}
         <label className="flex items-center gap-1.5">

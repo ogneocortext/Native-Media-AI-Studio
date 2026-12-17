@@ -52,6 +52,20 @@ export function useFileFilters(
       });
     }
 
+    // Hide by tag (T-PLT-218) — the owner's privacy view: items carrying
+    // any hidden tag drop out of the grid, for showing the library to
+    // someone without showing everything. Ordinary organization tags
+    // only; the nsfw visibility gate stays server-side (D79) and is not
+    // what this touches.
+    if (filter.excludedTagIds.length > 0) {
+      const hidden = new Set(filter.excludedTagIds);
+      filtered = filtered.filter((f) => {
+        const key = f.relative_path || f.filename;
+        const tags = itemTags.get(key) ?? [];
+        return !tags.some((t) => hidden.has(t.id));
+      });
+    }
+
     // Sort
     filtered.sort((a, b) => {
       let comparison = 0;

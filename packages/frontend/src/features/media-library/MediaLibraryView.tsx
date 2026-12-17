@@ -81,6 +81,7 @@ interface StoredUi {
     query?: string;
     fileType?: string;
     tagFilter?: string | null;
+    excludedTagIds?: string[];
     modelFilter?: string | null;
     sortBy?: "name" | "size" | "date";
     sortOrder?: "asc" | "desc";
@@ -150,6 +151,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
     query: string;
     fileType: string;
     tagFilter: string | null;
+    excludedTagIds: string[];
     modelFilter: string | null;
     sortBy: "name" | "size" | "date";
     sortOrder: "asc" | "desc";
@@ -158,6 +160,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
     query: initialUi.filter?.query ?? "",
     fileType: defaultFileType !== "all" ? defaultFileType : (initialUi.filter?.fileType ?? "all"),
     tagFilter: initialUi.filter?.tagFilter ?? null,
+    excludedTagIds: initialUi.filter?.excludedTagIds ?? [],
     modelFilter: initialUi.filter?.modelFilter ?? null,
     sortBy: initialUi.filter?.sortBy ?? "date",
     sortOrder: initialUi.filter?.sortOrder ?? "desc",

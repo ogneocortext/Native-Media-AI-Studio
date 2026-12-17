@@ -39,6 +39,7 @@ export interface FilterState {
   query: string;
   fileType: string;
   tagFilter: string | null;
+  excludedTagIds: string[];
   modelFilter: string | null;
   sortBy: "name" | "size" | "date";
   sortOrder: "asc" | "desc";
