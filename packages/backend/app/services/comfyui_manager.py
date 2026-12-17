@@ -11,6 +11,8 @@ import re
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 from ..core.config import PROJECT_ROOT, config
@@ -218,6 +220,10 @@ class ComfyUIManager:
         self._port = DEFAULT_PORT
         self._start_time: float | None = None
         self._stderr_task: asyncio.Task | None = None
+        self._startup_task: asyncio.Task | None = None
+        self._startup_state: str = "stopped"  # stopped | starting | ready | error
+        self._startup_start_time: float | None = None
+        self._startup_logs: list[str] = []
         self._version_cache: dict | None = None
         self._version_cache_time: float = 0.0
 
@@ -522,6 +528,13 @@ class ComfyUIManager:
 
         self._port = port
 
+        # Mark startup as in progress so the frontend can poll /status and
+        # show progress instead of a fire-and-forget "started" that isn't
+        # actually ready yet (ComfyUI cold start takes several minutes).
+        self._startup_state = "starting"
+        self._startup_start_time = time.time()
+        self._startup_logs = []
+
         # Build command
         try:
             python_exe = str(_get_venv_python())
@@ -607,6 +620,7 @@ class ComfyUIManager:
                         line = line.strip()
                         if line:
                             logger.warning("ComfyUI stderr: %s", line)
+                            self._add_startup_log(line)
                 except (ValueError, OSError):
                     pass  # Process may have exited
 
@@ -617,22 +631,22 @@ class ComfyUIManager:
             # garbage-collected mid-flight (see asyncio.create_task docs).
             self._stderr_task = asyncio.create_task(_read_stderr())
 
-            # Wait a moment and check if it started successfully
-            await asyncio.sleep(3)
-            if self._process.poll() is not None:
-                return {
-                    "success": False,
-                    "message": f"ComfyUI exited immediately (code {self._process.returncode})",
-                    "hint": "Check that all required Python packages are installed in the venv",
-                }
+            # Start a background task that waits for ComfyUI to actually be
+            # ready (responds to /system_stats), not just for the port to
+            # bind. Cold start takes several minutes on this hardware.
+            self._startup_task = asyncio.create_task(self._wait_for_ready(port))
 
+            # Return immediately: the process is spawning but ComfyUI is not
+            # yet ready. The frontend should poll /status until startup_state
+            # becomes "ready".
             return {
                 "success": True,
-                "message": f"ComfyUI started on port {port} (PID {self._process.pid})",
+                "message": f"ComfyUI starting on port {port} (PID {self._process.pid})",
                 "pid": self._process.pid,
                 "port": port,
                 "url": f"http://127.0.0.1:{port}",
                 "bridge": bridge_link_result,
+                "startup_state": "starting",
             }
 
         except Exception as e:
@@ -640,6 +654,48 @@ class ComfyUIManager:
                 "success": False,
                 "message": f"Failed to start ComfyUI: {str(e)}",
             }
+
+    def _add_startup_log(self, line: str) -> None:
+        """Collect recent ComfyUI startup stderr lines for frontend display."""
+        self._startup_logs.append(line)
+        if len(self._startup_logs) > 200:
+            self._startup_logs = self._startup_logs[-200:]
+
+        async def _wait_for_ready(self, port: int) -> None:
+            """Poll ComfyUI's /system_stats until it responds, then mark startup ready.
+
+            Runs in the background after the process is spawned. ComfyUI cold start
+            takes several minutes (torch import + CUDA init + custom node scans).
+            This task updates _startup_state to "ready" when the API responds, or
+            "error" after a 10-minute timeout.
+            """
+            base_url = f"http://127.0.0.1:{port}"
+            deadline = time.time() + 600  # 10 minute hard timeout
+            interval = 2.0
+
+            while time.time() < deadline:
+                # If the process died, bail out
+                if self._process is not None and self._process.poll() is not None:
+                    self._startup_state = "error"
+                    self._add_startup_log(f"ComfyUI process exited with code {self._process.returncode}")
+                    return
+                try:
+                    req = urllib.request.Request(f"{base_url}/system_stats", method="GET")
+                    with urllib.request.urlopen(req, timeout=5) as resp:
+                        if resp.status == 200:
+                            self._startup_state = "ready"
+                            self._start_time = time.time()
+                            self._add_startup_log("ComfyUI is ready and accepting requests")
+                            return
+                except (urllib.error.URLError, OSError, ConnectionError):
+                    pass  # Not ready yet, keep polling
+                except Exception as e:
+                    self._add_startup_log(f"Readiness probe error: {e}")
+                await asyncio.sleep(interval)
+
+            self._startup_state = "error"
+            self._add_startup_log("ComfyUI readiness timeout after 10 minutes")
+        self._add_startup_log("ComfyUI readiness timeout after 10 minutes")
 
     def stop(self) -> dict:
         """Stop the running ComfyUI process.
@@ -691,9 +747,15 @@ class ComfyUIManager:
         finally:
             if self._stderr_task is not None and not self._stderr_task.done():
                 self._stderr_task.cancel()
+            if self._startup_task is not None and not self._startup_task.done():
+                self._startup_task.cancel()
             self._stderr_task = None
+            self._startup_task = None
             self._process = None
             self._start_time = None
+            self._startup_state = "stopped"
+            self._startup_start_time = None
+            self._startup_logs = []
 
     async def _update_requirements(self, comfyui_dir: Path) -> dict:
         """Update Python requirements for ComfyUI.
@@ -1163,6 +1225,7 @@ class ComfyUIManager:
             "running": running,
             "port": self._port,
             "url": f"http://127.0.0.1:{self._port}",
+            "startup_state": self._startup_state,
             "version": version,
             "bridge": comfyui_bridge.get_bridge_status(),
         }
@@ -1172,6 +1235,11 @@ class ComfyUIManager:
                 status["pid"] = self._process.pid
             if self._start_time:
                 status["uptime_seconds"] = round(time.time() - self._start_time, 1)
+
+        if self._startup_state == "starting" and self._startup_start_time:
+            status["startup_elapsed_seconds"] = round(time.time() - self._startup_start_time, 1)
+        if self._startup_logs:
+            status["startup_logs"] = self._startup_logs[-20:]
 
         return status
 

@@ -8,6 +8,9 @@ import {
   WifiOff,
   CheckCircle,
   AlertTriangle,
+  LoaderCircle,
+  Clock,
+  Copy,
 } from "lucide-react";
 import { Card } from "../../components/common";
 import { parseVRAMStatus } from "./utils";
@@ -24,17 +27,27 @@ export interface ComfyUICardProps {
 export function ComfyUICard({ status, loading, action, vramStatus, onAction }: ComfyUICardProps) {
   if (!status?.installed) return null;
 
+  const isStarting = status.startup_state === "starting";
+  const isReady = status.startup_state === "ready";
+  const isError = status.startup_state === "error";
+
   return (
     <Card className="comfy-card lg:col-span-1">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
           <div
             className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-              status.running ? "bg-green-500/20" : "bg-red-500/20"
+              status.running || isReady
+                ? "bg-green-500/20"
+                : isStarting
+                  ? "bg-amber-500/20"
+                  : "bg-red-500/20"
             }`}
           >
-            {status.running ? (
+            {status.running || isReady ? (
               <Wifi size={20} className="text-green-400" />
+            ) : isStarting ? (
+              <LoaderCircle size={14} className="animate-spin text-amber-400" />
             ) : (
               <WifiOff size={20} className="text-red-400" />
             )}
@@ -42,26 +55,39 @@ export function ComfyUICard({ status, loading, action, vramStatus, onAction }: C
           <div>
             <h3 className="font-semibold text-sm">ComfyUI</h3>
             <p className="text-xs text-muted">
-              {status.running
-                ? `Running on port ${status.port}`
-                : "Not running — click Start below"}
+              {isStarting
+                ? `Starting… (${Math.floor((status.startup_elapsed_seconds ?? 0) / 60)}m ${Math.floor((status.startup_elapsed_seconds ?? 0) % 60)}s)`
+                : isError
+                  ? "Startup failed — check logs below"
+                  : status.running
+                    ? `Running on port ${status.port}`
+                    : "Not running — click Start below"}
               {status.version.version && ` • v${status.version.version.replace(/^v+/, "")}`}
             </p>
+            {isStarting && status.startup_logs && status.startup_logs.length > 0 && (
+              <div className="mt-1">
+                <span className="text-[10px] text-amber-300/70 truncate w-48 block">
+                  {status.startup_logs[status.startup_logs.length - 1]}
+                </span>
+              </div>
+            )}
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          {!status.running ? (
+          {!status.running && !isReady ? (
             <button
               onClick={() => onAction("start")}
-              disabled={loading}
+              disabled={loading || isStarting}
               className="btn btn-primary btn-sm flex items-center gap-2"
             >
               {loading && action === "start" ? (
                 <Loader2 size={14} className="animate-spin" />
+              ) : isStarting ? (
+                <Clock size={14} className="text-amber-400" />
               ) : (
                 <Play size={14} />
               )}
-              Start
+              {isStarting ? "Starting…" : "Start"}
             </button>
           ) : (
             <>
@@ -145,11 +171,25 @@ export function ComfyUICard({ status, loading, action, vramStatus, onAction }: C
                   {Math.floor(status.uptime_seconds % 60)}s{status.pid && ` • PID: ${status.pid}`}
                 </span>
               )}
-              {!status.running && (
+              {isStarting && (
+                <span className="flex items-center gap-1 text-amber-400">
+                  <Clock size={12} />
+                  Starting up…{status.startup_elapsed_seconds && ` (${Math.floor(status.startup_elapsed_seconds / 60)}m ${Math.floor(status.startup_elapsed_seconds % 60)}s elapsed)`}
+                </span>
+              )}
+              {!status.running && !isStarting && !isReady && (
                 <>
                   <AlertTriangle size={12} className="text-amber-400" />
                   <span className="ml-1">
                     ComfyUI is offline — image/video generation will fail
+                  </span>
+                </>
+              )}
+              {isError && (
+                <>
+                  <AlertTriangle size={12} className="text-red-400" />
+                  <span className="ml-1">
+                    Startup failed — check the log stream below
                   </span>
                 </>
               )}
@@ -171,6 +211,31 @@ export function ComfyUICard({ status, loading, action, vramStatus, onAction }: C
           </div>
         );
       })()}
+
+      {/* Startup log stream */}
+      {isStarting && status.startup_logs && status.startup_logs.length > 0 && (
+        <div className="mt-3">
+          <div className="flex justify-between items-center mb-1">
+            <span className="text-xs font-medium text-muted">Startup log</span>
+            <button
+              onClick={() => {
+                void navigator.clipboard.writeText((status.startup_logs ?? []).join("\n"));
+              }}
+              className="btn btn-ghost btn-xs text-muted hover:text-amber-400"
+              title="Copy startup log"
+            >
+              <Copy size={12} />
+            </button>
+          </div>
+          <div className="h-24 overflow-y-auto bg-black/20 rounded p-2 text-[10px] font-mono text-amber-200/90 border border-amber-500/20">
+            {status.startup_logs.map((line, i) => (
+              <div key={i} className="truncate mb-0.5">
+                {line}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </Card>
   );
 }

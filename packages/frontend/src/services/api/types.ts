@@ -1699,6 +1699,9 @@ export interface ComfyUIStatus {
   url: string;
   pid?: number;
   uptime_seconds?: number;
+  startup_state?: "stopped" | "starting" | "ready" | "error";
+  startup_elapsed_seconds?: number;
+  startup_logs?: string[];
   version: {
     installed: boolean;
     path?: string;
@@ -1715,6 +1718,7 @@ export interface ComfyUIStartResponse {
   success: boolean;
   message: string;
   suggestion?: string;
+  startup_state?: "starting" | "ready" | "error";
 }
 
 export interface ComfyUIStopResponse {

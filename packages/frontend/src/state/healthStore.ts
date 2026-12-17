@@ -376,9 +376,28 @@ export const useHealthStore = create<HealthState>((set, get) => ({
   startComfyUI: async (port = 8188) => {
     set({ comfyuiLoading: true, comfyuiAction: "start" });
     try {
-      await startComfyUI(port);
-      // Refresh status after start attempt
-      await get().fetchComfyUIStatus();
+      const result = await startComfyUI(port);
+      // The backend returns immediately with startup_state "starting".
+      // Poll /status until ComfyUI is actually ready (cold start takes
+      // several minutes: torch import + CUDA init + custom node scans).
+      const startupState = result.startup_state ?? "starting";
+      if (startupState === "starting") {
+        const deadline = Date.now() + 10 * 60 * 1000; // 10 minute hard cap
+        while (Date.now() < deadline) {
+          await get().fetchComfyUIStatus();
+          const state = get().granular.comfyui?.startup_state;
+          if (state === "ready") {
+            break;
+          }
+          if (state === "error") {
+            throw new Error("ComfyUI startup failed — check logs");
+          }
+          // Wait 3 seconds before next poll (don't block the UI thread)
+          await new Promise((resolve) => setTimeout(resolve, 3000));
+        }
+        // One final status fetch to capture the final state
+        await get().fetchComfyUIStatus();
+      }
       // Disable Atomic Chat to free GPU VRAM for ComfyUI
       await syncAtomicChat(false);
     } catch {
