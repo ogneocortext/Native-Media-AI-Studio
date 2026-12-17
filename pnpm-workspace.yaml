@@ -46,6 +46,12 @@ catalog:
   postprocessing: 6.39.6
   typescript-eslint: 8.74.0
   lucide-react: ^1.89.0
+  '@vitejs/devtools': 0.9.1
+  '@vitejs/devtools-vitest': 0.9.1
+  '@vitejs/plugin-react': 6.3.1
+  lint-staged: 17.7.0
+  mediabunny: 1.66.6
+  wavesurfer.js: 8.1.2
 linkWorkspacePackages: true
 preferWorkspacePackages: true
 sharedWorkspaceLockfile: true
