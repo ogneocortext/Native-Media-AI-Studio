@@ -163,7 +163,7 @@ export function ExportMatrixPanel({ sourcePath, onComplete }: Props) {
                     <a
                       href={getOutputUrl(a.relative_path)}
                       target="_blank"
-                      rel="noopener"
+                      rel="noopener noreferrer"
                       className="p-1.5 hover:bg-white/10 rounded-lg text-muted hover:text-white"
                       title="Open"
                     >

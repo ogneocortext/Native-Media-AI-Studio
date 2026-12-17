@@ -282,7 +282,7 @@ export function PlaybackModal({ isOpen, onClose, file }: PlaybackModalProps) {
                         <a
                           href={roughCutUrl}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="text-primary hover:underline"
                         >
                           {roughCut.relative_path}
@@ -376,7 +376,7 @@ export function PlaybackModal({ isOpen, onClose, file }: PlaybackModalProps) {
                       <a
                         href={getOutputUrl(reframe.relative_path)}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="text-primary hover:underline"
                       >
                         {reframe.relative_path}

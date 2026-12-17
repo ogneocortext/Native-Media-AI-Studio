@@ -188,7 +188,7 @@ export function ArtDirection() {
         >
           Docs
         </button>
-        <a href="/preview/" target="_blank" className="btn btn-secondary text-sm">
+        <a href="/preview/" target="_blank" rel="noopener noreferrer" className="btn btn-secondary text-sm">
           <Eye size={16} />
           Open Preview
         </a>
@@ -707,10 +707,11 @@ export function ArtDirection() {
                             </div>
                           ))}
                         </div>
-                        <a
-                          href="/docs/STORYBOARD_StillIRise.md"
-                          target="_blank"
-                          className="text-xs text-primary hover:underline inline-flex items-center gap-1"
+                          <a
+                            href="/docs/STORYBOARD_StillIRise.md"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs text-primary hover:underline inline-flex items-center gap-1"
                         >
                           Open full storyboard →
                         </a>
@@ -783,7 +784,7 @@ export function ArtDirection() {
                   <option key={f}>{f}</option>
                 ))}
               </select>
-              <a href={`/docs/${activeDoc}`} target="_blank" className="btn btn-ghost btn-sm">
+              <a href={`/docs/${activeDoc}`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm">
                 Raw
               </a>
             </div>

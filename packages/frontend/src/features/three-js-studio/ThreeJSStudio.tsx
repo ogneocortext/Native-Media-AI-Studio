@@ -533,7 +533,7 @@ export function ThreeJSStudio() {
           <a
             href="/audio-analysis"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="absolute bottom-2 right-2 bg-amber-900/70 hover:bg-amber-800/80 backdrop-blur px-2.5 py-1 rounded text-amber-100 text-[11px] border border-amber-700/50 pointer-events-auto transition-colors"
           >
             Open Audio Analysis →

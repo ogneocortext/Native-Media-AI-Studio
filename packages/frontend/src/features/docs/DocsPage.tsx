@@ -855,7 +855,7 @@ export function DocsPage() {
                   <a
                     href={`/api/docs/file?path=${encodeURIComponent(selectedPath)}`}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="viz-interactive viz-glass p-1.5 rounded text-[var(--color-muted)] hover:text-[var(--color-foreground)]"
                     title="Open raw"
                   >

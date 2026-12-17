@@ -312,7 +312,7 @@ export function VSTPage() {
               <a
                 href={audioFileUrl(processingResult.output_path)}
                 target="_blank"
-                rel="noopener"
+                rel="noopener noreferrer"
                 className={styles.resultValueCyan}
               >
                 {processingResult.output_path.split(/[\\/]/).pop()}

@@ -1144,7 +1144,7 @@ function AccessibilityAuditCard() {
                     <a
                       href={v.helpUrl}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="text-xs underline opacity-60 hover:opacity-100 mt-1 inline-block"
                     >
                       Learn more
