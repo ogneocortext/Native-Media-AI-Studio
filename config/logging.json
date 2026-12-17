@@ -37,7 +37,7 @@
   "pii_redaction": true,
   "rotation": {
     "max_bytes": 10485760,
-    "backup_count": 5
+    "backup_count": 3
   },
   "retention_days": 7,
   "third_party_levels": {

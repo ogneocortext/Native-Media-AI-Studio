@@ -909,11 +909,11 @@ function Rotate-ServiceLog {
         The live log path (e.g. output\logs\backend.log). Archives land
         beside it as "<name>.yyyyMMdd-HHmmss.bak".
     .PARAMETER Keep
-        How many archives to retain (default 5, newest kept).
+        How many archives to retain (default 3, newest kept).
     #>
     param(
         [Parameter(Mandatory)][string]$BasePath,
-        [int]$Keep = 5
+        [int]$Keep = 3
     )
     try {
         if ((Test-Path -LiteralPath $BasePath) -and (Get-Item -LiteralPath $BasePath).Length -gt 0) {
@@ -928,6 +928,62 @@ function Rotate-ServiceLog {
         $archives | Select-Object -Skip $Keep | Remove-Item -Force -ErrorAction Stop
     } catch {
         Write-Warn "log rotation failed for $BasePath : $($_.Exception.Message)"
+    }
+}
+
+function Cleanup-OldLogs {
+    <#
+    .SYNOPSIS
+        Remove aged or empty log artifacts from output\logs so log clutter
+        does not grow unboundedly across restarts. Best-effort: failures
+        warn but never block a start.
+    .PARAMETER LogDir
+        Directory containing service logs (default output\logs).
+    .PARAMETER MaxAgeDays
+        Delete .bak, .startup.log, .stop.log, .health.log files older than
+        this many days (default 7).
+    .PARAMETER MaxNumberedRotations
+        Keep this many numbered rotations (.log.1, .log.2...) per basename;
+        delete older ones (default 3).
+    #>
+    param(
+        [Parameter(Mandatory)][string]$LogDir,
+        [int]$MaxAgeDays = 7,
+        [int]$MaxNumberedRotations = 3
+    )
+    $cutoff = (Get-Date).AddDays(-$MaxAgeDays)
+    $deleted = 0
+    try {
+        # 1. Delete aged dated backups (*.yyyyMMdd-HHmmss.bak)
+        Get-ChildItem -LiteralPath $LogDir -Filter '*.*.bak' |
+            Where-Object { $_.Name -match '\.\d{8}-\d{6}\.bak$' -and $_.LastWriteTime -lt $cutoff } |
+            ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force; $deleted++ }
+
+        # 2. Delete aged .startup.log, .stop.log, .health.log files
+        Get-ChildItem -LiteralPath $LogDir |
+            Where-Object { $_.Extension -eq '.log' -and $_.Name -match '\.(startup|stop|health)\.log$' -and $_.LastWriteTime -lt $cutoff } |
+            ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force; $deleted++ }
+
+        # 3. Delete empty .err.log files (0 bytes - nothing useful was ever written)
+        Get-ChildItem -LiteralPath $LogDir -Filter '*.err.log' |
+            Where-Object { $_.Length -eq 0 } |
+            ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force; $deleted++ }
+
+        # 4. Delete old numbered rotations beyond MaxNumberedRotations per basename
+        Get-ChildItem -LiteralPath $LogDir |
+            Where-Object { $_.Name -match '\.\d+\.log$' } |
+            Group-Object { $_.Name -replace '\.\d+$', '' } |
+            ForEach-Object {
+                $_.Group | Sort-Object LastWriteTime -Descending |
+                    Select-Object -Skip $MaxNumberedRotations |
+                    ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force; $deleted++ }
+            }
+
+        if ($deleted -gt 0) {
+            Write-Host "  log cleanup: removed $deleted aged/empty log file(s)" -ForegroundColor DarkGray
+        }
+    } catch {
+        Write-Warn "log cleanup failed: $($_.Exception.Message)"
     }
 }
 

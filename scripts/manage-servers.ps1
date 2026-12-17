@@ -892,6 +892,9 @@ if ($PSBoundParameters.ContainsKey('Action')) {
         # Sequential start: ForEach-Object -Parallel runspaces cannot see this
         # script's functions (Start-StudioService, Write-Warn, ...), so the
         # previous -Parallel version failed every service silently.
+        # Clean up aged/empty log artifacts before starting anything, so log
+        # clutter does not grow unboundedly across restarts.
+        Cleanup-OldLogs -LogDir $LogDir
         foreach ($svc in $serviceList) {
             $config = $ServiceConfig[$svc]
             try {
