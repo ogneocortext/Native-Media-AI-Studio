@@ -359,6 +359,7 @@ def test_atomic_resident_failure_is_negative_cached(monkeypatch, caplog):
     monkeypatch.setattr(vm.urllib.request, "urlopen", boom)
     monkeypatch.setattr(vm, "_atomic_resident_cache", ["stale-model"])
     monkeypatch.setattr(vm, "_atomic_resident_cache_ts", 0.0)
+    monkeypatch.setattr(vm, "_atomic_chat_fetch_failure_logged", False)
 
     assert vm._fetch_atomic_chat_resident_models_sync() == []
     assert vm._fetch_atomic_chat_resident_models_sync() == []

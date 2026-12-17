@@ -39,6 +39,11 @@ _resident_cache: list[str] = []
 _resident_cache_ts: float = 0.0
 _RESIDENT_CACHE_TTL_S = 2.0
 
+#: Track whether we've already logged a failure for the current Ollama down
+#: state, so repeated fetch attempts within the same outage don't spam
+#: WARNING-level logs every watchdog tick.
+_ollama_fetch_failure_logged = False
+
 #: Atomic Chat residency cache. Atomic Chat runs its own llama-server (not
 #: Ollama), so Ollama's /api/ps never reports it; its OpenAI-compatible
 #: /v1/models endpoint is the only source of truth. 5s TTL: residency changes
@@ -47,12 +52,16 @@ _atomic_resident_cache: list[str] = []
 _atomic_resident_cache_ts: float = 0.0
 _ATOMIC_RESIDENT_CACHE_TTL_S = 5.0
 
+#: Same failure-state tracking for Atomic Chat, so a down Atomic Chat server
+#: logs one WARNING instead of one per watchdog tick.
+_atomic_chat_fetch_failure_logged = False
+
 
 def _fetch_resident_models_sync() -> list[str]:
     """Sync body of :func:`_fetch_resident_models` (runs in a worker thread)."""
     import time
 
-    global _resident_cache, _resident_cache_ts
+    global _resident_cache, _resident_cache_ts, _ollama_fetch_failure_logged
     now = time.monotonic()
     if _resident_cache_ts and now - _resident_cache_ts < _RESIDENT_CACHE_TTL_S:
         return list(_resident_cache)
@@ -63,13 +72,18 @@ def _fetch_resident_models_sync() -> list[str]:
         models = [m.get("name", "") for m in (data.get("models") or []) if m.get("name")]
         _resident_cache = models
         _resident_cache_ts = now
+        if _ollama_fetch_failure_logged:
+            _ollama_fetch_failure_logged = False
+            logger.info("resident-model fetch restored (Ollama /api/ps)")
         return models
     except Exception as exc:
-        logger.warning(
-            "resident-model fetch failed (Ollama /api/ps): %s: %s",
-            type(exc).__name__,
-            exc,
-        )
+        if not _ollama_fetch_failure_logged:
+            logger.warning(
+                "resident-model fetch failed (Ollama /api/ps): %s: %s",
+                type(exc).__name__,
+                exc,
+            )
+            _ollama_fetch_failure_logged = True
         # Negative-cache the failure for the TTL: an unreachable Ollama
         # otherwise costs every begin_* handler a full fetch timeout
         # (measured 2s per call against a down Atomic Chat), and an empty
@@ -106,7 +120,7 @@ def _fetch_atomic_chat_resident_models_sync() -> list[str]:
     import os
     import time
 
-    global _atomic_resident_cache, _atomic_resident_cache_ts
+    global _atomic_resident_cache, _atomic_resident_cache_ts, _atomic_chat_fetch_failure_logged
     now = time.monotonic()
     if now - _atomic_resident_cache_ts < _ATOMIC_RESIDENT_CACHE_TTL_S:
         return list(_atomic_resident_cache)
@@ -121,13 +135,18 @@ def _fetch_atomic_chat_resident_models_sync() -> list[str]:
         models = [m.get("id", "") for m in (data.get("data") or []) if m.get("id")]
         _atomic_resident_cache = models
         _atomic_resident_cache_ts = now
+        if _atomic_chat_fetch_failure_logged:
+            _atomic_chat_fetch_failure_logged = False
+            logger.info("resident-model fetch restored (Atomic Chat /v1/models)")
         return models
     except Exception as exc:
-        logger.warning(
-            "resident-model fetch failed (Atomic Chat /v1/models): %s: %s",
-            type(exc).__name__,
-            exc,
-        )
+        if not _atomic_chat_fetch_failure_logged:
+            logger.warning(
+                "resident-model fetch failed (Atomic Chat /v1/models): %s: %s",
+                type(exc).__name__,
+                exc,
+            )
+            _atomic_chat_fetch_failure_logged = True
         # Negative-cache for the TTL (see _fetch_resident_models_sync):
         # Atomic Chat is down most of the time on this rig, and each
         # uncached failure cost every begin_* handler ~2s (measured).
