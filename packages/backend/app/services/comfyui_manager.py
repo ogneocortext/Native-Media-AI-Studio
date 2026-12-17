@@ -661,43 +661,41 @@ class ComfyUIManager:
         if len(self._startup_logs) > 200:
             self._startup_logs = self._startup_logs[-200:]
 
-        async def _wait_for_ready(self, port: int) -> None:
-            """Poll ComfyUI's /system_stats until it responds, then mark startup ready.
+    async def _wait_for_ready(self, port: int) -> None:
+        """Poll ComfyUI's /system_stats until it responds, then mark startup ready.
 
-            Runs in the background after the process is spawned. ComfyUI cold start
-            takes several minutes (torch import + CUDA init + custom node scans).
-            This task updates _startup_state to "ready" when the API responds, or
-            "error" after a 10-minute timeout.
-            """
-            base_url = f"http://127.0.0.1:{port}"
-            deadline = time.time() + 600  # 10 minute hard timeout
-            interval = 2.0
+        Runs in the background after the process is spawned. ComfyUI cold start
+        takes several minutes (torch import + CUDA init + custom node scans).
+        This task updates _startup_state to "ready" when the API responds, or
+        "error" after a 10-minute timeout.
+        """
+        base_url = f"http://127.0.0.1:{port}"
+        deadline = time.time() + 600  # 10 minute hard timeout
+        interval = 2.0
 
-            while time.time() < deadline:
-                # If the process died, bail out
-                if self._process is not None and self._process.poll() is not None:
-                    self._startup_state = "error"
-                    self._add_startup_log(
-                        f"ComfyUI process exited with code {self._process.returncode}"
-                    )
-                    return
-                try:
-                    req = urllib.request.Request(f"{base_url}/system_stats", method="GET")
-                    with urllib.request.urlopen(req, timeout=5) as resp:
-                        if resp.status == 200:
-                            self._startup_state = "ready"
-                            self._start_time = time.time()
-                            self._add_startup_log("ComfyUI is ready and accepting requests")
-                            return
-                except (urllib.error.URLError, OSError, ConnectionError):
-                    pass  # Not ready yet, keep polling
-                except Exception as e:
-                    self._add_startup_log(f"Readiness probe error: {e}")
-                await asyncio.sleep(interval)
+        while time.time() < deadline:
+            # If the process died, bail out
+            if self._process is not None and self._process.poll() is not None:
+                self._startup_state = "error"
+                self._add_startup_log(
+                    f"ComfyUI process exited with code {self._process.returncode}"
+                )
+                return
+            try:
+                req = urllib.request.Request(f"{base_url}/system_stats", method="GET")
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    if resp.status == 200:
+                        self._startup_state = "ready"
+                        self._start_time = time.time()
+                        self._add_startup_log("ComfyUI is ready and accepting requests")
+                        return
+            except (urllib.error.URLError, OSError, ConnectionError):
+                pass  # Not ready yet, keep polling
+            except Exception as e:
+                self._add_startup_log(f"Readiness probe error: {e}")
+            await asyncio.sleep(interval)
 
-            self._startup_state = "error"
-            self._add_startup_log("ComfyUI readiness timeout after 10 minutes")
-
+        self._startup_state = "error"
         self._add_startup_log("ComfyUI readiness timeout after 10 minutes")
 
     def stop(self) -> dict:
