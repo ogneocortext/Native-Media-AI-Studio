@@ -195,6 +195,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
   const [nsfwSaving, setNsfwSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
+  const [deleteConfirmTarget, setDeleteConfirmTarget] = useState<MediaFile | null>(null);
   const [deleteCollectionTarget, setDeleteCollectionTarget] = useState<{
     id: string;
     name: string;
@@ -369,7 +370,13 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
     setBulkDeleteConfirm(false);
   };
 
-  const handleDeleteFile = async (file: MediaFile) => {
+  const handleDeleteFile = (file: MediaFile) => {
+    setDeleteConfirmTarget(file);
+  };
+
+  const handleDeleteConfirmed = async () => {
+    const file = deleteConfirmTarget;
+    if (!file) return;
     // Optimistic: the card leaves at click time instead of waiting on
     // the trash call plus the full listing refetch (measured live at a
     // second or more -- the reported delete lag). The refetch in
@@ -384,6 +391,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
       clearSelection();
       void refetchFiles();
       void refetchOrg();
+      setDeleteConfirmTarget(null);
     }
   };
 
@@ -1597,9 +1605,9 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                 </button>
                 <button
                   onClick={() => {
-                    void handleDeleteFile(selectedFile);
                     setDetailOpen(false);
                     setSelectedFile(null);
+                    setDeleteConfirmTarget(selectedFile);
                   }}
                   className="px-3 py-1 text-sm rounded bg-[color-mix(in_oklch,var(--color-danger)_15%,_transparent)] text-[var(--color-danger)] hover:bg-[color-mix(in_oklch,var(--color-danger)_25%,_transparent)]"
                 >
@@ -1629,6 +1637,20 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
           description={`Delete ${selectedPaths.size} selected item(s)? They will be moved to trash.`}
           onConfirm={() => void handleBulkDeleteConfirmed()}
           onCancel={() => setBulkDeleteConfirm(false)}
+          confirmLabel="Delete"
+          cancelLabel="Cancel"
+          confirmVariant="destructive"
+        />
+      )}
+
+      {deleteConfirmTarget && (
+        <ConfirmDialog
+          title={`Delete "${deleteConfirmTarget.filename}"?`}
+          description="The file will be moved to trash and can be restored from there."
+          onConfirm={() => {
+            void handleDeleteConfirmed();
+          }}
+          onCancel={() => setDeleteConfirmTarget(null)}
           confirmLabel="Delete"
           cancelLabel="Cancel"
           confirmVariant="destructive"
