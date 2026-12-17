@@ -41,8 +41,8 @@ $Ports = Get-PortsConfig -ProjectRoot $ProjectRoot
 # Load tailnet configuration from config/local.json (machine-local, never committed).
 $TailnetConfig = @{}
 $TailnetConfigPath = Join-Path $ProjectRoot 'config' 'local.json'
-if (Test-Path $TailnetConfigPath) {
-    $TailnetConfig = Get-Content $TailnetConfigPath -Raw | ConvertFrom-Json
+if (Test-Path -LiteralPath $TailnetConfigPath) {
+    $TailnetConfig = Get-Content -LiteralPath $TailnetConfigPath -Raw | ConvertFrom-Json
 }
 $TailnetIPv4 = $TailnetConfig.tailscale.ipv4
 $TailnetHostname = $TailnetConfig.tailscale.hostname
@@ -145,7 +145,16 @@ $ServiceConfig = @{
         Port = $Ports.comfyui_port
         HealthPath = '/'
         Python = $comfyPython
-        WorkingDir = 'D:\Backup of Important Data for Windows 11 Upgrade\ComfyUI'
+        # Resolve ComfyUI project dir: COMFYUI_PROJECT_DIR env var, then a
+        # sibling of the repo root (../ComfyUI), then the hardcoded fallback.
+        # Never hardcode a machine-specific absolute path as the only option.
+        WorkingDir = if ($env:COMFYUI_PROJECT_DIR) {
+            $env:COMFYUI_PROJECT_DIR
+        } elseif (Test-Path (Join-Path (Split-Path -Parent $ProjectRoot) 'ComfyUI')) {
+            Join-Path (Split-Path -Parent $ProjectRoot) 'ComfyUI'
+        } else {
+            'D:\Backup of Important Data for Windows 11 Upgrade\ComfyUI'
+        }
                 Args = @('main.py', '--port', "$($Ports.comfyui_port)", '--vram-headroom', '2', '--preview-method', 'none', '--disable-smart-memory', '--disable-pinned-memory', '--use-split-cross-attention', '--force-fp32', '--enable-cors-header')  # --force-fp32: Pascal (sm_61) FP16 = 1/64th FP32, fp16 VAE overflows to black images; --enable-cors-header: the frontend calls ComfyUI REST directly from the browser
         LogFile = 'comfyui.log'
         # Cold start is slow: ComfyUI-Manager prestartup alone is ~22s, then
@@ -188,7 +197,7 @@ $ServiceConfig = @{
         HealthPath = '/api/health'
         WorkingDir = $ProjectRoot
         LogFile = 'go-studio.log'
-        LocalCmd = Join-Path $ProjectRoot 'bin\go-studio.exe'
+        LocalCmd = Join-Path $ProjectRoot 'bin' 'go-studio.exe'
     }
     pocket = @{
         Name = 'Pocket TTS'
@@ -650,7 +659,6 @@ function Start-StudioService {
         if ($packageManager) {
             # Use package manager directly via Start-Process (handles spaces in path correctly)
             # instead of going through cmd.exe /c which breaks on paths with spaces
-            $argString = ($config.Args | ForEach-Object { "`"$_`"" }) -join ' '
             $proc = Start-Process -FilePath $packageManager `
                 -ArgumentList $config.Args `
                 -WorkingDirectory $config.WorkingDir `
