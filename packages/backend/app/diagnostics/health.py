@@ -153,10 +153,14 @@ class CircuitBreaker:
         state.failures += 1
         state.last_failure = datetime.now()
 
+        # Only log when the circuit transitions to open, not on every
+        # failure while already open. Without the state check, an offline
+        # adapter would log "opened after N failures" on every health
+        # check cycle until it recovers.
         if state.state == "half_open":
             state.state = "open"
             logger.warning(f"Circuit breaker for {name} opened after half-open failure")
-        elif state.failures >= self.failure_threshold:
+        elif state.state == "closed" and state.failures >= self.failure_threshold:
             state.state = "open"
             logger.warning(f"Circuit breaker for {name} opened after {state.failures} failures")
 

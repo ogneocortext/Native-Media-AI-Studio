@@ -245,8 +245,9 @@ class ComfyUIAdapter(
                 self.set_status(AdapterStatus.CONNECTED)
                 return True
             # Non-200 response, not retryable
-            self._last_health_log = f"HTTP {resp.status}"
-            logger.warning("ComfyUI health check returned HTTP %s", resp.status)
+            if self._last_health_log != f"HTTP {resp.status}":
+                self._last_health_log = f"HTTP {resp.status}"
+                logger.warning("ComfyUI health check returned HTTP %s", resp.status)
             self.set_status(AdapterStatus.ERROR)
             return False
 

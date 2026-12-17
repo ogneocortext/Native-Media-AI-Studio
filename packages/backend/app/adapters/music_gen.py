@@ -138,8 +138,9 @@ class MusicGenAdapter(BaseAdapter):
                 self._last_health_log = None
                 return True
             # Non-200 response, not retryable
-            self._last_health_log = f"HTTP {resp.status}"
-            logger.warning("Music-gen health check returned HTTP %s", resp.status)
+            if self._last_health_log != f"HTTP {resp.status}":
+                self._last_health_log = f"HTTP {resp.status}"
+                logger.warning("Music-gen health check returned HTTP %s", resp.status)
             self._ready = False
             return False
 
