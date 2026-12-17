@@ -13,6 +13,7 @@ import type {
   CreateTagRequest,
   ItemOrganization,
   NsfwFlagResponse,
+  BulkAddTagResponse,
 } from "./types";
 
 const BASE = "/api/media-library";
@@ -140,6 +141,17 @@ export async function addItemTag(relativePath: string, tagId: string): Promise<v
 export async function removeItemTag(relativePath: string, tagId: string): Promise<void> {
   await deleteJson<void>(
     `${BASE}/items/${encodeURIComponent(relativePath)}/tags/${encodeURIComponent(tagId)}`,
+    { timeout: 15000 },
+  );
+}
+
+export async function bulkAddItemTag(
+  tagId: string,
+  relativePaths: string[],
+): Promise<BulkAddTagResponse> {
+  return postJson<BulkAddTagResponse>(
+    `${BASE}/items/bulk/tags`,
+    { tag_id: tagId, relative_paths: relativePaths },
     { timeout: 15000 },
   );
 }

@@ -250,6 +250,70 @@ async def test_tags_idempotent_and_per_item(client):
     assert res.status_code == 204
 
 
+@pytest.mark.asyncio
+async def test_bulk_add_tag_covers_many_items_once(client):
+    res = await client.post(
+        "/api/media-library/tags",
+        json={"name": "nudes", "color": "#8b5cf6"},
+    )
+    assert res.status_code == 201
+    tag_id = res.json()["id"]
+
+    paths = ["image/a.png", "image/b.png", "image/c.png"]
+    res = await client.post(
+        "/api/media-library/items/bulk/tags",
+        json={"tag_id": tag_id, "relative_paths": paths},
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body == {"tag_id": tag_id, "added_count": 3, "requested_count": 3}
+
+    # Every item now carries the tag, and the tag lists all three items.
+    for path in paths:
+        res = await client.get(f"/api/media-library/items/{path}/tags")
+        assert [t["id"] for t in res.json()["tags"]] == [tag_id]
+    res = await client.get(f"/api/media-library/tags/{tag_id}/items")
+    assert sorted(res.json()) == paths
+
+    # A repeat call is a no-op: items that already carry the tag are skipped.
+    res = await client.post(
+        "/api/media-library/items/bulk/tags",
+        json={"tag_id": tag_id, "relative_paths": paths},
+    )
+    assert res.status_code == 200
+    assert res.json()["added_count"] == 0
+
+    # Unknown tag IDs are refused, and an empty path list fails validation.
+    res = await client.post(
+        "/api/media-library/items/bulk/tags",
+        json={"tag_id": "no-such-tag", "relative_paths": paths},
+    )
+    assert res.status_code == 404
+    res = await client.post(
+        "/api/media-library/items/bulk/tags",
+        json={"tag_id": tag_id, "relative_paths": []},
+    )
+    assert res.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_bulk_add_tag_refuses_nsfw_flag(client):
+    # The nsfw tag is a per-item visibility flag (D79), never a bulk
+    # category: the bulk route refuses it even though the tag exists.
+    res = await client.post(
+        "/api/media-library/tags",
+        json={"name": "nsfw", "color": "#ef4444"},
+    )
+    assert res.status_code == 201
+    tag_id = res.json()["id"]
+
+    res = await client.post(
+        "/api/media-library/items/bulk/tags",
+        json={"tag_id": tag_id, "relative_paths": ["image/a.png"]},
+    )
+    assert res.status_code == 400
+
+
 # ---------------------------------------------------------------------------
 # Trash (soft delete) + 30-day retention
 # ---------------------------------------------------------------------------

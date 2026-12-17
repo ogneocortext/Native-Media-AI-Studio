@@ -429,6 +429,7 @@ POST /api/mcp/validate-tool
 POST /api/media-library/collections
 POST /api/media-library/collections/{collection_id}/items
 POST /api/media-library/favorites/{relative_path}
+POST /api/media-library/items/bulk/tags
 POST /api/media-library/items/{relative_path}/tags/{tag_id}
 POST /api/media-library/tags
 POST /api/media-library/trash

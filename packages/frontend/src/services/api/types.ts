@@ -1360,6 +1360,12 @@ export interface SetItemTagsRequest {
   tag_ids: string[];
 }
 
+export interface BulkAddTagResponse {
+  tag_id: string;
+  added_count: number;
+  requested_count: number;
+}
+
 export interface MoveToTrashRequest {
   relative_path: string;
 }

@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   addItemToCollection,
   addItemTag,
+  bulkAddItemTag,
   createCollection,
   createTag,
   deleteCollection,
@@ -32,6 +33,7 @@ import {
   setItemTags as setMediaItemTags,
   toggleMediaFavorite,
   updateCollection,
+  type BulkAddTagResponse,
   type Collection,
   type Tag,
   type TrashItem,
@@ -64,6 +66,7 @@ export interface MediaLibraryOrg {
   loadItemCollections: (relativePath: string) => Promise<void>;
   createTag: (name: string, color?: string) => Promise<Tag>;
   addTagToItem: (relativePath: string, tagId: string) => Promise<void>;
+  bulkAddTagToItems: (tagId: string, relativePaths: string[]) => Promise<BulkAddTagResponse>;
   removeTagFromItem: (relativePath: string, tagId: string) => Promise<void>;
   setTagsForItem: (relativePath: string, tagIds: string[]) => Promise<void>;
   loadItemTags: (relativePath: string) => Promise<void>;
@@ -253,6 +256,27 @@ export function useMediaLibrary(): MediaLibraryOrg {
     [tagsById],
   );
 
+  const bulkAddTagToItems = useCallback(
+    async (tagId: string, relativePaths: string[]) => {
+      const result = await bulkAddItemTag(tagId, relativePaths);
+      const tag = tagsById.get(tagId);
+      if (tag) {
+        setItemTags((prev) => {
+          const next = new Map(prev);
+          for (const path of relativePaths) {
+            const items = next.get(path) ?? [];
+            if (!items.some((t) => t.id === tagId)) {
+              next.set(path, [...items, tag]);
+            }
+          }
+          return next;
+        });
+      }
+      return result;
+    },
+    [tagsById],
+  );
+
   const removeTagFromItemById = useCallback(async (relativePath: string, tagId: string) => {
     await removeItemTag(relativePath, tagId);
     setItemTags((prev) => {
@@ -336,6 +360,7 @@ export function useMediaLibrary(): MediaLibraryOrg {
     loadItemCollections,
     createTag: createNewTag,
     addTagToItem: addTagToItemById,
+    bulkAddTagToItems,
     removeTagFromItem: removeTagFromItemById,
     setTagsForItem,
     loadItemTags,

@@ -130,6 +130,17 @@ class BulkTagsRequest(BaseModel):
     tag_ids: list[str]
 
 
+class BulkAddTagRequest(BaseModel):
+    tag_id: str
+    relative_paths: list[str] = Field(..., min_length=1)
+
+
+class BulkAddTagResponse(BaseModel):
+    tag_id: str
+    added_count: int
+    requested_count: int
+
+
 class TrashItemResponse(BaseModel):
     relative_path: str
     file_type: str
@@ -334,6 +345,31 @@ async def create_tag_endpoint(body: TagBase) -> TagResponse:
     """Create a tag (idempotent by name)."""
     created = get_or_create_tag(body.name, body.color)
     return TagResponse(**created)
+
+
+@router.post("/items/bulk/tags", response_model=BulkAddTagResponse)
+async def bulk_add_item_tag(body: BulkAddTagRequest) -> BulkAddTagResponse:
+    """Assign one tag to many items in a single call.
+
+    Backs the library bulk bar: the owner selects a page of items, types a
+    tag name, and every selected item gets it, instead of opening each
+    item's inspector. Items that already carry the tag are skipped, so a
+    repeat call adds nothing. The ``nsfw`` tag is refused here on purpose
+    (D79): it is a visibility flag the owner sets one item at a time in
+    the inspector, never a bulk category.
+    """
+    tag = next((t for t in list_tags() if t["id"] == body.tag_id), None)
+    if tag is None:
+        raise HTTPException(status_code=404, detail="Tag not found")
+    if tag["name"].lower() == NSFW_TAG_NAME:
+        raise HTTPException(
+            status_code=400,
+            detail="The nsfw tag is a per-item visibility flag; set it from the inspector",
+        )
+    added = sum(1 for path in body.relative_paths if add_tag_to_item(path, body.tag_id))
+    return BulkAddTagResponse(
+        tag_id=body.tag_id, added_count=added, requested_count=len(body.relative_paths)
+    )
 
 
 @router.get("/tags/{tag_id}/items", response_model=list[str])

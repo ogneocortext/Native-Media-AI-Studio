@@ -131,6 +131,7 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
     loadItemCollections,
     createTag,
     addTagToItem,
+    bulkAddTagToItems,
     removeTagFromItem,
     loadItemTags,
     moveToTrash,
@@ -433,6 +434,35 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
       void refetchOrg();
     },
     [toggleFavorite, refetchOrg],
+  );
+
+  const [bulkTagging, setBulkTagging] = useState(false);
+
+  const handleBulkAddTag = useCallback(
+    async (name: string) => {
+      const trimmed = name.trim();
+      if (!trimmed || selectedPaths.size === 0) return;
+      setBulkTagging(true);
+      try {
+        let tag = tags.find((t) => t.name === trimmed);
+        tag ??= await createTag(trimmed);
+        const result = await bulkAddTagToItems(tag.id, Array.from(selectedPaths));
+        void refetchOrg();
+        if (result.added_count > 0) {
+          showToast(
+            `Tagged ${result.added_count} item${result.added_count === 1 ? "" : "s"} as "${tag.name}"`,
+            "success",
+          );
+        } else {
+          showToast(`Every selected item already has the "${tag.name}" tag`, "warning");
+        }
+      } catch (e) {
+        showToast(e instanceof Error ? e.message : "Bulk tagging failed", "error");
+      } finally {
+        setBulkTagging(false);
+      }
+    },
+    [tags, createTag, bulkAddTagToItems, selectedPaths, refetchOrg],
   );
 
   const handleAddTagByName = useCallback(
@@ -808,6 +838,10 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
                 void handleBulkDeleteSelected();
               }}
               isDeleting={isOperating}
+              onAddTag={(name) => {
+                void handleBulkAddTag(name);
+              }}
+              isTagging={bulkTagging}
             />
           ) : (
             <>
