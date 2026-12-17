@@ -51,6 +51,12 @@ def progress(prompt_id: str, value: int, max_steps: int) -> dict:
     }
 
 
+def progress_no_prompt_id(value: int, max_steps: int) -> dict:
+    """ComfyUI's real progress ws messages omit ``prompt_id``; the cache must
+    attribute them to the most recently seen prompt (_current_prompt_id)."""
+    return {"type": "progress", "data": {"value": value, "max": max_steps, "node": "3"}}
+
+
 class TestParsePreviewBinary:
     def test_classic_jpeg_frame(self):
         parsed = parse_preview_binary(classic_frame(1, JPEG_BYTES))
@@ -137,6 +143,14 @@ class TestPreviewStreamCache:
         frame = cache.get_frame("p-1")
         assert frame is not None
         assert frame["done"] is True
+
+    def test_progress_without_prompt_id_attributes_to_current_prompt(self):
+        """Real ComfyUI progress ws messages omit prompt_id; they must be
+        attributed to the prompt set by the preceding execution_start."""
+        cache = PreviewStreamCache()
+        cache.handle_text({"type": "execution_start", "data": {"prompt_id": "p-1"}})
+        cache.handle_text(progress_no_prompt_id(5, 20))
+        assert cache.get_progress("p-1") == (5, 20)
 
     def test_progress_without_steps_is_not_reported(self):
         cache = PreviewStreamCache()

@@ -756,7 +756,7 @@ class PreviewStreamCache:
         data = payload.get("data")
         if not isinstance(data, dict):
             return
-        prompt_id = data.get("prompt_id")
+        prompt_id = data.get("prompt_id") or self._current_prompt_id
         if not prompt_id:
             return
         prompt_id = str(prompt_id)
