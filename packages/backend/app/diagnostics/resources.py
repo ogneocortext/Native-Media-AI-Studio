@@ -23,6 +23,7 @@ from ..core.gpu import (
     parse_smi_power,
     trim_cmdline_for_display,
 )
+from ..queue.manager import queue_manager
 from ..sse.handler import sse_manager
 
 logger = logging.getLogger(__name__)
@@ -1352,6 +1353,11 @@ def prunes_due(due_at: float, now: float | None = None) -> bool:
     return (time.monotonic() if now is None else now) >= due_at
 
 
+# Resource monitoring intervals: sparse when idle, frequent during workloads.
+_RESOURCE_MONITOR_IDLE_INTERVAL: float = 60.0  # 60s when no heavy job running
+_RESOURCE_MONITOR_HEAVY_INTERVAL: float = 5.0  # 5s during heavy GPU workloads
+
+
 async def resource_monitoring_loop(interval_seconds: float = 30.0):
     """
     Background loop that monitors resources and broadcasts warnings.
@@ -1448,4 +1454,23 @@ async def resource_monitoring_loop(interval_seconds: float = 30.0):
         except Exception as e:
             logger.error(f"Error in resource monitoring loop: {e}")
 
-        await asyncio.sleep(interval_seconds)
+        # Dynamic interval: frequent during GPU workloads, sparse when idle.
+        running_job = queue_manager._running_job
+        heavy = False
+        if running_job is not None:
+            job_type = running_job.job_type
+            job_type_value = job_type.value if hasattr(job_type, "value") else str(job_type)
+            heavy = job_type_value in {
+                "music_video",
+                "music_video_preview",
+                "narrative_video",
+                "scene_render",
+                "comfyui_workflow",
+                "remotion_render",
+                "visualizer",
+                "storyboard_generation",
+            }
+        current_interval = (
+            _RESOURCE_MONITOR_HEAVY_INTERVAL if heavy else _RESOURCE_MONITOR_IDLE_INTERVAL
+        )
+        await asyncio.sleep(current_interval)

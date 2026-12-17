@@ -38,6 +38,10 @@ _HEAVY_HEALTH_INTERVAL: float = 5.0  # 5s during heavy jobs
 _VRAM_WATCHDOG_IDLE_INTERVAL: float = 60.0  # 60s when no heavy job is running
 _VRAM_WATCHDOG_HEAVY_INTERVAL: float = 10.0  # 10s during heavy GPU workloads
 
+# Adapter health check intervals: sparse when idle, frequent during workloads.
+_ADAPTER_HEALTH_IDLE_INTERVAL: float = 60.0  # 60s when no heavy job is running
+_ADAPTER_HEALTH_HEAVY_INTERVAL: float = 5.0  # 5s during heavy GPU workloads
+
 # Job types considered "heavy" (resource-intensive)
 _HEAVY_JOB_TYPES: set = {
     "music_video",
@@ -169,10 +173,10 @@ async def health_broadcast_loop():
 async def adapter_health_loop():
     """Background loop that checks adapter health without blocking startup.
 
-    Runs every 30 seconds. ComfyUI (and other optional services) may be
-    offline when the backend starts; this loop keeps their status current
-    without delaying the backend becoming available. The frontend can start
-    services on demand via POST /api/services/comfyui/start etc.
+    Runs on a dynamic interval: every 5s during heavy GPU workloads, every
+    60s when idle. Adapter health rarely changes when nothing is running, so
+    polling every 30s while idle just generates repeated HTTP probes and log
+    noise for offline services (e.g. Atomic Chat, Ollama).
     """
     while True:
         try:
@@ -185,13 +189,21 @@ async def adapter_health_loop():
                 )
         except Exception as e:
             structured_logger.warning("adapter.health_check_failed", error=str(e))
-        await asyncio.sleep(30.0)
+        current_interval = (
+            _ADAPTER_HEALTH_HEAVY_INTERVAL if _heavy_job_running else _ADAPTER_HEALTH_IDLE_INTERVAL
+        )
+        await asyncio.sleep(current_interval)
 
 
 _COMFYUI_IMAGE_SYNC_INTERVAL = 30.0
 _COMFYUI_IMAGE_SYNC_SETTLE_SECONDS = 3.0
 _COMFYUI_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
 _COMFYUI_IMAGE_PREFIX = "NativeMediaAI_"
+
+# ComfyUI output sync intervals: frequent when ComfyUI is online/active,
+# sparse when offline or idle.
+_COMFYUI_OUTPUT_ONLINE_INTERVAL: float = 10.0  # 10s when ComfyUI is healthy
+_COMFYUI_OUTPUT_OFFLINE_INTERVAL: float = 60.0  # 60s when ComfyUI is offline
 
 
 def _copy_sidecar_for_image(src: Path, dest_dir: Path) -> bool:
@@ -272,7 +284,17 @@ async def comfyui_output_sync_loop():
             raise
         except Exception as e:
             structured_logger.error("comfyui.output_sync_error", error=str(e))
-        await asyncio.sleep(_COMFYUI_IMAGE_SYNC_INTERVAL)
+        # Dynamic interval: poll frequently when ComfyUI is online (images
+        # may be landing at any time), sparsely when offline (nothing new
+        # will appear until it comes back).
+        comfyui_adapter = adapter_registry.get_adapter("comfyui")
+        comfyui_online = (
+            comfyui_adapter is not None and comfyui_adapter.get_status().value == "healthy"
+        )
+        current_interval = (
+            _COMFYUI_OUTPUT_ONLINE_INTERVAL if comfyui_online else _COMFYUI_OUTPUT_OFFLINE_INTERVAL
+        )
+        await asyncio.sleep(current_interval)
 
 
 # Supervised background task manager

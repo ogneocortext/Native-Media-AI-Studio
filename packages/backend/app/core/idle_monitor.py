@@ -31,8 +31,10 @@ logger = logging.getLogger(__name__)
 
 # Default idle timeout: 15 minutes in seconds
 IDLE_TIMEOUT_SECONDS = 15 * 60
-# Check interval: every 60 seconds
-CHECK_INTERVAL_SECONDS = 60
+# Check interval: every 60 seconds when adapters are connected,
+# every 5 minutes when none are connected (nothing to unload).
+CHECK_INTERVAL_CONNECTED_SECONDS = 60
+CHECK_INTERVAL_DISCONNECTED_SECONDS = 300
 
 
 class IdleMonitor:
@@ -50,9 +52,10 @@ class IdleMonitor:
         self._running = True
         self._task = asyncio.create_task(self._monitor_loop())
         logger.info(
-            "Idle monitor started (timeout=%ds, check=%ds)",
+            "Idle monitor started (timeout=%ds, check=%ds/%ds)",
             IDLE_TIMEOUT_SECONDS,
-            CHECK_INTERVAL_SECONDS,
+            CHECK_INTERVAL_CONNECTED_SECONDS,
+            CHECK_INTERVAL_DISCONNECTED_SECONDS,
         )
 
     async def stop(self) -> None:
@@ -68,13 +71,30 @@ class IdleMonitor:
         logger.info("Idle monitor stopped")
 
     async def _monitor_loop(self) -> None:
-        """Main monitor loop: check all adapters every CHECK_INTERVAL_SECONDS."""
+        """Main monitor loop: check all adapters on a dynamic interval.
+
+        Checks every 60s when any adapter is connected (something could go
+        idle), every 300s when none are connected (nothing to unload).
+        """
         while self._running:
             try:
                 await self._check_idle_adapters()
             except Exception as e:
                 logger.error("Idle monitor check failed: %s", e)
-            await asyncio.sleep(CHECK_INTERVAL_SECONDS)
+            # Dynamic interval based on whether any adapter is connected.
+            adapters = adapter_registry.get_all_adapters()
+            connected = any(
+                isinstance(a, BaseAdapter)
+                and not a.is_mock_mode()
+                and a.get_status().value == "connected"
+                for a in adapters.values()
+            )
+            interval = (
+                CHECK_INTERVAL_CONNECTED_SECONDS
+                if connected
+                else CHECK_INTERVAL_DISCONNECTED_SECONDS
+            )
+            await asyncio.sleep(interval)
 
     async def _check_idle_adapters(self) -> None:
         """Check all adapters and unload any that are idle too long."""
