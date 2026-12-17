@@ -36,7 +36,7 @@ _SIDECAR_IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")
 # stems, packages-output, ...). Quarantine holding pens are excluded by
 # prefix.
 _SCAN_EXCLUDE_DIRS = frozenset({
-    "agent-state", "anime-tests", "audio_analysis", "beat_data",
+    "agent-state", "audio_analysis", "beat_data",
     "benchmarks", "cache", "fingerprints", "image-tests",
     "interaction-audit", "kb-context-cache", "kb-embed-cache", "logs",
     "metadata", "qa", "runtime", "scratch", "screenshots", "setup-env",
@@ -376,6 +376,7 @@ def _image_dimensions(
             _dimensions_cache.clear()
         _dimensions_cache[key] = result
     return result
+
 
 def _scan_file(
     file_path: Path,
