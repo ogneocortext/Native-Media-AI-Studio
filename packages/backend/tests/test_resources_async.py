@@ -381,6 +381,10 @@ async def test_persistent_warning_broadcasts_at_most_twice_per_episode():
     level-change check never saw a match and the 60s throttle was dead code.
     Now a warning episode emits at most `_max_broadcasts_per_episode`
     notifications, then stays silent until the resource recovers.
+
+    This exercises the generic path with a memory warning: since
+    T-PLT-215, disk warnings follow their own persisted hourly cap and
+    are covered by the disk tests below.
     """
     from app.diagnostics import resources as resources_mod
 
@@ -389,11 +393,11 @@ async def test_persistent_warning_broadcasts_at_most_twice_per_episode():
     monitor._broadcast_interval_seconds = 0.0
 
     warning = {
-        "type": "disk",
+        "type": "memory",
         "level": "warning",
-        "message": "Disk space low: 87.0% used",
+        "message": "System memory high: 87.0% used",
         "current_value": 87.0,
-        "threshold": 85.0,
+        "threshold": 80.0,
         "unit": "percent",
     }
 
@@ -494,3 +498,120 @@ async def test_broadcast_cooldown_suppresses_repeats_within_five_minutes():
     disk_alerts = [e for e in emitted if e.resource_type == "disk"]
     assert len(memory_alerts) == 2, f"expected 2 memory alerts, got {len(memory_alerts)}"
     assert len(disk_alerts) == 1, f"expected 1 disk alert, got {len(disk_alerts)}"
+
+
+# ---------------------------------------------------------------------------
+# T-PLT-215: disk alert policy - hysteresis band + persisted hourly cap.
+# Owner, 2026-12-16: the low-storage bell "pops off way more often than
+# I'd like it to." Two causes: the episode reset on any one-check dip
+# under the warning line (a drive hovering at 85% re-armed the alert
+# constantly), and all broadcast state was in memory, so every backend
+# restart handed back a fresh allowance.
+# ---------------------------------------------------------------------------
+
+
+def _disk_warning(level: str, value: float) -> dict:
+    return {
+        "type": "disk",
+        "level": level,
+        "message": f"Disk space {'critical' if level == 'critical' else 'low'}: {value:.1f}% used",
+        "current_value": value,
+        "threshold": 95.0 if level == "critical" else 85.0,
+        "unit": "percent",
+    }
+
+
+@pytest.mark.asyncio
+async def test_disk_hysteresis_band_holds_the_episode():
+    """Inside the band (warning line minus hysteresis) the episode
+    continues; only a drop below the band ends it, and the band alone
+    never starts an episode."""
+    from types import SimpleNamespace
+
+    from app.diagnostics import resources as resources_mod
+
+    monitor = ResourceMonitor()
+    percents = iter([86.0, 84.0, 81.9, 84.0, 96.0, 84.0, 80.0])
+
+    def fake_usage(_path):
+        return SimpleNamespace(percent=next(percents))
+
+    with patch.object(resources_mod.psutil, "disk_usage", side_effect=fake_usage):
+        first = await monitor.check_disk()
+        in_band = await monitor.check_disk()
+        recovered = await monitor.check_disk()
+        band_alone = await monitor.check_disk()
+        critical = await monitor.check_disk()
+        band_after_critical = await monitor.check_disk()
+        deep_recovery = await monitor.check_disk()
+
+    assert first is not None and first["level"] == "warning"
+    assert in_band is not None and in_band["level"] == "warning", (
+        "84% is inside the hysteresis band: the episode must continue"
+    )
+    assert recovered is None, "81.9% is below the band: the episode must end"
+    assert band_alone is None, "the band alone must not start an episode"
+    assert critical is not None and critical["level"] == "critical"
+    assert band_after_critical is not None and band_after_critical["level"] == "warning"
+    assert deep_recovery is None
+
+
+@pytest.mark.asyncio
+async def test_disk_hourly_cap_survives_a_restart(tmp_path):
+    """One disk broadcast per hour, and the allowance lives in the state
+    file: a fresh monitor (a backend restart) must not re-alert."""
+    from app.diagnostics import resources as resources_mod
+
+    state = tmp_path / "resource-monitor-state.json"
+    emitted = []
+
+    async def fake_emit(data):
+        emitted.append(data)
+
+    clock = {"t": 100_000.0}
+    with patch.object(resources_mod.event_bus, "emit_resource_warning", new=fake_emit), \
+            patch("time.time", lambda: clock["t"]):
+        first = ResourceMonitor(state_path=state)
+        await first.broadcast_warnings([_disk_warning("warning", 87.0)])
+        clock["t"] += 600.0
+        await first.broadcast_warnings([_disk_warning("warning", 87.5)])
+        # Simulated backend restart: new monitor, same state file.
+        clock["t"] += 600.0
+        restarted = ResourceMonitor(state_path=state)
+        await restarted.broadcast_warnings([_disk_warning("warning", 88.0)])
+        assert len(emitted) == 1, f"expected 1 disk alert within the hour, got {len(emitted)}"
+        # An hour after the first broadcast, the next one may go out.
+        clock["t"] = 100_000.0 + 3601.0
+        await restarted.broadcast_warnings([_disk_warning("warning", 88.0)])
+
+    assert len(emitted) == 2, f"expected a second alert after the hour, got {len(emitted)}"
+
+
+@pytest.mark.asyncio
+async def test_disk_critical_escalation_breaks_the_cap_once(tmp_path):
+    """A rise to CRITICAL is new information: it broadcasts inside the
+    hour, then the cap restarts from that broadcast."""
+    from app.diagnostics import resources as resources_mod
+
+    state = tmp_path / "resource-monitor-state.json"
+    emitted = []
+
+    async def fake_emit(data):
+        emitted.append(data)
+
+    clock = {"t": 200_000.0}
+    with patch.object(resources_mod.event_bus, "emit_resource_warning", new=fake_emit), \
+            patch("time.time", lambda: clock["t"]):
+        monitor = ResourceMonitor(state_path=state)
+        await monitor.broadcast_warnings([_disk_warning("warning", 87.0)])
+        clock["t"] += 60.0
+        await monitor.broadcast_warnings([_disk_warning("critical", 96.0)])
+        clock["t"] += 60.0
+        await monitor.broadcast_warnings([_disk_warning("critical", 96.5)])
+        clock["t"] += 60.0
+        await monitor.broadcast_warnings([_disk_warning("warning", 90.0)])
+
+    assert len(emitted) == 2, (
+        f"expected warning + one critical breakthrough, got {len(emitted)}"
+    )
+    assert emitted[1].level == "critical"

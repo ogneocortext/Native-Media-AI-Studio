@@ -4,12 +4,14 @@ Monitors VRAM, system memory, and disk usage, broadcasting warnings via SSE.
 """
 
 import asyncio
+import json
 import logging
 import operator
 import re
 import time
 from dataclasses import dataclass
 from enum import StrEnum
+from pathlib import Path
 from typing import Any, ClassVar
 
 import psutil
@@ -124,6 +126,11 @@ class ResourceThresholds:
     # Disk thresholds (percentage)
     disk_warning: float = 85.0
     disk_critical: float = 95.0
+    # Hysteresis band (percentage points): once the disk warns, its
+    # episode ends only when usage falls this far below the warning
+    # line, so a drive hovering at the line cannot reset the episode
+    # (and its broadcast budget) by dipping under it for one check.
+    disk_hysteresis: float = 3.0
 
     # VRAM thresholds (percentage) - for GTX 1070 Ti with 8GB
     # High VRAM usage alone is often just desktop compositor + driver caching;
@@ -146,8 +153,25 @@ class ResourceMonitor:
     Implements system.resource_warning per Guidelines.md section 3.2.
     """
 
-    def __init__(self, thresholds: ResourceThresholds | None = None):
+    def __init__(
+        self,
+        thresholds: ResourceThresholds | None = None,
+        state_path: Path | None = None,
+    ):
         self.thresholds = thresholds or ResourceThresholds()
+        # Disk alerts run their own policy (owner rule, 2026-12-16): at
+        # most one broadcast per hour, with the last broadcast time and
+        # level persisted so a backend restart does not hand back a
+        # fresh allowance. A rise to CRITICAL is new information and
+        # breaks the cap once; the hour restarts from that broadcast.
+        # state_path=None keeps the state in memory only (tests and
+        # ad-hoc monitors); the app singleton passes the real path.
+        self._disk_state_path = state_path
+        self._disk_hourly_cap_seconds = 3600.0
+        self._disk_last_broadcast_at = 0.0
+        self._disk_last_level: WarningLevel | None = None
+        self._disk_episode_active = False
+        self._load_disk_state()
         self._last_warnings: dict[ResourceType, WarningLevel] = {}
         self._last_broadcast_time: dict[ResourceType, float] = {}
         # Owner rule (2026-12-08): while a resource sits above its
@@ -233,6 +257,99 @@ class ResourceMonitor:
             }
         return None
 
+    def _load_disk_state(self) -> None:
+        """Load the persisted disk-alert state, if a state path is set.
+
+        A missing or corrupt file means no recent alert is on record,
+        which is the safe default: the next genuine warning may fire.
+        """
+        if self._disk_state_path is None:
+            return
+        try:
+            data = json.loads(self._disk_state_path.read_text(encoding="utf-8"))
+            self._disk_last_broadcast_at = float(data.get("last_broadcast_at", 0.0))
+            level = data.get("last_level")
+            self._disk_last_level = WarningLevel(level) if level else None
+        except Exception:
+            pass
+
+    def _save_disk_state(self) -> None:
+        """Persist the disk-alert state (temp file + rename, so a crash
+        mid-write cannot leave a torn file behind)."""
+        if self._disk_state_path is None:
+            return
+        try:
+            self._disk_state_path.parent.mkdir(parents=True, exist_ok=True)
+            payload = json.dumps(
+                {
+                    "last_broadcast_at": self._disk_last_broadcast_at,
+                    "last_level": self._disk_last_level.value
+                    if self._disk_last_level
+                    else None,
+                }
+            )
+            tmp = self._disk_state_path.with_suffix(".tmp")
+            tmp.write_text(payload, encoding="utf-8")
+            tmp.replace(self._disk_state_path)
+        except Exception as e:
+            logger.warning(f"Failed to persist disk alert state: {e}")
+
+    async def _emit_warning(self, warning: dict[str, Any]) -> None:
+        """Emit one resource warning on the event bus and log it."""
+        await event_bus.emit_resource_warning(
+            ResourceEventData(
+                resource_type=warning["type"],
+                level=warning["level"],
+                message=warning["message"],
+                current_value=warning["current_value"],
+                threshold=warning["threshold"],
+                unit=warning.get("unit", "percent"),
+                details=warning.get("details"),
+            )
+        )
+        logger.warning(f"Resource warning broadcast: {warning['message']}")
+
+    async def _maybe_broadcast_disk(self, warning: dict[str, Any], now: float) -> None:
+        """Broadcast a disk warning under the persisted hourly cap.
+
+        At most one disk broadcast per ``_disk_hourly_cap_seconds``; the
+        last broadcast time and level live in the state file, so the cap
+        survives backend restarts. A rise to CRITICAL breaks the cap
+        once (a fuller disk is new information); the hour then restarts
+        from that broadcast.
+        """
+        level = WarningLevel(warning["level"])
+        escalated = (
+            level == WarningLevel.CRITICAL
+            and self._disk_last_level != WarningLevel.CRITICAL
+        )
+        if (
+            not escalated
+            and self._disk_last_broadcast_at > 0.0
+            and now - self._disk_last_broadcast_at < self._disk_hourly_cap_seconds
+        ):
+            return
+        await self._emit_warning(warning)
+        self._disk_last_broadcast_at = now
+        self._disk_last_level = level
+        self._save_disk_state()
+    def _disk_level(self, percent: float) -> WarningLevel | None:
+        """The disk warning level for a usage percent, with hysteresis.
+
+        Above the critical or warning line the level is direct. Inside
+        the hysteresis band (warning line minus ``disk_hysteresis``) an
+        active episode continues at WARNING, so a one-check dip under
+        the line cannot end the episode; the band alone never starts
+        one.
+        """
+        if percent >= self.thresholds.disk_critical:
+            return WarningLevel.CRITICAL
+        if percent >= self.thresholds.disk_warning:
+            return WarningLevel.WARNING
+        recovery = self.thresholds.disk_warning - self.thresholds.disk_hysteresis
+        if self._disk_episode_active and percent >= recovery:
+            return WarningLevel.WARNING
+        return None
     async def check_disk(self) -> dict[str, Any] | None:
         """Check disk usage on the drive holding the project outputs."""
         try:
@@ -241,24 +358,27 @@ class ResourceMonitor:
             disk = psutil.disk_usage(str(PROJECT_ROOT))
             percent = disk.percent
 
-            if percent >= self.thresholds.disk_critical:
-                return {
-                    "type": ResourceType.DISK,
-                    "level": WarningLevel.CRITICAL,
-                    "message": f"Disk space critical: {percent:.1f}% used",
-                    "current_value": percent,
-                    "threshold": self.thresholds.disk_critical,
-                    "unit": "percent",
-                }
-            elif percent >= self.thresholds.disk_warning:
-                return {
-                    "type": ResourceType.DISK,
-                    "level": WarningLevel.WARNING,
-                    "message": f"Disk space low: {percent:.1f}% used",
-                    "current_value": percent,
-                    "threshold": self.thresholds.disk_warning,
-                    "unit": "percent",
-                }
+            level = self._disk_level(percent)
+
+            if level is None:
+                self._disk_episode_active = False
+                return None
+
+            self._disk_episode_active = True
+            critical = level == WarningLevel.CRITICAL
+            word = "critical" if critical else "low"
+            return {
+                "type": ResourceType.DISK,
+                "level": level,
+                "message": f"Disk space {word}: {percent:.1f}% used",
+                "current_value": percent,
+                "threshold": (
+                    self.thresholds.disk_critical
+                    if critical
+                    else self.thresholds.disk_warning
+                ),
+                "unit": "percent",
+            }
         except Exception as e:
             logger.warning(f"Failed to check disk usage: {e}")
 
@@ -1137,7 +1257,8 @@ class ResourceMonitor:
         stream of them. Non-critical levels are additionally capped at
         ``_max_broadcasts_per_episode`` notifications per warning episode.
         Episode state resets when the resource stops warning, so a fresh
-        episode notifies again.
+        episode notifies again. Disk warnings are the exception: they
+        follow the persisted hourly cap in ``_maybe_broadcast_disk``.
         """
         import time as _time
 
@@ -1146,6 +1267,11 @@ class ResourceMonitor:
         for warning in warnings:
             resource_type = warning["type"]
             level = warning["level"]
+            if resource_type == ResourceType.DISK:
+                # Disk runs its own hourly-cap policy; the generic
+                # episode cap and 5-minute throttle do not apply.
+                await self._maybe_broadcast_disk(warning, now)
+                continue
             last_level = self._last_warnings.get(resource_type)
             last_broadcast = self._last_broadcast_time.get(resource_type, 0.0)
             broadcast_count = self._broadcast_counts.get(resource_type, 0)
@@ -1164,19 +1290,7 @@ class ResourceMonitor:
             )
 
             if should_broadcast:
-                # Broadcast via event bus (reaches SSE + WS + any subscribers)
-                await event_bus.emit_resource_warning(
-                    ResourceEventData(
-                        resource_type=warning["type"],
-                        level=warning["level"],
-                        message=warning["message"],
-                        current_value=warning["current_value"],
-                        threshold=warning["threshold"],
-                        unit=warning.get("unit", "percent"),
-                        details=warning.get("details"),
-                    )
-                )
-                logger.warning(f"Resource warning broadcast: {warning['message']}")
+                await self._emit_warning(warning)
                 self._last_broadcast_time[resource_type] = now
                 self._broadcast_counts[resource_type] = broadcast_count + 1
 
@@ -1209,8 +1323,14 @@ class ResourceMonitor:
                 logger.debug("ResourceMonitor: NVML shutdown failed: %s", exc)
 
 
+def _default_disk_state_path() -> Path:
+    from ..core.config import PROJECT_ROOT
+
+    return PROJECT_ROOT / "storage" / "resource-monitor-state.json"
+
+
 # Global resource monitor instance
-resource_monitor = ResourceMonitor()
+resource_monitor = ResourceMonitor(state_path=_default_disk_state_path())
 
 # GPU telemetry retention policy.
 #
