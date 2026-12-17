@@ -17,6 +17,7 @@ paths) previously scattered across ``api/outputs.py``,
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 
@@ -64,12 +65,20 @@ def comfyui_dir() -> Path:
     """Return the ComfyUI install root.
 
     Resolution order:
-    1. Derived from ``config.comfyui_output_dir`` when it points inside a
+    1. ``COMFYUI_PROJECT_DIR`` environment variable, if set and points to a
+       directory containing ``main.py``.
+    2. Derived from ``config.comfyui_output_dir`` when it points inside a
        recognizable install (``<root>/output`` -> ``<root>``), validated by
        the presence of ``main.py``.
-    2. ``<repo root>/../ComfyUI`` (the standard sibling checkout).
+    3. ``<repo root>/../ComfyUI`` (the standard sibling checkout).
     """
     from .config import PROJECT_ROOT, config
+
+    env_dir = os.environ.get("COMFYUI_PROJECT_DIR")
+    if env_dir:
+        candidate = Path(env_dir)
+        if candidate.exists() and (candidate / "main.py").exists():
+            return candidate
 
     out = getattr(config, "comfyui_output_dir", None)
     if out:
