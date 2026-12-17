@@ -388,9 +388,7 @@ class AudioAnalyzer:
             runner_up_conf = round(key_scores[1][0], 3)
 
             chroma_frame_sec = 0.5
-            chroma_times = librosa.frames_to_time(
-                np.arange(chroma.shape[1]), sr=sr, hop_length=512
-            )
+            chroma_times = librosa.frames_to_time(np.arange(chroma.shape[1]), sr=sr, hop_length=512)
             chroma_edges = np.arange(0.0, dur + chroma_frame_sec, chroma_frame_sec)
             pc_frames: list[int] = []
             conf_frames: list[float] = []

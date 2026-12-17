@@ -15,7 +15,7 @@ HOOK = "tools/hooks/check-exec-command.py"
 
 CASES = [
     # --- must BLOCK ---
-    ('git commit -m "$(cat <<\'EOF\'\nmsg\nEOF\n)"', "heredoc"),
+    ("git commit -m \"$(cat <<'EOF'\nmsg\nEOF\n)\"", "heredoc"),
     ("python - <<'PY'\nprint(1)\nPY", "heredoc"),
     ("cat <<EOF > out.txt\nhello\nEOF", "heredoc"),
     ("git commit -m <<'MSG'\nsubject\nMSG", "heredoc"),
@@ -48,7 +48,7 @@ CASES = [
     ('python -c "print(1)\nprint(2)"', "inline-script"),
     ('node -e "const a=1\nconsole.log(a)"', "inline-script"),
     ('Set-Content f.md @"\n# Title\n"@', "expandable-herestring"),
-    ("$msg = @\"\nhello $name\n\"@\nSet-Content f.txt $msg", "expandable-herestring"),
+    ('$msg = @"\nhello $name\n"@\nSet-Content f.txt $msg', "expandable-herestring"),
     ("git push --force", "destructive"),
     ("git push -f origin main", "destructive"),
     ("git push origin main --force-with-lease", "destructive"),
@@ -60,24 +60,27 @@ CASES = [
     ("git restore --staged .", "destructive"),
     # --- must PASS ---
     ("git status", None),
-    ("git commit -m \"subject\" -m \"Co-authored-by: Devin\"", None),
-    ("git commit --message \"subject\"", None),
-    ("git commit --message=\"subject\"", None),
+    ('git commit -m "subject" -m "Co-authored-by: Devin"', None),
+    ('git commit --message "subject"', None),
+    ('git commit --message="subject"', None),
     ("git commit -F $env:TEMP\\msg.txt", None),
-    ("git commit -m \"subject\"\ngit push origin main", None),
+    ('git commit -m "subject"\ngit push origin main', None),
     ("git log --oneline -5", None),
     ("git push origin main", None),
-    ("git push --force-with-lease=false origin main", "destructive"),  # still force-ish flag? actually contains --force -> block
+    (
+        "git push --force-with-lease=false origin main",
+        "destructive",
+    ),  # still force-ish flag? actually contains --force -> block
     ("git clean -n", None),
     ("git checkout -b feature/x", None),
     ("git checkout main", None),
     ("git restore --staged file.py", None),
     ("pwsh -NoProfile -File scripts\\manage-servers.ps1 -Action status", None),
-    ("python -c \"print(1<<2)\"", None),
+    ('python -c "print(1<<2)"', None),
     ("python -c \"print('a<<b')\"", None),
-    ("python -c \"x = 1 << 3; print(x)\"", None),
+    ('python -c "x = 1 << 3; print(x)"', None),
     ("$x = 5; $y = $x << 1", None),
-    ("Write-Output \"result: $(1 + 2)\"", None),
+    ('Write-Output "result: $(1 + 2)"', None),
     ('echo "a << b"', None),
     ("echo 'x <<EOF y'", None),
     ("git grep 'pattern'", None),
@@ -87,15 +90,15 @@ CASES = [
     ("$env:FOO = 'bar'", None),
     ("Set-Content f.txt @'\nliteral $notExpanded\n'@", None),
     ('Write-Output "email me @"', None),
-    ("node -e \"console.log(1)\"", None),
+    ('node -e "console.log(1)"', None),
     ("python script.py", None),
-    ("python -c \"import sys; print(sys.argv)\"", None),
+    ('python -c "import sys; print(sys.argv)"', None),
     ("git diff HEAD~1..HEAD -- tools/", None),
     ("npm run build", None),
     ("pnpm --filter=x type-check", None),
     ("mkdir -p docs/scratch", None),
     ("cp a.txt b.txt", None),  # pwsh alias for Copy-Item — works
-    ("ls packages/", None),    # pwsh alias for Get-ChildItem — works
+    ("ls packages/", None),  # pwsh alias for Get-ChildItem — works
 ]
 
 
@@ -106,8 +109,8 @@ POSIX_CASES = [
     ("cat <<EOF > out.txt\nhello\nEOF", None),
     ("bash -lc 'ls -la'", None),
     ("find . -name '*.py' | xargs grep -l foo", None),
-    ("git commit -m \"line1\nline2\"", None),
-    ("python -c \"print(1)\nprint(2)\"", None),
+    ('git commit -m "line1\nline2"', None),
+    ('python -c "print(1)\nprint(2)"', None),
     ("powershell.exe -Command Get-Date", None),
     ("git push --force", "destructive"),
     ("git reset --hard HEAD~1", "destructive"),
@@ -139,10 +142,14 @@ def run_hook(command: str, *, posix: bool = False):
     if decision.get("decision") == "block":
         reason = decision.get("reason", "")
         for key, text in [
-            ("heredoc", "heredocs"), ("foreign-shell", "pwsh 7 is permitted"),
-            ("unix-util", "Unix utilities"), ("ps51", "PowerShell 5.1"),
-            ("commit-msg", "git commit -m"), ("inline-script", "python -c"),
-            ("expandable-herestring", "here-strings"), ("destructive", "Destructive git"),
+            ("heredoc", "heredocs"),
+            ("foreign-shell", "pwsh 7 is permitted"),
+            ("unix-util", "Unix utilities"),
+            ("ps51", "PowerShell 5.1"),
+            ("commit-msg", "git commit -m"),
+            ("inline-script", "python -c"),
+            ("expandable-herestring", "here-strings"),
+            ("destructive", "Destructive git"),
         ]:
             if text in reason:
                 return key
@@ -157,7 +164,9 @@ def main() -> int:
         status = "OK " if got == expected else "FAIL"
         if got != expected:
             failures.append((command, expected, got))
-        print(f"{status} expected={expected or 'pass':<22} got={got or 'pass':<22} cmd={command[:70]!r}")
+        print(
+            f"{status} expected={expected or 'pass':<22} got={got or 'pass':<22} cmd={command[:70]!r}"
+        )
     print(f"\n{len(CASES) - len(failures)}/{len(CASES)} passed")
 
     posix_failures = []
@@ -165,7 +174,9 @@ def main() -> int:
         got = run_hook(command, posix=True)
         if got != expected:
             posix_failures.append((command, expected, got))
-        print(f"{'OK ' if got == expected else 'FAIL'} [posix] expected={expected or 'pass':<22} got={got or 'pass':<22} cmd={command[:60]!r}")
+        print(
+            f"{'OK ' if got == expected else 'FAIL'} [posix] expected={expected or 'pass':<22} got={got or 'pass':<22} cmd={command[:60]!r}"
+        )
     total = len(CASES) + len(POSIX_CASES)
     failed = len(failures) + len(posix_failures)
     print(f"\n{total - failed}/{total} passed")

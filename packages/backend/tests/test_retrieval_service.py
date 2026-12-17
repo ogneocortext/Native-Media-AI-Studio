@@ -29,27 +29,42 @@ from app.services.retrieval_service import (
 def _build_index() -> RetrievalIndex:
     idx = RetrievalIndex()
     idx.add_chunk(
-        "c1", "docs/queue-manager.md", "Queue Manager", 0,
+        "c1",
+        "docs/queue-manager.md",
+        "Queue Manager",
+        0,
         "The queue manager handles job scheduling and resource allocation.",
         title_weight=4,
     )
     idx.add_chunk(
-        "c2", "docs/ollama-setup.md", "Ollama Setup", 0,
+        "c2",
+        "docs/ollama-setup.md",
+        "Ollama Setup",
+        0,
         "Ollama runs local LLMs on the GPU with automatic model download.",
         title_weight=4,
     )
     idx.add_chunk(
-        "c3", "docs/vram-guide.md", "VRAM Guide", 0,
+        "c3",
+        "docs/vram-guide.md",
+        "VRAM Guide",
+        0,
         "GTX 1070 Ti has 8 GB VRAM; Pascal cards use fp16 only.",
         title_weight=4,
     )
     idx.add_chunk(
-        "c4", "docs/comfyui-workflow.md", "ComfyUI Workflow", 0,
+        "c4",
+        "docs/comfyui-workflow.md",
+        "ComfyUI Workflow",
+        0,
         "ComfyUI workflows use a node-based graph for image generation.",
         title_weight=4,
     )
     idx.add_chunk(
-        "c5", "docs/audio-pipeline.md", "Audio Pipeline", 0,
+        "c5",
+        "docs/audio-pipeline.md",
+        "Audio Pipeline",
+        0,
         "The audio pipeline separates stems and applies enhancement filters.",
         title_weight=4,
     )
@@ -86,11 +101,11 @@ class TestRerankUnavailable:
 
     async def test_rerank_never_returns_empty_on_failure(self, monkeypatch, caplog):
         """Even if _rerank_cross_encoder raises, we degrade, not return []."""
+
         def boom(query, candidates):
             raise RuntimeError("model exploded")
-        monkeypatch.setattr(
-            "app.services.retrieval_service._rerank_cross_encoder", boom
-        )
+
+        monkeypatch.setattr("app.services.retrieval_service._rerank_cross_encoder", boom)
         idx = _build_index()
         with caplog.at_level("WARNING"):
             result = await idx.rerank("queue", [("c1", "t1"), ("c2", "t2")])
@@ -108,16 +123,11 @@ class TestRerankAvailable:
     def _mock_reranker(self, monkeypatch):
         def fake_rerank(query, candidates):
             # Relevance = 1.0 if "queue" in text, else 0.1
-            scored = [
-                (cid, 1.0 if "queue" in text.lower() else 0.1)
-                for cid, text in candidates
-            ]
+            scored = [(cid, 1.0 if "queue" in text.lower() else 0.1) for cid, text in candidates]
             scored.sort(key=lambda kv: -kv[1])
             return scored
 
-        monkeypatch.setattr(
-            "app.services.retrieval_service._rerank_cross_encoder", fake_rerank
-        )
+        monkeypatch.setattr("app.services.retrieval_service._rerank_cross_encoder", fake_rerank)
 
     @pytest_asyncio.fixture
     async def idx(self):
@@ -150,16 +160,11 @@ class TestHybridSearch:
     @pytest.fixture(autouse=True)
     def _mock_reranker(self, monkeypatch):
         def fake_rerank(query, candidates):
-            scored = [
-                (cid, 1.0 if "queue" in text.lower() else 0.1)
-                for cid, text in candidates
-            ]
+            scored = [(cid, 1.0 if "queue" in text.lower() else 0.1) for cid, text in candidates]
             scored.sort(key=lambda kv: -kv[1])
             return scored
 
-        monkeypatch.setattr(
-            "app.services.retrieval_service._rerank_cross_encoder", fake_rerank
-        )
+        monkeypatch.setattr("app.services.retrieval_service._rerank_cross_encoder", fake_rerank)
 
     @pytest_asyncio.fixture
     async def idx(self):
@@ -191,9 +196,25 @@ class TestHybridSearch:
     async def test_hybrid_search_dedupes_by_doc(self):
         """Multiple chunks from the same doc should collapse to one result."""
         idx = RetrievalIndex()
-        idx.add_chunk("d1a", "docs/same-doc.md", "Same Doc", 0, "Queue scheduling first chunk.", title_weight=4)
-        idx.add_chunk("d1b", "docs/same-doc.md", "Same Doc", 1, "Queue scheduling second chunk.", title_weight=4)
-        idx.add_chunk("d2", "docs/other-doc.md", "Other Doc", 0, "Ollama setup guide.", title_weight=4)
+        idx.add_chunk(
+            "d1a",
+            "docs/same-doc.md",
+            "Same Doc",
+            0,
+            "Queue scheduling first chunk.",
+            title_weight=4,
+        )
+        idx.add_chunk(
+            "d1b",
+            "docs/same-doc.md",
+            "Same Doc",
+            1,
+            "Queue scheduling second chunk.",
+            title_weight=4,
+        )
+        idx.add_chunk(
+            "d2", "docs/other-doc.md", "Other Doc", 0, "Ollama setup guide.", title_weight=4
+        )
         idx.finalize()
         results = await idx.hybrid_search("queue")
         doc_paths = {r["doc_path"] for r in results}
@@ -204,9 +225,7 @@ class TestHybridSearch:
     async def test_hybrid_search_cache_respects_limit_and_vault_scope(self, monkeypatch):
         idx = RetrievalIndex()
         idx.add_chunk("outside", "docs/general.md", "General", 0, "searchable term")
-        idx.add_chunk(
-            "inside", "docs/knowledge-library/guide.md", "Guide", 0, "searchable term"
-        )
+        idx.add_chunk("inside", "docs/knowledge-library/guide.md", "Guide", 0, "searchable term")
         idx.finalize()
 
         async def no_vectors(*args, **kwargs):
@@ -251,6 +270,7 @@ class TestGetReranker:
 
         monkeypatch.setattr("builtins.__import__", fake_import)
         from app.services.retrieval_service import _get_reranker as gr
+
         assert gr() is None
         assert rs._reranker_available is False
 
@@ -483,9 +503,7 @@ class TestRerankScoreThreshold:
             scored.sort(key=lambda kv: -kv[1])
             return scored
 
-        monkeypatch.setattr(
-            "app.services.retrieval_service._rerank_cross_encoder", fake_rerank
-        )
+        monkeypatch.setattr("app.services.retrieval_service._rerank_cross_encoder", fake_rerank)
 
     @pytest_asyncio.fixture
     async def idx(self):
@@ -542,18 +560,14 @@ class TestRerankCaching:
 
         def fake_rerank(query, candidates):
             call_count["n"] += 1
-            scored = [
-                (cid, 1.0 if "queue" in text.lower() else 0.1)
-                for cid, text in candidates
-            ]
+            scored = [(cid, 1.0 if "queue" in text.lower() else 0.1) for cid, text in candidates]
             scored.sort(key=lambda kv: -kv[1])
             return scored
 
-        monkeypatch.setattr(
-            "app.services.retrieval_service._rerank_cross_encoder", fake_rerank
-        )
+        monkeypatch.setattr("app.services.retrieval_service._rerank_cross_encoder", fake_rerank)
         # Also clear the cache
         import app.services.retrieval_service as rs
+
         rs._rerank_cache.clear()
         yield
         rs._rerank_cache.clear()
@@ -592,18 +606,14 @@ class TestMMR:
     @pytest.fixture(autouse=True)
     def _mock_reranker(self, monkeypatch):
         def fake_rerank(query, candidates):
-            scored = [
-                (cid, 1.0 if "queue" in text.lower() else 0.1)
-                for cid, text in candidates
-            ]
+            scored = [(cid, 1.0 if "queue" in text.lower() else 0.1) for cid, text in candidates]
             scored.sort(key=lambda kv: -kv[1])
             return scored
 
-        monkeypatch.setattr(
-            "app.services.retrieval_service._rerank_cross_encoder", fake_rerank
-        )
+        monkeypatch.setattr("app.services.retrieval_service._rerank_cross_encoder", fake_rerank)
         # Clear cache
         import app.services.retrieval_service as rs
+
         rs._rerank_cache.clear()
         yield
         rs._rerank_cache.clear()

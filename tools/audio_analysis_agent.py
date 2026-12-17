@@ -22,7 +22,9 @@ import requests  # type: ignore
 
 logger = logging.getLogger(__name__)
 
-_AUDIO_AGENT_BASE_URL: str = os.environ.get("AUDIO_AGENT_BASE_URL", "http://127.0.0.1:8000/api/audio")
+_AUDIO_AGENT_BASE_URL: str = os.environ.get(
+    "AUDIO_AGENT_BASE_URL", "http://127.0.0.1:8000/api/audio"
+)
 
 
 def backends() -> dict[str, Any]:
@@ -110,7 +112,14 @@ def analyze_all(backend: str = "sonara") -> dict[str, Any]:
         return r.json()
     except Exception as exc:
         logger.error("analyze-all failed: %s", exc)
-        return {"status": "error", "error": str(exc), "analyzed": 0, "total": 0, "files": [], "errors": []}
+        return {
+            "status": "error",
+            "error": str(exc),
+            "analyzed": 0,
+            "total": 0,
+            "files": [],
+            "errors": [],
+        }
 
 
 def agent_profile(filename: str) -> dict[str, Any]:

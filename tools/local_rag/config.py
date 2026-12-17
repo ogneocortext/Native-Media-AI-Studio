@@ -143,10 +143,20 @@ class Config:
         if config_path and config_path.exists():
             file_config = cls.from_file(config_path)
             # Merge file config over env config
-            for field_name in ["embedding", "chunking", "search", "rerank", "database", "corpus", "mcp"]:
+            for field_name in [
+                "embedding",
+                "chunking",
+                "search",
+                "rerank",
+                "database",
+                "corpus",
+                "mcp",
+            ]:
                 file_value = getattr(file_config, field_name)
-                if any(getattr(file_value, f) != getattr(getattr(cls, field_name).default_factory(), f)
-                       for f in file_value.__dataclass_fields__):
+                if any(
+                    getattr(file_value, f) != getattr(getattr(cls, field_name).default_factory(), f)
+                    for f in file_value.__dataclass_fields__
+                ):
                     setattr(config, field_name, file_value)
 
         return config
@@ -154,13 +164,18 @@ class Config:
     def to_toml(self) -> str:
         """Export config as TOML."""
         import tomli_w
+
         data = {
             "embedding": self.embedding.__dict__,
             "chunking": self.chunking.__dict__,
             "search": self.search.__dict__,
             "rerank": self.rerank.__dict__,
-            "database": {k: str(v) if isinstance(v, Path) else v for k, v in self.database.__dict__.items()},
-            "corpus": {k: str(v) if isinstance(v, Path) else v for k, v in self.corpus.__dict__.items()},
+            "database": {
+                k: str(v) if isinstance(v, Path) else v for k, v in self.database.__dict__.items()
+            },
+            "corpus": {
+                k: str(v) if isinstance(v, Path) else v for k, v in self.corpus.__dict__.items()
+            },
             "mcp": self.mcp.__dict__,
         }
         return tomli_w.dumps(data)

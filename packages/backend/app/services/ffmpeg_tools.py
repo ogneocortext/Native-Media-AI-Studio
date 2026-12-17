@@ -225,7 +225,10 @@ async def extract_waveform(
         try:
             res = await go_media_client.run("waveform", input=str(path), max_points=max_points)
             peaks = res.get("peaks") or []
-            return {"peaks": [float(p) for p in peaks], "count": int(res.get("count") or len(peaks))}
+            return {
+                "peaks": [float(p) for p in peaks],
+                "count": int(res.get("count") or len(peaks)),
+            }
         except Exception as exc:
             logger.debug("go-media waveform failed for %s, falling back: %s", path, exc)
 
@@ -309,9 +312,7 @@ async def extract_waveform(
 # =============================================================================
 
 
-async def _go_thumbnail(
-    path: Path, output_path: Path, time_sec: float, width: int
-) -> bool:
+async def _go_thumbnail(path: Path, output_path: Path, time_sec: float, width: int) -> bool:
     """Try the go-media thumbnail op; True when a usable file was written."""
     if not await _go_media_ready():
         return False

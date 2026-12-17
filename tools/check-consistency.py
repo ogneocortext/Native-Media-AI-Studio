@@ -12,6 +12,7 @@ docs/knowledge-library/production/organizational-consistency-2026.md:
 Prints a census and exits 1 on any violation. Report-only usage is fine:
 read the census, the exit code is for gates (see T-LIB-06).
 """
+
 import re
 import sys
 from collections import Counter
@@ -20,9 +21,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TASKS = ROOT / "docs" / "plans" / "tasks"
 LIB = ROOT / "docs" / "knowledge-library"
-META = {"README.md", "_schema.md", "knowledge-tracker.md", "log.md",
-        "tagging-guide.md", "lyria-3.5-brief-library-README.md",
-        "suno-v6-style-tags-README.md"}
+META = {
+    "README.md",
+    "_schema.md",
+    "knowledge-tracker.md",
+    "log.md",
+    "tagging-guide.md",
+    "lyria-3.5-brief-library-README.md",
+    "suno-v6-style-tags-README.md",
+}
 FIELDS = ["Status", "Goal", "Files", "Acceptance", "Last session"]
 STATUS_VOCAB = {"todo", "doing", "blocked", "done"}
 
@@ -65,22 +72,23 @@ def check_tasks():
             sep["em-dash" if h.group(3) == "—" else "other"] += 1
             if h.group(3) != "—":
                 violations.append(
-                    f"R1 heading separator not an em dash: {h.group(1)} in {path.name}")
+                    f"R1 heading separator not an em dash: {h.group(1)} in {path.name}"
+                )
             for f in FIELDS:
                 if f"- **{f}:**" not in block:
                     missing[f] += 1
-                    violations.append(
-                        f"R1 missing field {f}: {h.group(1)} in {path.name}")
+                    violations.append(f"R1 missing field {f}: {h.group(1)} in {path.name}")
             m = re.search(r"^-\s+\*\*Status:\*\*\s*(\S+)", block, re.MULTILINE)
             if m and m.group(1).lower() not in STATUS_VOCAB:
                 bad_status.append(f"{h.group(1)}: {m.group(1)}")
-                violations.append(
-                    f"R1 status outside vocabulary: {h.group(1)} in {path.name}")
+                violations.append(f"R1 status outside vocabulary: {h.group(1)} in {path.name}")
     for tid, n in ids.items():
         if n > 1 and not tid.endswith("-XX"):
             violations.append(f"R1 duplicate ID {tid} ({n} blocks)")
-    print(f"tasks: {total} blocks | separators {dict(sep)} | "
-          f"missing fields {dict(missing)} | bad status {bad_status or 'none'}")
+    print(
+        f"tasks: {total} blocks | separators {dict(sep)} | "
+        f"missing fields {dict(missing)} | bad status {bad_status or 'none'}"
+    )
 
 
 def check_library():
@@ -112,8 +120,10 @@ def check_library():
             nofm.append(name)
             violations.append(f"frontmatter missing: {name}")
     meta_present = sorted(files & META)
-    print(f"library: {len(files)} files | meta present {len(meta_present)} | "
-          f"content orphans {orphans or 'none'} | no frontmatter {nofm or 'none'}")
+    print(
+        f"library: {len(files)} files | meta present {len(meta_present)} | "
+        f"content orphans {orphans or 'none'} | no frontmatter {nofm or 'none'}"
+    )
 
 
 def main():

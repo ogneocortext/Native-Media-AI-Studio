@@ -91,7 +91,8 @@ class ChipAdapter(ABC):
 
         # Convert int16 bytes to float32
         import struct
-        fmt = '<' + 'h' * (len(raw_bytes) // 2)
+
+        fmt = "<" + "h" * (len(raw_bytes) // 2)
         samples = struct.unpack(fmt, raw_bytes)
 
         if stereo:
@@ -164,6 +165,7 @@ class AdapterRegistry:
         if adapter_class is None:
             # Try aliases
             from app.core.chiptune_hardware import get_system_spec
+
             try:
                 canonical = get_system_spec(system_name).name
                 adapter_class = cls._adapters.get(canonical)

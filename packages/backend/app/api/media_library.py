@@ -259,9 +259,7 @@ async def list_collection_items(
         raise HTTPException(status_code=404, detail="Collection not found")
     all_items = get_items_in_collection(collection_id)
     visible = _visible_paths(all_items)
-    return CollectionItemsResponse(
-        items=visible, hidden_count=len(all_items) - len(visible)
-    )
+    return CollectionItemsResponse(items=visible, hidden_count=len(all_items) - len(visible))
 
 
 @router.post("/collections/{collection_id}/items", status_code=204)
@@ -478,9 +476,7 @@ def _thumbnail_source(relative_path: str) -> Path | None:
     if relative_path.startswith("comfyui/"):
         from ..core.paths import comfyui_output_dir
 
-        return _join_under(
-            comfyui_output_dir().resolve(), relative_path[len("comfyui/"):]
-        )
+        return _join_under(comfyui_output_dir().resolve(), relative_path[len("comfyui/") :])
     return _join_under(_output_base(), relative_path)
 
 
@@ -494,9 +490,7 @@ def _cached_thumbnail(source: Path, width: int) -> Path | None:
         stat = source.stat()
     except OSError:
         return None
-    key = hashlib.sha1(
-        f"{source}|{stat.st_mtime_ns}|{stat.st_size}|{width}".encode()
-    ).hexdigest()
+    key = hashlib.sha1(f"{source}|{stat.st_mtime_ns}|{stat.st_size}|{width}".encode()).hexdigest()
     cache_path = _output_base() / "thumbnails" / f"{key}.jpg"
     if cache_path.exists():
         return cache_path
@@ -555,6 +549,4 @@ async def get_thumbnail(
     thumb = await asyncio.to_thread(_cached_thumbnail, source, width)
     if thumb is None:
         raise HTTPException(status_code=404, detail="Thumbnail unavailable")
-    return FileResponse(
-        thumb, headers={"Cache-Control": "private, max-age=86400"}
-    )
+    return FileResponse(thumb, headers={"Cache-Control": "private, max-age=86400"})

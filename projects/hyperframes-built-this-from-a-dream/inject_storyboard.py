@@ -1,8 +1,11 @@
 """Inject window.CONCEPT and window.STORYBOARD into both HyperFrames hosts."""
+
 import json
 from pathlib import Path
 
-ROOT = Path(r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\projects/hyperframes-built-this-from-a-dream")
+ROOT = Path(
+    r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\projects/hyperframes-built-this-from-a-dream"
+)
 
 with open(ROOT / "concept.json", encoding="utf-8") as f:
     concept = json.load(f)

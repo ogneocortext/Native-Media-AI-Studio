@@ -6,6 +6,7 @@ librosa analysis) and emits packages/video-editor/src/lib/stillIRiseTiming.ts.
 Usage (studio env):
     D:/py-envs/nma-studio-cuda/Scripts/python.exe scripts/generate_timing_contract.py
 """
+
 from __future__ import annotations
 
 import json
@@ -47,7 +48,7 @@ def main() -> None:
     for s in sections:
         section_lines.append(
             f'    {{ type: "{s["type"]}", start: {float(s["start"]):.2f}, '
-            f'end: {float(s["end"]):.2f}, energy: {float(s.get("energy", 0.6)):.3f}, '
+            f"end: {float(s['end']):.2f}, energy: {float(s.get('energy', 0.6)):.3f}, "
             f"bpm: {tempo:.1f} }},"
         )
 
@@ -95,7 +96,9 @@ export const STILL_I_RISE_BPM = {tempo:.1f};
 
     content = header + "\n".join(beat_lines) + "\n" + tail
     OUT_TS.write_text(content, encoding="utf-8", newline="\n")
-    print(f"wrote {OUT_TS} ({len(content.splitlines())} lines, {len(beats)} beats, {len(sections)} sections)")
+    print(
+        f"wrote {OUT_TS} ({len(content.splitlines())} lines, {len(beats)} beats, {len(sections)} sections)"
+    )
 
 
 if __name__ == "__main__":

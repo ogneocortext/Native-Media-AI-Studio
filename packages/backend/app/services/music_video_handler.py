@@ -378,7 +378,9 @@ class MusicVideoHandler:
         )
         if not ok:
             tmp_path.unlink(missing_ok=True)
-            raise RuntimeError("ComfyUI returned a GIF for an .mp4 output and transcoding it failed")
+            raise RuntimeError(
+                "ComfyUI returned a GIF for an .mp4 output and transcoding it failed"
+            )
         tmp_path.replace(output_path)
         logger.info("Transcoded GIF result to real MP4: %s", output_path.name)
 

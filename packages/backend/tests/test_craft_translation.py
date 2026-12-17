@@ -188,9 +188,7 @@ def test_instrumental_vocal_matches_none(family: str):
     none = assemble_craft_prompt(family, vocal="none")
     assert inst["style"] == none["style"]
     assert inst["lyrics"] == none["lyrics"]
-    vocal_tags = {
-        tag for key, tags in fam.vocals.items() if key != "none" for tag in tags
-    }
+    vocal_tags = {tag for key, tags in fam.vocals.items() if key != "none" for tag in tags}
     assert not vocal_tags.intersection(_style_terms(inst["style"]))
     for line in inst["lyrics"].splitlines():
         if line.strip():

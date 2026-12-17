@@ -54,6 +54,7 @@ MODEL_TIMEOUT_OVERRIDES: dict[str, float] = {
 # Data model
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class ModelResult:
     model: str
@@ -69,6 +70,7 @@ class ModelResult:
 # ---------------------------------------------------------------------------
 # Ollama helpers
 # ---------------------------------------------------------------------------
+
 
 def get_models() -> list[dict[str, Any]]:
     with urllib.request.urlopen(f"{BASE}/api/tags", timeout=15) as r:
@@ -101,6 +103,7 @@ def _post(url: str, payload: dict, timeout: float = 120) -> dict:
 # ---------------------------------------------------------------------------
 # Route 1: /api/chat basic
 # ---------------------------------------------------------------------------
+
 
 def test_chat(model: str, timeout: float = 120, *, quick: bool = False) -> ModelResult:
     t0 = time.perf_counter()
@@ -139,14 +142,19 @@ def test_chat(model: str, timeout: float = 120, *, quick: bool = False) -> Model
             },
         )
     except Exception as e:
-        return ModelResult(model=model, route="chat-basic", ok=False,
-                           elapsed_s=round(time.perf_counter() - t0, 2),
-                           error=str(e))
+        return ModelResult(
+            model=model,
+            route="chat-basic",
+            ok=False,
+            elapsed_s=round(time.perf_counter() - t0, 2),
+            error=str(e),
+        )
 
 
 # ---------------------------------------------------------------------------
 # Route 2: /api/generate
 # ---------------------------------------------------------------------------
+
 
 def test_generate(model: str, timeout: float = 120, *, quick: bool = False) -> ModelResult:
     t0 = time.perf_counter()
@@ -176,17 +184,26 @@ def test_generate(model: str, timeout: float = 120, *, quick: bool = False) -> M
             elapsed_s=round(elapsed, 2),
             tokens=eval_count,
             tokens_per_sec=round(tps, 2) if tps else None,
-            details={"content_preview": content[:60], "thinking_present": bool(thinking), "done_reason": resp.get("done_reason")},
+            details={
+                "content_preview": content[:60],
+                "thinking_present": bool(thinking),
+                "done_reason": resp.get("done_reason"),
+            },
         )
     except Exception as e:
-        return ModelResult(model=model, route="generate", ok=False,
-                           elapsed_s=round(time.perf_counter() - t0, 2),
-                           error=str(e))
+        return ModelResult(
+            model=model,
+            route="generate",
+            ok=False,
+            elapsed_s=round(time.perf_counter() - t0, 2),
+            error=str(e),
+        )
 
 
 # ---------------------------------------------------------------------------
 # Route 3: Structured output (JSON schema) — what plan_blender_script uses
 # ---------------------------------------------------------------------------
+
 
 def test_structured(model: str, timeout: float = 180, *, quick: bool = False) -> ModelResult:
     schema = {
@@ -205,7 +222,7 @@ def test_structured(model: str, timeout: float = 180, *, quick: bool = False) ->
                 "model": model,
                 "messages": [
                     {"role": "system", "content": "Return only valid JSON matching the schema."},
-                    {"role": "user", "content": "Return {\"status\": \"ok\", \"value\": 42}"},
+                    {"role": "user", "content": 'Return {"status": "ok", "value": 42}'},
                 ],
                 "stream": False,
                 "think": False,
@@ -227,7 +244,8 @@ def test_structured(model: str, timeout: float = 180, *, quick: bool = False) ->
             parsed = json.loads(content)
         except Exception:
             import re
-            m = re.search(r'\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}', content)
+
+            m = re.search(r"\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", content)
             if m:
                 try:
                     parsed = json.loads(m.group())
@@ -249,16 +267,23 @@ def test_structured(model: str, timeout: float = 180, *, quick: bool = False) ->
             },
         )
     except Exception as e:
-        return ModelResult(model=model, route="structured-output", ok=False,
-                           elapsed_s=round(time.perf_counter() - t0, 2),
-                           error=str(e))
+        return ModelResult(
+            model=model,
+            route="structured-output",
+            ok=False,
+            elapsed_s=round(time.perf_counter() - t0, 2),
+            error=str(e),
+        )
 
 
 # ---------------------------------------------------------------------------
 # Route 4: Vision pipeline
 # ---------------------------------------------------------------------------
 
-def test_vision(model: str, image: Path, timeout: float = 300, *, quick: bool = False) -> ModelResult:
+
+def test_vision(
+    model: str, image: Path, timeout: float = 300, *, quick: bool = False
+) -> ModelResult:
     t0 = time.perf_counter()
     try:
         proc = subprocess.run(
@@ -267,8 +292,10 @@ def test_vision(model: str, image: Path, timeout: float = 300, *, quick: bool = 
                 str(VISION_SCRIPT),
                 str(image),
                 "Describe this image in one sentence.",
-                "--backend", "ollama",
-                "--model", model,
+                "--backend",
+                "ollama",
+                "--model",
+                model,
                 "--json",
             ],
             capture_output=True,
@@ -309,18 +336,27 @@ def test_vision(model: str, image: Path, timeout: float = 300, *, quick: bool = 
             },
         )
     except subprocess.TimeoutExpired:
-        return ModelResult(model=model, route="vision-pipeline", ok=False,
-                           elapsed_s=round(time.perf_counter() - t0, 2),
-                           error="timeout")
+        return ModelResult(
+            model=model,
+            route="vision-pipeline",
+            ok=False,
+            elapsed_s=round(time.perf_counter() - t0, 2),
+            error="timeout",
+        )
     except Exception as e:
-        return ModelResult(model=model, route="vision-pipeline", ok=False,
-                           elapsed_s=round(time.perf_counter() - t0, 2),
-                           error=str(e))
+        return ModelResult(
+            model=model,
+            route="vision-pipeline",
+            ok=False,
+            elapsed_s=round(time.perf_counter() - t0, 2),
+            error=str(e),
+        )
 
 
 # ---------------------------------------------------------------------------
 # Progress reporter (thread-safe)
 # ---------------------------------------------------------------------------
+
 
 class Progress:
     def __init__(self, total: int) -> None:
@@ -351,22 +387,36 @@ class Progress:
 # Main
 # ---------------------------------------------------------------------------
 
+
 def parse_args(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--only", help="comma-separated model name substrings to include")
     p.add_argument("--exclude", help="comma-separated model name substrings to skip")
-    p.add_argument("--routes", default=",".join(ALL_ROUTES),
-                   help=f"comma-separated subset of {ALL_ROUTES} (default: all)")
-    p.add_argument("--quick", action="store_true",
-                   help="fewer tokens, shorter timeouts (smoke test)")
-    p.add_argument("--concurrency", type=int, default=1,
-                   help="parallel test threads (default 1; Ollama serializes GPU work)")
-    p.add_argument("--out", default=str(PROJECT_ROOT / "output" / "ollama-model-test.json"),
-                   help="where to persist the JSON results")
-    p.add_argument("--resume", action="store_true",
-                   help="skip model/route pairs that already passed in --out")
-    p.add_argument("--vision-image", default=str(TEST_IMAGE),
-                   help="image used for the vision route")
+    p.add_argument(
+        "--routes",
+        default=",".join(ALL_ROUTES),
+        help=f"comma-separated subset of {ALL_ROUTES} (default: all)",
+    )
+    p.add_argument(
+        "--quick", action="store_true", help="fewer tokens, shorter timeouts (smoke test)"
+    )
+    p.add_argument(
+        "--concurrency",
+        type=int,
+        default=1,
+        help="parallel test threads (default 1; Ollama serializes GPU work)",
+    )
+    p.add_argument(
+        "--out",
+        default=str(PROJECT_ROOT / "output" / "ollama-model-test.json"),
+        help="where to persist the JSON results",
+    )
+    p.add_argument(
+        "--resume", action="store_true", help="skip model/route pairs that already passed in --out"
+    )
+    p.add_argument(
+        "--vision-image", default=str(TEST_IMAGE), help="image used for the vision route"
+    )
     return p.parse_args(argv)
 
 
@@ -412,9 +462,12 @@ def main() -> int:
         return 2
 
     vision_models = [m["name"] for m in models if "vision" in m.get("capabilities", [])]
-    print(f"Testing {len(models)} local models "
-          f"({len(vision_models)} vision-capable), routes={routes}, "
-          f"concurrency={args.concurrency}, quick={args.quick}", file=sys.stderr)
+    print(
+        f"Testing {len(models)} local models "
+        f"({len(vision_models)} vision-capable), routes={routes}, "
+        f"concurrency={args.concurrency}, quick={args.quick}",
+        file=sys.stderr,
+    )
 
     out_path = Path(args.out)
     prior = _load_prior(out_path) if args.resume else {}
@@ -427,11 +480,23 @@ def main() -> int:
         generate_timeout = MODEL_TIMEOUT_OVERRIDES.get(name, 180 if args.quick else 240)
         structured_timeout = MODEL_TIMEOUT_OVERRIDES.get(name, 240 if args.quick else 360)
         if "chat" in routes and not prior.get(f"{name}|chat-basic"):
-            work.append((f"chat-basic:{name}", lambda n=name, t=chat_timeout: test_chat(n, t, args.quick)))
+            work.append(
+                (f"chat-basic:{name}", lambda n=name, t=chat_timeout: test_chat(n, t, args.quick))
+            )
         if "generate" in routes and not prior.get(f"{name}|generate"):
-            work.append((f"generate:{name}", lambda n=name, t=generate_timeout: test_generate(n, t, args.quick)))
+            work.append(
+                (
+                    f"generate:{name}",
+                    lambda n=name, t=generate_timeout: test_generate(n, t, args.quick),
+                )
+            )
         if "structured" in routes and not prior.get(f"{name}|structured-output"):
-            work.append((f"structured:{name}", lambda n=name, t=structured_timeout: test_structured(n, t, args.quick)))
+            work.append(
+                (
+                    f"structured:{name}",
+                    lambda n=name, t=structured_timeout: test_structured(n, t, args.quick),
+                )
+            )
 
     image = Path(args.vision_image)
     if "vision" in routes:
@@ -441,7 +506,14 @@ def main() -> int:
             for name in vision_models:
                 if prior.get(f"{name}|vision-pipeline"):
                     continue
-                work.append((f"vision:{name}", lambda n=name: test_vision(n, image, 120 if args.quick else 300, args.quick)))
+                work.append(
+                    (
+                        f"vision:{name}",
+                        lambda n=name: test_vision(
+                            n, image, 120 if args.quick else 300, args.quick
+                        ),
+                    )
+                )
 
     if not work:
         print("nothing to do (all selected pairs already passed with --resume)", file=sys.stderr)

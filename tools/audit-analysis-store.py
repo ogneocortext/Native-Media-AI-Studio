@@ -243,7 +243,9 @@ def main() -> int:
     for t in tracks:
         r = resolve_analysis(t, candidates, SCHEMA_VERSION)
         (resolved if r.match else unresolved).append((t, r))
-    print(f"\nLibrary tracks: {len(tracks)}   resolved: {len(resolved)}   unresolved: {len(unresolved)}")
+    print(
+        f"\nLibrary tracks: {len(tracks)}   resolved: {len(resolved)}   unresolved: {len(unresolved)}"
+    )
     for t, r in unresolved:
         print(f"  {t}\n      {r.reason}")
 

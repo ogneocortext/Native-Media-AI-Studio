@@ -41,10 +41,11 @@ background_process(
     action="start",
     command="pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\\manage-servers.ps1 -Action start -Services all",
     description="Start all services for testing",
-    ready={"pattern": "All requested services started"}
+    ready={"pattern": "All requested services started"},
 )
 # Verify (backend_port from config/ports.json — currently 8004)
 import requests
+
 requests.get("http://localhost:5173/").raise_for_status()
 requests.get("http://localhost:8004/api/health").raise_for_status()
 ```

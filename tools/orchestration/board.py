@@ -117,7 +117,10 @@ def _conflicts(a: str, b: str) -> bool:
 
 def _sweep(conn: sqlite3.Connection) -> None:
     "Lazily release expired claims and drop stale agents."
-    conn.execute("UPDATE claims SET released_at=? WHERE released_at IS NULL AND expires_at<?", (_now(), _now()))
+    conn.execute(
+        "UPDATE claims SET released_at=? WHERE released_at IS NULL AND expires_at<?",
+        (_now(), _now()),
+    )
     conn.execute("DELETE FROM agents WHERE last_heartbeat<?", (_now() - 24 * 3600,))
 
 
@@ -150,14 +153,17 @@ def cmd_claim(args: argparse.Namespace) -> int:
         existing = _active_claims(conn)
         # Conflicts: active claims by OTHER agents overlapping any new glob.
         conflicts = [
-            c for c in existing
+            c
+            for c in existing
             if c["agent_id"] != agent_id
             and any(_conflicts(n, _norm_glob(c["path_glob"])) for n in globs)
         ]
         if conflicts and not args.force:
             print("ADVISORY: overlapping claims held by other agents:")
             for c in conflicts:
-                print(f"  {c['path_glob']:<60} agent={c['agent_id']} task={c['task_id'] or '-'} expires_in={int(c['expires_at'] - _now()) // 60}m")
+                print(
+                    f"  {c['path_glob']:<60} agent={c['agent_id']} task={c['task_id'] or '-'} expires_in={int(c['expires_at'] - _now()) // 60}m"
+                )
             print("Claiming anyway (--force not needed to proceed; this is advisory).")
         now = _now()
         for n in globs:
@@ -166,7 +172,9 @@ def cmd_claim(args: argparse.Namespace) -> int:
                 (agent_id, n, args.task, args.note, now, now + ttl),
             )
         conn.commit()
-        print(f"claimed {len(globs)} path(s) as {agent_id} (ttl {int(ttl) // 60}m, task={args.task or '-'})")
+        print(
+            f"claimed {len(globs)} path(s) as {agent_id} (ttl {int(ttl) // 60}m, task={args.task or '-'})"
+        )
         return 0
     finally:
         conn.close()
@@ -184,7 +192,10 @@ def cmd_release(args: argparse.Namespace) -> int:
                 [_now(), agent_id, *n_globs],
             )
         else:
-            cur = conn.execute("UPDATE claims SET released_at=? WHERE agent_id=? AND released_at IS NULL", (_now(), agent_id))
+            cur = conn.execute(
+                "UPDATE claims SET released_at=? WHERE agent_id=? AND released_at IS NULL",
+                (_now(), agent_id),
+            )
         conn.commit()
         print(f"released {cur.rowcount} claim(s) for {agent_id}")
         return 0
@@ -203,7 +214,9 @@ def cmd_heartbeat(args: argparse.Namespace) -> int:
             (_now() + DEFAULT_TTL_S, agent_id),
         )
         conn.commit()
-        n = conn.execute("SELECT COUNT(*) c FROM claims WHERE agent_id=? AND released_at IS NULL", (agent_id,)).fetchone()["c"]
+        n = conn.execute(
+            "SELECT COUNT(*) c FROM claims WHERE agent_id=? AND released_at IS NULL", (agent_id,)
+        ).fetchone()["c"]
         print(f"heartbeat ok: {agent_id} ({n} live claim(s))")
         return 0
     finally:
@@ -216,23 +229,32 @@ def cmd_status(args: argparse.Namespace) -> int:
         _sweep(conn)
         now = _now()
         agents = conn.execute(
-            "SELECT * FROM agents WHERE last_heartbeat>=? ORDER BY last_heartbeat DESC", (now - 24 * 3600,)
+            "SELECT * FROM agents WHERE last_heartbeat>=? ORDER BY last_heartbeat DESC",
+            (now - 24 * 3600,),
         ).fetchall()
         claims = _active_claims(conn)
         if args.json:
             out = {
                 "agents": [
                     {
-                        "agent_id": a["agent_id"], "tool": a["tool"], "host": a["host"],
-                        "pid": a["pid"], "live": a["last_heartbeat"] >= now - LIVE_AFTER_S,
+                        "agent_id": a["agent_id"],
+                        "tool": a["tool"],
+                        "host": a["host"],
+                        "pid": a["pid"],
+                        "live": a["last_heartbeat"] >= now - LIVE_AFTER_S,
                         "last_heartbeat_ago_s": int(now - a["last_heartbeat"]),
-                    } for a in agents
+                    }
+                    for a in agents
                 ],
                 "claims": [
                     {
-                        "agent_id": c["agent_id"], "path": c["path_glob"], "task": c["task_id"],
-                        "expires_in_s": int(c["expires_at"] - now), "note": c["note"],
-                    } for c in claims
+                        "agent_id": c["agent_id"],
+                        "path": c["path_glob"],
+                        "task": c["task_id"],
+                        "expires_in_s": int(c["expires_at"] - now),
+                        "note": c["note"],
+                    }
+                    for c in claims
                 ],
             }
             print(json.dumps(out, indent=2))
@@ -243,7 +265,9 @@ def cmd_status(args: argparse.Namespace) -> int:
         print("AGENTS:")
         for a in agents:
             live = "LIVE " if a["last_heartbeat"] >= now - LIVE_AFTER_S else "stale"
-            print(f"  [{live}] {a['agent_id']:<28} tool={a['tool'] or '-':<10} host={a['host']} pid={a['pid']} hb_ago={int(now - a['last_heartbeat'])}s")
+            print(
+                f"  [{live}] {a['agent_id']:<28} tool={a['tool'] or '-':<10} host={a['host']} pid={a['pid']} hb_ago={int(now - a['last_heartbeat'])}s"
+            )
         print("CLAIMS:")
         by_agent: dict[str, list] = {}
         for c in claims:
@@ -251,7 +275,9 @@ def cmd_status(args: argparse.Namespace) -> int:
         for agent_id, cs in sorted(by_agent.items()):
             print(f"  {agent_id}:")
             for c in cs:
-                print(f"    {c['path_glob']:<58} task={c['task_id'] or '-':<12} expires_in={int(c['expires_at'] - now) // 60}m {c['note'] or ''}")
+                print(
+                    f"    {c['path_glob']:<58} task={c['task_id'] or '-':<12} expires_in={int(c['expires_at'] - now) // 60}m {c['note'] or ''}"
+                )
         return 0
     finally:
         conn.close()
@@ -262,7 +288,8 @@ def cmd_conflicts(args: argparse.Namespace) -> int:
     conn = _db()
     try:
         hits = [
-            c for c in _active_claims(conn)
+            c
+            for c in _active_claims(conn)
             if any(_conflicts(w, _norm_glob(c["path_glob"])) for w in wanted)
         ]
         if not hits:
@@ -270,7 +297,9 @@ def cmd_conflicts(args: argparse.Namespace) -> int:
             return 0
         print("CONFLICTS:")
         for c in hits:
-            print(f"  {c['path_glob']:<58} agent={c['agent_id']} task={c['task_id'] or '-'} expires_in={int(c['expires_at'] - _now()) // 60}m")
+            print(
+                f"  {c['path_glob']:<58} agent={c['agent_id']} task={c['task_id'] or '-'} expires_in={int(c['expires_at'] - _now()) // 60}m"
+            )
         return 1  # nonzero is fine here — it's a query, not a failure
     finally:
         conn.close()
@@ -282,12 +311,17 @@ def cmd_check(args: argparse.Namespace) -> int:
     if not paths:
         # Default: staged files from git.
         import subprocess
+
         try:
             out = subprocess.run(
                 ["git", "diff", "--cached", "--name-only", "--diff-filter=ACM"],
-                cwd=REPO_ROOT, capture_output=True, timeout=15,
+                cwd=REPO_ROOT,
+                capture_output=True,
+                timeout=15,
             )
-            paths = [line for line in out.stdout.decode("utf-8", "replace").splitlines() if line.strip()]
+            paths = [
+                line for line in out.stdout.decode("utf-8", "replace").splitlines() if line.strip()
+            ]
         except Exception:
             paths = []
     if not paths:
@@ -298,7 +332,8 @@ def cmd_check(args: argparse.Namespace) -> int:
     conn = _db()
     try:
         hits = [
-            c for c in _active_claims(conn)
+            c
+            for c in _active_claims(conn)
             if c["agent_id"] != agent_id
             and any(_conflicts(w, _norm_glob(c["path_glob"])) for w in wanted)
         ]
@@ -321,7 +356,8 @@ def cmd_handoff(args: argparse.Namespace) -> int:
     try:
         _upsert_agent(conn, agent_id, args.tool)
         cur = conn.execute(
-            "UPDATE claims SET released_at=? WHERE agent_id=? AND released_at IS NULL", (_now(), agent_id)
+            "UPDATE claims SET released_at=? WHERE agent_id=? AND released_at IS NULL",
+            (_now(), agent_id),
         )
         conn.commit()
         print(f"released {cur.rowcount} claim(s) for {agent_id}")
@@ -345,7 +381,9 @@ def _parse_ttl(s: str | None) -> int:
 
 
 def main() -> int:
-    p = argparse.ArgumentParser(prog="board.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = argparse.ArgumentParser(
+        prog="board.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     sub = p.add_subparsers(dest="cmd", required=True)
 
     def common(sp):
@@ -358,7 +396,9 @@ def main() -> int:
     sp.add_argument("--task", help="task id from docs/plans/tasks (e.g. T-VIZ-55)")
     sp.add_argument("--ttl", default="45m")
     sp.add_argument("--note")
-    sp.add_argument("--force", action="store_true", help="claim even with conflicts (advisory anyway)")
+    sp.add_argument(
+        "--force", action="store_true", help="claim even with conflicts (advisory anyway)"
+    )
     sp.set_defaults(fn=cmd_claim)
 
     sp = sub.add_parser("release", help="release claims")

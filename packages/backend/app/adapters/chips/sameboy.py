@@ -40,7 +40,7 @@ class SameBoyAdapter(ChipAdapter):
         pass
 
     def _generate_raw(self, num_samples: int, *, stereo: bool) -> bytes:
-        return b''
+        return b""
 
     def initialize(self) -> None:
         super().initialize()

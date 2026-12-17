@@ -67,11 +67,11 @@ def workflow_kinds(rows: list) -> Counter:
     for row in rows:
         prompt = row[2] if len(row) > 2 else {}
         classes = [
-            str(n.get("class_type", ""))
-            for n in (prompt or {}).values()
-            if isinstance(n, dict)
+            str(n.get("class_type", "")) for n in (prompt or {}).values() if isinstance(n, dict)
         ]
-        kinds["video" if any(m in c for c in classes for m in VIDEO_MARKERS) else "image/other"] += 1
+        kinds[
+            "video" if any(m in c for c in classes for m in VIDEO_MARKERS) else "image/other"
+        ] += 1
     return kinds
 
 
@@ -115,15 +115,20 @@ def main(argv: list[str] | None = None) -> int:
     if ds:
         p90 = ds[min(len(ds) - 1, int(len(ds) * 0.9))]
         print(f"\ncompleted prompts : {len(history)} (with timing: {len(ds)})")
-        print(f"  min={ds[0]:.1f}s  median={ds[len(ds) // 2]:.1f}s  "
-              f"p90={p90:.1f}s  max={ds[-1]:.1f}s")
+        print(
+            f"  min={ds[0]:.1f}s  median={ds[len(ds) // 2]:.1f}s  p90={p90:.1f}s  max={ds[-1]:.1f}s"
+        )
         over = sum(1 for d in ds if d > 300)
         if over:
-            print(f"  !! {over} prompt(s) exceeded 300s - check whether a client "
-                  "timeout is shorter than a legitimate render")
+            print(
+                f"  !! {over} prompt(s) exceeded 300s - check whether a client "
+                "timeout is shorter than a legitimate render"
+            )
         else:
-            print("  none exceeded 300s, so a 'timed out after 300s' error means "
-                  "the client gave up early, not that ComfyUI was slow")
+            print(
+                "  none exceeded 300s, so a 'timed out after 300s' error means "
+                "the client gave up early, not that ComfyUI was slow"
+            )
     else:
         print(f"\ncompleted prompts : {len(history):d} (no timing in history)")
 
@@ -141,24 +146,25 @@ def main(argv: list[str] | None = None) -> int:
     if pending:
         nums = [r[0] for r in pending if isinstance(r, (list, tuple)) and r]
         if nums:
-            print(f"  queue numbers   : {min(nums)}..{max(nums)} "
-                  f"(history holds {len(history)} entries)")
+            print(
+                f"  queue numbers   : {min(nums)}..{max(nums)} "
+                f"(history holds {len(history)} entries)"
+            )
             if min(nums) > len(history):
-                print("  -> submitted after the last completed prompt and never "
-                      "collected")
+                print("  -> submitted after the last completed prompt and never collected")
         print(f"  pending by kind : {dict(workflow_kinds(pending))}")
     for row in running:
         prompt = row[2] if len(row) > 2 else {}
-        classes = sorted({
-            str(n.get("class_type", "?")) for n in (prompt or {}).values()
-            if isinstance(n, dict)
-        })
+        classes = sorted(
+            {str(n.get("class_type", "?")) for n in (prompt or {}).values() if isinstance(n, dict)}
+        )
         pid = row[1] if len(row) > 1 else "?"
         print(f"  running prompt  : {pid} [{', '.join(classes)[:70]}]")
 
     # 3. Is the backlog ours?
-    ids = [r[1] for r in list(running) + list(pending)
-           if isinstance(r, (list, tuple)) and len(r) > 1]
+    ids = [
+        r[1] for r in list(running) + list(pending) if isinstance(r, (list, tuple)) and len(r) > 1
+    ]
     if ids:
         log_text = load_log_text()
         ours = [i for i in ids if i and re.search(re.escape(i), log_text)]
@@ -168,12 +174,13 @@ def main(argv: list[str] | None = None) -> int:
             print("  -> NONE of the queued prompts are ours. The backlog is orphaned")
             print("     work or another client's, not evidence this backend is stuck.")
         elif orphans:
-            print(f"  -> {len(orphans)} queued id(s) absent from our logs "
-                  "(orphaned, or not ours)")
+            print(f"  -> {len(orphans)} queued id(s) absent from our logs (orphaned, or not ours)")
 
-    print("\nRead-only. Cancelling prompts is deliberate: a queued prompt may be "
-          "real work\nfrom another tool. See "
-          "docs/knowledge-library/technical/backend-debugging-guide.md")
+    print(
+        "\nRead-only. Cancelling prompts is deliberate: a queued prompt may be "
+        "real work\nfrom another tool. See "
+        "docs/knowledge-library/technical/backend-debugging-guide.md"
+    )
     return 0
 
 

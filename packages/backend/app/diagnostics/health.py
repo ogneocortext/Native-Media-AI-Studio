@@ -70,6 +70,7 @@ def _windows_edition() -> str | None:
 
 class ServiceHealth(StrEnum):
     """Service health states"""
+
     HEALTHY = "healthy"
     DEGRADED = "degraded"
     OFFLINE = "offline"
@@ -78,6 +79,7 @@ class ServiceHealth(StrEnum):
 @dataclass
 class CircuitBreakerState:
     """Circuit breaker state for an adapter"""
+
     failures: int = 0
     last_failure: datetime | None = None
     state: str = "closed"  # closed, open, half_open
@@ -107,8 +109,10 @@ class CircuitBreaker:
 
         if state.state == "open":
             # Check if recovery timeout has passed
-            if state.last_failure and \
-               (datetime.now() - state.last_failure).total_seconds() > self.recovery_timeout:
+            if (
+                state.last_failure
+                and (datetime.now() - state.last_failure).total_seconds() > self.recovery_timeout
+            ):
                 state.state = "half_open"
                 self._half_open_calls[name] = 0
                 logger.info(f"Circuit breaker for {name} moved to half-open")
@@ -294,8 +298,9 @@ class HealthMonitor:
             return self._get_offline_result(name, adapter)
 
         # Determine timeout based on circuit breaker state
-        timeout = self._circuit_breaker.get_timeout(name,
-            self.comfyui_timeout if name == "comfyui" else self.default_timeout)
+        timeout = self._circuit_breaker.get_timeout(
+            name, self.comfyui_timeout if name == "comfyui" else self.default_timeout
+        )
 
         start_time = time.perf_counter()
         try:
@@ -331,7 +336,9 @@ class HealthMonitor:
             response_time_ms = round((time.perf_counter() - start_time) * 1000, 2)
             self._circuit_breaker.record_failure(name)
             self._cache_offline_result(name, adapter)
-            return self._get_offline_result(name, adapter, "Health check timed out", response_time_ms)
+            return self._get_offline_result(
+                name, adapter, "Health check timed out", response_time_ms
+            )
 
         except Exception as e:
             response_time_ms = round((time.perf_counter() - start_time) * 1000, 2)
@@ -339,7 +346,9 @@ class HealthMonitor:
             self._cache_offline_result(name, adapter)
             return self._get_offline_result(name, adapter, str(e), response_time_ms)
 
-    def _get_offline_result(self, name: str, adapter: Any, error: str = None, response_time_ms: float = None) -> dict[str, Any]:
+    def _get_offline_result(
+        self, name: str, adapter: Any, error: str = None, response_time_ms: float = None
+    ) -> dict[str, Any]:
         """Get standardized offline result"""
         return {
             "name": name,

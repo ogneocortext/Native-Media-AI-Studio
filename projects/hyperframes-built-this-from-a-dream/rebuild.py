@@ -54,7 +54,9 @@ def sub_comp_html(comp_id, styles, markup, script, z_index="auto"):
 
 # backgrounds
 bg_script = ""
-bg_html = sub_comp_html("bg", """
+bg_html = sub_comp_html(
+    "bg",
+    """
     .bg-deep {
       position: absolute; inset: -160px; z-index: 0;
       background:
@@ -85,12 +87,16 @@ bg_html = sub_comp_html("bg", """
         linear-gradient(90deg, rgba(255,255,255,0.7) 1px, transparent 1px);
       background-size: 100px 100px;
     }
-""", """
+""",
+    """
     <div class="bg-deep" id="bgDeep"></div>
     <div class="bg-aurora" id="bgAurora"></div>
     <div class="bg-haze" id="bgHaze"></div>
     <div class="bg-grid"></div>
-""", bg_script, "0")
+""",
+    bg_script,
+    "0",
+)
 
 # canvas-effects
 canvas_script = """
@@ -188,17 +194,23 @@ canvas_script = """
     }
 """
 
-canvas_html = sub_comp_html("canvas", """
+canvas_html = sub_comp_html(
+    "canvas",
+    """
     #starCanvas {
       position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0.9;
     }
     #particleCanvas {
       position: absolute; inset: 0; z-index: 4; pointer-events: none;
     }
-""", """
+""",
+    """
     <canvas id="starCanvas"></canvas>
     <canvas id="particleCanvas"></canvas>
-""", canvas_script, "4")
+""",
+    canvas_script,
+    "4",
+)
 
 # overlays (root)  # noqa: ERA001
 overlays_script = """
@@ -225,7 +237,9 @@ overlays_script = """
     }
 """
 
-overlays_html = sub_comp_html("overlays", """
+overlays_html = sub_comp_html(
+    "overlays",
+    """
     .vignette {
       position: absolute; inset: 0; z-index: 5; pointer-events: none;
       background: radial-gradient(ellipse 65% 60% at 50% 50%, transparent 35%, rgba(0,0,0,0.75) 100%);
@@ -243,12 +257,16 @@ overlays_html = sub_comp_html("overlays", """
       background: radial-gradient(circle at 50% 40%, rgba(200,230,255,0.28), transparent 55%);
       opacity: 0; mix-blend-mode: screen;
     }
-""", """
+""",
+    """
     <div class="vignette"></div>
     <div class="grain"></div>
     <div class="color-grade" id="colorGrade"></div>
     <div class="beat-flash" id="beatFlash"></div>
-""", overlays_script, "5")
+""",
+    overlays_script,
+    "5",
+)
 
 # orb (root)  # noqa: ERA001
 orb_script = """
@@ -290,7 +308,9 @@ orb_script = """
     }
 """
 
-orb_html = sub_comp_html("orb", """
+orb_html = sub_comp_html(
+    "orb",
+    """
     .center-orb {
       position: absolute; left: 50%; top: 50%; z-index: 9; pointer-events: none;
       width: 420px; height: 420px; border-radius: 50%;
@@ -306,10 +326,14 @@ orb_html = sub_comp_html("orb", """
       border: 1.2px solid rgba(140,200,255,0.3);
       box-shadow: 0 0 40px rgba(80,140,255,0.3), inset 0 0 40px rgba(80,140,255,0.12);
     }
-""", """
+""",
+    """
     <div class="center-orb" id="orb"></div>
     <div class="orb-ring" id="orbRing"></div>
-""", orb_script, "9")
+""",
+    orb_script,
+    "9",
+)
 
 # spectrum
 spectrum_script = """
@@ -353,7 +377,9 @@ spectrum_script = """
     }
 """
 
-spectrum_html = sub_comp_html("spectrum", """
+spectrum_html = sub_comp_html(
+    "spectrum",
+    """
     .spectrum {
       position: absolute; bottom: 0; left: 0; right: 0; z-index: 11; pointer-events: none;
       height: 280px; display: flex; align-items: flex-end; gap: 4px; padding: 0 90px;
@@ -365,9 +391,13 @@ spectrum_html = sub_comp_html("spectrum", """
       transform-origin: bottom; opacity: 0.92;
       will-change: height;
     }
-""", """
+""",
+    """
     <div class="spectrum" id="spectrum"></div>
-""", spectrum_script, "11")
+""",
+    spectrum_script,
+    "11",
+)
 
 # lyrics
 lyrics_script = """
@@ -403,7 +433,9 @@ lyrics_script = """
     }
 """
 
-lyrics_html = sub_comp_html("lyrics", """
+lyrics_html = sub_comp_html(
+    "lyrics",
+    """
     .lyric-wrap {
       position: absolute; inset: 0; z-index: 12;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -428,9 +460,13 @@ lyrics_html = sub_comp_html("lyrics", """
       opacity: 1; transform: scale(1.1); color: #fff;
       text-shadow: 0 0 28px rgba(220,240,255,1), 0 0 56px rgba(120,180,255,0.9);
     }
-""", """
+""",
+    """
     <div class="lyric-wrap" id="lyricWrap"></div>
-""", lyrics_script, "12")
+""",
+    lyrics_script,
+    "12",
+)
 
 # labels
 labels_script = """
@@ -449,7 +485,9 @@ labels_script = """
     }
 """
 
-labels_html = sub_comp_html("labels", """
+labels_html = sub_comp_html(
+    "labels",
+    """
     .section-label {
       position: absolute; top: 48px; right: 80px; z-index: 20;
       font-size: 14px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase;
@@ -465,11 +503,15 @@ labels_html = sub_comp_html("labels", """
       font-size: 13px; font-weight: 500; letter-spacing: 0.12em;
       color: rgba(255,255,255,0.6); font-family: ui-monospace, monospace;
     }
-""", """
+""",
+    """
     <div class="section-label" id="sectionLabel">INTRO</div>
     <div class="time-label" id="timeLabel">0:00</div>
     <div class="bpm-label" id="bpmLabel">143.6 BPM</div>
-""", labels_script, "20")
+""",
+    labels_script,
+    "20",
+)
 
 # Write root sub-compositions
 for name, content in [
@@ -487,17 +529,23 @@ for name, content in [
 # ─── V3 PROJECT ──────────────────────────────────────────────────────────────
 
 v3_canvas_script = canvas_script  # same as root
-v3_canvas_html = sub_comp_html("canvas", """
+v3_canvas_html = sub_comp_html(
+    "canvas",
+    """
     #starCanvas {
       position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0.9;
     }
     #particleCanvas {
       position: absolute; inset: 0; z-index: 4; pointer-events: none;
     }
-""", """
+""",
+    """
     <canvas id="starCanvas"></canvas>
     <canvas id="particleCanvas"></canvas>
-""", v3_canvas_script, "4")
+""",
+    v3_canvas_script,
+    "4",
+)
 
 v3_overlays_script = """
     const DATA = window.DATA;
@@ -543,7 +591,9 @@ v3_overlays_script = """
     }
 """
 
-v3_overlays_html = sub_comp_html("overlays", """
+v3_overlays_html = sub_comp_html(
+    "overlays",
+    """
     .vignette {
       position: absolute; inset: 0; z-index: 5; pointer-events: none;
       background: radial-gradient(ellipse 65% 60% at 50% 50%, transparent 35%, rgba(0,0,0,0.75) 100%);
@@ -561,12 +611,16 @@ v3_overlays_html = sub_comp_html("overlays", """
       background: radial-gradient(circle at 50% 40%, rgba(200,230,255,0.28), transparent 55%);
       opacity: 0; mix-blend-mode: screen;
     }
-""", """
+""",
+    """
     <div class="vignette"></div>
     <div class="grain"></div>
     <div class="color-grade" id="colorGrade"></div>
     <div class="beat-flash" id="beatFlash"></div>
-""", v3_overlays_script, "5")
+""",
+    v3_overlays_script,
+    "5",
+)
 
 v3_orb_script = """
     const DATA = window.DATA;
@@ -615,7 +669,9 @@ v3_orb_script = """
     }
 """
 
-v3_orb_html = sub_comp_html("orb", """
+v3_orb_html = sub_comp_html(
+    "orb",
+    """
     .center-orb {
       position: absolute; left: 50%; top: 50%; z-index: 9; pointer-events: none;
       width: 420px; height: 420px; border-radius: 50%;
@@ -640,11 +696,15 @@ v3_orb_html = sub_comp_html("orb", """
       box-shadow: 0 0 40px rgba(80,140,255,0.3), inset 0 0 40px rgba(80,140,255,0.12);
       transition: border-color 0.8s ease, box-shadow 0.8s ease;
     }
-""", """
+""",
+    """
     <div class="orb-trail" id="orbTrail"></div>
     <div class="center-orb" id="orb"></div>
     <div class="orb-ring" id="orbRing"></div>
-""", v3_orb_script, "9")
+""",
+    v3_orb_script,
+    "9",
+)
 
 v3_spectrum_script = """
     const DATA = window.DATA;
@@ -687,7 +747,9 @@ v3_spectrum_script = """
     }
 """
 
-v3_spectrum_html = sub_comp_html("spectrum", """
+v3_spectrum_html = sub_comp_html(
+    "spectrum",
+    """
     .spectrum {
       position: absolute; bottom: 0; left: 0; right: 0; z-index: 11; pointer-events: none;
       height: 280px; display: flex; align-items: flex-end; gap: 4px; padding: 0 90px;
@@ -699,9 +761,13 @@ v3_spectrum_html = sub_comp_html("spectrum", """
       transform-origin: bottom; opacity: 0.92;
       will-change: height;
     }
-""", """
+""",
+    """
     <div class="spectrum" id="spectrum"></div>
-""", v3_spectrum_script, "11")
+""",
+    v3_spectrum_script,
+    "11",
+)
 
 # lyrics and labels are the same for v3
 v3_lyrics_html = lyrics_html.replace('data-composition-id="lyrics"', 'data-composition-id="lyrics"')
@@ -867,9 +933,18 @@ HOST_TMPL = """<!DOCTYPE html>
 
 # Root host
 root_host = HOST_TMPL.replace("{{data}}", root_data)
-root_host = root_host.replace("let activeSection = 'intro';\n    let targetColors = SECTION_COLORS['intro'];\n    window.COLOR_STATE = { liveColors: { ...targetColors } };", "")
-root_host = root_host.replace("    const SECTION_COLORS = {\n      intro:     { orb: 'rgba(180,220,255,0.95)', ring: 'rgba(140,200,255,0.4)', bar1: 'rgba(60,150,255,0.85)', bar2: 'rgba(140,100,255,0.55)', grade: 'rgba(20,40,80,0.5)' },\n      verse:     { orb: 'rgba(200,240,220,0.95)', ring: 'rgba(120,220,180,0.4)',  bar1: 'rgba(60,200,160,0.85)', bar2: 'rgba(120,200,140,0.55)', grade: 'rgba(20,60,40,0.45)' },\n      chorus:    { orb: 'rgba(220,200,255,0.95)', ring: 'rgba(160,120,255,0.45)', bar1: 'rgba(140,100,255,0.9)', bar2: 'rgba(180,120,255,0.6)', grade: 'rgba(50,20,80,0.5)' },\n      drop:      { orb: 'rgba(255,200,180,0.98)', ring: 'rgba(255,140,100,0.5)',  bar1: 'rgba(255,100,80,0.9)',  bar2: 'rgba(255,160,80,0.65)', grade: 'rgba(80,25,15,0.55)' },\n      final_drop:{ orb: 'rgba(255,225,180,0.98)', ring: 'rgba(255,180,100,0.55)', bar1: 'rgba(255,160,60,0.95)', bar2: 'rgba(255,200,100,0.7)', grade: 'rgba(80,50,10,0.6)' },\n      outro:     { orb: 'rgba(180,200,220,0.9)',  ring: 'rgba(120,160,200,0.35)', bar1: 'rgba(100,160,220,0.75)', bar2: 'rgba(120,160,200,0.5)', grade: 'rgba(10,20,40,0.45)' },\n    };", "")
-root_host = root_host.replace("    const ENERGY = DATA.energy_curve;\n    const BEATS = DATA.beat_times;\n    const LYRICS = DATA.lyrics;\n    const DURATION = DATA.duration;\n    const SECTION_COLORS = {\n      intro:     { orb: 'rgba(180,220,255,0.95)', ring: 'rgba(140,200,255,0.4)', bar1: 'rgba(60,150,255,0.85)', bar2: 'rgba(140,100,255,0.55)', grade: 'rgba(20,40,80,0.5)' },\n      verse:     { orb: 'rgba(200,240,220,0.95)', ring: 'rgba(120,220,180,0.4)',  bar1: 'rgba(60,200,160,0.85)', bar2: 'rgba(120,200,140,0.55)', grade: 'rgba(20,60,40,0.45)' },\n      chorus:    { orb: 'rgba(220,200,255,0.95)', ring: 'rgba(160,120,255,0.45)', bar1: 'rgba(140,100,255,0.9)', bar2: 'rgba(180,120,255,0.6)', grade: 'rgba(50,20,80,0.5)' },\n      drop:      { orb: 'rgba(255,200,180,0.98)', ring: 'rgba(255,140,100,0.5)',  bar1: 'rgba(255,100,80,0.9)',  bar2: 'rgba(255,160,80,0.65)', grade: 'rgba(80,25,15,0.55)' },\n      final_drop:{ orb: 'rgba(255,225,180,0.98)', ring: 'rgba(255,180,100,0.55)', bar1: 'rgba(255,160,60,0.95)', bar2: 'rgba(255,200,100,0.7)', grade: 'rgba(80,50,10,0.6)' },\n      outro:     { orb: 'rgba(180,200,220,0.9)',  ring: 'rgba(120,160,200,0.35)', bar1: 'rgba(100,160,220,0.75)', bar2: 'rgba(120,160,200,0.5)', grade: 'rgba(10,20,40,0.45)' },\n    };\n    let activeSection = 'intro';\n    let targetColors = SECTION_COLORS['intro'];\n    window.COLOR_STATE = { liveColors: { ...targetColors } };\n\n", "")
+root_host = root_host.replace(
+    "let activeSection = 'intro';\n    let targetColors = SECTION_COLORS['intro'];\n    window.COLOR_STATE = { liveColors: { ...targetColors } };",
+    "",
+)
+root_host = root_host.replace(
+    "    const SECTION_COLORS = {\n      intro:     { orb: 'rgba(180,220,255,0.95)', ring: 'rgba(140,200,255,0.4)', bar1: 'rgba(60,150,255,0.85)', bar2: 'rgba(140,100,255,0.55)', grade: 'rgba(20,40,80,0.5)' },\n      verse:     { orb: 'rgba(200,240,220,0.95)', ring: 'rgba(120,220,180,0.4)',  bar1: 'rgba(60,200,160,0.85)', bar2: 'rgba(120,200,140,0.55)', grade: 'rgba(20,60,40,0.45)' },\n      chorus:    { orb: 'rgba(220,200,255,0.95)', ring: 'rgba(160,120,255,0.45)', bar1: 'rgba(140,100,255,0.9)', bar2: 'rgba(180,120,255,0.6)', grade: 'rgba(50,20,80,0.5)' },\n      drop:      { orb: 'rgba(255,200,180,0.98)', ring: 'rgba(255,140,100,0.5)',  bar1: 'rgba(255,100,80,0.9)',  bar2: 'rgba(255,160,80,0.65)', grade: 'rgba(80,25,15,0.55)' },\n      final_drop:{ orb: 'rgba(255,225,180,0.98)', ring: 'rgba(255,180,100,0.55)', bar1: 'rgba(255,160,60,0.95)', bar2: 'rgba(255,200,100,0.7)', grade: 'rgba(80,50,10,0.6)' },\n      outro:     { orb: 'rgba(180,200,220,0.9)',  ring: 'rgba(120,160,200,0.35)', bar1: 'rgba(100,160,220,0.75)', bar2: 'rgba(120,160,200,0.5)', grade: 'rgba(10,20,40,0.45)' },\n    };",
+    "",
+)
+root_host = root_host.replace(
+    "    const ENERGY = DATA.energy_curve;\n    const BEATS = DATA.beat_times;\n    const LYRICS = DATA.lyrics;\n    const DURATION = DATA.duration;\n    const SECTION_COLORS = {\n      intro:     { orb: 'rgba(180,220,255,0.95)', ring: 'rgba(140,200,255,0.4)', bar1: 'rgba(60,150,255,0.85)', bar2: 'rgba(140,100,255,0.55)', grade: 'rgba(20,40,80,0.5)' },\n      verse:     { orb: 'rgba(200,240,220,0.95)', ring: 'rgba(120,220,180,0.4)',  bar1: 'rgba(60,200,160,0.85)', bar2: 'rgba(120,200,140,0.55)', grade: 'rgba(20,60,40,0.45)' },\n      chorus:    { orb: 'rgba(220,200,255,0.95)', ring: 'rgba(160,120,255,0.45)', bar1: 'rgba(140,100,255,0.9)', bar2: 'rgba(180,120,255,0.6)', grade: 'rgba(50,20,80,0.5)' },\n      drop:      { orb: 'rgba(255,200,180,0.98)', ring: 'rgba(255,140,100,0.5)',  bar1: 'rgba(255,100,80,0.9)',  bar2: 'rgba(255,160,80,0.65)', grade: 'rgba(80,25,15,0.55)' },\n      final_drop:{ orb: 'rgba(255,225,180,0.98)', ring: 'rgba(255,180,100,0.55)', bar1: 'rgba(255,160,60,0.95)', bar2: 'rgba(255,200,100,0.7)', grade: 'rgba(80,50,10,0.6)' },\n      outro:     { orb: 'rgba(180,200,220,0.9)',  ring: 'rgba(120,160,200,0.35)', bar1: 'rgba(100,160,220,0.75)', bar2: 'rgba(120,160,200,0.5)', grade: 'rgba(10,20,40,0.45)' },\n    };\n    let activeSection = 'intro';\n    let targetColors = SECTION_COLORS['intro'];\n    window.COLOR_STATE = { liveColors: { ...targetColors } };\n\n",
+    "",
+)
 
 pathlib.Path(os.path.join(BASE, "index.html")).write_text(root_host, encoding="utf-8")
 print("Wrote root/index.html")

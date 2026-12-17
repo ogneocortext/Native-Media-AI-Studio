@@ -159,7 +159,9 @@ from tools.local_rag.__main__ import search, index_corpus, get_db
 from pathlib import Path
 
 # Index
-result = index_corpus(Path("docs/knowledge-library"), Path("~/.local-rag/index.sqlite3").expanduser(), force=True)
+result = index_corpus(
+    Path("docs/knowledge-library"), Path("~/.local-rag/index.sqlite3").expanduser(), force=True
+)
 
 # Search
 results = search(
@@ -167,7 +169,7 @@ results = search(
     Path("~/.local-rag/index.sqlite3").expanduser(),
     top_k=5,
     mode="hybrid",
-    rerank=True
+    rerank=True,
 )
 ```
 

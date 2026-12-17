@@ -44,7 +44,11 @@ def _finger_chains(side: str, wrist: tuple[float, float, float]) -> list[tuple]:
     bones = []
     wx, wy, wz = wrist
     # Knuckle row: three fingers fan slightly in Y, thumb angles forward (-Y).
-    for finger, fy, len_scale in (("Thumb", -0.035, 0.8), ("Index", 0.005, 1.0), ("Middle", 0.045, 1.05)):
+    for finger, fy, len_scale in (
+        ("Thumb", -0.035, 0.8),
+        ("Index", 0.005, 1.0),
+        ("Middle", 0.045, 1.05),
+    ):
         seg = 0.045 * len_scale
         x = wx + 0.01
         y = wy + fy
@@ -79,22 +83,72 @@ def bone_table(*, hero: bool) -> list[tuple]:
     for side, sx in (("L", 1.0), ("R", -1.0)):
         # Arm chain (T-pose, palms down => fingers extend +X, -Y is forward)
         bones += [
-            (_side("Shoulder", side), "Spine2", (sx * 0.05, 0.0, _SHOULDER_Z), (sx * 0.17, 0.0, _SHOULDER_Z)),
-            (_side("Arm", side), _side("Shoulder", side), (sx * 0.17, 0.0, _SHOULDER_Z), (sx * _ELBOW_X, 0.0, _SHOULDER_Z)),
-            (_side("ArmTwist", side), _side("Arm", side), (sx * 0.30, 0.005, _SHOULDER_Z), (sx * 0.44, 0.005, _SHOULDER_Z)),
-            (_side("ForeArm", side), _side("Arm", side), (sx * _ELBOW_X, 0.0, _SHOULDER_Z), (sx * _WRIST_X, 0.0, _SHOULDER_Z)),
-            (_side("ForeArmTwist", side), _side("ForeArm", side), (sx * 0.55, 0.005, _SHOULDER_Z), (sx * 0.70, 0.005, _SHOULDER_Z)),
-            (_side("Hand", side), _side("ForeArm", side), (sx * _WRIST_X, 0.0, _SHOULDER_Z), (sx * (_WRIST_X + 0.13), 0.0, _SHOULDER_Z)),
+            (
+                _side("Shoulder", side),
+                "Spine2",
+                (sx * 0.05, 0.0, _SHOULDER_Z),
+                (sx * 0.17, 0.0, _SHOULDER_Z),
+            ),
+            (
+                _side("Arm", side),
+                _side("Shoulder", side),
+                (sx * 0.17, 0.0, _SHOULDER_Z),
+                (sx * _ELBOW_X, 0.0, _SHOULDER_Z),
+            ),
+            (
+                _side("ArmTwist", side),
+                _side("Arm", side),
+                (sx * 0.30, 0.005, _SHOULDER_Z),
+                (sx * 0.44, 0.005, _SHOULDER_Z),
+            ),
+            (
+                _side("ForeArm", side),
+                _side("Arm", side),
+                (sx * _ELBOW_X, 0.0, _SHOULDER_Z),
+                (sx * _WRIST_X, 0.0, _SHOULDER_Z),
+            ),
+            (
+                _side("ForeArmTwist", side),
+                _side("ForeArm", side),
+                (sx * 0.55, 0.005, _SHOULDER_Z),
+                (sx * 0.70, 0.005, _SHOULDER_Z),
+            ),
+            (
+                _side("Hand", side),
+                _side("ForeArm", side),
+                (sx * _WRIST_X, 0.0, _SHOULDER_Z),
+                (sx * (_WRIST_X + 0.13), 0.0, _SHOULDER_Z),
+            ),
         ]
         bones += _finger_chains(side, (sx * (_WRIST_X + 0.13), 0.0, _SHOULDER_Z))
 
         # Leg chain
         bones += [
             (_side("UpLeg", side), "Hips", (sx * 0.10, 0.0, 0.95), (sx * 0.11, 0.0, 0.55)),
-            (_side("ThighTwist", side), _side("UpLeg", side), (sx * 0.105, 0.0, 0.78), (sx * 0.11, 0.0, 0.58)),
-            (_side("Leg", side), _side("UpLeg", side), (sx * 0.11, 0.0, 0.55), (sx * 0.12, 0.0, 0.12)),
-            (_side("Foot", side), _side("Leg", side), (sx * 0.12, 0.0, 0.12), (sx * 0.12, -0.17, 0.03)),
-            (_side("ToeBase", side), _side("Foot", side), (sx * 0.12, -0.17, 0.03), (sx * 0.12, -0.26, 0.02)),
+            (
+                _side("ThighTwist", side),
+                _side("UpLeg", side),
+                (sx * 0.105, 0.0, 0.78),
+                (sx * 0.11, 0.0, 0.58),
+            ),
+            (
+                _side("Leg", side),
+                _side("UpLeg", side),
+                (sx * 0.11, 0.0, 0.55),
+                (sx * 0.12, 0.0, 0.12),
+            ),
+            (
+                _side("Foot", side),
+                _side("Leg", side),
+                (sx * 0.12, 0.0, 0.12),
+                (sx * 0.12, -0.17, 0.03),
+            ),
+            (
+                _side("ToeBase", side),
+                _side("Foot", side),
+                (sx * 0.12, -0.17, 0.03),
+                (sx * 0.12, -0.26, 0.02),
+            ),
         ]
 
         if hero:

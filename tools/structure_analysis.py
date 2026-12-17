@@ -29,6 +29,7 @@ from tools.lib.audio import analyze_beats, load_audio  # type: ignore[import]  #
 @dataclass
 class Section:
     """A detected musical section."""
+
     type: str
     start: float
     end: float
@@ -39,6 +40,7 @@ class Section:
 @dataclass
 class ChordSegment:
     """A detected chord segment."""
+
     chord: str
     start: float
     end: float
@@ -48,6 +50,7 @@ class ChordSegment:
 @dataclass
 class StructureResult:
     """Complete structure analysis result."""
+
     audio_file: str
     duration: float
     tempo_bpm: float
@@ -213,13 +216,15 @@ class StructureAnalyzer:
             elif energy < 0.3 and sec_type == "chorus":
                 sec_type = "verse"
 
-            sections.append(Section(
-                type=sec_type,
-                start=round(float(start), 2),
-                end=round(float(end), 2),
-                energy=round(energy, 3),
-                confidence=0.7,
-            ))
+            sections.append(
+                Section(
+                    type=sec_type,
+                    start=round(float(start), 2),
+                    end=round(float(end), 2),
+                    energy=round(energy, 3),
+                    confidence=0.7,
+                )
+            )
 
         return sections
 
@@ -228,8 +233,30 @@ class StructureAnalyzer:
         import numpy as np
 
         chord_names = [
-            "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
-            "Cm", "C#m", "Dm", "D#m", "Em", "Fm", "F#m", "Gm", "G#m", "Am", "A#m", "Bm",
+            "C",
+            "C#",
+            "D",
+            "D#",
+            "E",
+            "F",
+            "F#",
+            "G",
+            "G#",
+            "A",
+            "A#",
+            "B",
+            "Cm",
+            "C#m",
+            "Dm",
+            "D#m",
+            "Em",
+            "Fm",
+            "F#m",
+            "Gm",
+            "G#m",
+            "Am",
+            "A#m",
+            "Bm",
         ]
 
         templates = []
@@ -250,7 +277,7 @@ class StructureAnalyzer:
         chords = []
 
         for i in range(0, chroma.shape[1] - hop, hop):
-            window = np.mean(chroma[:, i:i + hop], axis=1)
+            window = np.mean(chroma[:, i : i + hop], axis=1)
             if np.sum(window) == 0:
                 continue
 
@@ -264,12 +291,14 @@ class StructureAnalyzer:
 
             if best_score > 0.5:
                 time_pos = float(i * 512 / sr)
-                chords.append(ChordSegment(
-                    chord=chord_names[best_idx],
-                    start=round(time_pos, 2),
-                    end=round(time_pos + hop * 512 / sr, 2),
-                    confidence=round(float(best_score), 3),
-                ))
+                chords.append(
+                    ChordSegment(
+                        chord=chord_names[best_idx],
+                        start=round(time_pos, 2),
+                        end=round(time_pos + hop * 512 / sr, 2),
+                        confidence=round(float(best_score), 3),
+                    )
+                )
 
         return chords
 
@@ -290,7 +319,7 @@ class StructureAnalyzer:
         tempo_val = beat_result["tempo"]
         tempo_norm = min(1.0, max(0.0, (tempo_val - 60) / 120))
 
-        harmonic_ratio = float(np.sum(y_harmonic ** 2) / (np.sum(y ** 2) + 1e-10))
+        harmonic_ratio = float(np.sum(y_harmonic**2) / (np.sum(y**2) + 1e-10))
 
         return {
             "spectral_centroid": min(1.0, centroid_norm),

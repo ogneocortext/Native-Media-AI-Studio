@@ -93,9 +93,7 @@ class NMAAudioAnalysisProducer:
         ]
 
         # Energy curve: flat neutral curve (backend fills real values)
-        energy_curve = [
-            {"time": start + i * 0.5, "value": 0.5} for i in range(int(duration * 2))
-        ]
+        energy_curve = [{"time": start + i * 0.5, "value": 0.5} for i in range(int(duration * 2))]
 
         analysis = {
             "tempo_bpm": tempo,

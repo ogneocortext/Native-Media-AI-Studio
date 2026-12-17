@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # ruff: noqa: N999
 """Shrink storage/studio.db by applying its own retention policy, then VACUUM.
 
@@ -24,6 +24,7 @@ Usage::
     python tools/compact-studio-db.py --apply
     python tools/compact-studio-db.py --apply --older-than 0
 """
+
 from __future__ import annotations
 
 import argparse
@@ -78,9 +79,7 @@ def main() -> int:
         "SELECT COALESCE(SUM(LENGTH(processes_json)), 0) FROM gpu_telemetry WHERE ts_ms < ?",
         (cutoff_ms,),
     ).fetchone()[0]
-    oldest, newest = conn.execute(
-        "SELECT MIN(ts_iso), MAX(ts_iso) FROM gpu_telemetry"
-    ).fetchone()
+    oldest, newest = conn.execute("SELECT MIN(ts_iso), MAX(ts_iso) FROM gpu_telemetry").fetchone()
 
     print(f"database:      {args.db}")
     print(f"on disk:       {human(before_bytes)}")
@@ -100,8 +99,10 @@ def main() -> int:
     if not args.apply:
         est = max(0.0, before_bytes - payload * 1.15)
         print("Dry run. Re-run with --apply.")
-        print(f"  expect roughly {human(est)} after prune + VACUUM "
-              f"(~{human(before_bytes - est)} saved).")
+        print(
+            f"  expect roughly {human(est)} after prune + VACUUM "
+            f"(~{human(before_bytes - est)} saved)."
+        )
         conn.close()
         return 0
 
@@ -112,9 +113,7 @@ def main() -> int:
         shutil.copy2(args.db, backup)
         print(f"backup: {backup}")
 
-    deleted = conn.execute(
-        "DELETE FROM gpu_telemetry WHERE ts_ms < ?", (cutoff_ms,)
-    ).rowcount
+    deleted = conn.execute("DELETE FROM gpu_telemetry WHERE ts_ms < ?", (cutoff_ms,)).rowcount
     conn.commit()
     print(f"deleted {deleted:,} telemetry rows")
 
@@ -142,14 +141,15 @@ def main() -> int:
 
     if integrity != "ok" or kept != remaining:
         compacted.unlink(missing_ok=True)
-        print(f"compacted copy failed verification ({integrity}, {kept} rows); "
-              f"original untouched")
+        print(f"compacted copy failed verification ({integrity}, {kept} rows); original untouched")
         return 1
 
     shutil.move(str(compacted), str(args.db))
     after_bytes = args.db.stat().st_size
-    print(f"compacted OK: {human(before_bytes)} -> {human(after_bytes)} "
-          f"(saved {human(before_bytes - after_bytes)})")
+    print(
+        f"compacted OK: {human(before_bytes)} -> {human(after_bytes)} "
+        f"(saved {human(before_bytes - after_bytes)})"
+    )
     if backup:
         print(f"rollback: {backup}")
     return 0

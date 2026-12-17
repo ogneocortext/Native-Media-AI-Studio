@@ -150,12 +150,12 @@ def test_api_get_put_and_404(client, board_storage):
     saved = client.put("/api/storyboards/still-i-rise", json={"board": board})
     assert saved.status_code == 200
     assert saved.json()["scene_count"] == 2
-    assert client.get("/api/storyboards/still-i-rise").json()["scenes"][1]["visual"] == "Edited visual"
+    assert (
+        client.get("/api/storyboards/still-i-rise").json()["scenes"][1]["visual"] == "Edited visual"
+    )
 
     assert client.get("/api/storyboards/nope").status_code == 404
-    bad = client.put(
-        "/api/storyboards/still-i-rise", json={"board": {"scenes": []}}
-    )
+    bad = client.put("/api/storyboards/still-i-rise", json={"board": {"scenes": []}})
     assert bad.status_code == 400
 
 
@@ -253,9 +253,7 @@ def test_sequences_conversion_carries_seed_characters(board_storage):
         "title": "Seed Cast",
         "duration": 2,
         "characters": [{"name": "Singer", "asset": "refs/singer.webp"}],
-        "sequences": [
-            {"id": "S01", "section": "Intro", "start": 0, "end": 2, "camera": "Hold"}
-        ],
+        "sequences": [{"id": "S01", "section": "Intro", "start": 0, "end": 2, "camera": "Hold"}],
     }
     converted = board_storage.convert_sequences_board(raw, "seed-cast")
     assert converted["characters"] == [{"name": "Singer", "asset": "refs/singer.webp"}]

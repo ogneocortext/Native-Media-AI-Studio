@@ -116,9 +116,7 @@ def _find_by_content_id(audio_dir: Path, content_id: str) -> Path | None:
     matches = sorted(
         p
         for p in audio_dir.iterdir()
-        if p.is_file()
-        and p.name.startswith(prefix)
-        and p.suffix.lower() in ALLOWED_EXTENSIONS
+        if p.is_file() and p.name.startswith(prefix) and p.suffix.lower() in ALLOWED_EXTENSIONS
     )
     return matches[0] if matches else None
 

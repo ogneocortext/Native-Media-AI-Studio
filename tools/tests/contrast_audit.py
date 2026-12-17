@@ -45,8 +45,7 @@ def find_axe_source() -> Path | None:
         ROOT / "node_modules/.pnpm",
         ROOT / "packages/frontend/node_modules/.pnpm",
     ):
-        cands.extend(sorted(pnpm_dir.glob(
-            "axe-core@*/node_modules/axe-core/axe.min.js")))
+        cands.extend(sorted(pnpm_dir.glob("axe-core@*/node_modules/axe-core/axe.min.js")))
     for c in cands:
         if c.exists():
             return c
@@ -295,8 +294,7 @@ def verdict(r: dict) -> str:
 
 def apca_advisory(r: dict) -> bool:
     """WCAG passes but perceptually thin on >=12px text. Non-blocking."""
-    return (r["verdict"] in ("PASS", "PASS-LARGE")
-            and abs(r.get("lc", 99)) < 45 and r["fs"] >= 12)
+    return r["verdict"] in ("PASS", "PASS-LARGE") and abs(r.get("lc", 99)) < 45 and r["fs"] >= 12
 
 
 def theme_init(theme: str) -> str:
@@ -318,9 +316,7 @@ def load(pg, base_url: str, route: str, *, mobile: bool = False) -> None:
         # Wait past hydration: the drawer only leaves normal flow once React
         # marks isMobile. Measuring earlier flags pre-hydration layout.
         try:
-            pg.wait_for_function(
-                "() => !!document.querySelector('.sidebar-mobile')",
-                timeout=8000)
+            pg.wait_for_function("() => !!document.querySelector('.sidebar-mobile')", timeout=8000)
         except Exception:
             pass
         # Let drawer transitions + lazy content settle; re-check below.
@@ -331,8 +327,7 @@ def load(pg, base_url: str, route: str, *, mobile: bool = False) -> None:
 def default_base_url() -> str:
     """Frontend URL from config/ports.json, falling back to :5173."""
     try:
-        data = json.loads(
-            (ROOT / "config/ports.json").read_text(encoding="utf-8"))
+        data = json.loads((ROOT / "config/ports.json").read_text(encoding="utf-8"))
         url = data.get("frontend_url")
         if url:
             return str(url).rstrip("/")
@@ -351,8 +346,10 @@ def preflight(base_url: str) -> bool:
             return resp.status < 500
     except Exception as e:
         print(f"ERROR: frontend unreachable at {base_url} ({e})")
-        print("Start it with scripts\\start-services.ps1, or pass "
-              "--base-url=http://host:port to point elsewhere.")
+        print(
+            "Start it with scripts\\start-services.ps1, or pass "
+            "--base-url=http://host:port to point elsewhere."
+        )
         return False
 
 
@@ -421,9 +418,11 @@ def main(argv: list[str]) -> int:
                                 accused += 1
                                 failures += 1
                     n = len(rows)
-                    print(f"[{theme}] {route}: {n} nodes, {accused} below AA, "
-                          f"{unverifiable} gradient-backed (axe+VLM covered)",
-                          flush=True)
+                    print(
+                        f"[{theme}] {route}: {n} nodes, {accused} below AA, "
+                        f"{unverifiable} gradient-backed (axe+VLM covered)",
+                        flush=True,
+                    )
                     if axe_src:
                         pg.add_script_tag(content=axe_src)
                         ax = pg.evaluate(AXE_RUN_JS)
@@ -433,14 +432,25 @@ def main(argv: list[str]) -> int:
                             nv = len(ax["violations"])
                             failures += nv
                             for v in ax["violations"]:
-                                print(f"[{theme}] {route}: AXE {v['impact']} "
-                                      f"{v['id']}: {v['help'][:80]} "
-                                      f"x{v['count']} e.g. {v['nodes'][:2]}")
+                                print(
+                                    f"[{theme}] {route}: AXE {v['impact']} "
+                                    f"{v['id']}: {v['help'][:80]} "
+                                    f"x{v['count']} e.g. {v['nodes'][:2]}"
+                                )
                                 with open(RESULTS, "a", encoding="utf-8") as f:
-                                    f.write(json.dumps(stamp({
-                                        "kind": "axe", "route": route,
-                                        "theme": theme, **v,
-                                    })) + "\n")
+                                    f.write(
+                                        json.dumps(
+                                            stamp(
+                                                {
+                                                    "kind": "axe",
+                                                    "route": route,
+                                                    "theme": theme,
+                                                    **v,
+                                                }
+                                            )
+                                        )
+                                        + "\n"
+                                    )
                             if not nv:
                                 print(f"[{theme}] {route}: axe clean")
                 ctx.close()
@@ -451,8 +461,9 @@ def main(argv: list[str]) -> int:
             if "dark" not in themes:
                 mob_themes = {"light": ["/"]}
             for theme, mroutes in mob_themes.items():
-                ctx = b.new_context(viewport={"width": 390, "height": 844},
-                                    is_mobile=True, has_touch=True)
+                ctx = b.new_context(
+                    viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True
+                )
                 ctx.add_init_script(theme_init(theme))
                 pg = ctx.new_page()
                 for route in mroutes:
@@ -462,15 +473,25 @@ def main(argv: list[str]) -> int:
                         # Bare overflow counts even when no offender element was
                         # identified — previously that printed OVERFLOW but could
                         # still exit 0.
-                        failures += (int(bool(m["overflow"]))
-                                     + len(m["wide"]) + len(m["small"]))
-                        print(f"[mob/{theme}] {route}: OVERFLOW vw={m['vw']} "
-                              f"wide={m['wide']} small_targets={m['small']}")
+                        failures += int(bool(m["overflow"])) + len(m["wide"]) + len(m["small"])
+                        print(
+                            f"[mob/{theme}] {route}: OVERFLOW vw={m['vw']} "
+                            f"wide={m['wide']} small_targets={m['small']}"
+                        )
                         with open(RESULTS, "a", encoding="utf-8") as f:
-                            f.write(json.dumps(stamp({
-                                "kind": "mobile", "route": route,
-                                "theme": theme, **m,
-                            })) + "\n")
+                            f.write(
+                                json.dumps(
+                                    stamp(
+                                        {
+                                            "kind": "mobile",
+                                            "route": route,
+                                            "theme": theme,
+                                            **m,
+                                        }
+                                    )
+                                )
+                                + "\n"
+                            )
                     else:
                         print(f"[mob/{theme}] {route}: clean")
                 ctx.close()
@@ -478,10 +499,21 @@ def main(argv: list[str]) -> int:
             b.close()
 
     with open(RESULTS, "a", encoding="utf-8") as f:
-        f.write(json.dumps(stamp({
-            "kind": "summary", "base_url": base_url, "routes": routes,
-            "themes": themes, "failures": failures, "advisories": advisories,
-        })) + "\n")
+        f.write(
+            json.dumps(
+                stamp(
+                    {
+                        "kind": "summary",
+                        "base_url": base_url,
+                        "routes": routes,
+                        "themes": themes,
+                        "failures": failures,
+                        "advisories": advisories,
+                    }
+                )
+            )
+            + "\n"
+        )
     print(f"\nblocking failures: {failures} | APCA advisories: {advisories}")
     return 1 if failures else 0
 

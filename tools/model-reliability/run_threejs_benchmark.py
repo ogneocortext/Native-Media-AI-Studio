@@ -72,19 +72,55 @@ Sections: intro, verse, chorus, bridge. Energy: 78%. Dynamic. Style: vibrant neo
 Return ONLY valid JavaScript. Define: function applyScene(scene, camera, renderer, THREE) { ... }"""
 
 VALIDATION_RULES = [
-    ("has_applyScene", r"function\s+applyScene\s*\(\s*scene\s*,\s*camera\s*,\s*renderer\s*,\s*THREE\s*\)", True, 20, "Defines applyScene(scene,camera,renderer,THREE)"),
+    (
+        "has_applyScene",
+        r"function\s+applyScene\s*\(\s*scene\s*,\s*camera\s*,\s*renderer\s*,\s*THREE\s*\)",
+        True,
+        20,
+        "Defines applyScene(scene,camera,renderer,THREE)",
+    ),
     ("has_ai_group", r"__aiGenerated", True, 15, "Uses __aiGenerated group for cleanup"),
-    ("has_return_update", r"return\s+(?:\(?\s*time\s*,\s*delta\s*\)?\s*=>|update\b|__sceneUpdate)", True, 15, "Returns (time,delta)=> or update function"),
+    (
+        "has_return_update",
+        r"return\s+(?:\(?\s*time\s*,\s*delta\s*\)?\s*=>|update\b|__sceneUpdate)",
+        True,
+        15,
+        "Returns (time,delta)=> or update function",
+    ),
     ("has_group_creation", r"new\s+THREE\.Group\(\)", True, 5, "Creates THREE.Group"),
     ("has_scene_add", r"scene\.add\s*\(\s*\w+", True, 5, "Adds group to scene"),
-    ("no_rAF", r"requestAnimationFrame\s*\(", False, 10, "No requestAnimationFrame (studio drives loop)"),
-    ("no_setSize_window", r"renderer\.setSize\s*\(\s*window\.innerWidth", False, 8, "No renderer.setSize(window.innerWidth)"),
+    (
+        "no_rAF",
+        r"requestAnimationFrame\s*\(",
+        False,
+        10,
+        "No requestAnimationFrame (studio drives loop)",
+    ),
+    (
+        "no_setSize_window",
+        r"renderer\.setSize\s*\(\s*window\.innerWidth",
+        False,
+        8,
+        "No renderer.setSize(window.innerWidth)",
+    ),
     ("no_setPixelRatio", r"renderer\.setPixelRatio\s*\(", False, 3, "No renderer.setPixelRatio"),
-    ("no_resize_listener", r"addEventListener\s*\(\s*['\"]resize['\"]", False, 5, "No window resize listener"),
+    (
+        "no_resize_listener",
+        r"addEventListener\s*\(\s*['\"]resize['\"]",
+        False,
+        5,
+        "No window resize listener",
+    ),
     ("no_getElementById", r"document\.getElementById\s*\(", False, 5, "No document.getElementById"),
     ("no_markdown_fence", r"```", False, 10, "No markdown fences"),
     ("no_import", r"^\s*import\s+", False, 5, "No ES imports"),
-    ("has_three_usage", r"THREE\.(Mesh|SphereGeometry|BoxGeometry|Color|FogExp2)", True, 5, "Uses THREE APIs"),
+    (
+        "has_three_usage",
+        r"THREE\.(Mesh|SphereGeometry|BoxGeometry|Color|FogExp2)",
+        True,
+        5,
+        "Uses THREE APIs",
+    ),
 ]
 
 # Default model set: three Ollama models + Nemotron on Atomic Chat.
@@ -105,14 +141,20 @@ def validate_code(code: str) -> dict[str, Any]:
 
     for name, pattern, should_exist, weight, desc in VALIDATION_RULES:
         found = bool(re.search(pattern, code_stripped, re.MULTILINE))
-        ok = (found == should_exist)
+        ok = found == should_exist
         if ok:
             score += weight
             passed += 1
-        details.append({
-            "rule": name, "description": desc, "weight": weight,
-            "should_exist": should_exist, "found": found, "passed": ok,
-        })
+        details.append(
+            {
+                "rule": name,
+                "description": desc,
+                "weight": weight,
+                "should_exist": should_exist,
+                "found": found,
+                "passed": ok,
+            }
+        )
 
     line_count = len(code_stripped.splitlines())
     char_count = len(code_stripped)
@@ -120,14 +162,20 @@ def validate_code(code: str) -> dict[str, Any]:
 
     node_valid = None
     try:
-        with tempfile.NamedTemporaryFile(mode="w", suffix=".js", delete=False, encoding="utf-8") as f:
+        with tempfile.NamedTemporaryFile(
+            mode="w", suffix=".js", delete=False, encoding="utf-8"
+        ) as f:
             f.write(code_stripped)
             tmp = f.name
         result = subprocess.run(
-            ["node", "--check", tmp], encoding="utf-8", errors="replace",
-            capture_output=True, text=True, timeout=5,
+            ["node", "--check", tmp],
+            encoding="utf-8",
+            errors="replace",
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
-        node_valid = (result.returncode == 0)
+        node_valid = result.returncode == 0
         if node_valid:
             score += 5
             max_score += 5
@@ -149,18 +197,24 @@ def validate_code(code: str) -> dict[str, Any]:
     normalized = round((score / max_score) * 100) if max_score else 0
 
     return {
-        "score": normalized, "raw_score": score, "max_score": max_score,
-        "passed_rules": passed, "total_rules": len(VALIDATION_RULES),
+        "score": normalized,
+        "raw_score": score,
+        "max_score": max_score,
+        "passed_rules": passed,
+        "total_rules": len(VALIDATION_RULES),
         "details": details,
         "metrics": {
-            "lines": line_count, "chars": char_count,
+            "lines": line_count,
+            "chars": char_count,
             "balanced_braces": has_balanced_braces,
             "node_valid": node_valid,
         },
     }
 
 
-def call_ollama(model: str, prompt_system: str, prompt_user: str) -> tuple[str, int, int | None, str | None]:
+def call_ollama(
+    model: str, prompt_system: str, prompt_user: str
+) -> tuple[str, int, int | None, str | None]:
     """Returns (content, latency_ms, load_ms_or_None, error_or_None)."""
     payload = {
         "model": model,
@@ -193,7 +247,9 @@ def call_ollama(model: str, prompt_system: str, prompt_user: str) -> tuple[str, 
         return "", latency, None, f"{type(e).__name__}: {e}"
 
 
-def call_atomic_chat(model: str, prompt_system: str, prompt_user: str) -> tuple[str, int, int | None, str | None]:
+def call_atomic_chat(
+    model: str, prompt_system: str, prompt_user: str
+) -> tuple[str, int, int | None, str | None]:
     payload = {
         "model": model,
         "messages": [
@@ -260,6 +316,7 @@ def parse_note_fields(note: str) -> dict[str, Any]:
     """Pull score/latency/chars/lines out of a legacy note string if present."""
     fields: dict[str, Any] = {}
     import re as _re
+
     m = _re.search(r"score=(\d+)/(\d+)", note)
     if m:
         fields["score"] = int(m.group(1))
@@ -289,8 +346,15 @@ def run_model(engine: str, model: str) -> dict[str, Any]:
 
     if error:
         print(f"  ERROR: {error}", flush=True)
-        validation = {"score": 0, "raw_score": 0, "max_score": 100, "passed_rules": 0,
-                      "total_rules": len(VALIDATION_RULES), "details": [], "metrics": {}}
+        validation = {
+            "score": 0,
+            "raw_score": 0,
+            "max_score": 100,
+            "passed_rules": 0,
+            "total_rules": len(VALIDATION_RULES),
+            "details": [],
+            "metrics": {},
+        }
         success = False
         chars = 0
         lines = 0
@@ -303,15 +367,22 @@ def run_model(engine: str, model: str) -> dict[str, Any]:
         if load_ms:
             print(f"  Load: {load_ms} ms", flush=True)
         print(f"  Chars: {chars}, Lines: {lines}", flush=True)
-        print(f"  Validation score: {validation['score']} ({validation['passed_rules']}/{validation['total_rules']} rules)", flush=True)
+        print(
+            f"  Validation score: {validation['score']} ({validation['passed_rules']}/{validation['total_rules']} rules)",
+            flush=True,
+        )
         print(f"  Success: {success}", flush=True)
         preview = content[:200].replace("\n", "\\n")
         print(f"  Preview: {preview!r}", flush=True)
 
     return {
-        "engine": engine, "model": model,
-        "success": success, "latency_ms": latency, "load_ms": load_ms,
-        "chars": chars, "lines": lines,
+        "engine": engine,
+        "model": model,
+        "success": success,
+        "latency_ms": latency,
+        "load_ms": load_ms,
+        "chars": chars,
+        "lines": lines,
         "validation": validation,
         "error": error,
     }
@@ -322,13 +393,16 @@ def main() -> int:
         description="Run the Three.js scene benchmark against local models."
     )
     parser.add_argument("--model", help="Only benchmark this model (exact name match)")
-    parser.add_argument("--engine", choices=["ollama", "atomic_chat"],
-                        help="Only benchmark this engine")
+    parser.add_argument(
+        "--engine", choices=["ollama", "atomic_chat"], help="Only benchmark this engine"
+    )
     args = parser.parse_args()
 
-    jobs = [(e, m) for e, m in DEFAULT_JOBS
-            if (args.engine is None or e == args.engine)
-            and (args.model is None or m == args.model)]
+    jobs = [
+        (e, m)
+        for e, m in DEFAULT_JOBS
+        if (args.engine is None or e == args.engine) and (args.model is None or m == args.model)
+    ]
 
     if not jobs:
         print("No jobs match --model/--engine filter.", flush=True)
@@ -357,7 +431,9 @@ def main() -> int:
     print("\n" + "=" * 72)
     print("BENCHMARK RESULTS (ranked)")
     print("=" * 72)
-    print(f"{'Rank':<6} {'Engine':<14} {'Model':<40} {'Score':<6} {'Latency':<9} {'Chars':<7} {'Lines':<7} {'OK'   } {'Delta'}")
+    print(
+        f"{'Rank':<6} {'Engine':<14} {'Model':<40} {'Score':<6} {'Latency':<9} {'Chars':<7} {'Lines':<7} {'OK'} {'Delta'}"
+    )
     print("-" * 72)
     for i, r in enumerate(results, 1):
         key = (r["engine"], r["model"])
@@ -375,9 +451,11 @@ def main() -> int:
                 dlat = r["latency_ms"] - prev_latency
                 parts.append(f"lat {dlat:+d}ms")
             delta = " ".join(parts)
-        print(f"{i:<6} {r['engine']:<14} {r['model']:<40} "
-              f"{r['validation']['score']:<6} {r['latency_ms']:<9} "
-              f"{r['chars']:<7} {r['lines']:<7} {str(r['success']):<5} {delta}")
+        print(
+            f"{i:<6} {r['engine']:<14} {r['model']:<40} "
+            f"{r['validation']['score']:<6} {r['latency_ms']:<9} "
+            f"{r['chars']:<7} {r['lines']:<7} {str(r['success']):<5} {delta}"
+        )
 
     # Append outcomes to observed.jsonl with structured fields.
     timestamp = datetime.now(UTC).strftime("%Y-%m-%d")
@@ -394,8 +472,10 @@ def main() -> int:
                 "load_ms": r["load_ms"],
                 "chars": r["chars"],
                 "lines": r["lines"],
-                "note": ("Three.js scene benchmark: score={score}/{max_score} "
-                         "latency={latency}ms chars={chars} lines={lines} {err}").format(
+                "note": (
+                    "Three.js scene benchmark: score={score}/{max_score} "
+                    "latency={latency}ms chars={chars} lines={lines} {err}"
+                ).format(
                     score=r["validation"]["score"],
                     max_score=r["validation"]["max_score"],
                     latency=r["latency_ms"],

@@ -262,9 +262,19 @@ async def test_all_cut_concat_produces_output(tmp_path):
         p = tmp_path / f"cut{i}.mp4"
         subprocess.run(
             [
-                "ffmpeg", "-y", "-v", "error",
-                "-f", "lavfi", "-i", f"color=c={color}:s=320x240:r=24:d=1.5",
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", str(p),
+                "ffmpeg",
+                "-y",
+                "-v",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                f"color=c={color}:s=320x240:r=24:d=1.5",
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                str(p),
             ],
             check=True,
         )
@@ -316,9 +326,19 @@ async def test_all_cut_concat_fallback_subprocess_path(tmp_path, monkeypatch):
         p = tmp_path / f"fb{i}.mp4"
         subprocess.run(
             [
-                "ffmpeg", "-y", "-v", "error",
-                "-f", "lavfi", "-i", f"color=c={color}:s=320x240:r=24:d=1.5",
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", str(p),
+                "ffmpeg",
+                "-y",
+                "-v",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                f"color=c={color}:s=320x240:r=24:d=1.5",
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                str(p),
             ],
             check=True,
         )

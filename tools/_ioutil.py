@@ -32,6 +32,7 @@ Usage
 Both return the style used. Nothing here touches git; ``detect_style`` reads the
 file on disk, which is what a tool is about to overwrite.
 """
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING

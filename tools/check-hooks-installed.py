@@ -63,16 +63,26 @@ def _state():
     for name in HOOKS:
         src = os.path.join(src_dir, name)
         if not os.path.exists(src):
-            rows.append({"hook": name, "state": "NO-CANONICAL",
-                         "detail": f"scripts/git-hooks/{name} missing from the repo"})
+            rows.append(
+                {
+                    "hook": name,
+                    "state": "NO-CANONICAL",
+                    "detail": f"scripts/git-hooks/{name} missing from the repo",
+                }
+            )
             continue
         dest = os.path.join(hooks_dir, name)
         state = _compare(src, dest)
-        rows.append({"hook": name, "state": state,
-                     "detail": "install with "
-                               "`\"C:\\Program Files\\Git\\bin\\bash.exe\" "
-                               "scripts/install-git-hooks.sh` (bare `bash` is "
-                               "the WSL launcher on this machine)"})
+        rows.append(
+            {
+                "hook": name,
+                "state": state,
+                "detail": "install with "
+                '`"C:\\Program Files\\Git\\bin\\bash.exe" '
+                "scripts/install-git-hooks.sh` (bare `bash` is "
+                "the WSL launcher on this machine)",
+            }
+        )
     return rows
 
 
@@ -85,21 +95,21 @@ def _exec_guard_rows():
             # The Devin config is gitignored; absence there is environment
             # state, not a broken registration.
             state = "ABSENT" if cfg.startswith(".devin/") else "MISSING"
-            rows.append({"config": cfg, "state": state,
-                         "detail": "registration file not present"})
+            rows.append({"config": cfg, "state": state, "detail": "registration file not present"})
             continue
         try:
             text = pathlib.Path(path).read_text(encoding="utf-8")
         except OSError:
-            rows.append({"config": cfg, "state": "DIFFERS",
-                         "detail": "could not read registration file"})
+            rows.append(
+                {"config": cfg, "state": "DIFFERS", "detail": "could not read registration file"}
+            )
             continue
         if EXEC_GUARD_REL in text.replace("\\", "/"):
-            rows.append({"config": cfg, "state": "OK",
-                         "detail": f"invokes {EXEC_GUARD_REL}"})
+            rows.append({"config": cfg, "state": "OK", "detail": f"invokes {EXEC_GUARD_REL}"})
         else:
-            rows.append({"config": cfg, "state": "STALE",
-                         "detail": f"does not invoke {EXEC_GUARD_REL}"})
+            rows.append(
+                {"config": cfg, "state": "STALE", "detail": f"does not invoke {EXEC_GUARD_REL}"}
+            )
     return rows
 
 
@@ -115,36 +125,49 @@ def _json():
             if name not in HOOKS:
                 unmanaged.append(name)
     exec_guard = _exec_guard_rows()
-    return {"hooks": rows, "unmanaged": unmanaged, "exec_guard": exec_guard,
-            "trouble": any(r["state"] in ("MISSING", "DIFFERS", "STALE")
-                           for r in rows + exec_guard)}
+    return {
+        "hooks": rows,
+        "unmanaged": unmanaged,
+        "exec_guard": exec_guard,
+        "trouble": any(r["state"] in ("MISSING", "DIFFERS", "STALE") for r in rows + exec_guard),
+    }
 
 
 def main():
     parser = argparse.ArgumentParser(
         prog="check-hooks-installed.py",
         description="Report whether the managed git hooks in scripts/git-hooks/ "
-                    "are installed in .git/hooks and byte-identical, and whether "
-                    "the PreToolUse exec guard is registered (report-only).",
+        "are installed in .git/hooks and byte-identical, and whether "
+        "the PreToolUse exec guard is registered (report-only).",
     )
-    parser.add_argument("--json", action="store_true",
-                        help="machine-readable JSON report")
+    parser.add_argument("--json", action="store_true", help="machine-readable JSON report")
     args = parser.parse_args()
 
     report = _json()
     for row in report["hooks"]:
-        mark = {"OK": "[OK]", "MISSING": "[MISSING]", "DIFFERS": "[DIFFERS]",
-                "NO-CANONICAL": "[NO-CANONICAL]"}[row["state"]]
+        mark = {
+            "OK": "[OK]",
+            "MISSING": "[MISSING]",
+            "DIFFERS": "[DIFFERS]",
+            "NO-CANONICAL": "[NO-CANONICAL]",
+        }[row["state"]]
         if row["state"] == "OK":
             print(f"{mark:<12} {row['hook']}")
         else:
             print(f"{mark:<12} {row['hook']:<12} {row['detail']}")
     if report["unmanaged"]:
-        print("[INFO] unmanaged hooks present (left alone, listed for "
-              f"visibility): {' '.join(report['unmanaged'])}")
+        print(
+            "[INFO] unmanaged hooks present (left alone, listed for "
+            f"visibility): {' '.join(report['unmanaged'])}"
+        )
 
-    exec_marks = {"OK": "[OK]", "MISSING": "[MISSING]", "DIFFERS": "[DIFFERS]",
-                  "STALE": "[STALE]", "ABSENT": "[ABSENT]"}
+    exec_marks = {
+        "OK": "[OK]",
+        "MISSING": "[MISSING]",
+        "DIFFERS": "[DIFFERS]",
+        "STALE": "[STALE]",
+        "ABSENT": "[ABSENT]",
+    }
     for row in report["exec_guard"]:
         mark = exec_marks[row["state"]]
         if row["state"] == "OK":

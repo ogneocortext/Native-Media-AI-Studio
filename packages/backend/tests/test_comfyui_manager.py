@@ -3,6 +3,7 @@ Tests for the high-priority ComfyUI manager fix:
 - stderr is piped (not DEVNULL) so startup failures are captured
 - a background asyncio task logs ComfyUI stderr lines
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -39,13 +40,17 @@ def test_start_pipes_stderr():
     async def fake_sleep(_seconds):
         pass
 
-    with patch("app.services.comfyui_manager.subprocess.Popen", mock_popen), \
-         patch("app.services.comfyui_manager._get_venv_python", return_value="python"), \
-         patch("app.services.comfyui_manager.asyncio.sleep", fake_sleep), \
-         patch("asyncio.create_task", side_effect=capturing_create_task), \
-         patch.object(manager, "is_running", return_value=False), \
-         patch.object(manager, "is_installed", return_value=True), \
-         patch.object(manager, "_check_cuda", new_callable=AsyncMock, return_value={"available": True}):
+    with (
+        patch("app.services.comfyui_manager.subprocess.Popen", mock_popen),
+        patch("app.services.comfyui_manager._get_venv_python", return_value="python"),
+        patch("app.services.comfyui_manager.asyncio.sleep", fake_sleep),
+        patch("asyncio.create_task", side_effect=capturing_create_task),
+        patch.object(manager, "is_running", return_value=False),
+        patch.object(manager, "is_installed", return_value=True),
+        patch.object(
+            manager, "_check_cuda", new_callable=AsyncMock, return_value={"available": True}
+        ),
+    ):
         result = asyncio.run(manager.start(port=8199))
 
     # Verify Popen was called
@@ -56,6 +61,7 @@ def test_start_pipes_stderr():
 
     # stderr must be PIPE so we can read startup errors
     import subprocess
+
     assert call_kwargs["stderr"] == subprocess.PIPE, (
         f"stderr should be PIPE, got {call_kwargs['stderr']!r}"
     )

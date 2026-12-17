@@ -254,8 +254,6 @@ async def test_adapter_i2v_passthrough_without_declared_dims(tmp_path, monkeypat
     )
 
     with pytest.raises(RuntimeError, match="stop"):
-        await adapter._generate_video(
-            {"prompt": "x", "image_path": str(src), "num_frames": 8}
-        )
+        await adapter._generate_video({"prompt": "x", "image_path": str(src), "num_frames": 8})
 
     assert captured["data"] == original

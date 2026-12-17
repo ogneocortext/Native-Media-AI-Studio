@@ -55,8 +55,9 @@ def is_available() -> bool:
     return _DP4A_AVAILABLE
 
 
-def _sdpa(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, is_causal: bool,
-          sm_scale, attn_mask) -> torch.Tensor:
+def _sdpa(
+    q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, is_causal: bool, sm_scale, attn_mask
+) -> torch.Tensor:
     """Reference fallback: PyTorch SDPA in the tensor's native layout.
 
     q/k/v are in HND or NHD; SDPA wants (b, h, s, d). We normalise to HND,
@@ -67,7 +68,9 @@ def _sdpa(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, is_causal: bool,
     # here we assume HND-style 4D (b, h, s, d) which is what the shim receives
     # after normalisation in sageattn().
     out = F.scaled_dot_product_attention(
-        q, k, v,
+        q,
+        k,
+        v,
         attn_mask=attn_mask,
         is_causal=is_causal,
         scale=sm_scale,
@@ -75,10 +78,17 @@ def _sdpa(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, is_causal: bool,
     return out
 
 
-def sageattn(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor,
-             tensor_layout: str = "NHD", is_causal: bool = False,
-             sm_scale=None, smooth_k: bool = False, attn_mask=None,
-             **kwargs) -> torch.Tensor:
+def sageattn(
+    q: torch.Tensor,
+    k: torch.Tensor,
+    v: torch.Tensor,
+    tensor_layout: str = "NHD",
+    is_causal: bool = False,
+    sm_scale=None,
+    smooth_k: bool = False,
+    attn_mask=None,
+    **kwargs,
+) -> torch.Tensor:
     """Quantized attention. Falls back to SDPA on any unsupported case.
 
     Only fp16/bf16 CUDA tensors without an explicit attn_mask take the DP4A

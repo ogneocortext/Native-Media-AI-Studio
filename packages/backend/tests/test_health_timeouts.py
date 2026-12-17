@@ -3,6 +3,7 @@ Tests for per-adapter health check timeouts:
 - check_service_with_timing enforces an 8-second timeout per adapter
 - A hung adapter does not stall check_all_services
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -102,9 +103,7 @@ async def test_check_all_services_does_not_stall_on_one_hung_adapter():
     with patch("app.adapters.registry.adapter_registry", fake_registry):
         # Should complete well under the hung adapter's delay
         start = asyncio.get_event_loop().time()
-        results = await asyncio.wait_for(
-            monitor.check_all_services(config=None), timeout=10.0
-        )
+        results = await asyncio.wait_for(monitor.check_all_services(config=None), timeout=10.0)
         elapsed = asyncio.get_event_loop().time() - start
 
     assert elapsed < 9.0, f"check_all_services took {elapsed:.1f}s — hung adapter stalled it"

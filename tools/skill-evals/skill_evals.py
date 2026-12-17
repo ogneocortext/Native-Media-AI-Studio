@@ -91,6 +91,7 @@ def _find_skill_files() -> list[Path]:
 # Mode 1 — lint (static, no LLM)
 # ---------------------------------------------------------------------------
 
+
 def lint() -> int:
     errors: list[str] = []
     warnings: list[str] = []
@@ -144,9 +145,7 @@ def lint() -> int:
                 continue
             jaccard = len(a & b) / len(a | b)
             if jaccard > 0.6:
-                warnings.append(
-                    f"description overlap {names[i]} vs {names[j]}: {jaccard:.2f}"
-                )
+                warnings.append(f"description overlap {names[i]} vs {names[j]}: {jaccard:.2f}")
 
     # 4. query-bank coverage
     try:
@@ -187,6 +186,7 @@ def lint() -> int:
 # ---------------------------------------------------------------------------
 # Mode 2 — route (LLM-judged simulated routing)
 # ---------------------------------------------------------------------------
+
 
 def _ollama_chat(model: str, prompt: str) -> str | None:
     """Call Ollama /api/chat and return the raw response text, or None on failure."""
@@ -348,6 +348,7 @@ def _find_skills_for_route(skills: list[str] | None) -> list[str]:
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Skill eval harness")

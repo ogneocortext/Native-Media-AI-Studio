@@ -59,10 +59,7 @@ async def export_frames(request: ExportFramesRequest):
 @router.get("/status", response_model=dict)
 async def get_status():
     """Get Three.js Studio status."""
-    return {
-        "status": "ready",
-        "message": "Three.js Studio API is ready"
-    }
+    return {"status": "ready", "message": "Three.js Studio API is ready"}
 
 
 _MODEL_EXTS = {".glb", ".gltf"}
@@ -111,15 +108,15 @@ async def list_models() -> dict:
         for dir_path, _top in _iter_scannable_dirs(output_base):
             try:
                 candidates.extend(
-                    p for p in dir_path.rglob("*")
+                    p
+                    for p in dir_path.rglob("*")
                     if p.is_file() and p.suffix.lower() in _MODEL_EXTS
                 )
             except OSError:
                 continue
         try:
             candidates.extend(
-                f for f in output_base.iterdir()
-                if f.is_file() and f.suffix.lower() in _MODEL_EXTS
+                f for f in output_base.iterdir() if f.is_file() and f.suffix.lower() in _MODEL_EXTS
             )
         except OSError:
             pass

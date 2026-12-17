@@ -33,6 +33,7 @@ type: reference
 ### Create and link a new object
 ```python
 import bpy
+
 mesh = bpy.data.meshes.new("MyMesh")
 obj = bpy.data.objects.new("MyObject", mesh)
 bpy.context.scene.collection.objects.link(obj)
@@ -41,6 +42,7 @@ bpy.context.scene.collection.objects.link(obj)
 ### Set object location, rotation, scale
 ```python
 import bpy
+
 obj = bpy.data.objects["MyObject"]
 obj.location = (1.0, 2.0, 3.0)
 obj.rotation_euler = (0.0, 0.0, 1.57)  # 90 degrees around Z
@@ -50,6 +52,7 @@ obj.scale = (2.0, 2.0, 2.0)
 ### Set object visibility
 ```python
 import bpy
+
 obj = bpy.data.objects["MyObject"]
 obj.hide_viewport = False
 obj.hide_render = False
@@ -58,6 +61,7 @@ obj.hide_render = False
 ### Parent objects
 ```python
 import bpy
+
 parent = bpy.data.objects["Parent"]
 child = bpy.data.objects["Child"]
 child.parent = parent
@@ -66,9 +70,10 @@ child.parent = parent
 ### Hide/Unhide objects
 ```python
 import bpy
+
 obj = bpy.data.objects["MyObject"]
-obj.hide_viewport = True   # Hide in viewport
-obj.hide_render = True     # Hide in render
+obj.hide_viewport = True  # Hide in viewport
+obj.hide_render = True  # Hide in render
 ```
 
 ## Related Topics

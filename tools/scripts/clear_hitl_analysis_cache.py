@@ -1,4 +1,5 @@
 """Clear the stale cached analysis for the HITL track so it re-analyzes with new code."""
+
 import json
 import sqlite3
 from pathlib import Path
@@ -6,9 +7,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DB = ROOT / "storage" / "studio.db"
 INDEX = ROOT / "output" / "audio_analysis" / "index.json"
-KEYS = ["Suno-V6-Mini/SunoV6Mini-Human-in-the-Loop-V2.m4a",
-        "SunoV6Mini-Human-in-the-Loop-V2.m4a",
-        "SunoV6Mini-Human-in-the-Loop-V2.wav"]
+KEYS = [
+    "Suno-V6-Mini/SunoV6Mini-Human-in-the-Loop-V2.m4a",
+    "SunoV6Mini-Human-in-the-Loop-V2.m4a",
+    "SunoV6Mini-Human-in-the-Loop-V2.wav",
+]
 
 conn = sqlite3.connect(DB)
 for k in KEYS:
@@ -20,7 +23,10 @@ conn.close()
 idx = json.loads(INDEX.read_text(encoding="utf-8")) if INDEX.exists() else {}
 removed = []
 for k in list(idx):
-    if Path(k).name in {"SunoV6Mini-Human-in-the-Loop-V2.m4a", "SunoV6Mini-Human-in-the-Loop-V2.wav"}:
+    if Path(k).name in {
+        "SunoV6Mini-Human-in-the-Loop-V2.m4a",
+        "SunoV6Mini-Human-in-the-Loop-V2.wav",
+    }:
         job = idx.pop(k)
         removed.append((k, job))
         f = ROOT / "output" / "audio_analysis" / f"{job}_analysis.json"

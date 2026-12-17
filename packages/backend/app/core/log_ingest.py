@@ -53,9 +53,7 @@ async def log_analytics_ingest_loop() -> None:
                 if not path:
                     continue
                 try:
-                    inserted = await asyncio.to_thread(
-                        ingest_log_file, str(path), name, limit
-                    )
+                    inserted = await asyncio.to_thread(ingest_log_file, str(path), name, limit)
                     if inserted:
                         logger.info(
                             "Log analytics auto-ingest: %d new events from %s",
@@ -63,8 +61,6 @@ async def log_analytics_ingest_loop() -> None:
                             name,
                         )
                 except Exception as exc:  # noqa: BLE001 - never kill the loop
-                    logger.warning(
-                        "Log analytics auto-ingest failed for %s: %s", name, exc
-                    )
+                    logger.warning("Log analytics auto-ingest failed for %s: %s", name, exc)
 
         await asyncio.sleep(interval)

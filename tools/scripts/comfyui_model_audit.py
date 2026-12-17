@@ -74,13 +74,19 @@ NODES = [
 
 # (node, input_name, expected model substrings) for verify mode.
 VERIFY_CHECKS = [
-    ("CheckpointLoaderSimple", "ckpt_name",
-     ["hunyuan3d-dit-v2-mini.safetensors", "kandinsky5lite_i2v_5s.safetensors",
-      "v1-5-pruned-emaonly.safetensors", "triposr", "stable-fast"]),
-    ("UpscaleModelLoader", "model_name",
-     ["4x-ClearRealityV1.safetensors", "4x-UltraSharp.pth"]),
-    ("CLIPLoader", "clip_name",
-     ["qwen_2.5_vl_7b_fp8_scaled.safetensors"]),
+    (
+        "CheckpointLoaderSimple",
+        "ckpt_name",
+        [
+            "hunyuan3d-dit-v2-mini.safetensors",
+            "kandinsky5lite_i2v_5s.safetensors",
+            "v1-5-pruned-emaonly.safetensors",
+            "triposr",
+            "stable-fast",
+        ],
+    ),
+    ("UpscaleModelLoader", "model_name", ["4x-ClearRealityV1.safetensors", "4x-UltraSharp.pth"]),
+    ("CLIPLoader", "clip_name", ["qwen_2.5_vl_7b_fp8_scaled.safetensors"]),
     ("ADE_AnimateDiffLoaderGen1", "model_name", ["mm_sd15_v3"]),
     ("UNETLoader", "unet_name", []),
 ]
@@ -145,8 +151,13 @@ def cmd_verify() -> int:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Audit / verify ComfyUI model visibility")
-    parser.add_argument("mode", nargs="?", default="dump", choices=("dump", "verify"),
-                        help="dump: print all loader combos (default); verify: check expected models")
+    parser.add_argument(
+        "mode",
+        nargs="?",
+        default="dump",
+        choices=("dump", "verify"),
+        help="dump: print all loader combos (default); verify: check expected models",
+    )
     args = parser.parse_args(argv)
     return cmd_verify() if args.mode == "verify" else cmd_dump()
 

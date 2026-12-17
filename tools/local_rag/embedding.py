@@ -11,6 +11,7 @@ from .config import Config, EmbeddingConfig, get_config
 
 # ─── Embedding Cache ──────────────────────────────────────────────────────────
 
+
 class EmbeddingCache:
     """Simple in-memory cache for embeddings."""
 
@@ -35,7 +36,7 @@ class EmbeddingCache:
     def set(self, text: str, model: str, is_query: bool, embedding: list[float]):
         if len(self._cache) >= self._max_size:
             # Simple eviction: clear half
-            keys_to_remove = list(self._cache.keys())[:self._max_size // 2]
+            keys_to_remove = list(self._cache.keys())[: self._max_size // 2]
             for k in keys_to_remove:
                 del self._cache[k]
         key = self._make_key(text, model, is_query)
@@ -47,7 +48,7 @@ class EmbeddingCache:
             "hits": self._hits,
             "misses": self._misses,
             "hit_rate": self._hits / total if total > 0 else 0,
-            "size": len(self._cache)
+            "size": len(self._cache),
         }
 
     def clear(self):
@@ -66,6 +67,7 @@ def get_embedding_cache() -> EmbeddingCache:
 
 # ─── Embedding Functions ──────────────────────────────────────────────────────
 
+
 def _get_embedding_config(config) -> EmbeddingConfig:
     """Extract EmbeddingConfig from either Config or EmbeddingConfig."""
     if isinstance(config, Config):
@@ -76,10 +78,7 @@ def _get_embedding_config(config) -> EmbeddingConfig:
 
 
 def embed_batch(
-    texts: list[str],
-    model: str | None = None,
-    is_query: bool = False,
-    config=None
+    texts: list[str], model: str | None = None, is_query: bool = False, config=None
 ) -> list[list[float]]:
     """Embed a batch of texts via Ollama with task prefix."""
     ec = _get_embedding_config(config)
@@ -105,10 +104,7 @@ def embed_batch(
 
 
 def embed_with_cache(
-    text: str,
-    model: str | None = None,
-    is_query: bool = False,
-    config=None
+    text: str, model: str | None = None, is_query: bool = False, config=None
 ) -> list[float]:
     """Embed single text with caching."""
     ec = _get_embedding_config(config)
@@ -129,7 +125,7 @@ def embed_chunks(
     chunks: list[Chunk],
     model: str | None = None,
     config=None,
-    progress_callback: Callable[[int, int], None] | None = None
+    progress_callback: Callable[[int, int], None] | None = None,
 ) -> list[list[float]]:
     """Embed multiple chunks with batching and concurrency."""
     ec = _get_embedding_config(config)
@@ -145,11 +141,8 @@ def embed_chunks(
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         futures = []
         for batch_idx in range(0, len(texts), batch_size):
-            batch = texts[batch_idx:batch_idx + batch_size]
-            futures.append((
-                batch_idx,
-                executor.submit(embed_batch, batch, model, False, ec)
-            ))
+            batch = texts[batch_idx : batch_idx + batch_size]
+            futures.append((batch_idx, executor.submit(embed_batch, batch, model, False, ec)))
 
         for batch_idx, future in futures:
             try:
@@ -170,10 +163,11 @@ def chunk_to_text(chunk: Chunk, include_header: bool = True) -> str:
     if include_header and chunk.header_path:
         parts.extend(chunk.header_path)
     parts.append(chunk.text)
-    return '\n'.join(parts)
+    return "\n".join(parts)
 
 
 # ─── Model Management ─────────────────────────────────────────────────────────
+
 
 def ensure_model(model: str | None = None, config=None) -> bool:
     """Ensure embedding model is available in Ollama."""

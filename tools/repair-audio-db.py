@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Repair `audio_files` rows whose stored file cannot be found.
 
 Background: uploads were originally named `<uuid4[:8]>_<name>`, so re-uploading
@@ -31,6 +31,7 @@ Usage::
     python tools/repair-audio-db.py
     python tools/repair-audio-db.py --apply
 """
+
 from __future__ import annotations
 
 import argparse
@@ -159,9 +160,7 @@ def main() -> int:
     for row, _ in unresolvable:
         basename = (row["filename"] or "").split("/")[-1]
         target = HASH_PREFIX.sub("", basename)
-        twins = sorted(
-            rel for rel in disk if HASH_PREFIX.sub("", rel.split("/")[-1]) == target
-        )
+        twins = sorted(rel for rel in disk if HASH_PREFIX.sub("", rel.split("/")[-1]) == target)
         (retire_safe if twins else retire_keep).append((row, twins[0] if twins else ""))
 
     if unresolvable:

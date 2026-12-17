@@ -81,9 +81,7 @@ class BaseAdapter(AdapterBase):
         return max(int(current) * 2, 2048)
 
     @staticmethod
-    def _attempt_total(
-        first: dict[str, Any] | None, second: dict[str, Any], key: str
-    ) -> Any:
+    def _attempt_total(first: dict[str, Any] | None, second: dict[str, Any], key: str) -> Any:
         """Counter value across a retried call: first + second attempt.
 
         A retried call really spent both attempts; reporting only the

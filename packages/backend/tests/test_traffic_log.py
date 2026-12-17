@@ -100,9 +100,7 @@ def _journal(tmp_path, monkeypatch):
             "log_file": "traffic.log",
         },
     )
-    monkeypatch.setattr(
-        logging_settings, "rotation", lambda: {"max_bytes": 300, "backup_count": 2}
-    )
+    monkeypatch.setattr(logging_settings, "rotation", lambda: {"max_bytes": 300, "backup_count": 2})
     traffic_log._file_fh = None
     traffic_log._file_path = None
     traffic_log._file_configured = False
@@ -134,12 +132,8 @@ def test_journal_rotates_at_size_cap(_journal):
 def test_journal_counts_preexisting_bytes(_journal):
     """A journal that already exceeds the cap rotates on the next write."""
     (_journal / "traffic.log").write_bytes(b"x" * 400)
-    traffic_log.record(
-        method="GET", path="/api/test-rotation/fresh", status=200, duration_ms=1.0
-    )
+    traffic_log.record(method="GET", path="/api/test-rotation/fresh", status=200, duration_ms=1.0)
     if traffic_log._file_fh is not None:
         traffic_log._file_fh.flush()
     assert (_journal / "traffic.log.1").stat().st_size == 400
-    assert "/api/test-rotation/fresh" in (_journal / "traffic.log").read_text(
-        encoding="utf-8"
-    )
+    assert "/api/test-rotation/fresh" in (_journal / "traffic.log").read_text(encoding="utf-8")

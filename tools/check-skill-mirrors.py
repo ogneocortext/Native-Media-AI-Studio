@@ -22,6 +22,7 @@ content.
 
 Exit 0 prints a one-line summary; exit 1 lists every violation.
 """
+
 import subprocess
 import sys
 from pathlib import Path

@@ -74,6 +74,7 @@ def get_app_version() -> str | None:
 # Test Runs CRUD
 # ===========================================================================
 
+
 def save_test_run(
     gate_name: str,
     total_tests: int,
@@ -226,9 +227,7 @@ def get_test_runs(
 def get_test_run(run_id: str) -> TestRunRow | None:
     """Get a single test run by ID."""
     with get_db() as conn:
-        row = conn.execute(
-            "SELECT * FROM test_runs WHERE id = ?", (run_id,)
-        ).fetchone()
+        row = conn.execute("SELECT * FROM test_runs WHERE id = ?", (run_id,)).fetchone()
         if not row:
             return None
         return TestRunRow(
@@ -358,6 +357,7 @@ def get_test_trends(gate_name: str, days: int = 30) -> list[dict[str, Any]]:
 # Version Checkpoints CRUD
 # ===========================================================================
 
+
 def create_version_checkpoint(
     version: str,
     phase: str,
@@ -419,9 +419,7 @@ def complete_version_checkpoint(
         completed_dt = datetime.fromisoformat(completed_at)
         if completed_dt.tzinfo is None:
             completed_dt = completed_dt.replace(tzinfo=UTC)
-        duration_days = max(
-            0.0, (completed_dt - started).total_seconds() / 86400
-        )
+        duration_days = max(0.0, (completed_dt - started).total_seconds() / 86400)
 
         conn.execute(
             """

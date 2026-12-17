@@ -89,9 +89,7 @@ async def _load_whisper(cfg: dict[str, Any]):
         name = str(cfg.get("stt_model") or "base")
         device = str(cfg.get("stt_device") or "cuda")
         compute = str(cfg.get("stt_compute_type") or "int8")
-        logger.info(
-            "Loading faster-whisper %s on %s/%s for call STT", name, device, compute
-        )
+        logger.info("Loading faster-whisper %s on %s/%s for call STT", name, device, compute)
         _whisper_model = await asyncio.to_thread(
             WhisperModel, name, device=device, compute_type=compute
         )
@@ -342,7 +340,9 @@ class CallLine:
 
     # -- state mutations ----------------------------------------------------
 
-    def _apply(self, new_state: str, *, caller: str | None = None, callee: str | None = None) -> dict[str, Any]:
+    def _apply(
+        self, new_state: str, *, caller: str | None = None, callee: str | None = None
+    ) -> dict[str, Any]:
         """Assumes the lock is held. Mutates state and returns the snapshot."""
         self.state = new_state
         self.version += 1
@@ -425,9 +425,7 @@ class CallLine:
             self._transcripts.clear()
             snap = self._apply(RINGING, caller=caller, callee=callee)
         await self._broadcast({"type": "state", **snap})
-        logger.info(
-            "call placed by %s -> %s (v%s)", caller, callee, self.version
-        )
+        logger.info("call placed by %s -> %s (v%s)", caller, callee, self.version)
         return snap
 
     async def answer_call(self, role: str | None = None) -> dict[str, Any]:
@@ -480,9 +478,7 @@ class CallLine:
         async with self._lock:
             self._transcripts.append(entry)
             del self._transcripts[:-50]
-        await self._send_text(
-            "maya", {"type": "transcript", "text": text, "at": entry["at"]}
-        )
+        await self._send_text("maya", {"type": "transcript", "text": text, "at": entry["at"]})
 
     async def speech_event(self, *, speaking: bool) -> None:
         """Nate's VAD speech transitions -> Maya side ("Nate is speaking...")."""
@@ -521,9 +517,7 @@ class CallLine:
             await self._forward_tts_audio(resp)
         except httpx.HTTPError as exc:  # noqa: BLE001
             logger.warning("Call TTS to Nate failed: %s", exc)
-            await self._broadcast(
-                {"type": "error", "message": f"{engine_label} is unreachable."}
-            )
+            await self._broadcast({"type": "error", "message": f"{engine_label} is unreachable."})
         finally:
             await client.aclose()
 
@@ -624,9 +618,7 @@ async def call_transcripts() -> dict[str, Any]:
     return {"entries": call_line.recent_transcripts()}
 
 
-async def _feed_mic_frame(
-    role: str | None, stt: NateStt | None, data: bytes
-) -> NateStt | None:
+async def _feed_mic_frame(role: str | None, stt: NateStt | None, data: bytes) -> NateStt | None:
     """Forward one PCM16 frame to Nate's STT; returns the (possibly new) STT."""
     if role != "nate" or call_line.state != CONNECTED:
         return stt

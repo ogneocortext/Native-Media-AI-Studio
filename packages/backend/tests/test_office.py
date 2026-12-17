@@ -48,9 +48,7 @@ def test_get_returns_seed_fields(client):
 def test_put_greeting_reflected_in_get(client, office_config_path):
     """PUT a changed greeting, GET reflects it; file-backed proof."""
     new_greeting = "Hello from Maya's office."
-    body = client.put(
-        "/api/office/config", json={**SEED, "greeting": new_greeting}
-    ).json()
+    body = client.put("/api/office/config", json={**SEED, "greeting": new_greeting}).json()
     assert body["greeting"] == new_greeting
     assert body["updated_at"] is not None
 
@@ -89,9 +87,7 @@ def test_put_bad_accent_returns_422_and_file_unchanged(client, office_config_pat
 def test_put_then_fresh_read_persists(client, office_config_path):
     """PUT persists to disk; a fresh read (not cached state) shows the change."""
     new_currently = "Working on something new."
-    client.put(
-        "/api/office/config", json={**SEED, "currently": new_currently}
-    )
+    client.put("/api/office/config", json={**SEED, "currently": new_currently})
     disk = json.loads(office_config_path.read_text(encoding="utf-8"))
     assert disk["currently"] == new_currently
 
@@ -114,9 +110,7 @@ def test_put_non_string_field_returns_422(client):
 
 def test_put_short_accent_hex_accepted(client, office_config_path):
     """PUT with short hex accent (#RGB) is accepted."""
-    body = client.put(
-        "/api/office/config", json={**SEED, "accent": "#F00"}
-    ).json()
+    body = client.put("/api/office/config", json={**SEED, "accent": "#F00"}).json()
     assert body["accent"] == "#F00"
     client.put("/api/office/config", json=SEED)
 

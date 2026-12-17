@@ -264,11 +264,7 @@ async def separate_library_file(body: SeparateFileRequest) -> StemSeparationResp
             detail=f"Unknown model: {body.model}. Choose: {', '.join(SourceSeparator.SUPPORTED_MODELS)}",
         )
     path = (AUDIO_DIR / body.filename).resolve()
-    if (
-        not path.is_relative_to(AUDIO_DIR.resolve())
-        or not path.exists()
-        or not path.is_file()
-    ):
+    if not path.is_relative_to(AUDIO_DIR.resolve()) or not path.exists() or not path.is_file():
         raise HTTPException(status_code=404, detail=f"Audio file not found: {body.filename}")
     if path.suffix.lower() not in ALLOWED_EXTENSIONS:
         raise HTTPException(status_code=400, detail=f"Invalid file type: {path.suffix}")
@@ -472,9 +468,7 @@ async def check_stem_phase_mono(track_name: str, stem_name: str):
         )
 
     # librosa.load + the correlation math are CPU-bound; run off the event loop.
-    result = await asyncio.to_thread(
-        source_separator.analyze_stem_phase_mono, str(stem_path)
-    )
+    result = await asyncio.to_thread(source_separator.analyze_stem_phase_mono, str(stem_path))
     if "error" in result:
         raise HTTPException(status_code=400, detail=result["error"])
     return result

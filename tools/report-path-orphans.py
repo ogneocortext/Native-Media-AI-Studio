@@ -51,16 +51,41 @@ from _gitutil import git_lines  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
-TOP_DIRS = ("docs/", "tools/", "packages/", "scripts/", "config/",
-            "shared/", "unity-visualizer/", "suno-templates/")
+TOP_DIRS = (
+    "docs/",
+    "tools/",
+    "packages/",
+    "scripts/",
+    "config/",
+    "shared/",
+    "unity-visualizer/",
+    "suno-templates/",
+)
 TOKEN = re.compile(
     r"(?<![\w/.-])((?:docs|tools|packages|scripts|config|shared|"
-    r"unity-visualizer|suno-templates)/[\w./-]+\.[a-z0-9]{1,5})")
+    r"unity-visualizer|suno-templates)/[\w./-]+\.[a-z0-9]{1,5})"
+)
 LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
-SKIP_EXTS = {".mp4", ".mov", ".png", ".jpg", ".jpeg", ".gif", ".webp",
-             ".wav", ".mp3", ".onnx", ".bin", ".gguf", ".zip", ".log"}
-LIBRARY_NAV = {"docs/knowledge-library/index.md",
-               "docs/knowledge-library/platform/ai-agent-navigation.md"}
+SKIP_EXTS = {
+    ".mp4",
+    ".mov",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".wav",
+    ".mp3",
+    ".onnx",
+    ".bin",
+    ".gguf",
+    ".zip",
+    ".log",
+}
+LIBRARY_NAV = {
+    "docs/knowledge-library/index.md",
+    "docs/knowledge-library/platform/ai-agent-navigation.md",
+}
 
 # (source path, target) pairs that are intentional, with the reason.
 # Keep this list short and honest: every entry is a reference a reader
@@ -89,8 +114,9 @@ def in_scope(rel):
         return True
     if rel == "docs/architecture/decision-log.md":
         return False
-    return rel.startswith(("docs/setup/", "docs/ux/", "docs/guides/",
-                             "docs/plans/", "docs/architecture/"))
+    return rel.startswith(
+        ("docs/setup/", "docs/ux/", "docs/guides/", "docs/plans/", "docs/architecture/")
+    )
 
 
 def tracked_sets():
@@ -153,8 +179,7 @@ def main():
         if not top_path.exists():
             continue
         for _dirpath, dirnames, _filenames in os.walk(top_path):
-            dirnames[:] = [d for d in dirnames
-                           if d not in {".git", "node_modules", "__pycache__"}]
+            dirnames[:] = [d for d in dirnames if d not in {".git", "node_modules", "__pycache__"}]
         for name in _filenames:
             if not name.endswith(".md"):
                 continue
@@ -176,15 +201,19 @@ def main():
             if (rel, target) in ALLOWLIST:
                 continue
             orphans.append((rel, lineno, target))
-    print(f"path orphans (report-only): {len(sources)} operational docs, "
-          f"{checked} references checked, {len(orphans)} dangling")
+    print(
+        f"path orphans (report-only): {len(sources)} operational docs, "
+        f"{checked} references checked, {len(orphans)} dangling"
+    )
     for rel, lineno, target in orphans:
         print(f"  {rel}:{lineno} -> {target}")
     if orphans:
-        print("Each names a file that exists nowhere in the tree. Repoint, "
-              "remove, or allowlist it in report-path-orphans.py with a "
-              "reason. Moved-file references are gated separately by "
-              "check-path-references.py (D39).")
+        print(
+            "Each names a file that exists nowhere in the tree. Repoint, "
+            "remove, or allowlist it in report-path-orphans.py with a "
+            "reason. Moved-file references are gated separately by "
+            "check-path-references.py (D39)."
+        )
     return 0
 
 

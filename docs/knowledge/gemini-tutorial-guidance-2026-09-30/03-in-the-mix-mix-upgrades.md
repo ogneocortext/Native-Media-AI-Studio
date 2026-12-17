@@ -42,6 +42,7 @@ You can easily simulate a parallel compressor in Python using scipy.signal or ra
 import numpy as np
 from scipy.signal import lfilter
 
+
 def apply_parallel_compression(vocal_signal, sr, threshold_db=-20.0, ratio=4.0, mix_blend=0.25):
     """Blends a heavily compressed duplicate of the vocal to add weight/grit."""
     # 1. Convert threshold to linear amplitude

@@ -176,9 +176,7 @@ def _read_board(output_dir: Path) -> dict[str, Any]:
 
 async def test_accept_marks_every_checked_panel_accepted(isolated_output: Path) -> None:
     checker = FakeChecker(lambda ref, scene: {"accepted": True, "reason": "desert highway"})
-    handler = StoryboardGeneratorHandler(
-        adapter=FakeAdapter(), conformance_checker=checker
-    )
+    handler = StoryboardGeneratorHandler(adapter=FakeAdapter(), conformance_checker=checker)
     response = await handler.process_job(
         _job("Arizona desert highways", {"scene-1": "a.png", "scene-2": "b.png"})
     )
@@ -208,10 +206,7 @@ async def test_reject_keeps_the_exact_reason(isolated_output: Path) -> None:
     board = _read_board(isolated_output)
 
     assert board["scenes"][1]["state"] == "rejected"
-    assert (
-        board["scenes"][1]["reject_reason"]
-        == "generic Chinatown streetscape, wrong place"
-    )
+    assert board["scenes"][1]["reject_reason"] == "generic Chinatown streetscape, wrong place"
     assert response["panels_rejected"] == 1
     assert response["panels_accepted"] == 1
 
@@ -220,9 +215,7 @@ async def test_none_verdict_is_a_failed_check_not_a_verdict(isolated_output: Pat
     handler = StoryboardGeneratorHandler(
         adapter=FakeAdapter(), conformance_checker=FakeChecker(lambda ref, scene: None)
     )
-    response = await handler.process_job(
-        _job("Arizona desert highways", {"scene-1": "a.png"})
-    )
+    response = await handler.process_job(_job("Arizona desert highways", {"scene-1": "a.png"}))
     board = _read_board(isolated_output)
 
     assert board["scenes"][0]["state"] == "generated"
@@ -246,9 +239,7 @@ async def test_malformed_verdict_is_a_failed_check(isolated_output: Path) -> Non
 
 async def test_no_checker_leaves_panels_generated(isolated_output: Path) -> None:
     handler = StoryboardGeneratorHandler(adapter=FakeAdapter())
-    response = await handler.process_job(
-        _job("Arizona desert highways", {"scene-1": "a.png"})
-    )
+    response = await handler.process_job(_job("Arizona desert highways", {"scene-1": "a.png"}))
     board = _read_board(isolated_output)
 
     assert board["scenes"][0]["state"] == "generated"
@@ -258,9 +249,7 @@ async def test_no_checker_leaves_panels_generated(isolated_output: Path) -> None
 
 async def test_checker_without_place_theme_is_never_called(isolated_output: Path) -> None:
     checker = FakeChecker(lambda ref, scene: {"accepted": True, "reason": "unused"})
-    handler = StoryboardGeneratorHandler(
-        adapter=FakeAdapter(), conformance_checker=checker
-    )
+    handler = StoryboardGeneratorHandler(adapter=FakeAdapter(), conformance_checker=checker)
     response = await handler.process_job(_job(None, {"scene-1": "a.png"}))
     board = _read_board(isolated_output)
 

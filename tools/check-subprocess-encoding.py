@@ -27,6 +27,7 @@ pattern. Use ``tools/_gitutil.py`` (run_git) for git, or decode explicitly:
 Run:  python tools/check-subprocess-encoding.py [--verbose]
 Exit 0 = clean, 1 = at least one violation.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -76,28 +77,36 @@ def find_violations(path: Path) -> list[tuple[int, str]]:
     # cannot parse would be skipped, so the defect it is meant to catch could
     # return unnoticed. A file that does not parse is itself reported.
     except SyntaxError as exc:
-        return [(exc.lineno or 0, f"file does not parse ({exc.msg}) - "
-                                 "cannot check, and this is a syntax error")]
+        return [
+            (
+                exc.lineno or 0,
+                f"file does not parse ({exc.msg}) - cannot check, and this is a syntax error",
+            )
+        ]
 
     bad: list[tuple[int, str]] = []
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
         func = node.func
-        if not (isinstance(func, ast.Attribute)
-                and func.attr in {"run", "Popen", "check_output", "call"}):
+        if not (
+            isinstance(func, ast.Attribute)
+            and func.attr in {"run", "Popen", "check_output", "call"}
+        ):
             continue
         if not text_mode_true(node):
             continue
         has_encoding = any(kw.arg == "encoding" for kw in node.keywords)
         if has_encoding:
             continue
-        bad.append((
-            node.lineno,
-            "text=True without encoding= decodes with the locale codec "
-            "(cp1252 here); a UTF-8 BOM becomes mojibake. "
-            "Use tools/_gitutil.run_git() or decode explicitly.",
-        ))
+        bad.append(
+            (
+                node.lineno,
+                "text=True without encoding= decodes with the locale codec "
+                "(cp1252 here); a UTF-8 BOM becomes mojibake. "
+                "Use tools/_gitutil.run_git() or decode explicitly.",
+            )
+        )
     return bad
 
 
@@ -119,8 +128,7 @@ def main() -> int:
         print(f"no locale-decoded subprocess calls ({len(files)} files scanned)")
         return 0
 
-    print(f"FAILED: {len(offenders)} subprocess call(s) decode with the "
-          f"locale codec")
+    print(f"FAILED: {len(offenders)} subprocess call(s) decode with the locale codec")
     for path, line, reason in offenders:
         try:
             rel = path.relative_to(ROOT)
@@ -131,8 +139,7 @@ def main() -> int:
     print("\nFix by using the shared helper for git:")
     print("  from _gitutil import run_git, git_lines, delete_ref")
     print("\nor decode explicitly elsewhere:")
-    print('  subprocess.run(cmd, capture_output=True)'
-          '.stdout.decode("utf-8", "replace")')
+    print('  subprocess.run(cmd, capture_output=True).stdout.decode("utf-8", "replace")')
     return 1
 
 

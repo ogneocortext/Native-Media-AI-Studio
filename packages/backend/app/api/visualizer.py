@@ -27,7 +27,9 @@ class TrackRequest(BaseModel):
 
 
 class StyleRequest(BaseModel):
-    style: str = Field(..., description="Style preset name (e.g., 'spectral', 'waveform', 'particles', 'shader')")
+    style: str = Field(
+        ..., description="Style preset name (e.g., 'spectral', 'waveform', 'particles', 'shader')"
+    )
 
 
 class ModeRequest(BaseModel):
@@ -40,11 +42,7 @@ async def set_track(request: TrackRequest):
     track = request.track
     _visualizer_state["current_track"] = track
     logger.info(f"Visualizer track set to: {track}")
-    return {
-        "success": True,
-        "track": track,
-        "message": f"Visualizer track set to {track}"
-    }
+    return {"success": True, "track": track, "message": f"Visualizer track set to {track}"}
 
 
 @router.post("/style", response_model=dict)
@@ -53,11 +51,7 @@ async def set_style(request: StyleRequest):
     style = request.style
     _visualizer_state["style"] = style
     logger.info(f"Visualizer style set to: {style}")
-    return {
-        "success": True,
-        "style": style,
-        "message": f"Visualizer style set to {style}"
-    }
+    return {"success": True, "style": style, "message": f"Visualizer style set to {style}"}
 
 
 @router.post("/mode", response_model=dict)
@@ -68,11 +62,7 @@ async def set_mode(request: ModeRequest):
         raise HTTPException(status_code=400, detail="Invalid mode. Must be 2d, 3d, or shader")
     _visualizer_state["mode"] = mode
     logger.info(f"Visualizer mode set to: {mode}")
-    return {
-        "success": True,
-        "mode": mode,
-        "message": f"Visualizer mode set to {mode}"
-    }
+    return {"success": True, "mode": mode, "message": f"Visualizer mode set to {mode}"}
 
 
 @router.get("/state", response_model=dict)

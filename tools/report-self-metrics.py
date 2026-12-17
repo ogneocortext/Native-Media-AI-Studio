@@ -98,20 +98,19 @@ def test_run_trends(rows: list[dict], cutoff: datetime | None) -> dict:
                 streak += 1
             else:
                 break
-        last5 = "".join({"PASS": ".", "PASS_WITH_SKIPS": "s",
-                         "FAIL": "F"}.get(v, "?") for v in verdicts[-5:])
+        last5 = "".join(
+            {"PASS": ".", "PASS_WITH_SKIPS": "s", "FAIL": "F"}.get(v, "?") for v in verdicts[-5:]
+        )
         suites[suite] = {
             "runs": len(runs_sorted),
-            "pass_rate": round(100 * (len(runs_sorted) - fails)
-                               / len(runs_sorted), 1),
+            "pass_rate": round(100 * (len(runs_sorted) - fails) / len(runs_sorted), 1),
             "fail_streak": streak,
             "avg_duration_s": round(sum(durs) / len(durs), 1),
             "last5": last5,
             "last_verdict": verdicts[-1],
             "last_ts": runs_sorted[-1].get("ts"),
         }
-    return {"suites": suites, "code_hist": dict(code_hist),
-            "verdict_hist": dict(verdict_hist)}
+    return {"suites": suites, "code_hist": dict(code_hist), "verdict_hist": dict(verdict_hist)}
 
 
 def gate_trends(rows: list[dict], cutoff: datetime | None) -> dict:
@@ -126,15 +125,12 @@ def gate_trends(rows: list[dict], cutoff: datetime | None) -> dict:
         runs_sorted = sorted(runs, key=lambda r: str(r.get("ts", "")))
         statuses = [str(r.get("status", "?")) for r in runs_sorted]
         fails = sum(1 for s in statuses if s != "PASS")
-        durs = [float(r.get("elapsed", 0)) for r in runs_sorted
-                if r.get("status") == "PASS"]
+        durs = [float(r.get("elapsed", 0)) for r in runs_sorted if r.get("status") == "PASS"]
         med = median(durs) if durs else 0.0
-        last5 = "".join({"PASS": ".", "FAIL": "F", "TIME": "T"}.get(s, "?")
-                        for s in statuses[-5:])
+        last5 = "".join({"PASS": ".", "FAIL": "F", "TIME": "T"}.get(s, "?") for s in statuses[-5:])
         gates[name] = {
             "runs": len(runs_sorted),
-            "pass_rate": round(100 * (len(runs_sorted) - fails)
-                               / len(runs_sorted), 1),
+            "pass_rate": round(100 * (len(runs_sorted) - fails) / len(runs_sorted), 1),
             "median_duration_s": round(med, 1),
             "last5": last5,
             "last_status": statuses[-1],
@@ -154,35 +150,55 @@ def _fmt_report(test_data: dict, gate_data: dict, days: int | None) -> str:
         lines.append(cli._section("TEST RUNS BY SUITE", "-"))
         rows = []
         for name, s in suites.items():
-            rows.append([
-                name,
-                str(s["runs"]),
-                f"{s['pass_rate']}%",
-                f"{s['avg_duration_s']}s",
-                s["last5"] or "-",
-                s["last_verdict"],
-            ])
-        lines.extend((cli.format_table(
-            ["Suite", "Runs", "Pass%", "Avg dur",
-             "Last5 (.=pass s=skips F=fail)", "Latest"], rows), ""))
+            rows.append(
+                [
+                    name,
+                    str(s["runs"]),
+                    f"{s['pass_rate']}%",
+                    f"{s['avg_duration_s']}s",
+                    s["last5"] or "-",
+                    s["last_verdict"],
+                ]
+            )
+        lines.extend(
+            (
+                cli.format_table(
+                    [
+                        "Suite",
+                        "Runs",
+                        "Pass%",
+                        "Avg dur",
+                        "Last5 (.=pass s=skips F=fail)",
+                        "Latest",
+                    ],
+                    rows,
+                ),
+                "",
+            )
+        )
         # Insights: fail streaks and chronic redness are the actionable part.
-        streaks = {n: s["fail_streak"] for n, s in suites.items()
-                   if s["fail_streak"] > 0}
+        streaks = {n: s["fail_streak"] for n, s in suites.items() if s["fail_streak"] > 0}
         if streaks:
-            lines.extend(("  ! Active fail streaks: " + ", ".join(
-                f"{n} ({k} runs)" for n, k in streaks.items()), ""))
+            lines.extend(
+                (
+                    "  ! Active fail streaks: "
+                    + ", ".join(f"{n} ({k} runs)" for n, k in streaks.items()),
+                    "",
+                )
+            )
     else:
-        lines.extend((
-            "  No test-run records yet - run pytest/vitest/playwright "
-            "and they will accumulate here.",
-            "",
-        ))
+        lines.extend(
+            (
+                "  No test-run records yet - run pytest/vitest/playwright "
+                "and they will accumulate here.",
+                "",
+            )
+        )
 
     codes = test_data.get("code_hist", {})
     if codes:
         lines.append(cli._section("ERROR CODE HISTOGRAM", "-"))
-        code_rows = [[code, str(n)] for code, n in
-                     sorted(codes.items(), key=lambda kv: -kv[1])]
+        code_rows = [[code, str(n)] for code, n in sorted(codes.items(), key=lambda kv: -kv[1])]
         lines.extend((cli.format_table(["Code", "Failures"], code_rows), ""))
 
     gates = gate_data.get("gates", {})
@@ -191,37 +207,47 @@ def _fmt_report(test_data: dict, gate_data: dict, days: int | None) -> str:
         gate_rows = []
         for name, g in gates.items():
             flag = " <-- investigate" if g["pass_rate"] < 90 else ""
-            gate_rows.append([
-                name, str(g["runs"]), f"{g['pass_rate']}%",
-                f"{g['median_duration_s']}s", g["last5"] or "-",
-                g["last_status"] + flag,
-            ])
-        lines.extend((cli.format_table(
-            ["Gate", "Runs", "Pass%", "Median dur", "Last5", "Latest"],
-            gate_rows), ""))
+            gate_rows.append(
+                [
+                    name,
+                    str(g["runs"]),
+                    f"{g['pass_rate']}%",
+                    f"{g['median_duration_s']}s",
+                    g["last5"] or "-",
+                    g["last_status"] + flag,
+                ]
+            )
+        lines.extend(
+            (
+                cli.format_table(
+                    ["Gate", "Runs", "Pass%", "Median dur", "Last5", "Latest"], gate_rows
+                ),
+                "",
+            )
+        )
     elif not suites:
-        lines.extend((
-            "  No gate records yet - gates record automatically when "
-            "tools/gates runs.",
-            "",
-        ))
+        lines.extend(
+            (
+                "  No gate records yet - gates record automatically when tools/gates runs.",
+                "",
+            )
+        )
 
     return "\n".join(lines)
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Trend report over self-metrics JSONL streams.")
-    parser.add_argument("--days", type=int, default=30,
-                        help="only include records from the last N days "
-                             "(default 30; 0 = all history)")
+    parser = argparse.ArgumentParser(description="Trend report over self-metrics JSONL streams.")
+    parser.add_argument(
+        "--days",
+        type=int,
+        default=30,
+        help="only include records from the last N days (default 30; 0 = all history)",
+    )
     parser.add_argument("--suite", help="filter test runs to one suite name")
-    parser.add_argument("--gates-only", action="store_true",
-                        help="skip the test-run sections")
-    parser.add_argument("--tests-only", action="store_true",
-                        help="skip the gate sections")
-    parser.add_argument("--json", action="store_true",
-                        help="emit the aggregated data as JSON")
+    parser.add_argument("--gates-only", action="store_true", help="skip the test-run sections")
+    parser.add_argument("--tests-only", action="store_true", help="skip the gate sections")
+    parser.add_argument("--json", action="store_true", help="emit the aggregated data as JSON")
     args = parser.parse_args()
 
     cutoff = None
@@ -237,12 +263,10 @@ def main() -> int:
     gate_data = gate_trends(gate_rows, cutoff)
 
     if args.json:
-        print(json.dumps({"test": test_data, "gates": gate_data},
-                         indent=2))
+        print(json.dumps({"test": test_data, "gates": gate_data}, indent=2))
         return 0
 
-    safe_print(_fmt_report(test_data, gate_data,
-                           args.days or None))
+    safe_print(_fmt_report(test_data, gate_data, args.days or None))
     return 0
 
 

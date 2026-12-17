@@ -189,10 +189,7 @@ def collect(scope_args):
                 if account:
                     phantom.append((t, account))
         agents = sorted({normalize_agent(t) for t in raw_names})
-        unknown = sorted(
-            {t for t in raw_names
-             if t.split("<")[0].strip().lower() not in ALIASES}
-        )
+        unknown = sorted({t for t in raw_names if t.split("<")[0].strip().lower() not in ALIASES})
         meta[h] = {
             "hash": h,
             "short": h[:7],
@@ -279,9 +276,7 @@ def unknown_tally(commits):
 
 
 def largest_commits(commits, n=5):
-    ranked = sorted(
-        commits, key=lambda c: -(c["insertions"] + c["deletions"])
-    )[:n]
+    ranked = sorted(commits, key=lambda c: -(c["insertions"] + c["deletions"]))[:n]
     return [
         {
             "hash": c["short"],
@@ -350,11 +345,17 @@ def report_md(commits, args):
         "",
     ]
     area_names = [label for _, label in AREAS]
-    present = [a for a in area_names
-               if any(a in ag["areas"] for ag in agents.values())
-               or any(a in c["areas"] for c in unattributed)]
-    header = "| Area | " + " | ".join([n for n, _ in rows] +
-                                      ([UNATTRIBUTED] if unattributed else [])) + " |"
+    present = [
+        a
+        for a in area_names
+        if any(a in ag["areas"] for ag in agents.values())
+        or any(a in c["areas"] for c in unattributed)
+    ]
+    header = (
+        "| Area | "
+        + " | ".join([n for n, _ in rows] + ([UNATTRIBUTED] if unattributed else []))
+        + " |"
+    )
     lines.append(header)
     lines.append("|---|" + "---:|" * (len(rows) + (1 if unattributed else 0)))
     for area in present:
@@ -364,34 +365,47 @@ def report_md(commits, args):
         lines.append(f"| {area} | " + " | ".join(cells) + " |")
     fallback = sum(1 for c in commits if c["author_agent"])
     if fallback:
-        lines += ["", f"Reconciled: {fallback} trailer-less commit(s) are "
-                      "attributed by author identity alone "
-                      "(the push-script identities; see this tool's docstring)."]
+        lines += [
+            "",
+            f"Reconciled: {fallback} trailer-less commit(s) are "
+            "attributed by author identity alone "
+            "(the push-script identities; see this tool's docstring).",
+        ]
     tally = unknown_tally(commits)
     if tally:
         lines += ["", "Warnings (trailer names outside the known roster):"]
         for name, n in sorted(tally.items(), key=lambda kv: -kv[1]):
-            lines.append(f"- `{name}` on {n} commit(s) -- a typo mints a "
-                         "phantom agent; add the name to ALIASES in this "
-                         "tool and to the AGENTS.md attribution table.")
+            lines.append(
+                f"- `{name}` on {n} commit(s) -- a typo mints a "
+                "phantom agent; add the name to ALIASES in this "
+                "tool and to the AGENTS.md attribution table."
+            )
     phantoms = phantom_tally(commits)
     if phantoms:
-        lines += ["", "Phantom-credit warnings (a trailer email below "
-                      "belongs to a third-party GitHub account, so GitHub "
-                      "displays the work as that account's contribution, "
-                      "not the named agent's):"]
-        for (raw, account), n in sorted(phantoms.items(),
-                                        key=lambda kv: -kv[1]):
-            lines.append(f"- `{raw}` on {n} commit(s) -- displayed by "
-                         f"GitHub as contributions by {account}.")
+        lines += [
+            "",
+            "Phantom-credit warnings (a trailer email below "
+            "belongs to a third-party GitHub account, so GitHub "
+            "displays the work as that account's contribution, "
+            "not the named agent's):",
+        ]
+        for (raw, account), n in sorted(phantoms.items(), key=lambda kv: -kv[1]):
+            lines.append(
+                f"- `{raw}` on {n} commit(s) -- displayed by GitHub as contributions by {account}."
+            )
     biggest = largest_commits(commits)
     if biggest:
-        lines += ["", "Largest commits in scope (churn concentrates here -- "
-                      "discount the line counts accordingly):"]
+        lines += [
+            "",
+            "Largest commits in scope (churn concentrates here -- "
+            "discount the line counts accordingly):",
+        ]
         for b in biggest:
             who = ", ".join(b["agents"]) or UNATTRIBUTED
-            lines.append(f"- `{b['hash']}` +{b['insertions']:,}/"
-                         f"-{b['deletions']:,} -- {who} -- {b['subject']}")
+            lines.append(
+                f"- `{b['hash']}` +{b['insertions']:,}/"
+                f"-{b['deletions']:,} -- {who} -- {b['subject']}"
+            )
     lines += [
         "",
         "Notes: churn is activity, not value (deletions can be the best work in "
@@ -413,17 +427,16 @@ def report_json(commits, args):
         "agents": agents,
         "unknown_trailer_names": unknown_tally(commits),
         "phantom_credit_trailers": {
-            f"{raw} -> {acct}": n
-            for (raw, acct), n in phantom_tally(commits).items()
+            f"{raw} -> {acct}": n for (raw, acct), n in phantom_tally(commits).items()
         },
-        "author_fallback_commits": sum(
-            1 for c in commits if c["author_agent"]
-        ),
+        "author_fallback_commits": sum(1 for c in commits if c["author_agent"]),
         "largest_commits": largest_commits(commits),
         "unattributed_areas": dict(
             sorted(
-                ((area, sum(1 for c in unattributed if area in c["areas"]))
-                 for area in {a for c in unattributed for a in c["areas"]}),
+                (
+                    (area, sum(1 for c in unattributed if area in c["areas"]))
+                    for area in {a for c in unattributed for a in c["areas"]}
+                ),
                 key=lambda kv: -kv[1],
             )
         ),
@@ -448,36 +461,45 @@ def check_coverage(commits, args):
     total = len(commits)
     missing = [c for c in commits if not c["agents"]]
     coverage = (100.0 * (total - len(missing)) / total) if total else 100.0
-    print(f"Coverage check · scope: {scope_label(args)} · "
-          f"{total} commits · {coverage:.1f}% carry a Co-authored-by trailer "
-          f"(threshold {args.min_coverage * 100:.0f}%)"
-          + (f" · {merges} merge(s) excluded" if merges else ""))
+    print(
+        f"Coverage check · scope: {scope_label(args)} · "
+        f"{total} commits · {coverage:.1f}% carry a Co-authored-by trailer "
+        f"(threshold {args.min_coverage * 100:.0f}%)"
+        + (f" · {merges} merge(s) excluded" if merges else "")
+    )
     if total == 0:
         print("No commits in scope; nothing to check.")
         return 0
     for c in missing:
-        print(f"  missing trailer: {c['short']} {c['date']} "
-              f"{c['author']}: {c['subject']}")
+        print(f"  missing trailer: {c['short']} {c['date']} {c['author']}: {c['subject']}")
     tally = unknown_tally(commits)
     for name, n in sorted(tally.items(), key=lambda kv: -kv[1]):
-        print(f"  warning: unknown trailer name {name!r} on {n} commit(s) -- "
-              "not in the AGENTS.md attribution table; add it to ALIASES in "
-              "tools/agent-contribution-report.py and to that table.")
-    phantom_hits = [(c, raw, acct) for c in commits
-                    for raw, acct in c["phantom"]]
+        print(
+            f"  warning: unknown trailer name {name!r} on {n} commit(s) -- "
+            "not in the AGENTS.md attribution table; add it to ALIASES in "
+            "tools/agent-contribution-report.py and to that table."
+        )
+    phantom_hits = [(c, raw, acct) for c in commits for raw, acct in c["phantom"]]
     for c, raw, acct in phantom_hits:
-        print(f"  phantom-credit trailer: {c['short']} {raw!r} -- GitHub "
-              f"credits this to {acct}, not the named agent. Use no email, "
-              "or one on a domain this project controls.")
+        print(
+            f"  phantom-credit trailer: {c['short']} {raw!r} -- GitHub "
+            f"credits this to {acct}, not the named agent. Use no email, "
+            "or one on a domain this project controls."
+        )
     if phantom_hits:
-        print(f"FAIL: {len(phantom_hits)} commit(s) carry a trailer email "
-              "that credits a third-party GitHub account.")
+        print(
+            f"FAIL: {len(phantom_hits)} commit(s) carry a trailer email "
+            "that credits a third-party GitHub account."
+        )
         return 1
     if coverage / 100.0 < args.min_coverage:
         print(f"FAIL: {len(missing)} of {total} commits name no agent.")
         return 1
-    print("PASS: every commit in scope names its agent."
-          if not missing else "PASS: coverage is above the threshold.")
+    print(
+        "PASS: every commit in scope names its agent."
+        if not missing
+        else "PASS: coverage is above the threshold."
+    )
     return 0
 
 
@@ -489,12 +511,15 @@ def main():
     parser.add_argument("--until", help="git date spec")
     parser.add_argument("--range", help="revision range, e.g. origin/main..HEAD")
     parser.add_argument("--format", choices=["md", "json"], default="md")
-    parser.add_argument("--agent",
-                        help="list this agent's commits instead of the report")
-    parser.add_argument("--check", action="store_true",
-                        help="coverage-check mode (default scope: origin/main..HEAD)")
-    parser.add_argument("--min-coverage", type=float, default=1.0,
-                        help="check-mode threshold, 0..1 (default 1.0)")
+    parser.add_argument("--agent", help="list this agent's commits instead of the report")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="coverage-check mode (default scope: origin/main..HEAD)",
+    )
+    parser.add_argument(
+        "--min-coverage", type=float, default=1.0, help="check-mode threshold, 0..1 (default 1.0)"
+    )
     args = parser.parse_args()
 
     if args.range:
@@ -516,8 +541,7 @@ def main():
         return list_agent(commits, args.agent)
     if args.check:
         return check_coverage(commits, args)
-    print(report_json(commits, args) if args.format == "json"
-          else report_md(commits, args))
+    print(report_json(commits, args) if args.format == "json" else report_md(commits, args))
     return 0
 
 

@@ -36,7 +36,7 @@ def load_gltf(path: Path) -> tuple[dict, bytes | None]:
         while off + 8 <= len(data):
             clen, ctype = struct.unpack_from("<I4s", data, off)
             off += 8
-            chunk = data[off:off + clen]
+            chunk = data[off : off + clen]
             off += clen
             if ctype == b"JSON":
                 gltf = json.loads(chunk.decode("utf-8"))
@@ -59,6 +59,7 @@ def external_bin(path: Path, gltf: dict) -> bytes | None:
     uri = buffers[0].get("uri", "")
     if uri.startswith("data:"):
         import base64
+
         return base64.b64decode(uri.split(",", 1)[1])
     bin_path = (path.parent / uri).resolve()
     return bin_path.read_bytes() if bin_path.is_file() else None
@@ -96,7 +97,7 @@ def image_bytes(gltf: dict, img: dict, bin_chunk: bytes | None) -> int | None:
 
 
 def png_size(data: bytes, offset: int) -> tuple[int, int] | None:
-    if data[offset:offset + 8] == b"\x89PNG\r\n\x1a\n" and len(data) >= offset + 24:
+    if data[offset : offset + 8] == b"\x89PNG\r\n\x1a\n" and len(data) >= offset + 24:
         w, h = struct.unpack_from(">II", data, offset + 16)
         return w, h
     return None
@@ -104,7 +105,7 @@ def png_size(data: bytes, offset: int) -> tuple[int, int] | None:
 
 def ktx2_size(data: bytes, offset: int) -> tuple[int, int] | None:
     # KTX2 identifier + header: pixelWidth @12, pixelHeight @16 (little-endian u32)
-    if data[offset:offset + 12] == b"\xabKTX 20\xbb\r\n\x1a\n" and len(data) >= offset + 20:
+    if data[offset : offset + 12] == b"\xabKTX 20\xbb\r\n\x1a\n" and len(data) >= offset + 20:
         w, h = struct.unpack_from("<II", data, offset + 12)
         return w, h
     return None
@@ -174,9 +175,7 @@ def evaluate(report: dict, caps: dict, scene_caps: dict) -> tuple[list[str], lis
     """Return (failures, warnings, hard_fail)."""
     fails, warns = [], []
     if report["triangles"] > caps["max_triangles"]:
-        fails.append(
-            f"triangles {report['triangles']:,} > role cap {caps['max_triangles']:,}"
-        )
+        fails.append(f"triangles {report['triangles']:,} > role cap {caps['max_triangles']:,}")
     if caps.get("sprite_card") and report["triangles"] > 0:
         fails.append("far role must be an impostor card, not a mesh")
     tpx = report["textures"]["max_texture_px"]
@@ -198,10 +197,16 @@ def evaluate(report: dict, caps: dict, scene_caps: dict) -> tuple[list[str], lis
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("asset", type=Path, help=".glb or .gltf file to inspect")
-    ap.add_argument("--role", default="mid", choices=["hero", "mid", "background", "far"],
-                    help="asset role for cap lookup (default: mid)")
+    ap.add_argument(
+        "--role",
+        default="mid",
+        choices=["hero", "mid", "background", "far"],
+        help="asset role for cap lookup (default: mid)",
+    )
     ap.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     ap.add_argument("--json", action="store_true", help="machine-readable output")
     ap.add_argument("--strict", action="store_true", help="treat WARN (KTX2/LOD) as failure")
@@ -239,7 +244,9 @@ def main() -> int:
     report["caps"] = role_caps
     report["failures"] = fails
     report["warnings"] = warns
-    report["verdict"] = "FAIL" if hard_fail or (args.strict and warns) else ("WARN" if warns else "PASS")
+    report["verdict"] = (
+        "FAIL" if hard_fail or (args.strict and warns) else ("WARN" if warns else "PASS")
+    )
 
     if args.json:
         print(json.dumps(report, indent=2))
@@ -248,11 +255,17 @@ def main() -> int:
         print(f"asset-budget report — {args.asset.name}  (role: {args.role})")
         print(f"  triangles      {report['triangles']:,}  (cap {role_caps['max_triangles']:,})")
         print(f"  materials      {report['materials']}  meshes {report['meshes']}")
-        print(f"  textures       {t['image_count']} images, {t['embedded_mb']} MB embedded"
-              + (f", max {t['max_texture_px']}px" if t["max_texture_px"] else "")
-              + (f", KTX2 {t['ktx2_count']}/{t['image_count']}" if t["image_count"] else ""))
-        print(f"  skins          {report['skins']['skin_count']}, max bones/skin {report['skins']['max_bones_per_skin']}")
-        print(f"  LOD nodes      {len(report['lod_nodes'])} ({', '.join(report['lod_nodes'][:4]) or 'none'})")
+        print(
+            f"  textures       {t['image_count']} images, {t['embedded_mb']} MB embedded"
+            + (f", max {t['max_texture_px']}px" if t["max_texture_px"] else "")
+            + (f", KTX2 {t['ktx2_count']}/{t['image_count']}" if t["image_count"] else "")
+        )
+        print(
+            f"  skins          {report['skins']['skin_count']}, max bones/skin {report['skins']['max_bones_per_skin']}"
+        )
+        print(
+            f"  LOD nodes      {len(report['lod_nodes'])} ({', '.join(report['lod_nodes'][:4]) or 'none'})"
+        )
         for w in warns:
             print(f"  WARN  {w}")
         for f_ in fails:

@@ -3,6 +3,7 @@ Tests for the dynamic CORS origin fix:
 - The allowlist is built from config (not hardcoded) in app.core.cors
 - WebSocket origin validation uses the same dynamic set
 """
+
 from __future__ import annotations
 
 import sys
@@ -73,9 +74,7 @@ async def test_cors_middleware_accepts_local_origin():
             },
         )
 
-    assert response.status_code in (200, 204), (
-        f"CORS preflight failed with {response.status_code}"
-    )
+    assert response.status_code in (200, 204), f"CORS preflight failed with {response.status_code}"
     acao = response.headers.get("access-control-allow-origin")
     assert acao == allowed_origin, f"Expected ACAO={allowed_origin}, got {acao}"
 
@@ -185,9 +184,7 @@ def test_request_size_limit_rejects_oversized_declared_length(client):
 def test_request_size_limit_rejects_malformed_content_length(client):
     """A garbage Content-Length must not be treated as size 0 (measured:
     previously returned 405 from routing, i.e. the limit never fired)."""
-    r = client.post(
-        "/api/health", content=b"x", headers={"Content-Length": "not-a-number"}
-    )
+    r = client.post("/api/health", content=b"x", headers={"Content-Length": "not-a-number"})
     assert r.status_code == 400
     assert r.json()["error"]["code"] == "BAD_REQUEST"
 

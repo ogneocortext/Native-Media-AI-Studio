@@ -77,7 +77,9 @@ model, tokenizer = FastLanguageModel.from_pretrained(
     max_seq_length=2048,
     load_in_4bit=True,
 )
-tokenizer = get_chat_template(tokenizer, chat_template="gemma-4")  # or "gemma-4-thinking" for thinking
+tokenizer = get_chat_template(
+    tokenizer, chat_template="gemma-4"
+)  # or "gemma-4-thinking" for thinking
 
 # If starting from artokun E2B, use lower LR for continuation
 # trainer args: learning_rate=2e-5, warmup_ratio=0.03, num_train_epochs=1-2

@@ -29,18 +29,20 @@ type: reference
 ### Access scene properties
 ```python
 import bpy
+
 scene = bpy.context.scene
-print(scene.render.engine)          # 'CYCLES' or 'BLENDER_EEVEE'
-print(scene.render.resolution_x)    # 1920
-print(scene.render.resolution_y)    # 1080
-print(scene.render.fps)             # 24
-print(scene.frame_start)            # 1
-print(scene.frame_end)              # 250
+print(scene.render.engine)  # 'CYCLES' or 'BLENDER_EEVEE'
+print(scene.render.resolution_x)  # 1920
+print(scene.render.resolution_y)  # 1080
+print(scene.render.fps)  # 24
+print(scene.frame_start)  # 1
+print(scene.frame_end)  # 250
 ```
 
 ### Get selected objects
 ```python
 import bpy
+
 for obj in bpy.context.selected_objects:
     print(obj.name, obj.type)
 ```
@@ -48,13 +50,14 @@ for obj in bpy.context.selected_objects:
 ### Access addon preferences (Cycles GPU config)
 ```python
 import bpy
-prefs = bpy.context.preferences.addons.get('cycles')
+
+prefs = bpy.context.preferences.addons.get("cycles")
 if prefs:
     cprefs = prefs.preferences
     cprefs.get_devices()
-    cprefs.compute_device_type = 'CUDA'
+    cprefs.compute_device_type = "CUDA"
     for device in cprefs.devices:
-        device.use = (device.type == 'CUDA')
+        device.use = device.type == "CUDA"
 ```
 
 ## Related Topics

@@ -2,6 +2,7 @@
 Test Hunyuan3D-2mini generation via ComfyUI API.
 Uses the Hy3D custom nodes to generate a 3D mesh from a text prompt.
 """
+
 import json
 import pathlib
 import time
@@ -13,7 +14,9 @@ COMFYUI_URL = "http://127.0.0.1:8188"
 def queue_prompt(prompt):
     """Queue a prompt for execution."""
     data = json.dumps({"prompt": prompt}).encode("utf-8")
-    req = urllib.request.Request(f"{COMFYUI_URL}/prompt", data=data, headers={"Content-Type": "application/json"})
+    req = urllib.request.Request(
+        f"{COMFYUI_URL}/prompt", data=data, headers={"Content-Type": "application/json"}
+    )
     with urllib.request.urlopen(req) as resp:
         return json.loads(resp.read())
 
@@ -41,6 +44,7 @@ def generate_test_image():
     """Generate a simple test image using ComfyUI."""
     # Create a simple colored image using PIL
     from PIL import Image, ImageDraw
+
     img = Image.new("RGB", (512, 512), (100, 150, 200))
     draw = ImageDraw.Draw(img)
     draw.ellipse([156, 156, 356, 356], fill=(255, 200, 100))
@@ -52,47 +56,34 @@ def generate_test_image():
 def create_hunyuan3d_workflow():
     """Create a workflow for Hunyuan3D mesh generation."""
     workflow = {
-        "1": {
-            "inputs": {
-                "model_path": "hunyuan3d-2mini"
-            },
-            "class_type": "Hy3DModelLoader"
-        },
+        "1": {"inputs": {"model_path": "hunyuan3d-2mini"}, "class_type": "Hy3DModelLoader"},
         "2": {
             "inputs": {
                 "image": ["3", 0],
                 "pipeline": ["1", 0],
                 "guidance_scale": 5.5,
                 "steps": 15,
-                "seed": 42
+                "seed": 42,
             },
-            "class_type": "Hy3DGenerateMesh"
+            "class_type": "Hy3DGenerateMesh",
         },
         "3": {
-            "inputs": {
-                "width": 512,
-                "height": 512,
-                "batch_size": 1,
-                "color": 16777215
-            },
-            "class_type": "EmptyImage"
+            "inputs": {"width": 512, "height": 512, "batch_size": 1, "color": 16777215},
+            "class_type": "EmptyImage",
         },
         "4": {
             "inputs": {
                 "latents": ["2", 0],
                 "vae": ["1", 1],
                 "num_chunks": 1000,
-                "octree_resolution": 256
+                "octree_resolution": 256,
             },
-            "class_type": "Hy3DVAEDecode"
+            "class_type": "Hy3DVAEDecode",
         },
         "5": {
-            "inputs": {
-                "mesh": ["4", 0],
-                "filename_prefix": "output/3d/hunyuan_test"
-            },
-            "class_type": "Hy3DExportMesh"
-        }
+            "inputs": {"mesh": ["4", 0], "filename_prefix": "output/3d/hunyuan_test"},
+            "class_type": "Hy3DExportMesh",
+        },
     }
     return workflow
 
@@ -144,6 +135,7 @@ def main():
     except Exception as e:
         print(f"ERROR: {e}")
         import traceback
+
         traceback.print_exc()
 
 

@@ -55,8 +55,7 @@ def test_plain_abbreviation_ok():
 
 def test_dense_vocals_at_high_bpm():
     lines = ["[Verse]"] + [
-        "running down the boulevard with every single light ablaze tonight"
-        for _ in range(14)
+        "running down the boulevard with every single light ablaze tonight" for _ in range(14)
     ]
     found = scan_lyrics("\n".join(lines), bpm=140)
     assert "dense_vocals" in kinds(found)
@@ -64,8 +63,7 @@ def test_dense_vocals_at_high_bpm():
 
 def test_dense_vocals_not_flagged_at_low_bpm():
     lines = ["[Verse]"] + [
-        "running down the boulevard with every single light ablaze tonight"
-        for _ in range(14)
+        "running down the boulevard with every single light ablaze tonight" for _ in range(14)
     ]
     assert "dense_vocals" not in kinds(scan_lyrics("\n".join(lines), bpm=120))
 

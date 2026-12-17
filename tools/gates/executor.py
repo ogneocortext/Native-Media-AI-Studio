@@ -38,8 +38,7 @@ def _record_gate_metric(record: dict) -> None:
         pass
 
 
-def _heartbeat(stop_event: threading.Event, label: str,
-               interval: float = 10.0) -> None:
+def _heartbeat(stop_event: threading.Event, label: str, interval: float = 10.0) -> None:
     """Print a heartbeat to stderr every ``interval`` seconds while a gate runs.
 
     Gives operators feedback that a long gate (e.g. pytest at ~60s) is still
@@ -50,13 +49,18 @@ def _heartbeat(stop_event: threading.Event, label: str,
         stop_event.wait(interval)
         if not stop_event.is_set():
             elapsed = int(time.time() - start)
-            print(f"[{label} {elapsed}s] still running...",
-                  file=sys.stderr, flush=True)
+            print(f"[{label} {elapsed}s] still running...", file=sys.stderr, flush=True)
 
 
-def run_gate(gate: Gate, argv: list, timeout: int, *,
-             heartbeat: bool = True, stream: bool = True,
-             out_file=None) -> tuple[int, float, str]:
+def run_gate(
+    gate: Gate,
+    argv: list,
+    timeout: int,
+    *,
+    heartbeat: bool = True,
+    stream: bool = True,
+    out_file=None,
+) -> tuple[int, float, str]:
     """Run one gate. Never raises: a hung gate is reported, not inherited.
 
     Output is streamed line by line while the gate runs, so the caller can
@@ -72,8 +76,10 @@ def run_gate(gate: Gate, argv: list, timeout: int, *,
     start = time.time()
     try:
         proc = subprocess.Popen(
-            argv, cwd=str(gate.cwd),
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            argv,
+            cwd=str(gate.cwd),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
         )
     except OSError as e:
         return 1, time.time() - start, f"could not run: {e}"
@@ -81,9 +87,7 @@ def run_gate(gate: Gate, argv: list, timeout: int, *,
     stop_event = threading.Event()
     hb_thread = None
     if heartbeat:
-        hb_thread = threading.Thread(
-            target=_heartbeat, args=(stop_event, gate.name), daemon=True
-        )
+        hb_thread = threading.Thread(target=_heartbeat, args=(stop_event, gate.name), daemon=True)
         hb_thread.start()
 
     chunks: queue.Queue[bytes | None] = queue.Queue()
@@ -168,9 +172,12 @@ def _kill_tree(proc, grace: float = 2.0) -> None:
     """
     try:
         # taskkill sends TERM by default on Windows; /T kills the tree.
-        subprocess.run(["taskkill", "/T", "/PID", str(proc.pid)],
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                       timeout=5)
+        subprocess.run(
+            ["taskkill", "/T", "/PID", str(proc.pid)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+        )
     except (OSError, subprocess.TimeoutExpired):
         pass
     try:
@@ -188,8 +195,7 @@ def _kill_tree(proc, grace: float = 2.0) -> None:
         pass
 
 
-def run_lane(lane_name: str, lane_gates: list[Gate], python, pnpm,
-             shared: dict) -> None:
+def run_lane(lane_name: str, lane_gates: list[Gate], python, pnpm, shared: dict) -> None:
     """Run one lane's gates serially on a worker thread.
 
     shared keys: stop (Event), print_lock, results (name -> result),
@@ -210,7 +216,9 @@ def run_lane(lane_name: str, lane_gates: list[Gate], python, pnpm,
         while attempts < max_attempts:
             attempts += 1
             code, elapsed, out = run_gate(
-                g, argv, g.timeout,
+                g,
+                argv,
+                g.timeout,
                 stream=shared["stream"],
                 out_file=shared["out_file"],
             )
@@ -222,22 +230,29 @@ def run_lane(lane_name: str, lane_gates: list[Gate], python, pnpm,
                 # A retry storm (all lanes retrying at once) is worse than
                 # one slow gate, so back off before the next attempt.
                 backoff = 0.5 * (2 ** (attempts - 1)) + random.uniform(0, 0.5)
-                print(f"  {g.name} attempt {attempts} failed ({code}), "
-                      f"retrying in {backoff:.1f}s...", file=sys.stderr)
+                print(
+                    f"  {g.name} attempt {attempts} failed ({code}), retrying in {backoff:.1f}s...",
+                    file=sys.stderr,
+                )
                 time.sleep(backoff)
         status = "PASS" if code == 0 else ("TIME" if code == 124 else "FAIL")
         record = {
-            "name": g.name, "status": status, "elapsed": spent,
-            "attempts": attempts, "lane": lane_name,
+            "name": g.name,
+            "status": status,
+            "elapsed": spent,
+            "attempts": attempts,
+            "lane": lane_name,
         }
         # Record timing for regression detection (only on successful runs,
         # since a failed gate's elapsed is mostly timeout overhead).
         if code == 0:
             from .timing import record_timing
+
             record_timing(g.name, spent)
         reg = ""
         if code == 0:
             from .timing import regression_notice
+
             reg = regression_notice(g.name, spent) or ""
         # spent, not the last attempt's elapsed: with --retry the real cost of
         # a gate is every attempt, and the summary total must reflect that.
@@ -245,8 +260,7 @@ def run_lane(lane_name: str, lane_gates: list[Gate], python, pnpm,
         desc = f" — {g.desc}" if g.desc else ""
         with shared["print_lock"]:
             dest = shared["out_file"] or sys.stdout
-            dest.write(
-                f"[{status}] {g.name:<12} {spent:6.1f} s  {preview}{desc}{reg}\n")
+            dest.write(f"[{status}] {g.name:<12} {spent:6.1f} s  {preview}{desc}{reg}\n")
             dest.flush()
             shared["results"][g.name] = record
             _record_gate_metric(record)
@@ -284,4 +298,5 @@ def _materialize(argv: list, python, pnpm) -> list:
 def _tail(text: str, limit: int = 8000) -> str:
     """Return the end of ``text``, truncated to ``limit`` characters."""
     from .output import tail
+
     return tail(text, limit)

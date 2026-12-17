@@ -11,11 +11,11 @@ contract the GPU Monitor residency strip reads:
 - an explicitly empty model list stays empty (sampled, card held no
   model), distinct in storage from the not-sampled NULL.
 """
+
 import os
 import sys
 
-sys.path.insert(0, os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 
 def _database_module():

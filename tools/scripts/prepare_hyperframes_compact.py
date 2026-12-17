@@ -1,5 +1,6 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Generate a compact HyperFrames-ready data payload."""
+
 import json
 import math
 from pathlib import Path
@@ -41,10 +42,9 @@ for f in range(0, total_frames, step):
     presence = round(min(1.0, e * 0.4 + (1.0 - beat_phase) * 0.2), 3)
     brilliance = round(min(1.0, e * 0.3 + (1.0 - beat_phase) * 0.15), 3)
     air = round(min(1.0, e * 0.2 + (1.0 - beat_phase) * 0.1), 3)
-    band_frames.append({
-        "t": round(t, 2),
-        "b": [bass, low_mid, mid, upper_mid, presence, brilliance, air]
-    })
+    band_frames.append(
+        {"t": round(t, 2), "b": [bass, low_mid, mid, upper_mid, presence, brilliance, air]}
+    )
 
 payload = {
     "fps": fps,

@@ -13,6 +13,7 @@ matching record instead of appending a duplicate.
 Usage:
     python tools/scripts/quick_bench.py [--timeout 1800] [--output PATH]
 """
+
 from __future__ import annotations
 
 import argparse
@@ -149,7 +150,9 @@ def record_path(results_path: Path, result: dict[str, Any]) -> None:
         elif isinstance(loaded, list):
             results = loaded
         else:
-            raise SystemExit(f"{results_path} must contain a list or an object with a results array")
+            raise SystemExit(
+                f"{results_path} must contain a list or an object with a results array"
+            )
 
     key = run_key(result)
     for index, existing in enumerate(results):
@@ -258,7 +261,10 @@ def main() -> int:
         "--output", type=Path, default=DEFAULT_RESULTS_PATH, help="benchmark JSON file to update"
     )
     parser.add_argument(
-        "--timeout", type=int, default=1800, help="max seconds to wait for the prompt (default: 1800)"
+        "--timeout",
+        type=int,
+        default=1800,
+        help="max seconds to wait for the prompt (default: 1800)",
     )
     args = parser.parse_args()
     return asyncio.run(run(args.comfy_url, args.output, args.timeout))

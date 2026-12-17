@@ -86,9 +86,7 @@ def test_latest_jobs_is_newest_first(clean_registry):
 # ── bounds ────────────────────────────────────────────────────────────
 
 
-def test_wedged_job_is_reported_failed_not_running_forever(
-    clean_registry, monkeypatch
-):
+def test_wedged_job_is_reported_failed_not_running_forever(clean_registry, monkeypatch):
     """A job past the timeout must not leave a poller waiting.
 
     The thread is still blocked in `work` (it waits on an event the

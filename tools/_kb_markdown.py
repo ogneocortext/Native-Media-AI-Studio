@@ -11,6 +11,7 @@ on (arXiv:2601.14123, arXiv:2603.23533):
 * code fences and tables are atomic — never cut in half;
 * a table is only a table if it has a separator row.
 """
+
 from __future__ import annotations
 
 import re

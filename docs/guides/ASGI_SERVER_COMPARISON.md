@@ -409,6 +409,7 @@ upstream uvicorn {
 import psutil
 import os
 
+
 def check_memory():
     mem = psutil.virtual_memory()
     if mem.percent >= 85:
@@ -416,9 +417,11 @@ def check_memory():
         return True
     return False
 
+
 # Run before loading models
 if check_memory():
     import subprocess
+
     subprocess.run(["ollama", "stop", "gemma4:e2b-it-qat"])
 ```
 
@@ -467,16 +470,14 @@ daphne -u /run/daphne.sock myproject.asgi:application
 # Add to all servers
 @app.get("/api/health")
 async def health():
-    return {
-        "status": "healthy",
-        "server": "uvicorn|granian|hypercorn|daphne",
-        "version": "x.y.z"
-    }
+    return {"status": "healthy", "server": "uvicorn|granian|hypercorn|daphne", "version": "x.y.z"}
+
 
 @app.get("/api/vst/scan")
 async def scan():
     # Returns plugin list
     ...
+
 
 @app.get("/api/vst/plugins")
 async def list_plugins():

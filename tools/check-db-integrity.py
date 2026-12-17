@@ -83,8 +83,7 @@ def _live_db_readable() -> str | None:
 def _is_backup_file(path: Path) -> bool:
     """True for studio.db.bak-<stamp> files, False for -shm/-wal sidecars."""
     name = path.name
-    return (name.startswith("studio.db.bak-")
-            and not name.endswith(("-shm", "-wal")))
+    return name.startswith("studio.db.bak-") and not name.endswith(("-shm", "-wal"))
 
 
 def main() -> int:
@@ -92,8 +91,10 @@ def main() -> int:
         # storage/ is gitignored runtime state: absent in fresh clones and
         # in the pre-commit staged-tree worktree, neither of which is a
         # repo defect. Warn and pass, same as the no-backups case below.
-        print(f"[WARN] {LIVE_DB.relative_to(ROOT)} - live database missing "
-              "(runtime state, not tracked)")
+        print(
+            f"[WARN] {LIVE_DB.relative_to(ROOT)} - live database missing "
+            "(runtime state, not tracked)"
+        )
         return 0
 
     # Lightweight live DB check (connectivity only)
@@ -105,12 +106,13 @@ def main() -> int:
         return 1
 
     # Full quick_check on the newest backup (immutable, fast)
-    backups = sorted((p for p in STORAGE.glob(BACKUP_GLOB)
-                      if _is_backup_file(p)),
-                     key=lambda p: p.stat().st_mtime, reverse=True)
+    backups = sorted(
+        (p for p in STORAGE.glob(BACKUP_GLOB) if _is_backup_file(p)),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
     if not backups:
-        print("[WARN] no studio.db.bak-* backups found - "
-              "restore confidence is zero")
+        print("[WARN] no studio.db.bak-* backups found - restore confidence is zero")
         return 0  # Not a hard failure, but warn
 
     backup = backups[0]

@@ -390,9 +390,7 @@ async def _generate_visualizer_preset(
         try:
             from ..core.database import save_visualization_preset
 
-            track_hash = hashlib.md5(
-                f"{description}{bpm}{energy}{genre}".encode()
-            ).hexdigest()[:16]
+            track_hash = hashlib.md5(f"{description}{bpm}{energy}{genre}".encode()).hexdigest()[:16]
             track_name = track_meta.get("track_name") or description[:60]
             save_visualization_preset(
                 {
@@ -484,7 +482,10 @@ async def get_visualizer_preset(track_hash: str) -> dict:
         return {"preset": preset["params"], "meta": preset}
     # Fallback to file
     file_path = (
-        _Path(__file__).resolve().parents[4] / "storage" / "visualizer_presets" / f"{track_hash}.json"
+        _Path(__file__).resolve().parents[4]
+        / "storage"
+        / "visualizer_presets"
+        / f"{track_hash}.json"
     )
     if file_path.exists():
         return {

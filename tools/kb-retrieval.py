@@ -44,6 +44,7 @@ Usage:
     python tools/kb-retrieval.py --stats
     python tools/kb-retrieval.py --query "how do I fix tempo octave errors"
 """
+
 # ruff: noqa: N999
 from __future__ import annotations
 
@@ -80,12 +81,64 @@ QUERY_PREFIX = "search_query: "
 
 TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9_-]{1,}")
 STOPWORDS = {
-    "the", "and", "for", "that", "with", "this", "from", "are", "was", "were",
-    "has", "have", "not", "but", "you", "your", "its", "it's", "can", "all",
-    "any", "our", "out", "use", "using", "used", "one", "two", "may", "how",
-    "what", "when", "which", "who", "why", "does", "do", "did", "been", "than",
-    "then", "them", "they", "their", "there", "here", "more", "most", "some",
-    "such", "only", "also", "into", "over", "under", "between", "each", "both",
+    "the",
+    "and",
+    "for",
+    "that",
+    "with",
+    "this",
+    "from",
+    "are",
+    "was",
+    "were",
+    "has",
+    "have",
+    "not",
+    "but",
+    "you",
+    "your",
+    "its",
+    "it's",
+    "can",
+    "all",
+    "any",
+    "our",
+    "out",
+    "use",
+    "using",
+    "used",
+    "one",
+    "two",
+    "may",
+    "how",
+    "what",
+    "when",
+    "which",
+    "who",
+    "why",
+    "does",
+    "do",
+    "did",
+    "been",
+    "than",
+    "then",
+    "them",
+    "they",
+    "their",
+    "there",
+    "here",
+    "more",
+    "most",
+    "some",
+    "such",
+    "only",
+    "also",
+    "into",
+    "over",
+    "under",
+    "between",
+    "each",
+    "both",
 }
 
 
@@ -109,9 +162,7 @@ class BM25:
         df: Counter = Counter()
         for d in docs:
             df.update(set(d))
-        self.idf = {
-            t: math.log(1 + (self.n - n + 0.5) / (n + 0.5)) for t, n in df.items()
-        }
+        self.idf = {t: math.log(1 + (self.n - n + 0.5) / (n + 0.5)) for t, n in df.items()}
 
     def scores(self, query: list[str]) -> list[float]:
         out = []
@@ -123,8 +174,10 @@ class BM25:
                 if not f:
                     continue
                 idf = self.idf.get(t, 0.0)
-                s += idf * (f * (self.k1 + 1)) / (
-                    f + self.k1 * (1 - self.b + self.b * dl / (self.avgdl or 1))
+                s += (
+                    idf
+                    * (f * (self.k1 + 1))
+                    / (f + self.k1 * (1 - self.b + self.b * dl / (self.avgdl or 1)))
                 )
             out.append(s)
         return out
@@ -194,9 +247,8 @@ class Embedder:
             # does not time out.
             batch = 64
             for start in range(0, len(missing), batch):
-                idxs = missing[start:start + batch]
-                payload = {"model": self.model,
-                           "input": [prefix + texts[i] for i in idxs]}
+                idxs = missing[start : start + batch]
+                payload = {"model": self.model, "input": [prefix + texts[i] for i in idxs]}
                 vecs = self._post(payload)
                 for i, v in zip(idxs, vecs, strict=True):
                     out[i] = v
@@ -320,10 +372,14 @@ def document_summary(body: str, model: str, title: str = "") -> str:
     try:
         req = urllib.request.Request(
             f"{OLLAMA_URL}/api/generate",
-            data=json.dumps({
-                "model": model, "prompt": prompt, "stream": False,
-                "options": {"temperature": 0.2, "num_predict": 120},
-            }).encode(),
+            data=json.dumps(
+                {
+                    "model": model,
+                    "prompt": prompt,
+                    "stream": False,
+                    "options": {"temperature": 0.2, "num_predict": 120},
+                }
+            ).encode(),
             headers={"Content-Type": "application/json"},
         )
         with urllib.request.urlopen(req, timeout=300) as r:
@@ -365,10 +421,14 @@ def hyde_query(question: str, model: str, timeout: int = 120) -> str:
     try:
         req = urllib.request.Request(
             f"{OLLAMA_URL}/api/generate",
-            data=json.dumps({
-                "model": model, "prompt": prompt, "stream": False,
-                "options": {"temperature": 0.4, "num_predict": 120},
-            }).encode(),
+            data=json.dumps(
+                {
+                    "model": model,
+                    "prompt": prompt,
+                    "stream": False,
+                    "options": {"temperature": 0.4, "num_predict": 120},
+                }
+            ).encode(),
             headers={"Content-Type": "application/json"},
         )
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -395,8 +455,9 @@ class CrossEncoderReranker:
     rather than silently falling back to something else.
     """
 
-    def __init__(self, model_name: str = "cross-encoder/ms-marco-MiniLM-L-6-v2",
-                 max_length: int = 512):
+    def __init__(
+        self, model_name: str = "cross-encoder/ms-marco-MiniLM-L-6-v2", max_length: int = 512
+    ):
         self.model_name = model_name
         self.max_length = max_length
         self._model = None
@@ -418,9 +479,7 @@ class CrossEncoderReranker:
             return False
         try:
             self._tokenizer = AutoTokenizer.from_pretrained(self.model_name)
-            self._model = AutoModelForSequenceClassification.from_pretrained(
-                self.model_name
-            )
+            self._model = AutoModelForSequenceClassification.from_pretrained(self.model_name)
             self._model.eval()
             self.available = True
         except Exception:
@@ -428,8 +487,7 @@ class CrossEncoderReranker:
             return False
         return True
 
-    def score(self, query: str, passages: list[str],
-              batch_size: int = 32) -> list[float]:
+    def score(self, query: str, passages: list[str], batch_size: int = 32) -> list[float]:
         """Relevance score for each passage against the query."""
         if not passages or not self._ensure():
             return [0.0] * len(passages)
@@ -438,10 +496,14 @@ class CrossEncoderReranker:
         scores: list[float] = []
         with torch.no_grad():
             for start in range(0, len(passages), batch_size):
-                batch = passages[start:start + batch_size]
+                batch = passages[start : start + batch_size]
                 enc = self._tokenizer(
-                    [query] * len(batch), batch, padding=True, truncation=True,
-                    max_length=self.max_length, return_tensors="pt",
+                    [query] * len(batch),
+                    batch,
+                    padding=True,
+                    truncation=True,
+                    max_length=self.max_length,
+                    return_tensors="pt",
                 )
                 logits = self._model(**enc).logits
                 # A cross-encoder emits a single relevance logit; a
@@ -454,8 +516,7 @@ class CrossEncoderReranker:
                 scores.extend(float(x) for x in row.tolist())
         return scores
 
-    def rerank(self, query: str, candidates: list[int], passages: list[str],
-               k: int) -> list[int]:
+    def rerank(self, query: str, candidates: list[int], passages: list[str], k: int) -> list[int]:
         """Reorder `candidates` (indices into `passages`) by relevance."""
         if not candidates:
             return []
@@ -469,17 +530,17 @@ def main(argv: list[str] | None = None) -> int:
         description="Dense and hybrid retrieval over the knowledge library.",
     )
     parser.add_argument("--query", help="Run one query and print the hits")
-    parser.add_argument("--stats", action="store_true",
-                        help="Report index size and embedding cost")
+    parser.add_argument("--stats", action="store_true", help="Report index size and embedding cost")
     parser.add_argument("--k", type=int, default=5, help="Hits to return")
-    parser.add_argument("--model", default=DEFAULT_EMBED_MODEL,
-                        help="Ollama embedding model")
-    parser.add_argument("--no-cache", action="store_true",
-                        help="Do not cache embeddings on disk")
+    parser.add_argument("--model", default=DEFAULT_EMBED_MODEL, help="Ollama embedding model")
+    parser.add_argument("--no-cache", action="store_true", help="Do not cache embeddings on disk")
     args = parser.parse_args(argv)
 
-    paths = [p for p in sorted(BASE.glob("*.md"))
-              if p.name not in ("index.md", "README.md", "_schema.md", "log.md")]
+    paths = [
+        p
+        for p in sorted(BASE.glob("*.md"))
+        if p.name not in ("index.md", "README.md", "_schema.md", "log.md")
+    ]
     texts = [p.read_text(encoding="utf-8-sig") for p in paths]
 
     if args.stats:

@@ -83,16 +83,16 @@ This skill automates the process of finding current best practices for any techn
 def research(topic: str, domain: str = "general", max_results: int = 8) -> dict:
     """
     Research current best practices for a topic.
-    
+
     Args:
         topic: The technology, pattern, or domain to research
         domain: Category for context (frontend, backend, ai, devops, etc.)
         max_results: Number of sources to fetch
-    
+
     Returns:
         Structured findings with sources, dates, and recommendations
-    
-    Note: This function generates optimized search queries. 
+
+    Note: This function generates optimized search queries.
     The agent should execute these queries via the `websearch` tool
     and then process results through `format_findings()`.
     """
@@ -109,10 +109,17 @@ def research(topic: str, domain: str = "general", max_results: int = 8) -> dict:
 
 ```python
 # In agent code:
-from skills.current_best_practices import get_current_context, get_domain_queries, build_search_queries, format_findings
+from skills.current_best_practices import (
+    get_current_context,
+    get_domain_queries,
+    build_search_queries,
+    format_findings,
+)
 
 # 1. Get current context
-context = get_current_context()  # {"year": 2026, "month": 11, "month_name": "November", "date_string": "November 2026"}
+context = (
+    get_current_context()
+)  # {"year": 2026, "month": 11, "month_name": "November", "date_string": "November 2026"}
 
 # 2. Build queries for topic
 queries = build_search_queries("React Server Components", "frontend")

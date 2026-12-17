@@ -108,20 +108,16 @@ PATHS = {
     "project_root": "<your-project-root>",
     "frontend": "<your-project-root>/packages/frontend",
     "backend": "<your-project-root>/packages/backend",
-
     # Python environments
     "backend_venv": "<your-project-root>/venv/Scripts/python.exe",
     "comfyui_conda": "<your-comfyui-conda-env>/Scripts/python.exe",
-
     # ComfyUI
     "comfyui_root": "<your-comfyui-root>",
     "hunyuan3d_model": "<your-comfyui-root>/models/diffusion_models/hunyuan3d-2mini",
-
     # Output
     "output_dir": "<your-project-root>/output",
     "generated_3d": "<your-project-root>/output/generated_3d",
     "logs": "<your-project-root>/output/logs",
-
     # Blender
     "blender_executable": "<your-blender-path>/blender.exe",
 }
@@ -267,10 +263,12 @@ blender_get_scene_info()
 blender_get_object_info(object_name="Cube")
 
 # Execute Python code in Blender
-blender_execute_blender_code(code="""
+blender_execute_blender_code(
+    code="""
 import bpy
 bpy.ops.mesh.primitive_uv_sphere_add(radius=2, location=(0, 0, 0))
-""")
+"""
+)
 
 # Get viewport screenshot
 blender_get_viewport_screenshot()
@@ -350,9 +348,9 @@ Invoke-WebRequest -Uri "http://localhost:8188/system_stats" -UseBasicParsing
     "status": "pending" | "running" | "completed" | "failed" | "cancelled",
     "params": {...},
     "result": {...},
-    "progress": 0.0-1.0,
+    "progress": 0.0 - 1.0,
     "created_at": "ISO timestamp",
-    "updated_at": "ISO timestamp"
+    "updated_at": "ISO timestamp",
 }
 ```
 
@@ -371,7 +369,7 @@ Invoke-WebRequest -Uri "http://localhost:8188/system_stats" -UseBasicParsing
     "key": "C major",
     "energy_curve": [0.1, 0.2, 0.3, ...],
     "valence": 0.8,
-    "danceability": 0.7
+    "danceability": 0.7,
 }
 ```
 
@@ -382,7 +380,7 @@ Invoke-WebRequest -Uri "http://localhost:8188/system_stats" -UseBasicParsing
     "prompt": "string - description of the 3D object",
     "output_name": "string - filename without extension",
     "steps": 15,  # 5-50, lower = faster
-    "seed": 42    # -1 for random
+    "seed": 42,  # -1 for random
 }
 ```
 
@@ -392,7 +390,7 @@ Invoke-WebRequest -Uri "http://localhost:8188/system_stats" -UseBasicParsing
 {
     "success": true,
     "model_path": "D:\\...\\output\\generated_3d\\my_robot.glb",
-    "stdout": "3D model saved to: ..."
+    "stdout": "3D model saved to: ...",
 }
 ```
 
@@ -535,48 +533,36 @@ from tools.blender.builder import BlenderSceneBuilder
 builder = BlenderSceneBuilder(
     render_engine="CYCLES",  # or "EEVEE"
     resolution=(1920, 1080),
-    fps=24
+    fps=24,
 )
 
 # Generate scene scripts
-builder.clear_scene()           # Clear default scene
-builder.create_stage()          # Create concert stage
-builder.add_character()         # Add character with rig
-builder.add_prop()              # Add prop/scenery
-builder.setup_camera()          # Position camera
-builder.setup_lighting()         # Configure lights
-builder.animate_to_beats()      # Beat-synced animation
+builder.clear_scene()  # Clear default scene
+builder.create_stage()  # Create concert stage
+builder.add_character()  # Add character with rig
+builder.add_prop()  # Add prop/scenery
+builder.setup_camera()  # Position camera
+builder.setup_lighting()  # Configure lights
+builder.animate_to_beats()  # Beat-synced animation
 ```
 
 ### Scene Components
 
 ```python
 # Stage types
-STAGE_TYPES = [
-    "concert_platform",
-    "club_interior",
-    "outdoor_festival",
-    "abstract_void",
-    "custom"
-]
+STAGE_TYPES = ["concert_platform", "club_interior", "outdoor_festival", "abstract_void", "custom"]
 
 # Lighting setups
 LIGHTING_SETUPS = [
-    "dynamic_rig",      # Beat-synced moving lights
-    "static_ambient",   # Constant ambient
-    "spotlight",        # Single spotlight
-    "neon_glow",        # Neon/cyberpunk
-    "natural"           # Sunlight/moonlight
+    "dynamic_rig",  # Beat-synced moving lights
+    "static_ambient",  # Constant ambient
+    "spotlight",  # Single spotlight
+    "neon_glow",  # Neon/cyberpunk
+    "natural",  # Sunlight/moonlight
 ]
 
 # Camera presets
-CAMERA_PRESETS = [
-    "cinematic_24mm",
-    "wide_angle",
-    "telephoto",
-    "fisheye",
-    "orbit"
-]
+CAMERA_PRESETS = ["cinematic_24mm", "wide_angle", "telephoto", "fisheye", "orbit"]
 ```
 
 ---
@@ -656,11 +642,13 @@ curl -X POST http://localhost:8004/api/3d/generate \
 
 ```python
 # Via Blender MCP
-blender_execute_blender_code(code="""
+blender_execute_blender_code(
+    code="""
 import bpy
 bpy.ops.mesh.primitive_cube_add(size=2, location=(0, 0, 0))
 bpy.ops.object.light_add(type='SUN', location=(5, 5, 10))
-""")
+"""
+)
 ```
 
 ### Check System Health
@@ -714,6 +702,7 @@ curl http://localhost:8188/system_stats | python -m json.tool
 2. Register in `packages/backend/app/main.py`:
    ```python
    from .api import my_new_route
+
    app.include_router(my_new_route.router)
    ```
 3. Add frontend API function in `packages/video-editor/src/services/api.ts`
@@ -837,13 +826,19 @@ buf = io.BytesIO()
 img.save(buf, format="JPEG", quality=60)
 b64 = base64.b64encode(buf.getvalue()).decode()
 
-body = json.dumps({
-    "model": "qwen3-vl:2b",
-    "messages": [{"role": "user", "content": "Describe this", "images": [b64]}],
-    "stream": False
-})
+body = json.dumps(
+    {
+        "model": "qwen3-vl:2b",
+        "messages": [{"role": "user", "content": "Describe this", "images": [b64]}],
+        "stream": False,
+    }
+)
 
-req = urllib.request.Request("http://127.0.0.1:11434/api/chat", data=body.encode(), headers={"Content-Type": "application/json"})
+req = urllib.request.Request(
+    "http://127.0.0.1:11434/api/chat",
+    data=body.encode(),
+    headers={"Content-Type": "application/json"},
+)
 resp = urllib.request.urlopen(req, timeout=180)
 result = json.loads(resp.read())
 print(result["message"]["content"])

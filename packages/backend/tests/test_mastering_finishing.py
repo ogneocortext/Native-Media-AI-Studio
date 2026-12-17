@@ -111,9 +111,7 @@ def _share_pct(samples, sample_rate, low_hz, high_hz):
 
 
 def _sub_share(samples, sample_rate):
-    return _share_pct(
-        samples, sample_rate, mastering.BAND_SUB_LO_HZ, mastering.BAND_SUB_HI_HZ
-    )
+    return _share_pct(samples, sample_rate, mastering.BAND_SUB_LO_HZ, mastering.BAND_SUB_HI_HZ)
 
 
 def _presence_share(samples, sample_rate):
@@ -251,9 +249,7 @@ async def test_finishing_brings_presence_share_into_acceptance(tmp_path, temp_db
     pcm = await mastering._decode_audio(Path(report["mastered_path"]))
     after_presence = _presence_share(pcm.samples, pcm.sample_rate)
     # T-AUD-08 acceptance: presence share >= 12% (E1 reference: 3.8% -> 14.6%).
-    assert after_presence >= 12.0, (
-        f"presence share {after_presence:.1f}% below the 12% floor"
-    )
+    assert after_presence >= 12.0, f"presence share {after_presence:.1f}% below the 12% floor"
 
 
 @requires_ffmpeg

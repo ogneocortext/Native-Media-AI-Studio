@@ -131,9 +131,7 @@ async def job_status(job_id: str) -> dict[str, Any] | None:
     return resp.json()
 
 
-async def scene_detect(
-    input: str, output: str, threshold: float = 10.0
-) -> dict[str, Any]:
+async def scene_detect(input: str, output: str, threshold: float = 10.0) -> dict[str, Any]:
     """Submit a scene-cut + silence detection job (writes JSON to output)."""
     return await process(
         input=input,

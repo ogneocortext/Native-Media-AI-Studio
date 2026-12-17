@@ -1157,9 +1157,7 @@ async def timing_snapshot() -> dict:
     if app_log.exists():
         try:
             tail = app_log.read_text(encoding="utf-8", errors="replace")[-20000:]
-            pat = re.compile(
-                r"(\w+)\s+(\S+)\s*->\s*(\d+)\s*\(([\d.]+)ms,\s*request_id=([^)]+)\)"
-            )
+            pat = re.compile(r"(\w+)\s+(\S+)\s*->\s*(\d+)\s*\(([\d.]+)ms,\s*request_id=([^)]+)\)")
             for mt in pat.finditer(tail):
                 recent.append(
                     {

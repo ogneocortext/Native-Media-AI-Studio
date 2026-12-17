@@ -66,6 +66,7 @@ async def _await(value):
 def _async(value):
     async def _inner():
         return value
+
     return _inner()
 
 
@@ -104,7 +105,10 @@ def test_decision_wins_even_if_the_server_also_lists_completion():
 
 
 def test_duplicates_are_collapsed():
-    assert ollama_client.normalize_capabilities(["completion", "chat", "vision"]) == ["chat", "vision"]
+    assert ollama_client.normalize_capabilities(["completion", "chat", "vision"]) == [
+        "chat",
+        "vision",
+    ]
 
 
 def test_none_is_tolerated():
@@ -115,7 +119,9 @@ def test_none_is_tolerated():
 
 
 async def test_returns_authoritative_capabilities(monkeypatch):
-    _patch_session(monkeypatch, [(200, {"capabilities": ["completion", "vision", "tools", "thinking"]})])
+    _patch_session(
+        monkeypatch, [(200, {"capabilities": ["completion", "vision", "tools", "thinking"]})]
+    )
     caps = await ollama_client.get_model_capabilities("qwen3-vl:2b")
     assert caps == ["chat", "vision", "tools", "thinking"]
 
@@ -145,10 +151,13 @@ async def test_second_call_is_served_from_cache(monkeypatch):
 
 
 async def test_cache_can_be_cleared(monkeypatch):
-    session = _patch_session(monkeypatch, [
-        (200, {"capabilities": ["completion"]}),
-        (200, {"capabilities": ["completion", "vision"]}),
-    ])
+    session = _patch_session(
+        monkeypatch,
+        [
+            (200, {"capabilities": ["completion"]}),
+            (200, {"capabilities": ["completion", "vision"]}),
+        ],
+    )
     await ollama_client.get_model_capabilities("m")
     ollama_client.clear_capability_cache()
     caps = await ollama_client.get_model_capabilities("m")
@@ -169,11 +178,14 @@ async def test_a_cached_result_is_not_mutated_by_the_caller(monkeypatch):
 
 async def test_bulk_returns_none_for_the_models_that_failed(monkeypatch):
     """One model answering must not be lost because a sibling 404'd."""
-    _patch_session(monkeypatch, [
-        (200, {"capabilities": ["completion", "vision"]}),
-        (404, {"error": "not found"}),
-        (200, {"capabilities": ["embedding"]}),
-    ])
+    _patch_session(
+        monkeypatch,
+        [
+            (200, {"capabilities": ["completion", "vision"]}),
+            (404, {"error": "not found"}),
+            (200, {"capabilities": ["embedding"]}),
+        ],
+    )
     caps = await ollama_client.get_capabilities_bulk(["a", "b", "c"])
     assert caps["a"] == ["chat", "vision"]
     assert caps["b"] is None

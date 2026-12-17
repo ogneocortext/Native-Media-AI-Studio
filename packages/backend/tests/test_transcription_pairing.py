@@ -36,9 +36,7 @@ def test_leaves_start_when_beat_outside_tolerance():
 
 
 def test_custom_tolerance():
-    out = pair_lyrics_to_beats(
-        [{"start": 1.5, "end": 2.0, "text": "a"}], [1.0], tolerance=0.6
-    )
+    out = pair_lyrics_to_beats([{"start": 1.5, "end": 2.0, "text": "a"}], [1.0], tolerance=0.6)
     assert out[0]["start"] == 1.0
     assert out[0]["snapped"] is True
 

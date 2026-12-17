@@ -27,15 +27,47 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 TEXT_EXTENSIONS = (
-    ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs",
-    ".py", ".md", ".json", ".yaml", ".yml", ".toml",
-    ".ps1", ".sh", ".css", ".html", ".txt", ".cfg", ".ini",
+    ".ts",
+    ".tsx",
+    ".js",
+    ".jsx",
+    ".mjs",
+    ".cjs",
+    ".py",
+    ".md",
+    ".json",
+    ".yaml",
+    ".yml",
+    ".toml",
+    ".ps1",
+    ".sh",
+    ".css",
+    ".html",
+    ".txt",
+    ".cfg",
+    ".ini",
 )
 # Binary-ish extensions that legitimately contain arbitrary bytes.
 SKIP_EXTENSIONS = (
-    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".svg",
-    ".mp3", ".wav", ".flac", ".mp4", ".mov", ".m4a", ".ogg",
-    ".woff", ".woff2", ".ttf", ".otf", ".glsl",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".svg",
+    ".mp3",
+    ".wav",
+    ".flac",
+    ".mp4",
+    ".mov",
+    ".m4a",
+    ".ogg",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".otf",
+    ".glsl",
 )
 
 
@@ -43,7 +75,9 @@ def tracked_files():
     """Tracked files only - ignored build output must never fail the hook."""
     proc = subprocess.Popen(
         ["git", "ls-files"],
-        cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        cwd=ROOT,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
     )
     out, _ = proc.communicate()
     return [p for p in out.decode("utf-8", "replace").split("\n") if p.strip()]

@@ -46,7 +46,8 @@ type: reference
 ### Clear scene (most common pattern)
 ```python
 import bpy
-bpy.ops.object.select_all(action='SELECT')
+
+bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 for block in bpy.data.meshes:
     bpy.data.meshes.remove(block)
@@ -61,13 +62,15 @@ for block in bpy.data.lights:
 ### Import GLTF/GLB
 ```python
 import bpy
+
 bpy.ops.import_scene.gltf(filepath="//model.glb")
 ```
 
 ### Export GLB
 ```python
 import bpy
-bpy.ops.export_scene.gltf(filepath="//output.glb", export_format='GLB')
+
+bpy.ops.export_scene.gltf(filepath="//output.glb", export_format="GLB")
 ```
 
 ## See Also

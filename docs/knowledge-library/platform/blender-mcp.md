@@ -398,19 +398,19 @@ obj = bpy.context.active_object
 bpy.context.view_layer.objects.active = obj
 obj.select_set(True)
 
-bpy.ops.object.mode_set(mode='EDIT')
-bpy.ops.mesh.select_all(action='SELECT')
+bpy.ops.object.mode_set(mode="EDIT")
+bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.mesh.merge_by_distance()
 bpy.ops.mesh.delete_loose()
 bpy.ops.mesh.dissolve_degenerate()
 bpy.ops.mesh.normals_make_consistent(inside=False)
-bpy.ops.object.mode_set(mode='OBJECT')
+bpy.ops.object.mode_set(mode="OBJECT")
 bpy.ops.mesh.customdata_custom_splitnormals_clear()
 bpy.ops.object.shade_auto_smooth()
 # Tune auto-smooth angle: 20-25° hard-surface, 30° default, 40° organic
 for mod in obj.modifiers:
-    if mod.type == 'NODES' and 'Smooth by Angle' in mod.name:
-        mod['Angle'] = 0.436  # ~25°
+    if mod.type == "NODES" and "Smooth by Angle" in mod.name:
+        mod["Angle"] = 0.436  # ~25°
 ```
 
 ### 2. Add geometric detail (bevel + subdivision)
@@ -419,11 +419,11 @@ for mod in obj.modifiers:
 import bpy
 
 obj = bpy.context.active_object
-bevel = obj.modifiers.new(name="Bevel", type='BEVEL')
+bevel = obj.modifiers.new(name="Bevel", type="BEVEL")
 bevel.amount = 0.015
 bevel.segments = 3
-bevel.limit_method = 'ANGLE'
-bevel.angle_limit = 0.52   # ~30°
+bevel.limit_method = "ANGLE"
+bevel.angle_limit = 0.52  # ~30°
 bevel.harden_normals = True
 ```
 
@@ -432,44 +432,55 @@ bevel.harden_normals = True
 ```python
 import bpy
 
+
 def assign_pbr(obj, base=None, rough=None, metal=None, normal=None):
     mat = bpy.data.materials.new(name=f"PBR_{obj.name}")
     mat.use_nodes = True
     nodes = mat.node_tree.nodes
     links = mat.node_tree.links
     nodes.clear()
-    out = nodes.new('ShaderNodeOutputMaterial')
-    bsdf = nodes.new('ShaderNodeBsdfPrincipled')
-    bsdf.location = (0, 0); out.location = (400, 0)
-    links.new(bsdf.outputs['BSDF'], out.inputs['Surface'])
+    out = nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.location = (0, 0)
+    out.location = (400, 0)
+    links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
 
     if base:
-        t = nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(base)
-        t.color_space = 'sRGB'; t.location = (-600, 300)
-        links.new(t.outputs['Color'], bsdf.inputs['Base Color'])
+        t = nodes.new("ShaderNodeTexImage")
+        t.image = bpy.data.images.load(base)
+        t.color_space = "sRGB"
+        t.location = (-600, 300)
+        links.new(t.outputs["Color"], bsdf.inputs["Base Color"])
     else:
-        bsdf.inputs['Base Color'].default_value = (0.8, 0.8, 0.8, 1.0)
+        bsdf.inputs["Base Color"].default_value = (0.8, 0.8, 0.8, 1.0)
 
     if rough:
-        t = nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(rough)
-        t.color_space = 'Non-Color'; t.location = (-600, 0)
-        links.new(t.outputs['Color'], bsdf.inputs['Roughness'])
+        t = nodes.new("ShaderNodeTexImage")
+        t.image = bpy.data.images.load(rough)
+        t.color_space = "Non-Color"
+        t.location = (-600, 0)
+        links.new(t.outputs["Color"], bsdf.inputs["Roughness"])
     else:
-        bsdf.inputs['Roughness'].default_value = 0.5
+        bsdf.inputs["Roughness"].default_value = 0.5
 
     if metal:
-        t = nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(metal)
-        t.color_space = 'Non-Color'; t.location = (-600, -300)
-        links.new(t.outputs['Color'], bsdf.inputs['Metallic'])
+        t = nodes.new("ShaderNodeTexImage")
+        t.image = bpy.data.images.load(metal)
+        t.color_space = "Non-Color"
+        t.location = (-600, -300)
+        links.new(t.outputs["Color"], bsdf.inputs["Metallic"])
     else:
-        bsdf.inputs['Metallic'].default_value = 0.0
+        bsdf.inputs["Metallic"].default_value = 0.0
 
     if normal:
-        t = nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(normal)
-        t.color_space = 'Non-Color'; t.location = (-600, -600)
-        nm = nodes.new('ShaderNodeNormalMap'); nm.location = (-200, -600)
-        links.new(t.outputs['Color'], nm.inputs['Color'])
-        links.new(nm.outputs['Normal'], bsdf.inputs['Normal'])
+        t = nodes.new("ShaderNodeTexImage")
+        t.image = bpy.data.images.load(normal)
+        t.color_space = "Non-Color"
+        t.location = (-600, -600)
+        nm = nodes.new("ShaderNodeNormalMap")
+        nm.location = (-200, -600)
+        links.new(t.outputs["Color"], nm.inputs["Color"])
+        links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
 
     if obj.data.materials:
         obj.data.materials[0] = mat
@@ -487,23 +498,25 @@ import bpy
 from math import radians
 
 # Clear existing lights
-bpy.ops.object.select_all(action='DESELECT')
+bpy.ops.object.select_all(action="DESELECT")
 for o in bpy.data.objects:
-    if o.type == 'LIGHT':
+    if o.type == "LIGHT":
         o.select_set(True)
 bpy.ops.object.delete()
 
+
 def add_light(name, power, size, loc, rot, target):
-    bpy.ops.object.light_add(type='AREA', location=loc)
+    bpy.ops.object.light_add(type="AREA", location=loc)
     l = bpy.context.active_object
     l.name = name
     l.data.power = power
     l.data.size = size
     l.rotation_euler = (radians(rot[0]), radians(rot[1]), radians(rot[2]))
-    c = l.constraints.new(type='TRACK_TO')
+    c = l.constraints.new(type="TRACK_TO")
     c.target = target
-    c.track_axis = 'TRACK_NEGATIVE_Z'
-    c.up_axis = 'UP_Y'
+    c.track_axis = "TRACK_NEGATIVE_Z"
+    c.up_axis = "UP_Y"
+
 
 target = bpy.data.objects.get("MainCharacter") or bpy.context.active_object
 add_light("Key", 900, 1.5, (-4.2, -2, 2.8), (59, 0, -65), target)
@@ -517,26 +530,26 @@ add_light("Rim", 2500, 0.8, (1.2, 4.2, 2.6), (62, 0, 164), target)
 import bpy
 
 scene = bpy.context.scene
-scene.render.engine = 'BLENDER_EEVEE_NEXT'
+scene.render.engine = "BLENDER_EEVEE_NEXT"
 eevee = scene.eevee
-eevee.ray_tracing_method = 'SCREEN'
+eevee.ray_tracing_method = "SCREEN"
 opts = eevee.ray_tracing_options
-opts.resolution_scale = '1'           # full res for sharp reflections
-opts.screen_trace_quality = 0.5       # sharper intersections
+opts.resolution_scale = "1"  # full res for sharp reflections
+opts.screen_trace_quality = 0.5  # sharper intersections
 opts.screen_trace_thickness = 0.1
 opts.use_backface_hit = True
 opts.use_denoise = True
 opts.denoise_spatial = True
-opts.denoise_temporal = False         # OFF for final frames (avoids blur)
+opts.denoise_temporal = False  # OFF for final frames (avoids blur)
 opts.denoise_bilateral = True
 eevee.use_ssr = True
 eevee.use_ssao = True
 eevee.use_gtao = True
 eevee.use_shadows = True
-eevee.shadow_cube_size = '2048'
+eevee.shadow_cube_size = "2048"
 scene.eevee.taa_render_samples = 64
 scene.render.use_denoising = True
-scene.render.denoiser = 'OPENIMAGEDENOISE'
+scene.render.denoiser = "OPENIMAGEDENOISE"
 ```
 
 ### 6. Full MCP detail pipeline (one-shot)
@@ -545,55 +558,69 @@ scene.render.denoiser = 'OPENIMAGEDENOISE'
 import bpy
 from math import radians
 
+
 def detail_pipeline(obj_name="MainCharacter"):
     obj = bpy.data.objects[obj_name]
     bpy.context.view_layer.objects.active = obj
 
     # Cleanup
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.mesh.merge_by_distance()
     bpy.ops.mesh.delete_loose()
     bpy.ops.mesh.dissolve_degenerate()
     bpy.ops.mesh.normals_make_consistent(inside=False)
-    bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.ops.object.mode_set(mode="OBJECT")
     bpy.ops.mesh.customdata_custom_splitnormals_clear()
     bpy.ops.object.shade_auto_smooth()
 
     # Bevel
-    bevel = obj.modifiers.new(name="Bevel", type='BEVEL')
-    bevel.amount = 0.015; bevel.segments = 3
-    bevel.limit_method = 'ANGLE'; bevel.angle_limit = 0.52
+    bevel = obj.modifiers.new(name="Bevel", type="BEVEL")
+    bevel.amount = 0.015
+    bevel.segments = 3
+    bevel.limit_method = "ANGLE"
+    bevel.angle_limit = 0.52
     bevel.harden_normals = True
 
     # EEVEE quality
     scene = bpy.context.scene
-    scene.render.engine = 'BLENDER_EEVEE_NEXT'
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
     eevee = scene.eevee
-    eevee.ray_tracing_method = 'SCREEN'
+    eevee.ray_tracing_method = "SCREEN"
     opts = eevee.ray_tracing_options
-    opts.resolution_scale = '1'; opts.screen_trace_quality = 0.5
-    opts.screen_trace_thickness = 0.1; opts.use_backface_hit = True
-    opts.use_denoise = True; opts.denoise_spatial = True
-    opts.denoise_temporal = False; opts.denoise_bilateral = True
-    eevee.use_ssr = True; eevee.use_ssao = True; eevee.use_gtao = True
-    eevee.use_shadows = True; eevee.shadow_cube_size = '2048'
+    opts.resolution_scale = "1"
+    opts.screen_trace_quality = 0.5
+    opts.screen_trace_thickness = 0.1
+    opts.use_backface_hit = True
+    opts.use_denoise = True
+    opts.denoise_spatial = True
+    opts.denoise_temporal = False
+    opts.denoise_bilateral = True
+    eevee.use_ssr = True
+    eevee.use_ssao = True
+    eevee.use_gtao = True
+    eevee.use_shadows = True
+    eevee.shadow_cube_size = "2048"
     scene.eevee.taa_render_samples = 64
 
     # Lighting (replaces all existing lights)
-    bpy.ops.object.select_all(action='DESELECT')
+    bpy.ops.object.select_all(action="DESELECT")
     for o in bpy.data.objects:
-        if o.type == 'LIGHT':
+        if o.type == "LIGHT":
             o.select_set(True)
     bpy.ops.object.delete()
 
     def add_light(name, power, size, loc, rot):
-        bpy.ops.object.light_add(type='AREA', location=loc)
+        bpy.ops.object.light_add(type="AREA", location=loc)
         l = bpy.context.active_object
-        l.name = name; l.data.power = power; l.data.size = size
+        l.name = name
+        l.data.power = power
+        l.data.size = size
         l.rotation_euler = (radians(rot[0]), radians(rot[1]), radians(rot[2]))
-        c = l.constraints.new(type='TRACK_TO')
-        c.target = obj; c.track_axis = 'TRACK_NEGATIVE_Z'; c.up_axis = 'UP_Y'
+        c = l.constraints.new(type="TRACK_TO")
+        c.target = obj
+        c.track_axis = "TRACK_NEGATIVE_Z"
+        c.up_axis = "UP_Y"
 
     add_light("Key", 900, 1.5, (-4.2, -2, 2.8), (59, 0, -65))
     add_light("Fill", 200, 3, (4.2, -3.2, 0.8), (81, 0, 53))

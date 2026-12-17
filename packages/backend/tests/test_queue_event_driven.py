@@ -3,6 +3,7 @@ Tests for the event-driven queue processor fix:
 - QueueManager uses asyncio.Event to signal new jobs
 - JobProcessor waits on the event instead of busy-polling
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -28,9 +29,7 @@ async def test_queue_manager_signals_new_job():
     qm._jobs.clear()
 
     event_set_before = qm._new_job_event.is_set()
-    await qm.enqueue(
-        JobCreateRequest(job_type=JobType.IMAGE_GENERATION, params={})
-    )
+    await qm.enqueue(JobCreateRequest(job_type=JobType.IMAGE_GENERATION, params={}))
     event_set_after = qm._new_job_event.is_set()
 
     assert not event_set_before, "Event should start cleared"

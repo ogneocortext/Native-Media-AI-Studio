@@ -17,6 +17,7 @@ a fresh clone that has no local.json.
 Run:  python tools/check-no-tailnet.py
 Exit 0 = clean, 1 = at least one concrete tailnet address in a tracked file.
 """
+
 import json
 import pathlib
 import re
@@ -27,9 +28,27 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 SELF = pathlib.Path(__file__).resolve()
 
 TEXT_EXTENSIONS = (
-    ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs",
-    ".py", ".md", ".json", ".yaml", ".yml", ".toml",
-    ".ps1", ".sh", ".css", ".html", ".txt", ".cfg", ".ini", ".go", ".xml",
+    ".ts",
+    ".tsx",
+    ".js",
+    ".jsx",
+    ".mjs",
+    ".cjs",
+    ".py",
+    ".md",
+    ".json",
+    ".yaml",
+    ".yml",
+    ".toml",
+    ".ps1",
+    ".sh",
+    ".css",
+    ".html",
+    ".txt",
+    ".cfg",
+    ".ini",
+    ".go",
+    ".xml",
 )
 
 # Files allowed to mention a generic pattern on purpose.
@@ -42,8 +61,12 @@ ALLOWLIST_STRINGS = {"100.64.0.0"}
 
 def tracked_files() -> list[pathlib.Path]:
     out = subprocess.run(
-        ["git", "ls-files"], cwd=ROOT, capture_output=True, text=True,
-        encoding="utf-8", errors="ignore",
+        ["git", "ls-files"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="ignore",
     )
     files = []
     for rel in out.stdout.splitlines():

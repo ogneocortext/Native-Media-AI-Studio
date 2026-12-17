@@ -2,6 +2,7 @@
 """Vocal profile for a vocal stem: occupancy, voiced fraction, f0 range.
 Usage: vocal_profile.py vocals.mp3
 """
+
 import json
 import sys
 
@@ -14,8 +15,7 @@ dur = librosa.get_duration(y=y, sr=sr)
 
 # occupancy: RMS in 2s windows above 8% of max
 hop = sr * 2
-rms = np.array([np.sqrt(np.mean(y[i:i + hop] ** 2))
-                for i in range(0, len(y) - hop, hop)])
+rms = np.array([np.sqrt(np.mean(y[i : i + hop] ** 2)) for i in range(0, len(y) - hop, hop)])
 thr = rms.max() * 0.08
 occ = rms > thr
 ranges = []
@@ -30,8 +30,7 @@ if start is not None:
     ranges.append([start, len(occ) * 2])
 
 # pitch range on voiced frames
-f0, voiced_flag, _ = librosa.pyin(y, fmin=librosa.note_to_hz("C2"),
-                                  fmax=librosa.note_to_hz("C6"))
+f0, voiced_flag, _ = librosa.pyin(y, fmin=librosa.note_to_hz("C2"), fmax=librosa.note_to_hz("C6"))
 voiced = f0[voiced_flag]
 
 res = {

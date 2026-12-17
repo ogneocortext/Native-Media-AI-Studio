@@ -186,9 +186,7 @@ class LipSyncHandler:
                 source=source,
                 audio_path=audio_path,
             )
-            raise TimeoutError(
-                f"MuseTalk lipsync timed out after {handler_timeout_s} s"
-            ) from exc
+            raise TimeoutError(f"MuseTalk lipsync timed out after {handler_timeout_s} s") from exc
         finally:
             cancel_watcher.cancel()
         result["section"] = section

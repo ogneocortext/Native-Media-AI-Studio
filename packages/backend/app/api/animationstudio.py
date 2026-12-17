@@ -58,7 +58,4 @@ async def create_clip(request: CreateClipRequest):
 @router.get("/status", response_model=dict)
 async def get_status():
     """Get animation studio status."""
-    return {
-        "status": "ready",
-        "message": "Animation Studio API is ready"
-    }
+    return {"status": "ready", "message": "Animation Studio API is ready"}

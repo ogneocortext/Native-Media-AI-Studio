@@ -105,9 +105,10 @@ Here is your concrete, automated processing chain tailored specifically for Suno
 import numpy as np
 from scipy.signal import butter, sosfilt
 
+
 def apply_suno_vocal_chain(audio_array, sample_rate):
     # 1. High-Pass Filter at 110Hz to strip Demucs low-end bleed/mud
-    sos_hpf = butter(4, 110 / (sample_rate / 2), btype='highpass', output='sos')
+    sos_hpf = butter(4, 110 / (sample_rate / 2), btype="highpass", output="sos")
     filtered = sosfilt(sos_hpf, audio_array)
 
     # 2. Static Notch for Suno 3.2kHz digital harshness spike

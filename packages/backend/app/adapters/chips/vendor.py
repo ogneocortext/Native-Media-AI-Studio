@@ -56,11 +56,14 @@ def apply_bindings(core: str, local_path: Path) -> None:
         # run_git() discards the exit code, so call git directly here.
         res = subprocess.run(
             ["git", "apply", str(patch.resolve())],
-            cwd=local_path, capture_output=True,
+            cwd=local_path,
+            capture_output=True,
         )
         if res.returncode != 0:
-            print(f"  ERROR: patch {patch.name} failed to apply: "
-                  f"{res.stderr.decode('utf-8', 'replace').strip()}")
+            print(
+                f"  ERROR: patch {patch.name} failed to apply: "
+                f"{res.stderr.decode('utf-8', 'replace').strip()}"
+            )
             return
         print(f"  + patch {patch.name}")
 
@@ -72,7 +75,9 @@ def run_cmd(cmd: list, cwd: Path = None, *, capture: bool = True) -> subprocess.
         # Use run_git for git commands to avoid locale codec issues
         stdout = run_git(*cmd[1:], cwd=cwd)
         return subprocess.CompletedProcess(cmd, 0, stdout=stdout, stderr="")
-    return subprocess.run(cmd, cwd=cwd, capture_output=capture, check=False, encoding="utf-8", errors="replace")
+    return subprocess.run(
+        cmd, cwd=cwd, capture_output=capture, check=False, encoding="utf-8", errors="replace"
+    )
 
 
 def vendor_core(core: str, *, force: bool = False) -> bool:
@@ -102,7 +107,9 @@ def vendor_core(core: str, *, force: bool = False) -> bool:
 
     # Clone repository
     print("  Cloning...")
-    result = run_cmd(["git", "clone", "--depth", "1", "--branch", commit, repo_url, str(local_path)])
+    result = run_cmd(
+        ["git", "clone", "--depth", "1", "--branch", commit, repo_url, str(local_path)]
+    )
     if result.returncode != 0:
         # Try without branch (maybe tag)
         print("  Branch failed, trying as tag/commit...")

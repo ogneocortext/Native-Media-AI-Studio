@@ -22,7 +22,9 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 # Load VST configuration from YAML
-CONFIG_PATH = Path(__file__).resolve().parent.parent.parent.parent.parent / "config" / "vst_config.yaml"
+CONFIG_PATH = (
+    Path(__file__).resolve().parent.parent.parent.parent.parent / "config" / "vst_config.yaml"
+)
 
 
 def load_vst_config() -> dict:
@@ -60,17 +62,25 @@ def get_vst_paths() -> list[Path]:
             paths.append(Path(expanded))
     else:
         # Fallback defaults
-        paths.extend([
-            project_root / "assets" / "vst",
-            Path(os.environ.get("ProgramFiles", "C:\\Program Files")) / "VST3",
-            Path(os.environ.get("ProgramFiles(x86)", "C:\\Program Files (x86)")) / "VST3",
-            Path(os.environ.get("CommonProgramFiles", "C:\\Program Files\\Common Files")) / "VST3",
-            Path(os.environ.get("CommonProgramFiles(x86)", "C:\\Program Files (x86)\\Common Files")) / "VST3",
-            Path.home() / "Documents" / "VST3",
-            Path("C:\\VST3"),
-            Path("C:\\Program Files\\VST3"),
-            Path("C:\\Program Files (x86)\\VST3"),
-        ])
+        paths.extend(
+            [
+                project_root / "assets" / "vst",
+                Path(os.environ.get("ProgramFiles", "C:\\Program Files")) / "VST3",
+                Path(os.environ.get("ProgramFiles(x86)", "C:\\Program Files (x86)")) / "VST3",
+                Path(os.environ.get("CommonProgramFiles", "C:\\Program Files\\Common Files"))
+                / "VST3",
+                Path(
+                    os.environ.get(
+                        "CommonProgramFiles(x86)", "C:\\Program Files (x86)\\Common Files"
+                    )
+                )
+                / "VST3",
+                Path.home() / "Documents" / "VST3",
+                Path("C:\\VST3"),
+                Path("C:\\Program Files\\VST3"),
+                Path("C:\\Program Files (x86)\\VST3"),
+            ]
+        )
 
     return paths
 
@@ -89,6 +99,7 @@ KNOWN_PLUGINS = VST_CONFIG.get("known_plugins", [])
 @dataclass
 class VSTPluginInfo:
     """Information about a discovered VST plugin."""
+
     name: str
     path: str
     vendor: str = ""
@@ -104,6 +115,7 @@ class VSTPluginInfo:
 @dataclass
 class VSTChain:
     """A chain of VST plugins for processing."""
+
     name: str
     plugins: list[dict[str, Any]] = field(default_factory=list)  # plugin info + parameter values
     sample_rate: int = 44100
@@ -113,6 +125,7 @@ class VSTChain:
 @dataclass
 class VSTPreset:
     """Preset for a VST plugin."""
+
     plugin_name: str
     name: str
     parameters: dict[str, float]
@@ -160,7 +173,7 @@ class VSTHost:
             plugin = load_plugin(str(plugin_path))
 
             # Check if load_plugin returned a valid plugin object
-            if not hasattr(plugin, 'name') or not hasattr(plugin, 'parameters'):
+            if not hasattr(plugin, "name") or not hasattr(plugin, "parameters"):
                 logger.warning(f"Plugin at {plugin_path} returned invalid object: {type(plugin)}")
                 return VSTPluginInfo(
                     name=plugin_path.name,
@@ -174,28 +187,30 @@ class VSTHost:
             for _param_name, param in plugin.parameters.items():
                 # pedalboard parameter objects have different attribute names
                 # Handle missing attributes gracefully with defaults
-                default_val = getattr(param, 'default_raw_value', getattr(param, 'raw_value', None))
-                min_val = getattr(param, 'min_value', None)
-                max_val = getattr(param, 'max_value', None)
-                unit_val = getattr(param, 'label', '') if hasattr(param, 'label') else ''
+                default_val = getattr(param, "default_raw_value", getattr(param, "raw_value", None))
+                min_val = getattr(param, "min_value", None)
+                max_val = getattr(param, "max_value", None)
+                unit_val = getattr(param, "label", "") if hasattr(param, "label") else ""
 
                 # Provide defaults for required fields
-                parameters.append({
-                    "name": getattr(param, 'name', 'unknown'),
-                    "min": min_val if min_val is not None else 0.0,
-                    "max": max_val if max_val is not None else 1.0,
-                    "default": default_val if default_val is not None else 0.0,
-                    "unit": unit_val or '',
-                })
+                parameters.append(
+                    {
+                        "name": getattr(param, "name", "unknown"),
+                        "min": min_val if min_val is not None else 0.0,
+                        "max": max_val if max_val is not None else 1.0,
+                        "default": default_val if default_val is not None else 0.0,
+                        "unit": unit_val or "",
+                    }
+                )
 
             return VSTPluginInfo(
                 name=plugin.name,
                 path=str(plugin_path),
-                vendor=getattr(plugin, 'vendor', ''),
-                version=getattr(plugin, 'version', ''),
+                vendor=getattr(plugin, "vendor", ""),
+                version=getattr(plugin, "version", ""),
                 category=self._guess_category(plugin),
-                num_inputs=getattr(plugin, 'num_inputs', 2),
-                num_outputs=getattr(plugin, 'num_outputs', 2),
+                num_inputs=getattr(plugin, "num_inputs", 2),
+                num_outputs=getattr(plugin, "num_outputs", 2),
                 parameters=parameters,
                 is_valid=True,
             )
@@ -211,9 +226,9 @@ class VSTHost:
     def _guess_category(self, plugin) -> str:
         """Guess plugin category based on name and parameters."""
         name_lower = plugin.name.lower()
-        if any(kw in name_lower for kw in ['synth', 'instrument', 'piano', 'drum', 'sampler']):
+        if any(kw in name_lower for kw in ["synth", "instrument", "piano", "drum", "sampler"]):
             return "instrument"
-        elif any(kw in name_lower for kw in ['midi', 'arpeggiator', 'sequencer']):
+        elif any(kw in name_lower for kw in ["midi", "arpeggiator", "sequencer"]):
             return "midi"
         return "effect"
 
@@ -261,7 +276,9 @@ class VSTHost:
         self._pedalboard_cache[cache_key] = board
         return board
 
-    def process_audio(self, chain_name: str, input_audio: np.ndarray, sample_rate: int) -> np.ndarray:
+    def process_audio(
+        self, chain_name: str, input_audio: np.ndarray, sample_rate: int
+    ) -> np.ndarray:
         """Process audio through a VST chain."""
         if chain_name not in self.chains:
             raise ValueError(f"Chain not found: {chain_name}")
@@ -289,7 +306,7 @@ class VSTHost:
 
         output = self.process_audio(chain_name, audio, sr)
 
-        with AudioFile(output_path_str, 'w', sr, output.shape[0]) as f:
+        with AudioFile(output_path_str, "w", sr, output.shape[0]) as f:
             f.write(output)
 
         return {

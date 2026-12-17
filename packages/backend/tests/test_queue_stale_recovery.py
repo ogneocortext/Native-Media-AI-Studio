@@ -111,12 +111,14 @@ class TestRecovery:
         assert done.status == JobStatus.COMPLETED
 
     def test_recovers_a_mixed_batch(self):
-        m = _manager([
-            _running_job(job_id="a"),
-            _running_job(job_id="b"),
-            _running_job(job_id="c", age_seconds=2),
-            _running_job(job_id="d", retry_count=3, max_retries=3),
-        ])
+        m = _manager(
+            [
+                _running_job(job_id="a"),
+                _running_job(job_id="b"),
+                _running_job(job_id="c", age_seconds=2),
+                _running_job(job_id="d", retry_count=3, max_retries=3),
+            ]
+        )
         out = asyncio.run(m.recover_stale_running_jobs())
 
         assert sorted(out["requeued"]) == ["a", "b"]
@@ -169,6 +171,7 @@ def test_recovery_does_not_deadlock_on_the_manager_lock():
     not reentrant, so calling it while already holding the lock would hang the
     whole queue rather than raise. `asyncio.wait_for` turns that into a failure.
     """
+
     async def run():
         m = _manager([_running_job(retry_count=3, max_retries=3)])
         return await m.recover_stale_running_jobs()
@@ -233,6 +236,7 @@ class TestUnrunnableJobs:
 
     def test_quarantine_does_not_deadlock(self):
         """Same re-entrancy hazard as the reaper's dead-letter path."""
+
         async def run():
             m = _manager([_running_job(status=JobStatus.QUEUED, params={})])
             return await m.quarantine_unrunnable_jobs()
@@ -273,9 +277,7 @@ class TestRetryingRecovery:
         assert "backoff" in job.message
 
     def test_dead_letters_a_stranded_retrying_job_with_exhausted_retries(self):
-        m = _manager(
-            [_running_job(status=JobStatus.RETRYING, retry_count=3, max_retries=3)]
-        )
+        m = _manager([_running_job(status=JobStatus.RETRYING, retry_count=3, max_retries=3)])
         out = asyncio.run(m.recover_stranded_retrying_jobs())
 
         assert out["dead"] == ["j1"]

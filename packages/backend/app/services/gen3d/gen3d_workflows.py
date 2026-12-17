@@ -17,7 +17,6 @@ logger = logging.getLogger(__name__)
 
 
 class Gen3DWorkflowMixin:
-
     def _build_text23d_workflow(
         self,
         prompt: str,

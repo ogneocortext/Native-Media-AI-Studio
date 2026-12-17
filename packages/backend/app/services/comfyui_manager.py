@@ -677,7 +677,9 @@ class ComfyUIManager:
                 # If the process died, bail out
                 if self._process is not None and self._process.poll() is not None:
                     self._startup_state = "error"
-                    self._add_startup_log(f"ComfyUI process exited with code {self._process.returncode}")
+                    self._add_startup_log(
+                        f"ComfyUI process exited with code {self._process.returncode}"
+                    )
                     return
                 try:
                     req = urllib.request.Request(f"{base_url}/system_stats", method="GET")
@@ -695,6 +697,7 @@ class ComfyUIManager:
 
             self._startup_state = "error"
             self._add_startup_log("ComfyUI readiness timeout after 10 minutes")
+
         self._add_startup_log("ComfyUI readiness timeout after 10 minutes")
 
     def stop(self) -> dict:

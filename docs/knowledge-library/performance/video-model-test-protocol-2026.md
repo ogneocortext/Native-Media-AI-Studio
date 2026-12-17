@@ -323,6 +323,7 @@ omitted by older rows and is read as `safetensors`.
 
 ```python
 import nvidia_smi
+
 nvidia_smi.nvmlInit()
 handle = nvidia_smi.nvmlDeviceGetHandleByIndex(0)
 info = nvidia_smi.nvmlDeviceGetMemoryInfo(handle)

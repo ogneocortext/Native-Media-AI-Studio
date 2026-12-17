@@ -32,10 +32,12 @@ def _track(tmp_path, name="a"):
 @pytest.fixture
 def stub_ok(monkeypatch, tmp_path):
     """A WSL call that returns two tracks successfully."""
-    body = {"results": [
-        {"track": "one", "bpm": 143.63, "confidence": 2.02, "error": None},
-        {"track": "two", "bpm": 150.22, "confidence": 2.57, "error": None},
-    ]}
+    body = {
+        "results": [
+            {"track": "one", "bpm": 143.63, "confidence": 2.02, "error": None},
+            {"track": "two", "bpm": 150.22, "confidence": 2.57, "error": None},
+        ]
+    }
     seen = {"calls": 0}
 
     def fake_run(cmd, **kwargs):
@@ -91,7 +93,9 @@ def test_empty_request_short_circuits():
     # No subprocess at all: an empty batch must not pay the WSL round trip.
     def boom(*a, **k):
         raise AssertionError("should not launch wsl")
+
     import unittest.mock as m
+
     with m.patch.object(b.subprocess, "run", boom):
         assert b.probe_batch({}) == {}
 
@@ -109,6 +113,7 @@ def test_timeout_returns_empty(monkeypatch, tmp_path):
 
     def timeout(*a, **k):
         raise subprocess.TimeoutExpired(cmd="wsl", timeout=1)
+
     monkeypatch.setattr(b.subprocess, "run", timeout)
     assert b.probe_batch({"x": _track(tmp_path)}) == {}
 
@@ -118,6 +123,7 @@ def test_missing_wsl_executable_returns_empty(monkeypatch, tmp_path):
 
     def missing(*a, **k):
         raise FileNotFoundError("wsl.exe")
+
     monkeypatch.setattr(b.subprocess, "run", missing)
     assert b.probe_batch({"x": _track(tmp_path)}) == {}
 
@@ -137,7 +143,8 @@ def test_non_json_output_returns_empty(monkeypatch, tmp_path):
 def test_essentia_import_error_reports_empty(monkeypatch, tmp_path):
     monkeypatch.setattr(b, "is_available", lambda: True)
     monkeypatch.setattr(
-        b.subprocess, "run",
+        b.subprocess,
+        "run",
         lambda *a, **k: _Proc(stdout=json.dumps({"error": "essentia unavailable"})),
     )
     assert b.probe_batch({"x": _track(tmp_path)}) == {}
@@ -164,6 +171,7 @@ def test_one_bad_path_does_not_abort_the_batch(monkeypatch, tmp_path):
     def fake_run(cmd, **kwargs):
         captured["input"] = json.loads(kwargs["input"])
         return _Proc(stdout=json.dumps({"results": []}))
+
     monkeypatch.setattr(b.subprocess, "run", fake_run)
     b.probe_batch({"good": _track(tmp_path, "1"), "bad": Path("/etc/hostname")})
     assert [r["track"] for r in captured["input"]] == ["good"]
@@ -176,6 +184,7 @@ def test_distro_override_is_honoured(monkeypatch, tmp_path):
     def fake_run(cmd, **kwargs):
         seen["cmd"] = cmd
         return _Proc(stdout=json.dumps({"results": []}))
+
     monkeypatch.setattr(b.subprocess, "run", fake_run)
     monkeypatch.setenv("NMA_WSL_DISTRO", "CustomDistro")
     b.probe_batch({"x": _track(tmp_path)})

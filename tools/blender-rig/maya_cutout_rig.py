@@ -51,24 +51,29 @@ BONES = ["root", "spine", "head", "hair", "arm.L", "arm.R"]
 
 
 def parse_args():
-    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     p = argparse.ArgumentParser(description="Build the Maya 2.5D cutout rig.")
-    p.add_argument("--layers-dir", default=None,
-                   help="Folder holding base/head/hair/arm_l/arm_r PNGs.")
-    p.add_argument("--single", default=None,
-                   help="Single full-character PNG (smoke-test mode).")
-    p.add_argument("--out", default=None,
-                   help="Where to save the .blend (optional).")
-    p.add_argument("--size", type=float, default=2.0,
-                   help="Character height in Blender units (default 2.0).")
+    p.add_argument(
+        "--layers-dir", default=None, help="Folder holding base/head/hair/arm_l/arm_r PNGs."
+    )
+    p.add_argument("--single", default=None, help="Single full-character PNG (smoke-test mode).")
+    p.add_argument("--out", default=None, help="Where to save the .blend (optional).")
+    p.add_argument(
+        "--size", type=float, default=2.0, help="Character height in Blender units (default 2.0)."
+    )
     return p.parse_args(argv)
 
 
 def clean_scene():
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
-    for _ in (bpy.data.meshes, bpy.data.curves, bpy.data.armatures,
-                       bpy.data.cameras, bpy.data.lights):
+    for _ in (
+        bpy.data.meshes,
+        bpy.data.curves,
+        bpy.data.armatures,
+        bpy.data.cameras,
+        bpy.data.lights,
+    ):
         pass  # orphaned datablocks are purged on save/reload; harmless here
 
 
@@ -152,16 +157,14 @@ def main():
 
     planes = []
     if args.single:
-        planes.append((make_plane("single", args.single, args.size, 0.0),
-                       "spine"))
+        planes.append((make_plane("single", args.single, args.size, 0.0), "spine"))
     else:
         for layer_name, bone_name, z in LAYERS:
             path = os.path.join(args.layers_dir, layer_name + ".png")
             if not os.path.exists(path):
                 print("WARN: missing layer, skipped:", path)
                 continue
-            planes.append((make_plane(layer_name, path, args.size, z),
-                           bone_name))
+            planes.append((make_plane(layer_name, path, args.size, z), bone_name))
     if not planes:
         print("ERROR: no layers found -- nothing to rig")
         return 1

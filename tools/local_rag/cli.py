@@ -14,11 +14,12 @@ app = typer.Typer(
     name="local-rag",
     help="Local-first hybrid RAG for markdown corpus",
     add_completion=False,
-    no_args_is_help=True
+    no_args_is_help=True,
 )
 
 
 # ─── Global Options ───────────────────────────────────────────────────────────
+
 
 def common_options(ctx: typer.Context):
     """Add common options to context."""
@@ -26,10 +27,17 @@ def common_options(ctx: typer.Context):
 
 # ─── Commands ─────────────────────────────────────────────────────────────────
 
+
 @app.command()
 def index(
     corpus: Path | None = typer.Option(
-        None, "--corpus", "-c", help="Corpus root directory", exists=True, file_okay=False, dir_okay=True
+        None,
+        "--corpus",
+        "-c",
+        help="Corpus root directory",
+        exists=True,
+        file_okay=False,
+        dir_okay=True,
     ),
     db: Path | None = typer.Option(
         None, "--db", "-d", help="Database path", file_okay=True, dir_okay=False
@@ -72,17 +80,17 @@ def index(
             force=force,
             progress_callback=progress,
             config=config,
-            json_output=json_output
+            json_output=json_output,
         )
         if json_output:
             typer.echo(json.dumps(result, indent=2))
         else:
             typer.echo(f"Status: {result['status']}")
-            if result['status'] != 'skipped':
+            if result["status"] != "skipped":
                 typer.echo(f"Files indexed: {result['files_indexed']}")
                 typer.echo(f"Files skipped: {result['files_skipped']}")
                 typer.echo(f"Total chunks: {result['total_chunks']}")
-            if result.get('errors'):
+            if result.get("errors"):
                 typer.echo(f"Errors: {len(result['errors'])}", err=True)
     finally:
         close_pool()
@@ -92,7 +100,9 @@ def index(
 def cmd_search(
     query: str = typer.Argument(..., help="Search query"),
     top_k: int = typer.Option(10, "--top-k", "-k", help="Number of results"),
-    mode: str = typer.Option("hybrid", "--mode", "-m", help="Search mode: bm25, vector, hybrid, hybrid+rerank"),
+    mode: str = typer.Option(
+        "hybrid", "--mode", "-m", help="Search mode: bm25, vector, hybrid, hybrid+rerank"
+    ),
     rerank: bool = typer.Option(False, "--rerank", "-r", help="Enable cross-encoder reranking"),
     db: Path | None = typer.Option(None, "--db", "-d", help="Database path"),
     config_file: Path | None = typer.Option(None, "--config", help="Config file path"),
@@ -113,19 +123,13 @@ def cmd_search(
         config = get_config()
 
     try:
-        result = search(
-            query=query,
-            top_k=top_k,
-            mode=mode,
-            rerank=rerank,
-            config=config
-        )
+        result = search(query=query, top_k=top_k, mode=mode, rerank=rerank, config=config)
         if json_output:
             typer.echo(json.dumps(result, indent=2))
         else:
-            for r in result['results']:
-                score = r['score']
-                rerank_score = r.get('rerank_score')
+            for r in result["results"]:
+                score = r["score"]
+                rerank_score = r.get("rerank_score")
                 score_str = f"{score:.4f}"
                 if rerank_score is not None:
                     score_str += f" (rerank: {rerank_score:.4f})"
@@ -165,9 +169,10 @@ def status(
             typer.echo(f"Embedding model: {result['embed_model']} ({result['embed_dim']}d)")
             typer.echo(f"Reranker available: {result['reranker_available']}")
             typer.echo(f"DB path: {result['db_path']}")
-            if result['indexed_at']:
+            if result["indexed_at"]:
                 import datetime
-                dt = datetime.datetime.fromtimestamp(float(result['indexed_at']), tz=datetime.UTC)
+
+                dt = datetime.datetime.fromtimestamp(float(result["indexed_at"]), tz=datetime.UTC)
                 typer.echo(f"Last indexed: {dt.strftime('%Y-%m-%d %H:%M:%S')}")
     finally:
         close_pool()
@@ -188,7 +193,9 @@ def config_show(
 
 @app.command()
 def config_init(
-    output: Path = typer.Option(Path("local-rag.toml"), "--output", "-o", help="Output config file"),
+    output: Path = typer.Option(
+        Path("local-rag.toml"), "--output", "-o", help="Output config file"
+    ),
 ):
     """Generate default configuration file."""
     config = Config()
@@ -217,10 +224,12 @@ def serve(
 
     # Import and run MCP server
     from .mcp_server import run_server
+
     run_server(config)
 
 
 # ─── Entry Point ──────────────────────────────────────────────────────────────
+
 
 def main():
     """Main entry point."""

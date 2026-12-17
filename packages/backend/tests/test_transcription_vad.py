@@ -29,9 +29,7 @@ class _FakeModel:
 
     def transcribe(self, audio_path, **kwargs):
         self.calls.append((audio_path, kwargs))
-        info = SimpleNamespace(
-            language="en", language_probability=0.99, duration=209.3
-        )
+        info = SimpleNamespace(language="en", language_probability=0.99, duration=209.3)
         segments = [
             SimpleNamespace(text=" first ", start=7.5, end=22.6, words=[]),
             SimpleNamespace(text=" second ", start=24.0, end=43.2, words=[]),
@@ -43,9 +41,7 @@ class _FakeModel:
 @pytest.fixture()
 def fake_model(monkeypatch):
     model = _FakeModel()
-    monkeypatch.setattr(
-        transcription, "get_model", lambda model_size="unused": model
-    )
+    monkeypatch.setattr(transcription, "get_model", lambda model_size="unused": model)
     return model
 
 
@@ -101,9 +97,7 @@ def cache_env(tmp_path, monkeypatch):
 
 def _write_cache(audio, payload):
     payload.setdefault("audio_mtime_ns", audio.stat().st_mtime_ns)
-    transcription.get_transcript_path("track.wav").write_text(
-        json.dumps(payload)
-    )
+    transcription.get_transcript_path("track.wav").write_text(json.dumps(payload))
 
 
 def test_cache_without_policy_stamp_is_retranscribed(cache_env):
@@ -116,16 +110,11 @@ def test_cache_without_policy_stamp_is_retranscribed(cache_env):
         },
     )
 
-    result = asyncio.run(
-        transcription.transcribe_audio_async("track.wav", str(audio))
-    )
+    result = asyncio.run(transcription.transcribe_audio_async("track.wav", str(audio)))
 
     assert calls == [str(audio)]
     assert result["segments"][0]["text"] == "fresh"
-    assert (
-        result["transcription_version"]
-        == transcription.TRANSCRIPT_POLICY_VERSION
-    )
+    assert result["transcription_version"] == transcription.TRANSCRIPT_POLICY_VERSION
 
 
 def test_cache_with_current_stamp_is_served(cache_env):
@@ -139,9 +128,7 @@ def test_cache_with_current_stamp_is_served(cache_env):
         },
     )
 
-    result = asyncio.run(
-        transcription.transcribe_audio_async("track.wav", str(audio))
-    )
+    result = asyncio.run(transcription.transcribe_audio_async("track.wav", str(audio)))
 
     assert calls == []
     assert result["segments"][0]["text"] == "cached"

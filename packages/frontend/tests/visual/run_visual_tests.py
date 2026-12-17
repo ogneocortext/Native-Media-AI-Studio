@@ -32,7 +32,10 @@ try:
     from playwright.sync_api import TimeoutError as PlaywrightTimeout
     from playwright.sync_api import sync_playwright
 except ImportError:
-    print("playwright not installed. Run: pip install playwright && playwright install chromium", file=sys.stderr)
+    print(
+        "playwright not installed. Run: pip install playwright && playwright install chromium",
+        file=sys.stderr,
+    )
     sys.exit(1)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -77,11 +80,15 @@ def page_hash(url: str, width: int, height: int) -> str:
     return hashlib.sha256(key.encode()).hexdigest()[:16]
 
 
-def capture_screenshot(page, url: str, name: str, width: int = 1400, height: int = 900) -> Path | None:
+def capture_screenshot(
+    page, url: str, name: str, width: int = 1400, height: int = 900
+) -> Path | None:
     """Navigate to a URL and capture a full-page screenshot."""
     try:
         page.set_viewport_size({"width": width, "height": height})
-        base_url = os.environ.get("VITE_URL") or os.environ.get("BASE_URL") or "http://127.0.0.1:5173"
+        base_url = (
+            os.environ.get("VITE_URL") or os.environ.get("BASE_URL") or "http://127.0.0.1:5173"
+        )
         page.goto(f"{base_url}{url}", wait_until="domcontentloaded", timeout=30000)
         # Wait for React hydration + lazy components
         time.sleep(3)
@@ -99,7 +106,9 @@ def capture_screenshot(page, url: str, name: str, width: int = 1400, height: int
         return None
 
 
-def ollama_vision_analyze(image_path: Path, prompt: str, model: str = DEFAULT_VISION_MODEL) -> dict[str, Any] | None:
+def ollama_vision_analyze(
+    image_path: Path, prompt: str, model: str = DEFAULT_VISION_MODEL
+) -> dict[str, Any] | None:
     """Send a screenshot to the local Ollama vision model and return the analysis."""
     try:
         image_b64 = base64.b64encode(image_path.read_bytes()).decode("utf-8")
@@ -108,15 +117,19 @@ def ollama_vision_analyze(image_path: Path, prompt: str, model: str = DEFAULT_VI
         return None
 
     url = f"{OLLAMA_BASE}/api/generate"
-    payload = json.dumps({
-        "model": model,
-        "prompt": prompt,
-        "images": [image_b64],
-        "stream": False,
-        "options": {"temperature": 0.1, "num_predict": 1024},
-    }).encode("utf-8")
+    payload = json.dumps(
+        {
+            "model": model,
+            "prompt": prompt,
+            "images": [image_b64],
+            "stream": False,
+            "options": {"temperature": 0.1, "num_predict": 1024},
+        }
+    ).encode("utf-8")
 
-    req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
+    req = urllib.request.Request(
+        url, data=payload, headers={"Content-Type": "application/json"}, method="POST"
+    )
     try:
         with urllib.request.urlopen(req, timeout=120) as resp:
             result = json.loads(resp.read().decode("utf-8"))
@@ -170,7 +183,11 @@ def analyze_screenshot(image_path: Path, model: str) -> dict[str, Any] | None:
         return json.loads(json_str)
     except json.JSONDecodeError:
         # Fallback: wrap raw response
-        return {"status": "warn", "issues": [f"Vision model returned non-JSON: {response[:200]}"], "confidence": 0.5}
+        return {
+            "status": "warn",
+            "issues": [f"Vision model returned non-JSON: {response[:200]}"],
+            "confidence": 0.5,
+        }
 
 
 def compare_with_baseline(current_path: Path, baseline_path: Path) -> dict[str, Any]:
@@ -228,7 +245,9 @@ def run_visual_suite(model: str = DEFAULT_VISION_MODEL, *, update_baselines: boo
                 print(f"\n[page] {name} ({route})")
                 screenshot_path = capture_screenshot(page, route, name)
                 if not screenshot_path:
-                    results.append({"page": name, "route": route, "status": "error", "error": "capture failed"})
+                    results.append(
+                        {"page": name, "route": route, "status": "error", "error": "capture failed"}
+                    )
                     continue
 
                 page_result: dict[str, Any] = {
@@ -245,6 +264,7 @@ def run_visual_suite(model: str = DEFAULT_VISION_MODEL, *, update_baselines: boo
                 if update_baselines:
                     # Copy current to baseline
                     import shutil
+
                     shutil.copy2(screenshot_path, baseline_path)
                     page_result["status"] = "baseline_updated"
                     results.append(page_result)
@@ -274,7 +294,9 @@ def run_visual_suite(model: str = DEFAULT_VISION_MODEL, *, update_baselines: boo
     failed = sum(1 for r in results if r.get("status") == "fail")
     warned = sum(1 for r in results if r.get("status") == "warn")
     errored = sum(1 for r in results if r.get("status") == "error")
-    print(f"\nSummary: {passed} passed, {failed} failed, {warned} warned, {errored} errors out of {len(results)} pages")
+    print(
+        f"\nSummary: {passed} passed, {failed} failed, {warned} warned, {errored} errors out of {len(results)} pages"
+    )
 
     # Print issues
     for r in results:
@@ -288,8 +310,12 @@ def run_visual_suite(model: str = DEFAULT_VISION_MODEL, *, update_baselines: boo
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Visual regression tests with Ollama vision")
-    parser.add_argument("--model", type=str, default=DEFAULT_VISION_MODEL, help="Ollama vision model")
-    parser.add_argument("--update-baselines", action="store_true", help="Overwrite baseline screenshots")
+    parser.add_argument(
+        "--model", type=str, default=DEFAULT_VISION_MODEL, help="Ollama vision model"
+    )
+    parser.add_argument(
+        "--update-baselines", action="store_true", help="Overwrite baseline screenshots"
+    )
     args = parser.parse_args()
 
     return run_visual_suite(model=args.model, update_baselines=args.update_baselines)

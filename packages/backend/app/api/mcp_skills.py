@@ -344,9 +344,7 @@ async def _tool_analyze_audio(args: dict) -> ExecuteToolResponse:
                 success=False,
                 error=f"Audio analysis failed: {result['error']}",
             )
-    return ExecuteToolResponse(
-        success=True, result=_enhance_audio_analysis(result, filename)
-    )
+    return ExecuteToolResponse(success=True, result=_enhance_audio_analysis(result, filename))
 
 
 async def _tool_create_music_video_plan(args: dict) -> ExecuteToolResponse:
@@ -365,6 +363,7 @@ async def _tool_create_music_video_plan(args: dict) -> ExecuteToolResponse:
     if isinstance(result, dict) and "error" in result:
         return ExecuteToolResponse(success=False, error=result["error"])
     return ExecuteToolResponse(success=True, result=result)
+
 
 # ── IMAGE GENERATION ───────────────────────────────────────
 
@@ -433,6 +432,7 @@ async def _tool_analyze_image(args: dict) -> ExecuteToolResponse:
         return ExecuteToolResponse(success=False, error=result["error"])
     return ExecuteToolResponse(success=True, result=result)
 
+
 # ── 3D GENERATION ──────────────────────────────────────────
 
 
@@ -498,6 +498,7 @@ async def _tool_plan_blender_script(args: dict) -> ExecuteToolResponse:
     if isinstance(result, dict) and "error" in result:
         return ExecuteToolResponse(success=False, error=result["error"])
     return ExecuteToolResponse(success=True, result=result)
+
 
 # ── REMIX / MASHUP ─────────────────────────────────────────
 
@@ -628,6 +629,7 @@ async def _tool_remix_get_file(args: dict) -> ExecuteToolResponse:
         result={"url": f"{BACKEND_BASE}/api/{name}/file/{which}"},
     )
 
+
 # ── CONTEXT ────────────────────────────────────────────────
 
 
@@ -642,6 +644,7 @@ async def _tool_update_mcp_context(args: dict) -> ExecuteToolResponse:
     if isinstance(result, dict) and "error" in result:
         return ExecuteToolResponse(success=False, error=result["error"])
     return ExecuteToolResponse(success=True, result=result)
+
 
 # ── WORKFLOW TOOLS (multi-step operations) ─────────────────
 
@@ -672,9 +675,7 @@ async def _tool_create_music_video_from_audio(args: dict) -> ExecuteToolResponse
         timeout=60,
     )
     if isinstance(plan, dict) and "error" in plan:
-        return ExecuteToolResponse(
-            success=False, error=f"Plan creation failed: {plan['error']}"
-        )
+        return ExecuteToolResponse(success=False, error=f"Plan creation failed: {plan['error']}")
     # Step 3: Generate a concept image based on the plan
     concept_prompt = (
         f"Music video concept for {filename}: {args.get('prompt', 'cinematic music video')}"
@@ -723,9 +724,7 @@ async def _tool_create_3d_asset_from_prompt(args: dict) -> ExecuteToolResponse:
             success=False, error=f"Prompt suggestion failed: {suggestion['error']}"
         )
     # Step 2: Generate concept image
-    refined_prompt = (
-        suggestion.get("prompt", idea) if isinstance(suggestion, dict) else idea
-    )
+    refined_prompt = suggestion.get("prompt", idea) if isinstance(suggestion, dict) else idea
     concept = await _http_post(
         "/api/generate-image",
         {
@@ -778,9 +777,7 @@ async def _tool_create_complete_music_video(args: dict) -> ExecuteToolResponse:
         timeout=60,
     )
     if isinstance(plan, dict) and "error" in plan:
-        return ExecuteToolResponse(
-            success=False, error=f"Plan creation failed: {plan['error']}"
-        )
+        return ExecuteToolResponse(success=False, error=f"Plan creation failed: {plan['error']}")
     # Step 3: Generate concept image
     concept_prompt = f"Music video concept for {filename}: {style} style"
     concept = await _http_post(
@@ -865,9 +862,7 @@ async def execute_tool(request: ExecuteToolRequest) -> ExecuteToolResponse:
             return ExecuteToolResponse(success=False, error=f"Unknown tool: {tool_name}")
         return await handler(args)
     except httpx.ConnectError:
-        return ExecuteToolResponse(
-            success=False, error=f"Backend not reachable at {BACKEND_BASE}"
-        )
+        return ExecuteToolResponse(success=False, error=f"Backend not reachable at {BACKEND_BASE}")
     except Exception as exc:  # noqa: BLE001
         return ExecuteToolResponse(success=False, error=str(exc))
 
@@ -894,12 +889,31 @@ async def tools_list() -> list[dict[str, Any]]:
                 "properties": {
                     "min_tempo": {"type": "number", "description": "Minimum BPM."},
                     "max_tempo": {"type": "number", "description": "Maximum BPM."},
-                    "min_energy": {"type": "number", "description": "Minimum average energy (0-1)."},
-                    "max_energy": {"type": "number", "description": "Maximum average energy (0-1)."},
-                    "min_sections": {"type": "integer", "description": "Minimum number of detected song sections."},
-                    "max_sections": {"type": "integer", "description": "Maximum number of detected song sections."},
-                    "key": {"type": "string", "description": "Detected musical key, case-insensitive (e.g. 'E major', 'A minor')."},
-                    "limit": {"type": "integer", "description": "Max results (default 100, cap 500).", "default": 100},
+                    "min_energy": {
+                        "type": "number",
+                        "description": "Minimum average energy (0-1).",
+                    },
+                    "max_energy": {
+                        "type": "number",
+                        "description": "Maximum average energy (0-1).",
+                    },
+                    "min_sections": {
+                        "type": "integer",
+                        "description": "Minimum number of detected song sections.",
+                    },
+                    "max_sections": {
+                        "type": "integer",
+                        "description": "Maximum number of detected song sections.",
+                    },
+                    "key": {
+                        "type": "string",
+                        "description": "Detected musical key, case-insensitive (e.g. 'E major', 'A minor').",
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "description": "Max results (default 100, cap 500).",
+                        "default": 100,
+                    },
                 },
                 "required": [],
             },

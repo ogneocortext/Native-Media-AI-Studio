@@ -282,9 +282,7 @@ def register_uploaded_frames(strip_id: str, stored_names: list[str]) -> dict[str
     record = load_strip(strip_id)
     if record is None:
         raise ValueError(f"unknown strip: {strip_id}")
-    entries = [
-        {"file": name, "label": _default_label(name), "hold": 1.0} for name in stored_names
-    ]
+    entries = [{"file": name, "label": _default_label(name), "hold": 1.0} for name in stored_names]
     if record.get("frames"):
         record.setdefault("tray", []).extend(entries)
     else:

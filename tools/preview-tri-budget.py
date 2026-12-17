@@ -37,7 +37,11 @@ def _face_count(glb: Path) -> int:
     """Cheap triangle count via the budget checker (no Blender needed)."""
     proc = subprocess.run(
         [sys.executable, str(REPO_ROOT / "tools" / "check-asset-budget.py"), str(glb), "--json"],
-        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=120,
     )
     try:
         return int(json.loads(proc.stdout)["triangles"])
@@ -70,9 +74,13 @@ def _contact_sheet(pngs: list[Path], labels: list[str], out: Path) -> None:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("asset", type=Path, help=".glb to ladder")
-    ap.add_argument("--counts", help="comma-separated targets; 'orig' allowed (default: role-cap ladder)")
+    ap.add_argument(
+        "--counts", help="comma-separated targets; 'orig' allowed (default: role-cap ladder)"
+    )
     ap.add_argument("--outdir", type=Path, default=None)
     args = ap.parse_args()
 
@@ -96,7 +104,10 @@ def main() -> int:
             try:
                 n = int(token.replace(",", ""))
             except ValueError:
-                print(f"error: bad --counts entry {raw!r} (want 'orig' or an integer)", file=sys.stderr)
+                print(
+                    f"error: bad --counts entry {raw!r} (want 'orig' or an integer)",
+                    file=sys.stderr,
+                )
                 return 1
             if n <= 0:
                 print(f"error: --counts entries must be positive, got {n}", file=sys.stderr)
@@ -118,8 +129,21 @@ def main() -> int:
 
     try:
         proc = subprocess.run(
-            [BLENDER, "--background", "--python", str(LADDER_SCRIPT), "--", str(src), str(out_dir), ",".join(counts)],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=3600,
+            [
+                BLENDER,
+                "--background",
+                "--python",
+                str(LADDER_SCRIPT),
+                "--",
+                str(src),
+                str(out_dir),
+                ",".join(counts),
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=3600,
         )
     except subprocess.TimeoutExpired:
         print("[ladder] blender timed out; assembling sheet from partial renders", file=sys.stderr)

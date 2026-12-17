@@ -262,7 +262,9 @@ async def cover_regenerate(
 class EditAnalysisRequest(BaseModel):
     path: str = Field(description="Absolute or relative path under output/")
     threshold: float = Field(
-        default=10.0, ge=1.0, le=100.0,
+        default=10.0,
+        ge=1.0,
+        le=100.0,
         description="scdet sensitivity (higher = fewer, stronger cuts only)",
     )
     refresh: bool = Field(
@@ -344,9 +346,7 @@ async def edit_analysis(body: EditAnalysisRequest) -> EditAnalysisResponse:
     if not body.refresh:
         cached = _read_cached_edit_analysis(target, body.threshold)
         if cached is not None:
-            return EditAnalysisResponse(
-                path=str(target), cached=True, analysis=cached
-            )
+            return EditAnalysisResponse(path=str(target), cached=True, analysis=cached)
 
     try:
         analysis = await ea.analyze_edit_points(target, threshold=body.threshold)
@@ -354,9 +354,7 @@ async def edit_analysis(body: EditAnalysisRequest) -> EditAnalysisResponse:
         logger.exception("edit analysis failed for %s", target)
         return EditAnalysisResponse(path=str(target), error=str(exc))
 
-    await asyncio.to_thread(
-        _write_cached_edit_analysis, target, body.threshold, analysis
-    )
+    await asyncio.to_thread(_write_cached_edit_analysis, target, body.threshold, analysis)
     return EditAnalysisResponse(path=str(target), cached=False, analysis=analysis)
 
 
@@ -371,9 +369,7 @@ async def get_edit_analysis(
     if err:
         raise HTTPException(status_code=404 if "not found" in err else 400, detail=err)
     cached = _read_cached_edit_analysis(target, threshold)
-    return EditAnalysisResponse(
-        path=str(target), cached=cached is not None, analysis=cached
-    )
+    return EditAnalysisResponse(path=str(target), cached=cached is not None, analysis=cached)
 
 
 class RoughCutRequest(BaseModel):
@@ -531,9 +527,7 @@ class NormalizeRequest(BaseModel):
         default="youtube",
         description="Platform key; its lufs/tp become the loudnorm target",
     )
-    lufs: float | None = Field(
-        default=None, description="Override integrated LUFS target"
-    )
+    lufs: float | None = Field(default=None, description="Override integrated LUFS target")
     tp: float | None = Field(default=None, description="Override true-peak dBTP")
 
 
@@ -553,13 +547,24 @@ async def _normalize_local(
     if not ffmpeg:
         raise RuntimeError("ffmpeg not found")
     proc = await asyncio.create_subprocess_exec(
-        ffmpeg, "-y", "-hide_banner", "-nostats",
-        "-i", str(src),
-        "-af", f"loudnorm=I={lufs}:TP={tp}:LRA=11",
-        "-ar", "48000",
-        "-c:v", "copy",
-        "-c:a", "aac", "-b:a", "192k",
-        "-movflags", "+faststart",
+        ffmpeg,
+        "-y",
+        "-hide_banner",
+        "-nostats",
+        "-i",
+        str(src),
+        "-af",
+        f"loudnorm=I={lufs}:TP={tp}:LRA=11",
+        "-ar",
+        "48000",
+        "-c:v",
+        "copy",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "192k",
+        "-movflags",
+        "+faststart",
         str(dst),
         stdout=asyncio.subprocess.DEVNULL,
         stderr=asyncio.subprocess.PIPE,
@@ -679,9 +684,7 @@ async def video_chapters(body: VideoChaptersRequest) -> VideoChaptersResponse:
     if err:
         raise HTTPException(status_code=404 if "not found" in err else 400, detail=err)
     if target.suffix.lower() not in (".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi"):
-        return VideoChaptersResponse(
-            success=False, error=f"not a video file: {target.name}"
-        )
+        return VideoChaptersResponse(success=False, error=f"not a video file: {target.name}")
     if not LIBROSA_AVAILABLE:
         return VideoChaptersResponse(success=False, error="librosa not installed")
 
@@ -699,17 +702,13 @@ async def video_chapters(body: VideoChaptersRequest) -> VideoChaptersResponse:
             result = await asyncio.to_thread(
                 analyzer.analyze_file, str(audio_path), job_id=unique_id, backend="librosa"
             )
-            analysis_result = _build_analysis_result(
-                result, unique_id, audio_path, analyzer
-            )
+            analysis_result = _build_analysis_result(result, unique_id, audio_path, analyzer)
     except Exception as exc:
         logger.error("video-chapters failed for %s: %s", target.name, exc)
         return VideoChaptersResponse(success=False, error=str(exc))
 
     duration = float(analysis_result.get("duration_seconds") or 0)
-    chapters, raw_count = _sections_to_chapters(
-        analysis_result.get("sections") or [], duration
-    )
+    chapters, raw_count = _sections_to_chapters(analysis_result.get("sections") or [], duration)
     return VideoChaptersResponse(
         success=True,
         filename=target.name,
@@ -796,6 +795,4 @@ async def reframe(body: ReframeRequest) -> ReframeResponse:
         rel = out_path.relative_to(OUTPUT_BASE.resolve()).as_posix()
     except ValueError:
         rel = None
-    return ReframeResponse(
-        **base, output_path=str(out_path), relative_path=rel
-    )
+    return ReframeResponse(**base, output_path=str(out_path), relative_path=rel)

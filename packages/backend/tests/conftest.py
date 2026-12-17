@@ -135,8 +135,12 @@ def pytest_terminal_summary(terminalreporter) -> None:
         reports = {
             key: list(stats.get(key, []))
             for key in (
-                "passed", "failed", "error", "skipped",
-                "xfailed", "xpassed",
+                "passed",
+                "failed",
+                "error",
+                "skipped",
+                "xfailed",
+                "xpassed",
             )
         }
         all_reports = [r for group in reports.values() for r in group]
@@ -157,11 +161,9 @@ def pytest_terminal_summary(terminalreporter) -> None:
             fallback = ""
             for line in text.splitlines():
                 stripped = line.strip()
-                if not stripped or stripped.startswith("=") \
-                        or "Traceback" in stripped:
+                if not stripped or stripped.startswith("=") or "Traceback" in stripped:
                     continue
-                if stripped.startswith("E ") or "Error" in stripped \
-                        or "assert" in stripped:
+                if stripped.startswith("E ") or "Error" in stripped or "assert" in stripped:
                     message = stripped.lstrip("E ").strip() or stripped
                     break
                 if not fallback:
@@ -175,8 +177,7 @@ def pytest_terminal_summary(terminalreporter) -> None:
                 "file": nodeid.split("::")[0],
                 "line": lineno if isinstance(lineno, int) else None,
                 "message": message[:120],
-                "code": classify_failure(
-                    message, phase=getattr(report, "when", None)),
+                "code": classify_failure(message, phase=getattr(report, "when", None)),
             }
 
         failures = [_failure_entry(r) for r in reports["failed"] + reports["error"]]
@@ -196,30 +197,29 @@ def pytest_terminal_summary(terminalreporter) -> None:
             reason = reason.strip().splitlines()[0][:80] if reason.strip() else "unspecified"
             skip_reasons[reason] = skip_reasons.get(reason, 0) + 1
         slowest = [
-            {"name": getattr(r, "nodeid", "?"),
-             "duration_s": float(getattr(r, "duration", 0.0) or 0.0)}
-            for r in sorted(all_reports,
-                            key=lambda r: getattr(r, "duration", 0.0) or 0.0,
-                            reverse=True)[:8]
+            {
+                "name": getattr(r, "nodeid", "?"),
+                "duration_s": float(getattr(r, "duration", 0.0) or 0.0),
+            }
+            for r in sorted(
+                all_reports, key=lambda r: getattr(r, "duration", 0.0) or 0.0, reverse=True
+            )[:8]
         ]
 
         # Wall-clock duration to match the vitest/playwright reporters —
         # summing per-test durations hides setup/teardown and fixture time.
         session_start = getattr(terminalreporter, "_sessionstarttime", None)
-        wall_s = (
-            time.time() - session_start
-            if isinstance(session_start, (int, float)) else None
-        )
+        wall_s = time.time() - session_start if isinstance(session_start, (int, float)) else None
         duration_s = (
-            wall_s if wall_s is not None and wall_s > 0
-            else sum(
-                float(getattr(r, "duration", 0.0) or 0.0)
-                for r in all_reports
-            )
+            wall_s
+            if wall_s is not None and wall_s > 0
+            else sum(float(getattr(r, "duration", 0.0) or 0.0) for r in all_reports)
         )
 
         insights = build_test_insights(
-            failed=failed, skipped=skipped, errors=errors,
+            failed=failed,
+            skipped=skipped,
+            errors=errors,
             slowest=slowest or None,
         )
         warning_count = len(stats.get("warnings", []))
@@ -230,24 +230,23 @@ def pytest_terminal_summary(terminalreporter) -> None:
             )
         if skip_reasons:
             top = sorted(skip_reasons.items(), key=lambda kv: -kv[1])[:3]
-            insights.append(
-                "Skip reasons: "
-                + "; ".join(f"{reason} ({n})" for reason, n in top)
-            )
+            insights.append("Skip reasons: " + "; ".join(f"{reason} ({n})" for reason, n in top))
 
         safe_print("")
-        safe_print(CLIOutput().format_test_results(
-            passed=passed,
-            failed=failed,
-            skipped=skipped,
-            duration_s=duration_s,
-            errors=errors,
-            suite="pytest backend",
-            failures=failures,
-            slowest=slowest,
-            insights=insights,
-            rerun_hint="python -m pytest",
-        ))
+        safe_print(
+            CLIOutput().format_test_results(
+                passed=passed,
+                failed=failed,
+                skipped=skipped,
+                duration_s=duration_s,
+                errors=errors,
+                suite="pytest backend",
+                failures=failures,
+                slowest=slowest,
+                insights=insights,
+                rerun_hint="python -m pytest",
+            )
+        )
     except Exception:
         pass
 
@@ -255,6 +254,7 @@ def pytest_terminal_summary(terminalreporter) -> None:
 # ===========================================================================
 # Database fixture
 # ===========================================================================
+
 
 @pytest.fixture(autouse=False)
 def temp_db(tmp_path, monkeypatch):
@@ -281,6 +281,7 @@ def temp_db(tmp_path, monkeypatch):
 # FastAPI test client
 # ===========================================================================
 
+
 @pytest_asyncio.fixture
 async def client() -> AsyncGenerator[AsyncClient, None]:
     """Async HTTP client against the FastAPI app (no real network)."""
@@ -292,6 +293,7 @@ async def client() -> AsyncGenerator[AsyncClient, None]:
 # ===========================================================================
 # Queue / SSE / WebSocket manager fixtures
 # ===========================================================================
+
 
 @pytest_asyncio.fixture
 async def queue_manager_instance() -> QueueManager:
@@ -322,6 +324,7 @@ async def connection_manager_instance() -> ConnectionManager:
 # Mock adapter fixtures
 # ===========================================================================
 
+
 class MockAdapter(BaseAdapter):
     """Minimal adapter that can be configured for health_check responses."""
 
@@ -345,6 +348,7 @@ class MockAdapter(BaseAdapter):
 
     def get_status(self):
         from app.adapters.base import AdapterStatus
+
         return AdapterStatus.ONLINE if self._healthy else AdapterStatus.OFFLINE
 
     def get_last_error(self):
@@ -390,6 +394,7 @@ def mock_adapter_offline(monkeypatch):
 # Job factory helper
 # ===========================================================================
 
+
 @pytest.fixture
 def make_job(temp_db):
     """Factory fixture to create jobs visible to the queue API.
@@ -421,6 +426,7 @@ def make_job(temp_db):
     ) -> Job:
         job = Job(job_type=job_type, status=status, **overrides)
         from app.queue.db_manager import JobDatabaseManager
+
         JobDatabaseManager.create_job(job)
         queue_manager._jobs[job.id] = job
         created.append(job)
@@ -430,6 +436,7 @@ def make_job(temp_db):
 
     # Best-effort cleanup
     from app.queue.db_manager import JobDatabaseManager
+
     for job in created:
         try:
             JobDatabaseManager.delete_job(job.id)

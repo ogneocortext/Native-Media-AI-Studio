@@ -21,7 +21,9 @@ except ImportError:
 from qwen_agent.tools.base import BaseTool, register_tool
 
 
-def _run_cmd(cmd: list[str], cwd: str | None = None, timeout: int = TOOL_TIMEOUT_SECONDS) -> dict[str, Any]:
+def _run_cmd(
+    cmd: list[str], cwd: str | None = None, timeout: int = TOOL_TIMEOUT_SECONDS
+) -> dict[str, Any]:
     """Run a command safely, capturing stdout/stderr and returncode.
 
     Never uses shell=True. Returns a dict with ok, returncode, stdout, stderr.
@@ -64,6 +66,7 @@ def _safe_path(path: str) -> Path:
 # Tool: read_file  # noqa: ERA001
 # ---------------------------------------------------------------------------
 
+
 @register_tool("read_file")
 class ReadFileTool(BaseTool):
     """Read the contents of a file within the repo."""
@@ -102,6 +105,7 @@ class ReadFileTool(BaseTool):
 # ---------------------------------------------------------------------------
 # Tool: list_directory  # noqa: ERA001
 # ---------------------------------------------------------------------------
+
 
 @register_tool("list_directory")
 class ListDirectoryTool(BaseTool):
@@ -144,12 +148,15 @@ class ListDirectoryTool(BaseTool):
 # Tool: grep_search  # noqa: ERA001
 # ---------------------------------------------------------------------------
 
+
 @register_tool("grep_search")
 class GrepSearchTool(BaseTool):
     """Search file contents for a regex pattern."""
 
     name = "grep_search"
-    description = "Search repository file contents for a regex pattern. Returns matching file:line pairs."
+    description = (
+        "Search repository file contents for a regex pattern. Returns matching file:line pairs."
+    )
     parameters = {  # noqa: RUF012
         "type": "object",
         "properties": {
@@ -167,7 +174,7 @@ class GrepSearchTool(BaseTool):
                 "description": "File glob to include (e.g. '*.py'). Optional.",
             },
         },
-        "required": ["pattern"]
+        "required": ["pattern"],
     }
 
     def call(self, params: str | dict, **kwargs) -> str:  # noqa: D401
@@ -194,7 +201,17 @@ class GrepSearchTool(BaseTool):
             return f"ERROR: Path not found: {rel}"
 
         # Skip huge binary / cache dirs
-        skip_dirs = {".git", "node_modules", "__pycache__", ".venv", "venv", "output", "out", "dist", "build"}
+        skip_dirs = {
+            ".git",
+            "node_modules",
+            "__pycache__",
+            ".venv",
+            "venv",
+            "output",
+            "out",
+            "dist",
+            "build",
+        }
         results: list[str] = []
         try:
             rx = re.compile(pattern)
@@ -231,6 +248,7 @@ class GrepSearchTool(BaseTool):
 # Tool: run_gates  # noqa: ERA001
 # ---------------------------------------------------------------------------
 
+
 @register_tool("run_gates")
 class RunGatesTool(BaseTool):
     """Run the project's gate suite (run-gates.py) with an optional filter."""
@@ -250,7 +268,7 @@ class RunGatesTool(BaseTool):
                 "default": False,
             },
         },
-        "required": []
+        "required": [],
     }
 
     def call(self, params: str | dict, **kwargs) -> str:  # noqa: D401
@@ -273,6 +291,7 @@ class RunGatesTool(BaseTool):
 # Tool: run_pytest  # noqa: ERA001
 # ---------------------------------------------------------------------------
 
+
 @register_tool("run_pytest")
 class RunPytestTool(BaseTool):
     """Run backend pytest on specific test files or the whole suite."""
@@ -293,7 +312,7 @@ class RunPytestTool(BaseTool):
                 "default": 300,
             },
         },
-        "required": []
+        "required": [],
     }
 
     def call(self, params: str | dict, **kwargs) -> str:  # noqa: D401
@@ -346,7 +365,7 @@ class RunCmdTool(BaseTool):
                 "default": ".",
             },
         },
-        "required": ["command"]
+        "required": ["command"],
     }
 
     def call(self, params: str | dict, **kwargs) -> str:  # noqa: D401

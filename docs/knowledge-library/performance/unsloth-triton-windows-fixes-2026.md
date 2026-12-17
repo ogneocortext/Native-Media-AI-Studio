@@ -70,11 +70,14 @@ From `unsloth_zoo/loss_utils.py`:
 ```python
 if DEVICE_TYPE == "cuda":
     major, minor = torch.cuda.get_device_capability()
-    if (Version(torch.__version__) >= Version("2.4.0")) and \
-       (not ((major <= 7) and (minor < 5))) and \
-       (not (Version(triton_version) < Version("3.0.0"))):
+    if (
+        (Version(torch.__version__) >= Version("2.4.0"))
+        and (not ((major <= 7) and (minor < 5)))
+        and (not (Version(triton_version) < Version("3.0.0")))
+    ):
         try:
             from cut_cross_entropy import linear_cross_entropy
+
             HAS_CUT_CROSS_ENTROPY = True
         except:
             HAS_CUT_CROSS_ENTROPY = False
@@ -129,6 +132,7 @@ Monkey-patch Unsloth’s `fast_cross_entropy_loss` and `patch_loss_functions` to
 **Option A1 — Environment variable (simplest):**
 ```python
 import os
+
 os.environ["UNSLOTH_DISABLE_CUSTOM_KERNELS"] = "1"  # Set before importing unsloth
 ```
 
@@ -137,6 +141,7 @@ os.environ["UNSLOTH_DISABLE_CUSTOM_KERNELS"] = "1"  # Set before importing unslo
 import torch
 import torch.nn.functional as F
 from unsloth.kernels.cross_entropy_loss import fast_cross_entropy_loss
+
 
 def safe_cross_entropy(logits, labels, n_items=None, **kwargs):
     """Drop-in replacement that uses PyTorch native CE."""
@@ -152,6 +157,7 @@ def safe_cross_entropy(logits, labels, n_items=None, **kwargs):
         loss = loss / n_items
     return loss
 
+
 # Replace Unsloth's Triton-based loss BEFORE model loading
 fast_cross_entropy_loss = safe_cross_entropy
 ```
@@ -159,6 +165,7 @@ fast_cross_entropy_loss = safe_cross_entropy
 **Option A3 — Patch transformers LOSS_MAPPING directly:**
 ```python
 import transformers.loss.loss_utils as _lu
+
 _lu.LOSS_MAPPING["ForCausalLM"] = safe_cross_entropy
 ```
 
@@ -233,9 +240,12 @@ setup(
             ],
             extra_compile_args={
                 "cxx": ["/O2", "/std:c++17"],
-                "nvcc": ["-O3", "--use_fast_math",
-                         "-gencode=arch=compute_61,code=sm_61",
-                         "-Xcompiler=/O2"],
+                "nvcc": [
+                    "-O3",
+                    "--use_fast_math",
+                    "-gencode=arch=compute_61,code=sm_61",
+                    "-Xcompiler=/O2",
+                ],
             },
         )
     ],
@@ -269,6 +279,7 @@ __global__ void cross_entropy_forward_kernel(
 ```python
 # After patch from Option A2:
 import custom_ce
+
 # Replace safe_cross_entropy with:
 loss = custom_ce._C.fused_cross_entropy_forward_backward(
     logits.view(-1, vocab_size),

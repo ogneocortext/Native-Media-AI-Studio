@@ -44,8 +44,9 @@ def collect() -> list[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--write", action="store_true",
-                        help="rewrite tools/route-snapshot.txt from the live app")
+    parser.add_argument(
+        "--write", action="store_true", help="rewrite tools/route-snapshot.txt from the live app"
+    )
     args = parser.parse_args()
 
     current = collect()
@@ -56,8 +57,11 @@ def main() -> int:
         return 0
 
     if not SNAPSHOT.is_file():
-        print(f"error: snapshot missing at {SNAPSHOT.relative_to(REPO)}; "
-              "run with --write and commit the result", file=sys.stderr)
+        print(
+            f"error: snapshot missing at {SNAPSHOT.relative_to(REPO)}; "
+            "run with --write and commit the result",
+            file=sys.stderr,
+        )
         return 1
 
     expected = [line for line in SNAPSHOT.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -72,9 +76,12 @@ def main() -> int:
         print(f"  + {row}", file=sys.stderr)
     for row in removed:
         print(f"  - {row}", file=sys.stderr)
-    print("If this change is intentional, run "
-          "`python tools/check-route-snapshot.py --write` and commit the "
-          "updated snapshot in the same change.", file=sys.stderr)
+    print(
+        "If this change is intentional, run "
+        "`python tools/check-route-snapshot.py --write` and commit the "
+        "updated snapshot in the same change.",
+        file=sys.stderr,
+    )
     return 1
 
 

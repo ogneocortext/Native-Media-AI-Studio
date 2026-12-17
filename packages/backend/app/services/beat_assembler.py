@@ -144,8 +144,7 @@ def snap_shot_boundaries(
     for i, b in enumerate(orig_bounds):
         # The shot AFTER this boundary (index i+1) may request a phrase anchor.
         wants_phrase = (
-            phrase_grid
-            and str(shots[i + 1].get("anchor", "")).strip().lower() == "phrase"
+            phrase_grid and str(shots[i + 1].get("anchor", "")).strip().lower() == "phrase"
         )
         if wants_phrase:
             cand = _nearest_grid_point(phrase_grid, b)
@@ -386,7 +385,9 @@ def verify_join_placement(
         # The boundary at the start of the shot AFTER this join.
         boundary = acc
         # Intended anchor: a phrase start when requested and available.
-        wants_phrase = phrase_grid and str(manifest[i + 1].get("anchor", "")).strip().lower() == "phrase"
+        wants_phrase = (
+            phrase_grid and str(manifest[i + 1].get("anchor", "")).strip().lower() == "phrase"
+        )
         if wants_phrase:
             anchor = _nearest_grid_point(phrase_grid, boundary)
         elif grid:
@@ -488,9 +489,7 @@ def _build_transition_cmd(
         for i in range(n - 1):
             d = xdurs[i]
             nxt = f"a{i + 1}"
-            parts.append(
-                f"[{aprev}][{i + 1}:a]acrossfade=d={d:.3f}:c1=tri:c2=tri[{nxt}]"
-            )
+            parts.append(f"[{aprev}][{i + 1}:a]acrossfade=d={d:.3f}:c1=tri:c2=tri[{nxt}]")
             aprev = nxt
         aout = aprev
     elif all(_has_audio(p) for p in clips):
@@ -498,9 +497,7 @@ def _build_transition_cmd(
         for i in range(n - 1):
             d = xdurs[i]
             nxt = f"a{i + 1}"
-            parts.append(
-                f"[{aprev}][{i + 1}:a]acrossfade=d={d:.3f}:c1=tri:c2=tri[{nxt}]"
-            )
+            parts.append(f"[{aprev}][{i + 1}:a]acrossfade=d={d:.3f}:c1=tri:c2=tri[{nxt}]")
             aprev = nxt
         aout = aprev
 
@@ -630,9 +627,7 @@ async def assemble_beat_quantized(
         downbeat_times=downbeat_times,
         phrase_times=phrase_times,
     )
-    grid_kind = next(
-        (s["grid_snap"]["grid"] for s in snapped_manifest if "grid_snap" in s), "none"
-    )
+    grid_kind = next((s["grid_snap"]["grid"] for s in snapped_manifest if "grid_snap" in s), "none")
 
     # Resolve output path
     base = Path(__file__).parent.parent.parent
@@ -702,9 +697,7 @@ async def assemble_beat_quantized(
 
     # Decide each join's transition from the snapped manifest (per-shot
     # override wins over the request-level fallback).
-    joins = [
-        _join_transition(snapped_manifest[i], transition) for i in range(len(clips) - 1)
-    ]
+    joins = [_join_transition(snapped_manifest[i], transition) for i in range(len(clips) - 1)]
     any_xfade = "xfade" in joins
 
     # Per-join xfade durations (a cut uses a one-frame xfade, never 0). Computed

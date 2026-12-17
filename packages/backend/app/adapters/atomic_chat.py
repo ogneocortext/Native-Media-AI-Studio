@@ -564,9 +564,14 @@ Generate 3-8 scenes based on the input theme or concept."""
             raise RuntimeError("Atomic Chat URL is not configured")
 
         payload = self._build_payload(
-            messages, model, tools,
-            think=think, format=format, keep_alive=keep_alive,
-            options=options, stream=False,
+            messages,
+            model,
+            tools,
+            think=think,
+            format=format,
+            keep_alive=keep_alive,
+            options=options,
+            stream=False,
         )
 
         session = await self._get_session()
@@ -659,9 +664,14 @@ Generate 3-8 scenes based on the input theme or concept."""
             raise RuntimeError("Atomic Chat URL is not configured")
 
         payload = self._build_payload(
-            messages, model, tools,
-            think=think, format=format, keep_alive=keep_alive,
-            options=options, stream=True,
+            messages,
+            model,
+            tools,
+            think=think,
+            format=format,
+            keep_alive=keep_alive,
+            options=options,
+            stream=True,
         )
 
         session = await self._get_session()

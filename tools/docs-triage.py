@@ -19,7 +19,6 @@ and that is a deliberate decision rather than a lint fix.
 Run:  python tools/docs-triage.py
 """
 
-
 import os
 import sys
 from pathlib import Path
@@ -31,32 +30,53 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Ordered by how much a decision is needed, most urgent first.
 GROUPS = [
-    ("app-served, no frontmatter",
-     "Reachable from the frontend Docs page with an empty tag list: rendered, "
-     "but not findable by tag search.",
-     lambda r: (r.startswith("docs/knowledge/") and "notes" not in r
-                and "scratch" not in r and "visual-storytelling" not in r)),
-    ("production docs (storyboards, visual storytelling)",
-     "Real production documents. Decide whether they belong in the library or "
-     "stay as their own set.",
-     lambda r: ("visual-storytelling" in r or "STORYBOARD" in r
-                or "VISUAL_STORYTELLING" in r or "MINDFUL" in r)),
-    ("project docs (guides, setup, api, architecture)",
-     "Operator and reference docs. A different genre from the library and "
-     "arguably fine untagged, since they are read by path, not browsed by tag.",
-     lambda r: (r.startswith("docs/") and "/notes/" not in r
-                and "/scratch/" not in r and "visual-storytelling" not in r
-                and "STORYBOARD" not in r and not r.startswith("docs/knowledge/"))),
-    ("notes and scratch",
-     "Working material. Most likely archive candidates.",
-     lambda r: "/notes/" in r or "/scratch/" in r or r.endswith("notes.md")),
-    ("generated copies under packages/",
-     "Mirrors of docs/ content, or per-package READMEs. Duplicated basenames "
-     "here are usually deliberate; the divergent ones are worth a look.",
-     lambda r: r.startswith("packages/")),
-    ("root and tool READMEs",
-     "Project-level entry points. Not library material.",
-     lambda r: True),
+    (
+        "app-served, no frontmatter",
+        "Reachable from the frontend Docs page with an empty tag list: rendered, "
+        "but not findable by tag search.",
+        lambda r: (
+            r.startswith("docs/knowledge/")
+            and "notes" not in r
+            and "scratch" not in r
+            and "visual-storytelling" not in r
+        ),
+    ),
+    (
+        "production docs (storyboards, visual storytelling)",
+        "Real production documents. Decide whether they belong in the library or "
+        "stay as their own set.",
+        lambda r: (
+            "visual-storytelling" in r
+            or "STORYBOARD" in r
+            or "VISUAL_STORYTELLING" in r
+            or "MINDFUL" in r
+        ),
+    ),
+    (
+        "project docs (guides, setup, api, architecture)",
+        "Operator and reference docs. A different genre from the library and "
+        "arguably fine untagged, since they are read by path, not browsed by tag.",
+        lambda r: (
+            r.startswith("docs/")
+            and "/notes/" not in r
+            and "/scratch/" not in r
+            and "visual-storytelling" not in r
+            and "STORYBOARD" not in r
+            and not r.startswith("docs/knowledge/")
+        ),
+    ),
+    (
+        "notes and scratch",
+        "Working material. Most likely archive candidates.",
+        lambda r: "/notes/" in r or "/scratch/" in r or r.endswith("notes.md"),
+    ),
+    (
+        "generated copies under packages/",
+        "Mirrors of docs/ content, or per-package READMEs. Duplicated basenames "
+        "here are usually deliberate; the divergent ones are worth a look.",
+        lambda r: r.startswith("packages/"),
+    ),
+    ("root and tool READMEs", "Project-level entry points. Not library material.", lambda r: True),
 ]
 
 
@@ -79,9 +99,9 @@ def has_frontmatter(rel):
 
 def main():
     all_md = tracked_md()
-    untagged = [r for r in all_md
-                if not r.startswith("docs/knowledge-library/")
-                and not has_frontmatter(r)]
+    untagged = [
+        r for r in all_md if not r.startswith("docs/knowledge-library/") and not has_frontmatter(r)
+    ]
 
     buckets = [[] for _ in GROUPS]
     for rel in untagged:

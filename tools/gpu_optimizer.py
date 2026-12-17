@@ -41,6 +41,7 @@ RECOMMENDED_TORCH_CUDA = "cu124"
 @dataclass
 class GpuInfo:
     """Discovered GPU information."""
+
     name: str = ""
     compute_capability: tuple[int, int] | None = None
     vram_total_mb: int = 0
@@ -56,6 +57,7 @@ class GpuInfo:
 @dataclass
 class OptimizationReport:
     """Results of applying Pascal optimizations."""
+
     applied: list[str] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -147,7 +149,14 @@ def _set_torch_pascal_settings() -> list[str]:
 
     # cuDNN autotuner for fixed input sizes.
     torch.backends.cudnn.benchmark = True
-    applied.extend(("enabled cuDNN benchmark autotuner", "recommended dtype: torch.float16 (2x FP32 on Pascal cores)", "avoid BF16 (bitwise-emulated, ~10x slower than FP16)", "disable torch.compile (Triton requires sm_70+)"))
+    applied.extend(
+        (
+            "enabled cuDNN benchmark autotuner",
+            "recommended dtype: torch.float16 (2x FP32 on Pascal cores)",
+            "avoid BF16 (bitwise-emulated, ~10x slower than FP16)",
+            "disable torch.compile (Triton requires sm_70+)",
+        )
+    )
 
     return applied
 
@@ -175,7 +184,9 @@ def optimize_for_pascal() -> OptimizationReport:
         )
 
     if info.compute_capability:
-        report.warnings.append(f"Compute capability: {info.compute_capability[0]}.{info.compute_capability[1]}")
+        report.warnings.append(
+            f"Compute capability: {info.compute_capability[0]}.{info.compute_capability[1]}"
+        )
 
     if info.is_pascal:
         report.warnings.append("Pascal (sm_61) detected - applying Pascal-specific optimizations")
@@ -190,11 +201,15 @@ def optimize_for_pascal() -> OptimizationReport:
             report.skipped.append("torch not installed - runtime settings not applied")
 
         if info.vram_total_mb:
-            report.warnings.append(f"VRAM: {info.vram_total_mb} MB total, {info.vram_used_mb} MB used")
+            report.warnings.append(
+                f"VRAM: {info.vram_total_mb} MB total, {info.vram_used_mb} MB used"
+            )
             if info.vram_total_mb < 8000:
                 report.warnings.append("VRAM < 8GB - enable CPU offload and INT8 quantization")
     else:
-        report.warnings.append("Non-Pascal GPU detected - Pascal-specific optimizations not applicable")
+        report.warnings.append(
+            "Non-Pascal GPU detected - Pascal-specific optimizations not applicable"
+        )
 
     return report
 
@@ -209,14 +224,45 @@ def report_gpu_status() -> str:
     info = detect_gpu()
     lines: list[str] = []
 
-    lines.extend(("=" * 60, "GPU Status Report", "=" * 60, f"GPU:           {info.name or 'unknown'}", f"Driver:        {info.driver_version or 'unknown'}"))
+    lines.extend(
+        (
+            "=" * 60,
+            "GPU Status Report",
+            "=" * 60,
+            f"GPU:           {info.name or 'unknown'}",
+            f"Driver:        {info.driver_version or 'unknown'}",
+        )
+    )
     if info.driver_exceeds_ceiling:
         lines.append("               WARNING: Exceeds Pascal ceiling (580.x) - CUDA may fail")
-    cc = f"{info.compute_capability[0]}.{info.compute_capability[1]}" if info.compute_capability else "unknown"
-    lines.extend((f"Compute cap:   {cc}", f"Is Pascal:     {info.is_pascal}", f"VRAM:          {info.vram_used_mb} / {info.vram_total_mb} MB", f"Torch:         {info.torch_version or 'not installed'} ({info.torch_cuda or 'N/A'})", "=" * 60))
+    cc = (
+        f"{info.compute_capability[0]}.{info.compute_capability[1]}"
+        if info.compute_capability
+        else "unknown"
+    )
+    lines.extend(
+        (
+            f"Compute cap:   {cc}",
+            f"Is Pascal:     {info.is_pascal}",
+            f"VRAM:          {info.vram_used_mb} / {info.vram_total_mb} MB",
+            f"Torch:         {info.torch_version or 'not installed'} ({info.torch_cuda or 'N/A'})",
+            "=" * 60,
+        )
+    )
 
     if info.is_pascal and info.torch_available:
-        lines.extend(("", "Recommended settings for Pascal:", "  - dtype: torch.float16 (2x FP32 on regular cores)", "  - allow_tf32: False (no TF32 units on Pascal)", "  - torch.compile: disabled (Triton requires sm_70+)", "  - SDPA backend: MATH only (no FlashAttention)", "  - quantization: INT8 (TorchAO weight-only or dynamic)", "  - VRAM: use iGPU for display to free ~1.4 GB"))
+        lines.extend(
+            (
+                "",
+                "Recommended settings for Pascal:",
+                "  - dtype: torch.float16 (2x FP32 on regular cores)",
+                "  - allow_tf32: False (no TF32 units on Pascal)",
+                "  - torch.compile: disabled (Triton requires sm_70+)",
+                "  - SDPA backend: MATH only (no FlashAttention)",
+                "  - quantization: INT8 (TorchAO weight-only or dynamic)",
+                "  - VRAM: use iGPU for display to free ~1.4 GB",
+            )
+        )
 
     return "\n".join(lines)
 

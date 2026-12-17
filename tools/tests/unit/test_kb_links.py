@@ -126,10 +126,13 @@ class TestExtractSlugs:
         assert extract_slugs("[[a]] :cites") == {"a"}
 
 
-@pytest.mark.parametrize("text,expected", [
-    ("[[a]] :cites", {"a"}),
-    ("[[a]]:cites", {"a"}),
-    ("[[a.md]] :cites", {"a"}),
-])
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("[[a]] :cites", {"a"}),
+        ("[[a]]:cites", {"a"}),
+        ("[[a.md]] :cites", {"a"}),
+    ],
+)
 def test_slugs_are_relations_independent(text, expected):
     assert extract_slugs(text) == expected

@@ -26,6 +26,7 @@ The studio already has tokenizers on disk for the models it runs:
 `tokenizers` is an optional dependency: the exact path is used when the
 library is importable, and the calibrated estimate is used when it is not.
 """
+
 from __future__ import annotations
 
 import re
@@ -55,9 +56,7 @@ TOKENIZER_CANDIDATES: dict[str, tuple[str, ...]] = {
         "tools/checkpoints/Qwen3-Embedding-0.6B/tokenizer.json",
         "huggingface_cache/hub/models--Qwen--Qwen3-Embedding-0.6B/snapshots/*/tokenizer.json",
     ),
-    "acestep": (
-        "tools/checkpoints/acestep-5Hz-lm-1.7B/tokenizer.json",
-    ),
+    "acestep": ("tools/checkpoints/acestep-5Hz-lm-1.7B/tokenizer.json",),
     "phi-4": (
         "huggingface_cache/hub/models--unsloth--phi-4-mini-instruct-unsloth-bnb-4bit"
         "/snapshots/*/tokenizer.json",
@@ -128,8 +127,7 @@ def resolve_counter(root: Path, name: str | None = None) -> TokenCounter:
     "acestep", "phi-4") or "estimate" to force the heuristic.
     """
     if name == "estimate":
-        return TokenCounter(model="estimate", exact=False,
-                           chars_per_token=CHARS_PER_TOKEN_MARKDOWN)
+        return TokenCounter(model="estimate", exact=False, chars_per_token=CHARS_PER_TOKEN_MARKDOWN)
 
     candidates = [name] if name else list(TOKENIZER_CANDIDATES)
     for candidate in candidates:
@@ -145,12 +143,14 @@ def resolve_counter(root: Path, name: str | None = None) -> TokenCounter:
         except Exception:
             # The library is missing or the file is unusable — try the next.
             continue
-        return TokenCounter(model=candidate, exact=True,
-                            chars_per_token=CHARS_PER_TOKEN_MARKDOWN,
-                            _tokenizer=tokenizer)
+        return TokenCounter(
+            model=candidate,
+            exact=True,
+            chars_per_token=CHARS_PER_TOKEN_MARKDOWN,
+            _tokenizer=tokenizer,
+        )
 
-    return TokenCounter(model="estimate", exact=False,
-                        chars_per_token=CHARS_PER_TOKEN_MARKDOWN)
+    return TokenCounter(model="estimate", exact=False, chars_per_token=CHARS_PER_TOKEN_MARKDOWN)
 
 
 def measure_ratio(counter: TokenCounter, sample: str) -> float:

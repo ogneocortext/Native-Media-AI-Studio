@@ -5,6 +5,7 @@ sonara mis-decodes the stereo M4A (duration 493s instead of 246.5s). Compare:
 2. analyze_file(temp mono 22050 WAV from our decoder)
 3. analyze_signal(float32 mono 22050 array)
 """
+
 import os
 import sys
 import tempfile
@@ -26,9 +27,11 @@ TRACK = ROOT / "output" / "audio" / "Suno-V6-Mini" / "SunoV6Mini-Human-in-the-Lo
 
 def brief(tag, r):
     beats = list(r.get("beats", []))
-    print(f"{tag}: duration={r.get('duration_sec'):.1f}s n_beats={r.get('n_beats')} "
-          f"bpm={r.get('bpm'):.1f} conf={r.get('bpm_confidence'):.2f} "
-          f"first={beats[0] * 512 / 22050:.2f}s last={beats[-1] * 512 / 22050:.2f}s")
+    print(
+        f"{tag}: duration={r.get('duration_sec'):.1f}s n_beats={r.get('n_beats')} "
+        f"bpm={r.get('bpm'):.1f} conf={r.get('bpm_confidence'):.2f} "
+        f"first={beats[0] * 512 / 22050:.2f}s last={beats[-1] * 512 / 22050:.2f}s"
+    )
 
 
 brief("raw-m4a   ", sonara.analyze_file(str(TRACK), mode="compact"))

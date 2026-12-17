@@ -132,6 +132,4 @@ def get_spec(platform: str) -> dict[str, Any] | None:
 
 def list_specs() -> list[dict[str, Any]]:
     """All presets with their key, for GET /platform-specs."""
-    return [
-        {"platform": key, **spec} for key, spec in PLATFORM_SPECS.items()
-    ]
+    return [{"platform": key, **spec} for key, spec in PLATFORM_SPECS.items()]

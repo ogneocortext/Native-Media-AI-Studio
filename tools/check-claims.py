@@ -43,31 +43,100 @@ TASK_DIR = REPO / "docs" / "plans" / "tasks"
 # Verbs that signal a claim of completed work in a commit message or
 # task-file "Last session" line.
 CLAIM_VERBS = (
-    "fix", "fixes", "fixed", "fixing",
-    "implement", "implements", "implemented", "implementing",
-    "add", "adds", "added", "adding",
-    "create", "creates", "created", "creating",
-    "remove", "removes", "removed", "removing",
-    "delete", "deletes", "deleted", "deleting",
-    "refactor", "refactors", "refactored", "refactoring",
-    "update", "updates", "updated", "updating",
-    "change", "changes", "changed", "changing",
-    "upgrade", "upgrades", "upgraded", "upgrading",
-    "migrate", "migrates", "migrated", "migrating",
-    "resolve", "resolves", "resolved", "resolving",
-    "complete", "completes", "completed", "completing",
-    "finish", "finishes", "finished", "finishing",
-    "build", "builds", "built", "building",
-    "rewrite", "rewrites", "rewrote", "rewriting",
-    "rework", "reworks", "reworked", "reworking",
-    "restructure", "restructures", "restructured", "restructuring",
+    "fix",
+    "fixes",
+    "fixed",
+    "fixing",
+    "implement",
+    "implements",
+    "implemented",
+    "implementing",
+    "add",
+    "adds",
+    "added",
+    "adding",
+    "create",
+    "creates",
+    "created",
+    "creating",
+    "remove",
+    "removes",
+    "removed",
+    "removing",
+    "delete",
+    "deletes",
+    "deleted",
+    "deleting",
+    "refactor",
+    "refactors",
+    "refactored",
+    "refactoring",
+    "update",
+    "updates",
+    "updated",
+    "updating",
+    "change",
+    "changes",
+    "changed",
+    "changing",
+    "upgrade",
+    "upgrades",
+    "upgraded",
+    "upgrading",
+    "migrate",
+    "migrates",
+    "migrated",
+    "migrating",
+    "resolve",
+    "resolves",
+    "resolved",
+    "resolving",
+    "complete",
+    "completes",
+    "completed",
+    "completing",
+    "finish",
+    "finishes",
+    "finished",
+    "finishing",
+    "build",
+    "builds",
+    "built",
+    "building",
+    "rewrite",
+    "rewrites",
+    "rewrote",
+    "rewriting",
+    "rework",
+    "reworks",
+    "reworked",
+    "reworking",
+    "restructure",
+    "restructures",
+    "restructured",
+    "restructuring",
 )
 
 # Things that are NOT claims about code work done
 NEGATIVE_HINTS = (
-    "not", "no", "never", "cannot", "can't", "unable", "failed",
-    "failure", "blocked", "blocked by", "pending", "todo", "todo:",
-    "todo:", "needs", "requires", "waiting", "blocked",
+    "not",
+    "no",
+    "never",
+    "cannot",
+    "can't",
+    "unable",
+    "failed",
+    "failure",
+    "blocked",
+    "blocked by",
+    "pending",
+    "todo",
+    "todo:",
+    "todo:",
+    "needs",
+    "requires",
+    "waiting",
+    "blocked",
 )
 
 # Negative hints match on word boundaries, not substrings: "notes"
@@ -92,45 +161,75 @@ _CONVENTIONAL_RE = re.compile(
 _TYPE_VERBS = {"feat": "add", "fix": "fix", "refactor": "refactor"}
 
 # File-extensions that count as "real code change" vs. pure docs/config
-CODE_EXTENSIONS = (".py", ".ts", ".tsx", ".js", ".jsx", ".cs", ".cpp", ".c",
-                   ".h", ".hpp", ".rs", ".go", ".java", ".rb", ".php",
-                   ".swift", ".kt", ".scala", ".clj", ".hs", ".ml",
-                   ".fs", ".ex", ".exs", ".erl", ".r", ".m", ".mm")
+CODE_EXTENSIONS = (
+    ".py",
+    ".ts",
+    ".tsx",
+    ".js",
+    ".jsx",
+    ".cs",
+    ".cpp",
+    ".c",
+    ".h",
+    ".hpp",
+    ".rs",
+    ".go",
+    ".java",
+    ".rb",
+    ".php",
+    ".swift",
+    ".kt",
+    ".scala",
+    ".clj",
+    ".hs",
+    ".ml",
+    ".fs",
+    ".ex",
+    ".exs",
+    ".erl",
+    ".r",
+    ".m",
+    ".mm",
+)
 
 
 def _parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(
         description="Check executor task claims against commit evidence "
-                    "(shadow mode: never blocks).",
+        "(shadow mode: never blocks).",
     )
     group = p.add_mutually_exclusive_group(required=True)
-    group.add_argument("--range", metavar="A..B",
-                       help="Commit range (e.g. origin/main..HEAD or 5b5a7bd0..6eb7549a)")
-    group.add_argument("--since", metavar="DATE",
-                       help="Start date for commit range (inclusive)")
-    group.add_argument("--until", metavar="DATE",
-                       help="End date for commit range (inclusive)")
-    p.add_argument("--verbose", "-v", action="store_true",
-                   help="Include per-claim evidence detail")
+    group.add_argument(
+        "--range",
+        metavar="A..B",
+        help="Commit range (e.g. origin/main..HEAD or 5b5a7bd0..6eb7549a)",
+    )
+    group.add_argument("--since", metavar="DATE", help="Start date for commit range (inclusive)")
+    group.add_argument("--until", metavar="DATE", help="End date for commit range (inclusive)")
+    p.add_argument("--verbose", "-v", action="store_true", help="Include per-claim evidence detail")
     return p.parse_args()
 
 
 def commits_in_range(range_spec: str) -> list[dict[str, str]]:
     """Return list of {hash, subject, body, author, date} for commits in range."""
     out = git_lines(
-        "log", "--format=%H%x01%s%x01%an%x01%ad",
-        "--date=short", range_spec,
+        "log",
+        "--format=%H%x01%s%x01%an%x01%ad",
+        "--date=short",
+        range_spec,
     )
     commits = []
     for line in out:
         parts = line.split("\x01", 3)
         if len(parts) == 4:
-            commits.append({
-                "hash": parts[0],
-                "subject": parts[1],
-                "author": parts[2],
-                "date": parts[3],
-            })
+            commits.append(
+                {
+                    "hash": parts[0],
+                    "subject": parts[1],
+                    "author": parts[2],
+                    "date": parts[3],
+                }
+            )
     return commits
 
 
@@ -192,7 +291,8 @@ def parse_commit_claims(commit: dict[str, str]) -> list[dict]:
         # Look for verb + object pattern
         match = re.match(
             r"^(" + "|".join(CLAIM_VERBS) + r")\s+(?:the\s+)?(.+)",
-            clause, re.IGNORECASE,
+            clause,
+            re.IGNORECASE,
         )
         if match:
             verb = match.group(1).lower()
@@ -207,12 +307,14 @@ def parse_commit_claims(commit: dict[str, str]) -> list[dict]:
         target = re.sub(r"[.!?;:]+$", "", target).strip()
         if len(target) < 2:
             continue
-        claims.append({
-            "text": clause,
-            "verb": verb,
-            "target": target,
-            "raw": clause,
-        })
+        claims.append(
+            {
+                "text": clause,
+                "verb": verb,
+                "target": target,
+                "raw": clause,
+            }
+        )
 
     return claims
 
@@ -239,7 +341,11 @@ def extract_file_mentions(text: str) -> list[str]:
 def changed_files_in_commit(commit_hash: str) -> set[str]:
     """Return set of files changed in a commit."""
     lines = git_lines(
-        "diff-tree", "--no-commit-id", "--name-only", "-r", commit_hash,
+        "diff-tree",
+        "--no-commit-id",
+        "--name-only",
+        "-r",
+        commit_hash,
     )
     return set(lines)
 
@@ -370,13 +476,15 @@ def main() -> int:
         # Also extract claims from task file Last session lines
         task_claims = []
         for tf, last_session_line in task_matches:
-            task_claims.append({
-                "text": last_session_line,
-                "verb": "unknown",
-                "target": last_session_line,
-                "raw": last_session_line,
-                "task_file": str(tf.relative_to(REPO)),
-            })
+            task_claims.append(
+                {
+                    "text": last_session_line,
+                    "verb": "unknown",
+                    "target": last_session_line,
+                    "raw": last_session_line,
+                    "task_file": str(tf.relative_to(REPO)),
+                }
+            )
 
         all_claims = commit_claims + task_claims
 

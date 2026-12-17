@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # ruff: noqa: N999
 """Read-only health audit for storage/studio.db.
 
@@ -6,6 +6,7 @@ Answers the questions that decide whether the library is trustworthy: is the
 file structurally sound, does every row point at a file that exists, and are the
 metadata columns populated. Prints findings; changes nothing.
 """
+
 from __future__ import annotations
 
 import sqlite3

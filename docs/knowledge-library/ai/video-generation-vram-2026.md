@@ -400,12 +400,12 @@ Symptoms:
 
 **In VideoGenerationRequest (backend/app/models/generation.py):**
 ```python
-steps: int = 25        # was 15 (minimum 40 enforced for WAN)
+steps: int = 25  # was 15 (minimum 40 enforced for WAN)
 cfg_scale: float = 5.0  # was 7.0 (1.0 auto-applied for LTX distilled)
-width: int = 768       # was 512
-height: int = 512      # was 512
-num_frames: int = 25   # was 16
-fps: int = 12          # was 8
+width: int = 768  # was 512
+height: int = 512  # was 512
+num_frames: int = 25  # was 16
+fps: int = 12  # was 8
 ```
 
 **In comfyui.py workflow builders:**

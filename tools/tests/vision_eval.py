@@ -92,7 +92,15 @@ def run_case(case: dict) -> dict:
         return {"id": case["id"], "status": "SKIP", "reason": f"missing images: {missing}"}
     t0 = time.time()
     try:
-        p = subprocess.run(cmd, encoding="utf-8", errors="replace", cwd=ROOT, capture_output=True, text=True, timeout=560)
+        p = subprocess.run(
+            cmd,
+            encoding="utf-8",
+            errors="replace",
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=560,
+        )
         dt = time.time() - t0
     except subprocess.TimeoutExpired:
         return {"id": case["id"], "status": "FAIL", "reason": "timeout>560s"}
@@ -102,8 +110,7 @@ def run_case(case: dict) -> dict:
     m = re.search(r"Analyzing \d+ image\(s\) with (\S+) \((.*)\)", err)
     if m:
         served = f"{m.group(1)} [{m.group(2)}]"
-    missing_exp = [e for e in case.get("expect_contains", [])
-                   if e.lower() not in out.lower()]
+    missing_exp = [e for e in case.get("expect_contains", []) if e.lower() not in out.lower()]
     if p.returncode != 0 or not out.strip():
         status = "FAIL"
     elif missing_exp:
@@ -111,9 +118,12 @@ def run_case(case: dict) -> dict:
     else:
         status = "PASS"
     return {
-        "id": case["id"], "status": status,
-        "exit": p.returncode, "secs": round(dt),
-        "out_len": len(out), "served_by": served,
+        "id": case["id"],
+        "status": status,
+        "exit": p.returncode,
+        "secs": round(dt),
+        "out_len": len(out),
+        "served_by": served,
         "missing_expected": missing_exp,
         "ts": datetime.now(UTC).isoformat(timespec="seconds"),
     }
@@ -130,9 +140,12 @@ def main(argv: list[str]) -> int:
         print(f"--- {case['id']} ---", flush=True)
         r = run_case(case)
         results.append(r)
-        print(f"  {r['status']} exit={r.get('exit')} secs={r.get('secs')} "
-              f"len={r.get('out_len')} served_by={r.get('served_by')} "
-              f"{r.get('missing_expected') or ''}", flush=True)
+        print(
+            f"  {r['status']} exit={r.get('exit')} secs={r.get('secs')} "
+            f"len={r.get('out_len')} served_by={r.get('served_by')} "
+            f"{r.get('missing_expected') or ''}",
+            flush=True,
+        )
     with open(RESULTS, "a", encoding="utf-8") as f:
         for r in results:
             f.write(json.dumps(r) + "\n")

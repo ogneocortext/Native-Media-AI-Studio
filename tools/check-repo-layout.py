@@ -36,8 +36,11 @@ SHOULD_IGNORE = [
     (r"(^|/)__pycache__/", "python cache"),
     (r"\.py[co]$", "compiled python"),
     (r"(^|/)\.pytest_cache/", "pytest cache"),
-    (r"(^|.*/)UserSettings/", "Unity per-user editor state (Unity's own "
-     "template gitignores this; it is machine-specific)"),
+    (
+        r"(^|.*/)UserSettings/",
+        "Unity per-user editor state (Unity's own "
+        "template gitignores this; it is machine-specific)",
+    ),
 ]
 
 # Trees where duplicate content is normal and not worth reporting.
@@ -63,14 +66,35 @@ GENERATED_ID = [
 
 # Names that are conventionally machine-shaped and must NOT be flagged.
 NAME_ALLOWLIST = {
-    "__init__", "__main__", "setup", "conftest", "index", "package",
-    "package-lock", "tsconfig", "turbo", "Makefile", "requirements",
+    "__init__",
+    "__main__",
+    "setup",
+    "conftest",
+    "index",
+    "package",
+    "package-lock",
+    "tsconfig",
+    "turbo",
+    "Makefile",
+    "requirements",
 }
 
 # Only these extensions carry a human-readable stem worth reviewing.
 REVIEWABLE_EXT = (
-    ".md", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".py",
-    ".json", ".yaml", ".yml", ".ps1", ".sh", ".html", ".css",
+    ".md",
+    ".ts",
+    ".tsx",
+    ".js",
+    ".jsx",
+    ".mjs",
+    ".py",
+    ".json",
+    ".yaml",
+    ".yml",
+    ".ps1",
+    ".sh",
+    ".html",
+    ".css",
 )
 
 
@@ -83,9 +107,7 @@ def git_check_ignore(path):
 # slashes, so mixing separators here silently breaks the "is it tracked?" test.
 # Extracted dynamically from AGENTS.md so new script references are caught
 # without editing this file.
-DOCUMENTED_SCRIPTS_RE = re.compile(
-    r"scripts[\\/]([\w-]+\.(?:ps1|sh|py))", re.IGNORECASE
-)
+DOCUMENTED_SCRIPTS_RE = re.compile(r"scripts[\\/]([\w-]+\.(?:ps1|sh|py))", re.IGNORECASE)
 
 
 def documented_scripts(text):
@@ -140,8 +162,10 @@ def main():
     for _sha, paths in sorted(index.items()):
         if len(paths) > 1:
             # Two Unity projects sharing ProjectSettings is expected, not drift.
-            if all("ProjectSettings/" in p for p in paths) and \
-               len({p.split("/")[0] for p in paths}) > 1:
+            if (
+                all("ProjectSettings/" in p for p in paths)
+                and len({p.split("/")[0] for p in paths}) > 1
+            ):
                 continue
             notes.append(f"identical content in {len(paths):d} places: {'  ==  '.join(paths)}")
 
@@ -168,7 +192,8 @@ def main():
             tracked_here = [x for x in files if x.startswith(probe + "/")]
             if tracked_here:
                 errors.append(
-                    f"AGENTS.md says {probe} is gitignored, but {len(tracked_here):d} file(s) there are tracked (e.g. {tracked_here[0]})")
+                    f"AGENTS.md says {probe} is gitignored, but {len(tracked_here):d} file(s) there are tracked (e.g. {tracked_here[0]})"
+                )
 
     # 6. scripts that the docs tell you to run, but that .gitignore excludes.
     # A documented command that only exists because someone ran it by hand on
@@ -183,11 +208,13 @@ def main():
             errors.append(
                 f"AGENTS.md documents `{rel}` but .gitignore excludes it, so it is "
                 f"absent from a fresh clone. Add a `!{rel}` re-include if it is real "
-                "source.")
+                "source."
+            )
         elif os.path.exists(os.path.join(ROOT, rel.replace("/", os.sep))):
             errors.append(
                 f"AGENTS.md documents `{rel}` but it is neither tracked nor ignored "
-                "(it will be lost). Add it or remove the doc reference.")
+                "(it will be lost). Add it or remove the doc reference."
+            )
 
     # 7. tracked scripts that dot-source a PowerShell file .gitignore excludes.
     # This is not hypothetical: scripts/manage-servers.ps1 and start-studio.ps1
@@ -226,8 +253,7 @@ def main():
                 base = ROOT
             else:
                 base = os.path.dirname(f.replace("/", os.sep))
-            resolved = os.path.normpath(
-                os.path.join(base, target.replace("/", os.sep)))
+            resolved = os.path.normpath(os.path.join(base, target.replace("/", os.sep)))
             try:
                 rel = os.path.relpath(resolved, ROOT).replace(os.sep, "/")
             except ValueError:
@@ -238,7 +264,8 @@ def main():
                 errors.append(
                     f"{f} dot-sources `{rel}`, which .gitignore excludes — it is "
                     "absent from a fresh clone and the script will fail at "
-                    f"runtime. Add a `!{rel}` re-include.")
+                    f"runtime. Add a `!{rel}` re-include."
+                )
 
     # 8. machine-generated identifiers baked into filenames
     for f in files:
@@ -252,7 +279,8 @@ def main():
             if pat.search(stem):
                 errors.append(
                     f"filename carries a {why} instead of describing its contents: "
-                    f"{f}  (rename it, or gitignore it if it is generated data)")
+                    f"{f}  (rename it, or gitignore it if it is generated data)"
+                )
                 break
 
     for n in notes:

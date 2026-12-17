@@ -415,13 +415,15 @@ class JobProcessor:
             last_queue_stats = now
             try:
                 stats = await queue_manager.get_stats()
-                await event_bus.emit_queue_stats(QueueEventData(
-                    queued=stats.queued,
-                    running=stats.running,
-                    completed=stats.completed,
-                    failed=stats.failed,
-                    total=stats.total_jobs,
-                ))
+                await event_bus.emit_queue_stats(
+                    QueueEventData(
+                        queued=stats.queued,
+                        running=stats.running,
+                        completed=stats.completed,
+                        failed=stats.failed,
+                        total=stats.total_jobs,
+                    )
+                )
             except Exception as e:
                 logger.debug("Queue stats broadcast failed: %s", e)
         return last_reap, last_ttl_sweep, last_queue_stats
@@ -508,7 +510,9 @@ class JobProcessor:
             # Emit job started event
             await emit_job_started(
                 job_id=job.id,
-                job_type=job.job_type.value if hasattr(job.job_type, 'value') else str(job.job_type),
+                job_type=job.job_type.value
+                if hasattr(job.job_type, "value")
+                else str(job.job_type),
             )
 
             # Update status to running
@@ -528,9 +532,7 @@ class JobProcessor:
             # Run the handler with a hard timeout so a hung adapter cannot
             # stall the serial queue forever. Do NOT shield: cancellation must
             # be able to reach the handler so a cancelled job actually stops.
-            handler_timeout = HANDLER_TIMEOUT_BY_TYPE.get(
-                job.job_type, HANDLER_TIMEOUT_SECONDS
-            )
+            handler_timeout = HANDLER_TIMEOUT_BY_TYPE.get(job.job_type, HANDLER_TIMEOUT_SECONDS)
             # The per-job cutoff (started_at + cutoff_seconds) is a second,
             # operator-requested deadline measured from generation start. Use
             # the earlier of the two so a short cutoff wins over the default
@@ -548,9 +550,7 @@ class JobProcessor:
                     cutoff_binding = True
             if inspect.iscoroutinefunction(handler):
                 handler_task = asyncio.create_task(handler(job))
-                watcher_task = asyncio.create_task(
-                    self._cancellation_watcher(job, handler_task)
-                )
+                watcher_task = asyncio.create_task(self._cancellation_watcher(job, handler_task))
                 try:
                     result = await asyncio.wait_for(
                         handler_task,
@@ -582,9 +582,7 @@ class JobProcessor:
                     # CancelledError: _process_loop treats it as shutdown
                     # and would kill the whole serial processor.
                     current = await queue_manager.get_job(job.id)
-                    job_gone = (
-                        current is None or current.status == JobStatus.CANCELLED
-                    )
+                    job_gone = current is None or current.status == JobStatus.CANCELLED
                     if self._running and job_gone:
                         raise JobCancelledError(
                             f"Job {job.id} cancelled during processing"
@@ -632,7 +630,9 @@ class JobProcessor:
             # Emit job completed event
             await emit_job_completed(
                 job_id=job.id,
-                job_type=job.job_type.value if hasattr(job.job_type, 'value') else str(job.job_type),
+                job_type=job.job_type.value
+                if hasattr(job.job_type, "value")
+                else str(job.job_type),
                 output_path=result.get("output_path") if isinstance(result, dict) else None,
             )
 
@@ -694,7 +694,11 @@ class JobProcessor:
                     stage="retrying",
                     progress=0.0,
                     message=f"Retry {next_retry}/{job.max_retries}",
-                    details={"error": described, "retry": next_retry, "max_retries": job.max_retries},
+                    details={
+                        "error": described,
+                        "retry": next_retry,
+                        "max_retries": job.max_retries,
+                    },
                 )
                 await self._backoff_sleep(current.retry_count)
                 # Re-queue for processing
@@ -715,7 +719,9 @@ class JobProcessor:
                 # Emit job failed event
                 await emit_job_failed(
                     job_id=job.id,
-                    job_type=job.job_type.value if hasattr(job.job_type, 'value') else str(job.job_type),
+                    job_type=job.job_type.value
+                    if hasattr(job.job_type, "value")
+                    else str(job.job_type),
                     error=described,
                 )
 

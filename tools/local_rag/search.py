@@ -9,6 +9,7 @@ from .database import get_database
 
 # ─── Cross-Encoder Reranker (Lazy Singleton) ────────────────────────────────────
 
+
 class CrossEncoderReranker:
     """Cross-encoder reranker with lazy model loading."""
 
@@ -39,13 +40,15 @@ class CrossEncoderReranker:
         try:
             # Disable transformers logging and progress bars BEFORE importing
             import os
-            os.environ.setdefault('TRANSFORMERS_VERBOSITY', 'error')
-            os.environ.setdefault('TQDM_DISABLE', '1')
-            os.environ.setdefault('HF_HUB_DISABLE_PROGRESS_BARS', '1')
-            os.environ.setdefault('TOKENIZERS_PARALLELISM', 'false')
+
+            os.environ.setdefault("TRANSFORMERS_VERBOSITY", "error")
+            os.environ.setdefault("TQDM_DISABLE", "1")
+            os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
+            os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 
             from transformers import AutoModelForSequenceClassification, AutoTokenizer
             from transformers.utils import logging as hf_logging
+
             hf_logging.set_verbosity_error()
             hf_logging.disable_progress_bar()
 
@@ -53,7 +56,7 @@ class CrossEncoderReranker:
 
             # Redirect stdout to suppress ALL output from transformers
             old_stdout = sys.stdout
-            sys.stdout = __import__('io').StringIO()
+            sys.stdout = __import__("io").StringIO()
             try:
                 self._tokenizer = AutoTokenizer.from_pretrained(config.model)
                 self._model = AutoModelForSequenceClassification.from_pretrained(config.model)
@@ -77,22 +80,22 @@ class CrossEncoderReranker:
         try:
             import torch
 
-            pairs = [[query, doc['text']] for doc in docs]
+            pairs = [[query, doc["text"]] for doc in docs]
             inputs = self._tokenizer(
                 pairs,
                 padding=True,
                 truncation=True,
                 max_length=self._config.max_length,
-                return_tensors='pt'
+                return_tensors="pt",
             )
 
             with torch.no_grad():
                 scores = self._model(**inputs).logits.squeeze(-1).tolist()
 
             for doc, score in zip(docs, scores):
-                doc['rerank_score'] = float(score)
+                doc["rerank_score"] = float(score)
 
-            docs.sort(key=lambda x: x.get('rerank_score', 0), reverse=True)
+            docs.sort(key=lambda x: x.get("rerank_score", 0), reverse=True)
             return docs[:top_k]
 
         except Exception as e:
@@ -111,38 +114,33 @@ def get_reranker() -> CrossEncoderReranker:
 
 # ─── Search Functions ─────────────────────────────────────────────────────────
 
+
 def reciprocal_rank_fusion(
-    bm25_results: list[dict],
-    vector_results: list[dict],
-    k: int = 60
+    bm25_results: list[dict], vector_results: list[dict], k: int = 60
 ) -> list[dict]:
     """Fuse BM25 and vector results using Reciprocal Rank Fusion."""
     scores = {}
 
     for rank, doc in enumerate(bm25_results):
-        doc_id = doc['id']
-        scores.setdefault(doc_id, {'doc': doc, 'score': 0.0})
-        scores[doc_id]['score'] += 1.0 / (k + rank + 1)
+        doc_id = doc["id"]
+        scores.setdefault(doc_id, {"doc": doc, "score": 0.0})
+        scores[doc_id]["score"] += 1.0 / (k + rank + 1)
 
     for rank, doc in enumerate(vector_results):
-        doc_id = doc['id']
-        scores.setdefault(doc_id, {'doc': doc, 'score': 0.0})
-        scores[doc_id]['score'] += 1.0 / (k + rank + 1)
+        doc_id = doc["id"]
+        scores.setdefault(doc_id, {"doc": doc, "score": 0.0})
+        scores[doc_id]["score"] += 1.0 / (k + rank + 1)
 
     # Sort by fused score
-    fused = sorted(scores.values(), key=lambda x: x['score'], reverse=True)
+    fused = sorted(scores.values(), key=lambda x: x["score"], reverse=True)
     for item in fused:
-        item['doc']['rrf_score'] = item['score']
+        item["doc"]["rrf_score"] = item["score"]
 
-    return [item['doc'] for item in fused]
+    return [item["doc"] for item in fused]
 
 
 def search(
-    query: str,
-    top_k: int | None = None,
-    mode: str = "hybrid",
-    rerank: bool = False,
-    config=None
+    query: str, top_k: int | None = None, mode: str = "hybrid", rerank: bool = False, config=None
 ) -> dict[str, Any]:
     """
     Search the corpus.
@@ -164,6 +162,7 @@ def search(
 
     # Embed query
     from .embedding import embed_with_cache
+
     query_embedding = embed_with_cache(query, is_query=True)
 
     # BM25 search
@@ -200,14 +199,14 @@ def search(
         "hit_count": len(results),
         "results": [
             {
-                "id": r['id'],
-                "path": r['path'],
-                "rel_path": r['rel_path'],
-                "title": r['title'],
-                "chunk_index": r['chunk_index'],
-                "text": r['text'][:500] + ("..." if len(r['text']) > 500 else ""),
-                "score": r.get('rrf_score', r.get('score', r.get('distance', 0.0))),
-                "rerank_score": r.get('rerank_score')
+                "id": r["id"],
+                "path": r["path"],
+                "rel_path": r["rel_path"],
+                "title": r["title"],
+                "chunk_index": r["chunk_index"],
+                "text": r["text"][:500] + ("..." if len(r["text"]) > 500 else ""),
+                "score": r.get("rrf_score", r.get("score", r.get("distance", 0.0))),
+                "rerank_score": r.get("rerank_score"),
             }
             for r in results
         ],
@@ -215,8 +214,8 @@ def search(
             "backend": "sqlite-vec" if vector_results else "python",
             "bm25_hits": len(bm25_results),
             "vector_hits": len(vector_results),
-            "reranked": effective_rerank
-        }
+            "reranked": effective_rerank,
+        },
     }
 
 
@@ -237,5 +236,5 @@ def get_status() -> dict[str, Any]:
         "embed_dim": config.embedding.dim,
         "indexed_at": indexed_at,
         "db_path": str(config.database.path),
-        "reranker_available": get_reranker().is_available()
+        "reranker_available": get_reranker().is_available(),
     }

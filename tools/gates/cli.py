@@ -25,12 +25,14 @@ from .selection import (
 # Import test analytics for saving results
 try:
     import sys
+
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "packages" / "backend"))
     from app.core.database import (
         get_app_version,
         save_test_results,
         save_test_run,
     )
+
     TEST_ANALYTICS_AVAILABLE = True
 except Exception:
     TEST_ANALYTICS_AVAILABLE = False
@@ -47,52 +49,87 @@ def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="run-gates.py",
         description="Run every quality gate for the repository in one command "
-                    "(cheapest first, two concurrent lanes: python | node). "
-                    "Exit 0 = all selected gates passed.",
+        "(cheapest first, two concurrent lanes: python | node). "
+        "Exit 0 = all selected gates passed.",
     )
-    p.add_argument("--only", nargs="+", metavar="GATE",
-                   help="run only these gates; a substring matches "
-                        "(e.g. 'py' matches both pytest and tools-pytest)")
-    p.add_argument("--group", nargs="+", metavar="GROUP",
-                   help="run a predefined group of gates: 'py', 'node', 'fast', "
-                        "'full' (all except e2e)")
-    p.add_argument("--e2e", action="store_true",
-                   help="include the opt-in Playwright gate")
-    p.add_argument("--list", action="store_true",
-                   help="list the gates and the resolved tools, then exit "
-                        "(uses the cached interpreter; forces no probes)")
-    p.add_argument("--which-python", action="store_true",
-                   help="explain the interpreter choice with FULL re-"
-                        "verification of every candidate, then exit")
-    p.add_argument("--json", action="store_true",
-                   help="machine-readable JSON report")
-    p.add_argument("--save-json", metavar="PATH",
-                   help="write the JSON report to a file")
-    p.add_argument("--fail-fast", action="store_true",
-                   help="stop at the first failing gate (the other lane "
-                        "finishes its current gate, then stops)")
-    p.add_argument("--retry", type=int, default=0, metavar="N",
-                   help="retry each failed gate up to N extra times")
-    p.add_argument("--fix", action="store_true",
-                   help="auto-fix where supported: ruff --fix, eslint --fix "
-                        "(corrections are applied in place before reporting)")
-    p.add_argument("-v", "--verbose", action="store_true",
-                   help="also show the last lines of output for passing gates "
-                        "(and run check-all.py's report-only doc checks)")
-    p.add_argument("--no-stream", action="store_true",
-                   help="buffer each gate's output and print it at the end "
-                        "instead of streaming it line by line")
-    p.add_argument("--serial", action="store_true",
-                   help="run the lanes one after the other instead of in "
-                        "parallel (deterministic output, slower)")
-    p.add_argument("--changed", nargs="*", metavar="FILE",
-                   help="only run gates that could be affected by these "
-                        "changed file names (e.g. the unpushed commit batch). "
-                        "Gates that cannot be affected are reported [SKIP]. "
-                        "Without this, every selected gate runs as before. "
-                        "When the list is long, paths are written to a temp "
-                        "file and passed via --changed-from-file to avoid the "
-                        "OS command-line length limit.")
+    p.add_argument(
+        "--only",
+        nargs="+",
+        metavar="GATE",
+        help="run only these gates; a substring matches "
+        "(e.g. 'py' matches both pytest and tools-pytest)",
+    )
+    p.add_argument(
+        "--group",
+        nargs="+",
+        metavar="GROUP",
+        help="run a predefined group of gates: 'py', 'node', 'fast', 'full' (all except e2e)",
+    )
+    p.add_argument("--e2e", action="store_true", help="include the opt-in Playwright gate")
+    p.add_argument(
+        "--list",
+        action="store_true",
+        help="list the gates and the resolved tools, then exit "
+        "(uses the cached interpreter; forces no probes)",
+    )
+    p.add_argument(
+        "--which-python",
+        action="store_true",
+        help="explain the interpreter choice with FULL re-"
+        "verification of every candidate, then exit",
+    )
+    p.add_argument("--json", action="store_true", help="machine-readable JSON report")
+    p.add_argument("--save-json", metavar="PATH", help="write the JSON report to a file")
+    p.add_argument(
+        "--fail-fast",
+        action="store_true",
+        help="stop at the first failing gate (the other lane "
+        "finishes its current gate, then stops)",
+    )
+    p.add_argument(
+        "--retry",
+        type=int,
+        default=0,
+        metavar="N",
+        help="retry each failed gate up to N extra times",
+    )
+    p.add_argument(
+        "--fix",
+        action="store_true",
+        help="auto-fix where supported: ruff --fix, eslint --fix "
+        "(corrections are applied in place before reporting)",
+    )
+    p.add_argument(
+        "-v",
+        "--verbose",
+        action="store_true",
+        help="also show the last lines of output for passing gates "
+        "(and run check-all.py's report-only doc checks)",
+    )
+    p.add_argument(
+        "--no-stream",
+        action="store_true",
+        help="buffer each gate's output and print it at the end "
+        "instead of streaming it line by line",
+    )
+    p.add_argument(
+        "--serial",
+        action="store_true",
+        help="run the lanes one after the other instead of in "
+        "parallel (deterministic output, slower)",
+    )
+    p.add_argument(
+        "--changed",
+        nargs="*",
+        metavar="FILE",
+        help="only run gates that could be affected by these "
+        "changed file names (e.g. the unpushed commit batch). "
+        "Gates that cannot be affected are reported [SKIP]. "
+        "Without this, every selected gate runs as before. "
+        "When the list is long, paths are written to a temp "
+        "file and passed via --changed-from-file to avoid the "
+        "OS command-line length limit.",
+    )
     return p
 
 
@@ -118,10 +155,9 @@ def _save_gate_results_to_db(results, shared) -> dict:
                 outcome["skipped"] += 1
                 continue
 
-            output = (
-                shared.get("gate_output", {}).get(gate_name)
-                or shared.get("failed_output", {}).get(gate_name, "")
-            )
+            output = shared.get("gate_output", {}).get(gate_name) or shared.get(
+                "failed_output", {}
+            ).get(gate_name, "")
             individual_results, totals = _parse_gate_output(output, gate_name)
 
             run_id = save_test_run(
@@ -147,10 +183,8 @@ def _save_gate_results_to_db(results, shared) -> dict:
 # pytest -v emits "<nodeid> PASSED|FAILED|SKIPPED|ERROR [ NN%]"; the short
 # test summary emits "FAILED <nodeid> - reason". vitest verbose emits
 # "✓/✗ <file > suite > test>" lines plus a "Tests  N passed | M failed" tally.
-_PYTEST_VERBOSE = re.compile(
-    r"^(\S+::\S+)\s+(PASSED|FAILED|SKIPPED|ERROR|XFAIL|XPASS)\b")
-_PYTEST_SUMMARY = re.compile(
-    r"^(PASSED|FAILED|SKIPPED|ERROR|XFAIL|XPASS)\s+(\S+::\S+)\b")
+_PYTEST_VERBOSE = re.compile(r"^(\S+::\S+)\s+(PASSED|FAILED|SKIPPED|ERROR|XFAIL|XPASS)\b")
+_PYTEST_SUMMARY = re.compile(r"^(PASSED|FAILED|SKIPPED|ERROR|XFAIL|XPASS)\s+(\S+::\S+)\b")
 _PYTEST_COUNT = re.compile(r"(\d+)\s+(passed|failed|skipped|errors?|xfailed|xpassed|deselected)\b")
 _VITEST_MARK = re.compile(r"^([✓✔×✗✕])\s+(.+?)\s*$")
 _VITEST_FAIL = re.compile(r"^FAIL\s+(.+?)\s*$")
@@ -232,16 +266,16 @@ def _parse_gate_output(output: str, gate_name: str) -> tuple[list[dict], dict]:
         totals["skipped"] = counts.get("skipped", 0) + counts.get("todo", 0)
         totals["errors"] = counts.get("error", 0) + counts.get("errors", 0)
         totals["total_tests"] = (
-            totals["passed"] + totals["failed"]
-            + totals["skipped"] + totals["errors"]
+            totals["passed"] + totals["failed"] + totals["skipped"] + totals["errors"]
         )
 
     # Individual entries are a bonus — if the summary gave no counts, fall
     # back to tallying what we parsed so the run isn't recorded as 0 tests.
     if totals["total_tests"] == 0 and results:
         for r in results:
-            key = {"passed": "passed", "failed": "failed",
-                   "skipped": "skipped"}.get(r["status"], "errors")
+            key = {"passed": "passed", "failed": "failed", "skipped": "skipped"}.get(
+                r["status"], "errors"
+            )
             totals[key] += 1
         totals["total_tests"] = len(results)
     return results, totals
@@ -280,8 +314,11 @@ def main(argv=None) -> int:
         pnpm = resolve_pnpm()
         cached, ts = read_cache()
         if cached and Path(cached).exists():
-            py_label = (f"{_describe(cached)} (cached, TTL-warm)"
-                        if ts else f"{_describe(cached)} (cached, pre-TTL schema)")
+            py_label = (
+                f"{_describe(cached)} (cached, TTL-warm)"
+                if ts
+                else f"{_describe(cached)} (cached, pre-TTL schema)"
+            )
         elif cached:
             py_label = f"{cached} (cached, missing on disk)"
         else:
@@ -311,8 +348,7 @@ def main(argv=None) -> int:
         print("candidates, in preference order:")
         for cand in candidate_list():
             ok = probed.get(cand)
-            mark = "SELECTED" if cand == chosen else \
-                   ("ok" if ok else "rejected")
+            mark = "SELECTED" if cand == chosen else ("ok" if ok else "rejected")
             print(f"  {mark:<8} {_describe(cand)}")
         return 0
 
@@ -323,8 +359,18 @@ def main(argv=None) -> int:
         "py": ["docs", "ruff", "arch", "routes", "pytest", "tools-pytest"],
         "node": ["type", "lint", "unit", "build"],
         "fast": ["docs", "ruff", "arch", "routes", "type", "lint", "unit"],
-        "full": ["docs", "ruff", "arch", "routes", "type", "lint", "unit",
-                 "pytest", "tools-pytest", "build"],
+        "full": [
+            "docs",
+            "ruff",
+            "arch",
+            "routes",
+            "type",
+            "lint",
+            "unit",
+            "pytest",
+            "tools-pytest",
+            "build",
+        ],
     }
     if args.group:
         expanded = []
@@ -383,15 +429,20 @@ def main(argv=None) -> int:
             all_relevant = gate_all_relevant_files(g)
             def_hashes[g.name] = cache.gate_def_hash(g)
             cached_status = cache.get_cached_result(
-                g.name, sorted(all_relevant), def_hashes[g.name])
+                g.name, sorted(all_relevant), def_hashes[g.name]
+            )
             if cached_status == "PASS":
-                cached.append({
-                    "gate": g,
-                    "reason": (f"cached PASS "
-                               f"({len(relevant_files)} changed relevant "
-                               f"file(s); {len(all_relevant)} "
-                               f"tracked relevant total)"),
-                })
+                cached.append(
+                    {
+                        "gate": g,
+                        "reason": (
+                            f"cached PASS "
+                            f"({len(relevant_files)} changed relevant "
+                            f"file(s); {len(all_relevant)} "
+                            f"tracked relevant total)"
+                        ),
+                    }
+                )
                 continue
 
         run_selected.append(g)
@@ -426,9 +477,10 @@ def main(argv=None) -> int:
                 # running all tests (kept safe by the cache above on
                 # repeat pushes).
                 test_files = sorted(
-                    os.path.relpath(f, str(g.cwd)) for f in relevant_files
-                    if f.lower().endswith((".test.ts", ".test.tsx",
-                                           ".spec.ts", ".spec.tsx")))
+                    os.path.relpath(f, str(g.cwd))
+                    for f in relevant_files
+                    if f.lower().endswith((".test.ts", ".test.tsx", ".spec.ts", ".spec.tsx"))
+                )
                 if test_files:
                     g.argv = g.argv + test_files
 
@@ -439,8 +491,7 @@ def main(argv=None) -> int:
                 # CreateProcessW command-line limit (32,767 chars) is easily
                 # exceeded by a large unpushed batch (e.g. a vendored package
                 # removal lists hundreds of deleted files).
-                fd, tmp_path = tempfile.mkstemp(
-                    prefix="nma-changed-", suffix=".txt", text=True)
+                fd, tmp_path = tempfile.mkstemp(prefix="nma-changed-", suffix=".txt", text=True)
                 with os.fdopen(fd, "w", encoding="utf-8") as f:
                     for fpath in sorted(relevant_files):
                         f.write(fpath + "\n")
@@ -476,18 +527,26 @@ def main(argv=None) -> int:
         # (unchanged inputs). Report cached gates so the operator sees them
         # instead of a misleading "no gate matched" message.
         if cached:
-            print("All selected gates cached (unchanged inputs): "
-                  + ", ".join(c["gate"].name for c in cached))
+            print(
+                "All selected gates cached (unchanged inputs): "
+                + ", ".join(c["gate"].name for c in cached)
+            )
             for c in cached:
                 shared["results"][c["gate"].name] = {
-                    "name": c["gate"].name, "status": "CACHED", "elapsed": 0.0,
-                    "attempts": 0, "lane": c["gate"].lane,
+                    "name": c["gate"].name,
+                    "status": "CACHED",
+                    "elapsed": 0.0,
+                    "attempts": 0,
+                    "lane": c["gate"].lane,
                 }
         elif skipped:
             available = ", ".join(g.name for g in all_gates)
             print(f"no gate matched {args.only}; available: {available}")
-            print("  (all selected gates skipped by --changed: "
-                  + ", ".join(s["gate"].name for s in skipped) + ")")
+            print(
+                "  (all selected gates skipped by --changed: "
+                + ", ".join(s["gate"].name for s in skipped)
+                + ")"
+            )
         else:
             print("no gate matched " + str(args.only) + "; no gates selected")
         for tmp_path in changed_temp_files:
@@ -515,19 +574,19 @@ def main(argv=None) -> int:
         },
     }
 
-    print(f"Running {len(run_selected):d} gate(s) on {lane_count} lane(s): "
-          + ", ".join(g.name for g in run_selected))
+    print(
+        f"Running {len(run_selected):d} gate(s) on {lane_count} lane(s): "
+        + ", ".join(g.name for g in run_selected)
+    )
     if skipped:
         print("  skipped by --changed: " + ", ".join(s["gate"].name for s in skipped))
         summary["skipped_details"] = [
-            {"gate": s["gate"].name, "reason": s["reason"]}
-            for s in skipped
+            {"gate": s["gate"].name, "reason": s["reason"]} for s in skipped
         ]
     if cached:
         print("  cached (unchanged inputs): " + ", ".join(c["gate"].name for c in cached))
         summary["cached_details"] = [
-            {"gate": c["gate"].name, "reason": c["reason"]}
-            for c in cached
+            {"gate": c["gate"].name, "reason": c["reason"]} for c in cached
         ]
     print("=" * 68)
     sys.stdout.flush()
@@ -544,30 +603,33 @@ def main(argv=None) -> int:
         # gate 1 and sat outside every timing number, which is exactly why a
         # run felt slower than its summary claimed.
         from .interpreter import _describe as _describe_py
-        print(f"[setup] interpreter: {_describe_py(python)} "
-              f"({_time.time() - t0:.1f} s)")
+
+        print(f"[setup] interpreter: {_describe_py(python)} ({_time.time() - t0:.1f} s)")
         # Extract Python version for summary
         try:
             import subprocess
+
             result = subprocess.run(
                 [python, "-c", "import sys;print('.'.join(map(str,sys.version_info[:3])))"],
-                capture_output=True, text=True, encoding="utf-8", timeout=5
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                timeout=5,
             )
             if result.returncode == 0:
                 summary["environment"]["python_version"] = result.stdout.strip()
         except Exception:
             pass
     else:
-        print("[setup] no python gate selected - interpreter verification "
-              "skipped")
+        print("[setup] no python gate selected - interpreter verification skipped")
     if node_gates:
         pnpm = resolve_pnpm()
         # Get pnpm version for summary
         try:
             import subprocess
+
             result = subprocess.run(
-                [pnpm, "--version"],
-                capture_output=True, text=True, encoding="utf-8", timeout=5
+                [pnpm, "--version"], capture_output=True, text=True, encoding="utf-8", timeout=5
             )
             if result.returncode == 0:
                 summary["environment"]["pnpm_version"] = result.stdout.strip()
@@ -586,12 +648,13 @@ def main(argv=None) -> int:
                 run_lane(lane_name, lane_gates_, python, pnpm, shared)
     else:
         if py_gates:
-            threads.append(threading.Thread(
-                target=run_lane, args=("py", py_gates, python, pnpm, shared)))
+            threads.append(
+                threading.Thread(target=run_lane, args=("py", py_gates, python, pnpm, shared))
+            )
         if node_gates:
-            threads.append(threading.Thread(
-                target=run_lane, args=("node", node_gates, python, pnpm,
-                                       shared)))
+            threads.append(
+                threading.Thread(target=run_lane, args=("node", node_gates, python, pnpm, shared))
+            )
         for t in threads:
             t.start()
         for t in threads:
@@ -601,16 +664,27 @@ def main(argv=None) -> int:
     if changed is not None:
         for c in cached:
             shared["results"][c["gate"].name] = {
-                "name": c["gate"].name, "status": "CACHED", "elapsed": 0.0,
-                "attempts": 0, "lane": c["gate"].lane,
+                "name": c["gate"].name,
+                "status": "CACHED",
+                "elapsed": 0.0,
+                "attempts": 0,
+                "lane": c["gate"].lane,
             }
 
-    results = [shared["results"].get(g.name, {
-        "name": g.name, "status": "SKIP", "elapsed": 0.0,
-        "attempts": 0, "lane": g.lane,
-    }) for g in selected]
-    failed = [r["name"] for r in results
-              if r["status"] not in ("PASS", "SKIP", "CACHED")]
+    results = [
+        shared["results"].get(
+            g.name,
+            {
+                "name": g.name,
+                "status": "SKIP",
+                "elapsed": 0.0,
+                "attempts": 0,
+                "lane": g.lane,
+            },
+        )
+        for g in selected
+    ]
+    failed = [r["name"] for r in results if r["status"] not in ("PASS", "SKIP", "CACHED")]
 
     # Save test results to database for historical analytics
     analytics_outcome = {"saved": 0, "skipped": 0, "error": None}
@@ -626,8 +700,9 @@ def main(argv=None) -> int:
             result = shared["results"].get(g.name)
             if result and result["status"] == "PASS":
                 all_relevant = gate_all_relevant_files(g)
-                cache.save_result(g.name, sorted(all_relevant), "PASS",
-                                  result["elapsed"], def_hashes.get(g.name))
+                cache.save_result(
+                    g.name, sorted(all_relevant), "PASS", result["elapsed"], def_hashes.get(g.name)
+                )
 
     # Build final summary for AI agents
     final_summary = {
@@ -665,27 +740,46 @@ def main(argv=None) -> int:
                 if gate:
                     # Provide gate-specific recommendations
                     if name == "docs":
-                        recommendations.append(f"{name}: Run 'python tools/check-all.py -v' for detailed docs check output")
+                        recommendations.append(
+                            f"{name}: Run 'python tools/check-all.py -v' for detailed docs check output"
+                        )
                     elif name == "ruff":
-                        recommendations.append(f"{name}: Run 'python -m ruff check . --fix' to auto-fix lint issues")
+                        recommendations.append(
+                            f"{name}: Run 'python -m ruff check . --fix' to auto-fix lint issues"
+                        )
+                    elif name == "ruff_format":
+                        recommendations.append(
+                            f"{name}: Run 'python -m ruff format .' to auto-format Python code"
+                        )
                     elif name == "type":
-                        recommendations.append(f"{name}: Run 'pnpm --filter=native-media-ai-studio-frontend type-check' for detailed TypeScript errors")
+                        recommendations.append(
+                            f"{name}: Run 'pnpm --filter=native-media-ai-studio-frontend type-check' for detailed TypeScript errors"
+                        )
                     elif name == "lint":
-                        recommendations.append(f"{name}: Run 'pnpm --filter=native-media-ai-studio-frontend lint' for detailed ESLint errors")
+                        recommendations.append(
+                            f"{name}: Run 'pnpm --filter=native-media-ai-studio-frontend lint' for detailed ESLint errors"
+                        )
                     elif name == "unit":
-                        recommendations.append(f"{name}: Run 'pnpm --filter=native-media-ai-studio-frontend test' for detailed test failures")
+                        recommendations.append(
+                            f"{name}: Run 'pnpm --filter=native-media-ai-studio-frontend test' for detailed test failures"
+                        )
                     elif name == "pytest":
-                        recommendations.append(f"{name}: Run 'cd packages/backend && python -m pytest -v' for detailed test output")
+                        recommendations.append(
+                            f"{name}: Run 'cd packages/backend && python -m pytest -v' for detailed test output"
+                        )
                     elif name == "build":
-                        recommendations.append(f"{name}: Run 'pnpm --filter=native-media-ai-studio-frontend build' for detailed build errors")
+                        recommendations.append(
+                            f"{name}: Run 'pnpm --filter=native-media-ai-studio-frontend build' for detailed build errors"
+                        )
                     else:
-                        recommendations.append(f"{name}: Check the gate output above for specific error messages")
+                        recommendations.append(
+                            f"{name}: Check the gate output above for specific error messages"
+                        )
             report["recommendations"] = recommendations
 
         if args.save_json:
             try:
-                Path(args.save_json).write_text(
-                    json.dumps(report, indent=2), encoding="utf-8")
+                Path(args.save_json).write_text(json.dumps(report, indent=2), encoding="utf-8")
             except OSError as e:
                 print(f"could not write {args.save_json}: {e}", file=sys.stderr)
         if args.json:
@@ -703,19 +797,35 @@ def main(argv=None) -> int:
                 gate = next((g for g in selected if g.name == name), None)
                 if gate:
                     if name == "docs":
-                        print(f"  {name}: Run 'python tools/check-all.py -v' for detailed docs check output")
+                        print(
+                            f"  {name}: Run 'python tools/check-all.py -v' for detailed docs check output"
+                        )
                     elif name == "ruff":
-                        print(f"  {name}: Run 'python -m ruff check . --fix' to auto-fix lint issues")
+                        print(
+                            f"  {name}: Run 'python -m ruff check . --fix' to auto-fix lint issues"
+                        )
+                    elif name == "ruff_format":
+                        print(f"  {name}: Run 'python -m ruff format .' to auto-format Python code")
                     elif name == "type":
-                        print(f"  {name}: Run 'pnpm --filter=native-media-ai-studio-frontend type-check' for detailed TypeScript errors")
+                        print(
+                            f"  {name}: Run 'pnpm --filter=native-media-ai-studio-frontend type-check' for detailed TypeScript errors"
+                        )
                     elif name == "lint":
-                        print(f"  {name}: Run 'pnpm --filter=native-media-ai-studio-frontend lint' for detailed ESLint errors")
+                        print(
+                            f"  {name}: Run 'pnpm --filter=native-media-ai-studio-frontend lint' for detailed ESLint errors"
+                        )
                     elif name == "unit":
-                        print(f"  {name}: Run 'pnpm --filter=native-media-ai-studio-frontend test' for detailed test failures")
+                        print(
+                            f"  {name}: Run 'pnpm --filter=native-media-ai-studio-frontend test' for detailed test failures"
+                        )
                     elif name == "pytest":
-                        print(f"  {name}: Run 'cd packages/backend && python -m pytest -v' for detailed test output")
+                        print(
+                            f"  {name}: Run 'cd packages/backend && python -m pytest -v' for detailed test output"
+                        )
                     elif name == "build":
-                        print(f"  {name}: Run 'pnpm --filter=native-media-ai-studio-frontend build' for detailed build errors")
+                        print(
+                            f"  {name}: Run 'pnpm --filter=native-media-ai-studio-frontend build' for detailed build errors"
+                        )
                     else:
                         print(f"  {name}: Check the gate output above for specific error messages")
         else:
@@ -727,9 +837,11 @@ def main(argv=None) -> int:
         print("\n--- Summary for AI Agents ---")
         print(f"Gates passed: {len(final_summary['gates_run'])}")
         if final_summary["gates_cached"]:
-            print(f"Gates cached (skipped re-run): "
-                  f"{len(final_summary['gates_cached'])} — "
-                  f"{', '.join(final_summary['gates_cached'])}")
+            print(
+                f"Gates cached (skipped re-run): "
+                f"{len(final_summary['gates_cached'])} — "
+                f"{', '.join(final_summary['gates_cached'])}"
+            )
         print(f"Gates failed: {len(final_summary['gates_failed'])}")
         if final_summary["gates_failed"]:
             print(f"Failed gates: {', '.join(final_summary['gates_failed'])}")

@@ -2,6 +2,7 @@
 Test Hunyuan3D-2mini generation directly using hy3dgen library.
 This script runs in the comfyui-cuda conda environment.
 """
+
 import os
 
 import torch
@@ -43,15 +44,15 @@ try:
     print(f"Result type: {type(result)}")
     print(f"Result attributes: {dir(result)}")
 
-    if hasattr(result, 'meshes'):
+    if hasattr(result, "meshes"):
         mesh = result.meshes[0]
         mesh.export(output_path)
         print(f"\n3D model saved to: {output_path}")
         print("SUCCESS!")
-    elif hasattr(result, 'images'):
+    elif hasattr(result, "images"):
         # It's an image result, save it
         img = result.images[0]
-        img_path = output_path.replace('.glb', '.png')
+        img_path = output_path.replace(".glb", ".png")
         img.save(img_path)
         print(f"\nImage saved to: {img_path}")
         print("Note: Got image output instead of 3D mesh")
@@ -61,4 +62,5 @@ try:
 except Exception as e:
     print(f"\nERROR: {e}")
     import traceback
+
     traceback.print_exc()

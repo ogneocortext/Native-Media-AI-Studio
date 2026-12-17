@@ -7,11 +7,11 @@ function in app.core.gpu; these tests pin its reading of the output
 shapes nvidia-smi actually produces, including the "[N/A]" marker it
 prints for a field the driver cannot report.
 """
+
 import os
 import sys
 
-sys.path.insert(0, os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 
 def _parse():

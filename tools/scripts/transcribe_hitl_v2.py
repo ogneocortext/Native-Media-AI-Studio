@@ -1,4 +1,5 @@
 """Transcribe the HITL-V2 vocals stem with faster-whisper (base, CUDA float16)."""
+
 import json
 import os
 import sys
@@ -17,7 +18,14 @@ from faster_whisper import WhisperModel  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 VOCALS = ROOT / "output" / "stems" / "htdemucs" / "SunoV6Mini-Human-in-the-Loop-V2" / "vocals.mp3"
-OUT = ROOT / "output" / "stems" / "htdemucs" / "SunoV6Mini-Human-in-the-Loop-V2" / "hitl-v2-transcript.json"
+OUT = (
+    ROOT
+    / "output"
+    / "stems"
+    / "htdemucs"
+    / "SunoV6Mini-Human-in-the-Loop-V2"
+    / "hitl-v2-transcript.json"
+)
 
 print("input:", VOCALS)
 MODEL = sys.argv[1] if len(sys.argv) > 1 else "large-v3-turbo"
@@ -30,10 +38,14 @@ print(f"model loaded on CUDA in {time.perf_counter() - started:.1f}s")
 
 started = time.perf_counter()
 segments, info = model.transcribe(str(VOCALS), beam_size=5, vad_filter=True)
-out = [{"start": round(s.start, 2), "end": round(s.end, 2), "text": s.text.strip()} for s in segments]
+out = [
+    {"start": round(s.start, 2), "end": round(s.end, 2), "text": s.text.strip()} for s in segments
+]
 elapsed = time.perf_counter() - started
 
 OUT.write_text(json.dumps(out, indent=1), encoding="utf-8")
-print(f"language: {info.language} (p={info.language_probability:.2f}) | duration: {info.duration:.1f}s")
+print(
+    f"language: {info.language} (p={info.language_probability:.2f}) | duration: {info.duration:.1f}s"
+)
 print(f"transcribed in {elapsed:.1f}s")
 print("done:", len(out), "segments ->", OUT)

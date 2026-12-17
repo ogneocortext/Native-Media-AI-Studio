@@ -3,6 +3,7 @@ Tests for the adapter registry thread-safety fix:
 - _ensure_init uses double-check locking
 - Concurrent calls do not create duplicate adapters
 """
+
 from __future__ import annotations
 
 import sys

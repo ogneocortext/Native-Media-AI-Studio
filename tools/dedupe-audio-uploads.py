@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Collapse duplicate audio uploads created by the random-id bug.
 
 Uploads used to be stored as ``uuid4()[:8]_<original name>``. Because that id is
@@ -18,6 +18,7 @@ Usage::
     python tools/dedupe-audio-uploads.py                 # report only
     python tools/dedupe-audio-uploads.py --apply         # with a .db backup
 """
+
 from __future__ import annotations
 
 import argparse
@@ -52,8 +53,9 @@ def main() -> int:
     ap.add_argument("--audio-dir", type=Path, default=AUDIO_DIR)
     ap.add_argument("--apply", action="store_true", help="write changes (default: dry run)")
     ap.add_argument("--no-backup", action="store_true")
-    ap.add_argument("--delete-files", action="store_true",
-                    help="also remove duplicate audio files from disk")
+    ap.add_argument(
+        "--delete-files", action="store_true", help="also remove duplicate audio files from disk"
+    )
     args = ap.parse_args()
 
     if not args.db.exists():
@@ -63,9 +65,7 @@ def main() -> int:
     conn = sqlite3.connect(args.db)
     conn.row_factory = sqlite3.Row
     try:
-        rows = conn.execute(
-            "SELECT id, filename, analysis_result FROM audio_files"
-        ).fetchall()
+        rows = conn.execute("SELECT id, filename, analysis_result FROM audio_files").fetchall()
     except sqlite3.Error as exc:
         print(f"could not read audio_files: {exc}")
         return 1
@@ -113,8 +113,7 @@ def main() -> int:
     for group in dupes.values():
         keep = max(group, key=lambda r: r["id"] or 0)
         others = [r["id"] for r in group if r["id"] != keep["id"]]
-        cur.executemany("DELETE FROM audio_files WHERE id = ?",
-                        [(i,) for i in others])
+        cur.executemany("DELETE FROM audio_files WHERE id = ?", [(i,) for i in others])
         dropped += len(others)
         if args.delete_files:
             for row in group:

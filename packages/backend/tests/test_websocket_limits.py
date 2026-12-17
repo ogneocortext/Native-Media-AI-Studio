@@ -2,6 +2,7 @@
 Tests for WebSocket connection limits:
 - Max connections cap rejects excess clients with code 4001
 """
+
 from __future__ import annotations
 
 import sys

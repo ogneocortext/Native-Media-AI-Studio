@@ -78,7 +78,15 @@ NODE_SIGNATURES: dict[str, tuple[list[str], int]] = {
     "VAEEncode": (["pixels", "vae"], 1),
     "VAEEncodeForInpaint": (["grow_mask_by", "mask", "pixels", "vae"], 1),
     "VHS_VideoCombine": (
-        ["images", "frame_rate", "loop_count", "filename_prefix", "format", "pingpong", "save_output"],
+        [
+            "images",
+            "frame_rate",
+            "loop_count",
+            "filename_prefix",
+            "format",
+            "pingpong",
+            "save_output",
+        ],
         1,
     ),
 }
@@ -106,7 +114,9 @@ def validate_graph(graph: dict[str, Any]) -> list[str]:
                 source_id, slot = str(value[0]), value[1]
                 source = graph.get(source_id)
                 if source is None:
-                    problems.append(f"{node_id}: input {name!r} links to missing node {source_id!r}")
+                    problems.append(
+                        f"{node_id}: input {name!r} links to missing node {source_id!r}"
+                    )
                     continue
                 source_signature = NODE_SIGNATURES.get(source.get("class_type"))
                 if source_signature and slot >= source_signature[1]:
@@ -154,7 +164,10 @@ def test_ltx_2_3_uses_dual_clip_loader_without_prompt_inputs() -> None:
     assert set(loader["inputs"]) == {"clip_name1", "clip_name2", "type"}
     assert loader["inputs"]["type"] == "ltxv"
     encoders = [n for n in graph.values() if n["class_type"] == "CLIPTextEncode"]
-    assert [n["inputs"]["text"] for n in encoders] == ["positive prompt here", "negative prompt here"]
+    assert [n["inputs"]["text"] for n in encoders] == [
+        "positive prompt here",
+        "negative prompt here",
+    ]
     assert all(n["inputs"]["clip"] == ["2", 0] for n in encoders)
 
 
@@ -185,6 +198,7 @@ def test_loaders_receive_the_model_file_under_comfyuis_own_key() -> None:
 # Shipped workflow templates
 # ---------------------------------------------------------------------------
 
+
 def test_workflow_template_files_are_valid_graphs() -> None:
     templates = sorted(WORKFLOW_DIR.glob("*.json"))
     assert templates, f"no workflow templates found in {WORKFLOW_DIR}"
@@ -197,6 +211,7 @@ def test_workflow_template_files_are_valid_graphs() -> None:
 # ---------------------------------------------------------------------------
 # Result upserting
 # ---------------------------------------------------------------------------
+
 
 def _record(**overrides: Any) -> dict[str, Any]:
     record = {
@@ -243,6 +258,7 @@ def test_run_key_treats_a_missing_format_as_safetensors() -> None:
 # tools/scripts/quick_bench.py helpers
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture(scope="module")
 def quick_bench():
     script = PROJECT_ROOT / "tools" / "scripts" / "quick_bench.py"
@@ -272,7 +288,10 @@ def test_quick_bench_extracts_the_nested_execution_error(quick_bench) -> None:
             ],
         }
     }
-    assert quick_bench.extract_error(entry) == "node 7 ValueError: shape [1, 128, 1, 64, 64] is invalid"
+    assert (
+        quick_bench.extract_error(entry)
+        == "node 7 ValueError: shape [1, 128, 1, 64, 64] is invalid"
+    )
 
 
 def test_quick_bench_workflow_is_a_valid_graph(quick_bench) -> None:

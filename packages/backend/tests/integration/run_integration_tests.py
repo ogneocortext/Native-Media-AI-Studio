@@ -57,6 +57,7 @@ def temp_db(tmp_path, monkeypatch):
     database_module.init_db()
     # Reset the global queue_manager so it reads from the new DB
     from app.queue.manager import queue_manager
+
     queue_manager._jobs.clear()
     queue_manager._subscribers.clear()
     queue_manager._completed_count = 0
@@ -92,6 +93,7 @@ async def isolated_sse() -> SSEManager:
 # Mock adapter that simulates real behavior with controllable delays
 # ===========================================================================
 
+
 class SlowAdapter(BaseAdapter):
     """Adapter that simulates slow/unreliable external service."""
 
@@ -116,6 +118,7 @@ class SlowAdapter(BaseAdapter):
         self._call_count += 1
         await asyncio.sleep(self._delay)
         import random
+
         if random.random() < self._fail_rate:
             raise ConnectionError(f"{self._name} simulated failure")
         return True
@@ -167,22 +170,29 @@ def mock_flaky_registry(monkeypatch):
 # Helpers
 # ===========================================================================
 
-async def _create_job_via_api(client: AsyncClient, job_type: JobType = JobType.IMAGE_GENERATION, status: JobStatus = None) -> dict:
+
+async def _create_job_via_api(
+    client: AsyncClient, job_type: JobType = JobType.IMAGE_GENERATION, status: JobStatus = None
+) -> dict:
     """Create a job via the API and optionally force its status via direct DB update."""
-    resp = await client.post("/api/jobs/", json={
-        "job_type": job_type.value,
-        "params": {"prompt": "integration test"},
-        "max_retries": 2,
-    })
+    resp = await client.post(
+        "/api/jobs/",
+        json={
+            "job_type": job_type.value,
+            "params": {"prompt": "integration test"},
+            "max_retries": 2,
+        },
+    )
     assert resp.status_code == 201, f"Failed to create job: {resp.text}"
     job_data = resp.json()
     if status is not None and status != JobStatus.QUEUED:
         # Force status via direct DB write, then reload queue_manager
         from app.queue.manager import queue_manager
+
         with database_module.get_db() as conn:
             conn.execute(
                 "UPDATE jobs SET status = ? WHERE id = ?",
-                (status.value if isinstance(status, JobType) else status, job_data["id"])
+                (status.value if isinstance(status, JobType) else status, job_data["id"]),
             )
         # Reload in-memory cache from current DB
         db_jobs = JobDatabaseManager.get_all_jobs()
@@ -286,6 +296,7 @@ class TestQueueEventDrivenIntegration:
         """When a job is enqueued, the processor should be signaled and pick it up."""
         # Patch the global queue_manager used by JobProcessor
         from app.queue import manager as manager_module
+
         original_qm = manager_module.queue_manager
         manager_module.queue_manager = isolated_queue
         try:
@@ -301,7 +312,10 @@ class TestQueueEventDrivenIntegration:
 
             # Enqueue a job through the isolated queue
             from app.models.job import JobCreateRequest
-            req = JobCreateRequest(job_type=JobType.IMAGE_GENERATION, params={"prompt": "integration test"})
+
+            req = JobCreateRequest(
+                job_type=JobType.IMAGE_GENERATION, params={"prompt": "integration test"}
+            )
             job = await isolated_queue.enqueue(req)
 
             # Wait up to 5s for the processor to pick it up
@@ -310,7 +324,9 @@ class TestQueueEventDrivenIntegration:
                 await asyncio.sleep(0.1)
 
             await processor.stop()
-            assert len(received) >= 1, f"Processor did not process job within timeout. Received: {received}"
+            assert len(received) >= 1, (
+                f"Processor did not process job within timeout. Received: {received}"
+            )
             assert received[0].id == job.id
         finally:
             manager_module.queue_manager = original_qm
@@ -370,7 +386,9 @@ class TestHealthResilienceIntegration:
         assert elapsed < 30, f"Health check took too long: {elapsed:.1f}s"
 
     @pytest.mark.asyncio
-    async def test_health_degraded_when_adapter_failing(self, client: AsyncClient, mock_flaky_registry):
+    async def test_health_degraded_when_adapter_failing(
+        self, client: AsyncClient, mock_flaky_registry
+    ):
         """When an adapter is failing, overall health should reflect degraded/unhealthy."""
         # Call multiple times to account for randomness
         statuses = []
@@ -380,7 +398,9 @@ class TestHealthResilienceIntegration:
                 statuses.append(resp.json().get("status"))
             await asyncio.sleep(0.2)
         # At least one should show degraded/unhealthy due to flaky adapter
-        assert any(s in ("degraded", "unhealthy") for s in statuses), f"Expected degraded/unhealthy, got: {statuses}"
+        assert any(s in ("degraded", "unhealthy") for s in statuses), (
+            f"Expected degraded/unhealthy, got: {statuses}"
+        )
 
     @pytest.mark.asyncio
     async def test_render_health_endpoint(self, client: AsyncClient):
@@ -421,6 +441,7 @@ class TestConcurrentJobCreation:
 
         async def enqueue_one(idx: int):
             from app.models.job import JobCreateRequest
+
             req = JobCreateRequest(job_type=JobType.IMAGE_GENERATION, params={"idx": idx})
             return await qm.enqueue(req)
 

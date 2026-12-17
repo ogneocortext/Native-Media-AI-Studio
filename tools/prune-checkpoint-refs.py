@@ -22,6 +22,7 @@ Usage::
     python tools/prune-checkpoint-refs.py
     python tools/prune-checkpoint-refs.py --apply
 """
+
 from __future__ import annotations
 
 import argparse
@@ -65,17 +66,20 @@ def age_days(ref: str) -> float:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--apply", action="store_true")
-    ap.add_argument("--max-age-days", type=float, default=14.0,
-                    help="delete checkpoints older than this (default: 14). "
-                         "Use 0 with --all to delete every checkpoint.")
-    ap.add_argument("--all", action="store_true",
-                    help="delete every checkpoint regardless of age")
+    ap.add_argument(
+        "--max-age-days",
+        type=float,
+        default=14.0,
+        help="delete checkpoints older than this (default: 14). "
+        "Use 0 with --all to delete every checkpoint.",
+    )
+    ap.add_argument("--all", action="store_true", help="delete every checkpoint regardless of age")
     args = ap.parse_args()
 
     main_before = git("rev-parse", "main")
     refs = [
-        r for r in git("for-each-ref", "--format=%(refname)",
-                       CHECKPOINT_REF).splitlines()
+        r
+        for r in git("for-each-ref", "--format=%(refname)", CHECKPOINT_REF).splitlines()
         if r and not r.startswith(PROTECTED)
     ]
 
@@ -93,8 +97,10 @@ def main() -> int:
         return 0
 
     if not args.apply:
-        print("\nDry run. Re-run with --apply to delete these refs, then run "
-              "`git gc --prune=now` to reclaim the objects.")
+        print(
+            "\nDry run. Re-run with --apply to delete these refs, then run "
+            "`git gc --prune=now` to reclaim the objects."
+        )
         for r in doomed[:5]:
             print(f"    {r}")
         if len(doomed) > 5:
@@ -119,12 +125,10 @@ def main() -> int:
         return 1
 
     main_after = git("rev-parse", "main")
-    remaining = len([
-        r for r in git("for-each-ref", "--format=%(refname)",
-                       CHECKPOINT_REF).splitlines() if r
-    ])
-    print(f"\ndeleted {len(doomed)} refs; {remaining} remain "
-          f"({len(kept)} kept as recent)")
+    remaining = len(
+        [r for r in git("for-each-ref", "--format=%(refname)", CHECKPOINT_REF).splitlines() if r]
+    )
+    print(f"\ndeleted {len(doomed)} refs; {remaining} remain ({len(kept)} kept as recent)")
     print(f"main unchanged: {main_before == main_after} ({main_after})")
     print("\nNow run:  git gc --prune=now --aggressive")
     print("(that reclaims the disk; --aggressive is slow but this is a one-off)")

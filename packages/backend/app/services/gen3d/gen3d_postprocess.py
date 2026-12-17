@@ -30,7 +30,6 @@ logger = logging.getLogger(__name__)
 
 
 class Gen3DPostprocessMixin:
-
     def _postprocess_glb(
         self,
         dst: Path,
@@ -57,7 +56,9 @@ class Gen3DPostprocessMixin:
         # the ceiling instead of the flat per-backend target (T-VID-12).
         budget = _role_budget(role)
         target_faces = (
-            int(budget["max_triangles"]) if budget and budget.get("max_triangles") else self.target_faces
+            int(budget["max_triangles"])
+            if budget and budget.get("max_triangles")
+            else self.target_faces
         )
         decimate_result = self._decimate_if_needed(dst, target_faces)
         # Apply chrome PBR if prompt looks metallic. Only for Hy3D backends —
@@ -204,9 +205,7 @@ class Gen3DPostprocessMixin:
 
     # Roots an ingest source path may resolve under. Anything else is rejected
     # so the endpoint can't be used to decimate arbitrary files on disk.
-    _INGEST_ROOTS = (
-        "packages/frontend/public",
-    )
+    _INGEST_ROOTS = ("packages/frontend/public",)
 
     def ingest_existing_glb(self, src: str, role: str | None = None) -> dict[str, Any]:
         """Run the generation cleanup pipeline on an existing GLB/GLTF.
@@ -225,9 +224,10 @@ class Gen3DPostprocessMixin:
         except OSError:
             return {"success": False, "error": "path could not be resolved"}
 
-        allowed_roots = [
-            (_REPO_ROOT / rel).resolve() for rel in self._INGEST_ROOTS
-        ] + [app_config.output_dir.resolve(), COMFYUI_OUTPUT_DIR.resolve()]
+        allowed_roots = [(_REPO_ROOT / rel).resolve() for rel in self._INGEST_ROOTS] + [
+            app_config.output_dir.resolve(),
+            COMFYUI_OUTPUT_DIR.resolve(),
+        ]
         if not any(resolved.is_relative_to(root) for root in allowed_roots):
             return {
                 "success": False,

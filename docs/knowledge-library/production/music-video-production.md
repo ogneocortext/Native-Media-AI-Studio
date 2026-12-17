@@ -113,7 +113,7 @@ audio_features = {
     "valence": "musical positivity (sad=happy)",
     "danceability": "how suitable for dancing",
     "key": "musical key (C major, A minor, etc.)",
-    "duration_seconds": "total track length"
+    "duration_seconds": "total track length",
 }
 ```
 
@@ -199,7 +199,7 @@ scene_config = {
     "camera": "cinematic_24mm_anamorphic",
     "characters": ["main_performer", "crowd_silhouettes"],
     "props": ["microphone", "speaker_stacks", "fog_machine"],
-    "environment": "nightclub_interior_or_outdoor_festival"
+    "environment": "nightclub_interior_or_outdoor_festival",
 }
 ```
 

@@ -8,6 +8,7 @@ Runs the same prompt set cold on both engines (Qwen3.5-4B):
 
 Results appended to tools/model-reliability/observed.jsonl
 """
+
 import json
 import sys
 import time
@@ -168,21 +169,33 @@ def main():
 
         first_token_ms, total_ms, load_ms, error, text = fn(model, PROMPT)
 
-        print(f"  First token: {first_token_ms:.0f} ms" if first_token_ms else "  First token: N/A (error)", flush=True)
+        print(
+            f"  First token: {first_token_ms:.0f} ms"
+            if first_token_ms
+            else "  First token: N/A (error)",
+            flush=True,
+        )
         print(f"  Total: {total_ms:.0f} ms" if total_ms else "  Total: N/A (error)", flush=True)
         if load_ms:
             print(f"  Model load: {load_ms:.0f} ms", flush=True)
-        print(f"  Response: {text[:120]!r}..." if isinstance(text, str) and len(text) > 120 else f"  Response: {text!r}", flush=True)
+        print(
+            f"  Response: {text[:120]!r}..."
+            if isinstance(text, str) and len(text) > 120
+            else f"  Response: {text!r}",
+            flush=True,
+        )
 
-        results.append({
-            "engine": engine_name,
-            "model": model,
-            "first_token_ms": first_token_ms,
-            "total_ms": total_ms,
-            "load_ms": load_ms,
-            "response_preview": text[:200] if isinstance(text, str) else str(text),
-            "error": error,
-        })
+        results.append(
+            {
+                "engine": engine_name,
+                "model": model,
+                "first_token_ms": first_token_ms,
+                "total_ms": total_ms,
+                "load_ms": load_ms,
+                "response_preview": text[:200] if isinstance(text, str) else str(text),
+                "error": error,
+            }
+        )
 
     # Append to observed.jsonl
     timestamp = datetime.now(UTC).strftime("%Y-%m-%d")

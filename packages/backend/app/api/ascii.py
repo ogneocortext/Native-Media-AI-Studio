@@ -25,6 +25,7 @@ router = APIRouter(prefix="/api/ascii", tags=["ASCII Art"])
 
 # ─── Request Models ──────────────────────────────────────────────────────────
 
+
 class TextToBannerRequest(BaseModel):
     text: str = Field(..., description="Text to convert to banner", min_length=1, max_length=200)
     font: str = Field(default="slant", description="Font name (slant, standard, big, etc.)")
@@ -40,8 +41,10 @@ class ImageToAsciiRequest(BaseModel):
     color_mode: str = Field(default="240", pattern=r"^(none|16|240|256|full)$")
     color_space: str = Field(default="din99d", pattern=r"^(rgb|din99d)$")
     format: str = Field(default="symbols", pattern=r"^(symbols|braille|blocks)$")
-    symbol_classes: str = Field(default="block+border+stipple+braille",
-        pattern=r"^(all|none|space|solid|stipple|block|border|diagonal|dot|quad|half|hhalf|vhalf|inverted|braille|technical|geometric|ascii|legacy|sextant|octant|wedge|wide|narrow|[\+\-](?:space|solid|stipple|block|border|diagonal|dot|quad|half|hhalf|vhalf|inverted|braille|technical|geometric|ascii|legacy|sextant|octant|wedge|wide|narrow|u[0-9a-fA-F]{4})(?:,[\+\-](?:space|solid|stipple|block|border|diagonal|dot|quad|half|hhalf|vhalf|inverted|braille|technical|geometric|ascii|legacy|sextant|octant|wedge|wide|narrow|u[0-9a-fA-F]{4}))*)$")
+    symbol_classes: str = Field(
+        default="block+border+stipple+braille",
+        pattern=r"^(all|none|space|solid|stipple|block|border|diagonal|dot|quad|half|hhalf|vhalf|inverted|braille|technical|geometric|ascii|legacy|sextant|octant|wedge|wide|narrow|[\+\-](?:space|solid|stipple|block|border|diagonal|dot|quad|half|hhalf|vhalf|inverted|braille|technical|geometric|ascii|legacy|sextant|octant|wedge|wide|narrow|u[0-9a-fA-F]{4})(?:,[\+\-](?:space|solid|stipple|block|border|diagonal|dot|quad|half|hhalf|vhalf|inverted|braille|technical|geometric|ascii|legacy|sextant|octant|wedge|wide|narrow|u[0-9a-fA-F]{4}))*)$",
+    )
     invert: bool = False
     dither: str = Field(default="ordered", pattern=r"^(none|ordered|floyd-steinberg)$")
     dither_intensity: float = Field(default=1.0, ge=0.0, le=10.0)
@@ -64,11 +67,13 @@ class FontListRequest(BaseModel):
 
 # ─── Dependency ──────────────────────────────────────────────────────────────
 
+
 def get_service() -> AsciiArtService:
     return get_ascii_service()
 
 
 # ─── Endpoints ───────────────────────────────────────────────────────────────
+
 
 @router.post("/image", response_model=dict)
 async def image_to_ascii_endpoint(
@@ -102,11 +107,19 @@ async def image_to_ascii_endpoint(
     - Use dither=ordered for clean output
     """
     # Validate file type
-    allowed_types = {"image/png", "image/jpeg", "image/jpg", "image/webp", "image/bmp", "image/tiff", "image/gif"}
+    allowed_types = {
+        "image/png",
+        "image/jpeg",
+        "image/jpg",
+        "image/webp",
+        "image/bmp",
+        "image/tiff",
+        "image/gif",
+    }
     if file.content_type not in allowed_types:
         raise HTTPException(
             status_code=400,
-            detail=f"Unsupported file type: {file.content_type}. Allowed: {', '.join(allowed_types)}"
+            detail=f"Unsupported file type: {file.content_type}. Allowed: {', '.join(allowed_types)}",
         )
 
     # Save uploaded file temporarily

@@ -523,6 +523,7 @@ async def get_ollama_models(*, verified_only: bool = False) -> dict:
         # get_available_ollama_models() (used for VRAM-aware model selection)
         # has data even when the /ollama-models endpoint path isn't hit.
         from ..core.ollama import save_ollama_model
+
         for m in models:
             try:
                 save_ollama_model(m)
@@ -647,9 +648,7 @@ async def get_settings() -> dict:
         # Empty string means "unset" — the UI shows a blank field and the
         # backend falls back to auto-discovery (Blender) or <ComfyUI>/output.
         "blender_exe": str(config.blender_exe) if config.blender_exe else "",
-        "comfyui_output_dir": (
-            str(config.comfyui_output_dir) if config.comfyui_output_dir else ""
-        ),
+        "comfyui_output_dir": (str(config.comfyui_output_dir) if config.comfyui_output_dir else ""),
     }
 
 
@@ -689,9 +688,7 @@ def _set_comfyui_output_dir(raw: str) -> None:
         config.comfyui_output_dir = None
         return
     out_dir = Path(candidate)
-    config.comfyui_output_dir = (
-        out_dir if out_dir.is_absolute() else PROJECT_ROOT / out_dir
-    )
+    config.comfyui_output_dir = out_dir if out_dir.is_absolute() else PROJECT_ROOT / out_dir
 
 
 def _propagate_runtime_settings(req: "SettingsUpdateRequest") -> None:

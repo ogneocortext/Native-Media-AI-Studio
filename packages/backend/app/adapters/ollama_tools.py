@@ -965,8 +965,10 @@ class OllamaToolsMixin:
     async def _http_get(self, path: str) -> dict[str, Any]:
         """Make a GET request to the backend API."""
         from ..core.config import config as _cfg
+
         backend_url = _cfg.backend_url
         import aiohttp
+
         async with aiohttp.ClientSession() as session:
             async with session.get(
                 f"{backend_url}{path}",
@@ -980,8 +982,10 @@ class OllamaToolsMixin:
     async def _http_post(self, path: str, data: dict[str, Any]) -> dict[str, Any]:
         """Make a POST request to the backend API."""
         from ..core.config import config as _cfg
+
         backend_url = _cfg.backend_url
         import aiohttp
+
         async with aiohttp.ClientSession() as session:
             async with session.post(
                 f"{backend_url}{path}",

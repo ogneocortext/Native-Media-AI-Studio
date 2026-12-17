@@ -88,6 +88,7 @@ Then register in `packages/backend/app/main.py`:
 
 ```python
 from .api.my_feature import router as my_feature_router
+
 # ... after other include_router calls
 app.include_router(my_feature_router)
 ```

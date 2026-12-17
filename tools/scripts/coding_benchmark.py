@@ -290,8 +290,7 @@ def _validate_test_generation(code: str) -> dict[str, Any]:
         }
 
     test_fns = [
-        n for n in ast.walk(tree)
-        if isinstance(n, ast.FunctionDef) and n.name.startswith("test_")
+        n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name.startswith("test_")
     ]
     if test_fns:
         score += 20
@@ -302,10 +301,7 @@ def _validate_test_generation(code: str) -> dict[str, Any]:
     has_pytest_import = any(
         isinstance(n, ast.Import) and any(m.name == "pytest" for m in n.names)
         for n in ast.walk(tree)
-    ) or any(
-        isinstance(n, ast.ImportFrom) and n.module == "pytest"
-        for n in ast.walk(tree)
-    )
+    ) or any(isinstance(n, ast.ImportFrom) and n.module == "pytest" for n in ast.walk(tree))
     if has_pytest_import:
         score += 15
         details.append({"rule": "imports_pytest", "passed": True, "weight": 15})
@@ -373,8 +369,7 @@ def _validate_edge_cases(code: str) -> dict[str, Any]:
         }
 
     test_fns = [
-        n for n in ast.walk(tree)
-        if isinstance(n, ast.FunctionDef) and n.name.startswith("test_")
+        n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name.startswith("test_")
     ]
 
     if len(test_fns) >= 3:
@@ -432,7 +427,15 @@ VALIDATORS = {
 def _validate_task(task_type: str, content: str) -> dict[str, Any]:
     validator = VALIDATORS.get(task_type)
     if validator is None:
-        return {"score": 0, "raw_score": 0, "max_score": 100, "passed_rules": 0, "total_rules": 0, "details": [], "metrics": {}}
+        return {
+            "score": 0,
+            "raw_score": 0,
+            "max_score": 100,
+            "passed_rules": 0,
+            "total_rules": 0,
+            "details": [],
+            "metrics": {},
+        }
     return validator(content)
 
 
@@ -458,6 +461,7 @@ def _strip_markdown_fences(content: str) -> str:
 # File I/O helpers
 # ---------------------------------------------------------------------------
 
+
 def _load_file() -> dict[str, Any]:
     if BENCHMARK_FILE.exists():
         try:
@@ -477,6 +481,7 @@ def _save_file(data: dict[str, Any]) -> None:
 # ---------------------------------------------------------------------------
 # Core benchmark logic
 # ---------------------------------------------------------------------------
+
 
 def get_all_results() -> dict[str, Any]:
     return _load_file()
@@ -507,7 +512,14 @@ def get_best_model() -> str | None:
     return best
 
 
-async def run_single_benchmark(model: str, adapter, task_timeout: float = 60.0, *, quick: bool = False, num_ctx: int | None = None) -> dict[str, Any]:
+async def run_single_benchmark(
+    model: str,
+    adapter,
+    task_timeout: float = 60.0,
+    *,
+    quick: bool = False,
+    num_ctx: int | None = None,
+) -> dict[str, Any]:
     """Run the full coding benchmark suite for a single model."""
     start = time.perf_counter()
 
@@ -546,34 +558,50 @@ async def run_single_benchmark(model: str, adapter, task_timeout: float = 60.0, 
                 ),
                 timeout=task_timeout,
             )
-            content = response.get("message", {}).get("content", "") if isinstance(response, dict) else str(response)
+            content = (
+                response.get("message", {}).get("content", "")
+                if isinstance(response, dict)
+                else str(response)
+            )
             content = _strip_markdown_fences(content)
             validation = _validate_task(task["validator"], content)
             task_ok = bool(content and len(content.strip()) > 20 and validation["score"] >= 40)
             if task_ok:
                 any_success = True
-            task_results.append({
-                "task": task["name"],
-                "weight": task["weight"],
-                "success": task_ok,
-                "latency_ms": int((time.perf_counter() - task_start) * 1000),
-                "validation": validation,
-                "preview": content[:400],
-                "error": None,
-            })
+            task_results.append(
+                {
+                    "task": task["name"],
+                    "weight": task["weight"],
+                    "success": task_ok,
+                    "latency_ms": int((time.perf_counter() - task_start) * 1000),
+                    "validation": validation,
+                    "preview": content[:400],
+                    "error": None,
+                }
+            )
             total_score += validation["score"] * (task["weight"] / 100)
             total_max += task["weight"]
         except Exception as e:
             logger.error(f"Coding benchmark task {task['name']} failed for {model}: {e}")
-            task_results.append({
-                "task": task["name"],
-                "weight": task["weight"],
-                "success": False,
-                "latency_ms": int((time.perf_counter() - task_start) * 1000),
-                "validation": {"score": 0, "raw_score": 0, "max_score": 100, "passed_rules": 0, "total_rules": 0, "details": [], "metrics": {}},
-                "preview": "",
-                "error": str(e)[:300],
-            })
+            task_results.append(
+                {
+                    "task": task["name"],
+                    "weight": task["weight"],
+                    "success": False,
+                    "latency_ms": int((time.perf_counter() - task_start) * 1000),
+                    "validation": {
+                        "score": 0,
+                        "raw_score": 0,
+                        "max_score": 100,
+                        "passed_rules": 0,
+                        "total_rules": 0,
+                        "details": [],
+                        "metrics": {},
+                    },
+                    "preview": "",
+                    "error": str(e)[:300],
+                }
+            )
 
     total_latency_ms = int((time.perf_counter() - start) * 1000)
     normalized_score = round((total_score / total_max) * 100) if total_max else 0
@@ -590,7 +618,14 @@ async def run_single_benchmark(model: str, adapter, task_timeout: float = 60.0, 
     }
 
 
-async def run_benchmark(models: list[str] | None, adapter, max_models: int = 12, *, quick: bool = False, num_ctx: int | None = None) -> dict[str, Any]:
+async def run_benchmark(
+    models: list[str] | None,
+    adapter,
+    max_models: int = 12,
+    *,
+    quick: bool = False,
+    num_ctx: int | None = None,
+) -> dict[str, Any]:
     """Run coding benchmark for given models (or all available if None), store results."""
     if not models:
         try:

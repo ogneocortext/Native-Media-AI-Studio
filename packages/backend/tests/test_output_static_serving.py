@@ -23,11 +23,7 @@ from app.main import app
 
 
 def test_output_mount_follows_symlinks():
-    mounts = [
-        route
-        for route in app.routes
-        if isinstance(route, Mount) and route.path == "/output"
-    ]
+    mounts = [route for route in app.routes if isinstance(route, Mount) and route.path == "/output"]
     assert len(mounts) == 1, f"expected one /output mount, found {len(mounts)}"
     static = mounts[0].app
     assert isinstance(static, StaticFiles)

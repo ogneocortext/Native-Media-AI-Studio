@@ -17,10 +17,26 @@ from app.services.storyboard_hyperframes import build_hyperframes_audio_payload,
 
 def test_compile_storyboard_writes_html_and_manifest(tmp_path: Path) -> None:
     result = compile_storyboard(
-        {"track": "Demo", "duration": 5, "scenes": [
-            {"id": "intro", "start": 0, "end": 2, "title": "Intro", "palette": {"base": "#000", "primary": "#123"}},
-            {"id": "outro", "start": 2, "end": 5, "title": "Outro", "description": "Final image"},
-        ]},
+        {
+            "track": "Demo",
+            "duration": 5,
+            "scenes": [
+                {
+                    "id": "intro",
+                    "start": 0,
+                    "end": 2,
+                    "title": "Intro",
+                    "palette": {"base": "#000", "primary": "#123"},
+                },
+                {
+                    "id": "outro",
+                    "start": 2,
+                    "end": 5,
+                    "title": "Outro",
+                    "description": "Final image",
+                },
+            ],
+        },
         tmp_path,
         name="Demo Track",
     )
@@ -33,10 +49,26 @@ def test_compile_storyboard_writes_html_and_manifest(tmp_path: Path) -> None:
 
 
 def test_compile_storyboard_accepts_ollama_duration_contract(tmp_path: Path) -> None:
-    result = compile_storyboard({"duration": 7, "scenes": [
-        {"scene_number": 1, "title": "Opening", "description": "Setup", "duration_seconds": 3},
-        {"scene_number": 2, "title": "Payoff", "description": "Resolution", "duration_seconds": 4},
-    ]}, tmp_path)
+    result = compile_storyboard(
+        {
+            "duration": 7,
+            "scenes": [
+                {
+                    "scene_number": 1,
+                    "title": "Opening",
+                    "description": "Setup",
+                    "duration_seconds": 3,
+                },
+                {
+                    "scene_number": 2,
+                    "title": "Payoff",
+                    "description": "Resolution",
+                    "duration_seconds": 4,
+                },
+            ],
+        },
+        tmp_path,
+    )
     assert result.duration_seconds == 7
     manifest = json.loads(result.manifest_path.read_text(encoding="utf-8"))
     assert manifest["scenes"][1]["start"] == 3
@@ -44,8 +76,15 @@ def test_compile_storyboard_accepts_ollama_duration_contract(tmp_path: Path) -> 
 
 def test_build_hyperframes_audio_payload_is_deterministic() -> None:
     payload = build_hyperframes_audio_payload(
-        {"duration_seconds": 1.0, "energy_curve": [0.2, 0.8], "beat_times": [0.5], "downbeat_times": [0.5]},
-        {"lines": [{"start": 0, "end": 1, "text": "Hello"}]}, fps=10, bands=4,
+        {
+            "duration_seconds": 1.0,
+            "energy_curve": [0.2, 0.8],
+            "beat_times": [0.5],
+            "downbeat_times": [0.5],
+        },
+        {"lines": [{"start": 0, "end": 1, "text": "Hello"}]},
+        fps=10,
+        bands=4,
     )
     assert payload["fps"] == 10
     assert payload["totalFrames"] == 11
@@ -57,7 +96,7 @@ def test_build_hyperframes_audio_payload_is_deterministic() -> None:
 
 def test_build_hyperframes_audio_payload_derives_four_four_downbeats() -> None:
     payload = build_hyperframes_audio_payload(
-        {"duration_seconds": 2, "beat_times": [0, .5, 1, 1.5, 2]}, fps=10
+        {"duration_seconds": 2, "beat_times": [0, 0.5, 1, 1.5, 2]}, fps=10
     )
     assert payload["frames"][0]["isDownbeat"] is True
     assert payload["frames"][5]["isDownbeat"] is False
@@ -66,7 +105,9 @@ def test_build_hyperframes_audio_payload_derives_four_four_downbeats() -> None:
 
 def test_compile_storyboard_rejects_overlap(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="invalid or overlapping timing"):
-        compile_storyboard({"duration": 5, "scenes": [{"start": 0, "end": 3}, {"start": 2, "end": 4}]}, tmp_path)
+        compile_storyboard(
+            {"duration": 5, "scenes": [{"start": 0, "end": 3}, {"start": 2, "end": 4}]}, tmp_path
+        )
 
 
 def test_compile_storyboard_requires_scenes(tmp_path: Path) -> None:
@@ -393,13 +434,9 @@ def test_camera_acceptance_push_vs_locked_off(tmp_path: Path) -> None:
     push_result = compile_storyboard(
         _board_with_camera("Slow push 0.99\u21921.01"), push_dir, name="push"
     )
-    locked_result = compile_storyboard(
-        _board_with_camera("Locked-off"), locked_dir, name="locked"
-    )
+    locked_result = compile_storyboard(_board_with_camera("Locked-off"), locked_dir, name="locked")
     push_manifest = json.loads(push_result.manifest_path.read_text(encoding="utf-8"))
-    locked_manifest = json.loads(
-        locked_result.manifest_path.read_text(encoding="utf-8")
-    )
+    locked_manifest = json.loads(locked_result.manifest_path.read_text(encoding="utf-8"))
     push_cam = push_manifest["scenes"][0]["camera_treatment"]
     locked_cam = locked_manifest["scenes"][0]["camera_treatment"]
     assert push_cam["move"] == "push_in"

@@ -26,6 +26,7 @@ class NukedOPL3Adapter(ChipAdapter):
 
     def _create_chip(self) -> Any:
         import nuked_opl3
+
         chip = nuked_opl3.NukedOPL3()
         return chip
 

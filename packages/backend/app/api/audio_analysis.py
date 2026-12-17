@@ -727,8 +727,13 @@ def _generate_sections_from_analysis(
     sections = [sec for sec in sections if sec["end"] > sec["start"]]
     if not sections:
         sections = [
-            {"type": "full", "start": 0.0, "end": round(float(duration), 2),
-             "energy": 0.5, "confidence": 0.5}
+            {
+                "type": "full",
+                "start": 0.0,
+                "end": round(float(duration), 2),
+                "energy": 0.5,
+                "confidence": 0.5,
+            }
         ]
     # Close any residual gap at the tail after a drop.
     if sections[-1]["end"] < round(float(duration), 2):
@@ -913,9 +918,7 @@ def _fmt_chapter_time(seconds: float) -> str:
     return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
 
 
-def _sections_to_chapters(
-    sections: list[dict], duration: float | None
-) -> tuple[list[dict], int]:
+def _sections_to_chapters(sections: list[dict], duration: float | None) -> tuple[list[dict], int]:
     """Fold analysis sections into YouTube-rule chapters.
 
     Returns ``(chapters, raw_section_count)`` where each chapter is

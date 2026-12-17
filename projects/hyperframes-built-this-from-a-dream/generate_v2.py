@@ -1,8 +1,11 @@
 """Generate HyperFrames v2 composition for Built This From A Dream (HyperFrames-compliant)."""
+
 import json
 from pathlib import Path
 
-ROOT = Path(r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\projects/hyperframes-built-this-from-a-dream")
+ROOT = Path(
+    r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\projects/hyperframes-built-this-from-a-dream"
+)
 DATA_PATH = ROOT / "data.json"
 V2_DIR = ROOT / "v2"
 V2_DIR.mkdir(exist_ok=True)
@@ -27,20 +30,23 @@ def mulberry32(a):
         t = (a ^ (a << 6)) & 0xFFFFFFFF
         t = (t ^ (t >> 7)) & 0xFFFFFFFF
         return (t ^ (t << 1)) & 0xFFFFFFFF
+
     return f
 
 
 rng = mulberry32(123456789)
 particles_js = []
 for _ in range(140):
-    particles_js.append({
-        "x": (rng() / 0xFFFFFFFF) * 1920,
-        "y": (rng() / 0xFFFFFFFF) * 1080,
-        "r": (rng() / 0xFFFFFFFF) * 2.2 + 0.6,
-        "vx": ((rng() / 0xFFFFFFFF) - 0.5) * 0.7,
-        "vy": ((rng() / 0xFFFFFFFF) - 0.5) * 0.7,
-        "alpha": (rng() / 0xFFFFFFFF) * 0.5 + 0.15,
-    })
+    particles_js.append(
+        {
+            "x": (rng() / 0xFFFFFFFF) * 1920,
+            "y": (rng() / 0xFFFFFFFF) * 1080,
+            "r": (rng() / 0xFFFFFFFF) * 2.2 + 0.6,
+            "vx": ((rng() / 0xFFFFFFFF) - 0.5) * 0.7,
+            "vy": ((rng() / 0xFFFFFFFF) - 0.5) * 0.7,
+            "alpha": (rng() / 0xFFFFFFFF) * 0.5 + 0.15,
+        }
+    )
 particles_json = json.dumps(particles_js, separators=(",", ":"))
 
 html = f'''<!DOCTYPE html>
@@ -158,7 +164,7 @@ html = f'''<!DOCTYPE html>
   </style>
 </head>
 <body>
-  <div id="root" data-composition-id="built-this-from-a-dream" data-start="0" data-duration="{data['duration']}" data-width="1920" data-height="1080">
+  <div id="root" data-composition-id="built-this-from-a-dream" data-start="0" data-duration="{data["duration"]}" data-width="1920" data-height="1080">
     <div class="bg-deep"></div>
     <div class="bg-aurora"></div>
     <div class="bg-grid"></div>
@@ -171,13 +177,13 @@ html = f'''<!DOCTYPE html>
     <div class="spectrum" id="spectrum"></div>
     <div class="lyric-wrap" id="lyricWrap" data-layout-allow-overflow></div>
     <div class="section-label" id="sectionLabel">INTRO</div>
-    <div class="bpm-label" id="bpmLabel">{data['tempo']:.1f} BPM</div>
-    <audio id="audioTrack" src="Built This From A Dream.mp3" data-start="0" data-duration="{data['duration']}" preload="auto"></audio>
+    <div class="bpm-label" id="bpmLabel">{data["tempo"]:.1f} BPM</div>
+    <audio id="audioTrack" src="Built This From A Dream.mp3" data-start="0" data-duration="{data["duration"]}" preload="auto"></audio>
   </div>
 
   <script>
     window.__timelines = window.__timelines || {{}};
-    window.__timelines['built-this-from-a-dream'] = {{ duration: {data['duration']}, fps: {data['fps']} }};
+    window.__timelines['built-this-from-a-dream'] = {{ duration: {data["duration"]}, fps: {data["fps"]} }};
 
     const DATA = {data_json};
     const AUDIO = DATA;

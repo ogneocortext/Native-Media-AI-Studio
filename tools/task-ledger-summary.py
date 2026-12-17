@@ -49,9 +49,7 @@ def parse_items(text: str) -> list[dict[str, str | None]]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Summarize task-ledger status across task files."
-    )
+    parser = argparse.ArgumentParser(description="Summarize task-ledger status across task files.")
     parser.add_argument(
         "--json",
         action="store_true",
@@ -83,8 +81,7 @@ def main() -> int:
             {
                 "file": name,
                 "items": [
-                    {"id": it["id"], "title": it["title"], "status": it["status"]}
-                    for it in items
+                    {"id": it["id"], "title": it["title"], "status": it["status"]} for it in items
                 ],
             }
             for name, items in parsed.items()
@@ -113,9 +110,7 @@ def main() -> int:
     for name, items in parsed.items():
         for it in items:
             if it["status"] in OPEN_STATUSES:
-                lines.append(
-                    f"  {it['id']} [{it['status']}] — {it['title']}  ({name})"
-                )
+                lines.append(f"  {it['id']} [{it['status']}] — {it['title']}  ({name})")
                 any_open = True
     if not any_open:
         lines.append("  none")

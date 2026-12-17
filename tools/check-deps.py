@@ -27,6 +27,7 @@ from pathlib import Path
 try:
     import packaging.specifiers
     import packaging.version
+
     HAS_PACKAGING = True
 except ImportError:
     HAS_PACKAGING = False
@@ -34,24 +35,26 @@ except ImportError:
 
 # Color codes for terminal output
 class Colors:
-    RED = '\033[91m'
-    GREEN = '\033[92m'
-    YELLOW = '\033[93m'
-    BLUE = '\033[94m'
-    MAGENTA = '\033[95m'
-    CYAN = '\033[96m'
-    WHITE = '\033[97m'
-    RESET = '\033[0m'
-    BOLD = '\033[1m'
-    DIM = '\033[2m'
+    RED = "\033[91m"
+    GREEN = "\033[92m"
+    YELLOW = "\033[93m"
+    BLUE = "\033[94m"
+    MAGENTA = "\033[95m"
+    CYAN = "\033[96m"
+    WHITE = "\033[97m"
+    RESET = "\033[0m"
+    BOLD = "\033[1m"
+    DIM = "\033[2m"
 
     @classmethod
     def disable(cls):
-        cls.RED = cls.GREEN = cls.YELLOW = cls.BLUE = cls.MAGENTA = cls.CYAN = cls.WHITE = cls.RESET = cls.BOLD = cls.DIM = ''
+        cls.RED = cls.GREEN = cls.YELLOW = cls.BLUE = cls.MAGENTA = cls.CYAN = cls.WHITE = (
+            cls.RESET
+        ) = cls.BOLD = cls.DIM = ""
 
 
 # Disable colors if not a TTY or on Windows without ANSI support
-if not sys.stdout.isatty() or os.environ.get('TERM') == 'dumb':
+if not sys.stdout.isatty() or os.environ.get("TERM") == "dumb":
     Colors.disable()
 
 
@@ -116,12 +119,16 @@ class DependencyChecker:
     def load_catalog(self):
         """Load catalog versions from pnpm-workspace.yaml"""
         import yaml
+
         try:
             with open(self.catalog_file) as f:
                 data = yaml.safe_load(f)
                 self.catalog = data.get("catalog", {})
         except Exception as e:
-            print(f"{Colors.YELLOW}Warning: Could not load catalog: {e}{Colors.RESET}", file=sys.stderr)
+            print(
+                f"{Colors.YELLOW}Warning: Could not load catalog: {e}{Colors.RESET}",
+                file=sys.stderr,
+            )
 
     def run_pnpm(self, args: list[str]) -> tuple[str, str, int]:
         """Run pnpm command and return stdout, stderr, exit_code"""
@@ -134,7 +141,7 @@ class DependencyChecker:
                 encoding="utf-8",
                 errors="replace",
                 timeout=180,
-                shell=True  # Needed for .cmd on Windows
+                shell=True,  # Needed for .cmd on Windows
             )
             return result.stdout, result.stderr, result.returncode
         except subprocess.TimeoutExpired:
@@ -223,35 +230,41 @@ class DependencyChecker:
                 try:
                     spec_obj = packaging.specifiers.SpecifierSet(view_spec)
                     if spec_obj.contains(latest):
-                        base_version = re.sub(r'^[\^~>=<]+', '', view_spec)
+                        base_version = re.sub(r"^[\^~>=<]+", "", view_spec)
                         if packaging.version.parse(latest) > packaging.version.parse(base_version):
-                            outdated.append({
+                            outdated.append(
+                                {
+                                    "name": name,
+                                    "current": spec,
+                                    "latest": latest,
+                                    "spec": spec,
+                                    "type": "minor_patch",
+                                }
+                            )
+                    else:
+                        outdated.append(
+                            {
                                 "name": name,
                                 "current": spec,
                                 "latest": latest,
                                 "spec": spec,
-                                "type": "minor_patch"
-                            })
-                    else:
-                        outdated.append({
-                            "name": name,
-                            "current": spec,
-                            "latest": latest,
-                            "spec": spec,
-                            "type": "major_bump",
-                            "major_bump": True
-                        })
+                                "type": "major_bump",
+                                "major_bump": True,
+                            }
+                        )
                 except packaging.specifiers.InvalidSpecifier:
-                    base_version = re.sub(r'^[\^~>=<]+', '', view_spec)
+                    base_version = re.sub(r"^[\^~>=<]+", "", view_spec)
                     if latest != base_version:
-                        outdated.append({
-                            "name": name,
-                            "current": spec,
-                            "latest": latest,
-                            "spec": spec,
-                            "type": "unknown",
-                            "major_bump": self._is_major_bump(base_version, latest)
-                        })
+                        outdated.append(
+                            {
+                                "name": name,
+                                "current": spec,
+                                "latest": latest,
+                                "spec": spec,
+                                "type": "unknown",
+                                "major_bump": self._is_major_bump(base_version, latest),
+                            }
+                        )
             except Exception as e:
                 self._print(f"Error checking {name}: {e}", "debug")
         return outdated
@@ -260,8 +273,10 @@ class DependencyChecker:
         """Check if version bump is major"""
         try:
             if HAS_PACKAGING:
-                return packaging.version.parse(latest).major > packaging.version.parse(current).major
-            return int(latest.split('.')[0]) > int(current.split('.')[0])
+                return (
+                    packaging.version.parse(latest).major > packaging.version.parse(current).major
+                )
+            return int(latest.split(".")[0]) > int(current.split(".")[0])
         except Exception:
             return False
 
@@ -272,9 +287,11 @@ class DependencyChecker:
 
         # Check both stdout and stderr for peer dependency issues
         for stream in [stdout, stderr]:
-            for line in stream.split('\n'):
+            for line in stream.split("\n"):
                 line_lower = line.lower()
-                if 'peer' in line_lower and any(kw in line_lower for kw in ['unmet', 'conflict', 'missing', 'invalid']):
+                if "peer" in line_lower and any(
+                    kw in line_lower for kw in ["unmet", "conflict", "missing", "invalid"]
+                ):
                     conflicts.append({"message": line.strip()})
 
         return conflicts
@@ -289,14 +306,18 @@ class DependencyChecker:
                 # pnpm audit returns { advisories: [...], metadata: {...} }
                 advisories = data.get("advisories", [])
                 for adv in advisories:
-                    issues.append({
-                        "title": adv.get("title", "Unknown"),
-                        "severity": adv.get("severity", "unknown"),
-                        "package": adv.get("module_name", adv.get("package", "unknown")),
-                        "version": adv.get("findings", [{}])[0].get("version", "unknown") if adv.get("findings") else "unknown",
-                        "url": adv.get("url", ""),
-                        "cwe": adv.get("cwe", [])
-                    })
+                    issues.append(
+                        {
+                            "title": adv.get("title", "Unknown"),
+                            "severity": adv.get("severity", "unknown"),
+                            "package": adv.get("module_name", adv.get("package", "unknown")),
+                            "version": adv.get("findings", [{}])[0].get("version", "unknown")
+                            if adv.get("findings")
+                            else "unknown",
+                            "url": adv.get("url", ""),
+                            "cwe": adv.get("cwe", []),
+                        }
+                    )
             except json.JSONDecodeError:
                 pass
         return len(issues), issues
@@ -318,9 +339,13 @@ class DependencyChecker:
         """Check for potential breaking changes (major version bump)"""
         for pkg in packages:
             try:
-                current_clean = re.sub(r'^[\^~>=<]+', '', pkg.current)
-                current_major = int(current_clean.split('.')[0]) if current_clean.split('.')[0].isdigit() else 0
-                latest_major = int(pkg.latest.split('.')[0]) if pkg.latest.split('.')[0].isdigit() else 0
+                current_clean = re.sub(r"^[\^~>=<]+", "", pkg.current)
+                current_major = (
+                    int(current_clean.split(".")[0]) if current_clean.split(".")[0].isdigit() else 0
+                )
+                latest_major = (
+                    int(pkg.latest.split(".")[0]) if pkg.latest.split(".")[0].isdigit() else 0
+                )
                 if latest_major > current_major:
                     pkg.breaking = True
                     pkg.major_bump = True
@@ -372,7 +397,9 @@ class DependencyChecker:
         stdout, stderr, code = self.run_pnpm(["install", "--frozen-lockfile", "--dry-run"])
         return code != 0
 
-    def run_check(self, *, fix: bool = False, audit: bool = False, table: bool = False, yes: bool = False) -> CheckResult:
+    def run_check(
+        self, *, fix: bool = False, audit: bool = False, table: bool = False, yes: bool = False
+    ) -> CheckResult:
         """Run full dependency check"""
         self._print("Checking dependencies...")
 
@@ -418,7 +445,7 @@ class DependencyChecker:
                 wanted=wanted,
                 location=location,
                 is_catalog=is_catalog,
-                security=False
+                security=False,
             )
             packages.append(pkg)
 
@@ -433,7 +460,7 @@ class DependencyChecker:
                     wanted=item["latest"],
                     location="catalog",
                     is_catalog=True,
-                    major_bump=item.get("major_bump", False)
+                    major_bump=item.get("major_bump", False),
                 )
                 packages.append(pkg)
 
@@ -469,25 +496,45 @@ class DependencyChecker:
             breaking_changes=breaking_count,
             deprecated_count=deprecated_count,
             security_issues=security_count,
-            packages=packages
+            packages=packages,
         )
 
         # Print summary
-        self._print_summary(result, peer_conflicts, security_issues_list, missing_catalog, lockfile_drift=lockfile_drift, table=table)
+        self._print_summary(
+            result,
+            peer_conflicts,
+            security_issues_list,
+            missing_catalog,
+            lockfile_drift=lockfile_drift,
+            table=table,
+        )
 
         if fix and (outdated_count > 0 or catalog_outdated_count > 0):
             self._auto_fix(result, yes=yes)
 
         return result
 
-    def _print_summary(self, result: CheckResult, peer_conflicts: list[dict],
-                       security_issues: list[dict], missing_catalog: list[str],
-                       *, lockfile_drift: bool, table: bool):
+    def _print_summary(
+        self,
+        result: CheckResult,
+        peer_conflicts: list[dict],
+        security_issues: list[dict],
+        missing_catalog: list[str],
+        *,
+        lockfile_drift: bool,
+        table: bool,
+    ):
         """Print formatted summary"""
         c = Colors
 
         if table:
-            self._print_table(result, peer_conflicts, security_issues, missing_catalog, lockfile_drift=lockfile_drift)
+            self._print_table(
+                result,
+                peer_conflicts,
+                security_issues,
+                missing_catalog,
+                lockfile_drift=lockfile_drift,
+            )
             return
 
         print(f"\n{c.CYAN}{'=' * 70}{c.RESET}")
@@ -507,7 +554,9 @@ class DependencyChecker:
                 if p.breaking:
                     tag = f" {c.RED}[BREAKING]{c.RESET}"
                     major = f" {c.MAGENTA}[MAJOR]{c.RESET}" if p.major_bump else ""
-                    print(f"    {p.name}: {c.YELLOW}{p.current}{c.RESET} -> {c.GREEN}{p.latest}{c.RESET}{tag}{major}")
+                    print(
+                        f"    {p.name}: {c.YELLOW}{p.current}{c.RESET} -> {c.GREEN}{p.latest}{c.RESET}{tag}{major}"
+                    )
                     if p.changelog_url:
                         print(f"      {c.DIM}Changelog: {p.changelog_url}{c.RESET}")
 
@@ -515,13 +564,22 @@ class DependencyChecker:
             print(f"\n  {c.YELLOW}{c.BOLD}[DEPRECATED]{c.RESET}")
             for p in result.packages:
                 if p.deprecated:
-                    print(f"    {p.name}: {c.YELLOW}{p.current}{c.RESET} -> {c.GREEN}{p.latest}{c.RESET} [DEPRECATED]")
+                    print(
+                        f"    {p.name}: {c.YELLOW}{p.current}{c.RESET} -> {c.GREEN}{p.latest}{c.RESET} [DEPRECATED]"
+                    )
 
         if result.security_issues > 0:
             print(f"\n  {c.RED}{c.BOLD}[SECURITY]{c.RESET}")
             for issue in security_issues:
-                sev_color = {"critical": c.RED, "high": c.RED, "moderate": c.YELLOW, "low": c.BLUE}.get(issue.get("severity", "").lower(), c.WHITE)
-                print(f"    {sev_color}{issue.get('severity', '').upper()}{c.RESET}: {issue.get('package')}@{issue.get('version')} - {issue.get('title')}")
+                sev_color = {
+                    "critical": c.RED,
+                    "high": c.RED,
+                    "moderate": c.YELLOW,
+                    "low": c.BLUE,
+                }.get(issue.get("severity", "").lower(), c.WHITE)
+                print(
+                    f"    {sev_color}{issue.get('severity', '').upper()}{c.RESET}: {issue.get('package')}@{issue.get('version')} - {issue.get('title')}"
+                )
                 if issue.get("url"):
                     print(f"      {c.DIM}{issue.get('url')}{c.RESET}")
 
@@ -544,16 +602,26 @@ class DependencyChecker:
                 tag = f" {c.BLUE}[CATALOG]{c.RESET}" if p.is_catalog else ""
                 breaking = f" {c.RED}[BREAKING]{c.RESET}" if p.breaking else ""
                 deprecated = f" {c.YELLOW}[DEPRECATED]{c.RESET}" if p.deprecated else ""
-                print(f"    {p.name}: {c.YELLOW}{p.current}{c.RESET} -> {c.GREEN}{p.latest}{c.RESET}{tag}{breaking}{deprecated}")
+                print(
+                    f"    {p.name}: {c.YELLOW}{p.current}{c.RESET} -> {c.GREEN}{p.latest}{c.RESET}{tag}{breaking}{deprecated}"
+                )
 
         print(f"{c.CYAN}{'=' * 70}{c.RESET}")
 
-    def _print_table(self, result: CheckResult, peer_conflicts: list[dict],
-                     security_issues: list[dict], missing_catalog: list[str],
-                     *, lockfile_drift: bool):
+    def _print_table(
+        self,
+        result: CheckResult,
+        peer_conflicts: list[dict],
+        security_issues: list[dict],
+        missing_catalog: list[str],
+        *,
+        lockfile_drift: bool,
+    ):
         """Print table format summary"""
         c = Colors
-        print(f"\n{c.BOLD}{'Package':<35} {'Current':<15} {'Latest':<15} {'Type':<12} {'Flags'}{c.RESET}")
+        print(
+            f"\n{c.BOLD}{'Package':<35} {'Current':<15} {'Latest':<15} {'Type':<12} {'Flags'}{c.RESET}"
+        )
         print(f"{c.CYAN}{'-' * 80}{c.RESET}")
 
         for p in result.packages:
@@ -573,12 +641,15 @@ class DependencyChecker:
             print(f"{p.name:<35} {p.current:<15} {p.latest:<15} {ptype:<12} {' '.join(flags)}")
 
         print(f"{c.CYAN}{'-' * 80}{c.RESET}")
-        print(f"Total: {result.total_packages} | Outdated: {result.outdated} | Catalog: {result.catalog_outdated} | Breaking: {result.breaking_changes} | Deprecated: {result.deprecated_count} | Security: {result.security_issues}")
+        print(
+            f"Total: {result.total_packages} | Outdated: {result.outdated} | Catalog: {result.catalog_outdated} | Breaking: {result.breaking_changes} | Deprecated: {result.deprecated_count} | Security: {result.security_issues}"
+        )
 
     def _auto_fix(self, result: CheckResult, *, yes: bool = False):
         """Auto-upgrade catalog packages (safe updates only)"""
         catalog_updates = [
-            p for p in result.packages
+            p
+            for p in result.packages
             if p.is_catalog
             and not p.breaking
             and not p.deprecated
@@ -588,7 +659,10 @@ class DependencyChecker:
         ]
 
         if not catalog_updates:
-            self._print("No safe catalog updates available (all have breaking changes or deprecated)", "warn")
+            self._print(
+                "No safe catalog updates available (all have breaking changes or deprecated)",
+                "warn",
+            )
             return
 
         self._print(f"Safe catalog updates available ({len(catalog_updates)}):")
@@ -597,11 +671,12 @@ class DependencyChecker:
 
         if not yes:
             confirm = input("\nApply these catalog updates? [y/N]: ").strip().lower()
-            if confirm != 'y':
+            if confirm != "y":
                 self._print("Cancelled.")
                 return
 
         import yaml
+
         with open(self.catalog_file) as f:
             data = yaml.safe_load(f)
 
@@ -609,7 +684,7 @@ class DependencyChecker:
             data["catalog"][p.name] = f"^{p.latest}"
             self._print(f"Updated {p.name} to ^{p.latest}")
 
-        with open(self.catalog_file, 'w') as f:
+        with open(self.catalog_file, "w") as f:
             yaml.dump(data, f, sort_keys=False)
 
         self._print("Catalog updated. Run 'pnpm install' to apply.", "success")
@@ -626,7 +701,9 @@ def main():
     parser.add_argument("--json", action="store_true", help="Output JSON")
     parser.add_argument("--table", action="store_true", help="Output table format")
     parser.add_argument("--fix", action="store_true", help="Auto-fix catalog versions (safe only)")
-    parser.add_argument("--yes", "-y", action="store_true", help="Auto-confirm fixes (non-interactive)")
+    parser.add_argument(
+        "--yes", "-y", action="store_true", help="Auto-confirm fixes (non-interactive)"
+    )
     parser.add_argument("--ci", action="store_true", help="CI mode (exit 1 if updates)")
     parser.add_argument("--audit", action="store_true", help="Include security audit")
     parser.add_argument("--no-color", action="store_true", help="Disable colored output")

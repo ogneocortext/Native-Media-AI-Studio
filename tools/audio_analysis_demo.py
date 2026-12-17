@@ -20,7 +20,9 @@ def analyze_audio_file(audio_path, output_path=None):
     try:
         data = analyze_audio(audio_path)
         print("\n=== Audio Analysis ===")
-        print(f"Computed on: {data.get('gpu_result', {}).get('computed_on', 'CPU') if data.get('gpu_result') else 'CPU'}")
+        print(
+            f"Computed on: {data.get('gpu_result', {}).get('computed_on', 'CPU') if data.get('gpu_result') else 'CPU'}"
+        )
         print(f"Tempo: {data['tempo']:.1f} BPM")
         print(f"Beats: {data['beat_count']}")
         print(f"First 8 beat times: {[round(t, 2) for t in data['beat_times'][:8]]}")

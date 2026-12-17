@@ -32,16 +32,18 @@ class LyricsSyncMapper:
             start_frame = int(lyric.get("start", 0) * self.fps)
             end_frame = int(lyric.get("end", start_frame / self.fps + 2) * self.fps)
 
-            events.append({
-                "index": i,
-                "text": lyric.get("text", ""),
-                "start_time": lyric.get("start", 0),
-                "end_time": lyric.get("end", 0),
-                "start_frame": start_frame,
-                "end_frame": end_frame,
-                "duration_frames": end_frame - start_frame,
-                "style": style,
-            })
+            events.append(
+                {
+                    "index": i,
+                    "text": lyric.get("text", ""),
+                    "start_time": lyric.get("start", 0),
+                    "end_time": lyric.get("end", 0),
+                    "start_frame": start_frame,
+                    "end_frame": end_frame,
+                    "duration_frames": end_frame - start_frame,
+                    "style": style,
+                }
+            )
 
         return events
 
@@ -69,11 +71,13 @@ class LyricsSyncMapper:
                 future_beats = [b for b in beat_times if b > new_start + min_duration]
                 new_end = future_beats[0] if future_beats else new_start + min_duration
 
-            aligned.append({
-                **lyric,
-                "start": round(new_start, 3),
-                "end": round(new_end, 3),
-            })
+            aligned.append(
+                {
+                    **lyric,
+                    "start": round(new_start, 3),
+                    "end": round(new_end, 3),
+                }
+            )
 
         return aligned
 
@@ -97,11 +101,13 @@ class LyricsSyncMapper:
             start = w.get("start", 0)
             end = w.get("end", start + 0.3)
             if text.strip():
-                lyrics.append({
-                    "text": text.strip(),
-                    "start": round(start, 3),
-                    "end": round(end, 3),
-                })
+                lyrics.append(
+                    {
+                        "text": text.strip(),
+                        "start": round(start, 3),
+                        "end": round(end, 3),
+                    }
+                )
         return lyrics
 
     def group_by_line(
@@ -112,17 +118,19 @@ class LyricsSyncMapper:
         """Group word-level lyrics into multi-word lines."""
         lines = []
         for i in range(0, len(word_lyrics), words_per_line):
-            chunk = word_lyrics[i:i + words_per_line]
+            chunk = word_lyrics[i : i + words_per_line]
             if not chunk:
                 continue
             text = " ".join(lyric.get("text", "") for lyric in chunk)
             start = chunk[0].get("start", 0)
             end = chunk[-1].get("end", start)
-            lines.append({
-                "text": text.strip(),
-                "start": round(start, 3),
-                "end": round(end, 3),
-            })
+            lines.append(
+                {
+                    "text": text.strip(),
+                    "start": round(start, 3),
+                    "end": round(end, 3),
+                }
+            )
         return lines
 
 

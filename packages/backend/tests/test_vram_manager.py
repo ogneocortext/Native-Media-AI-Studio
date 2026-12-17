@@ -82,6 +82,7 @@ def test_reload_sync_skips_non_default_llama_models():
 # preflight_check — advisory path used by ensure_vram_available()
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_preflight_check_reports_free_vram_without_mutating_state(monkeypatch):
     manager = vram_module.vram_manager
@@ -159,8 +160,14 @@ async def test_ensure_vram_available_uses_read_only_preflight(monkeypatch):
     monkeypatch.setattr(manager, "_current_workload", vram_module.GPUWorkload.IDLE)
 
     async def fake_preflight(required_mb: int) -> dict:
-        return {"available": True, "free_mb": 6000, "total_mb": 8192, "required_mb": required_mb,
-                "offloaded": False, "message": "VRAM OK"}
+        return {
+            "available": True,
+            "free_mb": 6000,
+            "total_mb": 8192,
+            "required_mb": required_mb,
+            "offloaded": False,
+            "message": "VRAM OK",
+        }
 
     monkeypatch.setattr(manager, "preflight_check", fake_preflight)
 
@@ -174,6 +181,7 @@ async def test_ensure_vram_available_uses_read_only_preflight(monkeypatch):
 # ---------------------------------------------------------------------------
 # VRAM baseline / leak tests — full job-cycle regression guard
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_3d_generation_cycle_returns_vram_to_baseline(monkeypatch):
@@ -205,6 +213,7 @@ async def test_3d_generation_cycle_returns_vram_to_baseline(monkeypatch):
 
     async def _fake_reload_ollama_models(model):
         return True
+
     _patch_vram_helpers(monkeypatch, "_reload_ollama_models", _fake_reload_ollama_models)
 
     before = await manager.get_vram_status()
@@ -265,10 +274,12 @@ async def test_music_generation_cycle_returns_vram_to_baseline(monkeypatch):
 
     async def fake_unload() -> list[str]:
         return []
+
     _patch_vram_helpers(monkeypatch, "_unload_ollama_models", fake_unload)
 
     async def fake_reload(model: str) -> bool:
         return True
+
     _patch_vram_helpers(monkeypatch, "_reload_ollama_models", fake_reload)
 
     before = await manager.get_vram_status()
@@ -309,6 +320,7 @@ async def test_vram_manager_detects_leak_when_reload_fails(monkeypatch):
 
     async def fake_reload_fail(model: str) -> bool:
         return False
+
     _patch_vram_helpers(monkeypatch, "_reload_ollama_models", fake_reload_fail)
 
     result = await manager.end_3d_generation()
@@ -431,11 +443,13 @@ def _setup_atomic_chat_resident(monkeypatch, manager):
 
     async def _fake_wait(*a, **k):
         return False
+
     monkeypatch.setattr(manager, "_wait_for_vram", _fake_wait)
     # Mock sync_resident_state so it doesn't overwrite our flags with live API results
 
     async def _fake_sync(*a, **k):
         pass
+
     monkeypatch.setattr(manager, "sync_resident_state", _fake_sync)
 
     async def fake_unload_ollama() -> list[str]:
@@ -457,9 +471,9 @@ async def test_begin_3d_generation_unloads_ollama_keeps_atomic_chat(monkeypatch)
 
     assert result["success"] is True
     assert manager._ollama_loaded is False, "Ollama should be marked unloaded"
-    assert (
-        manager._atomic_chat_loaded is True
-    ), "Atomic Chat should stay loaded (no unload API on native llama-server)"
+    assert manager._atomic_chat_loaded is True, (
+        "Atomic Chat should stay loaded (no unload API on native llama-server)"
+    )
     actions = [a["action"] for a in result["actions"]]
     assert "offload_backend_models" in actions
     offload = next(a for a in result["actions"] if a["action"] == "offload_backend_models")
@@ -494,16 +508,19 @@ async def test_begin_audio_analysis_unloads_ollama_keeps_atomic_chat(monkeypatch
 
     async def fake_vram_status() -> dict:
         return {"available": True, "free_mb": 1000, "total_mb": 8192}
+
     monkeypatch.setattr(manager, "get_vram_status", fake_vram_status)
     monkeypatch.setattr(manager, "_can_safely_offload", lambda: True)
 
     # Stub sync_resident_state so it doesn't overwrite our flags
     async def _fake_sync(*a, **k):
         pass
+
     monkeypatch.setattr(manager, "sync_resident_state", _fake_sync)
 
     async def _fake_wait(*a, **k):
         return False
+
     monkeypatch.setattr(manager, "_wait_for_vram", _fake_wait)
 
     async def fake_unload_ollama() -> list[str]:
@@ -621,6 +638,7 @@ async def test_begin_3d_generation_when_both_cannot_unload(monkeypatch):
 
     async def _fake_wait(*a, **k):
         return False
+
     monkeypatch.setattr(manager, "_wait_for_vram", _fake_wait)
     # Keep the flags we set (real sync would clear _ollama_loaded: Ollama
     # has no models loaded right now, which is not the scenario under test).
@@ -692,9 +710,7 @@ def _setup_switch(monkeypatch, manager, *, ollama_unloads, atomic_unloads):
 @pytest.mark.asyncio
 async def test_switch_to_ollama_keeps_atomic_chat_when_unload_returns_empty(monkeypatch):
     manager = vram_module.vram_manager
-    _setup_switch(
-        monkeypatch, manager, ollama_unloads=["gemma4:e2b-it-qat"], atomic_unloads=[]
-    )
+    _setup_switch(monkeypatch, manager, ollama_unloads=["gemma4:e2b-it-qat"], atomic_unloads=[])
 
     result = await manager.switch_backend_model("ollama", "llama3.1:8b")
 

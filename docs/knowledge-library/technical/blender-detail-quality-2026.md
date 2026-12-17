@@ -45,11 +45,13 @@ bpy.context.view_layer.objects.active = obj
 obj.select_set(True)
 
 # Enter Edit Mode for geometry cleanup
-bpy.ops.object.mode_set(mode='EDIT')
-bpy.ops.mesh.select_all(action='SELECT')
+bpy.ops.object.mode_set(mode="EDIT")
+bpy.ops.mesh.select_all(action="SELECT")
 
 # 1. Merge duplicate vertices (AI meshes often have split seams)
-bpy.ops.mesh.remove_doubles() if hasattr(bpy.ops.mesh, 'remove_doubles') else bpy.ops.mesh.merge_by_distance()
+bpy.ops.mesh.remove_doubles() if hasattr(
+    bpy.ops.mesh, "remove_doubles"
+) else bpy.ops.mesh.merge_by_distance()
 
 # 2. Delete loose debris (floating verts, zero-area faces)
 bpy.ops.mesh.delete_loose()
@@ -61,12 +63,12 @@ bpy.ops.mesh.dissolve_degenerate()
 bpy.ops.mesh.normals_make_consistent(inside=False)
 
 # Back to Object Mode
-bpy.ops.object.mode_set(mode='OBJECT')
+bpy.ops.object.mode_set(mode="OBJECT")
 
 # 5. Clear custom split normals (generators write these to fake smoothing;
 #    they fight every shading fix until removed)
 obj.data.use_auto_smooth = False
-if hasattr(obj.data, 'custom_split_normals_data'):
+if hasattr(obj.data, "custom_split_normals_data"):
     # Blender 5.x: clear via Object Data Properties → Geometry Data
     bpy.ops.mesh.customdata_custom_splitnormals_clear()
 
@@ -74,8 +76,8 @@ if hasattr(obj.data, 'custom_split_normals_data'):
 bpy.ops.object.shade_auto_smooth()
 # Tune angle: 20-25° for hard-surface, 30° default, 40° for organic
 for mod in obj.modifiers:
-    if mod.type == 'NODES' and 'Smooth by Angle' in mod.name:
-        mod['Angle'] = 0.436  # ~25 degrees in radians
+    if mod.type == "NODES" and "Smooth by Angle" in mod.name:
+        mod["Angle"] = 0.436  # ~25 degrees in radians
 ```
 
 **Verification:** Enable Face Orientation overlay — everything should be blue (outward). Red = inward faces; select and `Shift+N` or `Alt+N → Flip`.
@@ -92,20 +94,20 @@ import bpy
 obj = bpy.context.active_object
 
 # --- Bevel: round all sharp edges slightly ---
-bevel = obj.modifiers.new(name="Bevel", type='BEVEL')
-bevel.amount = 0.02          # meters — tune to object scale
-bevel.segments = 3           # 1 = chamfer, 3+ = rounded profile
-bevel.limit_method = 'ANGLE'
-bevel.angle_limit = 0.52     # ~30 degrees — only bevel sharp edges
+bevel = obj.modifiers.new(name="Bevel", type="BEVEL")
+bevel.amount = 0.02  # meters — tune to object scale
+bevel.segments = 3  # 1 = chamfer, 3+ = rounded profile
+bevel.limit_method = "ANGLE"
+bevel.angle_limit = 0.52  # ~30 degrees — only bevel sharp edges
 bevel.use_clamp_overlap = True
 bevel.harden_normals = True  # new bevel faces shade smoothly
 
 # --- Subdivision Surface: smooth the silhouette (organics only) ---
 # Skip for hard-surface props; use bevel instead.
-subdiv = obj.modifiers.new(name="Subdivision", type='SUBSURF')
-subdiv.levels = 1            # viewport
-subdiv.render_levels = 2     # render
-subdiv.subdivision_type = 'CATMULL_CLARK'
+subdiv = obj.modifiers.new(name="Subdivision", type="SUBSURF")
+subdiv.levels = 1  # viewport
+subdiv.render_levels = 2  # render
+subdiv.subdivision_type = "CATMULL_CLARK"
 
 # --- Weighted edge creases keep corners tight under subdivision ---
 # In Edit Mode: select edges → Shift+E → set crease 1.0 (fully sharp)
@@ -151,10 +153,19 @@ Principled BSDF  →  Material Output Surface
 ```python
 import bpy
 
-def assign_pbr_material(obj, base_color_tex=None, rough_tex=None,
-                        metal_tex=None, normal_tex=None, height_tex=None,
-                        base_color=(0.8, 0.8, 0.8, 1.0),
-                        roughness=0.5, metallic=0.0, normal_strength=1.0):
+
+def assign_pbr_material(
+    obj,
+    base_color_tex=None,
+    rough_tex=None,
+    metal_tex=None,
+    normal_tex=None,
+    height_tex=None,
+    base_color=(0.8, 0.8, 0.8, 1.0),
+    roughness=0.5,
+    metallic=0.0,
+    normal_strength=1.0,
+):
     mat = bpy.data.materials.new(name=f"PBR_{obj.name}")
     mat.use_nodes = True
     nodes = mat.node_tree.nodes
@@ -162,65 +173,65 @@ def assign_pbr_material(obj, base_color_tex=None, rough_tex=None,
 
     # Clear default nodes
     nodes.clear()
-    output = nodes.new('ShaderNodeOutputMaterial')
-    bsdf = nodes.new('ShaderNodeBsdfPrincipled')
+    output = nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nodes.new("ShaderNodeBsdfPrincipled")
     bsdf.location = (0, 0)
     output.location = (400, 0)
-    links.new(bsdf.outputs['BSDF'], output.inputs['Surface'])
+    links.new(bsdf.outputs["BSDF"], output.inputs["Surface"])
 
     # Base Color
     if base_color_tex:
-        tex = nodes.new('ShaderNodeTexImage')
+        tex = nodes.new("ShaderNodeTexImage")
         tex.image = bpy.data.images.load(base_color_tex)
-        tex.color_space = 'sRGB'
+        tex.color_space = "sRGB"
         tex.location = (-600, 300)
-        links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
+        links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     else:
-        bsdf.inputs['Base Color'].default_value = base_color
+        bsdf.inputs["Base Color"].default_value = base_color
 
     # Roughness
     if rough_tex:
-        tex = nodes.new('ShaderNodeTexImage')
+        tex = nodes.new("ShaderNodeTexImage")
         tex.image = bpy.data.images.load(rough_tex)
-        tex.color_space = 'Non-Color'
+        tex.color_space = "Non-Color"
         tex.location = (-600, 0)
-        links.new(tex.outputs['Color'], bsdf.inputs['Roughness'])
+        links.new(tex.outputs["Color"], bsdf.inputs["Roughness"])
     else:
-        bsdf.inputs['Roughness'].default_value = roughness
+        bsdf.inputs["Roughness"].default_value = roughness
 
     # Metallic
     if metal_tex:
-        tex = nodes.new('ShaderNodeTexImage')
+        tex = nodes.new("ShaderNodeTexImage")
         tex.image = bpy.data.images.load(metal_tex)
-        tex.color_space = 'Non-Color'
+        tex.color_space = "Non-Color"
         tex.location = (-600, -300)
-        links.new(tex.outputs['Color'], bsdf.inputs['Metallic'])
+        links.new(tex.outputs["Color"], bsdf.inputs["Metallic"])
     else:
-        bsdf.inputs['Metallic'].default_value = metallic
+        bsdf.inputs["Metallic"].default_value = metallic
 
     # Normal map (always through Normal Map node)
     if normal_tex:
-        tex = nodes.new('ShaderNodeTexImage')
+        tex = nodes.new("ShaderNodeTexImage")
         tex.image = bpy.data.images.load(normal_tex)
-        tex.color_space = 'Non-Color'
+        tex.color_space = "Non-Color"
         tex.location = (-600, -600)
-        nmap = nodes.new('ShaderNodeNormalMap')
+        nmap = nodes.new("ShaderNodeNormalMap")
         nmap.location = (-200, -600)
-        nmap.inputs['Strength'].default_value = normal_strength
-        links.new(tex.outputs['Color'], nmap.inputs['Color'])
-        links.new(nmap.outputs['Normal'], bsdf.inputs['Normal'])
+        nmap.inputs["Strength"].default_value = normal_strength
+        links.new(tex.outputs["Color"], nmap.inputs["Color"])
+        links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
 
     # Height → Bump (cheap micro-detail) or Displacement (real geometry)
     if height_tex:
-        tex = nodes.new('ShaderNodeTexImage')
+        tex = nodes.new("ShaderNodeTexImage")
         tex.image = bpy.data.images.load(height_tex)
-        tex.color_space = 'Non-Color'
+        tex.color_space = "Non-Color"
         tex.location = (-600, -900)
-        bump = nodes.new('ShaderNodeBump')
+        bump = nodes.new("ShaderNodeBump")
         bump.location = (-200, -900)
-        bump.inputs['Strength'].default_value = 0.02
-        links.new(tex.outputs['Color'], bump.inputs['Height'])
-        links.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
+        bump.inputs["Strength"].default_value = 0.02
+        links.new(tex.outputs["Color"], bump.inputs["Height"])
+        links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
     # Assign to object
     if obj.data.materials:
@@ -233,7 +244,8 @@ def assign_pbr_material(obj, base_color_tex=None, rough_tex=None,
 
 **Usage via MCP:**
 ```python
-blender_execute_blender_code(code="""
+blender_execute_blender_code(
+    code="""
 import bpy
 obj = bpy.data.objects["Boombox"]
 assign_pbr_material(
@@ -245,28 +257,29 @@ assign_pbr_material(
     height_tex="output/textures/boombox_height.png",
     roughness=0.4, metallic=0.9, normal_strength=1.2
 )
-""")
+"""
+)
 ```
 
 ### Iridescent / chrome / glass presets (music-video visual style)
 
 ```python
 # Iridescent chrome (thin-film layer on Principled BSDF)
-bsdf.inputs['Metallic'].default_value = 1.0
-bsdf.inputs['Roughness'].default_value = 0.05
-bsdf.inputs['Coat Weight'].default_value = 1.0      # clear coat = extra glossy layer
-bsdf.inputs['Coat Roughness'].default_value = 0.03
-bsdf.inputs['IOR'].default_value = 1.45
+bsdf.inputs["Metallic"].default_value = 1.0
+bsdf.inputs["Roughness"].default_value = 0.05
+bsdf.inputs["Coat Weight"].default_value = 1.0  # clear coat = extra glossy layer
+bsdf.inputs["Coat Roughness"].default_value = 0.03
+bsdf.inputs["IOR"].default_value = 1.45
 
 # Glass / crystal
-bsdf.inputs['Transmission'].default_value = 0.95
-bsdf.inputs['Roughness'].default_value = 0.02
-bsdf.inputs['IOR'].default_value = 1.5
-bsdf.inputs['Transmission Roughness'].default_value = 0.0
+bsdf.inputs["Transmission"].default_value = 0.95
+bsdf.inputs["Roughness"].default_value = 0.02
+bsdf.inputs["IOR"].default_value = 1.5
+bsdf.inputs["Transmission Roughness"].default_value = 0.0
 
 # Emissive glow (practical lights, LED walls)
-bsdf.inputs['Emission Color'].default_value = (1.0, 0.8, 0.2, 1.0)
-bsdf.inputs['Emission Strength'].default_value = 10.0
+bsdf.inputs["Emission Color"].default_value = (1.0, 0.8, 0.2, 1.0)
+bsdf.inputs["Emission Strength"].default_value = 10.0
 ```
 
 ---
@@ -291,26 +304,27 @@ All Area lights (soft panel = soft shadows). Point all three at the subject.
 import bpy
 from math import radians
 
+
 def setup_threepoint_lighting(subject_name="MainCharacter"):
     # Clear existing lights
-    bpy.ops.object.select_all(action='DESELECT')
+    bpy.ops.object.select_all(action="DESELECT")
     for o in bpy.data.objects:
-        if o.type == 'LIGHT':
+        if o.type == "LIGHT":
             o.select_set(True)
     bpy.ops.object.delete()
 
     def add_area_light(name, power, size, loc, rot):
-        bpy.ops.object.light_add(type='AREA', location=loc)
+        bpy.ops.object.light_add(type="AREA", location=loc)
         light = bpy.context.active_object
         light.name = name
         light.data.power = power
         light.data.size = size
         light.rotation_euler = (radians(rot[0]), radians(rot[1]), radians(rot[2]))
         # Point light at subject
-        constraint = light.constraints.new(type='TRACK_TO')
+        constraint = light.constraints.new(type="TRACK_TO")
         constraint.target = bpy.data.objects[subject_name]
-        constraint.track_axis = 'TRACK_NEGATIVE_Z'
-        constraint.up_axis = 'UP_Y'
+        constraint.track_axis = "TRACK_NEGATIVE_Z"
+        constraint.up_axis = "UP_Y"
         return light
 
     key = add_area_light("Key", 900, 1.5, (-4.2, -2, 2.8), (59, 0, -65))
@@ -324,6 +338,7 @@ def setup_threepoint_lighting(subject_name="MainCharacter"):
 ```python
 import bpy
 
+
 def setup_hdri_world(hdri_path, strength=1.0, rotation_z=0.0):
     world = bpy.context.scene.world
     world.use_nodes = True
@@ -331,20 +346,20 @@ def setup_hdri_world(hdri_path, strength=1.0, rotation_z=0.0):
     links = world.node_tree.links
     nodes.clear()
 
-    output = nodes.new('ShaderNodeOutputWorld')
-    bg = nodes.new('ShaderNodeBackground')
-    env = nodes.new('ShaderNodeTexEnvironment')
+    output = nodes.new("ShaderNodeOutputWorld")
+    bg = nodes.new("ShaderNodeBackground")
+    env = nodes.new("ShaderNodeTexEnvironment")
     env.image = bpy.data.images.load(hdri_path)
-    mapping = nodes.new('ShaderNodeMapping')
-    texcoord = nodes.new('ShaderNodeTexCoord')
+    mapping = nodes.new("ShaderNodeMapping")
+    texcoord = nodes.new("ShaderNodeTexCoord")
 
-    links.new(texcoord.outputs['Generated'], mapping.inputs['Vector'])
-    links.new(mapping.outputs['Vector'], env.inputs['Vector'])
-    links.new(env.outputs['Color'], bg.inputs['Color'])
-    links.new(bg.outputs['Background'], output.inputs['Surface'])
+    links.new(texcoord.outputs["Generated"], mapping.inputs["Vector"])
+    links.new(mapping.outputs["Vector"], env.inputs["Vector"])
+    links.new(env.outputs["Color"], bg.inputs["Color"])
+    links.new(bg.outputs["Background"], output.inputs["Surface"])
 
-    bg.inputs['Strength'].default_value = strength
-    mapping.inputs['Rotation'].default_value[2] = rotation_z
+    bg.inputs["Strength"].default_value = strength
+    mapping.inputs["Rotation"].default_value[2] = rotation_z
 
     # Optional: transparent background for compositing
     bpy.context.scene.render.film_transparent = True
@@ -354,6 +369,7 @@ def setup_hdri_world(hdri_path, strength=1.0, rotation_z=0.0):
 
 ```python
 import bpy
+
 
 def add_volumetric_cube(name="Volume", density=0.05, color=(1, 1, 1)):
     bpy.ops.mesh.primitive_cube_add(size=20, location=(0, 0, 0))
@@ -366,15 +382,15 @@ def add_volumetric_cube(name="Volume", density=0.05, color=(1, 1, 1)):
     links = mat.node_tree.links
     nodes.clear()
 
-    output = nodes.new('ShaderNodeOutputMaterial')
-    volume = nodes.new('ShaderNodeVolumePrincipled')
+    output = nodes.new("ShaderNodeOutputMaterial")
+    volume = nodes.new("ShaderNodeVolumePrincipled")
     volume.location = (0, 0)
     output.location = (300, 0)
-    links.new(volume.outputs['Volume'], output.inputs['Volume'])
+    links.new(volume.outputs["Volume"], output.inputs["Volume"])
 
-    volume.inputs['Density'].default_value = density
-    volume.inputs['Color'].default_value = (*color, 1.0)
-    volume.inputs['Anisotropy'].default_value = 0.0
+    volume.inputs["Density"].default_value = density
+    volume.inputs["Color"].default_value = (*color, 1.0)
+    volume.inputs["Anisotropy"].default_value = 0.0
 
     vol.data.materials.append(mat)
     return vol
@@ -395,47 +411,47 @@ scene = bpy.context.scene
 eevee = scene.eevee
 
 # --- Engine ---
-scene.render.engine = 'BLENDER_EEVEE_NEXT'
+scene.render.engine = "BLENDER_EEVEE_NEXT"
 
 # --- Sampling ---
-scene.eevee.taa_render_samples = 64       # 64 renders; 128 for final detail
+scene.eevee.taa_render_samples = 64  # 64 renders; 128 for final detail
 scene.eevee.taa_viewport_samples = 32
 
 # --- Raytracing (the detail maker) ---
-eevee.ray_tracing_method = 'SCREEN'       # Screen-Trace = reflections + GI
+eevee.ray_tracing_method = "SCREEN"  # Screen-Trace = reflections + GI
 opts = eevee.ray_tracing_options
-opts.resolution_scale = '1'               # '1' = full res (detail), '2' = half (speed)
-opts.screen_trace_quality = 0.5           # 0.25 default → 0.5 = sharper intersections
-opts.screen_trace_thickness = 0.1         # thinner = fewer missed thin surfaces
-opts.use_backface_hit = True              # reduces light leaking
+opts.resolution_scale = "1"  # '1' = full res (detail), '2' = half (speed)
+opts.screen_trace_quality = 0.5  # 0.25 default → 0.5 = sharper intersections
+opts.screen_trace_thickness = 0.1  # thinner = fewer missed thin surfaces
+opts.use_backface_hit = True  # reduces light leaking
 opts.use_denoise = True
-opts.denoise_spatial = True               # reuse neighbor pixels
-opts.denoise_temporal = False             # OFF for final renders (avoids color bias/blur)
+opts.denoise_spatial = True  # reuse neighbor pixels
+opts.denoise_temporal = False  # OFF for final renders (avoids color bias/blur)
 opts.denoise_bilateral = True
 
 # --- Fast GI (roughness > threshold uses this cheaper path) ---
 eevee.use_fast_gi = True
 eevee.fast_gi_quality = 0.5
-eevee.fast_gi_threshold = 0.5             # roughness above this → Fast GI
+eevee.fast_gi_threshold = 0.5  # roughness above this → Fast GI
 
 # --- Shadows ---
 eevee.use_shadows = True
-eevee.shadow_cube_size = '4096'           # per-light shadow map resolution
-eevee.shadow_cascade_size = '4096'
+eevee.shadow_cube_size = "4096"  # per-light shadow map resolution
+eevee.shadow_cascade_size = "4096"
 eevee.use_soft_shadows = True
 
 # --- Screen-space reflections / AO ---
 eevee.use_ssr = True
 eevee.use_ssr_refraction = True
 eevee.use_ssao = True
-eevee.use_gtao = True                     # ground-truth AO, better contact shadows
+eevee.use_gtao = True  # ground-truth AO, better contact shadows
 
 # --- Volumetrics ---
 eevee.use_volumetric_lighting = True
 
 # --- Denoising (final frames) ---
 scene.render.use_denoising = True
-scene.render.denoiser = 'OPENIMAGEDENOISE'
+scene.render.denoiser = "OPENIMAGEDENOISE"
 ```
 
 **Quality vs speed on GTX 1070 Ti:**
@@ -458,7 +474,7 @@ bpy.context.scene.camera = cam_obj
 cam_obj.location = (7, -7, 4)
 cam.rotation_euler = (1.1, 0, 0.78)
 
-cam.lens = 50                 # 35-85mm for music video; 50 = natural
+cam.lens = 50  # 35-85mm for music video; 50 = natural
 cam.sensor_width = 36
 
 # Depth of field — isolates subject, adds production value
@@ -474,8 +490,8 @@ scene.render.resolution_percentage = 100
 scene.render.fps = 24
 scene.frame_start = 1
 scene.frame_end = 240
-scene.render.image_settings.file_format = 'PNG'   # PNG for frames, FFMPEG for video
-scene.render.use_persistent_data = True           # reuse data between frames
+scene.render.image_settings.file_format = "PNG"  # PNG for frames, FFMPEG for video
+scene.render.use_persistent_data = True  # reuse data between frames
 ```
 
 ---
@@ -488,36 +504,37 @@ Copy this into `blender_execute_blender_code` — it takes an imported AI mesh a
 import bpy
 from math import radians
 
+
 def detail_pipeline(obj_name="MainCharacter"):
     obj = bpy.data.objects[obj_name]
     bpy.context.view_layer.objects.active = obj
 
     # 1. Cleanup
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.mesh.merge_by_distance()
     bpy.ops.mesh.delete_loose()
     bpy.ops.mesh.dissolve_degenerate()
     bpy.ops.mesh.normals_make_consistent(inside=False)
-    bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.ops.object.mode_set(mode="OBJECT")
     bpy.ops.mesh.customdata_custom_splitnormals_clear()
     bpy.ops.object.shade_auto_smooth()
 
     # 2. Bevel (hard-surface detail)
-    bevel = obj.modifiers.new(name="Bevel", type='BEVEL')
+    bevel = obj.modifiers.new(name="Bevel", type="BEVEL")
     bevel.amount = 0.015
     bevel.segments = 3
-    bevel.limit_method = 'ANGLE'
+    bevel.limit_method = "ANGLE"
     bevel.angle_limit = 0.52
     bevel.harden_normals = True
 
     # 3. EEVEE quality
     scene = bpy.context.scene
-    scene.render.engine = 'BLENDER_EEVEE_NEXT'
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
     eevee = scene.eevee
-    eevee.ray_tracing_method = 'SCREEN'
+    eevee.ray_tracing_method = "SCREEN"
     opts = eevee.ray_tracing_options
-    opts.resolution_scale = '1'
+    opts.resolution_scale = "1"
     opts.screen_trace_quality = 0.5
     opts.screen_trace_thickness = 0.1
     opts.use_backface_hit = True
@@ -529,26 +546,26 @@ def detail_pipeline(obj_name="MainCharacter"):
     eevee.use_ssao = True
     eevee.use_gtao = True
     eevee.use_shadows = True
-    eevee.shadow_cube_size = '2048'
+    eevee.shadow_cube_size = "2048"
 
     # 4. 3-point lighting (clears existing lights first)
-    bpy.ops.object.select_all(action='DESELECT')
+    bpy.ops.object.select_all(action="DESELECT")
     for o in bpy.data.objects:
-        if o.type == 'LIGHT':
+        if o.type == "LIGHT":
             o.select_set(True)
     bpy.ops.object.delete()
 
     def add_light(name, power, size, loc, rot):
-        bpy.ops.object.light_add(type='AREA', location=loc)
+        bpy.ops.object.light_add(type="AREA", location=loc)
         l = bpy.context.active_object
         l.name = name
         l.data.power = power
         l.data.size = size
         l.rotation_euler = (radians(rot[0]), radians(rot[1]), radians(rot[2]))
-        c = l.constraints.new(type='TRACK_TO')
+        c = l.constraints.new(type="TRACK_TO")
         c.target = obj
-        c.track_axis = 'TRACK_NEGATIVE_Z'
-        c.up_axis = 'UP_Y'
+        c.track_axis = "TRACK_NEGATIVE_Z"
+        c.up_axis = "UP_Y"
 
     add_light("Key", 900, 1.5, (-4.2, -2, 2.8), (59, 0, -65))
     add_light("Fill", 200, 3, (4.2, -3.2, 0.8), (81, 0, 53))
@@ -559,11 +576,13 @@ def detail_pipeline(obj_name="MainCharacter"):
 
 Call via MCP:
 ```python
-blender_execute_blender_code(code="""
+blender_execute_blender_code(
+    code="""
 import bpy
 result = detail_pipeline("Boombox")
 print(f"Detail pipeline applied to {result.name}")
-""")
+"""
+)
 ```
 
 ---

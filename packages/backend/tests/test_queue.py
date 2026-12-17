@@ -1,4 +1,5 @@
 """Regression tests for the job queue manager and processor fixes."""
+
 from __future__ import annotations
 
 import sys
@@ -37,9 +38,9 @@ async def queue() -> QueueManager:
     return manager
 
 
-def _make_job(job_type: JobType = JobType.IMAGE_GENERATION,
-              created_at: datetime | None = None,
-              **overrides) -> Job:
+def _make_job(
+    job_type: JobType = JobType.IMAGE_GENERATION, created_at: datetime | None = None, **overrides
+) -> Job:
     job = Job(job_type=job_type, status=JobStatus.QUEUED)
     if created_at is not None:
         job.created_at = created_at

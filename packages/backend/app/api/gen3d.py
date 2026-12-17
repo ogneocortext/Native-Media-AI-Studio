@@ -165,9 +165,7 @@ async def gen3d_ingest(body: Gen3DIngestRequest) -> dict:
 
     from ..services.gen3d.gen3d_service import gen3d_service
 
-    return await asyncio.to_thread(
-        gen3d_service.ingest_existing_glb, body.path, body.role
-    )
+    return await asyncio.to_thread(gen3d_service.ingest_existing_glb, body.path, body.role)
 
 
 def _sniff_image_type(head: bytes) -> str | None:

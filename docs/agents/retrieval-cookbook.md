@@ -69,6 +69,7 @@ embs = await embed_text_batch_concurrent(["a", "b", "c"], expected_dim=768)
 ```python
 import httpx
 
+
 async def search_docs(query: str, limit: int = 5) -> list[dict]:
     async with httpx.AsyncClient() as client:
         r = await client.post(

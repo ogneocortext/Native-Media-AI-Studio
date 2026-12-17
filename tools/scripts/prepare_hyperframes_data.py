@@ -1,5 +1,6 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Prepare HyperFrames data for Built This From A Dream."""
+
 import json
 import math
 import re
@@ -129,10 +130,20 @@ for f in range(total_frames):
     brilliance = min(1.0, e * 0.3 + (1.0 - beat_phase) * 0.15)
     air = min(1.0, e * 0.2 + (1.0 - beat_phase) * 0.1)
 
-    frames.append({
-        "time": round(t, 3),
-        "bands": [round(bass, 3), round(low_mid, 3), round(mid, 3), round(upper_mid, 3), round(presence, 3), round(brilliance, 3), round(air, 3)],
-    })
+    frames.append(
+        {
+            "time": round(t, 3),
+            "bands": [
+                round(bass, 3),
+                round(low_mid, 3),
+                round(mid, 3),
+                round(upper_mid, 3),
+                round(presence, 3),
+                round(brilliance, 3),
+                round(air, 3),
+            ],
+        }
+    )
 
 audio_data = {
     "fps": fps,

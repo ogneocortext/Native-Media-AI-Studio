@@ -15,18 +15,18 @@ from app.main import app
 @pytest_asyncio.fixture
 async def client():
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url='http://test') as ac:
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
         yield ac
 
 
 @pytest.mark.asyncio
 async def test_ping(client):
-    response = await client.get('/api/health/ping')
+    response = await client.get("/api/health/ping")
     assert response.status_code == 200
-    assert response.json()['status'] == 'ok'
+    assert response.json()["status"] == "ok"
 
 
 @pytest.mark.asyncio
 async def test_health_check(client):
-    response = await client.get('/api/health')
+    response = await client.get("/api/health")
     assert response.status_code == 200

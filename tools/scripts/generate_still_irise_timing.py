@@ -1,9 +1,12 @@
 """One-shot: convert the Still I Rise analysis JSON into a Remotion TimingContract module."""
+
 import json
 from pathlib import Path
 
 ROOT = Path(r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio")
-src = json.loads((ROOT / "output" / "test-still-i-rise-analysis.json").read_text(encoding="utf-8-sig"))
+src = json.loads(
+    (ROOT / "output" / "test-still-i-rise-analysis.json").read_text(encoding="utf-8-sig")
+)
 
 bpm = src["tempo_bpm"]
 duration = round(src["duration_seconds"], 2)
@@ -35,7 +38,7 @@ def beats_ts():
         strength = min(1.0, max(0.35, gap / med))
         out.append(
             f'    {{ time: {round(b, 3)}, drumType: "{drum}" as DrumType, '
-            f'energy: {round(strength, 2)}, isDownbeat: {"true" if is_downbeat(i) else "false"} }}'
+            f"energy: {round(strength, 2)}, isDownbeat: {'true' if is_downbeat(i) else 'false'} }}"
         )
     return ",\n".join(out)
 
@@ -74,7 +77,7 @@ def envelope():
     return ", ".join(str(round(v, 3)) for v in curve)
 
 
-body = f'''/**
+body = f"""/**
  * Still I Rise — TimingContract generated from the real backend analysis.
  *
  * Source: a Still I Rise analysis export under output/ (job 64ab7938)
@@ -106,9 +109,11 @@ export const STILL_I_RISE_TIMING: TimingContract = {{
   ],
   amplitudeEnvelope: [{envelope()}],
 }};
-'''
+"""
 
 out_dir = ROOT / "packages" / "video-editor" / "src" / "lib"
 out_dir.mkdir(parents=True, exist_ok=True)
 (out_dir / "stillIRiseTiming.ts").write_text(body, encoding="utf-8")
-print(f"Wrote {out_dir / 'stillIRiseTiming.ts'}: {len(beats)} beats, {len(sections)} sections, {len(curve)} curve pts, duration {duration}s @ {bpm} BPM")
+print(
+    f"Wrote {out_dir / 'stillIRiseTiming.ts'}: {len(beats)} beats, {len(sections)} sections, {len(curve)} curve pts, duration {duration}s @ {bpm} BPM"
+)

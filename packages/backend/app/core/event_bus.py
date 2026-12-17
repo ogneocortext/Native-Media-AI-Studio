@@ -34,6 +34,7 @@ T = TypeVar("T")
 
 class EventPriority(StrEnum):
     """Event priority for delivery ordering and client filtering"""
+
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"
@@ -42,6 +43,7 @@ class EventPriority(StrEnum):
 
 class EventCategory(StrEnum):
     """High-level event categories for filtering"""
+
     SYSTEM = "system"
     JOB = "job"
     HEALTH = "health"
@@ -55,6 +57,7 @@ class EventCategory(StrEnum):
 @dataclass
 class Event(Generic[T]):
     """Standardized event envelope"""
+
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     category: EventCategory = EventCategory.SYSTEM
     type: str = ""
@@ -68,12 +71,12 @@ class Event(Generic[T]):
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
         # Convert enum values to strings
-        if hasattr(self.category, 'value'):
-            d['category'] = self.category.value
-        if hasattr(self.priority, 'value'):
-            d['priority'] = self.priority.value
-        if hasattr(self.data, 'model_dump'):  # Pydantic model
-            d['data'] = self.data.model_dump(mode="json")
+        if hasattr(self.category, "value"):
+            d["category"] = self.category.value
+        if hasattr(self.priority, "value"):
+            d["priority"] = self.priority.value
+        if hasattr(self.data, "model_dump"):  # Pydantic model
+            d["data"] = self.data.model_dump(mode="json")
         return d
 
     def to_sse(self) -> dict[str, Any]:
@@ -89,9 +92,11 @@ class Event(Generic[T]):
 # Concrete Event Types (for type hints and documentation)
 # =============================================================================
 
+
 @dataclass
 class JobEventData:
     """Job status change event"""
+
     job_id: str
     job_type: str
     status: str
@@ -106,6 +111,7 @@ class JobEventData:
 @dataclass
 class HealthEventData:
     """System health change event"""
+
     status: str  # healthy|degraded|unhealthy
     overall: str  # healthy|degraded
     backend: str  # online|offline
@@ -115,6 +121,7 @@ class HealthEventData:
 @dataclass
 class ResourceEventData:
     """Resource threshold warning/critical"""
+
     resource_type: str  # memory|vram|disk
     level: str  # warning|critical
     message: str
@@ -127,6 +134,7 @@ class ResourceEventData:
 @dataclass
 class QueueEventData:
     """Queue statistics update"""
+
     queued: int
     running: int
     completed: int
@@ -137,6 +145,7 @@ class QueueEventData:
 @dataclass
 class AdapterEventData:
     """Adapter status change"""
+
     name: str
     status: str  # connected|disconnected|connecting|error
     adapter_type: str
@@ -147,6 +156,7 @@ class AdapterEventData:
 @dataclass
 class ProgressEventData:
     """Granular progress update for long-running operations"""
+
     job_id: str
     stage: str
     progress: float  # 0.0-1.0
@@ -157,6 +167,7 @@ class ProgressEventData:
 @dataclass
 class NotificationEventData:
     """User-facing notification"""
+
     title: str
     message: str
     level: str = "info"  # info|success|warning|error
@@ -167,6 +178,7 @@ class NotificationEventData:
 # =============================================================================
 # Event Bus Implementation
 # =============================================================================
+
 
 class EventBus:
     """
@@ -184,7 +196,9 @@ class EventBus:
         replay_max_age_ms: int = 300_000,  # 5 minutes
         max_subscribers: int = 100,
     ):
-        self._subscribers: dict[str, list[Callable[[Event], Awaitable[None]]]] = collections.defaultdict(list)
+        self._subscribers: dict[str, list[Callable[[Event], Awaitable[None]]]] = (
+            collections.defaultdict(list)
+        )
         self._wildcard_subscribers: list[Callable[[Event], Awaitable[None]]] = []
         self._replay_buffer: collections.deque = collections.deque(maxlen=max_replay)
         self._replay_max_age_ms = replay_max_age_ms
@@ -346,11 +360,13 @@ class EventBus:
         """Add event to replay buffer with timestamp for aging."""
         async with self._lock:
             self._event_counter += 1
-            self._replay_buffer.append({
-                "counter": self._event_counter,
-                "event": event.to_dict(),
-                "timestamp": time.monotonic() * 1000,
-            })
+            self._replay_buffer.append(
+                {
+                    "counter": self._event_counter,
+                    "event": event.to_dict(),
+                    "timestamp": time.monotonic() * 1000,
+                }
+            )
             self._evict_replay_buffer()
 
     def _evict_replay_buffer(self):
@@ -426,7 +442,9 @@ class EventBus:
             "job_update",
             asdict(job_data),
             category=EventCategory.JOB,
-            priority=EventPriority.HIGH if job_data.status in ("failed", "dead", "completed") else EventPriority.MEDIUM,
+            priority=EventPriority.HIGH
+            if job_data.status in ("failed", "dead", "completed")
+            else EventPriority.MEDIUM,
             source="queue_manager",
             tags=["job", job_data.job_type, job_data.status],
         )
@@ -519,11 +537,15 @@ class EventBus:
 
     async def send_job_update(self, job: Any):
         from ..models.job import Job, JobStatus
+
         if isinstance(job, Job):
             priority = (
-                EventPriority.URGENT if job.status in (JobStatus.FAILED, JobStatus.DEAD)
-                else EventPriority.HIGH if job.status in (JobStatus.COMPLETED, JobStatus.CANCELLED)
-                else EventPriority.MEDIUM if job.status == JobStatus.RUNNING
+                EventPriority.URGENT
+                if job.status in (JobStatus.FAILED, JobStatus.DEAD)
+                else EventPriority.HIGH
+                if job.status in (JobStatus.COMPLETED, JobStatus.CANCELLED)
+                else EventPriority.MEDIUM
+                if job.status == JobStatus.RUNNING
                 else EventPriority.LOW
             )
             await self.publish_simple(
@@ -533,7 +555,9 @@ class EventBus:
                 priority=priority,
             )
 
-    async def broadcast(self, type: str, data: dict[str, Any], priority: EventPriority = EventPriority.MEDIUM):
+    async def broadcast(
+        self, type: str, data: dict[str, Any], priority: EventPriority = EventPriority.MEDIUM
+    ):
         await self.publish_simple(type, data, category=EventCategory.SYSTEM, priority=priority)
 
 
@@ -548,49 +572,58 @@ event_bus = EventBus()
 # Helper Functions for Easy Publishing
 # =============================================================================
 
+
 async def emit_job_started(job_id: str, job_type: str, **kwargs):
-    await event_bus.emit_job_update(JobEventData(
-        job_id=job_id,
-        job_type=job_type,
-        status="running",
-        progress=0.0,
-        message="Job started",
-        started_at=datetime.now().isoformat(),
-    ))
+    await event_bus.emit_job_update(
+        JobEventData(
+            job_id=job_id,
+            job_type=job_type,
+            status="running",
+            progress=0.0,
+            message="Job started",
+            started_at=datetime.now().isoformat(),
+        )
+    )
 
 
 async def emit_job_progress(job_id: str, stage: str, progress: float, message: str, **details):
-    await event_bus.emit_progress(ProgressEventData(
-        job_id=job_id,
-        stage=stage,
-        progress=progress,
-        message=message,
-        details=details or None,
-    ))
+    await event_bus.emit_progress(
+        ProgressEventData(
+            job_id=job_id,
+            stage=stage,
+            progress=progress,
+            message=message,
+            details=details or None,
+        )
+    )
 
 
 async def emit_job_completed(job_id: str, job_type: str, output_path: str | None = None, **kwargs):
-    await event_bus.emit_job_update(JobEventData(
-        job_id=job_id,
-        job_type=job_type,
-        status="completed",
-        progress=1.0,
-        message="Job completed successfully",
-        output_path=output_path,
-        completed_at=datetime.now().isoformat(),
-    ))
+    await event_bus.emit_job_update(
+        JobEventData(
+            job_id=job_id,
+            job_type=job_type,
+            status="completed",
+            progress=1.0,
+            message="Job completed successfully",
+            output_path=output_path,
+            completed_at=datetime.now().isoformat(),
+        )
+    )
 
 
 async def emit_job_failed(job_id: str, job_type: str, error: str, **kwargs):
-    await event_bus.emit_job_update(JobEventData(
-        job_id=job_id,
-        job_type=job_type,
-        status="failed",
-        progress=0.0,
-        message="Job failed",
-        error=error,
-        completed_at=datetime.now().isoformat(),
-    ))
+    await event_bus.emit_job_update(
+        JobEventData(
+            job_id=job_id,
+            job_type=job_type,
+            status="failed",
+            progress=0.0,
+            message="Job failed",
+            error=error,
+            completed_at=datetime.now().isoformat(),
+        )
+    )
 
 
 async def emit_notification(
@@ -601,13 +634,15 @@ async def emit_notification(
     *,
     persistent: bool = False,
 ):
-    await event_bus.emit_notification(NotificationEventData(
-        title=title,
-        message=message,
-        level=level,
-        action=action,
-        persistent=persistent,
-    ))
+    await event_bus.emit_notification(
+        NotificationEventData(
+            title=title,
+            message=message,
+            level=level,
+            action=action,
+            persistent=persistent,
+        )
+    )
 
 
 async def notify_user(title: str, message: str, level: str = "info", action_url: str | None = None):

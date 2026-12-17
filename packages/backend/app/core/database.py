@@ -349,7 +349,7 @@ __all__ = [
     "release_connection",
     "run_db_sync",
     "safe_vacuum",
-# migrations
+    # migrations
     "_migrate_v1",
     "_migrate_v10",
     "_migrate_v11",

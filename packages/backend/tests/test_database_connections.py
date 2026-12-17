@@ -14,13 +14,13 @@ without bound:
 3. `journal_mode=WAL` was re-issued on every connection, even though it is a
    persistent, database-wide property.
 """
+
 import os
 import sqlite3
 import sys
 import time
 
-sys.path.insert(0, os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 
 def _database_module():
@@ -50,9 +50,7 @@ def test_safe_vacuum_reclaims_pages(tmp_path, monkeypatch):
     conn = database.get_connection()
     try:
         # Fill pages, then delete everything, exactly as the cleanup paths do.
-        conn.execute(
-            "CREATE TABLE IF NOT EXISTS filler (id INTEGER PRIMARY KEY, payload TEXT)"
-        )
+        conn.execute("CREATE TABLE IF NOT EXISTS filler (id INTEGER PRIMARY KEY, payload TEXT)")
         conn.executemany(
             "INSERT INTO filler (payload) VALUES (?)", [("x" * 4000,) for _ in range(700)]
         )
@@ -112,8 +110,7 @@ def test_cleanup_old_gpu_telemetry_vacuums_in_place(tmp_path, monkeypatch):
             "memory_used, memory_free, memory_percent, gpu_util, "
             "mem_controller_util, temperature_c, processes_json) "
             "VALUES (?, ?, 'GPU', 8192, 1, 1, 0.1, 1, 1, 40, ?)",
-            [(now_ms - 90 * 86_400_000 - i, "2026-01-01T00:00:00", "x" * 4000)
-             for i in range(700)],
+            [(now_ms - 90 * 86_400_000 - i, "2026-01-01T00:00:00", "x" * 4000) for i in range(700)],
         )
 
     before = db_file.stat().st_size
@@ -205,12 +202,8 @@ def test_checkpoint_wal_reclaims_wal_frames(tmp_path, monkeypatch):
 
     # Write some rows so there is something in the WAL to checkpoint.
     with database.get_db() as conn:
-        conn.execute(
-            "CREATE TABLE IF NOT EXISTS cp (id INTEGER PRIMARY KEY, payload TEXT)"
-        )
-        conn.executemany(
-            "INSERT INTO cp (payload) VALUES (?)", [("x" * 1000,) for _ in range(50)]
-        )
+        conn.execute("CREATE TABLE IF NOT EXISTS cp (id INTEGER PRIMARY KEY, payload TEXT)")
+        conn.executemany("INSERT INTO cp (payload) VALUES (?)", [("x" * 1000,) for _ in range(50)])
 
     result = database.checkpoint_wal()
     # TRUNCATE may return 0 if the WAL was already empty, but must not raise.

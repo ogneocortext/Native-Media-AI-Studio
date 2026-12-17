@@ -46,10 +46,7 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 _STYLE_TAGS_PATH = (
-    Path(__file__).resolve().parents[4]
-    / "docs"
-    / "knowledge-library"
-    / "suno-v6-style-tags.json"
+    Path(__file__).resolve().parents[4] / "docs" / "knowledge-library" / "suno-v6-style-tags.json"
 )
 
 # Core section tags the KB structure list does not carry; grounded in
@@ -134,9 +131,7 @@ _HINTS: dict[str, tuple[str, ...]] = {
         "(hook line -- short, chanted, repeatable)",
         "(hook line -- same line again, harder)",
     ),
-    "predrop": (
-        "(pre-drop line -- one short line, said like a warning)",
-    ),
+    "predrop": ("(pre-drop line -- one short line, said like a warning)",),
     "breakdown": (
         "(breakdown line -- the fewest words, longest vowels)",
         "(breakdown line -- let the last word ring)",
@@ -590,9 +585,7 @@ _validate_family_data()
 def _resolve(family_key: str, substyle: str | None) -> tuple[Family, Substyle | None, str]:
     fam = FAMILIES.get(family_key)
     if fam is None:
-        raise ValueError(
-            f"Unknown family '{family_key}'. Use one of {list(SUPPORTED_FAMILIES)}"
-        )
+        raise ValueError(f"Unknown family '{family_key}'. Use one of {list(SUPPORTED_FAMILIES)}")
     sub_key = (substyle or fam.default_substyle).strip().lower()
     if sub_key == fam.default_substyle:
         return fam, fam.substyles.get(sub_key), sub_key
@@ -612,9 +605,7 @@ def _title_from_theme(theme: str | None, fallback: str) -> str:
     return cleaned.title()[:_TITLE_LIMIT]
 
 
-def _render_scaffold(
-    sections: tuple[_Section, ...], solo_tag: str | None
-) -> str:
+def _render_scaffold(sections: tuple[_Section, ...], solo_tag: str | None) -> str:
     blocks: list[str] = []
     for tag, hint_key in sections:
         if tag == "{solo}":
@@ -659,14 +650,13 @@ def assemble_craft_prompt(
         vocal_key = "none"
     if vocal_key and vocal_key not in fam.vocals:
         raise ValueError(
-            f"Unknown vocal '{vocal}' for family '{family_key}'. "
-            f"Use one of {list(VOCAL_KEYS)}"
+            f"Unknown vocal '{vocal}' for family '{family_key}'. Use one of {list(VOCAL_KEYS)}"
         )
     vocal_tags = fam.vocals[vocal_key or fam.default_vocal]
     has_vocal = bool(vocal_tags)
 
-    core = (sub.core_tags if sub and sub.core_tags else fam.core_tags)
-    rhythm = (sub.rhythm_tags if sub and sub.rhythm_tags else fam.rhythm_tags)
+    core = sub.core_tags if sub and sub.core_tags else fam.core_tags
+    rhythm = sub.rhythm_tags if sub and sub.rhythm_tags else fam.rhythm_tags
     extra = sub.extra_tags if sub else ()
     ordered: list[str] = []
     for tag in (*core, *vocal_tags, *fam.instrument_tags, *rhythm, *fam.production_tags, *extra):
@@ -680,9 +670,9 @@ def assemble_craft_prompt(
     if sub:
         exclude_parts.extend(sub.exclude_extra)
 
-    solo = (sub.solo_tag if sub and sub.solo_tag else fam.solo_tag)
+    solo = sub.solo_tag if sub and sub.solo_tag else fam.solo_tag
     if has_vocal:
-        sections = (sub.sections_vocal if sub and sub.sections_vocal else fam.sections_vocal)
+        sections = sub.sections_vocal if sub and sub.sections_vocal else fam.sections_vocal
     else:
         sections = (
             sub.sections_instrumental

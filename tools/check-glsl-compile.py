@@ -155,9 +155,7 @@ SHADER_PRESETS_RE = re.compile(
 #   function outputGrade(strength: number) { return `...${strength}...`; }
 # Both are resolvable statically, so preset bodies are expanded before
 # compilation instead of being skipped.
-OKLCH_CONST_RE = re.compile(
-    r"const\s+OKLCH_TO_LINEAR_SRGB\s*=\s*`([^`]*)`"
-)
+OKLCH_CONST_RE = re.compile(r"const\s+OKLCH_TO_LINEAR_SRGB\s*=\s*`([^`]*)`")
 OUTPUT_GRADE_FN_RE = re.compile(
     r"function\s+outputGrade\(strength:\s*number\):\s*string\s*\{\s*return\s*`([^`]*)`"
 )
@@ -265,6 +263,7 @@ def prologue_for(prop: str) -> str:
 # Compilation
 # ---------------------------------------------------------------------------
 
+
 def compile_shader(
     compiler: Path | None,
     shader_source: str,
@@ -315,6 +314,7 @@ def compile_shader(
 # Main
 # ---------------------------------------------------------------------------
 
+
 def scan_files(changed: set[str] | None) -> list[Path]:
     """Return the .ts/.tsx files under packages/frontend/src to scan.
 
@@ -326,9 +326,7 @@ def scan_files(changed: set[str] | None) -> list[Path]:
         hits = []
         for name in changed:
             p = ROOT / name
-            if p.suffix.lower() in (".ts", ".tsx") and p.is_relative_to(
-                FRONTEND_SRC
-            ):
+            if p.suffix.lower() in (".ts", ".tsx") and p.is_relative_to(FRONTEND_SRC):
                 if p.exists():
                     hits.append(p)
         return sorted(hits)
@@ -349,24 +347,27 @@ def main() -> int:
             "compiler is not installed."
         ),
     )
+    parser.add_argument("--version", action="version", version=f"check-glsl-compile {__version__}")
     parser.add_argument(
-        "--version", action="version", version=f"check-glsl-compile {__version__}"
-    )
-    parser.add_argument(
-        "--json", action="store_true",
+        "--json",
+        action="store_true",
         help="machine-readable JSON report",
     )
     parser.add_argument(
-        "--save-json", metavar="PATH",
+        "--save-json",
+        metavar="PATH",
         help="write the JSON report to a file",
     )
     parser.add_argument(
-        "--changed", nargs="*", metavar="FILE",
+        "--changed",
+        nargs="*",
+        metavar="FILE",
         help="only scan these changed file names (e.g. the unpushed batch). "
         "Without this, every file under packages/frontend/src is scanned.",
     )
     parser.add_argument(
-        "--changed-from-file", metavar="PATH",
+        "--changed-from-file",
+        metavar="PATH",
         help="read changed file names from a file, one per line (used instead "
         "of --changed when the list is long enough to exceed the OS "
         "command-line limit); can be combined with --changed",
@@ -378,11 +379,14 @@ def main() -> int:
     if args.changed_from_file:
         try:
             from_file = {
-                line.strip() for line in Path(args.changed_from_file).read_text(
-                    encoding="utf-8").splitlines() if line.strip()
+                line.strip()
+                for line in Path(args.changed_from_file).read_text(encoding="utf-8").splitlines()
+                if line.strip()
             }
         except OSError as e:
-            print(f"could not read --changed-from-file {args.changed_from_file}: {e}", file=sys.stderr)
+            print(
+                f"could not read --changed-from-file {args.changed_from_file}: {e}", file=sys.stderr
+            )
             return 1
         changed = from_file if changed is None else changed | from_file
 
@@ -455,9 +459,7 @@ def main() -> int:
                 total_checked += 1
             shader_reports.append(entry)
 
-        file_reports.append(
-            {"file": rel, "shaders": shader_reports}
-        )
+        file_reports.append({"file": rel, "shaders": shader_reports})
 
     # ---- reporting ----
     if json_mode:
@@ -474,9 +476,7 @@ def main() -> int:
         }
         if args.save_json:
             try:
-                Path(args.save_json).write_text(
-                    json.dumps(report, indent=2), encoding="utf-8"
-                )
+                Path(args.save_json).write_text(json.dumps(report, indent=2), encoding="utf-8")
             except OSError as exc:
                 print(f"could not write {args.save_json}: {exc}", file=sys.stderr)
         if args.json:

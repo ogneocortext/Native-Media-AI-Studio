@@ -62,9 +62,7 @@ def test_verify_ace_bridge_startup_reaches_bridge(monkeypatch):
         calls.append(True)
         return dict(HEALTHY)
 
-    monkeypatch.setattr(
-        ace_bridge_mod.ace_bridge, "verify_bridge_integrity", fake_verify
-    )
+    monkeypatch.setattr(ace_bridge_mod.ace_bridge, "verify_bridge_integrity", fake_verify)
     recorder = _RecordingStructuredLogger()
     monkeypatch.setattr(single_instance, "structured_logger", recorder)
 
@@ -82,9 +80,7 @@ def test_verify_ace_bridge_startup_reports_broken_bridge(monkeypatch):
         calls.append(True)
         return {**HEALTHY, "valid": False, "issues": ["bridge config missing"]}
 
-    monkeypatch.setattr(
-        ace_bridge_mod.ace_bridge, "verify_bridge_integrity", fake_verify
-    )
+    monkeypatch.setattr(ace_bridge_mod.ace_bridge, "verify_bridge_integrity", fake_verify)
     recorder = _RecordingStructuredLogger()
     monkeypatch.setattr(single_instance, "structured_logger", recorder)
 

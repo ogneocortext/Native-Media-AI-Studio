@@ -45,6 +45,7 @@ Usage::
 
 Exit 0 = no flips (or all repaired with --fix), 1 = at least one flip.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -61,16 +62,50 @@ from _ioutil import CRLF, LF, UNKNOWN  # noqa: E402
 # skipped: `.gitattributes` marks those binary, and counting newlines in a 4 GB
 # .gguf would be absurd.
 TEXT_SUFFIXES = {
-    ".py", ".md", ".json", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs",
-    ".yml", ".yaml", ".toml", ".txt", ".ps1", ".psm1", ".go", ".rs", ".cs",
-    ".sh", ".css", ".scss", ".html", ".cfg", ".ini", ".sql", ".glsl",
-    ".vert", ".frag", ".comp", ".hlsl", ".shader", ".xml", ".csv",
+    ".py",
+    ".md",
+    ".json",
+    ".ts",
+    ".tsx",
+    ".js",
+    ".jsx",
+    ".mjs",
+    ".cjs",
+    ".yml",
+    ".yaml",
+    ".toml",
+    ".txt",
+    ".ps1",
+    ".psm1",
+    ".go",
+    ".rs",
+    ".cs",
+    ".sh",
+    ".css",
+    ".scss",
+    ".html",
+    ".cfg",
+    ".ini",
+    ".sql",
+    ".glsl",
+    ".vert",
+    ".frag",
+    ".comp",
+    ".hlsl",
+    ".shader",
+    ".xml",
+    ".csv",
 }
 
 # Generated or vendored trees where line endings are not ours to enforce.
 SKIP_PREFIXES = (
-    "node_modules/", "output/", "storage/", "venv/", ".venv/",
-    "huggingface_cache/", "third_party/",
+    "node_modules/",
+    "output/",
+    "storage/",
+    "venv/",
+    ".venv/",
+    "huggingface_cache/",
+    "third_party/",
 )
 
 # Below this many newlines a file's dominant style is not meaningful (a two-line
@@ -80,9 +115,7 @@ _MIN_NEWLINES = 4
 
 def git(*args: str, binary: bool = False):  # noqa: FBT002 - internal helper
     """Run git and return stdout as bytes/str, or None when the command fails."""
-    proc = subprocess.run(
-        ["git", *args], cwd=ROOT, capture_output=True, check=False
-    )
+    proc = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, check=False)
     if proc.returncode != 0:
         return None
     return proc.stdout if binary else proc.stdout.decode("utf-8", "replace")
@@ -166,7 +199,7 @@ def _split_lines(data: bytes) -> list[tuple[bytes, bytes]]:
             out.append((data[i:], b""))
             break
         if nl > i and data[nl - 1] == 0x0D:  # \r
-            out.append((data[i:nl - 1], b"\r\n"))
+            out.append((data[i : nl - 1], b"\r\n"))
         else:
             out.append((data[i:nl], b"\n"))
         i = nl + 1
@@ -206,10 +239,12 @@ def _same_content(disk: bytes, head: bytes) -> bool:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--staged", action="store_true",
-                    help="compare the index against HEAD instead of the working tree")
-    ap.add_argument("--fix", action="store_true",
-                    help="rewrite offenders to HEAD's dominant style")
+    ap.add_argument(
+        "--staged",
+        action="store_true",
+        help="compare the index against HEAD instead of the working tree",
+    )
+    ap.add_argument("--fix", action="store_true", help="rewrite offenders to HEAD's dominant style")
     args = ap.parse_args()
 
     files = [f for f in changed_files(staged=args.staged) if is_text(f)]

@@ -300,7 +300,13 @@ def _journal_append(entry: dict[str, Any]) -> None:
             _journal_starts_cache.add(str(entry.get("started_ts")))
 
 
-def _maybe_journal(name: str, start_ts: float, end_ts: float, events: list[tuple[float, str]], labels: dict[str, Any]) -> None:
+def _maybe_journal(
+    name: str,
+    start_ts: float,
+    end_ts: float,
+    events: list[tuple[float, str]],
+    labels: dict[str, Any],
+) -> None:
     """Append a journal line for a closed session not yet journaled."""
     started_iso = _iso(start_ts)
     with _journal_lock:
@@ -672,7 +678,9 @@ def _traffic_person(person: dict[str, Any], now: float, session_gap: float) -> d
 
     # Journal a closed, not-yet-journaled session (last request older than gap).
     if seconds_since > session_gap:
-        _maybe_journal(str(person.get("name", "")), session_start_ts, last_ts, session_events, labels)
+        _maybe_journal(
+            str(person.get("name", "")), session_start_ts, last_ts, session_events, labels
+        )
 
     entry = _base_fields(person)
     entry.update(

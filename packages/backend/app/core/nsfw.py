@@ -110,12 +110,7 @@ def hidden_paths() -> set[str]:
 def _outputs_rel(path: str | Path) -> str | None:
     """output/-relative posix path for an absolute path inside output/."""
     try:
-        return (
-            Path(path)
-            .resolve()
-            .relative_to(Path(config.output_dir).resolve())
-            .as_posix()
-        )
+        return Path(path).resolve().relative_to(Path(config.output_dir).resolve()).as_posix()
     except (OSError, ValueError):
         return None
 

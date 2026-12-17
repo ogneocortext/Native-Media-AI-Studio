@@ -1,4 +1,4 @@
-﻿"""Fix Hunyuan3D DiT safetensors saved with pre-v5 transformers key names.
+"""Fix Hunyuan3D DiT safetensors saved with pre-v5 transformers key names.
 
 The tencent/Hunyuan3D-2mini merged checkpoints store the DINOv2 conditioner
 in old naming (attention.attention.{query,key,value}, attention.output.dense,
@@ -56,10 +56,14 @@ def fix(path: str) -> None:
             nk = nk.replace(".mlp.weights_out.", ".mlp.down_proj.")
         out[nk] = v
 
-    stale = [k for k in out if ".attention.attention." in k or "weights_in" in k or "weights_out" in k]
+    stale = [
+        k for k in out if ".attention.attention." in k or "weights_in" in k or "weights_out" in k
+    ]
     assert not stale, f"unconverted keys remain: {stale[:5]}"
     save_file(out, path, metadata={"format": "pt"})
-    print(f"{path}: {len(sd)} -> {len(out)} tensors, attn renames={attn_fixed}, mlp splits={mlp_split}")
+    print(
+        f"{path}: {len(sd)} -> {len(out)} tensors, attn renames={attn_fixed}, mlp splits={mlp_split}"
+    )
 
 
 if __name__ == "__main__":

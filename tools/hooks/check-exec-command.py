@@ -76,9 +76,7 @@ GIT_COMMIT_RE = re.compile(r"\bgit\s+commit\b")
 # before a newline — the mangled multi-line message case. A closed quote before
 # the newline (separate statements) does not match. `--message` is the long form
 # of `-m` and gets mangled identically, so it is covered too.
-COMMIT_M_MULTILINE_RE = re.compile(
-    r"""(?:-m|--message)(?:\s+|=)\s*["'][^"'\n]*\n"""
-)
+COMMIT_M_MULTILINE_RE = re.compile(r"""(?:-m|--message)(?:\s+|=)\s*["'][^"'\n]*\n""")
 INLINE_SCRIPT_RE = re.compile(r"\b(?:python3?|node)\s+(?:-c|-e)\b")
 
 # Expandable here-string: `@"` as a standalone token at end-of-line AND a
@@ -132,7 +130,7 @@ REASONS = {
         "See docs/powershell-command-sheet.md §0."
     ),
     "expandable-herestring": (
-        "Expandable here-strings (@\"...\"@) expand backticks and $vars — "
+        'Expandable here-strings (@"..."@) expand backticks and $vars — '
         "they corrupt markdown/code file content. Use the write/edit tools "
         "for file content, or the literal @'...'@ form for shell text. "
         "See docs/powershell-command-sheet.md §9."
@@ -173,9 +171,7 @@ def _has_heredoc(command: str) -> bool:
                     if prev.isalnum() or prev in "_$":
                         # Glued to a word (a<<b bit-shift vs cat<<EOF): only
                         # treat it as a heredoc for UPPERCASE delimiters.
-                        word = re.match(
-                            r"<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)", command[i:]
-                        )
+                        word = re.match(r"<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)", command[i:])
                         delimiter = word.group(1) if word else ""
                         if not re.fullmatch(r"[A-Z_][A-Z0-9_]+", delimiter):
                             i += 1

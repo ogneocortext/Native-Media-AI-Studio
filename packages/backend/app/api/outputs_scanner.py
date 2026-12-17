@@ -35,13 +35,33 @@ _SIDECAR_IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")
 # matter which producer subdir it lands in (remotion, previews, videos,
 # stems, packages-output, ...). Quarantine holding pens are excluded by
 # prefix.
-_SCAN_EXCLUDE_DIRS = frozenset({
-    "agent-state", "audio_analysis", "beat_data",
-    "benchmarks", "cache", "fingerprints", "image-tests",
-    "interaction-audit", "kb-context-cache", "kb-embed-cache", "logs",
-    "metadata", "qa", "runtime", "scratch", "screenshots", "setup-env",
-    "structure", "tests", "thumbnails", "trash", "uploads", "workflows",
-})
+_SCAN_EXCLUDE_DIRS = frozenset(
+    {
+        "agent-state",
+        "audio_analysis",
+        "beat_data",
+        "benchmarks",
+        "cache",
+        "fingerprints",
+        "image-tests",
+        "interaction-audit",
+        "kb-context-cache",
+        "kb-embed-cache",
+        "logs",
+        "metadata",
+        "qa",
+        "runtime",
+        "scratch",
+        "screenshots",
+        "setup-env",
+        "structure",
+        "tests",
+        "thumbnails",
+        "trash",
+        "uploads",
+        "workflows",
+    }
+)
 
 # Frame-sequence dumps (frame_0001.png, f000123.png) are pipeline
 # intermediates, not library items — a 360-frame clip would flood the
@@ -354,9 +374,7 @@ _dimensions_cache: dict[tuple[str, int, int], tuple[int | None, int | None]] = {
 _dimensions_cache_lock = threading.Lock()
 
 
-def _image_dimensions(
-    file_path: Path, mtime_ns: int, size: int
-) -> tuple[int | None, int | None]:
+def _image_dimensions(file_path: Path, mtime_ns: int, size: int) -> tuple[int | None, int | None]:
     """Width/height from the image header only; (None, None) if unreadable."""
     key = (str(file_path), mtime_ns, size)
     with _dimensions_cache_lock:
@@ -434,9 +452,7 @@ def _scan_file(
     # Extract audio analysis fields from sidecar metadata. Videos count
     # too: their audio track yields duration/loudness/waveform, and the
     # watcher warm writes those keys for any file with an audio stream.
-    audio_fields = (
-        _extract_audio_fields(metadata) if file_type in ("audio", "video") else {}
-    )
+    audio_fields = _extract_audio_fields(metadata) if file_type in ("audio", "video") else {}
     width = height = None
     if file_type == "image":
         width, height = _image_dimensions(file_path, stat.st_mtime_ns, stat.st_size)
@@ -555,8 +571,7 @@ def _scan_comfyui_dir() -> list[OutputFile]:
         try:
             rel_parts = glb_file.relative_to(comfyui_output).parts[:-1]
             if any(
-                part in _SCAN_EXCLUDE_DIRS or part.startswith("quarantine")
-                for part in rel_parts
+                part in _SCAN_EXCLUDE_DIRS or part.startswith("quarantine") for part in rel_parts
             ):
                 continue
             stat = glb_file.stat()
@@ -707,9 +722,7 @@ async def _go_media_thumbnail(
             width=480,
         )
     except Exception as exc:
-        logger.debug(
-            "go-media thumbnail failed for %s, falling back: %s", video_path, exc
-        )
+        logger.debug("go-media thumbnail failed for %s, falling back: %s", video_path, exc)
         return None
     if not (cover_path.exists() and cover_path.stat().st_size > 1024):
         if cover_path.exists():

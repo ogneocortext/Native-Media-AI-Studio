@@ -17,6 +17,7 @@ coroutine **0** event-loop turns; the same subprocess via
 `asyncio.to_thread` gave it **497,212**. These tests assert the responsive
 side by running the real handlers.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -57,8 +58,10 @@ def test_cleanup_offloads_ollama_call_to_thread():
     async def fake_to_thread(func, *args, **kwargs):
         return fake_offload_result
 
-    with patch.object(asyncio, "to_thread", side_effect=fake_to_thread), \
-         patch("psutil.virtual_memory", return_value=MagicMock(percent=90)):
+    with (
+        patch.object(asyncio, "to_thread", side_effect=fake_to_thread),
+        patch("psutil.virtual_memory", return_value=MagicMock(percent=90)),
+    ):
         result = asyncio.run(monitor.cleanup_system_memory())
 
     # The offload function should have been invoked via to_thread
@@ -177,9 +180,11 @@ async def test_check_all_includes_vram_details():
             return [{"pid": 1234, "used_mb": 2048, "name": "python.exe", "kind": "compute"}]
         return fake_vram_result
 
-    with patch.object(asyncio, "to_thread", side_effect=fake_to_thread), \
-         patch("psutil.virtual_memory", return_value=MagicMock(percent=50)), \
-         patch("psutil.disk_usage", return_value=MagicMock(percent=50)):
+    with (
+        patch.object(asyncio, "to_thread", side_effect=fake_to_thread),
+        patch("psutil.virtual_memory", return_value=MagicMock(percent=50)),
+        patch("psutil.disk_usage", return_value=MagicMock(percent=50)),
+    ):
         warnings = await monitor.check_all()
 
     vram_warnings = [w for w in warnings if w.get("type") == "vram"]
@@ -361,10 +366,12 @@ async def test_ram_critical_cleanup_respects_cooldown():
 
     monitor.cleanup_system_memory = fake_cleanup  # type: ignore[assignment]
 
-    with patch.object(monitor, "check_memory", return_value=critical), \
-         patch.object(monitor, "check_disk", return_value=None), \
-         patch.object(monitor, "check_vram", return_value=None), \
-         patch.object(monitor, "broadcast_warnings", return_value=None):
+    with (
+        patch.object(monitor, "check_memory", return_value=critical),
+        patch.object(monitor, "check_disk", return_value=None),
+        patch.object(monitor, "check_vram", return_value=None),
+        patch.object(monitor, "broadcast_warnings", return_value=None),
+    ):
         await monitor.check_all()
         await monitor.check_all()
         await monitor.check_all()
@@ -414,9 +421,7 @@ async def test_persistent_warning_broadcasts_at_most_twice_per_episode():
         for _ in range(5):
             await monitor.broadcast_warnings([warning])
 
-    assert len(emitted) == 4, (
-        f"expected 2 broadcasts per episode x 2 episodes, got {len(emitted)}"
-    )
+    assert len(emitted) == 4, f"expected 2 broadcasts per episode x 2 episodes, got {len(emitted)}"
 
 
 @pytest.mark.asyncio
@@ -475,8 +480,10 @@ async def test_broadcast_cooldown_suppresses_repeats_within_five_minutes():
         emitted.append(data)
 
     clock = {"t": 1000.0}
-    with patch.object(resources_mod.event_bus, "emit_resource_warning", new=fake_emit), \
-            patch("time.time", lambda: clock["t"]):
+    with (
+        patch.object(resources_mod.event_bus, "emit_resource_warning", new=fake_emit),
+        patch("time.time", lambda: clock["t"]),
+    ):
         # First alert goes out.
         await monitor.broadcast_warnings([warning("memory", "warning", 85.0)])
         # 60s later, still above threshold: suppressed.
@@ -569,8 +576,10 @@ async def test_disk_hourly_cap_survives_a_restart(tmp_path):
         emitted.append(data)
 
     clock = {"t": 100_000.0}
-    with patch.object(resources_mod.event_bus, "emit_resource_warning", new=fake_emit), \
-            patch("time.time", lambda: clock["t"]):
+    with (
+        patch.object(resources_mod.event_bus, "emit_resource_warning", new=fake_emit),
+        patch("time.time", lambda: clock["t"]),
+    ):
         first = ResourceMonitor(state_path=state)
         await first.broadcast_warnings([_disk_warning("warning", 87.0)])
         clock["t"] += 600.0
@@ -600,8 +609,10 @@ async def test_disk_critical_escalation_breaks_the_cap_once(tmp_path):
         emitted.append(data)
 
     clock = {"t": 200_000.0}
-    with patch.object(resources_mod.event_bus, "emit_resource_warning", new=fake_emit), \
-            patch("time.time", lambda: clock["t"]):
+    with (
+        patch.object(resources_mod.event_bus, "emit_resource_warning", new=fake_emit),
+        patch("time.time", lambda: clock["t"]),
+    ):
         monitor = ResourceMonitor(state_path=state)
         await monitor.broadcast_warnings([_disk_warning("warning", 87.0)])
         clock["t"] += 60.0
@@ -611,7 +622,5 @@ async def test_disk_critical_escalation_breaks_the_cap_once(tmp_path):
         clock["t"] += 60.0
         await monitor.broadcast_warnings([_disk_warning("warning", 90.0)])
 
-    assert len(emitted) == 2, (
-        f"expected warning + one critical breakthrough, got {len(emitted)}"
-    )
+    assert len(emitted) == 2, f"expected warning + one critical breakthrough, got {len(emitted)}"
     assert emitted[1].level == "critical"

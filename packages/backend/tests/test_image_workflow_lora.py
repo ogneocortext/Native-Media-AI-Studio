@@ -38,11 +38,17 @@ class TestNoLoraGraphUnchanged:
     def test_no_lora_loader_node(self, ckpt_name: str):
         adapter = _adapter()
         wf = adapter._build_workflow(
-            "a cat", "", 20, 6.0, 768, 512, 42, "euler", ckpt_name=ckpt_name,
+            "a cat",
+            "",
+            20,
+            6.0,
+            768,
+            512,
+            42,
+            "euler",
+            ckpt_name=ckpt_name,
         )
-        assert not any(
-            n["class_type"] == "LoraLoader" for n in wf["prompt"].values()
-        )
+        assert not any(n["class_type"] == "LoraLoader" for n in wf["prompt"].values())
 
     @pytest.mark.parametrize(
         "ckpt_name",
@@ -55,11 +61,28 @@ class TestNoLoraGraphUnchanged:
     def test_explicit_empty_matches_default(self, ckpt_name: str):
         adapter = _adapter()
         default = adapter._build_workflow(
-            "a cat", "", 20, 6.0, 768, 512, 42, "euler", ckpt_name=ckpt_name,
+            "a cat",
+            "",
+            20,
+            6.0,
+            768,
+            512,
+            42,
+            "euler",
+            ckpt_name=ckpt_name,
         )
         explicit = adapter._build_workflow(
-            "a cat", "", 20, 6.0, 768, 512, 42, "euler",
-            ckpt_name=ckpt_name, lora_name="", lora_strength=1.0,
+            "a cat",
+            "",
+            20,
+            6.0,
+            768,
+            512,
+            42,
+            "euler",
+            ckpt_name=ckpt_name,
+            lora_name="",
+            lora_strength=1.0,
         )
         assert default == explicit
 
@@ -68,9 +91,17 @@ class TestSafetensorsLora:
     def test_lora_loader_wired_model_and_clip_vae_untouched(self):
         adapter = _adapter()
         wf = adapter._build_workflow(
-            "a cat", "blurry", 20, 6.0, 768, 512, 42, "euler",
+            "a cat",
+            "blurry",
+            20,
+            6.0,
+            768,
+            512,
+            42,
+            "euler",
             ckpt_name="Illustrious-XL-v2.0.safetensors",
-            lora_name=LORA, lora_strength=0.8,
+            lora_name=LORA,
+            lora_strength=0.8,
         )
         nodes = wf["prompt"]
         lora = _by_type(nodes, "LoraLoader")
@@ -93,9 +124,17 @@ class TestFluxGgufLora:
     def test_lora_loader_wired_unet_and_dual_clip(self):
         adapter = _adapter()
         wf = adapter._build_workflow(
-            "a cat", "", 20, 1.0, 768, 512, 42, "euler",
+            "a cat",
+            "",
+            20,
+            1.0,
+            768,
+            512,
+            42,
+            "euler",
             ckpt_name="flux1-dev-Q4_0.gguf",
-            lora_name=LORA, lora_strength=0.7,
+            lora_name=LORA,
+            lora_strength=0.7,
         )
         nodes = wf["prompt"]
         lora = _by_type(nodes, "LoraLoader")
@@ -117,9 +156,17 @@ class TestSd35GgufLora:
     def test_model_sampling_wraps_lora_output(self):
         adapter = _adapter()
         wf = adapter._build_workflow(
-            "a cat", "", 8, 2.0, 768, 512, 42, "euler",
+            "a cat",
+            "",
+            8,
+            2.0,
+            768,
+            512,
+            42,
+            "euler",
             ckpt_name="sd3.5_large_turbo-Q4_0.gguf",
-            lora_name=LORA, lora_strength=1.2,
+            lora_name=LORA,
+            lora_strength=1.2,
         )
         nodes = wf["prompt"]
         lora = _by_type(nodes, "LoraLoader")
@@ -139,7 +186,9 @@ class TestSd35GgufLora:
 class TestRequestModel:
     def test_adapter_params_carry_lora_when_set(self):
         req = ImageGenerationRequest(
-            prompt="a cat", lora_name=LORA, lora_strength=0.8,
+            prompt="a cat",
+            lora_name=LORA,
+            lora_strength=0.8,
         )
         params = req.to_adapter_params()
         assert params["lora_name"] == LORA
@@ -150,7 +199,8 @@ class TestRequestModel:
         # selected checkpoint must survive this conversion (T-PLT-154: the
         # page's Queue button sent it under a key the request model drops).
         req = ImageGenerationRequest(
-            prompt="a cat", ckpt_name="Illustrious-XL-v2.0.safetensors",
+            prompt="a cat",
+            ckpt_name="Illustrious-XL-v2.0.safetensors",
         )
         params = req.to_adapter_params()
         assert params["ckpt_name"] == "Illustrious-XL-v2.0.safetensors"
@@ -164,5 +214,7 @@ class TestRequestModel:
     def test_strength_out_of_range_rejected(self):
         with pytest.raises(ValidationError):
             ImageGenerationRequest(
-                prompt="a cat", lora_name=LORA, lora_strength=2.5,
+                prompt="a cat",
+                lora_name=LORA,
+                lora_strength=2.5,
             )

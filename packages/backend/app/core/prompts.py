@@ -211,7 +211,9 @@ def save_prompt_version(entry: dict) -> dict:
             ),
         )
     return {
-        "id": pid, "track_filename": track, "section": section,
+        "id": pid,
+        "track_filename": track,
+        "section": section,
         "section_index": _section_index(entry),
         "prompt": entry.get("prompt", ""),
         "negative_prompt": entry.get("negative_prompt", ""),
@@ -228,14 +230,20 @@ def save_prompt_version(entry: dict) -> dict:
 
 def _history_row_to_dict(r: sqlite3.Row) -> dict:
     return {
-        "id": r["id"], "track_filename": r["track_filename"],
-        "section": r["section"], "section_index": r["section_index"],
-        "prompt": r["prompt"], "negative_prompt": r["negative_prompt"],
-        "parent_id": r["parent_id"], "version": r["version"],
-        "action": r["action"], "repair_reason": r["repair_reason"],
+        "id": r["id"],
+        "track_filename": r["track_filename"],
+        "section": r["section"],
+        "section_index": r["section_index"],
+        "prompt": r["prompt"],
+        "negative_prompt": r["negative_prompt"],
+        "parent_id": r["parent_id"],
+        "version": r["version"],
+        "action": r["action"],
+        "repair_reason": r["repair_reason"],
         "failure_notes": r["failure_notes"],
         "generation_params": _safe_json_loads(r["generation_params"], {}),
-        "outcome": r["outcome"], "created_at": r["created_at"],
+        "outcome": r["outcome"],
+        "created_at": r["created_at"],
     }
 
 

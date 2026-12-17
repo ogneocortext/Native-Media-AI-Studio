@@ -20,6 +20,7 @@ Usage:
 
 Runs interactively when invoked without flags. Standard library only.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -44,8 +45,7 @@ BASE = REPO / "docs" / "knowledge-library"
 INDEX = BASE / "index.md"
 TRACKER = BASE / "knowledge-tracker.md"
 LOG = BASE / "log.md"
-SKIP = ("index.md", "README.md", "_schema.md", "log.md",
-        "knowledge-tracker.md")
+SKIP = ("index.md", "README.md", "_schema.md", "log.md", "knowledge-tracker.md")
 
 CATEGORIES = {
     "1": ("production", "Production Pipeline"),
@@ -82,8 +82,7 @@ def find_doc_path(stem: str) -> Path | None:
     return None
 
 
-PAGE_TYPES = ("concept", "entity", "source", "comparison",
-              "synthesis", "tracker", "index")
+PAGE_TYPES = ("concept", "entity", "source", "comparison", "synthesis", "tracker", "index")
 
 CSSCLASS_BY_CATEGORY = {
     "production": "production-guide",
@@ -166,14 +165,58 @@ def suggest_type_from_title(title: str) -> str | None:
 # generic doc-nouns are excluded so "guide"/"2026" don't create phantom
 # matches between unrelated documents.
 _LINK_STOPWORDS = {
-    "the", "and", "for", "with", "from", "that", "this", "are", "was",
-    "were", "has", "have", "had", "not", "but", "all", "can", "will",
-    "one", "our", "out", "its", "into", "over", "under", "guide",
-    "guides", "documentation", "docs", "notes", "note", "overview",
-    "introduction", "reference", "references", "handbook", "analysis",
-    "technique", "techniques", "implementation", "best", "practice",
-    "practices", "current", "modern", "complete", "comprehensive",
-    "system", "systems", "management", "workflow", "workflows",
+    "the",
+    "and",
+    "for",
+    "with",
+    "from",
+    "that",
+    "this",
+    "are",
+    "was",
+    "were",
+    "has",
+    "have",
+    "had",
+    "not",
+    "but",
+    "all",
+    "can",
+    "will",
+    "one",
+    "our",
+    "out",
+    "its",
+    "into",
+    "over",
+    "under",
+    "guide",
+    "guides",
+    "documentation",
+    "docs",
+    "notes",
+    "note",
+    "overview",
+    "introduction",
+    "reference",
+    "references",
+    "handbook",
+    "analysis",
+    "technique",
+    "techniques",
+    "implementation",
+    "best",
+    "practice",
+    "practices",
+    "current",
+    "modern",
+    "complete",
+    "comprehensive",
+    "system",
+    "systems",
+    "management",
+    "workflow",
+    "workflows",
 }
 
 # Minimum score for a candidate to be suggested at all, and the higher
@@ -188,16 +231,22 @@ MAX_BACKLINKS = 3
 def _link_tokens(text: str) -> set[str]:
     """Significant lowercase tokens (len>=4, non-stopword, non-year)."""
     return {
-        t for t in re.findall(r"[a-z0-9]+", text.lower())
+        t
+        for t in re.findall(r"[a-z0-9]+", text.lower())
         if len(t) >= 4 and t not in _LINK_STOPWORDS and not t.isdigit()
     }
 
 
-def find_related_docs(category: str, ptype: str, cross_tags: list[str],
-                      title: str = "", aliases: list[str] | None = None,
-                      slug: str = "", limit: int = 5,
-                      exclude: str = ""
-                      ) -> list[tuple[str, str, str, int]]:
+def find_related_docs(
+    category: str,
+    ptype: str,
+    cross_tags: list[str],
+    title: str = "",
+    aliases: list[str] | None = None,
+    slug: str = "",
+    limit: int = 5,
+    exclude: str = "",
+) -> list[tuple[str, str, str, int]]:
     """Find existing library docs related to a new document.
 
     Scoring (link-prediction style — category alone never qualifies):
@@ -208,9 +257,7 @@ def find_related_docs(category: str, ptype: str, cross_tags: list[str],
     signal. Returns up to `limit` tuples of
     (doc_name, display_alias, suggested_relation, score).
     """
-    new_tokens = _link_tokens(" ".join(
-        [title, slug, *(aliases or []), *cross_tags]
-    ))
+    new_tokens = _link_tokens(" ".join([title, slug, *(aliases or []), *cross_tags]))
     new_tags = set(cross_tags)
     related: list[tuple[int, str, str, str]] = []
     for path in iter_doc_paths():
@@ -245,9 +292,9 @@ def find_related_docs(category: str, ptype: str, cross_tags: list[str],
         # Body mentions only count for compound tags (contain '-'): a
         # single word like "blender" appears in dozens of unrelated docs.
         body_hits = sum(
-            1 for t in new_tags - set(doc_tags)
-            if "-" in t and re.search(
-                rf"(?<![A-Za-z0-9]){re.escape(t)}(?![A-Za-z0-9])", text)
+            1
+            for t in new_tags - set(doc_tags)
+            if "-" in t and re.search(rf"(?<![A-Za-z0-9]){re.escape(t)}(?![A-Za-z0-9])", text)
         )
         score += 4 * body_hits
         # Title/filename/alias token overlap — the topical signal.
@@ -259,9 +306,7 @@ def find_related_docs(category: str, ptype: str, cross_tags: list[str],
             doc_tokens |= _link_tokens(a)
         shared = new_tokens & doc_tokens
         score += min(6, 2 * len(shared))
-        has_topic_signal = (
-            bool(new_tags & set(doc_tags)) or bool(body_hits) or bool(shared)
-        )
+        has_topic_signal = bool(new_tags & set(doc_tags)) or bool(body_hits) or bool(shared)
         if not has_topic_signal:
             continue
         score += 1 if doc_category == category else 0
@@ -274,8 +319,10 @@ def find_related_docs(category: str, ptype: str, cross_tags: list[str],
         display = name.removesuffix(".md")
         related.append((score, name, display, relation))
     related.sort(key=lambda x: (-x[0], x[1]))
-    return [(name.removesuffix(".md"), display, relation, score)
-            for score, name, display, relation in related[:limit]]
+    return [
+        (name.removesuffix(".md"), display, relation, score)
+        for score, name, display, relation in related[:limit]
+    ]
 
 
 def _infer_relation(doc_type: str, ptype: str) -> str:
@@ -333,8 +380,9 @@ def write_file(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
-def build_frontmatter(category: str, ptype: str, title: str, aliases: list[str],
-                        cross_tags: list[str]) -> str:
+def build_frontmatter(
+    category: str, ptype: str, title: str, aliases: list[str], cross_tags: list[str]
+) -> str:
     alias_lines = "\n".join(f"  - {a}" for a in aliases)
     tag_lines = "\n".join(f"  - {t}" for t in [category, *cross_tags])
     cssclass = CSSCLASS_BY_CATEGORY[category]
@@ -349,14 +397,16 @@ def build_frontmatter(category: str, ptype: str, title: str, aliases: list[str],
     )
 
 
-def body_template(title: str, related_docs: list[tuple[str, str, str, int]] | None = None
-                   ) -> str:
+def body_template(title: str, related_docs: list[tuple[str, str, str, int]] | None = None) -> str:
     related_lines = ""
     if related_docs:
-        related_lines = "\n".join(
-            f"- [[{name}|{display}]] {relation}"
-            for name, display, relation, _score in related_docs
-        ) + "\n"
+        related_lines = (
+            "\n".join(
+                f"- [[{name}|{display}]] {relation}"
+                for name, display, relation, _score in related_docs
+            )
+            + "\n"
+        )
     else:
         related_lines = (
             "Add typed wiki-links to related documents (see _schema.md §3):\n"
@@ -405,9 +455,7 @@ def _find_section(text: str, heading_prefix: str) -> re.Match:
     )
     m = pattern.search(text)
     if not m:
-        raise SystemExit(
-            f"Could not find a section starting with '{heading_prefix}'"
-        )
+        raise SystemExit(f"Could not find a section starting with '{heading_prefix}'")
     return m
 
 
@@ -435,11 +483,7 @@ def insert_in_tracker(name: str, category: str) -> None:
     counter = re.search(r"\((\d+)/(\d+)", head_line)
     if counter:
         n = int(counter.group(1)) + 1
-        head_line = (
-            head_line[: counter.start()]
-            + f"({n}/{n}"
-            + head_line[counter.end() :]
-        )
+        head_line = head_line[: counter.start()] + f"({n}/{n}" + head_line[counter.end() :]
 
     # The tracker identifies documents by their filename, extension included —
     # that is what validate-knowledge-tags.py matches on.
@@ -459,18 +503,12 @@ def bump_index_counts(category: str, cross_tags: list[str]) -> None:
     """
     text = read_file(INDEX)
     for tag in [category, *cross_tags]:
-        pattern = re.compile(
-            rf"(\| `#{re.escape(tag)}/?\*?` \|[^|]*\| )(\d+)( documents? \|)"
-        )
+        pattern = re.compile(rf"(\| `#{re.escape(tag)}/?\*?` \|[^|]*\| )(\d+)( documents? \|)")
         m = pattern.search(text)
         if not m:
             continue
         text = (
-            text[: m.start()]
-            + m.group(1)
-            + str(int(m.group(2)) + 1)
-            + m.group(3)
-            + text[m.end() :]
+            text[: m.start()] + m.group(1) + str(int(m.group(2)) + 1) + m.group(3) + text[m.end() :]
         )
     write_file(INDEX, text)
 
@@ -484,7 +522,7 @@ def append_to_log(name: str, category: str) -> None:
         # Append under today's existing heading.
         idx = text.index(heading)
         # Find end of this section (next "## " heading or EOF).
-        rest = text[idx + len(heading):]
+        rest = text[idx + len(heading) :]
         m = re.search(r"\n## ", rest)
         end = idx + len(heading) + (m.start() if m else len(rest))
         entry = f"- Added `docs/knowledge-library/{name}` → `#{category}`\n"
@@ -519,7 +557,7 @@ def _insert_backlink(doc_path: Path, new_name: str, new_title: str) -> None:
     if m:
         # Add link after the "## Related\n" heading (skip placeholder text).
         new_section = m.group(1) + link_line + m.group(2)
-        text = text[:m.start()] + new_section + text[m.end():]
+        text = text[: m.start()] + new_section + text[m.end() :]
     else:
         # No Related section — append one before the closing --- if present, else at end.
         if text.rstrip().endswith("---"):
@@ -532,6 +570,7 @@ def _insert_backlink(doc_path: Path, new_name: str, new_title: str) -> None:
 def run_validator() -> int:
     """Run validate-knowledge-tags.py and return its exit code."""
     import subprocess
+
     result = subprocess.run(
         [sys.executable, str(REPO / "tools" / "validate-knowledge-tags.py")],
         cwd=REPO,
@@ -544,18 +583,30 @@ def main(argv: list[str] | None = None) -> int:
         description="Scaffold a new knowledge-library document (KB schema §7).",
     )
     parser.add_argument("-t", "--title", help="Document title (human-readable)")
-    parser.add_argument("-c", "--category", choices=CATEGORY_SLUGS,
-                        help="Primary category (e.g. technical, production)")
-    parser.add_argument("-T", "--type", choices=PAGE_TYPES,
-                        help="Page type (concept/entity/source/comparison/synthesis/tracker/index)")
-    parser.add_argument("-a", "--alias", action="append", default=[],
-                        help="Alias (can repeat)")
-    parser.add_argument("-x", "--cross-tag", action="append", default=[],
-                        help="Cross-cutting tag (can repeat)")
-    parser.add_argument("--no-auto-links", action="store_true",
-                        help="Skip inserting auto-suggested related-doc links")
-    parser.add_argument("--no-validate", action="store_true",
-                        help="Skip running validate-knowledge-tags.py")
+    parser.add_argument(
+        "-c",
+        "--category",
+        choices=CATEGORY_SLUGS,
+        help="Primary category (e.g. technical, production)",
+    )
+    parser.add_argument(
+        "-T",
+        "--type",
+        choices=PAGE_TYPES,
+        help="Page type (concept/entity/source/comparison/synthesis/tracker/index)",
+    )
+    parser.add_argument("-a", "--alias", action="append", default=[], help="Alias (can repeat)")
+    parser.add_argument(
+        "-x", "--cross-tag", action="append", default=[], help="Cross-cutting tag (can repeat)"
+    )
+    parser.add_argument(
+        "--no-auto-links",
+        action="store_true",
+        help="Skip inserting auto-suggested related-doc links",
+    )
+    parser.add_argument(
+        "--no-validate", action="store_true", help="Skip running validate-knowledge-tags.py"
+    )
     args = parser.parse_args(argv)
 
     title = args.title or prompt("Document title")
@@ -597,8 +648,12 @@ def main(argv: list[str] | None = None) -> int:
     related_docs: list[tuple[str, str, str, int]] = []
     if not args.no_auto_links:
         related_docs = find_related_docs(
-            category, ptype, cross_tags,
-            title=title, aliases=aliases, slug=target.stem,
+            category,
+            ptype,
+            cross_tags,
+            title=title,
+            aliases=aliases,
+            slug=target.stem,
             exclude=target.stem,
         )
         if related_docs:

@@ -118,9 +118,12 @@ CHECKS = [
     # only check that stops it coming back. Re-baseline deliberately:
     #   python tools/report-nesting.py --write-baseline \
     #       tools/nesting-baseline.json packages/backend/app
-    ("nesting", "report-nesting.py",
-     ["--baseline", "tools/nesting-baseline.json", "packages/backend/app"],
-     False),
+    (
+        "nesting",
+        "report-nesting.py",
+        ["--baseline", "tools/nesting-baseline.json", "packages/backend/app"],
+        False,
+    ),
     # DB + secrets + staging guards: cheap scans for failure modes the
     # content checks cannot see (corrupt backups, leaked keys, scratch
     # files swept up by `git add -A`).
@@ -173,8 +176,11 @@ _MAX_WORKERS = 6
 def _kill_tree(proc):
     """Kill the child and anything it spawned."""
     try:
-        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)],
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(
+            ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
     except OSError:
         pass
     try:
@@ -202,8 +208,10 @@ def run(label, script, args, *, timeout=None, stream=True, out_file=None):
     start = time.time()
     try:
         proc = subprocess.Popen(
-            argv, cwd=str(ROOT),
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            argv,
+            cwd=str(ROOT),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
         )
     except OSError as e:
         out = (f"could not run: {e}").encode("utf-8", "replace")
@@ -212,9 +220,7 @@ def run(label, script, args, *, timeout=None, stream=True, out_file=None):
     stop_event = threading.Event()
     hb_thread = None
     if stream and timeout:
-        hb_thread = threading.Thread(
-            target=_heartbeat, args=(stop_event, label), daemon=True
-        )
+        hb_thread = threading.Thread(target=_heartbeat, args=(stop_event, label), daemon=True)
         hb_thread.start()
 
     chunks: queue.Queue[bytes | None] = queue.Queue()
@@ -292,8 +298,7 @@ def _heartbeat(stop_event: threading.Event, label: str, interval: float = 10.0):
         stop_event.wait(interval)
         if not stop_event.is_set():
             elapsed = int(time.time() - start)
-            print(f"[{label} {elapsed}s] still running...",
-                  file=sys.stderr, flush=True)
+            print(f"[{label} {elapsed}s] still running...", file=sys.stderr, flush=True)
 
 
 def _check_relevant(script: str, changed: set[str]) -> bool:
@@ -308,19 +313,34 @@ def _check_relevant(script: str, changed: set[str]) -> bool:
     py_changed = any(f.endswith(".py") for f in changed)
     text_changed = any(
         f.lower().endswith(
-            (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py", ".md",
-             ".json", ".yaml", ".yml", ".toml", ".ps1", ".sh", ".css",
-             ".html", ".txt", ".cfg", ".ini"))
+            (
+                ".ts",
+                ".tsx",
+                ".js",
+                ".jsx",
+                ".mjs",
+                ".cjs",
+                ".py",
+                ".md",
+                ".json",
+                ".yaml",
+                ".yml",
+                ".toml",
+                ".ps1",
+                ".sh",
+                ".css",
+                ".html",
+                ".txt",
+                ".cfg",
+                ".ini",
+            )
+        )
         for f in changed
     )
-    docs_changed = any(
-        f.startswith(("docs/", "config/")) or f == "AGENTS.md"
-        for f in changed
-    )
+    docs_changed = any(f.startswith(("docs/", "config/")) or f == "AGENTS.md" for f in changed)
     kl_changed = any(f.startswith("docs/knowledge-library/") for f in changed)
     backend_app_changed = any(
-        f.startswith("packages/backend/app/") and f.endswith(".py")
-        for f in changed
+        f.startswith("packages/backend/app/") and f.endswith(".py") for f in changed
     )
 
     if script == "check-subprocess-encoding.py":
@@ -343,8 +363,9 @@ def _check_relevant(script: str, changed: set[str]) -> bool:
         # Only canonical skills or the checker itself can change the verdict;
         # mirrors are gitignored so they never appear in a changed list.
         return any(
-            f.startswith((".claude/skills/", "tools/check-skill-mirrors.py",
-                          "tools/sync-user-skills.py"))
+            f.startswith(
+                (".claude/skills/", "tools/check-skill-mirrors.py", "tools/sync-user-skills.py")
+            )
             for f in changed
         )
     if script == "check-text-encoding.py":
@@ -359,8 +380,12 @@ def _check_relevant(script: str, changed: set[str]) -> bool:
     if script == "report-nesting.py":
         # Control-flow nesting of backend app code only.
         return backend_app_changed
-    if script in ("docs-triage.py", "docs-tracker.py",
-                  "report-path-orphans.py", "check-hooks-installed.py"):
+    if script in (
+        "docs-triage.py",
+        "docs-tracker.py",
+        "report-path-orphans.py",
+        "check-hooks-installed.py",
+    ):
         # Report-only: only worth running when docs were touched.
         return docs_changed
     return True
@@ -370,9 +395,17 @@ def _run_one(c, timeout_map=CHECK_TIMEOUTS):
     """Run one check tuple; return (label, script, code, elapsed, out)."""
     label, script, args_list, _report_only = c
     timeout = timeout_map.get(script)
-    return label, script, *run(
-        label, script, args_list, timeout=timeout,
-        stream=False, out_file=None,
+    return (
+        label,
+        script,
+        *run(
+            label,
+            script,
+            args_list,
+            timeout=timeout,
+            stream=False,
+            out_file=None,
+        ),
     )
 
 
@@ -387,27 +420,38 @@ def main():
             pass
     parser = argparse.ArgumentParser(
         description="Run every documentation and repository check in one command "
-                    "(cheapest first, output streamed per check). "
-                    "Exit 0 = all selected checks passed.")
-    parser.add_argument("-v", "--verbose", action="store_true",
-                        help="also run the report-only doc checks")
-    parser.add_argument("--json", action="store_true",
-                        help="machine-readable JSON report")
-    parser.add_argument("--save-json", metavar="PATH",
-                        help="write the JSON report to a file")
-    parser.add_argument("--no-stream", action="store_true",
-                        help="buffer each check's output and print it at the end "
-                             "instead of streaming it line by line")
-    parser.add_argument("--changed", nargs="*", metavar="FILE",
-                        help="only run checks that could be affected by these "
-                             "changed file names (default: run every check)")
-    parser.add_argument("--changed-from-file", metavar="PATH",
-                        help="read changed file names from a file, one per "
-                             "line (used instead of --changed when the list "
-                             "is long enough to exceed the OS command-line "
-                             "limit); can be combined with --changed")
-    parser.add_argument("--serial", action="store_true",
-                        help="run checks sequentially instead of concurrently")
+        "(cheapest first, output streamed per check). "
+        "Exit 0 = all selected checks passed."
+    )
+    parser.add_argument(
+        "-v", "--verbose", action="store_true", help="also run the report-only doc checks"
+    )
+    parser.add_argument("--json", action="store_true", help="machine-readable JSON report")
+    parser.add_argument("--save-json", metavar="PATH", help="write the JSON report to a file")
+    parser.add_argument(
+        "--no-stream",
+        action="store_true",
+        help="buffer each check's output and print it at the end "
+        "instead of streaming it line by line",
+    )
+    parser.add_argument(
+        "--changed",
+        nargs="*",
+        metavar="FILE",
+        help="only run checks that could be affected by these "
+        "changed file names (default: run every check)",
+    )
+    parser.add_argument(
+        "--changed-from-file",
+        metavar="PATH",
+        help="read changed file names from a file, one per "
+        "line (used instead of --changed when the list "
+        "is long enough to exceed the OS command-line "
+        "limit); can be combined with --changed",
+    )
+    parser.add_argument(
+        "--serial", action="store_true", help="run checks sequentially instead of concurrently"
+    )
     args = parser.parse_args()
 
     verbose = args.verbose
@@ -415,11 +459,14 @@ def main():
     if args.changed_from_file:
         try:
             from_file = {
-                line.strip() for line in Path(args.changed_from_file).read_text(
-                    encoding="utf-8").splitlines() if line.strip()
+                line.strip()
+                for line in Path(args.changed_from_file).read_text(encoding="utf-8").splitlines()
+                if line.strip()
             }
         except OSError as e:
-            print(f"could not read --changed-from-file {args.changed_from_file}: {e}", file=sys.stderr)
+            print(
+                f"could not read --changed-from-file {args.changed_from_file}: {e}", file=sys.stderr
+            )
             return 1
         changed = from_file if changed is None else changed | from_file
     serial = args.serial
@@ -498,18 +545,15 @@ def main():
         print("FAILED: {}".format(", ".join(failures)))
         if json_mode or args.save_json:
             report = {
-                "results": [{"name": label, "status": "FAIL"}
-                            for label in failures],
+                "results": [{"name": label, "status": "FAIL"} for label in failures],
                 "failed": failures,
                 "all_passed": False,
             }
             if args.save_json:
                 try:
-                    Path(args.save_json).write_text(
-                        json.dumps(report, indent=2), encoding="utf-8")
+                    Path(args.save_json).write_text(json.dumps(report, indent=2), encoding="utf-8")
                 except OSError as e:
-                    print(f"could not write {args.save_json}: {e}",
-                          file=sys.stderr)
+                    print(f"could not write {args.save_json}: {e}", file=sys.stderr)
             if args.json:
                 print(json.dumps(report, indent=2))
         return 1
@@ -518,11 +562,9 @@ def main():
         report = {"results": [], "failed": [], "all_passed": True}
         if args.save_json:
             try:
-                Path(args.save_json).write_text(
-                    json.dumps(report, indent=2), encoding="utf-8")
+                Path(args.save_json).write_text(json.dumps(report, indent=2), encoding="utf-8")
             except OSError as e:
-                print(f"could not write {args.save_json}: {e}",
-                      file=sys.stderr)
+                print(f"could not write {args.save_json}: {e}", file=sys.stderr)
         if args.json:
             print(json.dumps(report, indent=2))
     return 0

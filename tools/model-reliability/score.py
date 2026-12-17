@@ -89,8 +89,7 @@ def model_observed(model, rows):
             (worked if ok else failed).append(date)
         if r.get("note"):
             notes.append(f"[{r.get('route', '?')}] {r['note']}")
-    return (max(worked) if worked else None,
-            max(failed) if failed else None, notes)
+    return (max(worked) if worked else None, max(failed) if failed else None, notes)
 
 
 def tier_for(score, lw, lf):
@@ -141,8 +140,7 @@ def main():
     for model, sources in advertised.items():
         lw, lf, model_notes = model_observed(model, rows)
         score = score_model(sources, lw, lf)
-        table.append((score, tier_for(score, lw, lf), model,
-                      sorted(sources), lw, lf, model_notes))
+        table.append((score, tier_for(score, lw, lf), model, sorted(sources), lw, lf, model_notes))
     table.sort(key=lambda t: (-t[0], t[2]))
 
     print(f"{'score':>5}  {'tier':<16} model")

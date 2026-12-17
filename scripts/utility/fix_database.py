@@ -1,7 +1,9 @@
 import sqlite3
 from pathlib import Path
 
-DB_PATH = Path(r'D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\packages\backend\storage\studio.db')
+DB_PATH = Path(
+    r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\packages\backend\storage\studio.db"
+)
 
 
 def fix_database():
@@ -16,7 +18,7 @@ def fix_database():
     print("=== DATABASE FIXES ===\n")
 
     # 1. Check integrity
-    cursor.execute('PRAGMA integrity_check')
+    cursor.execute("PRAGMA integrity_check")
     integrity = cursor.fetchone()[0]
     print(f"1. Integrity check: {integrity}")
 
@@ -51,9 +53,15 @@ def fix_database():
         ("idx_jobs_retry", "CREATE INDEX IF NOT EXISTS idx_jobs_retry ON jobs(retry_count)"),
         ("idx_audio_bpm", "CREATE INDEX IF NOT EXISTS idx_audio_bpm ON audio_files(bpm)"),
         ("idx_audio_genre", "CREATE INDEX IF NOT EXISTS idx_audio_genre ON audio_files(genre)"),
-        ("idx_sessions_created", "CREATE INDEX IF NOT EXISTS idx_sessions_created ON generation_sessions(created_at)"),
+        (
+            "idx_sessions_created",
+            "CREATE INDEX IF NOT EXISTS idx_sessions_created ON generation_sessions(created_at)",
+        ),
         ("idx_tracks_title", "CREATE INDEX IF NOT EXISTS idx_tracks_title ON tracks(title)"),
-        ("idx_visuals_prompt", "CREATE INDEX IF NOT EXISTS idx_visuals_prompt ON ai_visuals(prompt_id)"),
+        (
+            "idx_visuals_prompt",
+            "CREATE INDEX IF NOT EXISTS idx_visuals_prompt ON ai_visuals(prompt_id)",
+        ),
     ]
     for name, sql in indexes:
         try:
@@ -74,9 +82,17 @@ def fix_database():
 
     # 7. Final stats
     print("\n=== FINAL STATS ===")
-    tables = ['jobs', 'audio_files', 'prompts', 'ai_visuals', 'generation_sessions', 'user_preferences', 'tracks']
+    tables = [
+        "jobs",
+        "audio_files",
+        "prompts",
+        "ai_visuals",
+        "generation_sessions",
+        "user_preferences",
+        "tracks",
+    ]
     for table in tables:
-        cursor.execute(f'SELECT COUNT(*) FROM {table}')
+        cursor.execute(f"SELECT COUNT(*) FROM {table}")
         count = cursor.fetchone()[0]
         print(f"   {table}: {count} rows")
 

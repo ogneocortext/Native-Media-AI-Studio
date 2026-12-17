@@ -40,12 +40,14 @@ for e in events:
 from tools.blender.builder import BlenderSceneBuilder
 
 builder = BlenderSceneBuilder()
-scripts = builder.build_full_scene({
-    "stage": "space",
-    "character": False,
-    "beat_times": [0.5, 1.0, 1.5],
-    "lyrics": lyrics,
-})
+scripts = builder.build_full_scene(
+    {
+        "stage": "space",
+        "character": False,
+        "beat_times": [0.5, 1.0, 1.5],
+        "lyrics": lyrics,
+    }
+)
 print("\n=== Blender Scene Builder ===")
 print(f"Scripts generated: {len(scripts)}")
 for i, s in enumerate(scripts):

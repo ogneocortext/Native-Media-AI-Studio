@@ -75,9 +75,7 @@ async def test_process_records_provenance(tmp_path, temp_db, monkeypatch):
     assert rec["source_paths"] == [prov_service.repo_rel(src)]
     params = rec["params"]
     assert params["chain_name"] == "Test Chain"
-    assert params["plugins"] == [
-        {"name": "Gain", "parameters": {"Gain": 1.5}}
-    ]
+    assert params["plugins"] == [{"name": "Gain", "parameters": {"Gain": 1.5}}]
     assert params["sample_rate"] == 48000
     assert params["block_size"] == 256
     assert params["render"] == {

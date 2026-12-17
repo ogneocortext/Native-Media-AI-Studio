@@ -142,9 +142,7 @@ def test_resolve_voice_explicit_pair(tmp_path):
     ref = tmp_path / "clip.wav"
     ref.write_bytes(b"RIFF")
     adapter = F5TTSAdapter(_config(tmp_path))
-    path, text = adapter.resolve_voice(
-        None, ref_audio_path=str(ref), ref_text="  transcript  "
-    )
+    path, text = adapter.resolve_voice(None, ref_audio_path=str(ref), ref_text="  transcript  ")
     assert path == ref
     assert text == "transcript"
 

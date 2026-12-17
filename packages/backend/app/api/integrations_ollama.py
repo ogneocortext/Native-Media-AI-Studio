@@ -222,9 +222,7 @@ async def _explicit_tool_fallback(
     tool call and no content. Returns SSE event dicts, or [] when the
     request does not name exactly one registered tool."""
     explicit_names = [
-        tool.get("function", {}).get("name", "")
-        for tool in tools
-        if isinstance(tool, dict)
+        tool.get("function", {}).get("name", "") for tool in tools if isinstance(tool, dict)
     ]
     explicit_names = [name for name in explicit_names if name and name.lower() in message.lower()]
     if len(explicit_names) != 1:
@@ -649,9 +647,7 @@ async def ollama_chat(body: OllamaChatRequest) -> Any:
                 )
                 adapter.clear_activity(model or config.default_model)
                 if isinstance(result, dict):
-                    result["llm_driver"] = (
-                        "atomic_chat" if using_atomic_chat else "ollama"
-                    )
+                    result["llm_driver"] = "atomic_chat" if using_atomic_chat else "ollama"
                 return result
             result = await _run_nonstream_chat(
                 adapter,

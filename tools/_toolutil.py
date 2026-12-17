@@ -1,4 +1,4 @@
-﻿"""Shared plumbing for the scripts in ``tools/``.
+"""Shared plumbing for the scripts in ``tools/``.
 
 ``tools/`` is 38 Python files / ~10,600 lines doing many unrelated jobs (audio
 analysis, repo hygiene, database repair, MCP bridges, Blender export). Four
@@ -26,6 +26,7 @@ Deliberately *not* here: anything importing ``app.*`` or touching the network. A
 tool that runs standalone must stay standalone, so this module depends on nothing
 beyond the standard library.
 """
+
 from __future__ import annotations
 
 import shutil
@@ -77,9 +78,7 @@ def read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8-sig")
 
 
-def tracked_files(
-    root: Path | None = None, suffixes: tuple[str, ...] | None = None
-) -> list[Path]:
+def tracked_files(root: Path | None = None, suffixes: tuple[str, ...] | None = None) -> list[Path]:
     """Files git tracks under `root`, optionally filtered by suffix.
 
     Tracked files only. Ignored build output must never fail a hook, so this
@@ -90,9 +89,7 @@ def tracked_files(
     args = ["git", "ls-files", "-z"]
     if base != REPO.resolve():
         args.append(base.relative_to(REPO.resolve()).as_posix())
-    out = subprocess.run(
-        args, cwd=REPO, capture_output=True, encoding="utf-8", errors="replace"
-    )
+    out = subprocess.run(args, cwd=REPO, capture_output=True, encoding="utf-8", errors="replace")
     if out.returncode != 0:
         return []
     files = []

@@ -44,6 +44,7 @@ frontend features, use Playwright to navigate and interact.
 ```python
 # Python — call a backend endpoint
 import urllib.request, json
+
 url = "http://127.0.0.1:8000/api/audio/master/measure/Track.m4a"
 with urllib.request.urlopen(url, timeout=30) as r:
     data = json.loads(r.read().decode())
@@ -172,11 +173,12 @@ background_process(
     action="start",
     command="pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\\manage-servers.ps1 -Action start -Services all",
     description="Start all services for testing",
-    ready={"pattern": "All requested services started"}
+    ready={"pattern": "All requested services started"},
 )
 
 # Wait a moment, then verify
 import requests
+
 requests.get("http://localhost:5173/").raise_for_status()
 requests.get("http://localhost:8004/api/health").raise_for_status()
 ```

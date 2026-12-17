@@ -99,8 +99,9 @@ def gate_def_hash(gate) -> str:
     return h.hexdigest()
 
 
-def get_cached_result(gate_name: str, all_relevant_files: list[str],
-                      gate_def_hash: str | None = None) -> str | None:
+def get_cached_result(
+    gate_name: str, all_relevant_files: list[str], gate_def_hash: str | None = None
+) -> str | None:
     """Return a cached PASS status if the gate's inputs match.
 
     The cache key is a SHA-256 over every tracked file the gate could be
@@ -128,8 +129,13 @@ def get_cached_result(gate_name: str, all_relevant_files: list[str],
     return "PASS"
 
 
-def save_result(gate_name: str, all_relevant_files: list[str], status: str,
-                duration: float, gate_def_hash: str | None = None) -> None:
+def save_result(
+    gate_name: str,
+    all_relevant_files: list[str],
+    status: str,
+    duration: float,
+    gate_def_hash: str | None = None,
+) -> None:
     """Persist a gate result to the cache. Only PASS results are cached.
 
     ``all_relevant_files`` is the gate's full relevant file set in the tree

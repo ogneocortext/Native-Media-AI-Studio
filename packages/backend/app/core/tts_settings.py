@@ -46,7 +46,8 @@ def _substitute_tailnet_in_dict(d: dict) -> dict:
             result[key] = _substitute_tailnet_in_dict(value)
         elif isinstance(value, list):
             result[key] = [
-                _substitute_tailnet_in_dict(item) if isinstance(item, dict)
+                _substitute_tailnet_in_dict(item)
+                if isinstance(item, dict)
                 else (_substitute_tailnet(item) if isinstance(item, str) else item)
                 for item in value
             ]

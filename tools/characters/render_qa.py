@@ -4,6 +4,7 @@ Run: blender --background hero_dj.blend --python tools/characters/render_qa.py -
 Default outdir is <repo>/docs/scratch resolved from this file's location —
 Blender's cwd is NOT the repo root, so a relative path lands outside it.
 """
+
 import math
 import sys
 from pathlib import Path

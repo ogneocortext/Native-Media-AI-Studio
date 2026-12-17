@@ -45,18 +45,18 @@ def index_corpus(
     force: bool = False,
     progress_callback: Callable[[str, int, int], None] | None = None,
     config=None,
-    json_output: bool = False
+    json_output: bool = False,
 ) -> dict[str, Any]:
     """
     Index all markdown files in corpus_root.
-    
+
     Args:
         corpus_root: Root directory of markdown files
         db_path: Database path (overrides config)
         force: Force full reindex
         progress_callback: Called with (stage, current, total) for progress
         config: Optional config override
-    
+
     Returns:
         Dict with indexing results
     """
@@ -89,7 +89,7 @@ def index_corpus(
         _log("[INDEX] Model not found, pulling...", json_output)
         if not pull_model(config=config):
             return {"status": "error", "reason": "model not available"}
-    
+
     # Warm up model
     warm_model(config=config)
 
@@ -111,12 +111,12 @@ def index_corpus(
         try:
             rel_path = md_file.relative_to(corpus_root)
             mtime = md_file.stat().st_mtime
-            content = md_file.read_text(encoding='utf-8')
+            content = md_file.read_text(encoding="utf-8")
             content_hash = sha256(content)
 
             # Check if file already indexed with same content
             existing = db.get_file_chunks(str(md_file))
-            if existing and not force and existing[0].get('content_hash') == content_hash:
+            if existing and not force and existing[0].get("content_hash") == content_hash:
                 skipped_files += 1
                 if progress_callback:
                     progress_callback("indexing", idx + 1, len(md_files))
@@ -138,7 +138,7 @@ def index_corpus(
             embeddings = embed_chunks(chunks, config=config, progress_callback=embed_progress)
 
             # Insert chunks
-            title = md_file.stem.replace('-', ' ').replace('_', ' ')
+            title = md_file.stem.replace("-", " ").replace("_", " ")
             for i, (chunk, embedding) in enumerate(zip(chunks, embeddings)):
                 db.insert_chunk(
                     path=str(md_file),
@@ -149,7 +149,7 @@ def index_corpus(
                     chunk_index=i,
                     text=chunk_to_text(chunk),
                     tokens=chunk.tokens,
-                    embedding=embedding
+                    embedding=embedding,
                 )
 
             total_chunks += len(chunks)
@@ -159,7 +159,10 @@ def index_corpus(
                 progress_callback("indexing", idx + 1, len(md_files))
 
             if indexed_files % 10 == 0:
-                _log(f"[INDEX] Progress: {indexed_files}/{len(md_files)} files, {total_chunks} chunks", json_output)
+                _log(
+                    f"[INDEX] Progress: {indexed_files}/{len(md_files)} files, {total_chunks} chunks",
+                    json_output,
+                )
 
         except Exception as e:
             error_msg = f"Failed to index {md_file}: {e}"
@@ -178,10 +181,13 @@ def index_corpus(
         "files_skipped": skipped_files,
         "total_chunks": total_chunks,
         "corpus_hash": current_hash,
-        "errors": errors
+        "errors": errors,
     }
 
-    _log(f"[INDEX] Complete: {indexed_files} files indexed, {skipped_files} skipped, {total_chunks} total chunks", json_output)
+    _log(
+        f"[INDEX] Complete: {indexed_files} files indexed, {skipped_files} skipped, {total_chunks} total chunks",
+        json_output,
+    )
     if errors:
         _log(f"[INDEX] Errors: {len(errors)}", json_output)
 

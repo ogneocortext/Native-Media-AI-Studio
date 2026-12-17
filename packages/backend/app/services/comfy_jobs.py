@@ -75,9 +75,7 @@ def progress_for(prompt_id: str) -> dict[str, Any] | None:
 def spawn_watcher(kind: str, prompt_id: str, comfyui_url: str) -> None:
     """Start a background task mirroring ComfyUI ws progress into the registry."""
     try:
-        task = asyncio.get_running_loop().create_task(
-            watch_prompt(kind, prompt_id, comfyui_url)
-        )
+        task = asyncio.get_running_loop().create_task(watch_prompt(kind, prompt_id, comfyui_url))
     except RuntimeError:
         return  # no running loop; progress stays phase-level
     _tasks.add(task)
@@ -123,10 +121,7 @@ async def watch_prompt(kind: str, prompt_id: str, comfyui_url: str) -> None:
                                 },
                             )
                     elif mtype == "executing":
-                        if (
-                            payload.get("prompt_id") == prompt_id
-                            and payload.get("node") is None
-                        ):
+                        if payload.get("prompt_id") == prompt_id and payload.get("node") is None:
                             return
                     elif mtype == "execution_error":
                         if payload.get("prompt_id") == prompt_id:

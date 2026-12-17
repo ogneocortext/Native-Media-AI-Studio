@@ -256,7 +256,7 @@ gated):
 ```python
 TRANSFORMS = {
     "paint-propagate": {
-        "stages": ["propagate"],           # T-VID-09 fills params
+        "stages": ["propagate"],  # T-VID-09 fills params
         "params_model": PaintPropagateParams,
         "max_source_seconds": 8.0,
     },

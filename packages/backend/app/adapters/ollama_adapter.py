@@ -331,9 +331,7 @@ Generate 3-8 scenes based on the input theme or concept."""
                 # done_reason="length" — measured live on qwen3.5:4b).
                 if params.get("think") is not False and options.get("num_predict") is not None:
                     try:
-                        options["num_predict"] = self._thinking_budget(
-                            int(options["num_predict"])
-                        )
+                        options["num_predict"] = self._thinking_budget(int(options["num_predict"]))
                     except (TypeError, ValueError):
                         pass
                 payload["options"] = options
@@ -395,9 +393,7 @@ Generate 3-8 scenes based on the input theme or concept."""
                 "prompt_eval_count": self._attempt_total(
                     first_attempt, result, "prompt_eval_count"
                 ),
-                "total_duration": self._attempt_total(
-                    first_attempt, result, "total_duration"
-                ),
+                "total_duration": self._attempt_total(first_attempt, result, "total_duration"),
                 "load_duration": result.get("load_duration"),
                 "eval_duration": result.get("eval_duration"),
                 "done_reason": result.get("done_reason"),
@@ -580,12 +576,8 @@ Generate 3-8 scenes based on the input theme or concept."""
             # dropping them made eval_count silently absent. After a
             # retry they sum both attempts (T-PLT-143).
             "eval_count": self._attempt_total(first_attempt, result, "eval_count"),
-            "prompt_eval_count": self._attempt_total(
-                first_attempt, result, "prompt_eval_count"
-            ),
-            "total_duration": self._attempt_total(
-                first_attempt, result, "total_duration"
-            ),
+            "prompt_eval_count": self._attempt_total(first_attempt, result, "prompt_eval_count"),
+            "total_duration": self._attempt_total(first_attempt, result, "total_duration"),
             "load_duration": result.get("load_duration"),
             "eval_duration": result.get("eval_duration"),
             "done_reason": result.get("done_reason"),

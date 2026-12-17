@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Re-render the spectrogram figure with consistent hop_length."""
+
 import os
 import sys
 
@@ -20,8 +21,9 @@ N_FFT, HOP = 4096, 1024
 
 fig, ax = plt.subplots(2, 1, figsize=(14, 8), sharex=True)
 D = librosa.amplitude_to_db(np.abs(librosa.stft(y, n_fft=N_FFT, hop_length=HOP)), ref=np.max)
-img = librosa.display.specshow(D, sr=sr, hop_length=HOP, x_axis="time",
-                               y_axis="log", ax=ax[0], cmap="magma")
+img = librosa.display.specshow(
+    D, sr=sr, hop_length=HOP, x_axis="time", y_axis="log", ax=ax[0], cmap="magma"
+)
 ax[0].set_title("Spectrogram (log freq)")
 fig.colorbar(img, ax=ax[0], format="%+2.0f dB")
 

@@ -35,6 +35,7 @@ class AsciiOptions:
     - Color space: din99d for perceptual accuracy
     - Dithering: ordered (bayer) for clean output
     """
+
     width: int = 80
     height: int = 40
     colors: bool = True
@@ -55,6 +56,7 @@ class AsciiOptions:
 @dataclass
 class AsciiResult:
     """Result of ASCII art generation."""
+
     ascii_art: str
     width: int
     height: int
@@ -95,9 +97,7 @@ class AsciiArtService:
     # ------------------------------------------------------------------
 
     async def image_to_ascii(
-        self,
-        image_path: str | Path,
-        options: AsciiOptions | None = None
+        self, image_path: str | Path, options: AsciiOptions | None = None
     ) -> AsciiResult:
         """
         Convert an image file to ASCII art.
@@ -203,7 +203,7 @@ class AsciiArtService:
                 height=options.height,
                 format="chafa",
                 source="image",
-                metadata={"tool": "chafa", "options": vars(options)}
+                metadata={"tool": "chafa", "options": vars(options)},
             )
         except Exception as e:
             logger.warning(f"chafa failed: {e}")
@@ -244,7 +244,7 @@ class AsciiArtService:
                 height=options.height,
                 format="pil-fallback",
                 source="image",
-                metadata={"tool": "PIL-fallback"}
+                metadata={"tool": "PIL-fallback"},
             )
 
     # ------------------------------------------------------------------
@@ -258,7 +258,7 @@ class AsciiArtService:
         width: int = 80,
         *,
         color: bool = True,
-        font_list: bool = False
+        font_list: bool = False,
     ) -> AsciiResult:
         """Generate ASCII banner from text using figlet/toilet."""
 
@@ -306,7 +306,7 @@ class AsciiArtService:
                 height=0,
                 format="toilet",
                 source="text",
-                metadata={"tool": "toilet", "font": font}
+                metadata={"tool": "toilet", "font": font},
             )
         except Exception as e:
             logger.warning(f"toilet failed: {e}")
@@ -348,7 +348,7 @@ class AsciiArtService:
                 height=0,
                 format="figlet",
                 source="text",
-                metadata={"tool": "figlet", "font": font}
+                metadata={"tool": "figlet", "font": font},
             )
         except Exception as e:
             logger.warning(f"figlet failed: {e}")
@@ -369,7 +369,7 @@ class AsciiArtService:
             height=0,
             format="pyfiglet",
             source="text",
-            metadata={"tool": "pyfiglet", "font": font}
+            metadata={"tool": "pyfiglet", "font": font},
         )
 
     async def _lolcat(self, text: str) -> str:
@@ -412,7 +412,7 @@ class AsciiArtService:
             height=0,
             format="font-list",
             source="generated",
-            metadata={"fonts": fonts}
+            metadata={"fonts": fonts},
         )
 
     # ------------------------------------------------------------------
@@ -428,7 +428,14 @@ class AsciiArtService:
         fonts = []
         if self.tools_available.get("figlet"):
             try:
-                result = subprocess.run(["showfigfonts"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10)
+                result = subprocess.run(
+                    ["showfigfonts"],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=10,
+                )
                 if result.returncode == 0:
                     fonts = result.stdout.strip().split("\n")
             except Exception:
@@ -490,25 +497,16 @@ async def image_to_ascii(
     height: int = 40,
     *,
     colors: bool = True,
-    format: str = "symbols"
+    format: str = "symbols",
 ) -> AsciiResult:
     """Quick image to ASCII conversion."""
     service = get_ascii_service()
-    options = AsciiOptions(
-        width=width,
-        height=height,
-        colors=colors,
-        format=format
-    )
+    options = AsciiOptions(width=width, height=height, colors=colors, format=format)
     return await service.image_to_ascii(Path(image_path), options)
 
 
 async def text_to_banner(
-    text: str,
-    font: str = "slant",
-    width: int = 80,
-    *,
-    color: bool = True
+    text: str, font: str = "slant", width: int = 80, *, color: bool = True
 ) -> AsciiResult:
     """Quick text to banner."""
     service = get_ascii_service()

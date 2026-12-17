@@ -407,6 +407,7 @@ LOG_RETENTION_DAYS = logging_settings.retention_days()
 # back to truncating the current file if rotation persistently fails.
 # ---------------------------------------------------------------------------
 
+
 class SafeRotatingFileHandler(logging.handlers.RotatingFileHandler):
     """RotatingFileHandler that handles Windows file locking gracefully.
 
@@ -439,7 +440,7 @@ class SafeRotatingFileHandler(logging.handlers.RotatingFileHandler):
                 return  # Success
             except PermissionError:
                 if attempt < self._max_retries - 1:
-                    time.sleep(self._retry_delay * (2 ** attempt))  # Exponential backoff
+                    time.sleep(self._retry_delay * (2**attempt))  # Exponential backoff
                     continue
                 else:
                     # Last resort: truncate the current file instead of rotating
@@ -685,9 +686,7 @@ def setup_logging(
     root_logger.addHandler(console_handler)
 
     # === App Log (all messages) ===
-    app_handler = SafeRotatingFileHandler(
-        APP_LOG, "a", MAX_BYTES, BACKUP_COUNT, encoding="utf-8"
-    )
+    app_handler = SafeRotatingFileHandler(APP_LOG, "a", MAX_BYTES, BACKUP_COUNT, encoding="utf-8")
     app_handler.setLevel(logging.DEBUG)
     app_handler.addFilter(_request_filter)
     app_handler.addFilter(_job_filter)

@@ -201,7 +201,7 @@ Watch these signals:
 Always run a smoke test first:
 
 ```python
-args=SFTConfig(
+args = SFTConfig(
     max_steps=60,  # ~5–10 minutes on consumer GPU
     num_train_epochs=1,
     # ... rest of config

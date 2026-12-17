@@ -48,6 +48,7 @@ The endpoint had a problematic import inside the function body:
 @router.post("/{service_name}/generate")
 async def generate_image(service_name: str, request: ImageGenerationRequest) -> dict:
     from ..core.database import get_db_conn  # <-- THIS CAUSED THE ISSUE
+
     adapter = adapter_registry.get(service_name)
     ...
 ```
@@ -111,16 +112,16 @@ payload = {
                 "model": ["4", 0],
                 "positive": ["6", 0],
                 "negative": ["7", 0],
-                "latent_image": ["5", 0]
-            }
+                "latent_image": ["5", 0],
+            },
         },
         "4": {
             "class_type": "CheckpointLoaderSimple",
-            "inputs": {"ckpt_name": "v1-5-pruned-emaonly.safetensors"}
+            "inputs": {"ckpt_name": "v1-5-pruned-emaonly.safetensors"},
         },
         # ... more nodes
     },
-    "client_id": "optional-uuid"
+    "client_id": "optional-uuid",
 }
 ```
 
@@ -182,10 +183,9 @@ class ComfyUIAdapter:
 
 ```python
 async def _auto_cleanup_unlocked(self):
-    terminal_jobs = [j for j in self._jobs.values()
-                     if j.status in (COMPLETED, FAILED, CANCELLED)]
+    terminal_jobs = [j for j in self._jobs.values() if j.status in (COMPLETED, FAILED, CANCELLED)]
     terminal_jobs.sort(key=lambda j: j.completed_at)
-    to_remove = terminal_jobs[:len(terminal_jobs) // 2]
+    to_remove = terminal_jobs[: len(terminal_jobs) // 2]
     for job in to_remove:
         del self._jobs[job.id]
 ```
@@ -405,17 +405,22 @@ it was actually completing images in a median of 10.8 s while the client waited
 ```python
 # 1. How long does ComfyUI ACTUALLY take? (its own history, not our logs)
 import json, urllib.request
+
 h = json.load(urllib.request.urlopen("http://127.0.0.1:8188/history", timeout=25))
 durs = []
 for pid, e in h.items():
     start = end = None
     for kind, payload in e.get("status", {}).get("messages", []):
-        if kind == "execution_start":   start = payload.get("timestamp")
-        elif kind in ("execution_success", "execution_error"): end = payload.get("timestamp")
-    if start and end: durs.append(((end - start) / 1000.0, pid))
+        if kind == "execution_start":
+            start = payload.get("timestamp")
+        elif kind in ("execution_success", "execution_error"):
+            end = payload.get("timestamp")
+    if start and end:
+        durs.append(((end - start) / 1000.0, pid))
 vals = sorted(d for d, _ in durs)
-print("n=%d min=%.1fs median=%.1fs max=%.1fs" % (
-    len(vals), vals[0], vals[len(vals)//2], vals[-1]))
+print(
+    "n=%d min=%.1fs median=%.1fs max=%.1fs" % (len(vals), vals[0], vals[len(vals) // 2], vals[-1])
+)
 
 # 2. Is the queue backed up, and is it OURS?
 q = json.load(urllib.request.urlopen("http://127.0.0.1:8188/queue", timeout=15))

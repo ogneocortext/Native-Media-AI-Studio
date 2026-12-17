@@ -98,8 +98,7 @@ def test_profile_for_reference_caches(tmp_path, monkeypatch):
     monkeypatch.setattr(reference_match, "AUDIO_DIR", tmp_path)
     _write_wav(tmp_path / "ref.wav", _sine(440.0))
     # Stub the loader: librosa is absent in this environment.
-    monkeypatch.setattr(reference_match, "_load_audio",
-                        lambda path: (_sine(440.0), 22050))
+    monkeypatch.setattr(reference_match, "_load_audio", lambda path: (_sine(440.0), 22050))
     p1 = reference_match.profile_for_reference("ref.wav")
     p2 = reference_match.profile_for_reference("ref.wav")
     assert p1.shape == (12,)

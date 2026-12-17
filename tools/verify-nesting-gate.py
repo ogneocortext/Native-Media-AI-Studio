@@ -6,6 +6,7 @@ restores the file. This is the mutation check for `report-nesting.py --baseline`
 without it, "the gate passes" is only evidence that it has never been observed
 to fail.
 """
+
 from __future__ import annotations
 
 import subprocess
@@ -40,17 +41,25 @@ def main() -> int:
         injected.append(pad + ("if True:\n" if d == 0 else "for _ in range(1):\n"))
     injected.append("    " * 9 + "pass\n")
 
-    mutated = "".join(lines[: body_start + 1]) + "".join(injected) + "".join(lines[body_start + 1 :])
+    mutated = (
+        "".join(lines[: body_start + 1]) + "".join(injected) + "".join(lines[body_start + 1 :])
+    )
     write_text_like(TARGET, mutated)
     try:
         proc = subprocess.run(
             [
-                sys.executable, "-X", "utf8",
+                sys.executable,
+                "-X",
+                "utf8",
                 str(REPO / "tools" / "report-nesting.py"),
-                "--baseline", str(REPO / "tools" / "nesting-baseline.json"),
+                "--baseline",
+                str(REPO / "tools" / "nesting-baseline.json"),
                 str(REPO / "packages" / "backend" / "app"),
             ],
-            capture_output=True, encoding="utf-8", errors="replace", cwd=REPO,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            cwd=REPO,
         )
     finally:
         write_text_like(TARGET, original)

@@ -513,7 +513,9 @@ def prepare_image_for_comfyui(
     if width is None and height is None:
         return data
     for label, value in (("width", width), ("height", height)):
-        if value is not None and (not isinstance(value, int) or isinstance(value, bool) or value <= 0):
+        if value is not None and (
+            not isinstance(value, int) or isinstance(value, bool) or value <= 0
+        ):
             raise ValueError(f"{label} must be a positive integer, got {value!r}")
 
     import io
@@ -547,7 +549,11 @@ def prepare_image_for_comfyui(
     Image.fromarray(out_u8, mode="RGB").save(buf, format="PNG")
     logger.info(
         "ComfyUI image prep: resized %dx%d -> %dx%d (PNG, %d bytes, via %s)",
-        src_w, src_h, target_w, target_h, buf.tell(),
+        src_w,
+        src_h,
+        target_w,
+        target_h,
+        buf.tell(),
         "cuda" if _CUDA_AVAILABLE else "cpu fallback",
     )
     return buf.getvalue()

@@ -357,10 +357,14 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
 
         boundary = "----nma3duploadboundary"
         body = (
-            f"--{boundary}\r\n"
-            f'Content-Disposition: form-data; name="image"; filename="{src.name}"\r\n'
-            f"Content-Type: application/octet-stream\r\n\r\n"
-        ).encode() + src.read_bytes() + f"\r\n--{boundary}--\r\n".encode()
+            (
+                f"--{boundary}\r\n"
+                f'Content-Disposition: form-data; name="image"; filename="{src.name}"\r\n'
+                f"Content-Type: application/octet-stream\r\n\r\n"
+            ).encode()
+            + src.read_bytes()
+            + f"\r\n--{boundary}--\r\n".encode()
+        )
         try:
             req = urllib.request.Request(
                 f"{COMFYUI_URL}/upload/image",
@@ -492,9 +496,7 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
                 # Detect execution start: prompt leaves queue_pending for
                 # queue_running. One extra lightweight call per poll cycle.
                 if exec_start is None:
-                    qdata = await asyncio.to_thread(
-                        _comfyui_http_json, f"{COMFYUI_URL}/queue", 5
-                    )
+                    qdata = await asyncio.to_thread(_comfyui_http_json, f"{COMFYUI_URL}/queue", 5)
                     for item in qdata.get("queue_running", []):
                         if (
                             isinstance(item, (list, tuple))
@@ -662,9 +664,7 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
         """
 
         post_t0 = time.time()
-        res = self._upload_image(
-            glb_ref, prompt_id, role=role, concept_path=concept_path
-        )
+        res = self._upload_image(glb_ref, prompt_id, role=role, concept_path=concept_path)
         post_ms = (time.time() - post_t0) * 1000
         exec_done = exec_end or time.time()
         res["timing"] = {

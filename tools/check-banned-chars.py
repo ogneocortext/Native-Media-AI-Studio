@@ -23,6 +23,7 @@ Rules:
 Run:  python tools/check-banned-chars.py [--verbose]
 Exit 0 = clean, 1 = at least one violation.
 """
+
 import pathlib
 import re
 import subprocess
@@ -31,22 +32,59 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 TEXT_EXTENSIONS = (
-    ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs",
-    ".py", ".md", ".json", ".yaml", ".yml", ".toml",
-    ".ps1", ".sh", ".css", ".html", ".txt", ".cfg", ".ini", ".go",
+    ".ts",
+    ".tsx",
+    ".js",
+    ".jsx",
+    ".mjs",
+    ".cjs",
+    ".py",
+    ".md",
+    ".json",
+    ".yaml",
+    ".yml",
+    ".toml",
+    ".ps1",
+    ".sh",
+    ".css",
+    ".html",
+    ".txt",
+    ".cfg",
+    ".ini",
+    ".go",
 )
 
 # Zero-width and format characters that carry no visible glyph.
-INVISIBLE = frozenset(chr(c) for c in (
-    0x200B, 0x200C, 0x200D, 0x200E, 0x200F,  # ZWSP/ZWNJ/ZWJ/LRM/RLM
-    0x202A, 0x202B, 0x202C, 0x202D, 0x202E,  # bidi embeddings/overrides
-    0x2060, 0x2061, 0x2062, 0x2063, 0x2064,  # word joiner, invisible ops
-    0x2066, 0x2067, 0x2068, 0x2069,          # bidi isolates
-    0xFEFF,                                # BOM / zero-width no-break
-    0x00AD,                                # soft hyphen
-    0x180E,                                # Mongolian vowel separator
-    0xFFF9, 0xFFFA, 0xFFFB,                # interlinear annotation
-))
+INVISIBLE = frozenset(
+    chr(c)
+    for c in (
+        0x200B,
+        0x200C,
+        0x200D,
+        0x200E,
+        0x200F,  # ZWSP/ZWNJ/ZWJ/LRM/RLM
+        0x202A,
+        0x202B,
+        0x202C,
+        0x202D,
+        0x202E,  # bidi embeddings/overrides
+        0x2060,
+        0x2061,
+        0x2062,
+        0x2063,
+        0x2064,  # word joiner, invisible ops
+        0x2066,
+        0x2067,
+        0x2068,
+        0x2069,  # bidi isolates
+        0xFEFF,  # BOM / zero-width no-break
+        0x00AD,  # soft hyphen
+        0x180E,  # Mongolian vowel separator
+        0xFFF9,
+        0xFFFA,
+        0xFFFB,  # interlinear annotation
+    )
+)
 
 # UTF-8 bytes decoded as cp1252 (the Windows default that produces this
 # repo's mojibake). Generated from the real characters; written as \u
@@ -55,28 +93,61 @@ INVISIBLE = frozenset(chr(c) for c in (
 MOJIBAKE = tuple(
     "".join(chr(c) for c in cps)
     for cps in (
-        (0x00E2, 0x20AC, 0x2122), (0x00E2, 0x20AC, 0x02DC),
-        (0x00E2, 0x20AC, 0x0153), (0x00E2, 0x20AC, 0x017E),
-        (0x00E2, 0x20AC, 0x0178), (0x00E2, 0x20AC, 0x00A6),
-        (0x00E2, 0x20AC, 0x201C), (0x00E2, 0x20AC, 0x201D),
-        (0x00E2, 0x201A, 0x00AC), (0x00E2, 0x201E, 0x00A2),
-        (0x00C2, 0x00A9), (0x00C2, 0x00AE), (0x00C2, 0x00B1),
-        (0x00C2, 0x00B0), (0x00C2, 0x00B2), (0x00C2, 0x00B3),
-        (0x00C3, 0x2014), (0x00C3, 0x00B7), (0x00C2, 0x00AB),
-        (0x00C2, 0x00BB), (0x00C2, 0x00BF), (0x00C2, 0x00A1),
-        (0x00C3, 0x00B1), (0x00C3, 0x00A1), (0x00C3, 0x00A9),
-        (0x00C3, 0x00AD), (0x00C3, 0x00B3), (0x00C3, 0x00BA),
-        (0x00C3, 0x00BC), (0x00C3, 0x00B6), (0x00C3, 0x00A4),
-        (0x00C3, 0x00A0), (0x00C3, 0x00A8), (0x00C3, 0x00AC),
-        (0x00C3, 0x00B2), (0x00C3, 0x00B9), (0x00C3, 0x00A7),
-        (0x00C3, 0x2018), (0x00C3, 0x2030), (0x00C3, 0x201C),
-        (0x00C3, 0x0161), (0x00C3, 0x0153), (0x00C3, 0x2013),
-        (0x00C3, 0x201E), (0x00C3, 0x20AC), (0x00C3, 0x02C6),
-        (0x00C3, 0x0152), (0x00C3, 0x2019), (0x00C3, 0x2122),
+        (0x00E2, 0x20AC, 0x2122),
+        (0x00E2, 0x20AC, 0x02DC),
+        (0x00E2, 0x20AC, 0x0153),
+        (0x00E2, 0x20AC, 0x017E),
+        (0x00E2, 0x20AC, 0x0178),
+        (0x00E2, 0x20AC, 0x00A6),
+        (0x00E2, 0x20AC, 0x201C),
+        (0x00E2, 0x20AC, 0x201D),
+        (0x00E2, 0x201A, 0x00AC),
+        (0x00E2, 0x201E, 0x00A2),
+        (0x00C2, 0x00A9),
+        (0x00C2, 0x00AE),
+        (0x00C2, 0x00B1),
+        (0x00C2, 0x00B0),
+        (0x00C2, 0x00B2),
+        (0x00C2, 0x00B3),
+        (0x00C3, 0x2014),
+        (0x00C3, 0x00B7),
+        (0x00C2, 0x00AB),
+        (0x00C2, 0x00BB),
+        (0x00C2, 0x00BF),
+        (0x00C2, 0x00A1),
+        (0x00C3, 0x00B1),
+        (0x00C3, 0x00A1),
+        (0x00C3, 0x00A9),
+        (0x00C3, 0x00AD),
+        (0x00C3, 0x00B3),
+        (0x00C3, 0x00BA),
+        (0x00C3, 0x00BC),
+        (0x00C3, 0x00B6),
+        (0x00C3, 0x00A4),
+        (0x00C3, 0x00A0),
+        (0x00C3, 0x00A8),
+        (0x00C3, 0x00AC),
+        (0x00C3, 0x00B2),
+        (0x00C3, 0x00B9),
+        (0x00C3, 0x00A7),
+        (0x00C3, 0x2018),
+        (0x00C3, 0x2030),
+        (0x00C3, 0x201C),
+        (0x00C3, 0x0161),
+        (0x00C3, 0x0153),
+        (0x00C3, 0x2013),
+        (0x00C3, 0x201E),
+        (0x00C3, 0x20AC),
+        (0x00C3, 0x02C6),
+        (0x00C3, 0x0152),
+        (0x00C3, 0x2019),
+        (0x00C3, 0x2122),
         (0x00C3, 0x2021),
-        (0x00E2, 0x02C6, 0x2019), (0x00E2, 0x20AC, 0x2018),
-        (0x00E2, 0x20AC, 0x2019), (0x00E2, 0x20AC, 0x2022),
-        (0x00EF, 0x00BB, 0x00BF),   # UTF-8 BOM read as Latin-1
+        (0x00E2, 0x02C6, 0x2019),
+        (0x00E2, 0x20AC, 0x2018),
+        (0x00E2, 0x20AC, 0x2019),
+        (0x00E2, 0x20AC, 0x2022),
+        (0x00EF, 0x00BB, 0x00BF),  # UTF-8 BOM read as Latin-1
     )
 )
 
@@ -92,8 +163,10 @@ ALLOWED_C0 = {0x09, 0x0A, 0x0D}  # tab, LF, CR
 
 def tracked_files():
     proc = subprocess.Popen(
-        ["git", "ls-files"], cwd=ROOT,
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        ["git", "ls-files"],
+        cwd=ROOT,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
     )
     out, _ = proc.communicate()
     return [p for p in out.decode("utf-8", "replace").splitlines() if p.strip()]
@@ -158,8 +231,10 @@ def main():
             if verbose:
                 for lineno, reason in violations[1:]:
                     print(f"      :{lineno}: {reason}")
-        print("\nFix: replace control/invisible chars with the intended ASCII "
-              "character; re-type mojibake as proper UTF-8.")
+        print(
+            "\nFix: replace control/invisible chars with the intended ASCII "
+            "character; re-type mojibake as proper UTF-8."
+        )
         return 1
     print("OK: no banned characters in tracked text files")
     return 0

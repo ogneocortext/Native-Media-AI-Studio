@@ -529,7 +529,9 @@ async def test_stream_events_carry_atomic_reasoning_content():
     ]
 
     content_events = [json.loads(ev["data"]) for ev in events if ev["event"] == "content"]
-    thinking_payloads = [d for d in content_events if d.get("thinking") or d.get("reasoning_content")]
+    thinking_payloads = [
+        d for d in content_events if d.get("thinking") or d.get("reasoning_content")
+    ]
     assert thinking_payloads, f"streaming dropped Atomic reasoning_content: {content_events}"
     assert thinking_payloads[0]["reasoning_content"] == "think step"
     assert any(d.get("content") == "the answer" for d in content_events)
@@ -598,7 +600,11 @@ async def test_atomic_retries_when_thinking_exhausts_budget():
         "model": "nvidia/Nemotron-3_5-Bolt-E4B-Q4_K_M",
         "choices": [
             {
-                "message": {"role": "assistant", "content": "", "reasoning_content": "long thought"},
+                "message": {
+                    "role": "assistant",
+                    "content": "",
+                    "reasoning_content": "long thought",
+                },
                 "finish_reason": "length",
             }
         ],
@@ -608,7 +614,11 @@ async def test_atomic_retries_when_thinking_exhausts_budget():
         "model": "nvidia/Nemotron-3_5-Bolt-E4B-Q4_K_M",
         "choices": [
             {
-                "message": {"role": "assistant", "content": "the answer", "reasoning_content": "short"},
+                "message": {
+                    "role": "assistant",
+                    "content": "the answer",
+                    "reasoning_content": "short",
+                },
                 "finish_reason": "stop",
             }
         ],

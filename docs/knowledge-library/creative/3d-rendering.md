@@ -70,12 +70,12 @@ type: concept
 import bpy
 
 # Render settings
-bpy.context.scene.cycles.device = 'GPU'
+bpy.context.scene.cycles.device = "GPU"
 bpy.context.scene.render.resolution_x = 1920
 bpy.context.scene.render.resolution_y = 1080
 bpy.context.scene.cycles.samples = 128  # Balance quality/speed
 bpy.context.scene.cycles.use_denoising = True
-bpy.context.scene.cycles.denoiser = 'OPENIMAGEDENOISE'
+bpy.context.scene.cycles.denoiser = "OPENIMAGEDENOISE"
 
 # Memory optimization
 bpy.context.scene.cycles.use_auto_tile = True
@@ -89,9 +89,11 @@ bpy.context.scene.render.use_persistent_data = True  # Reuse data between frames
 > Use EEVEE for real-time preview and quick renders — now with screen-space raytracing + Fast GI:
 
 ```python
-bpy.context.scene.render.engine = 'EEVEE_NEXT'  # or 'BLENDER_EEVEE_NEXT' in 4.x API
+bpy.context.scene.render.engine = "EEVEE_NEXT"  # or 'BLENDER_EEVEE_NEXT' in 4.x API
 bpy.context.scene.eevee.taa_render_samples = 64  # 64 is typically sufficient; ray-tracing adds cost
-bpy.context.scene.eevee.use_ssr = True  # Screen Space Reflections (new raytracing path — disable if not needed)
+bpy.context.scene.eevee.use_ssr = (
+    True  # Screen Space Reflections (new raytracing path — disable if not needed)
+)
 bpy.context.scene.eevee.use_ssao = True  # Ambient Occlusion
 bpy.context.scene.eevee.use_gtao = True  # Ground Truth AO
 # New 5.2 toggles: raytracing, shadow maps, probe volume — enable selectively (each adds seconds/frame)
@@ -199,11 +201,11 @@ for frame in range(total_frames):
 ### Video Export for YouTube
 
 ```python
-bpy.context.scene.render.image_settings.file_format = 'FFMPEG'
-bpy.context.scene.render.ffmpeg.format = 'MPEG4'
-bpy.context.scene.render.ffmpeg.codec = 'H264'
-bpy.context.scene.render.ffmpeg.constant_rate_factor = 'MEDIUM'
-bpy.context.scene.render.ffmpeg.ffmpeg_preset = 'GOOD'
+bpy.context.scene.render.image_settings.file_format = "FFMPEG"
+bpy.context.scene.render.ffmpeg.format = "MPEG4"
+bpy.context.scene.render.ffmpeg.codec = "H264"
+bpy.context.scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
+bpy.context.scene.render.ffmpeg.ffmpeg_preset = "GOOD"
 ```
 
 ### Resolution Guide

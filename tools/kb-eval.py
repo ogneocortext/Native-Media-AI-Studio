@@ -33,6 +33,7 @@ Usage:
     python tools/kb-eval.py --json          # machine-readable
     python tools/kb-eval.py --probes 10     # print the probes
 """
+
 # ruff: noqa: N999
 from __future__ import annotations
 
@@ -63,12 +64,64 @@ BASE = REPO / "docs" / "knowledge-library"
 
 TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9_-]{1,}")
 STOPWORDS = {
-    "the", "and", "for", "that", "with", "this", "from", "are", "was", "were",
-    "has", "have", "not", "but", "you", "your", "its", "it's", "can", "all",
-    "any", "our", "out", "use", "using", "used", "one", "two", "may", "how",
-    "what", "when", "which", "who", "why", "does", "do", "did", "been", "than",
-    "then", "them", "they", "their", "there", "here", "more", "most", "some",
-    "such", "only", "also", "into", "over", "under", "between", "each", "both",
+    "the",
+    "and",
+    "for",
+    "that",
+    "with",
+    "this",
+    "from",
+    "are",
+    "was",
+    "were",
+    "has",
+    "have",
+    "not",
+    "but",
+    "you",
+    "your",
+    "its",
+    "it's",
+    "can",
+    "all",
+    "any",
+    "our",
+    "out",
+    "use",
+    "using",
+    "used",
+    "one",
+    "two",
+    "may",
+    "how",
+    "what",
+    "when",
+    "which",
+    "who",
+    "why",
+    "does",
+    "do",
+    "did",
+    "been",
+    "than",
+    "then",
+    "them",
+    "they",
+    "their",
+    "there",
+    "here",
+    "more",
+    "most",
+    "some",
+    "such",
+    "only",
+    "also",
+    "into",
+    "over",
+    "under",
+    "between",
+    "each",
+    "both",
 }
 
 
@@ -101,9 +154,9 @@ CrossEncoderReranker = kr.CrossEncoderReranker
 
 
 # ---------------------------------------------------------------- probes
-def build_probes(docs: list[dict], limit: int,
-                 max_answer_df: float = 0.05,
-                 mode: str = "specific") -> list[dict]:
+def build_probes(
+    docs: list[dict], limit: int, max_answer_df: float = 0.05, mode: str = "specific"
+) -> list[dict]:
     """Build cloze probes: the query hides the answer term.
 
     For each document, the sentence holding the corpus's rarest *usable*
@@ -145,8 +198,7 @@ def build_probes(docs: list[dict], limit: int,
     probes = []
     for d in docs:
         body = d["body"]
-        sentences = [s for s in re.split(r"(?<=[.!?])\s+|\n{2,}", body)
-                     if len(s) >= 40]
+        sentences = [s for s in re.split(r"(?<=[.!?])\s+|\n{2,}", body) if len(s) >= 40]
         best = None
         best_score = -1.0
         for s in sentences:
@@ -155,9 +207,7 @@ def build_probes(docs: list[dict], limit: int,
                 continue
             # The answer is the sentence's rarest term that is still a
             # real, distinctive word.
-            eligible = [t for t in st
-                        if len(t) >= 4 and df.get(t, n) <= max_df
-                        and not t.isdigit()]
+            eligible = [t for t in st if len(t) >= 4 and df.get(t, n) <= max_df and not t.isdigit()]
             if not eligible:
                 continue
             answer = max(eligible, key=lambda t: idf.get(t, 0.0))
@@ -191,15 +241,17 @@ def build_probes(docs: list[dict], limit: int,
             if not query_terms:
                 continue
             query_text = " ".join(query_terms)
-        probes.append({
-            "doc": d["name"],
-            "title": d["title"],
-            "sentence": " ".join(sentence.split())[:300],
-            "answer": answer,
-            "answer_df": df.get(answer, n),
-            "ngram": _ngram(sentence),
-            "query": query_text[:300],
-        })
+        probes.append(
+            {
+                "doc": d["name"],
+                "title": d["title"],
+                "sentence": " ".join(sentence.split())[:300],
+                "answer": answer,
+                "answer_df": df.get(answer, n),
+                "ngram": _ngram(sentence),
+                "query": query_text[:300],
+            }
+        )
         if len(probes) >= limit:
             break
     return probes
@@ -225,6 +277,7 @@ def score_fuse(bm25_scores, cosine_scores, k):
 
     Returns the fused ranking.
     """
+
     def norm(values):
         if not values:
             return []
@@ -241,8 +294,17 @@ def score_fuse(bm25_scores, cosine_scores, k):
     return order[:k]
 
 
-def evaluate(chunks, parents, probes, k=5, doc_texts=None, dense_index=None,
-             hyde_index=None, reranker=None, rerank_pool=3):
+def evaluate(
+    chunks,
+    parents,
+    probes,
+    k=5,
+    doc_texts=None,
+    dense_index=None,
+    hyde_index=None,
+    reranker=None,
+    rerank_pool=3,
+):
     """Score the retrieval configurations on the same probes.
 
     `dense_index` is a DenseIndex over the same chunks; when present the
@@ -256,8 +318,9 @@ def evaluate(chunks, parents, probes, k=5, doc_texts=None, dense_index=None,
     # lookup is exact rather than inferred. A merged chunk spans several
     # sections, so it has several parents.
     parent_by_id = {p["id"]: p for p in parents}
-    parent_of = [[parent_by_id[pid] for pid in c.get("parents", [])
-                   if pid in parent_by_id] for c in chunks]
+    parent_of = [
+        [parent_by_id[pid] for pid in c.get("parents", []) if pid in parent_by_id] for c in chunks
+    ]
 
     child_docs = [tokenize(c["text"]) for c in chunks]
     parent_docs = [tokenize(p["text"]) for p in parents]
@@ -280,8 +343,7 @@ def evaluate(chunks, parents, probes, k=5, doc_texts=None, dense_index=None,
         # site, so every scoring path sees one shape.
         query_text = probe.get("query") or probe.get("question") or ""
         ngram = probe.get("ngram") or probe.get("fact") or ""
-        answer_term = probe.get("answer") or (
-            ngram.split()[0] if ngram.split() else "")
+        answer_term = probe.get("answer") or (ngram.split()[0] if ngram.split() else "")
         q = tokenize(query_text)
         gold_doc = probe["doc"]
         answer = answer_term
@@ -290,14 +352,12 @@ def evaluate(chunks, parents, probes, k=5, doc_texts=None, dense_index=None,
         # --- child: index children, return children
         top = child_index.top(q, k)
         ctx = " ".join(chunks[i]["text"] for i in top)
-        results["child"].append(_score(probe, top, ctx, answer_re, ngram,
-                                      chunks, gold_doc))
+        results["child"].append(_score(probe, top, ctx, answer_re, ngram, chunks, gold_doc))
 
         # --- parent: index parents, return parents
         ptop = parent_index.top(q, k)
         pctx = " ".join(parents[i]["text"] for i in ptop)
-        results["parent"].append(_score(probe, ptop, pctx, answer_re, ngram,
-                                       parents, gold_doc))
+        results["parent"].append(_score(probe, ptop, pctx, answer_re, ngram, parents, gold_doc))
 
         # --- parent_child: index children, return their parents
         ctop = child_index.top(q, k)
@@ -309,8 +369,9 @@ def evaluate(chunks, parents, probes, k=5, doc_texts=None, dense_index=None,
                     seen_ids.add(id(p))
                     pids.append(p)
         pc_ctx = " ".join(p["text"] for p in pids)
-        results["parent_child"].append(_score(probe, ctop, pc_ctx, answer_re,
-                                              ngram, chunks, gold_doc))
+        results["parent_child"].append(
+            _score(probe, ctop, pc_ctx, answer_re, ngram, chunks, gold_doc)
+        )
 
         # --- doc: index children, return the whole document
         dctx_parts = []
@@ -322,23 +383,20 @@ def evaluate(chunks, parents, probes, k=5, doc_texts=None, dense_index=None,
             seen_docs.add(name)
             dctx_parts.append(doc_texts.get(name, ""))
         dctx = " ".join(dctx_parts)
-        results["doc"].append(_score(probe, ctop, dctx, answer_re, ngram,
-                                     chunks, gold_doc))
+        results["doc"].append(_score(probe, ctop, dctx, answer_re, ngram, chunks, gold_doc))
 
         if dense_index is not None:
             # --- dense: semantic only
             dtop = dense_index.top(query_text, k)
             dctx = " ".join(chunks[i]["text"] for i in dtop)
-            results["dense"].append(_score(probe, dtop, dctx, answer_re, ngram,
-                                          chunks, gold_doc))
+            results["dense"].append(_score(probe, dtop, dctx, answer_re, ngram, chunks, gold_doc))
 
             # --- hybrid: BM25 + dense fused with Reciprocal Rank Fusion.
             # RRF rather than a score sum, because BM25 scores and cosine
             # similarities are not on the same scale; ranks can be fused.
             htop = rrf_fuse([child_index.top(q, k), dtop])[:k]
             hctx = " ".join(chunks[i]["text"] for i in htop)
-            results["hybrid"].append(_score(probe, htop, hctx, answer_re, ngram,
-                                           chunks, gold_doc))
+            results["hybrid"].append(_score(probe, htop, hctx, answer_re, ngram, chunks, gold_doc))
 
             # --- hybrid_score: the same two retrievers fused by normalised
             # score instead of rank.
@@ -348,8 +406,9 @@ def evaluate(chunks, parents, probes, k=5, doc_texts=None, dense_index=None,
             st = score_fuse([bs[i] for i in pool], [cs[i] for i in pool], k)
             stop = [pool[i] for i in st]
             sctx = " ".join(chunks[i]["text"] for i in stop)
-            results["hybrid_score"].append(_score(probe, stop, sctx, answer_re,
-                                                  ngram, chunks, gold_doc))
+            results["hybrid_score"].append(
+                _score(probe, stop, sctx, answer_re, ngram, chunks, gold_doc)
+            )
 
         if hyde_index is not None:
             # --- hyde: retrieve with a generated hypothetical answer.
@@ -360,20 +419,23 @@ def evaluate(chunks, parents, probes, k=5, doc_texts=None, dense_index=None,
             hq = hyde_index[probe_index]
             htop = child_index.top(tokenize(hq), k)
             hctx = " ".join(chunks[i]["text"] for i in htop)
-            results["hyde"].append(_score(probe, htop, hctx, answer_re, ngram,
-                                          chunks, gold_doc))
+            results["hyde"].append(_score(probe, htop, hctx, answer_re, ngram, chunks, gold_doc))
 
         if reranker is not None and dense_index is not None:
             # --- reranked: take the hybrid pool, let a cross-encoder
             # reorder it. The pool is wider than k so the reranker has
             # something to work with.
-            pool = list(set(child_index.top(q, k * rerank_pool)
-                            + dense_index.top(query_text, k * rerank_pool)))
-            rtop = reranker.rerank(query_text, pool,
-                                    [c["text"] for c in chunks], k)
+            pool = list(
+                set(
+                    child_index.top(q, k * rerank_pool)
+                    + dense_index.top(query_text, k * rerank_pool)
+                )
+            )
+            rtop = reranker.rerank(query_text, pool, [c["text"] for c in chunks], k)
             rctx = " ".join(chunks[i]["text"] for i in rtop)
-            results["reranked"].append(_score(probe, rtop, rctx, answer_re,
-                                             ngram, chunks, gold_doc))
+            results["reranked"].append(
+                _score(probe, rtop, rctx, answer_re, ngram, chunks, gold_doc)
+            )
 
     return results
 
@@ -414,9 +476,11 @@ def summarize(name, rows, k):
     doc_hits = sum(1 for r in rows if 0 < r["doc_rank"] <= k)
     rr = sum(1.0 / r["doc_rank"] for r in rows if r["doc_rank"]) / n
     mean_tokens = sum(r["tokens"] for r in rows) / n
-    print(f"  {name:<14} answer@{k} {hits / n:>6.1%}   "
-          f"passage {passages / n:>6.1%}   doc@{k} {doc_hits / n:>6.1%}   "
-          f"MRR {rr:>6.3f}   ~{mean_tokens:>5.0f} tok")
+    print(
+        f"  {name:<14} answer@{k} {hits / n:>6.1%}   "
+        f"passage {passages / n:>6.1%}   doc@{k} {doc_hits / n:>6.1%}   "
+        f"MRR {rr:>6.3f}   ~{mean_tokens:>5.0f} tok"
+    )
 
 
 def _sweep(docs, probes, args) -> int:
@@ -428,8 +492,10 @@ def _sweep(docs, probes, args) -> int:
     counter = resolve_counter(REPO, None) if resolve_counter else None
     doc_texts = {d["name"]: d["body"] for d in docs}
     print("[SWEEP] Chunk target x k (child configuration)\n")
-    print(f"  {'target':>7} {'k':>3} {'chunks':>7} {'passage':>9} "
-          f"{'doc@k':>8} {'MRR':>7} {'context':>9}")
+    print(
+        f"  {'target':>7} {'k':>3} {'chunks':>7} {'passage':>9} "
+        f"{'doc@k':>8} {'MRR':>7} {'context':>9}"
+    )
     print(f"  {'-' * 7} {'-' * 3} {'-' * 7} {'-' * 9} {'-' * 8} {'-' * 7} {'-' * 9}")
     for target in (200, 400, 800, 1200):
         chunks, parents = [], []
@@ -447,13 +513,16 @@ def _sweep(docs, probes, args) -> int:
             doc_hit = sum(1 for r in rows if 0 < r["doc_rank"] <= k) / n
             mrr = sum(1.0 / r["doc_rank"] for r in rows if r["doc_rank"]) / n
             tok = sum(r["tokens"] for r in rows) / n
-            print(f"  {target:>7} {k:>3} {len(chunks):>7,} {passage:>9.1%} "
-                  f"{doc_hit:>8.1%} {mrr:>7.3f} {tok:>8.0f}t")
+            print(
+                f"  {target:>7} {k:>3} {len(chunks):>7,} {passage:>9.1%} "
+                f"{doc_hit:>8.1%} {mrr:>7.3f} {tok:>8.0f}t"
+            )
     return 0
 
 
-def generate_questions(docs: list[dict], counter, model: str, limit: int,
-                       out_path: Path) -> list[dict]:
+def generate_questions(
+    docs: list[dict], counter, model: str, limit: int, out_path: Path
+) -> list[dict]:
     """Write one realistic question per document with the local LLM.
 
     A cloze probe cannot produce a realistic query: the query is derived
@@ -492,8 +561,7 @@ def generate_questions(docs: list[dict], counter, model: str, limit: int,
         if d["name"] in already:
             continue
         # A distinctive, self-contained passage to write a question from.
-        sentences = [s for s in re.split(r"(?<=[.!?])\s+|\n{2,}", d["body"])
-                     if len(s) >= 60]
+        sentences = [s for s in re.split(r"(?<=[.!?])\s+|\n{2,}", d["body"]) if len(s) >= 60]
         if not sentences:
             continue
         passage = " ".join(sentences[:4])[:1200]
@@ -507,8 +575,12 @@ def generate_questions(docs: list[dict], counter, model: str, limit: int,
             'Reply with JSON only: {"question": "...", "fact": "<a short '
             'verbatim phrase from the excerpt that answers the question>"}\n'
         )
-        payload = {"model": model, "prompt": prompt, "stream": False,
-                   "options": {"temperature": 0.3, "num_predict": 220}}
+        payload = {
+            "model": model,
+            "prompt": prompt,
+            "stream": False,
+            "options": {"temperature": 0.3, "num_predict": 220},
+        }
         try:
             req = urllib.request.Request(
                 f"{url}/api/generate",
@@ -518,8 +590,7 @@ def generate_questions(docs: list[dict], counter, model: str, limit: int,
             with urllib.request.urlopen(req, timeout=300) as r:
                 raw = json.loads(r.read()).get("response", "")
         except Exception as exc:  # noqa: BLE001 - a failed generation is skipped
-            print(f"  ! {d['name']}: {type(exc).__name__}: {exc}",
-                  file=sys.stderr)
+            print(f"  ! {d['name']}: {type(exc).__name__}: {exc}", file=sys.stderr)
             continue
 
         parsed = _parse_json_object(raw)
@@ -533,20 +604,23 @@ def generate_questions(docs: list[dict], counter, model: str, limit: int,
         # checked for containment meaningfully.
         if len(fact) < 20 or "..." in fact or len(fact.split()) < 3:
             continue
-        questions.append({
-            "doc": d["name"],
-            "title": d["title"],
-            "question": question,
-            "fact": fact,
-            "ngram": fact,
-            "answer": fact.split()[0] if fact.split() else fact,
-        })
+        questions.append(
+            {
+                "doc": d["name"],
+                "title": d["title"],
+                "question": question,
+                "fact": fact,
+                "ngram": fact,
+                "answer": fact.split()[0] if fact.split() else fact,
+            }
+        )
 
     if out_path:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(
             json.dumps(questions, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8", newline="\n",
+            encoding="utf-8",
+            newline="\n",
         )
     return questions
 
@@ -563,7 +637,7 @@ def _parse_json_object(raw: str) -> dict | None:
     if start == -1 or end <= start:
         return None
     try:
-        parsed = json.loads(text[start:end + 1])
+        parsed = json.loads(text[start : end + 1])
     except json.JSONDecodeError:
         return None
     return parsed if isinstance(parsed, dict) else None
@@ -600,56 +674,87 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Evaluate the knowledge library's chunking for retrieval.",
     )
-    parser.add_argument("--limit", type=int, default=60,
-                        help="How many probes to build (default 60)")
-    parser.add_argument("--k", type=int, default=5,
-                        help="How many chunks to retrieve (default 5)")
-    parser.add_argument("--target", type=int, default=400,
-                        help="Chunk target in tokens (default 400)")
-    parser.add_argument("--probes", type=int, default=0,
-                        help="Print this many probes and exit")
-    parser.add_argument("--probe-mode", choices=["specific", "generic", "sentence"],
-                        default="specific",
-                        help="Query style: distinctive terms (specific), "
-                             "plain-words terms (generic), or a full "
-                             "natural-language sentence (sentence)")
-    parser.add_argument("--json", action="store_true",
-                        help="Emit JSON instead of a table")
-    parser.add_argument("--sweep", action="store_true",
-                        help="Sweep chunk target and k, reporting the "
-                             "trade-off between passage recall and context size")
-    parser.add_argument("--dense", action="store_true",
-                        help="Also score the dense and hybrid (RRF) "
-                             "retrievers. Needs the local Ollama.")
-    parser.add_argument("--embed-model", default="nomic-embed-text:v1.5",
-                         help="Embedding model for the dense/hybrid scores "
-                              "(default nomic-embed-text:v1.5).")
-    parser.add_argument("--enrich", action="store_true",
-                        help="Prepend each chunk's heading path to its text "
-                             "before indexing (contextual chunk headers)")
-    parser.add_argument("--questions", default=None,
-                        help="Path to a written question set (JSON). Built "
-                             "with --generate-questions.")
-    parser.add_argument("--generate-questions", action="store_true",
-                        help="Write a question set with the local LLM — one "
-                             "realistic question per document — and save it")
-    parser.add_argument("--question-model", default="llama3.2:3b",
-                        help="LLM used to write the questions")
-    parser.add_argument("--hyde", action="store_true",
-                        help="Also score HyDE: retrieve with an LLM-written "
-                             "hypothetical answer instead of the question")
-    parser.add_argument("--contextual", action="store_true",
-                        help="Also score contextual retrieval: prepend each "
-                             "document's LLM-written summary to its chunks")
-    parser.add_argument("--rerank", action="store_true",
-                        help="Also score a cross-encoder reranker over the "
-                             "hybrid pool")
-    parser.add_argument("--rerank-model",
-                        default="cross-encoder/ms-marco-MiniLM-L-6-v2",
-                        help="Cross-encoder to rerank with")
-    parser.add_argument("--rerank-pool", type=int, default=3,
-                        help="Pool multiplier for the reranker (default 3, so "
-                             "the reranker sees 3k candidates)")
+    parser.add_argument(
+        "--limit", type=int, default=60, help="How many probes to build (default 60)"
+    )
+    parser.add_argument("--k", type=int, default=5, help="How many chunks to retrieve (default 5)")
+    parser.add_argument(
+        "--target", type=int, default=400, help="Chunk target in tokens (default 400)"
+    )
+    parser.add_argument("--probes", type=int, default=0, help="Print this many probes and exit")
+    parser.add_argument(
+        "--probe-mode",
+        choices=["specific", "generic", "sentence"],
+        default="specific",
+        help="Query style: distinctive terms (specific), "
+        "plain-words terms (generic), or a full "
+        "natural-language sentence (sentence)",
+    )
+    parser.add_argument("--json", action="store_true", help="Emit JSON instead of a table")
+    parser.add_argument(
+        "--sweep",
+        action="store_true",
+        help="Sweep chunk target and k, reporting the "
+        "trade-off between passage recall and context size",
+    )
+    parser.add_argument(
+        "--dense",
+        action="store_true",
+        help="Also score the dense and hybrid (RRF) retrievers. Needs the local Ollama.",
+    )
+    parser.add_argument(
+        "--embed-model",
+        default="nomic-embed-text:v1.5",
+        help="Embedding model for the dense/hybrid scores (default nomic-embed-text:v1.5).",
+    )
+    parser.add_argument(
+        "--enrich",
+        action="store_true",
+        help="Prepend each chunk's heading path to its text "
+        "before indexing (contextual chunk headers)",
+    )
+    parser.add_argument(
+        "--questions",
+        default=None,
+        help="Path to a written question set (JSON). Built with --generate-questions.",
+    )
+    parser.add_argument(
+        "--generate-questions",
+        action="store_true",
+        help="Write a question set with the local LLM — one "
+        "realistic question per document — and save it",
+    )
+    parser.add_argument(
+        "--question-model", default="llama3.2:3b", help="LLM used to write the questions"
+    )
+    parser.add_argument(
+        "--hyde",
+        action="store_true",
+        help="Also score HyDE: retrieve with an LLM-written "
+        "hypothetical answer instead of the question",
+    )
+    parser.add_argument(
+        "--contextual",
+        action="store_true",
+        help="Also score contextual retrieval: prepend each "
+        "document's LLM-written summary to its chunks",
+    )
+    parser.add_argument(
+        "--rerank",
+        action="store_true",
+        help="Also score a cross-encoder reranker over the hybrid pool",
+    )
+    parser.add_argument(
+        "--rerank-model",
+        default="cross-encoder/ms-marco-MiniLM-L-6-v2",
+        help="Cross-encoder to rerank with",
+    )
+    parser.add_argument(
+        "--rerank-pool",
+        type=int,
+        default=3,
+        help="Pool multiplier for the reranker (default 3, so the reranker sees 3k candidates)",
+    )
     args = parser.parse_args(argv)
 
     counter = resolve_counter(REPO, None) if resolve_counter else None
@@ -670,8 +775,11 @@ def main(argv: list[str] | None = None) -> int:
         for p in parents:
             p["text"] = enrich(p["text"], p.get("heading_path", ""))
 
-    docs = [kbc.parse_doc(p, counter) for p in sorted(BASE.glob("*.md"))
-            if p.name not in ("index.md", "README.md", "_schema.md", "log.md")]
+    docs = [
+        kbc.parse_doc(p, counter)
+        for p in sorted(BASE.glob("*.md"))
+        if p.name not in ("index.md", "README.md", "_schema.md", "log.md")
+    ]
 
     if args.contextual:
         # Contextual retrieval: an LLM-written summary of each document,
@@ -687,11 +795,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  Contextual: {len(summaries)} document summary/summaries added")
 
     if args.generate_questions:
-        out = Path(args.questions) if args.questions else (
-            REPO / "docs" / "knowledge-library" / "kb-eval-questions.json")
+        out = (
+            Path(args.questions)
+            if args.questions
+            else (REPO / "docs" / "knowledge-library" / "kb-eval-questions.json")
+        )
         print(f"  Writing questions with {args.question_model} …")
-        written = generate_questions(docs, counter, args.question_model,
-                                     args.limit, out)
+        written = generate_questions(docs, counter, args.question_model, args.limit, out)
         print(f"  Wrote {len(written)} question(s) to {out}")
         return 0
 
@@ -719,15 +829,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.dense:
         embedder = Embedder()
         dense_index = DenseIndex([c["text"] for c in chunks], embedder)
-        print(f"  Dense index: {len(chunks)} chunks embedded "
-              f"({embedder.hits} cached, {embedder.misses} computed)")
+        print(
+            f"  Dense index: {len(chunks)} chunks embedded "
+            f"({embedder.hits} cached, {embedder.misses} computed)"
+        )
 
     hyde_index = None
     if args.hyde:
         hyde_index = []
         for p in probes:
-            generated = hyde_query(p.get("query") or p.get("question", ""),
-                                    args.question_model)
+            generated = hyde_query(p.get("query") or p.get("question", ""), args.question_model)
             hyde_index.append(generated or p.get("query") or "")
         print(f"  HyDE: {len(hyde_index)} hypothetical answer(s) generated")
 
@@ -735,16 +846,25 @@ def main(argv: list[str] | None = None) -> int:
     if args.rerank:
         reranker = CrossEncoderReranker(args.rerank_model)
         if not reranker._ensure():
-            print(f"  ! reranker unavailable: {args.rerank_model} "
-                  f"(needs transformers + torch)", file=sys.stderr)
+            print(
+                f"  ! reranker unavailable: {args.rerank_model} (needs transformers + torch)",
+                file=sys.stderr,
+            )
             reranker = None
         else:
             print(f"  Reranker: {args.rerank_model}")
 
-    results = evaluate(chunks, parents, probes, args.k,
-                       doc_texts={d["name"]: d["body"] for d in docs},
-                       dense_index=dense_index, hyde_index=hyde_index,
-                       reranker=reranker, rerank_pool=args.rerank_pool)
+    results = evaluate(
+        chunks,
+        parents,
+        probes,
+        args.k,
+        doc_texts={d["name"]: d["body"] for d in docs},
+        dense_index=dense_index,
+        hyde_index=hyde_index,
+        reranker=reranker,
+        rerank_pool=args.rerank_pool,
+    )
 
     if args.json:
         out = {}
@@ -757,22 +877,34 @@ def main(argv: list[str] | None = None) -> int:
                 "mrr": sum(1.0 / r["doc_rank"] for r in rows if r["doc_rank"]) / n,
                 "mean_context_tokens": sum(r["tokens"] for r in rows) / n,
             }
-        print(json.dumps({"probes": len(probes), "k": args.k,
-                          "configurations": out}, indent=2))
+        print(json.dumps({"probes": len(probes), "k": args.k, "configurations": out}, indent=2))
         return 0
 
     print("[EVAL] Retrieval over the knowledge library\n")
     print(f"  Probes      : {len(probes)} (cloze — the query hides the answer term)")
-    print(f"  Query style : {args.probe_mode} "
-          f"({'distinctive terms' if args.probe_mode == 'specific' else 'plain-words terms'})")
+    print(
+        f"  Query style : {args.probe_mode} "
+        f"({'distinctive terms' if args.probe_mode == 'specific' else 'plain-words terms'})"
+    )
     print(f"  Chunks      : {len(chunks)} children, {len(parents)} parents")
     print(f"  Chunk target: {args.target} tokens")
     print(f"  Retrieved k : {args.k}\n")
-    print(f"  {'configuration':<14} {'answer@k':>10} {'passage':>9} "
-          f"{'doc@k':>8} {'MRR':>8} {'context':>11}")
+    print(
+        f"  {'configuration':<14} {'answer@k':>10} {'passage':>9} "
+        f"{'doc@k':>8} {'MRR':>8} {'context':>11}"
+    )
     print(f"  {'-' * 14} {'-' * 10} {'-' * 9} {'-' * 8} {'-' * 8} {'-' * 11}")
-    for name in ("child", "parent", "parent_child", "doc", "dense", "hybrid",
-                 "hybrid_score", "hyde", "reranked"):
+    for name in (
+        "child",
+        "parent",
+        "parent_child",
+        "doc",
+        "dense",
+        "hybrid",
+        "hybrid_score",
+        "hyde",
+        "reranked",
+    ):
         if name in results:
             summarize(name, results[name], args.k)
 
@@ -782,10 +914,12 @@ def main(argv: list[str] | None = None) -> int:
     lit, para, unf = fact_ceiling(probes, {d["name"]: d["body"] for d in docs})
     total = lit + para + unf
     if total:
-        print(f"\n  passage is a LOWER BOUND — of {total} answer facts, "
-              f"{lit} ({lit / total:.0%}) appear verbatim in their source "
-              f"document and {para} ({para / total:.0%}) are paraphrases of it; "
-              f"{unf} are unfindable.")
+        print(
+            f"\n  passage is a LOWER BOUND — of {total} answer facts, "
+            f"{lit} ({lit / total:.0%}) appear verbatim in their source "
+            f"document and {para} ({para / total:.0%}) are paraphrases of it; "
+            f"{unf} are unfindable."
+        )
     print("\n  child       = index small chunks, return small chunks")
     print("  parent      = index parent sections, return parent sections")
     print("  parent_child= index small chunks, return their parents")

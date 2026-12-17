@@ -126,9 +126,7 @@ def main() -> int:
         if rel_parent == ".":
             rel_parent = ""
         new_basename = f"{prefix}_{clean_name(Path(filename).name)}"
-        new_filename = (
-            f"{rel_parent}/{new_basename}" if rel_parent else new_basename
-        )
+        new_filename = f"{rel_parent}/{new_basename}" if rel_parent else new_basename
         new_path = AUDIO_DIR / new_filename
 
         plan.append(
@@ -233,14 +231,10 @@ def main() -> int:
         for p in changed:
             if p["old_filename"] in index:
                 index[p["new_filename"]] = index.pop(p["old_filename"])
-        index_path.write_text(
-            json.dumps(index, indent=2, ensure_ascii=False), encoding="utf-8"
-        )
+        index_path.write_text(json.dumps(index, indent=2, ensure_ascii=False), encoding="utf-8")
 
     # 4. Path fields inside analysis JSON files -- one pass, lookup by map.
-    path_map = {
-        p["old_filename"]: p["new_filename"] for p in changed
-    }
+    path_map = {p["old_filename"]: p["new_filename"] for p in changed}
     abs_map = {str(p["old_path"]): str(p["new_path"]) for p in changed}
     for analysis_file in ANALYSIS_DIR.glob("*_analysis.json"):
         try:
@@ -257,9 +251,7 @@ def main() -> int:
             data["stored_path"] = abs_map[data["stored_path"]]
             dirty = True
         if dirty:
-            analysis_file.write_text(
-                json.dumps(data, ensure_ascii=False), encoding="utf-8"
-            )
+            analysis_file.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
 
     # 5. media_* tables keyed by relative_path. Audio paths there are stored
     #    relative to output/ ('audio/<name>') or bare -- update both forms.

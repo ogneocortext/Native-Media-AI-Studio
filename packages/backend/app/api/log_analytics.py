@@ -54,9 +54,7 @@ def _build_summary() -> dict:
     # charting), so requesting it with limit=1 returned the OLDEST event and made
     # the "Last Event" card show a stale date. Query the max directly instead.
     with get_db() as conn:
-        _row = conn.execute(
-            "SELECT ts_iso FROM log_events ORDER BY ts_ms DESC LIMIT 1"
-        ).fetchone()
+        _row = conn.execute("SELECT ts_iso FROM log_events ORDER BY ts_ms DESC LIMIT 1").fetchone()
     last_ts = _row["ts_iso"] if _row else None
     patterns = get_log_patterns(limit=5)
     total = sum(p["count"] for p in patterns.get("levels", []))

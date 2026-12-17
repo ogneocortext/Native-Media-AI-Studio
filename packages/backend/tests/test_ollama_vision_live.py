@@ -13,6 +13,7 @@ assumption. Modeled on ``test_ollama_live.py``:
 
 Run explicitly: ``python -m pytest -m integration packages/backend/tests/test_ollama_vision_live.py``
 """
+
 from __future__ import annotations
 
 import base64
@@ -24,8 +25,7 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 OLLAMA_URL = os.environ.get("NMA_OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
 FORCE = os.environ.get("NMA_OLLAMA_TESTS") == "1"
@@ -134,14 +134,13 @@ def test_all_installed_vision_models_are_covered():
     except Exception:
         pytest.skip("cannot reach Ollama /api/tags")
 
-    local = [m for m in models
-             if not (m.get("remote_host") or m.get("remote_model"))]
+    local = [m for m in models if not (m.get("remote_host") or m.get("remote_model"))]
     installed_vision = [
-        m["name"] for m in local
+        m["name"]
+        for m in local
         if any(vm in m["name"] for vm in ("gemma4", "qwen3-vl", "moondream", "bonsai-2", "vision"))
     ]
     missing = [m for m in installed_vision if m not in VISION_MODELS]
     assert not missing, (
-        f"installed vision models without per-model tests: {missing}; "
-        "add them to VISION_MODELS"
+        f"installed vision models without per-model tests: {missing}; add them to VISION_MODELS"
     )

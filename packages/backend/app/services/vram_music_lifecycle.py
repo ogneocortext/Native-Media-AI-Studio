@@ -27,7 +27,6 @@ logger = logging.getLogger(__name__)
 
 
 class VramMusicLifecycleMixin:
-
     async def begin_music_generation(
         self, engine: str = "ace", vram_budget_mb: int = 6144
     ) -> dict[str, Any]:

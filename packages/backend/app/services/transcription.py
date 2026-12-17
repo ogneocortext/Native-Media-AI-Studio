@@ -163,9 +163,7 @@ def _load_model(model_size: str):
     _register_nvidia_dll_dirs()
     device, compute_type = _whisper_device_config()
 
-    logger.info(
-        f"Loading Whisper model '{model_size}' on {device} ({compute_type})"
-    )
+    logger.info(f"Loading Whisper model '{model_size}' on {device} ({compute_type})")
     return WhisperModel(model_size, device=device, compute_type=compute_type)
 
 
@@ -504,8 +502,7 @@ async def transcribe_audio_async(
             cached = json.loads(transcript_path.read_text())
             if (
                 cached.get("audio_mtime_ns") == audio_stat.st_mtime_ns
-                and cached.get("transcription_version")
-                == TRANSCRIPT_POLICY_VERSION
+                and cached.get("transcription_version") == TRANSCRIPT_POLICY_VERSION
             ):
                 return cached
         except (OSError, json.JSONDecodeError, KeyError):

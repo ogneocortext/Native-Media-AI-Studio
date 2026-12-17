@@ -25,14 +25,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 def test_build_ltx_workflow_ltx_checkpoint_loader(adapter):
     wf = adapter._build_ltx_workflow(
-        prompt="test prompt", negative_prompt="", steps=25, cfg=6.0,
-        width=768, height=512, seed=7, sampler="uni_pc",
-        num_frames=25, fps=12,
+        prompt="test prompt",
+        negative_prompt="",
+        steps=25,
+        cfg=6.0,
+        width=768,
+        height=512,
+        seed=7,
+        sampler="uni_pc",
+        num_frames=25,
+        fps=12,
         ckpt_name="ltxv-2b-0.9.8-distilled-fp8.safetensors",
     )
     nodes = _nodes(wf)
-    model_nodes = [n for n in nodes.values()
-                   if isinstance(n, dict) and n.get("class_type") == "UNETLoader"]
+    model_nodes = [
+        n for n in nodes.values() if isinstance(n, dict) and n.get("class_type") == "UNETLoader"
+    ]
     assert model_nodes, "No UNETLoader node found"
     inputs = model_nodes[0].get("inputs", {})
     ckpt = inputs.get("unet_name", "")
@@ -41,29 +49,46 @@ def test_build_ltx_workflow_ltx_checkpoint_loader(adapter):
 
 def test_build_ltx_workflow_t5_and_vae(adapter):
     wf = adapter._build_ltx_workflow(
-        prompt="test prompt", negative_prompt="", steps=25, cfg=6.0,
-        width=768, height=512, seed=7, sampler="uni_pc",
-        num_frames=25, fps=12,
+        prompt="test prompt",
+        negative_prompt="",
+        steps=25,
+        cfg=6.0,
+        width=768,
+        height=512,
+        seed=7,
+        sampler="uni_pc",
+        num_frames=25,
+        fps=12,
         ckpt_name="ltxv-2b-0.9.8-distilled-fp8.safetensors",
     )
     nodes = _nodes(wf)
-    clip_nodes = [n for n in nodes.values()
-                  if isinstance(n, dict) and n.get("class_type") == "CLIPLoader"]
+    clip_nodes = [
+        n for n in nodes.values() if isinstance(n, dict) and n.get("class_type") == "CLIPLoader"
+    ]
     assert clip_nodes, "No CLIPLoader node found"
     clip_inputs = clip_nodes[0].get("inputs", {})
     clip_name = str(clip_inputs.get("clip_name", ""))
-    assert "t5" in clip_name.lower() or "ltx" in clip_name.lower(), \
+    assert "t5" in clip_name.lower() or "ltx" in clip_name.lower(), (
         f"CLIPLoader does not reference T5/ltxv: {clip_name}"
-    vae_nodes = [n for n in nodes.values()
-                 if isinstance(n, dict) and n.get("class_type") == "VAELoader"]
+    )
+    vae_nodes = [
+        n for n in nodes.values() if isinstance(n, dict) and n.get("class_type") == "VAELoader"
+    ]
     assert vae_nodes, "No VAELoader node found"
 
 
 def test_build_ltx_workflow_default_variant(adapter):
     wf = adapter._build_ltx_workflow(
-        prompt="test prompt", negative_prompt="", steps=25, cfg=6.0,
-        width=768, height=512, seed=7, sampler="uni_pc",
-        num_frames=25, fps=12,
+        prompt="test prompt",
+        negative_prompt="",
+        steps=25,
+        cfg=6.0,
+        width=768,
+        height=512,
+        seed=7,
+        sampler="uni_pc",
+        num_frames=25,
+        fps=12,
     )
     assert isinstance(wf, dict) and len(wf) > 0
 
@@ -72,36 +97,54 @@ def test_build_ltx_workflow_steps_and_cfg_propagate(adapter):
     # Non-distilled variant: cfg must pass through untouched. (Distilled
     # checkpoints force cfg=1.0 -- see test below.)
     wf = adapter._build_ltx_workflow(
-        prompt="test prompt", negative_prompt="", steps=30, cfg=7.5,
-        width=768, height=512, seed=42, sampler="uni_pc",
-        num_frames=25, fps=12,
+        prompt="test prompt",
+        negative_prompt="",
+        steps=30,
+        cfg=7.5,
+        width=768,
+        height=512,
+        seed=42,
+        sampler="uni_pc",
+        num_frames=25,
+        fps=12,
         ckpt_name="ltxv-2b-0.9.8-distilled-fp8.safetensors",
         variant="ltxv-2b-0.9.8",
     )
     nodes = _nodes(wf)
-    sampler_nodes = [n for n in nodes.values()
-                     if isinstance(n, dict) and n.get("class_type") == "KSampler"]
+    sampler_nodes = [
+        n for n in nodes.values() if isinstance(n, dict) and n.get("class_type") == "KSampler"
+    ]
     assert sampler_nodes, "No KSampler node found"
     sampler_inputs = sampler_nodes[0].get("inputs", {})
-    assert sampler_inputs.get("steps") == 30, \
+    assert sampler_inputs.get("steps") == 30, (
         f"KSampler steps = {sampler_inputs.get('steps')}, expected 30"
-    assert sampler_inputs.get("cfg") == 7.5, \
+    )
+    assert sampler_inputs.get("cfg") == 7.5, (
         f"KSampler cfg = {sampler_inputs.get('cfg')}, expected 7.5"
+    )
 
 
 def test_build_ltx_workflow_distilled_forces_cfg_1(adapter):
     """Guidance-distilled LTX variants require cfg=1.0 (HuggingFace best
     practice); a caller-supplied cfg must be overridden, not propagated."""
     wf = adapter._build_ltx_workflow(
-        prompt="test prompt", negative_prompt="", steps=30, cfg=7.5,
-        width=768, height=512, seed=42, sampler="uni_pc",
-        num_frames=25, fps=12,
+        prompt="test prompt",
+        negative_prompt="",
+        steps=30,
+        cfg=7.5,
+        width=768,
+        height=512,
+        seed=42,
+        sampler="uni_pc",
+        num_frames=25,
+        fps=12,
         ckpt_name="ltxv-2b-0.9.8-distilled-fp8.safetensors",
         variant="ltxv-2b-0.9.8-distilled-fp8",
     )
     nodes = _nodes(wf)
-    sampler_nodes = [n for n in nodes.values()
-                     if isinstance(n, dict) and n.get("class_type") == "KSampler"]
+    sampler_nodes = [
+        n for n in nodes.values() if isinstance(n, dict) and n.get("class_type") == "KSampler"
+    ]
     assert sampler_nodes[0]["inputs"]["cfg"] == 1.0
 
 
@@ -122,16 +165,28 @@ def test_build_ltx_workflow_has_required_nodes(adapter):
     wf = adapter._build_ltx_workflow(
         prompt="a cinematic music video scene",
         negative_prompt="blurry, low quality",
-        steps=25, cfg=6.0, width=768, height=512,
-        seed=7, sampler="uni_pc", num_frames=25, fps=12,
+        steps=25,
+        cfg=6.0,
+        width=768,
+        height=512,
+        seed=7,
+        sampler="uni_pc",
+        num_frames=25,
+        fps=12,
         ckpt_name="ltxv-2b-0.9.8-distilled-fp8.safetensors",
     )
     nodes = _nodes(wf)
     assert isinstance(nodes, dict) and len(nodes) > 0
     class_types = {n.get("class_type") for n in nodes.values() if isinstance(n, dict)}
     required = {
-        "UNETLoader", "CLIPLoader", "CLIPTextEncode", "LTXVConditioning",
-        "EmptyLTXVLatentVideo", "KSampler", "VAELoader", "VAEDecode",
+        "UNETLoader",
+        "CLIPLoader",
+        "CLIPTextEncode",
+        "LTXVConditioning",
+        "EmptyLTXVLatentVideo",
+        "KSampler",
+        "VAELoader",
+        "VAEDecode",
         "VHS_VideoCombine",
     }
     missing = required - class_types
@@ -140,9 +195,16 @@ def test_build_ltx_workflow_has_required_nodes(adapter):
 
 def test_build_ltx_workflow_resolution_clamped(adapter):
     wf = adapter._build_ltx_workflow(
-        prompt="test prompt", negative_prompt="", steps=25, cfg=6.0,
-        width=1920, height=1080, seed=7, sampler="uni_pc",
-        num_frames=25, fps=12,
+        prompt="test prompt",
+        negative_prompt="",
+        steps=25,
+        cfg=6.0,
+        width=1920,
+        height=1080,
+        seed=7,
+        sampler="uni_pc",
+        num_frames=25,
+        fps=12,
         ckpt_name="ltxv-2b-0.9.8-distilled-fp8.safetensors",
     )
     nodes = _nodes(wf)
@@ -152,8 +214,7 @@ def test_build_ltx_workflow_resolution_clamped(adapter):
             continue
         inputs = node.get("inputs", {})
         if "width" in inputs and "height" in inputs:
-            dim_nodes.append((inputs["width"], inputs["height"],
-                              node.get("class_type")))
+            dim_nodes.append((inputs["width"], inputs["height"], node.get("class_type")))
     assert dim_nodes, "No dimension-carrying nodes found"
     for w, h, ct in dim_nodes:
         assert w <= 896, f"{ct} width {w} exceeds 896 max"
@@ -162,9 +223,16 @@ def test_build_ltx_workflow_resolution_clamped(adapter):
 
 def test_build_ltx_workflow_frames_snap_to_4n_plus_1(adapter):
     wf = adapter._build_ltx_workflow(
-        prompt="test prompt", negative_prompt="", steps=25, cfg=6.0,
-        width=768, height=512, seed=7, sampler="uni_pc",
-        num_frames=30, fps=12,
+        prompt="test prompt",
+        negative_prompt="",
+        steps=25,
+        cfg=6.0,
+        width=768,
+        height=512,
+        seed=7,
+        sampler="uni_pc",
+        num_frames=30,
+        fps=12,
         ckpt_name="ltxv-2b-0.9.8-distilled-fp8.safetensors",
     )
     nodes = _nodes(wf)
@@ -183,6 +251,7 @@ def test_build_ltx_workflow_frames_snap_to_4n_plus_1(adapter):
 
 def test_classify_ltx_model(adapter):
     from app.core.model_tiers import classify_model_variant
+
     assert classify_model_variant("ltxv-2b-0.9.8-distilled-fp8") == "ltx_2_3"
     assert classify_model_variant("ltx-video-2.3") == "ltx_2_3"
     assert classify_model_variant("LTXV-2B") == "ltx_2_3"
@@ -190,24 +259,32 @@ def test_classify_ltx_model(adapter):
 
 def test_ltx_vram_fits_8gb(adapter):
     from app.core.model_tiers import estimate_vram_requirement
+
     req = estimate_vram_requirement("ltxv-2b-0.9.8-distilled-fp8")
     assert req["max_mb"] <= 8000, f"LTX max VRAM {req['max_mb']}MB exceeds 8GB"
-    assert req["recommended_mb"] <= 8000, \
+    assert req["recommended_mb"] <= 8000, (
         f"LTX recommended VRAM {req['recommended_mb']}MB exceeds 8GB"
+    )
+
+
 # ---------------------------------------------------------------------------
 # CLIP skip (T-PLT-202): Pony Diffusion V6 XL requires CLIPSetLastLayer -2.
 # ---------------------------------------------------------------------------
 
 
 def _pony_workflow(adapter, **overrides):
-    kwargs = dict(
-        prompt="score_9, 1girl",
-        negative_prompt="blurry",
-        steps=35, cfg=7.5, width=832, height=1216,
-        seed=7, sampler="dpmpp_2m",
-        scheduler="karras",
-        ckpt_name="pony-diffusion-v6-xl.safetensors",
-    )
+    kwargs = {
+        "prompt": "score_9, 1girl",
+        "negative_prompt": "blurry",
+        "steps": 35,
+        "cfg": 7.5,
+        "width": 832,
+        "height": 1216,
+        "seed": 7,
+        "sampler": "dpmpp_2m",
+        "scheduler": "karras",
+        "ckpt_name": "pony-diffusion-v6-xl.safetensors",
+    }
     kwargs.update(overrides)
     return adapter._build_workflow(**kwargs)
 

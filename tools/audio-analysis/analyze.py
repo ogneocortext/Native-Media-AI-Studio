@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Analyze a track: tempo, key, dynamics, spectral balance, stereo, clipping."""
+
 import json
 import os
 import subprocess
@@ -12,8 +13,24 @@ OUT = sys.argv[2]
 os.makedirs(OUT, exist_ok=True)
 WAV = os.path.join(OUT, "decoded.wav")
 
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", SRC, "-ar", "44100",
-                "-ac", "2", "-c:a", "pcm_s16le", WAV], check=True)
+subprocess.run(
+    [
+        "ffmpeg",
+        "-v",
+        "error",
+        "-y",
+        "-i",
+        SRC,
+        "-ar",
+        "44100",
+        "-ac",
+        "2",
+        "-c:a",
+        "pcm_s16le",
+        WAV,
+    ],
+    check=True,
+)
 
 import operator
 
@@ -109,19 +126,25 @@ res["spectral_contrast_db"] = [round(float(v), 1) for v in contrast.mean(axis=1)
 # band energy: sub / low-mid / presence / air
 S = np.abs(librosa.stft(y, n_fft=4096)) ** 2
 freqs = librosa.fft_frequencies(sr=sr, n_fft=4096)
-bands = {"sub_20_120": (20, 120), "lowmid_120_500": (120, 500),
-         "mid_500_2k": (500, 2000), "presence_2k_8k": (2000, 8000),
-         "air_8k_20k": (8000, 20000)}
+bands = {
+    "sub_20_120": (20, 120),
+    "lowmid_120_500": (120, 500),
+    "mid_500_2k": (500, 2000),
+    "presence_2k_8k": (2000, 8000),
+    "air_8k_20k": (8000, 20000),
+}
 tot = S.sum()
-res["band_energy_pct"] = {k: round(float(S[(freqs >= lo) & (freqs < hi)].sum() / tot * 100), 1)
-                          for k, (lo, hi) in bands.items()}
+res["band_energy_pct"] = {
+    k: round(float(S[(freqs >= lo) & (freqs < hi)].sum() / tot * 100), 1)
+    for k, (lo, hi) in bands.items()
+}
 
 # --- stereo image ---
 L, R = y_stereo[0], y_stereo[1]
 corr = float(np.corrcoef(L, R)[0, 1])
 side = (L - R) / 2
 midch = (L + R) / 2
-width_ratio = float(np.sqrt(np.mean(side ** 2)) / (np.sqrt(np.mean(midch ** 2)) + 1e-9))
+width_ratio = float(np.sqrt(np.mean(side**2)) / (np.sqrt(np.mean(midch**2)) + 1e-9))
 res["stereo_correlation"] = round(corr, 3)
 res["stereo_width_side_mid_ratio"] = round(width_ratio, 3)
 
@@ -131,7 +154,7 @@ near_clip = int(np.sum(np.abs(y_stereo) >= 0.999))
 res["peak_linear"] = round(peak, 4)
 res["peak_dbfs"] = round(float(20 * np.log10(peak + 1e-12)), 2)
 res["samples_near_clip"] = near_clip
-res["rms_dbfs"] = round(float(20 * np.log10(np.sqrt(np.mean(y ** 2)) + 1e-12)), 1)
+res["rms_dbfs"] = round(float(20 * np.log10(np.sqrt(np.mean(y**2)) + 1e-12)), 1)
 
 with open(os.path.join(OUT, "analysis.json"), "w") as f:
     json.dump(res, f, indent=2)
@@ -146,7 +169,9 @@ import matplotlib.pyplot as plt
 
 fig, ax = plt.subplots(2, 1, figsize=(14, 8), sharex=True)
 D = librosa.amplitude_to_db(np.abs(librosa.stft(y, n_fft=4096, hop_length=1024)), ref=np.max)
-img = librosa.display.specshow(D, sr=sr, hop_length=1024, x_axis="time", y_axis="log", ax=ax[0], cmap="magma")
+img = librosa.display.specshow(
+    D, sr=sr, hop_length=1024, x_axis="time", y_axis="log", ax=ax[0], cmap="magma"
+)
 ax[0].set_title("Spectrogram (log freq)")
 fig.colorbar(img, ax=ax[0], format="%+2.0f dB")
 ax[1].plot(times, rms_db, color="cyan", lw=0.8)

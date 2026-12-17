@@ -275,7 +275,9 @@ def print_available():
 
     auto_count = sum(1 for info in FREE_VSTS.values() if info.get("status", "auto") == "auto")
     manual_count = sum(1 for info in FREE_VSTS.values() if info.get("status", "auto") == "manual")
-    installer_count = sum(1 for info in FREE_VSTS.values() if info.get("status", "auto") == "installer")
+    installer_count = sum(
+        1 for info in FREE_VSTS.values() if info.get("status", "auto") == "installer"
+    )
 
     print(f"\nAutomated (zip): {auto_count}")
     print(f"Installer (.exe): {installer_count}")
@@ -339,6 +341,7 @@ def fetch_github_latest_release(repo_url: str, pattern: str) -> str | None:
 
         data = response.json()
         import fnmatch
+
         for asset in data.get("assets", []):
             name = asset.get("name", "")
             if fnmatch.fnmatch(name.lower(), pattern.lower()):
@@ -355,9 +358,10 @@ def download_file(url: str, dest: Path, desc: str = "Downloading") -> bool:
         response.raise_for_status()
 
         total_size = int(response.headers.get("content-length", 0))
-        with open(dest, "wb") as f, tqdm(
-            total=total_size, unit="B", unit_scale=True, desc=desc
-        ) as pbar:
+        with (
+            open(dest, "wb") as f,
+            tqdm(total=total_size, unit="B", unit_scale=True, desc=desc) as pbar,
+        ):
             for chunk in response.iter_content(chunk_size=8192):
                 if chunk:
                     f.write(chunk)
@@ -390,11 +394,7 @@ def run_installer_silently(exe_path: Path) -> bool:
         # Try common silent install flags
         for flags in [["/S"], ["/quiet"], ["/qn"], ["--silent"], ["-s"]]:
             print(f"  Trying silent install with flags: {flags}")
-            result = subprocess.run(
-                [str(exe_path)] + flags,
-                capture_output=True,
-                timeout=120
-            )
+            result = subprocess.run([str(exe_path)] + flags, capture_output=True, timeout=120)
             if result.returncode == 0:
                 print(f"  Installer succeeded with flags: {flags}")
                 return True
@@ -409,9 +409,12 @@ def find_vst3_in_program_files(plugin_name: str) -> list[Path]:
     """Search common VST3 locations for installed plugin"""
     common_paths = [
         Path(os.environ.get("ProgramFiles", "C:\\Program Files")) / "Common Files" / "VST3",
-        Path(os.environ.get("ProgramFiles(x86)", "C:\\Program Files (x86)")) / "Common Files" / "VST3",
+        Path(os.environ.get("ProgramFiles(x86)", "C:\\Program Files (x86)"))
+        / "Common Files"
+        / "VST3",
         Path(os.environ.get("CommonProgramFiles", "C:\\Program Files\\Common Files")) / "VST3",
-        Path(os.environ.get("CommonProgramFiles(x86)", "C:\\Program Files (x86)\\Common Files")) / "VST3",
+        Path(os.environ.get("CommonProgramFiles(x86)", "C:\\Program Files (x86)\\Common Files"))
+        / "VST3",
     ]
     for path in common_paths:
         if path.exists():
@@ -480,7 +483,7 @@ def download_and_install(key: str, info: dict) -> bool:
         # Determine file extension from URL
         parsed = urlparse(download_url)
         filename = os.path.basename(parsed.path)
-        if not filename or '.' not in filename:
+        if not filename or "." not in filename:
             filename = f"{key}.zip"
 
         download_path = tmpdir / filename
@@ -490,13 +493,13 @@ def download_and_install(key: str, info: dict) -> bool:
             return False
 
         # Handle based on file type
-        if download_path.suffix.lower() == '.exe':
+        if download_path.suffix.lower() == ".exe":
             # It's an installer
             print("  Running installer silently...")
             if run_installer_silently(download_path):
                 # Search for VST3 in common locations
                 print("  Searching for installed VST3...")
-                found = find_vst3_in_program_files(info['name'].replace(' ', ''))
+                found = find_vst3_in_program_files(info["name"].replace(" ", ""))
                 if found:
                     return install_vst3(found[0], key)
                 else:
@@ -545,10 +548,16 @@ def download_and_install(key: str, info: dict) -> bool:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Free VST3 Plugin Downloader for Native Media AI Studio")
-    parser.add_argument("--list", action="store_true", help="List all available plugins with status")
+    parser = argparse.ArgumentParser(
+        description="Free VST3 Plugin Downloader for Native Media AI Studio"
+    )
+    parser.add_argument(
+        "--list", action="store_true", help="List all available plugins with status"
+    )
     parser.add_argument("--download", type=str, help="Download specific plugin by key")
-    parser.add_argument("--download-all", action="store_true", help="Download all automated plugins")
+    parser.add_argument(
+        "--download-all", action="store_true", help="Download all automated plugins"
+    )
     parser.add_argument("--force", action="store_true", help="Force re-download even if installed")
     parser.add_argument("--verify", action="store_true", help="Verify all URLs without downloading")
 

@@ -27,7 +27,9 @@ FOREARM_BEND = -0.45  # forearm local-z quaternion bend (elbow flex)
 
 
 def key(pb, frame: int, rot=None, loc=None) -> None:
-    pb.keyframe_insert(data_path="rotation_euler", frame=frame, index=-1) if rot is not None else None
+    pb.keyframe_insert(
+        data_path="rotation_euler", frame=frame, index=-1
+    ) if rot is not None else None
     if loc is not None:
         pb.keyframe_insert(data_path="location", frame=frame, index=-1)
 
@@ -88,8 +90,7 @@ def main() -> None:
     # writes fcurves the depsgraph ignores — silent no-op. Normalize all
     # keyed bones to QUATERNION and key rotation_quaternion; euler intents
     # convert 1:1 via Euler.to_quaternion() (verified symmetric on Arm.R).
-    keyed = (hips, spine, spine1, neck, head, arm_l, arm_r,
-             fore_l, fore_r, hand_l, hand_r)
+    keyed = (hips, spine, spine1, neck, head, arm_l, arm_r, fore_l, fore_r, hand_l, hand_r)
     for bone in keyed:
         bone.rotation_mode = "QUATERNION"
 

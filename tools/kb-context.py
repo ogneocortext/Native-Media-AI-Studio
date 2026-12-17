@@ -30,6 +30,7 @@ Modes:
 Standard library only. Link parsing lives in tools/_kb_links.py, shared
 with kb-graph.py and validate-knowledge-tags.py.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -175,16 +176,18 @@ def emit_text(docs: list[dict]) -> str:
 def emit_json(docs: list[dict]) -> str:
     out = []
     for doc in docs:
-        out.append({
-            "path": doc["path"],
-            "title": doc["title"],
-            "aliases": doc["aliases"],
-            "tags": doc["tags"],
-            "type": doc["type"],
-            "category": doc["category"],
-            "tokens": doc["tokens"],
-            "content": doc["body"],
-        })
+        out.append(
+            {
+                "path": doc["path"],
+                "title": doc["title"],
+                "aliases": doc["aliases"],
+                "tags": doc["tags"],
+                "type": doc["type"],
+                "category": doc["category"],
+                "tokens": doc["tokens"],
+                "content": doc["body"],
+            }
+        )
     return json.dumps(out, indent=2, ensure_ascii=False)
 
 
@@ -226,8 +229,7 @@ def emit_summary(docs: list[dict]) -> str:
     for doc in docs:
         tags = ", ".join(doc["tags"])
         lines.append(
-            f"{doc['path']:<60} {doc['category'] or '—':<14} "
-            f"{doc['type'] or '—':<12} {tags}"
+            f"{doc['path']:<60} {doc['category'] or '—':<14} {doc['type'] or '—':<12} {tags}"
         )
     lines.append(f"\nTotal: {len(docs)} document(s).")
     return "\n".join(lines)
@@ -241,35 +243,55 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Export a focused subset of the knowledge library as agent context.",
     )
-    parser.add_argument("--category", action="append", default=[],
-                        help="Filter by primary category (can repeat)")
-    parser.add_argument("--type", action="append", default=[],
-                        help="Filter by page type (can repeat)")
-    parser.add_argument("--tag", action="append", default=[],
-                        help="Filter by cross-cutting tag (can repeat, OR logic)")
-    parser.add_argument("--file", action="append", default=[],
-                        help="Include a specific filename (can repeat)")
-    parser.add_argument("--format", choices=["text", "json", "paths", "summary",
-                        "index"],
-                        default="text", help="Output format (default: text)")
-    parser.add_argument("--neighborhood", action="store_true",
-                        help="Include documents that link to or from matched docs")
-    parser.add_argument("--limit", type=int, default=0,
-                        help="Maximum number of documents to export (0 = no limit)")
-    parser.add_argument("--budget", type=int, default=0,
-                        help="Cap the emitted content at roughly N tokens "
-                             "(0 = no cap). The largest documents are dropped "
-                             "first, and the drop is reported.")
-    parser.add_argument("--model", default=None,
-                        help="Tokenizer to count with: gemma-4-e2b-it, qwen3, "
-                             "acestep, phi-4, or 'estimate'. Default: the "
-                             "first local tokenizer found.")
+    parser.add_argument(
+        "--category", action="append", default=[], help="Filter by primary category (can repeat)"
+    )
+    parser.add_argument(
+        "--type", action="append", default=[], help="Filter by page type (can repeat)"
+    )
+    parser.add_argument(
+        "--tag",
+        action="append",
+        default=[],
+        help="Filter by cross-cutting tag (can repeat, OR logic)",
+    )
+    parser.add_argument(
+        "--file", action="append", default=[], help="Include a specific filename (can repeat)"
+    )
+    parser.add_argument(
+        "--format",
+        choices=["text", "json", "paths", "summary", "index"],
+        default="text",
+        help="Output format (default: text)",
+    )
+    parser.add_argument(
+        "--neighborhood",
+        action="store_true",
+        help="Include documents that link to or from matched docs",
+    )
+    parser.add_argument(
+        "--limit", type=int, default=0, help="Maximum number of documents to export (0 = no limit)"
+    )
+    parser.add_argument(
+        "--budget",
+        type=int,
+        default=0,
+        help="Cap the emitted content at roughly N tokens "
+        "(0 = no cap). The largest documents are dropped "
+        "first, and the drop is reported.",
+    )
+    parser.add_argument(
+        "--model",
+        default=None,
+        help="Tokenizer to count with: gemma-4-e2b-it, qwen3, "
+        "acestep, phi-4, or 'estimate'. Default: the "
+        "first local tokenizer found.",
+    )
     args = parser.parse_args(argv)
 
     counter = resolve_counter(REPO, args.model) if resolve_counter else None
     docs = [parse_doc(p, counter) for p in collect()]
-    matched = [d for d in docs
-               if matches(d, args.category, args.type, args.tag, args.file)]
+    matched = [d for d in docs if matches(d, args.category, args.type, args.tag, args.file)]
 
     if not matched:
         print("No documents matched the given filters.", file=sys.stderr)
@@ -338,11 +360,12 @@ def main(argv: list[str] | None = None) -> int:
         print(emit_index(matched))
 
     if dropped:
-        print(f"[BUDGET] dropped {len(dropped)} document(s) to stay under "
-              f"~{args.budget} tokens:", file=sys.stderr)
+        print(
+            f"[BUDGET] dropped {len(dropped)} document(s) to stay under ~{args.budget} tokens:",
+            file=sys.stderr,
+        )
         for doc in dropped:
-            print(f"  - {doc['title']} (~{doc['tokens']} tokens)",
-                  file=sys.stderr)
+            print(f"  - {doc['title']} (~{doc['tokens']} tokens)", file=sys.stderr)
     return 0
 
 

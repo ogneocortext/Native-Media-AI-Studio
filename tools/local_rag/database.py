@@ -70,6 +70,7 @@ CREATE INDEX IF NOT EXISTS idx_documents_hash ON documents(content_hash);
 
 # ─── Connection Pool ──────────────────────────────────────────────────────────
 
+
 class ConnectionPool:
     """Thread-local connection pool for SQLite."""
 
@@ -86,6 +87,7 @@ class ConnectionPool:
         conn.enable_load_extension(True)
         try:
             import sqlite_vec
+
             sqlite_vec.load(conn)
         except Exception as e:
             print(f"[WARN] sqlite-vec not available, vector search disabled: {e}")
@@ -122,6 +124,7 @@ class ConnectionPool:
 
 # ─── Database Manager ─────────────────────────────────────────────────────────
 
+
 class Database:
     """High-level database operations."""
 
@@ -157,7 +160,7 @@ class Database:
             conn.execute("DELETE FROM documents_fts WHERE path=?", (file_path,))
             conn.execute(
                 "DELETE FROM documents_vec WHERE id IN (SELECT id FROM documents WHERE path=?)",
-                (file_path,)
+                (file_path,),
             )
             conn.commit()
 
@@ -171,25 +174,27 @@ class Database:
         chunk_index: int,
         text: str,
         tokens: int,
-        embedding: list[float] | None = None
+        embedding: list[float] | None = None,
     ) -> int:
         """Insert a document chunk and optionally its embedding."""
         with self.pool.get() as conn:
             cursor = conn.execute(
                 """INSERT INTO documents (path, rel_path, title, content_hash, mtime, chunk_index, text, tokens)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-                (path, rel_path, title, content_hash, mtime, chunk_index, text, tokens)
+                (path, rel_path, title, content_hash, mtime, chunk_index, text, tokens),
             )
             doc_id = cursor.lastrowid
 
             if embedding:
                 # Validate embedding dimension
                 if len(embedding) != self.config.embedding.dim:
-                    raise ValueError(f"Embedding dimension mismatch: expected {self.config.embedding.dim}, got {len(embedding)}")
-                embedding_bytes = bytes(bytearray(struct.pack('f' * len(embedding), *embedding)))
+                    raise ValueError(
+                        f"Embedding dimension mismatch: expected {self.config.embedding.dim}, got {len(embedding)}"
+                    )
+                embedding_bytes = bytes(bytearray(struct.pack("f" * len(embedding), *embedding)))
                 conn.execute(
                     "INSERT INTO documents_vec (id, embedding) VALUES (?, ?)",
-                    (doc_id, embedding_bytes)
+                    (doc_id, embedding_bytes),
                 )
 
             conn.commit()
@@ -199,8 +204,7 @@ class Database:
         """Get all chunks for a file."""
         with self.pool.get() as conn:
             rows = conn.execute(
-                "SELECT * FROM documents WHERE path=? ORDER BY chunk_index",
-                (file_path,)
+                "SELECT * FROM documents WHERE path=? ORDER BY chunk_index", (file_path,)
             ).fetchall()
             return [dict(r) for r in rows]
 
@@ -230,7 +234,7 @@ class Database:
                        WHERE documents_fts MATCH ?
                        ORDER BY score
                        LIMIT ?""",
-                    (escaped_query, top_k)
+                    (escaped_query, top_k),
                 ).fetchall()
                 return [dict(r) for r in rows]
             except Exception as e:
@@ -241,7 +245,9 @@ class Database:
         """Vector similarity search via sqlite-vec."""
         with self.pool.get() as conn:
             try:
-                query_bytes = bytes(bytearray(struct.pack('f' * len(query_embedding), *query_embedding)))
+                query_bytes = bytes(
+                    bytearray(struct.pack("f" * len(query_embedding), *query_embedding))
+                )
                 rows = conn.execute(
                     """SELECT d.id, d.path, d.rel_path, d.title, d.chunk_index, d.text,
                               vec_distance_cosine(documents_vec.embedding, ?) as distance
@@ -249,7 +255,7 @@ class Database:
                        JOIN documents d ON d.id = documents_vec.id
                        ORDER BY distance
                        LIMIT ?""",
-                    (query_bytes, top_k)
+                    (query_bytes, top_k),
                 ).fetchall()
                 return [dict(r) for r in rows]
             except Exception as e:
@@ -263,7 +269,7 @@ class Database:
         # Best practice: wrap in quotes to treat as phrase
         special = '"-*(){}[]^$\\|?:!&'
         for char in special:
-            query = query.replace(char, f'\\{char}')
+            query = query.replace(char, f"\\{char}")
         # Quote the entire query to treat as exact phrase
         return f'"{query}"'
 

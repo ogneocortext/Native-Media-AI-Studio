@@ -239,13 +239,13 @@ PyTorch VRAM allocator that replaces the old model-offloading approach:
 # Server-side overrides for Pascal
 config = {
     "device": "cuda:0",
-    "use_flash_attention": False,   # Pascal → SDPA math kernel
-    "compile_model": False,         # Triton unavailable on sm_61
-    "offload_to_cpu": True,         # Required for 8GB budget
-    "offload_dit_to_cpu": True,     # Offload DiT when LM runs
-    "quantization": "int8",         # Essential for weight fit
-    "max_batch_size": 1,            # OOM guard
-    "dtype": "float16",             # 2× throughput on Pascal cores
+    "use_flash_attention": False,  # Pascal → SDPA math kernel
+    "compile_model": False,  # Triton unavailable on sm_61
+    "offload_to_cpu": True,  # Required for 8GB budget
+    "offload_dit_to_cpu": True,  # Offload DiT when LM runs
+    "quantization": "int8",  # Essential for weight fit
+    "max_batch_size": 1,  # OOM guard
+    "dtype": "float16",  # 2× throughput on Pascal cores
 }
 ```
 
@@ -257,6 +257,7 @@ TorchAO supports INT8 weight-only and INT8 dynamic quantization on Pascal. FP8/M
 
 ```python
 from torchao.quantization import Int8WeightOnlyConfig, quantize_
+
 quantize_(model, Int8WeightOnlyConfig())
 ```
 

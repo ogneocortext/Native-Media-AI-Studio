@@ -30,8 +30,17 @@ PYPI_URL = "https://pypi.org/pypi/{package}/json"
 def find_pyproject_files() -> list[Path]:
     """Find all pyproject.toml files in the repo (excluding venv, node_modules, etc.)."""
     exclude_dirs = {
-        ".git", "node_modules", "__pycache__", ".venv", "venv",
-        "third_party", "runtime", "output", "out", "tmp", "logs",
+        ".git",
+        "node_modules",
+        "__pycache__",
+        ".venv",
+        "venv",
+        "third_party",
+        "runtime",
+        "output",
+        "out",
+        "tmp",
+        "logs",
     }
     results: list[Path] = []
     for path in REPO_ROOT.rglob("pyproject.toml"):
@@ -56,17 +65,26 @@ def parse_dependencies(pyproject_path: Path) -> list[dict[str, str]]:
 
     # Main dependencies
     for dep in project.get("dependencies", []):
-        deps.append({"name": _dep_name(dep), "spec": dep, "source": str(pyproject_path.relative_to(REPO_ROOT)), "section": "dependencies"})
+        deps.append(
+            {
+                "name": _dep_name(dep),
+                "spec": dep,
+                "source": str(pyproject_path.relative_to(REPO_ROOT)),
+                "section": "dependencies",
+            }
+        )
 
     # Optional dependencies
     for group_name, group_deps in project.get("optional-dependencies", {}).items():
         for dep in group_deps:
-            deps.append({
-                "name": _dep_name(dep),
-                "spec": dep,
-                "source": str(pyproject_path.relative_to(REPO_ROOT)),
-                "section": f"optional-dependencies[{group_name}]",
-            })
+            deps.append(
+                {
+                    "name": _dep_name(dep),
+                    "spec": dep,
+                    "source": str(pyproject_path.relative_to(REPO_ROOT)),
+                    "section": f"optional-dependencies[{group_name}]",
+                }
+            )
 
     return deps
 
@@ -74,7 +92,15 @@ def parse_dependencies(pyproject_path: Path) -> list[dict[str, str]]:
 def _dep_name(dep_spec: str) -> str:
     """Extract the package name from a dependency specification string."""
     # Handle: package>=1.0, package==1.0, package[extra]>=1.0, etc.
-    name = dep_spec.split("[")[0].split(">")[0].split("<")[0].split("=")[0].split("!")[0].split("~")[0].strip()
+    name = (
+        dep_spec.split("[")[0]
+        .split(">")[0]
+        .split("<")[0]
+        .split("=")[0]
+        .split("!")[0]
+        .split("~")[0]
+        .strip()
+    )
     return name
 
 
@@ -95,7 +121,10 @@ def get_installed_version(package_name: str) -> str | None:
     try:
         result = subprocess.run(
             [sys.executable, "-m", "pip", "show", package_name],
-            capture_output=True, text=True, encoding="utf-8", timeout=15,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=15,
         )
         if result.returncode != 0:
             return None
@@ -158,18 +187,28 @@ def main() -> int:
         installed = get_installed_version(name)
         outdated = is_outdated(installed, latest)
 
-        results.append({
-            "name": name,
-            "spec": dep["spec"],
-            "source": dep["source"],
-            "section": dep["section"],
-            "installed": installed,
-            "latest": latest,
-            "outdated": outdated,
-        })
+        results.append(
+            {
+                "name": name,
+                "spec": dep["spec"],
+                "source": dep["source"],
+                "section": dep["section"],
+                "installed": installed,
+                "latest": latest,
+                "outdated": outdated,
+            }
+        )
 
     if args.json:
-        print(json.dumps({"dependencies": results, "outdated_count": sum(1 for r in results if r["outdated"])}, indent=2))
+        print(
+            json.dumps(
+                {
+                    "dependencies": results,
+                    "outdated_count": sum(1 for r in results if r["outdated"]),
+                },
+                indent=2,
+            )
+        )
         return 0
 
     # Human-readable output

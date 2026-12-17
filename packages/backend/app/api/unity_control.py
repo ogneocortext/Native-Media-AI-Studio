@@ -63,8 +63,7 @@ def _translate_unity_command(
                 params[dst] = params[src]
             del params[src]
     translated = {
-        (key.replace("_", "-") if "_" in key else key): value
-        for key, value in params.items()
+        (key.replace("_", "-") if "_" in key else key): value for key, value in params.items()
     }
     return resolved, translated
 

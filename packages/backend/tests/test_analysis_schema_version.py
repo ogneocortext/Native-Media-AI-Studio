@@ -5,11 +5,11 @@ time, which makes an unstamped entry permanently servable: a result written
 before a field existed would be returned forever and the field would never
 appear. The version stamp is what stops that.
 """
+
 import os
 import sys
 
-sys.path.insert(0, os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 
 def _schema_mod():

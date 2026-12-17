@@ -137,9 +137,7 @@ async def test_decline_while_idle_is_409(client: AsyncClient):
 
 @pytest.mark.asyncio
 async def test_speak_requires_connected(client: AsyncClient):
-    resp = await client.post(
-        "/api/voice/call/speak", json={"text": "hello", "voice": "maya"}
-    )
+    resp = await client.post("/api/voice/call/speak", json={"text": "hello", "voice": "maya"})
     assert resp.status_code == 409
 
 

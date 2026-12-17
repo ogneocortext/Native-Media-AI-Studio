@@ -214,7 +214,11 @@ def _run_tool(script: str, argv: list[str], timeout: int) -> dict[str, Any]:
             errors="replace",
             timeout=timeout,
         )
-        return {"ok": proc.returncode == 0, "stdout": proc.stdout or "", "stderr": proc.stderr or ""}
+        return {
+            "ok": proc.returncode == 0,
+            "stdout": proc.stdout or "",
+            "stderr": proc.stderr or "",
+        }
     except Exception as e:  # noqa: BLE001 - tool failure must not fail generation
         return {"ok": False, "stdout": "", "stderr": str(e)}
 

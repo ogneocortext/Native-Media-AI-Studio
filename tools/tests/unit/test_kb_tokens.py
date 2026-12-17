@@ -180,7 +180,9 @@ class TestPerModelSizing:
         estimate = resolve_counter(root, "estimate")
         if not (gemma.exact and qwen.exact):
             pytest.skip("tokenizers not available on this machine")
-        sample = ("# Knowledge library\n\nThe studio is a full-stack "
-                  "music-video creation suite with a FastAPI backend.\n")
+        sample = (
+            "# Knowledge library\n\nThe studio is a full-stack "
+            "music-video creation suite with a FastAPI backend.\n"
+        )
         counts = {gemma.count(sample), qwen.count(sample), estimate.count(sample)}
         assert len(counts) > 1, "tokenizers should not agree exactly"

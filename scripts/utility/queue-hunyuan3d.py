@@ -1,6 +1,7 @@
 """
 Queue a Hunyuan3D workflow via ComfyUI API.
 """
+
 import json
 import time
 import urllib.request
@@ -18,7 +19,9 @@ def log(msg):
 
 def queue_prompt(prompt):
     data = json.dumps({"prompt": prompt}).encode("utf-8")
-    req = urllib.request.Request(f"{COMFYUI_URL}/prompt", data=data, headers={"Content-Type": "application/json"})
+    req = urllib.request.Request(
+        f"{COMFYUI_URL}/prompt", data=data, headers={"Content-Type": "application/json"}
+    )
     with urllib.request.urlopen(req) as resp:
         return json.loads(resp.read())
 
@@ -61,7 +64,9 @@ def main():
 
     # Check queue status
     queue = get_queue()
-    log(f"Queue: {len(queue.get('queue_running', []))} running, {len(queue.get('queue_pending', []))} pending")
+    log(
+        f"Queue: {len(queue.get('queue_running', []))} running, {len(queue.get('queue_pending', []))} pending"
+    )
 
     # Queue the prompt
     log("\nQueuing workflow...")
@@ -73,6 +78,7 @@ def main():
     except Exception as e:
         log(f"ERROR queuing: {e}")
         import traceback
+
         traceback.print_exc()
         return
 

@@ -26,7 +26,6 @@ logger = logging.getLogger("app.adapters.comfyui")
 
 
 class ComfyUIWanWorkflowMixin:
-
     def _build_wan_gguf_workflow(
         self,
         prompt: str,

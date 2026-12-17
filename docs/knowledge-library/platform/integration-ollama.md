@@ -148,12 +148,9 @@ for chunk in stream:
         tool_calls.extend(chunk.message.tool_calls)
 
 # After stream completes, add accumulated fields to messages
-messages.append({
-    "role": "assistant",
-    "thinking": thinking,
-    "content": content,
-    "tool_calls": tool_calls
-})
+messages.append(
+    {"role": "assistant", "thinking": thinking, "content": content, "tool_calls": tool_calls}
+)
 ```
 
 ## Gemma 4 Specifics

@@ -153,13 +153,21 @@ def main() -> int:
     )
     sub = p.add_subparsers(dest="mode", required=True)
 
-    g = sub.add_parser("glb", help="texture a GLB in place (T0 vertex-color bake / T1 concept projection)")
+    g = sub.add_parser(
+        "glb", help="texture a GLB in place (T0 vertex-color bake / T1 concept projection)"
+    )
     g.add_argument("file", type=Path)
     g.add_argument("--role", required=True, choices=["hero", "mid", "background", "far"])
-    g.add_argument("--concept", type=Path, help="concept/reference image for T1 projection (png/jpg)")
-    g.add_argument("--force", action="store_true", help="re-texture meshes that already have image textures")
+    g.add_argument(
+        "--concept", type=Path, help="concept/reference image for T1 projection (png/jpg)"
+    )
+    g.add_argument(
+        "--force", action="store_true", help="re-texture meshes that already have image textures"
+    )
     g.add_argument("--out", type=Path, help="output .glb path (default: in place)")
-    g.add_argument("--preview", type=Path, help="optional Workbench render PNG for visual verification")
+    g.add_argument(
+        "--preview", type=Path, help="optional Workbench render PNG for visual verification"
+    )
     g.add_argument("--timeout", type=int, default=300, help="blender timeout seconds (default 300)")
     g.set_defaults(func=cmd_glb)
 

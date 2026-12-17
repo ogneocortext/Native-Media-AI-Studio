@@ -51,8 +51,7 @@ def _enter_kill_on_close_job() -> bool:
         import win32job  # type: ignore[import-not-found]
     except ImportError:
         print(
-            "[run-in-job] pywin32 not installed: running without "
-            "job-object protection",
+            "[run-in-job] pywin32 not installed: running without job-object protection",
             file=sys.stderr,
         )
         return False
@@ -61,15 +60,9 @@ def _enter_kill_on_close_job() -> bool:
     # pywin32, and a shared name would merge unrelated trees into one
     # job (closing one handle would not kill the other's members).
     job = win32job.CreateJobObject(None, f"NMAS-Job-{os.getpid()}")
-    info = win32job.QueryInformationJobObject(
-        job, win32job.JobObjectExtendedLimitInformation
-    )
-    info["BasicLimitInformation"]["LimitFlags"] = (
-        win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-    )
-    win32job.SetInformationJobObject(
-        job, win32job.JobObjectExtendedLimitInformation, info
-    )
+    info = win32job.QueryInformationJobObject(job, win32job.JobObjectExtendedLimitInformation)
+    info["BasicLimitInformation"]["LimitFlags"] = win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    win32job.SetInformationJobObject(job, win32job.JobObjectExtendedLimitInformation, info)
     # AssignProcessToJobObject on an already-jobbed process nests on
     # Win8+; older failure modes raise here and we degrade gracefully.
     win32job.AssignProcessToJobObject(job, win32api.GetCurrentProcess())

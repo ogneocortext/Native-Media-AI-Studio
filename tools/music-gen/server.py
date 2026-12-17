@@ -86,23 +86,31 @@ def _validate_output_name(name: str) -> str:
 
 
 class SongRequest(BaseModel):
-    style: str = Field(..., min_length=1, max_length=2000,
-                       description="Genre, instruments, mood, tempo, vocal type")
-    lyrics: str = Field("", max_length=10000,
-                        description="Full lyrics with [Verse]/[Chorus]/[Bridge] tags; "
-                                    "empty allowed only when instrumental=true")
+    style: str = Field(
+        ...,
+        min_length=1,
+        max_length=2000,
+        description="Genre, instruments, mood, tempo, vocal type",
+    )
+    lyrics: str = Field(
+        "",
+        max_length=10000,
+        description="Full lyrics with [Verse]/[Chorus]/[Bridge] tags; "
+        "empty allowed only when instrumental=true",
+    )
     instrumental: bool = Field(default=False, description="Generate instrumental (no vocals)")
     seed: int | None = Field(None, description="Deterministic seed")
     cfg_scale: float = Field(7.0, ge=0.5, le=20.0, description="Classifier-free guidance")
     inference_steps: int = Field(8, ge=1, le=200, description="Diffusion steps")
-    audio_duration: float | None = Field(None, ge=10, le=600,
-                                         description="Target audio length in seconds")
+    audio_duration: float | None = Field(
+        None, ge=10, le=600, description="Target audio length in seconds"
+    )
     bpm: int | None = Field(None, ge=30, le=300, description="Beats per minute")
     key_scale: str = Field("", max_length=64, description="Musical key, e.g. 'C Major', 'Am'")
-    time_signature: str = Field("", max_length=16,
-                                description="Time signature, e.g. '4/4', '3/4', '6/8'")
-    vocal_language: str = Field("en", max_length=16,
-                                description="ISO 639-1 vocal language code")
+    time_signature: str = Field(
+        "", max_length=16, description="Time signature, e.g. '4/4', '3/4', '6/8'"
+    )
+    vocal_language: str = Field("en", max_length=16, description="ISO 639-1 vocal language code")
     output_name: str | None = Field(None, description="Custom output filename")
 
     @field_validator("output_name")
@@ -126,6 +134,7 @@ class SongRequest(BaseModel):
 # Planner request models
 # ---------------------------------------------------------------------------
 
+
 class PlanningStyleRequest(BaseModel):
     step: str = Field("init", description="Planning step: init, develop, finalize")
     description: str = Field("", description="Music style description")
@@ -133,7 +142,9 @@ class PlanningStyleRequest(BaseModel):
 
 
 class PlanningLyricsRequest(BaseModel):
-    step: str = Field("init", description="Planning step: init, add_verse, add_chorus, add_bridge, finalize")
+    step: str = Field(
+        "init", description="Planning step: init, add_verse, add_chorus, add_bridge, finalize"
+    )
     context: str = Field("", description="Additional context (theme, story, etc.)")
     partial_lyrics: str = Field("", description="Current partial lyrics")
     cot_prompt: str | None = Field(None, description="Chain-of-thought prompt")
@@ -147,8 +158,7 @@ class PlanningLyricsRequest(BaseModel):
 class ACEngine:
     """ACE-Step 1.5 engine wrapper."""
 
-    def __init__(self, model_id: str = "acestep-v15-sft",
-                 output_dir: str | None = None):
+    def __init__(self, model_id: str = "acestep-v15-sft", output_dir: str | None = None):
         self.model_id = model_id
         self.output_dir = Path(output_dir or REPO_ROOT / "output" / "music")
         self.output_dir.mkdir(parents=True, exist_ok=True)
@@ -184,9 +194,8 @@ class ACEngine:
                 # int8_weight_only produces AffineQuantizedTensors whose
                 # param-by-param CPU offload hard-crashes c10.dll on Pascal
                 # (sm_61) -- keep the DiT resident on GPU instead.
-                offload_dit_to_cpu=os.environ.get(
-                    "ACESTEP_OFFLOAD_DIT_TO_CPU", "0"
-                ).lower() in ("1", "true", "yes"),
+                offload_dit_to_cpu=os.environ.get("ACESTEP_OFFLOAD_DIT_TO_CPU", "0").lower()
+                in ("1", "true", "yes"),
                 quantization="int8_weight_only",
             )
             # Pre-Ampere GPUs (Pascal sm_61) default to float16 inside ACE-Step,
@@ -194,6 +203,7 @@ class ACEngine:
             # Force float32 compute after init to keep generation numerically stable.
             try:
                 import torch
+
                 if ok and hasattr(self.handler, "dtype"):
                     self.handler.dtype = torch.float32
                     logger.info("ACE-Step: Override dtype -> float32 for Pascal stability")
@@ -207,8 +217,8 @@ class ACEngine:
                         dev = getattr(self.handler, "device", None) or "cuda"
                         self.handler._recursive_to_device(model, dev, torch.float32)
                         if hasattr(self.handler, "silence_latent"):
-                            self.handler.silence_latent = (
-                                self.handler.silence_latent.to(dev).to(torch.float32)
+                            self.handler.silence_latent = self.handler.silence_latent.to(dev).to(
+                                torch.float32
                             )
                         logger.info("ACE-Step: Cast resident DiT to float32")
                 # Workaround: some model configs may expose tensor flags where bool is expected.
@@ -223,6 +233,7 @@ class ACEngine:
                     # Patch is_turbo_model to always return a plain bool.
                     orig = getattr(self.handler, "is_turbo_model", None)
                     if callable(orig):
+
                         def _safe_turbo(*args, **kwargs):
                             try:
                                 val = orig(*args, **kwargs)
@@ -231,6 +242,7 @@ class ACEngine:
                                 return bool(val)
                             except Exception:
                                 return False
+
                         self.handler.is_turbo_model = _safe_turbo
             except Exception as exc:
                 logger.warning("ACE-Step: post-init override failed: %s", exc)
@@ -256,6 +268,7 @@ class ACEngine:
         self._loaded = False
         try:
             import torch
+
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()
                 torch.cuda.synchronize()
@@ -288,9 +301,7 @@ class ACEngine:
         lyrics = "[Instrumental]" if req.instrumental else req.lyrics
 
         def _report_progress(ratio: float, desc: str = "") -> None:
-            _GENERATION_PROGRESS.update(
-                {"ratio": float(ratio), "desc": str(desc), "active": True}
-            )
+            _GENERATION_PROGRESS.update({"ratio": float(ratio), "desc": str(desc), "active": True})
 
         def _gen():
             result = self.handler.generate_music(
@@ -316,10 +327,21 @@ class ACEngine:
                 raise RuntimeError(f"No audio in generation result: {list(result.keys())}")
 
             import torch
+
             if isinstance(audio, dict):
-                audio = audio.get("tensor") or audio.get("wav") or audio.get("audio") or next(iter(audio.values()))
+                audio = (
+                    audio.get("tensor")
+                    or audio.get("wav")
+                    or audio.get("audio")
+                    or next(iter(audio.values()))
+                )
                 if isinstance(audio, dict):
-                    audio = audio.get("tensor") or audio.get("wav") or audio.get("audio") or next(iter(audio.values()))
+                    audio = (
+                        audio.get("tensor")
+                        or audio.get("wav")
+                        or audio.get("audio")
+                        or next(iter(audio.values()))
+                    )
             if isinstance(audio, list):
                 if not audio:
                     raise RuntimeError(f"Empty audios list in result: {result}")
@@ -429,8 +451,12 @@ async def lifespan(app: FastAPI):
 
     _engines[engine_type] = engine
     _active_engine = engine_type
-    logger.info("Starting music-gen service: engine=%s, model=%s, output=%s",
-                engine_type, model_id, output_dir)
+    logger.info(
+        "Starting music-gen service: engine=%s, model=%s, output=%s",
+        engine_type,
+        model_id,
+        output_dir,
+    )
 
     yield
 
@@ -442,8 +468,7 @@ async def lifespan(app: FastAPI):
     logger.info("Music-gen service stopped")
 
 
-def create_app(engine_type: str = "ace",
-               output_dir: str | None = None) -> FastAPI:
+def create_app(engine_type: str = "ace", output_dir: str | None = None) -> FastAPI:
     app = FastAPI(
         title="Music Generation Service",
         description="Isolated GPU workload for ACE-Step music generation",
@@ -467,6 +492,7 @@ def create_app(engine_type: str = "ace",
     async def vram_status():
         try:
             import torch
+
             if torch.cuda.is_available():
                 free, total = torch.cuda.mem_get_info(0)
                 return {
@@ -571,7 +597,11 @@ def create_app(engine_type: str = "ace",
             raise HTTPException(503, "Engine not loaded")
         llm = engine.llm_handler
         if llm is None or not getattr(llm, "llm_initialized", False):
-            lyrics = req.partial_lyrics or req.context[:200] if req.partial_lyrics or req.context else "[Verse]\n"
+            lyrics = (
+                req.partial_lyrics or req.context[:200]
+                if req.partial_lyrics or req.context
+                else "[Verse]\n"
+            )
             return {
                 "step": req.step,
                 "lyrics": lyrics,
@@ -622,7 +652,11 @@ def create_app(engine_type: str = "ace",
                 }
         except Exception as e:
             logger.error("Planning lyrics failed: %s", e, exc_info=True)
-            lyrics = req.partial_lyrics or req.context[:200] if req.partial_lyrics or req.context else "[Verse]\n"
+            lyrics = (
+                req.partial_lyrics or req.context[:200]
+                if req.partial_lyrics or req.context
+                else "[Verse]\n"
+            )
             return {
                 "step": req.step,
                 "lyrics": lyrics,
@@ -680,6 +714,7 @@ def create_app(engine_type: str = "ace",
 # CLI entry point
 # ---------------------------------------------------------------------------
 
+
 def main():
     import argparse
 
@@ -688,10 +723,10 @@ def main():
     parser = argparse.ArgumentParser(description="Music Generation Service")
     parser.add_argument("--port", type=int, default=8201, help="Server port")
     parser.add_argument("--host", type=str, default="127.0.0.1", help="Bind host")
-    parser.add_argument("--engine", choices=["ace"], default="ace",
-                        help="Music generation engine")
-    parser.add_argument("--output-dir", type=str, default=None,
-                        help="Output directory for generated files")
+    parser.add_argument("--engine", choices=["ace"], default="ace", help="Music generation engine")
+    parser.add_argument(
+        "--output-dir", type=str, default=None, help="Output directory for generated files"
+    )
     args = parser.parse_args()
 
     output_dir = args.output_dir

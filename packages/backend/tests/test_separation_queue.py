@@ -98,9 +98,7 @@ async def test_single_and_hierarchical_both_go_through_the_queue(monkeypatch, tm
         except (asyncio.CancelledError, Exception):
             pass
 
-    assert rec.max_active == 1, (
-        f"backends ran {rec.max_active} at once; GPU work is not serialised"
-    )
+    assert rec.max_active == 1, f"backends ran {rec.max_active} at once; GPU work is not serialised"
     assert sorted(rec.modes) == ["hierarchical", "hierarchical", "single"]
 
 
@@ -116,8 +114,11 @@ async def test_hierarchical_reaches_the_hierarchical_backend(monkeypatch, tmp_pa
     sep = SourceSeparator(model="mdx_extra_q")
     seen: list[str] = []
     expected = SeparationResult(
-        audio_file="x.wav", model="hierarchical", stems={"vocals": "v.wav"},
-        duration=1.0, computed_at="now",
+        audio_file="x.wav",
+        model="hierarchical",
+        stems={"vocals": "v.wav"},
+        duration=1.0,
+        computed_at="now",
     )
 
     async def fake_hier(path, opts):

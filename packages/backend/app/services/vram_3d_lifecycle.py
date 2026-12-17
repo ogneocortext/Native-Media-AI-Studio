@@ -28,7 +28,6 @@ logger = logging.getLogger(__name__)
 
 
 class Vram3DLifecycleMixin:
-
     async def begin_3d_generation(self) -> dict[str, Any]:
         """
         Signal that 3D generation is starting.

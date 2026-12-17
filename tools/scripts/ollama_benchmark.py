@@ -61,19 +61,55 @@ BENCHMARK_OPTIONS = {
 
 # Validation rules: (name, pattern, should_exist, weight, description)
 VALIDATION_RULES = [
-    ("has_applyScene", r"function\s+applyScene\s*\(\s*scene\s*,\s*camera\s*,\s*renderer\s*,\s*THREE\s*\)", True, 20, "Defines applyScene(scene,camera,renderer,THREE)"),
+    (
+        "has_applyScene",
+        r"function\s+applyScene\s*\(\s*scene\s*,\s*camera\s*,\s*renderer\s*,\s*THREE\s*\)",
+        True,
+        20,
+        "Defines applyScene(scene,camera,renderer,THREE)",
+    ),
     ("has_ai_group", r"__aiGenerated", True, 15, "Uses __aiGenerated group for cleanup"),
-    ("has_return_update", r"return\s+(?:\(?\s*time\s*,\s*delta\s*\)?\s*=>|update\b|__sceneUpdate)", True, 15, "Returns (time,delta)=> or update function"),
+    (
+        "has_return_update",
+        r"return\s+(?:\(?\s*time\s*,\s*delta\s*\)?\s*=>|update\b|__sceneUpdate)",
+        True,
+        15,
+        "Returns (time,delta)=> or update function",
+    ),
     ("has_group_creation", r"new\s+THREE\.Group\(\)", True, 5, "Creates THREE.Group"),
     ("has_scene_add", r"scene\.add\s*\(\s*\w+", True, 5, "Adds group to scene"),
-    ("no_rAF", r"requestAnimationFrame\s*\(", False, 10, "No requestAnimationFrame (studio drives loop)"),
-    ("no_setSize_window", r"renderer\.setSize\s*\(\s*window\.innerWidth", False, 8, "No renderer.setSize(window.innerWidth)"),
+    (
+        "no_rAF",
+        r"requestAnimationFrame\s*\(",
+        False,
+        10,
+        "No requestAnimationFrame (studio drives loop)",
+    ),
+    (
+        "no_setSize_window",
+        r"renderer\.setSize\s*\(\s*window\.innerWidth",
+        False,
+        8,
+        "No renderer.setSize(window.innerWidth)",
+    ),
     ("no_setPixelRatio", r"renderer\.setPixelRatio\s*\(", False, 3, "No renderer.setPixelRatio"),
-    ("no_resize_listener", r"addEventListener\s*\(\s*['\"]resize['\"]", False, 5, "No window resize listener"),
+    (
+        "no_resize_listener",
+        r"addEventListener\s*\(\s*['\"]resize['\"]",
+        False,
+        5,
+        "No window resize listener",
+    ),
     ("no_getElementById", r"document\.getElementById\s*\(", False, 5, "No document.getElementById"),
     ("no_markdown_fence", r"```", False, 10, "No markdown fences"),
     ("no_import", r"^\s*import\s+", False, 5, "No ES imports"),
-    ("has_three_usage", r"THREE\.(Mesh|SphereGeometry|BoxGeometry|Color|FogExp2)", True, 5, "Uses THREE APIs"),
+    (
+        "has_three_usage",
+        r"THREE\.(Mesh|SphereGeometry|BoxGeometry|Color|FogExp2)",
+        True,
+        5,
+        "Uses THREE APIs",
+    ),
 ]
 
 
@@ -87,18 +123,20 @@ def _validate_code(code: str) -> dict[str, Any]:
 
     for name, pattern, should_exist, weight, desc in VALIDATION_RULES:
         found = bool(re.search(pattern, code_stripped, re.MULTILINE))
-        ok = (found == should_exist)
+        ok = found == should_exist
         if ok:
             score += weight
             passed += 1
-        details.append({
-            "rule": name,
-            "description": desc,
-            "weight": weight,
-            "should_exist": should_exist,
-            "found": found,
-            "passed": ok,
-        })
+        details.append(
+            {
+                "rule": name,
+                "description": desc,
+                "weight": weight,
+                "should_exist": should_exist,
+                "found": found,
+                "passed": ok,
+            }
+        )
 
     line_count = len(code_stripped.splitlines())
     char_count = len(code_stripped)
@@ -107,15 +145,20 @@ def _validate_code(code: str) -> dict[str, Any]:
     node_valid = None
     node_error = None
     try:
-        with tempfile.NamedTemporaryFile(mode="w", suffix=".js", delete=False, encoding="utf-8") as f:
+        with tempfile.NamedTemporaryFile(
+            mode="w", suffix=".js", delete=False, encoding="utf-8"
+        ) as f:
             f.write(code_stripped)
             tmp = f.name
         result = subprocess.run(
             ["node", "--check", tmp],
-            encoding="utf-8", errors="replace",
-            capture_output=True, text=True, timeout=5
+            encoding="utf-8",
+            errors="replace",
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
-        node_valid = (result.returncode == 0)
+        node_valid = result.returncode == 0
         if not node_valid:
             node_error = result.stderr.strip()[:300]
         if node_valid:
@@ -190,7 +233,9 @@ def get_best_model() -> str | None:
     best_score = -1
     best_latency = float("inf")
     for name, r in results.items():
-        score = r.get("validation", {}).get("score", 0) if isinstance(r.get("validation"), dict) else 0
+        score = (
+            r.get("validation", {}).get("score", 0) if isinstance(r.get("validation"), dict) else 0
+        )
         latency = r.get("latency_ms", 999999)
         if r.get("success") is False:
             continue
@@ -237,7 +282,11 @@ async def run_single_benchmark(model: str, adapter) -> dict[str, Any]:
             **opts,
         )
         latency_ms = int((time.perf_counter() - start) * 1000)
-        content = result.get("message", {}).get("content", "") if isinstance(result, dict) else str(result)
+        content = (
+            result.get("message", {}).get("content", "")
+            if isinstance(result, dict)
+            else str(result)
+        )
         validation = _validate_code(content)
 
         success = bool(content and len(content.strip()) > 50 and validation["score"] >= 40)
@@ -262,7 +311,15 @@ async def run_single_benchmark(model: str, adapter) -> dict[str, Any]:
             "latency_ms": latency_ms,
             "chars": 0,
             "lines": 0,
-            "validation": {"score": 0, "raw_score": 0, "max_score": 100, "passed_rules": 0, "total_rules": len(VALIDATION_RULES), "details": [], "metrics": {}},
+            "validation": {
+                "score": 0,
+                "raw_score": 0,
+                "max_score": 100,
+                "passed_rules": 0,
+                "total_rules": len(VALIDATION_RULES),
+                "details": [],
+                "metrics": {},
+            },
             "preview": "",
             "error": str(e)[:500],
             "timestamp": datetime.now(UTC).isoformat(),

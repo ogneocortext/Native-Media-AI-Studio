@@ -30,6 +30,7 @@ def _png(width: int, height: int) -> bytes:
     def chunk(tag: bytes, data: bytes) -> bytes:
         body = tag + data
         return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+
     ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
     return (
         b"\x89PNG\r\n\x1a\n"
@@ -41,9 +42,9 @@ def _png(width: int, height: int) -> bytes:
 
 def _job(tmp_path, monkeypatch):
     from app.services import image_generator as mod
+
     monkeypatch.setattr(mod, "OUTPUT_DIR", tmp_path)
-    return Job(id="abcdef123456", job_type="image_generation",
-               params={"prompt": "a cat"})
+    return Job(id="abcdef123456", job_type="image_generation", params={"prompt": "a cat"})
 
 
 class _StubAdapter:
@@ -89,9 +90,17 @@ def test_stores_a_real_render(tmp_path, monkeypatch):
     """
     data = _png(64, 64)
     assert len(data) < 1024, "this fixture must stay small to be a meaningful test"
-    out = asyncio.run(_run(tmp_path, monkeypatch, {
-        "image": base64.b64encode(data).decode(), "seed": 7, "info": "real",
-    }))
+    out = asyncio.run(
+        _run(
+            tmp_path,
+            monkeypatch,
+            {
+                "image": base64.b64encode(data).decode(),
+                "seed": 7,
+                "info": "real",
+            },
+        )
+    )
     # Locate by extension rather than reconstructing the timestamped filename.
     pngs = list(tmp_path.glob("*.png"))
     jsons = list(tmp_path.glob("*.json"))

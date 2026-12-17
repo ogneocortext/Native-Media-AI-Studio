@@ -75,8 +75,8 @@ def write_cache(python: str) -> None:
     """Persist the chosen interpreter path with a timestamp (best-effort)."""
     try:
         _cache_path().write_text(
-            json.dumps({"python": python, "ts": time.time(),
-                        "schema": _CACHE_VERSION}), "utf-8")
+            json.dumps({"python": python, "ts": time.time(), "schema": _CACHE_VERSION}), "utf-8"
+        )
     except OSError:
         pass
 
@@ -106,6 +106,7 @@ def resolve_pnpm() -> str:
 
 # ---- Python interpreter resolution ----
 
+
 def _read_python_env() -> dict:
     """Parse the repo-root .python-env declaration (KEY=VALUE).
 
@@ -118,8 +119,11 @@ def _read_python_env() -> dict:
     """
     cfg: dict = {}
     try:
-        for line in (Path(__file__).resolve().parent.parent.parent / ".python-env").read_text(
-            "utf-8", errors="replace").splitlines():
+        for line in (
+            (Path(__file__).resolve().parent.parent.parent / ".python-env")
+            .read_text("utf-8", errors="replace")
+            .splitlines()
+        ):
             line = line.strip()
             if not line or line.startswith("#"):
                 continue
@@ -187,8 +191,10 @@ def _probe_once(python: str, argv: list[str], cwd: str, timeout: int = 30) -> st
     """
     try:
         proc = subprocess.Popen(
-            [python] + argv, cwd=cwd,
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            [python] + argv,
+            cwd=cwd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
         )
         try:
             proc.communicate(timeout=timeout)
@@ -251,8 +257,7 @@ def _pytest_probe_argv() -> list[str] | None:
             best = path
     if best is None:
         return None
-    return ["-m", "pytest", "-q", "-p", "no:cacheprovider",
-            "--tb=no", best]
+    return ["-m", "pytest", "-q", "-p", "no:cacheprovider", "--tb=no", best]
 
 
 def _probes() -> tuple:
@@ -277,9 +282,12 @@ def _kill_tree(proc, grace: float = 2.0) -> None:
     """
     try:
         # taskkill sends TERM by default on Windows; /T kills the tree.
-        subprocess.run(["taskkill", "/T", "/PID", str(proc.pid)],
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                       timeout=5)
+        subprocess.run(
+            ["taskkill", "/T", "/PID", str(proc.pid)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+        )
     except (OSError, subprocess.TimeoutExpired):
         pass
     try:
@@ -297,8 +305,7 @@ def _kill_tree(proc, grace: float = 2.0) -> None:
         pass
 
 
-def _probe_candidate(cand: str, probes: tuple, cwd: str,
-                     collect: dict | None = None) -> str:
+def _probe_candidate(cand: str, probes: tuple, cwd: str, collect: dict | None = None) -> str:
     """Run every probe against one candidate; record + return the result.
 
     Returns "pass", "fail" or "timeout" (worst probe result wins). Under
@@ -326,7 +333,10 @@ def _describe(python: str) -> str:
     try:
         p = subprocess.run(
             [python, "-c", "import sys;print('.'.join(map(str,sys.version_info[:3])))"],
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=10)
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=10,
+        )
         ver = p.stdout.decode("utf-8", "replace").strip()
         return f"{python} ({ver})" if ver else python
     except (OSError, subprocess.TimeoutExpired):
@@ -338,9 +348,9 @@ def _project_root() -> Path:
     return Path(__file__).resolve().parent.parent.parent
 
 
-def resolve_python(cwd=None, *, quiet: bool = False,
-                   collect: dict | None = None,
-                   allow_cached: bool = True):
+def resolve_python(
+    cwd=None, *, quiet: bool = False, collect: dict | None = None, allow_cached: bool = True
+):
     """Return an interpreter that can actually run the backend gates.
 
     Cached fast path: if the cache holds a winner verified within the
@@ -375,8 +385,7 @@ def resolve_python(cwd=None, *, quiet: bool = False,
     probes = _probes()
 
     cached, ts = read_cache()
-    if (allow_cached and cached and ts and Path(cached).exists()
-            and time.time() - ts < _probe_ttl()):
+    if allow_cached and cached and ts and Path(cached).exists() and time.time() - ts < _probe_ttl():
         return cached
 
     # Try the remembered candidate first, but only if it still exists.
@@ -389,14 +398,13 @@ def resolve_python(cwd=None, *, quiet: bool = False,
 
     def probe_group(group: list[str]) -> None:
         if len(group) == 1:
-            status[group[0]] = _probe_candidate(
-                group[0], probes, cwd or str(BACKEND), collect)
+            status[group[0]] = _probe_candidate(group[0], probes, cwd or str(BACKEND), collect)
             return
         from concurrent.futures import ThreadPoolExecutor
+
         with ThreadPoolExecutor(max_workers=len(group)) as pool:
             futures = {
-                cand: pool.submit(
-                    _probe_candidate, cand, probes, cwd or str(BACKEND), collect)
+                cand: pool.submit(_probe_candidate, cand, probes, cwd or str(BACKEND), collect)
                 for cand in group
             }
         for cand in group:
@@ -413,7 +421,7 @@ def resolve_python(cwd=None, *, quiet: bool = False,
     if winner is None:
         rest = order[1:]
         for i in range(0, len(rest), 2):
-            batch = rest[i:i + 2]
+            batch = rest[i : i + 2]
             probe_group(batch)
             for cand in batch:
                 if status[cand] == "pass":
@@ -443,7 +451,6 @@ def resolve_python(cwd=None, *, quiet: bool = False,
     # report the real error, rather than dying here with a confusing message.
     say("WARNING: no interpreter passed the ruff probe; falling back.")
     if rejected:
-        say("  failed: {}".format(", ".join(
-            c for c, s in status.items() if s == "fail")))
+        say("  failed: {}".format(", ".join(c for c, s in status.items() if s == "fail")))
     on_path = shutil.which("python")
     return PROJECT_ENV if Path(PROJECT_ENV).exists() else (on_path or "python")

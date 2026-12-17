@@ -34,6 +34,7 @@ class BackendResult:
 
 def benchmark_librosa(audio_path: str) -> BackendResult:
     from app.services.audio_analyzer import AudioAnalyzer
+
     analyzer = AudioAnalyzer()
     t0 = time.perf_counter()
     result = analyzer.analyze_file(audio_path)
@@ -51,7 +52,15 @@ def benchmark_librosa(audio_path: str) -> BackendResult:
 
 def benchmark_madmom(audio_path: str) -> BackendResult:
     if importlib.util.find_spec("madmom_infer") is None:
-        return BackendResult(name="madmom-infer", track=Path(audio_path).name, duration_s=0.0, tempo_bpm=None, beat_count=0, downbeat_count=None, notes="NOT INSTALLED")
+        return BackendResult(
+            name="madmom-infer",
+            track=Path(audio_path).name,
+            duration_s=0.0,
+            tempo_bpm=None,
+            beat_count=0,
+            downbeat_count=None,
+            notes="NOT INSTALLED",
+        )
 
     # madmom-infer exposes low-level processors; simple beats/downbeats helpers
     # are not yet provided at the top level, so we skip full benchmarking here.
@@ -70,7 +79,15 @@ def benchmark_sonara(audio_path: str) -> BackendResult:
     try:
         import sonara  # type: ignore
     except ImportError:
-        return BackendResult(name="sonara", track=Path(audio_path).name, duration_s=0.0, tempo_bpm=None, beat_count=0, downbeat_count=None, notes="NOT INSTALLED")
+        return BackendResult(
+            name="sonara",
+            track=Path(audio_path).name,
+            duration_s=0.0,
+            tempo_bpm=None,
+            beat_count=0,
+            downbeat_count=None,
+            notes="NOT INSTALLED",
+        )
 
     t0 = time.perf_counter()
     result = sonara.analyze_file(audio_path, mode="compact")
@@ -90,6 +107,7 @@ def benchmark_sonara(audio_path: str) -> BackendResult:
 
 def main() -> None:
     import sys
+
     sys.path.insert(0, str(Path(__file__).parent.parent / "packages" / "backend"))
 
     audio_dir = Path(__file__).parent.parent / "output" / "audio"
@@ -110,7 +128,9 @@ def main() -> None:
         for fn in (benchmark_librosa, benchmark_madmom, benchmark_sonara):
             try:
                 r = fn(track)
-                print(f"  {r.name}: {r.duration_s}s | bpm={r.tempo_bpm} | beats={r.beat_count} | {r.notes}")
+                print(
+                    f"  {r.name}: {r.duration_s}s | bpm={r.tempo_bpm} | beats={r.beat_count} | {r.notes}"
+                )
                 results.append(asdict(r))
             except Exception as e:
                 print(f"  {fn.__name__}: ERROR {e}")

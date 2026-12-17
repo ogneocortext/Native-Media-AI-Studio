@@ -132,10 +132,10 @@ A result is considered **successful** when:
 
 ```python
 BENCHMARK_OPTIONS = {
-    "temperature": 0.2,      # Low for deterministic code
-    "top_p": 0.9,            # Nucleus sampling
-    "num_predict": 900,      # Max tokens
-    "repeat_penalty": 1.1,   # Reduce repetition
+    "temperature": 0.2,  # Low for deterministic code
+    "top_p": 0.9,  # Nucleus sampling
+    "num_predict": 900,  # Max tokens
+    "repeat_penalty": 1.1,  # Reduce repetition
     # num_ctx is injected per-model based on VRAM (see below)
 }
 ```
@@ -184,7 +184,9 @@ results = await run_benchmark(models=None, adapter=adapter, max_models=8)
 
 # Load cached results
 all_results = get_all_results()
-best_model = all_results["results"][max(all_results["results"], key=lambda m: all_results["results"][m]["validation"]["score"])]
+best_model = all_results["results"][
+    max(all_results["results"], key=lambda m: all_results["results"][m]["validation"]["score"])
+]
 ```
 
 ---

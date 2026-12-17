@@ -17,6 +17,7 @@ Cores without a setup.py (e.g. sameboy, a placeholder adapter) are skipped.
 The extensions are platform- and Python-version-specific: build them with
 the same interpreter that runs the backend.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -64,7 +65,8 @@ def build_core(core: str, local: Path, python: str) -> bool:
     print(f"[build] {core}: {python} setup.py build_ext --inplace")
     res = subprocess.run(
         [python, "setup.py", "build_ext", "--inplace"],
-        cwd=local, capture_output=False,
+        cwd=local,
+        capture_output=False,
     )
     if res.returncode != 0:
         print(f"[FAIL] {core}: build exited {res.returncode}")
@@ -81,12 +83,13 @@ def build_core(core: str, local: Path, python: str) -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--core", help="build only this core")
-    ap.add_argument("--python", default=sys.executable,
-                    help="interpreter to build with (default: this python)")
-    ap.add_argument("--force", action="store_true",
-                    help="re-vendor even if the dir already exists")
-    ap.add_argument("--no-vendor", action="store_true",
-                    help="only build; fail if a core is not vendored")
+    ap.add_argument(
+        "--python", default=sys.executable, help="interpreter to build with (default: this python)"
+    )
+    ap.add_argument("--force", action="store_true", help="re-vendor even if the dir already exists")
+    ap.add_argument(
+        "--no-vendor", action="store_true", help="only build; fail if a core is not vendored"
+    )
     args = ap.parse_args()
 
     cores = [args.core] if args.core else list_cores()

@@ -177,7 +177,9 @@ downbeat_frames = [round(t * audio["fps"]) for t in beats.get("downbeat_times", 
 for i, frame in enumerate(audio["frames"]):
     frame["isBeat"] = i in beat_frames
     frame["isDownbeat"] = i in downbeat_frames
-    frame["energy"] = beats.get("energy_curve", [{}])[i] if i < len(beats.get("energy_curve", [])) else 0
+    frame["energy"] = (
+        beats.get("energy_curve", [{}])[i] if i < len(beats.get("energy_curve", [])) else 0
+    )
 
 with open("hyperframes-audio.json", "w") as f:
     json.dump(audio, f)

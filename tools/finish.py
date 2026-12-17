@@ -24,6 +24,7 @@ Usage:
 Writes <output_basename>.wav and <output_basename>.mp3 and prints
 before/after integrated LUFS (pyloudnorm, proper K-weighted metering).
 """
+
 import argparse
 import subprocess
 import sys
@@ -54,14 +55,26 @@ def main() -> int:
     ap.add_argument("input")
     ap.add_argument("output_basename")
     ap.add_argument("--lufs", type=float, default=-14.0)
-    ap.add_argument("--preset", choices=["pop", "dnb"], default="pop",
-                    help="pop: sub tamed -3 dB, presence +2.5. "
-                         "dnb: bass weight preserved (no sub cut), presence +2.0 — "
-                         "DnB weight is root-following sub + reese, never cut it.")
-    ap.add_argument("--sub-cut", type=float, default=None,
-                    help="dB of low-shelf cut at 120 Hz (default: per preset)")
-    ap.add_argument("--presence", type=float, default=None,
-                    help="dB of peaking lift at 3.2 kHz (default: per preset)")
+    ap.add_argument(
+        "--preset",
+        choices=["pop", "dnb"],
+        default="pop",
+        help="pop: sub tamed -3 dB, presence +2.5. "
+        "dnb: bass weight preserved (no sub cut), presence +2.0 — "
+        "DnB weight is root-following sub + reese, never cut it.",
+    )
+    ap.add_argument(
+        "--sub-cut",
+        type=float,
+        default=None,
+        help="dB of low-shelf cut at 120 Hz (default: per preset)",
+    )
+    ap.add_argument(
+        "--presence",
+        type=float,
+        default=None,
+        help="dB of peaking lift at 3.2 kHz (default: per preset)",
+    )
     args = ap.parse_args()
 
     if args.sub_cut is None:
@@ -73,20 +86,20 @@ def main() -> int:
     data = data.astype(np.float64)
     before = measure_lufs(data, sr)
 
-    board = Pedalboard([
-        HighpassFilter(cutoff_frequency_hz=35.0),
-        LowShelfFilter(cutoff_frequency_hz=120.0, gain_db=-args.sub_cut, q=0.7),
-        PeakFilter(cutoff_frequency_hz=3200.0, gain_db=args.presence, q=0.9),
-        HighShelfFilter(cutoff_frequency_hz=9000.0, gain_db=1.5, q=0.7),
-        Compressor(threshold_db=-16.0, ratio=2.5,
-                   attack_ms=10.0, release_ms=180.0),
-    ])
+    board = Pedalboard(
+        [
+            HighpassFilter(cutoff_frequency_hz=35.0),
+            LowShelfFilter(cutoff_frequency_hz=120.0, gain_db=-args.sub_cut, q=0.7),
+            PeakFilter(cutoff_frequency_hz=3200.0, gain_db=args.presence, q=0.9),
+            HighShelfFilter(cutoff_frequency_hz=9000.0, gain_db=1.5, q=0.7),
+            Compressor(threshold_db=-16.0, ratio=2.5, attack_ms=10.0, release_ms=180.0),
+        ]
+    )
     processed = board(data.T.astype(np.float32), sr).T.astype(np.float64)
 
     mid = measure_lufs(processed, sr)
     gain_db = args.lufs - mid
-    finisher = Pedalboard([Gain(gain_db=gain_db),
-                           Limiter(threshold_db=-1.0, release_ms=120.0)])
+    finisher = Pedalboard([Gain(gain_db=gain_db), Limiter(threshold_db=-1.0, release_ms=120.0)])
     processed = finisher(processed.T.astype(np.float32), sr).T.astype(np.float64)
     # The limiter stage can shift integrated loudness (first version
     # overshot a -14 target to -10). Close the loop: re-measure and
@@ -104,16 +117,32 @@ def main() -> int:
     mp3_out = args.output_basename + ".mp3"
     sf.write(wav_out, processed, sr, subtype="PCM_16")
     subprocess.run(
-        ["ffmpeg", "-y", "-v", "error", "-i", wav_out,
-         "-codec:a", "libmp3lame", "-b:a", "192k", mp3_out],
-        check=True)
+        [
+            "ffmpeg",
+            "-y",
+            "-v",
+            "error",
+            "-i",
+            wav_out,
+            "-codec:a",
+            "libmp3lame",
+            "-b:a",
+            "192k",
+            mp3_out,
+        ],
+        check=True,
+    )
 
     print(f"in:  {args.input}")
-    print(f"LUFS before: {before:.1f}  after chain (pre-gain): {mid:.1f}  "
-          f"final: {after:.1f}  (target {args.lufs})")
-    print(f"chain: HP 35Hz | low-shelf 120Hz {-args.sub_cut:+.1f}dB | "
-          f"presence 3.2kHz {args.presence:+.1f}dB | air 9kHz +1.5dB | "
-          f"comp 2.5:1 | gain {gain_db:+.1f}dB | limiter -1.0dBTP")
+    print(
+        f"LUFS before: {before:.1f}  after chain (pre-gain): {mid:.1f}  "
+        f"final: {after:.1f}  (target {args.lufs})"
+    )
+    print(
+        f"chain: HP 35Hz | low-shelf 120Hz {-args.sub_cut:+.1f}dB | "
+        f"presence 3.2kHz {args.presence:+.1f}dB | air 9kHz +1.5dB | "
+        f"comp 2.5:1 | gain {gain_db:+.1f}dB | limiter -1.0dBTP"
+    )
     print(f"out: {wav_out} / {mp3_out}")
     return 0
 

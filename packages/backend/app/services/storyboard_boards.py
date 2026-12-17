@@ -231,7 +231,9 @@ def _seed_board(slug: str) -> dict[str, Any] | None:
         json_path = SEED_DIR / json_name
         if json_path.exists():
             try:
-                return convert_sequences_board(json.loads(json_path.read_text(encoding="utf-8")), slug)
+                return convert_sequences_board(
+                    json.loads(json_path.read_text(encoding="utf-8")), slug
+                )
             except (ValueError, OSError):
                 pass
     md_name = seed.get("markdown")

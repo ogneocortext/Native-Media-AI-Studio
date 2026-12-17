@@ -531,9 +531,7 @@ async def test_panel_images_mark_matching_scenes_generated(isolated_output: Path
 
 async def test_resolved_track_lyrics_id_records_provenance(isolated_output: Path) -> None:
     handler = StoryboardGeneratorHandler(adapter=FakeAdapter())
-    job = _job(
-        {"theme": "unproductive", "track_lyrics_id": "unproductive-valley-phonk"}
-    )
+    job = _job({"theme": "unproductive", "track_lyrics_id": "unproductive-valley-phonk"})
 
     response = await handler.process_job(job)
     board = _read_board(isolated_output)
@@ -590,9 +588,7 @@ async def test_entry_without_numeric_bpm_has_no_library_bpm(
     monkeypatch.setattr(storyboard_generator, "load_track_lyrics", lambda _id: without_bpm)
 
     handler = StoryboardGeneratorHandler(adapter=FakeAdapter())
-    job = _job(
-        {"theme": "x", "track_lyrics_id": "unproductive-valley-phonk"}
-    )
+    job = _job({"theme": "x", "track_lyrics_id": "unproductive-valley-phonk"})
 
     await handler.process_job(job)
     board = _read_board(isolated_output)

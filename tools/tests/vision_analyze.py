@@ -72,6 +72,7 @@ def resize_image(image_path: str) -> str:
         img = img.convert("RGB")
 
     import io
+
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=JPEG_QUALITY)
     return base64.b64encode(buf.getvalue()).decode()
@@ -92,20 +93,18 @@ def analyze(image_path: str, prompt: str, model: str = DEFAULT_MODEL) -> str:
 
     for candidate in candidates:
         for attempt in range(2):
-            body = json.dumps({
-                "model": candidate,
-                "messages": [{
-                    "role": "user",
-                    "content": prompt,
-                    "images": [b64]
-                }],
-                "stream": False,
-                "keep_alive": KEEP_ALIVE,
-            })
+            body = json.dumps(
+                {
+                    "model": candidate,
+                    "messages": [{"role": "user", "content": prompt, "images": [b64]}],
+                    "stream": False,
+                    "keep_alive": KEEP_ALIVE,
+                }
+            )
             req = urllib.request.Request(
                 f"{OLLAMA_HOST}/api/chat",
                 data=body.encode(),
-                headers={"Content-Type": "application/json"}
+                headers={"Content-Type": "application/json"},
             )
             try:
                 resp = urllib.request.urlopen(req, timeout=180)
@@ -113,14 +112,19 @@ def analyze(image_path: str, prompt: str, model: str = DEFAULT_MODEL) -> str:
                 msg = result.get("message", {})
                 content = msg.get("content", "")
                 if not content.strip() and msg.get("thinking", "").strip():
-                    print("[vision] empty content; using thinking output as analysis", file=sys.stderr)
+                    print(
+                        "[vision] empty content; using thinking output as analysis", file=sys.stderr
+                    )
                     content = msg["thinking"]
                 if content.strip():
                     return content
                 last_exc = RuntimeError(f"{candidate}: empty analysis (attempt {attempt + 1})")
             except urllib.error.HTTPError as e:
                 if e.code == 404:
-                    print(f"[vision] {candidate} not pulled, falling back immediately", file=sys.stderr)
+                    print(
+                        f"[vision] {candidate} not pulled, falling back immediately",
+                        file=sys.stderr,
+                    )
                     last_exc = e
                     break
                 last_exc = e

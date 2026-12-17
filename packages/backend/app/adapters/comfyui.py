@@ -238,13 +238,9 @@ class ComfyUIAdapter(
                     self._available_checkpoints = await self._fetch_available_checkpoints()
                     if self._available_checkpoints:
                         logger.info(f"Available checkpoints: {self._available_checkpoints[:3]}")
-                    self._available_motion_modules = (
-                        await self._fetch_available_motion_modules()
-                    )
+                    self._available_motion_modules = await self._fetch_available_motion_modules()
                     if self._available_motion_modules:
-                        logger.info(
-                            f"Available motion modules: {self._available_motion_modules}"
-                        )
+                        logger.info(f"Available motion modules: {self._available_motion_modules}")
                     self._last_health_log = None
                 self.set_status(AdapterStatus.CONNECTED)
                 return True
@@ -416,7 +412,8 @@ class ComfyUIAdapter(
             except Exception as e:
                 logger.warning(
                     "I2V: image prep failed for %s (%s); uploading original",
-                    image_path, e,
+                    image_path,
+                    e,
                 )
         try:
             if prepped_bytes is not None:

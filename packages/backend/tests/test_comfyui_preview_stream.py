@@ -36,7 +36,12 @@ def classic_frame(image_format: int, image: bytes) -> bytes:
 
 def metadata_frame(image_format: int, image: bytes, meta: dict) -> bytes:
     meta_bytes = json.dumps(meta).encode()
-    return struct.pack(">II", 4, image_format) + struct.pack(">I", len(meta_bytes)) + meta_bytes + image
+    return (
+        struct.pack(">II", 4, image_format)
+        + struct.pack(">I", len(meta_bytes))
+        + meta_bytes
+        + image
+    )
 
 
 def progress(prompt_id: str, value: int, max_steps: int) -> dict:
@@ -128,9 +133,7 @@ class TestPreviewStreamCache:
         cache = PreviewStreamCache()
         cache.handle_text(progress("p-1", 25, 25))
         cache.handle_binary(classic_frame(1, JPEG_BYTES))
-        cache.handle_text(
-            {"type": "executing", "data": {"node": None, "prompt_id": "p-1"}}
-        )
+        cache.handle_text({"type": "executing", "data": {"node": None, "prompt_id": "p-1"}})
         frame = cache.get_frame("p-1")
         assert frame is not None
         assert frame["done"] is True

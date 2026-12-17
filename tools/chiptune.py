@@ -62,6 +62,7 @@ noise type — i.e. the subgenre:
 Deterministic: same file + same system => byte-identical WAV (fixed seed
 for noise; PCM synthesis only, no wall-clock).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -152,6 +153,7 @@ def _quantize_duty(duty: int, system: str) -> int:
     nearest = min(_ATARI_DUTIES, key=lambda d: abs(d - target))
     return int(round(nearest * 100))
 
+
 # A minor-ish demo: 8 bars, i - VI - III - VII vibe in A minor.
 
 
@@ -214,11 +216,11 @@ def parse_chip(text: str) -> Pattern:
         # '#' starts a comment only at line start or after whitespace —
         # 'G#-4' sharp notes must survive.
         cm = re.search(r"(?<!\S)#", raw)
-        line = (raw[:cm.start()] if cm else raw).strip()
+        line = (raw[: cm.start()] if cm else raw).strip()
         if not line:
             continue
         if line.startswith("pattern ") and line.endswith(":"):
-            cur = line[len("pattern "):-1].strip()
+            cur = line[len("pattern ") : -1].strip()
             if not cur:
                 raise ValueError("empty pattern name")
             if cur in p.patterns:
@@ -290,9 +292,9 @@ def midi_pitch_name(pitch: int) -> str:
 _MAX_LANES = 4  # monophonic lanes per MIDI channel before collapse
 
 
-def _split_lanes(notes: list[tuple[float, float, int]],
-                 max_lanes: int = _MAX_LANES
-                 ) -> list[list[tuple[float, float, int]]]:
+def _split_lanes(
+    notes: list[tuple[float, float, int]], max_lanes: int = _MAX_LANES
+) -> list[list[tuple[float, float, int]]]:
     """Interval-graph coloring: greedy lane assignment so overlapping
     notes land on different lanes (each lane ~monophonic)."""
     lanes: list[list[tuple[float, float, int]]] = []
@@ -373,8 +375,7 @@ def import_midi(path: str | Path) -> str:
             total_ticks = max(total_ticks, tick)
             if msg.type == "note_on" and msg.velocity > 0:
                 open_notes[(msg.channel, msg.note)] = tick
-            elif (msg.type == "note_off"
-                  or (msg.type == "note_on" and msg.velocity == 0)):
+            elif msg.type == "note_off" or (msg.type == "note_on" and msg.velocity == 0):
                 start = open_notes.pop((msg.channel, msg.note), None)
                 if start is not None:
                     tr_notes.append((msg.channel, msg.note, start, tick))
@@ -382,7 +383,8 @@ def import_midi(path: str | Path) -> str:
             tr_notes.append((ch, note, start, total_ticks))
         for ch, note, s, e in tr_notes:
             chan_notes.setdefault(ch, []).append(
-                (s * sec_per_tick, max(e, s + 1) * sec_per_tick, note))
+                (s * sec_per_tick, max(e, s + 1) * sec_per_tick, note)
+            )
 
     if not chan_notes:
         raise ValueError("no notes found in MIDI file")
@@ -412,8 +414,7 @@ def import_midi(path: str | Path) -> str:
         cells = []
         for i in range(n_cells):
             cs, ce = i * cell_sec, (i + 1) * cell_sec
-            cells.append("x" if any(s < ce and e > cs
-                                    for s, e, _ in notes) else ".")
+            cells.append("x" if any(s < ce and e > cs for s, e, _ in notes) else ".")
         return cells
 
     # Emit drums first, then melodic channels by descending mean pitch so
@@ -444,9 +445,9 @@ def import_midi(path: str | Path) -> str:
         else:
             lanes = _split_lanes(notes)
             lane_stats = sorted(
-                ((sum(p for _, _, p in lane) / len(lane), lane)
-                 for lane in lanes),
-                key=lambda x: -x[0])
+                ((sum(p for _, _, p in lane) / len(lane), lane) for lane in lanes),
+                key=lambda x: -x[0],
+            )
             ch_mean = sum(p for _, _, p in notes) / len(notes)
             melodic.append((ch_mean, ch, lane_stats))
     for _, ch, lane_stats in sorted(melodic, reverse=True):
@@ -495,8 +496,9 @@ def _fm_voice(phase: np.ndarray, index: float, ratio: float = 1.0) -> np.ndarray
     return np.sin(2.0 * np.pi * phase + index * mod)
 
 
-def _assign_voices(p: Pattern, chan_specs: list[tuple[str, int]],
-                   sysname: str, *, quiet: bool = False) -> list[tuple[str, str, int, list[str]] | None]:
+def _assign_voices(
+    p: Pattern, chan_specs: list[tuple[str, int]], sysname: str, *, quiet: bool = False
+) -> list[tuple[str, str, int, list[str]] | None]:
     """Bind channel lines to system voices by role, not position.
 
     Names containing noise/hat/perc/drum -> the noise voice; 'bass' ->
@@ -540,12 +542,13 @@ def _assign_voices(p: Pattern, chan_specs: list[tuple[str, int]],
     # Pass 2: bass lines -> deepest free low-voice slots, densest first.
     tonal = [i for i in range(len(chan_specs)) if not _is_noise_slot(i)]
     low_waves = {"triangle", "wave", "saw", "vox", "fm"}
-    low_slots = [i for i in reversed(tonal)
-                 if chan_specs[i][0] in low_waves] or list(reversed(tonal))
+    low_slots = [i for i in reversed(tonal) if chan_specs[i][0] in low_waves] or list(
+        reversed(tonal)
+    )
     bass_names = sorted(
-        (n for n in names if "bass" in n.lower() and not _is_noise(n)
-         and not _is_rest_line(n)),
-        key=lambda n: -_density(n))
+        (n for n in names if "bass" in n.lower() and not _is_noise(n) and not _is_rest_line(n)),
+        key=lambda n: -_density(n),
+    )
     for name in bass_names:
         target = next((i for i in low_slots if i not in used), None)
         if target is None:
@@ -555,15 +558,21 @@ def _assign_voices(p: Pattern, chan_specs: list[tuple[str, int]],
         if w == "fm":
             spec_obj = get_system_spec(sysname)
             fm_channel = next((ch for ch in spec_obj.channels if ch.waveform.value == "fm"), None)
-            d = int((fm_channel.fm_index if fm_channel else 1.6) * 10) if fm_channel else int(1.6 * 10)
+            d = (
+                int((fm_channel.fm_index if fm_channel else 1.6) * 10)
+                if fm_channel
+                else int(1.6 * 10)
+            )
         slots[target] = (name, w, _quantize_duty(d, sysname), p.channels[name])
         used.add(target)
 
     # Pass 3: remaining lines fill remaining tonal voices, densest
     # first so imported polyphony keeps its busiest lanes.
-    rest = [n for n in names
-            if n not in {s[0] for s in slots if s}
-            and not _is_noise(n) and not _is_rest_line(n)]
+    rest = [
+        n
+        for n in names
+        if n not in {s[0] for s in slots if s} and not _is_noise(n) and not _is_rest_line(n)
+    ]
     for name in sorted(rest, key=lambda n: (-_density(n), names.index(n))):
         for i in tonal:
             if i not in used:
@@ -571,23 +580,38 @@ def _assign_voices(p: Pattern, chan_specs: list[tuple[str, int]],
                 # For FM voices, store fm_index*10 in duty field
                 if w == "fm":
                     spec_obj = get_system_spec(sysname)
-                    fm_channel = next((ch for ch in spec_obj.channels if ch.waveform.value == "fm"), None)
-                    d = int((fm_channel.fm_index if fm_channel else 1.6) * 10) if fm_channel else int(1.6 * 10)
+                    fm_channel = next(
+                        (ch for ch in spec_obj.channels if ch.waveform.value == "fm"), None
+                    )
+                    d = (
+                        int((fm_channel.fm_index if fm_channel else 1.6) * 10)
+                        if fm_channel
+                        else int(1.6 * 10)
+                    )
                 slots[i] = (name, w, _quantize_duty(d, sysname), p.channels[name])
                 used.add(i)
                 break
         else:
             if not quiet:
-                print(f"[chiptune] WARN: channel {name!r} dropped — "
-                      f"{sysname} has no free voice for it")
+                print(
+                    f"[chiptune] WARN: channel {name!r} dropped — "
+                    f"{sysname} has no free voice for it"
+                )
     return slots
 
 
 # ------------------------------------------------------------
 # Nuked-OPN2 FM Voice Renderer
 # ------------------------------------------------------------
-def _render_fm_nuked_opn2(p: Pattern, voice_name: str, cells: list[str],
-                          starts: list[int], sr: int, cell_sec: float, cpu_clock_hz: int = 7670454) -> np.ndarray | None:
+def _render_fm_nuked_opn2(
+    p: Pattern,
+    voice_name: str,
+    cells: list[str],
+    starts: list[int],
+    sr: int,
+    cell_sec: float,
+    cpu_clock_hz: int = 7670454,
+) -> np.ndarray | None:
     """Render an FM voice using Nuked-OPN2 cycle-accurate emulation.
 
     Uses algorithm 7 (all 4 operators as carriers) for simplicity.
@@ -605,16 +629,24 @@ def _render_fm_nuked_opn2(p: Pattern, voice_name: str, cells: list[str],
     # Disable DAC for pure FM
     chip.write_register(0x2B, 0x00)
     chip.write_register(0x22, 0x00)  # LFO off
-    chip.write_register(0xB0, 0x07)  # Algorithm 7: all carriers (reg 0xB0; 0x20 is not an FM register)
+    chip.write_register(
+        0xB0, 0x07
+    )  # Algorithm 7: all carriers (reg 0xB0; 0x20 is not an FM register)
 
     # Configure all 4 operators as carriers with default envelope
     for op_base in [0x30, 0x34, 0x38, 0x3C]:
-        chip.write_register(op_base, 0x01)        # MUL=1 (value 0 is x0.5 on YM2612 - it dropped every note an octave)
+        chip.write_register(
+            op_base, 0x01
+        )  # MUL=1 (value 0 is x0.5 on YM2612 - it dropped every note an octave)
         chip.write_register(op_base + 0x10, 0x00)  # TL=0 (max volume)
         chip.write_register(op_base + 0x20, 0x0F)  # AR=15 (fastest attack)
         chip.write_register(op_base + 0x30, 0x00)  # DR=0
-        chip.write_register(op_base + 0x40, 0x00)  # D2R=0: sustain holds (0x0F decayed every note to silence)
-        chip.write_register(op_base + 0x50, 0x0F)  # SL=0, RR=15 (0x80 register: SL high nibble, RR low)
+        chip.write_register(
+            op_base + 0x40, 0x00
+        )  # D2R=0: sustain holds (0x0F decayed every note to silence)
+        chip.write_register(
+            op_base + 0x50, 0x0F
+        )  # SL=0, RR=15 (0x80 register: SL high nibble, RR low)
         chip.write_register(op_base + 0x60, 0x00)  # SSG-EG=0
 
     # Build register write timeline from cells
@@ -672,7 +704,13 @@ def _render_fm_nuked_opn2(p: Pattern, voice_name: str, cells: list[str],
 
         if final_freq > 0:
             fnum, block = freq_to_fnum_block(final_freq)
-            events.extend(((start, 164, (block & 7) << 3 | fnum >> 8), (start, 160, fnum & 255), (start, 40, 240)))  # 0xA4 before 0xA0: the low write latches the pair; reversed order leaves fnum at the low byte only
+            events.extend(
+                (
+                    (start, 164, (block & 7) << 3 | fnum >> 8),
+                    (start, 160, fnum & 255),
+                    (start, 40, 240),
+                )
+            )  # 0xA4 before 0xA0: the low write latches the pair; reversed order leaves fnum at the low byte only
         else:
             events.append((start, 0x28, 0x00))
 
@@ -698,7 +736,8 @@ def _render_fm_nuked_opn2(p: Pattern, voice_name: str, cells: list[str],
             if samples_needed > 0:
                 raw = chip.generate(samples_needed, stereo=False)
                 import struct
-                samples = struct.unpack('<' + 'h' * (len(raw) // 2), raw)
+
+                samples = struct.unpack("<" + "h" * (len(raw) // 2), raw)
                 chunk = np.array(samples, dtype=np.float32) / 32768.0
                 output_chunks.append(chunk)
         chip.write_register(reg, val)
@@ -712,7 +751,8 @@ def _render_fm_nuked_opn2(p: Pattern, voice_name: str, cells: list[str],
         if samples_needed > 0:
             raw = chip.generate(samples_needed, stereo=False)
             import struct
-            samples = struct.unpack('<' + 'h' * (len(raw) // 2), raw)
+
+            samples = struct.unpack("<" + "h" * (len(raw) // 2), raw)
             chunk = np.array(samples, dtype=np.float32) / 32768.0
             output_chunks.append(chunk)
 
@@ -731,7 +771,9 @@ def _render_fm_nuked_opn2(p: Pattern, voice_name: str, cells: list[str],
     return None
 
 
-def render(p: Pattern, system_name: str | None = None, *, core: str | None = None) -> tuple[np.ndarray, int]:
+def render(
+    p: Pattern, system_name: str | None = None, *, core: str | None = None
+) -> tuple[np.ndarray, int]:
     sysname = system_name or p.system
     # Resolve alias to canonical system name
     try:
@@ -767,8 +809,7 @@ def render(p: Pattern, system_name: str | None = None, *, core: str | None = Non
     # delayed by (swing-0.5)*2 cells. 0.5 = straight, ~0.6 = shuffled.
     starts = [0] * (n_cells + 1)
     for i in range(n_cells + 1):
-        off = ((p.swing - 0.5) * 2 * cell_sec
-               if i < n_cells and (i // 2) % 2 == 1 else 0.0)
+        off = (p.swing - 0.5) * 2 * cell_sec if i < n_cells and (i // 2) % 2 == 1 else 0.0
         starts[i] = int(round((i * cell_sec + off) * sr))
 
     # Initialize Nuked-OPN2 if using that core for FM voices
@@ -777,6 +818,7 @@ def render(p: Pattern, system_name: str | None = None, *, core: str | None = Non
     if render_core == "nuked-opn2":
         try:
             import nuked_opn2
+
             nuked_chip = nuked_opn2.NukedOPN2()
             nuked_chip.set_chip_type(3)  # MODE_YM2612 | MODE_READMODE
             # Find FM voice indices in bound channels
@@ -809,8 +851,7 @@ def render(p: Pattern, system_name: str | None = None, *, core: str | None = Non
                 end = min(starts[i + 1], len(t))
                 if end <= start:
                     continue
-                seg = _lfsr_noise(end - start, clock_div=div,
-                                 seed=0xC0FFEE + ci * 977 + i)
+                seg = _lfsr_noise(end - start, clock_div=div, seed=0xC0FFEE + ci * 977 + i)
                 # Short envelope so hits don't click.
                 n = end - start
                 env = np.minimum(1.0, np.arange(n) / (0.004 * sr))
@@ -865,17 +906,14 @@ def render(p: Pattern, system_name: str | None = None, *, core: str | None = Non
                 # still apply so ~12,8,4 kick shimmer survives the drop.
                 n = end - start
                 prog = np.arange(n) / max(n - 1, 1)
-                sub_idx = (np.arange(n) * 8 // max(n, 1))
-                offs = np.array([arp_semitones[s % len(arp_semitones)]
-                                 for s in sub_idx])
-                freq[start:end] = (target * (2.0 ** (1.0 - prog))
-                                   * (2.0 ** (offs / 12.0)))
+                sub_idx = np.arange(n) * 8 // max(n, 1)
+                offs = np.array([arp_semitones[s % len(arp_semitones)] for s in sub_idx])
+                freq[start:end] = target * (2.0 ** (1.0 - prog)) * (2.0 ** (offs / 12.0))
             else:
                 # Arpeggio cycles offsets across 8 substeps inside the cell.
                 n = end - start
-                sub_idx = (np.arange(n) * 8 // max(n, 1))
-                offs = np.array([arp_semitones[s % len(arp_semitones)]
-                                 for s in sub_idx])
+                sub_idx = np.arange(n) * 8 // max(n, 1)
+                offs = np.array([arp_semitones[s % len(arp_semitones)] for s in sub_idx])
                 freq[start:end] = cur_f * (2.0 ** (offs / 12.0))
             glide_f = target
         # SPC700-style vibrato: LFO on the freq track (post-arpeggio so it
@@ -911,9 +949,9 @@ def render(p: Pattern, system_name: str | None = None, *, core: str | None = Non
         ring = p.ringmod.get(name)
         if ring:
             # SID ring-mod: voice osc x carrier osc at ratio x freq.
-            carrier_kind = (wave_kind if wave_kind in
-                            ("pulse", "triangle", "saw", "wave", "vox")
-                            else "pulse")
+            carrier_kind = (
+                wave_kind if wave_kind in ("pulse", "triangle", "saw", "wave", "vox") else "pulse"
+            )
             phase2 = np.cumsum(freq * ring) / sr
             sig = sig * _osc(carrier_kind, duty, phase2)
         sig = np.where(freq > 0, sig, 0.0)
@@ -924,15 +962,16 @@ def render(p: Pattern, system_name: str | None = None, *, core: str | None = Non
             s = max(0, b - atk // 2)
             e = min(len(t), b + atk // 2)
             if e > s:
-                env[s:e] = np.minimum(env[s:e],
-                                      0.5 - 0.5 * np.cos(
-                                          np.pi * np.arange(e - s) / (e - s)))
+                env[s:e] = np.minimum(
+                    env[s:e], 0.5 - 0.5 * np.cos(np.pi * np.arange(e - s) / (e - s))
+                )
         tonal += sig * env * voice_gain
 
     # 'filter <cutoff_hz> <q>' — resonant lowpass on the tonal bus only
     # (SID-style voice filter; noise hits stay unfiltered, like hardware).
     if p.filter:
         from scipy.signal import lfilter
+
         fc, q = p.filter
         w0 = 2 * math.pi * fc / sr
         alpha = math.sin(w0) / (2 * q)
@@ -940,8 +979,7 @@ def render(p: Pattern, system_name: str | None = None, *, core: str | None = Non
         b0 = (1 - cosw) / 2
         b1 = 1 - cosw
         a0 = 1 + alpha
-        tonal = lfilter([b0 / a0, b1 / a0, b0 / a0],
-                        [1.0, -2 * cosw / a0, (1 - alpha) / a0], tonal)
+        tonal = lfilter([b0 / a0, b1 / a0, b0 / a0], [1.0, -2 * cosw / a0, (1 - alpha) / a0], tonal)
     mix += tonal
 
     # Bandlimit: one-pole lowpass approximating the system's audio
@@ -949,6 +987,7 @@ def render(p: Pattern, system_name: str | None = None, *, core: str | None = Non
     bw = spec["bandwidth"]
     if bw:
         from scipy.signal import lfilter
+
         a = 1.0 - math.exp(-2 * math.pi * bw / sr)
         mix = lfilter([a], [1.0, -(1.0 - a)], mix)
 
@@ -957,6 +996,7 @@ def render(p: Pattern, system_name: str | None = None, *, core: str | None = Non
     echo = spec.get("echo")
     if echo:
         from scipy.signal import lfilter
+
         d = max(1, int(echo["time_s"] * sr))
         fb = float(echo["feedback"])
         # Feedback delay: wet is the input delayed by d samples recirculated
@@ -1077,7 +1117,7 @@ def pattern_report(p: Pattern, sysname: str) -> dict:
         prev = None
         bar_hashes = []
         for i in range(0, len(cells), 16):
-            bar = cells[i:i + 16]
+            bar = cells[i : i + 16]
             bar_hashes.append(tuple(bar))
             for cell in bar:
                 total_cells += 1
@@ -1101,15 +1141,23 @@ def pattern_report(p: Pattern, sysname: str) -> dict:
                         prev = s
         melodic_bars.append(tuple(bar_hashes))
         span = (max(pitches) - min(pitches)) if pitches else 0
-        chan_stats.append({
-            "name": name, "wave": wave_kind, "cells": len(cells),
-            "notes": notes, "rests": rests, "holds": holds,
-            "porta": ports, "arp": arps, "noise": noise_hits,
-            "density": (notes + noise_hits) / max(len(cells), 1),
-            "pitch_span_st": span,
-            "unique_pitches": len(set(pitches)),
-            "_pitches": pitches,
-        })
+        chan_stats.append(
+            {
+                "name": name,
+                "wave": wave_kind,
+                "cells": len(cells),
+                "notes": notes,
+                "rests": rests,
+                "holds": holds,
+                "porta": ports,
+                "arp": arps,
+                "noise": noise_hits,
+                "density": (notes + noise_hits) / max(len(cells), 1),
+                "pitch_span_st": span,
+                "unique_pitches": len(set(pitches)),
+                "_pitches": pitches,
+            }
+        )
         total_notes += notes
 
     # Repetition: fraction of adjacent 16-cell bars that are identical
@@ -1118,8 +1166,9 @@ def pattern_report(p: Pattern, sysname: str) -> dict:
     comp_bars = 0
     for bi in range(1, bars):
         same = all(
-            cells[bi * 16:(bi + 1) * 16] == cells[(bi - 1) * 16:bi * 16]
-            for _, _, _, cells in bound if len(cells) >= (bi + 1) * 16
+            cells[bi * 16 : (bi + 1) * 16] == cells[(bi - 1) * 16 : bi * 16]
+            for _, _, _, cells in bound
+            if len(cells) >= (bi + 1) * 16
         )
         if same:
             rep_bars += 1
@@ -1130,15 +1179,17 @@ def pattern_report(p: Pattern, sysname: str) -> dict:
     # highest mean pitch (the "busiest" bass would mislabel the range flag).
     def _mean_pitch(ch):
         name, wave, _d, cells = ch
-        semis = [_note_semitone(c.lstrip(">").split("~", 1)[0])
-                 for c in cells if c not in (".", "-") and "~" not in c]
+        semis = [
+            _note_semitone(c.lstrip(">").split("~", 1)[0])
+            for c in cells
+            if c not in (".", "-") and "~" not in c
+        ]
         semis = [s for s in semis if s is not None]
         return sum(semis) / len(semis) if semis else -1
 
     tonal = [ch for ch in bound if ch[1] != "noise"]
     lead_ch = next(
-        (ch for ch in tonal
-         if any(k in ch[0].lower() for k in ("lead", "melody", "main"))),
+        (ch for ch in tonal if any(k in ch[0].lower() for k in ("lead", "melody", "main"))),
         max(tonal, key=_mean_pitch, default=None),
     )
     lead_unique = 0
@@ -1146,7 +1197,7 @@ def pattern_report(p: Pattern, sysname: str) -> dict:
     if lead_ch:
         lead_name = lead_ch[0]
         lead_cells = next(c for n, _, _, c in bound if n == lead_name)
-        shapes = {tuple(lead_cells[i:i + 16]) for i in range(0, len(lead_cells), 16)}
+        shapes = {tuple(lead_cells[i : i + 16]) for i in range(0, len(lead_cells), 16)}
         lead_unique = len(shapes)
         lead_stats = next(c for c in chan_stats if c["name"] == lead_name)
 
@@ -1185,13 +1236,15 @@ def pattern_report(p: Pattern, sysname: str) -> dict:
     bar_activity = [0] * bars
     for _, _, _, cells in bound:
         for bi in range(bars):
-            seg = cells[bi * 16:(bi + 1) * 16]
+            seg = cells[bi * 16 : (bi + 1) * 16]
             if len(seg) == 16:
-                bar_activity[bi] += sum(
-                    1 for c in seg if c not in (".", "-"))
+                bar_activity[bi] += sum(1 for c in seg if c not in (".", "-"))
     act_mean = sum(bar_activity) / max(bars, 1)
-    act_cv = (math.sqrt(sum((a - act_mean) ** 2 for a in bar_activity) / bars)
-              / act_mean) if act_mean else 0.0
+    act_cv = (
+        (math.sqrt(sum((a - act_mean) ** 2 for a in bar_activity) / bars) / act_mean)
+        if act_mean
+        else 0.0
+    )
 
     voices_used = len(bound)
     voices_total = len(spec["channels"])
@@ -1214,8 +1267,11 @@ def pattern_report(p: Pattern, sysname: str) -> dict:
         flags.append(f"flat arrangement density (bar CV {act_cv:.2f})")
 
     return {
-        "system": sysname, "tempo": p.tempo, "cells": n_cells,
-        "bars_16th": bars, "duration_s": n_cells * 60 / p.tempo / 4,
+        "system": sysname,
+        "tempo": p.tempo,
+        "cells": n_cells,
+        "bars_16th": bars,
+        "duration_s": n_cells * 60 / p.tempo / 4,
         "channels": chan_stats,
         "total_notes": total_notes,
         "note_density": total_notes / max(total_cells, 1),
@@ -1226,7 +1282,8 @@ def pattern_report(p: Pattern, sysname: str) -> dict:
         "lead_iv_entropy": round(lead_iv_entropy, 3),
         "lead_mean_interval_st": round(lead_mean_iv, 2),
         "bar_activity_cv": round(act_cv, 3),
-        "voices_used": voices_used, "voices_total": voices_total,
+        "voices_used": voices_used,
+        "voices_total": voices_total,
         "flags": flags,
     }
 
@@ -1242,26 +1299,26 @@ def signal_report(pcm: np.ndarray, sr: int) -> dict:
     if n == 0:
         return {"error": "empty render"}
     peak = float(np.max(np.abs(mono)))
-    rms = float(np.sqrt(np.mean(mono ** 2)))
+    rms = float(np.sqrt(np.mean(mono**2)))
     # Frame-based silence + RMS envelope (50 ms windows).
     w = max(1, int(0.05 * sr))
     frames = mono[: n // w * w].reshape(-1, w)
-    frms = np.sqrt(np.mean(frames ** 2, axis=1))
+    frms = np.sqrt(np.mean(frames**2, axis=1))
     silence = float(np.mean(frms < rms * 0.05)) if rms > 0 else 1.0
     # Spectral centroid + bandwidth on a mid-file FFT.
-    seg = mono[n // 4: n // 4 + min(n // 2, 1 << 20)]
+    seg = mono[n // 4 : n // 4 + min(n // 2, 1 << 20)]
     if len(seg) > 2048:
         spec = np.abs(np.fft.rfft(seg * np.hanning(len(seg))))
         freqs = np.fft.rfftfreq(len(seg), 1 / sr)
         total = spec.sum()
         centroid = float((spec * freqs).sum() / total) if total else 0.0
-        bandwidth = float(np.sqrt((spec * (freqs - centroid) ** 2).sum() / total)) \
-            if total else 0.0
+        bandwidth = float(np.sqrt((spec * (freqs - centroid) ** 2).sum() / total)) if total else 0.0
     else:
         centroid = bandwidth = 0.0
     zcr = float(np.mean(np.abs(np.diff(np.signbit(mono)))))
     return {
-        "duration_s": round(n / sr, 2), "sr": sr,
+        "duration_s": round(n / sr, 2),
+        "sr": sr,
         "peak_dbfs": round(20 * math.log10(max(peak / 32768, 1e-9)), 1),
         "rms_dbfs": round(20 * math.log10(max(rms / 32768, 1e-9)), 1),
         "crest": round(peak / max(rms, 1e-9), 2),
@@ -1274,20 +1331,28 @@ def signal_report(pcm: np.ndarray, sr: int) -> dict:
 
 def print_analysis(rep: dict, sig: dict) -> None:
     print("\n[analysis] PATTERN (pre-render, music-theoretic)")
-    print(f"  system={rep['system']} tempo={rep['tempo']:g} "
-          f"cells={rep['cells']} bars={rep['bars_16th']} "
-          f"dur={rep['duration_s']:.2f}s")
+    print(
+        f"  system={rep['system']} tempo={rep['tempo']:g} "
+        f"cells={rep['cells']} bars={rep['bars_16th']} "
+        f"dur={rep['duration_s']:.2f}s"
+    )
     for c in rep["channels"]:
-        print(f"  {c['name']:<8} {c['wave']:<7} dens={c['density']:.0%} "
-              f"notes={c['notes']} span={c['pitch_span_st']}st "
-              f"uniq={c['unique_pitches']} arp={c['arp']} porta={c['porta']}")
-    print(f"  note_density={rep['note_density']:.0%} "
-          f"rep_bars={rep['rep_ratio']:.0%} "
-          f"lead_unique_bars={rep['lead_unique_bars']}")
-    print(f"  lead pc_entropy={rep['lead_pc_entropy']} "
-          f"iv_entropy={rep['lead_iv_entropy']} "
-          f"mean_iv={rep['lead_mean_interval_st']}st "
-          f"bar_cv={rep['bar_activity_cv']}")
+        print(
+            f"  {c['name']:<8} {c['wave']:<7} dens={c['density']:.0%} "
+            f"notes={c['notes']} span={c['pitch_span_st']}st "
+            f"uniq={c['unique_pitches']} arp={c['arp']} porta={c['porta']}"
+        )
+    print(
+        f"  note_density={rep['note_density']:.0%} "
+        f"rep_bars={rep['rep_ratio']:.0%} "
+        f"lead_unique_bars={rep['lead_unique_bars']}"
+    )
+    print(
+        f"  lead pc_entropy={rep['lead_pc_entropy']} "
+        f"iv_entropy={rep['lead_iv_entropy']} "
+        f"mean_iv={rep['lead_mean_interval_st']}st "
+        f"bar_cv={rep['bar_activity_cv']}"
+    )
     if rep["interval_hist"]:
         top = ", ".join(f"{d}st×{n}" for d, n in rep["interval_hist"])
         print(f"  top intervals: {top}")
@@ -1301,9 +1366,9 @@ def print_analysis(rep: dict, sig: dict) -> None:
         print(f"  {k}: {v}")
 
 
-def normalize_loudness(pcm: np.ndarray, sr: int,
-                       target_lufs: float = -20.0,
-                       ceiling: float = 0.7) -> tuple[np.ndarray, dict | None]:
+def normalize_loudness(
+    pcm: np.ndarray, sr: int, target_lufs: float = -20.0, ceiling: float = 0.7
+) -> tuple[np.ndarray, dict | None]:
     """BS.1770 integrated loudness -> target, then hard peak ceiling.
 
     Owner rule for chiptune listening copies (T-MUS-06, 2026-11-07):
@@ -1325,20 +1390,27 @@ def normalize_loudness(pcm: np.ndarray, sr: int,
     peak = float(np.max(np.abs(y)))
     peak_gain = min(1.0, ceiling / peak) if peak > 0 else 1.0
     y *= peak_gain
-    info = {"lufs_before": round(lufs, 1),
-            "gain_db": round(20 * math.log10(gain * peak_gain), 1),
-            "peak_after": round(float(np.max(np.abs(y))), 3)}
+    info = {
+        "lufs_before": round(lufs, 1),
+        "gain_db": round(20 * math.log10(gain * peak_gain), 1),
+        "peak_after": round(float(np.max(np.abs(y))), 3),
+    }
     return np.clip(y * 32768, -32768, 32767).astype(np.int16), info
 
 
 _ROLL_COLORS = [
-    (255, 90, 90), (255, 200, 60), (90, 255, 120), (80, 160, 255),
-    (200, 110, 255), (255, 140, 40), (90, 230, 220), (240, 240, 240),
+    (255, 90, 90),
+    (255, 200, 60),
+    (90, 255, 120),
+    (80, 160, 255),
+    (200, 110, 255),
+    (255, 140, 40),
+    (90, 230, 220),
+    (240, 240, 240),
 ]
 
 
-def render_roll(p: Pattern, sysname: str, path: Path,
-                px_cell: int = 8, px_semi: int = 6) -> None:
+def render_roll(p: Pattern, sysname: str, path: Path, px_cell: int = 8, px_semi: int = 6) -> None:
     """Piano-roll preview PNG — owner PREVIEW-FIRST rule (T-MUS-06).
 
     x = cell index, y = pitch; each bound channel gets a lane color,
@@ -1380,15 +1452,13 @@ def render_roll(p: Pattern, sysname: str, path: Path,
             s = _note_semitone(body.split("~", 1)[0])
             if s is None:
                 continue
-            d.rectangle([x0, _y(s), x0 + px_cell - 1, _y(s) + px_semi - 2],
-                        fill=color)
+            d.rectangle([x0, _y(s), x0 + px_cell - 1, _y(s) + px_semi - 2], fill=color)
             if "~" in body:
                 for off in body.split("~", 1)[1].split(","):
                     try:
                         os_ = _note_semitone(body.split("~", 1)[0])
                         if os_ is not None:
-                            d.point((x0 + px_cell // 2,
-                                     _y(os_ + int(float(off)))), fill=dim)
+                            d.point((x0 + px_cell // 2, _y(os_ + int(float(off)))), fill=dim)
                     except ValueError:
                         pass
     for b in range(0, n_cells, 16):
@@ -1404,7 +1474,7 @@ def write_wav(path: Path, pcm: np.ndarray, sr: int) -> None:
         w.setsampwidth(2)
         w.setframerate(sr)
         # Explicit little-endian for WAV format portability
-        w.writeframes(pcm.astype('<i2').tobytes())
+        w.writeframes(pcm.astype("<i2").tobytes())
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1412,32 +1482,54 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("file", nargs="?", help=".chip pattern file")
     # Include both canonical names and aliases
     from packages.backend.app.core.chiptune_hardware import SYSTEM_ALIASES
+
     all_names = sorted(set(SYSTEMS.keys()) | set(SYSTEM_ALIASES.keys()))
-    ap.add_argument("--system", choices=all_names,
-                    help="override the file's system preset (includes aliases like '2a03', 'dmc', etc.)")
+    ap.add_argument(
+        "--system",
+        choices=all_names,
+        help="override the file's system preset (includes aliases like '2a03', 'dmc', etc.)",
+    )
     ap.add_argument("--demo", action="store_true", help="render the built-in demo")
-    ap.add_argument("--all", action="store_true",
-                    help="render across every system preset (A/B)")
+    ap.add_argument("--all", action="store_true", help="render across every system preset (A/B)")
     ap.add_argument("--out", help="output WAV path (default output/audio/<name>.wav)")
     ap.add_argument("--list", action="store_true", help="list system presets")
-    ap.add_argument("--analyze", action="store_true",
-                    help="print pattern + signal metrics after rendering")
-    ap.add_argument("--no-render", action="store_true",
-                    help="with --analyze: metrics only, skip WAV write")
-    ap.add_argument("--roll", action="store_true",
-                    help="write a piano-roll preview PNG (owner PREVIEW-FIRST rule)")
-    ap.add_argument("--loudness", type=float, default=-20.0,
-                    help="integrated LUFS target for listening copies "
-                         "(owner rule: -20); ignored with --no-loudnorm")
-    ap.add_argument("--no-loudnorm", action="store_true",
-                    help="skip loudness normalization + 0.7 peak ceiling")
-    ap.add_argument("--transpose", type=int, default=0, metavar="N",
-                    help="shift all notes by N semitones (genre/key tool)")
-    ap.add_argument("--tempo", type=float, default=None, metavar="BPM",
-                    help="override the pattern's tempo")
-    ap.add_argument("--midi", action="store_true",
-                    help="treat input file as MIDI and convert to .chip "
-                         "(prints to stdout or writes --out <name>.chip)")
+    ap.add_argument(
+        "--analyze", action="store_true", help="print pattern + signal metrics after rendering"
+    )
+    ap.add_argument(
+        "--no-render", action="store_true", help="with --analyze: metrics only, skip WAV write"
+    )
+    ap.add_argument(
+        "--roll",
+        action="store_true",
+        help="write a piano-roll preview PNG (owner PREVIEW-FIRST rule)",
+    )
+    ap.add_argument(
+        "--loudness",
+        type=float,
+        default=-20.0,
+        help="integrated LUFS target for listening copies "
+        "(owner rule: -20); ignored with --no-loudnorm",
+    )
+    ap.add_argument(
+        "--no-loudnorm", action="store_true", help="skip loudness normalization + 0.7 peak ceiling"
+    )
+    ap.add_argument(
+        "--transpose",
+        type=int,
+        default=0,
+        metavar="N",
+        help="shift all notes by N semitones (genre/key tool)",
+    )
+    ap.add_argument(
+        "--tempo", type=float, default=None, metavar="BPM", help="override the pattern's tempo"
+    )
+    ap.add_argument(
+        "--midi",
+        action="store_true",
+        help="treat input file as MIDI and convert to .chip "
+        "(prints to stdout or writes --out <name>.chip)",
+    )
     args = ap.parse_args(argv)
 
     if args.midi:
@@ -1451,7 +1543,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.out:
             out = Path(args.out)
             if out.suffix.lower() != ".chip":
-                print(f"[chiptune] warning: --midi output should use .chip extension, got {out.suffix}", file=sys.stderr)
+                print(
+                    f"[chiptune] warning: --midi output should use .chip extension, got {out.suffix}",
+                    file=sys.stderr,
+                )
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(chip_text, encoding="utf-8")
             print(f"[chiptune] wrote {out}")
@@ -1471,7 +1566,7 @@ def main(argv: list[str] | None = None) -> int:
         if not src.exists():
             print(f"[chiptune] file not found: {src}", file=sys.stderr)
             return 1
-        text = src.read_text(encoding="utf-8").lstrip('\ufeff')  # Strip BOM if present
+        text = src.read_text(encoding="utf-8").lstrip("\ufeff")  # Strip BOM if present
         name = src.stem
     else:
         ap.error("provide a .chip file or --demo")
@@ -1513,8 +1608,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.no_render:
             continue
         suffix = "" if sysname == pat.system and not args.all else f"-{sysname}"
-        out = (Path(args.out) if args.out and len(systems) == 1
-               else OUT_DIR / f"{name}{suffix}.wav")
+        out = Path(args.out) if args.out and len(systems) == 1 else OUT_DIR / f"{name}{suffix}.wav"
         write_wav(out, pcm, sr)
         if args.roll:
             roll_path = out.with_suffix(".roll.png")
@@ -1522,8 +1616,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[chiptune] roll preview -> {roll_path}")
         secs = len(pcm) / sr
         print(f"[chiptune] {spec['label']}")
-        print(f"[chiptune] {len(pat.channels)} voices, tempo {pat.tempo:g}, "
-              f"{secs:.2f}s @ {sr} Hz -> {out}")
+        print(
+            f"[chiptune] {len(pat.channels)} voices, tempo {pat.tempo:g}, "
+            f"{secs:.2f}s @ {sr} Hz -> {out}"
+        )
     return 0
 
 

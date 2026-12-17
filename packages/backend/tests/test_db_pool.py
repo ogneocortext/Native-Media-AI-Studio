@@ -8,6 +8,7 @@ the next. The property that matters is isolation, not speed:
 * the pool must be bounded, and closable so the process does not exit holding
   Windows file handles that would block the database file from being replaced.
 """
+
 import os
 import sqlite3
 import sys
@@ -15,8 +16,7 @@ import threading
 
 import pytest
 
-sys.path.insert(0, os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 
 def _database_module():

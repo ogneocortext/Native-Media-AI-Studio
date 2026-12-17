@@ -26,7 +26,6 @@ logger = logging.getLogger(__name__)
 
 
 class VramModelSwitchMixin:
-
     async def switch_backend_model(
         self, backend: str, model: str, context_tokens: int | None = None
     ) -> dict[str, Any]:

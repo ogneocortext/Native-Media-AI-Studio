@@ -17,9 +17,7 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parents[2]
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
-_spec = importlib.util.spec_from_file_location(
-    "check_claims", TOOLS / "check-claims.py"
-)
+_spec = importlib.util.spec_from_file_location("check_claims", TOOLS / "check-claims.py")
 mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mod)
 
@@ -29,8 +27,7 @@ def claims(subject):
 
 
 def test_conventional_subject_with_verb_description():
-    found = claims("fix(transcription): resolve subdirectory tracks "
-                   "and emit word timestamps")
+    found = claims("fix(transcription): resolve subdirectory tracks and emit word timestamps")
     assert len(found) == 1
     assert found[0]["verb"] == "resolve"
 
@@ -42,15 +39,13 @@ def test_feat_noun_phrase_description_claims_via_type():
 
 
 def test_fix_noun_phrase_description_claims_via_type():
-    found = claims("fix(visualizer): upsert AI presets on track_hash, "
-                   "show track name")
+    found = claims("fix(visualizer): upsert AI presets on track_hash, show track name")
     assert len(found) == 1
     assert found[0]["verb"] == "fix"
 
 
 def test_non_work_type_still_claims_via_description_verb():
-    found = claims("chore: resolve merge conflicts - AudioTransport "
-                   "and MediaLibraryView")
+    found = claims("chore: resolve merge conflicts - AudioTransport and MediaLibraryView")
     assert len(found) == 1
     assert found[0]["verb"] == "resolve"
 

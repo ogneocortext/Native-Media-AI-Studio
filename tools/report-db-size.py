@@ -15,6 +15,7 @@ Usage::
     python tools/report-db-size.py
     python tools/report-db-size.py storage/studio.db.dedupe.bak
 """
+
 from __future__ import annotations
 
 import sqlite3

@@ -40,14 +40,18 @@ def render_moviepy(output_path: str) -> VideoResult:
     clip.write_videofile(output_path, fps=24, verbose=False, logger=None)
     wall = time.perf_counter() - t0
     size = Path(output_path).stat().st_size / (1024 * 1024)
-    return VideoResult(name="MoviePy", render_s=round(wall, 3), output_size_mb=round(size, 2), notes="baseline")
+    return VideoResult(
+        name="MoviePy", render_s=round(wall, 3), output_size_mb=round(size, 2), notes="baseline"
+    )
 
 
 def render_coreflux(output_path: str) -> VideoResult:
     try:
         import core_flux  # type: ignore
     except ImportError:
-        return VideoResult(name="core-flux", render_s=0.0, output_size_mb=0.0, notes="NOT INSTALLED")
+        return VideoResult(
+            name="core-flux", render_s=0.0, output_size_mb=0.0, notes="NOT INSTALLED"
+        )
 
     t0 = time.perf_counter()
     layer = core_flux.ColorLayer(width=1280, height=720, duration=5, color="#00ff00", fps=24)
@@ -56,14 +60,21 @@ def render_coreflux(output_path: str) -> VideoResult:
     composition.render(output_path, quiet=True, verbose=False)
     wall = time.perf_counter() - t0
     size = Path(output_path).stat().st_size / (1024 * 1024)
-    return VideoResult(name="core-flux", render_s=round(wall, 3), output_size_mb=round(size, 2), notes="3–6× target")
+    return VideoResult(
+        name="core-flux",
+        render_s=round(wall, 3),
+        output_size_mb=round(size, 2),
+        notes="3–6× target",
+    )
 
 
 def render_movielite(output_path: str) -> VideoResult:
     try:
         import movielite  # type: ignore
     except ImportError:
-        return VideoResult(name="MovieLite", render_s=0.0, output_size_mb=0.0, notes="NOT INSTALLED")
+        return VideoResult(
+            name="MovieLite", render_s=0.0, output_size_mb=0.0, notes="NOT INSTALLED"
+        )
 
     t0 = time.perf_counter()
     clip = movielite.ImageClip.from_color(color=(0, 0, 255), size=(1280, 720), duration=5)
@@ -72,7 +83,9 @@ def render_movielite(output_path: str) -> VideoResult:
     writer.write(processes=1, video_quality=movielite.enums.VideoQuality.MIDDLE)
     wall = time.perf_counter() - t0
     size = Path(output_path).stat().st_size / (1024 * 1024)
-    return VideoResult(name="MovieLite", render_s=round(wall, 3), output_size_mb=round(size, 2), notes="Numba JIT")
+    return VideoResult(
+        name="MovieLite", render_s=round(wall, 3), output_size_mb=round(size, 2), notes="Numba JIT"
+    )
 
 
 def main() -> None:

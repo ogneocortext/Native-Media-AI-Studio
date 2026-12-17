@@ -47,6 +47,7 @@ def _reset_token_cache():
 # Token file resolution (pocket.token_file)
 # ---------------------------------------------------------------------------
 
+
 def test_token_file_wins_over_env(monkeypatch, tmp_path):
     """token_file set + file present -> file value wins over env var."""
     token_file = tmp_path / "pocket-token.txt"
@@ -108,6 +109,7 @@ def test_token_file_mtime_change_picks_up_new_value(monkeypatch, tmp_path):
 
     # Change the file content (mtime changes)
     import time
+
     time.sleep(0.01)
     token_file.write_text("token-v2", encoding="utf-8")
 
@@ -117,6 +119,7 @@ def test_token_file_mtime_change_picks_up_new_value(monkeypatch, tmp_path):
 # ---------------------------------------------------------------------------
 # 401 retry (mock httpx -- real Pocket server never touched)
 # ---------------------------------------------------------------------------
+
 
 class FakeResponse:
     def __init__(self, status_code, json_data=None, content=b"", headers=None):
@@ -190,12 +193,20 @@ def test_health_401_then_200_retry(monkeypatch):
     call_count_ref = [0]
     responses = [
         FakeResponse(401),
-        FakeResponse(200, {
-            "model": "test", "sample_rate": 24000,
-            "voices_cached": ["maya"], "preset_voices": ["alba"], "busy": False,
-        }),
+        FakeResponse(
+            200,
+            {
+                "model": "test",
+                "sample_rate": 24000,
+                "voices_cached": ["maya"],
+                "preset_voices": ["alba"],
+                "busy": False,
+            },
+        ),
     ]
-    monkeypatch.setattr(httpx, "AsyncClient", lambda timeout=None: FakeClient(responses, call_count_ref))
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda timeout=None: FakeClient(responses, call_count_ref)
+    )
     monkeypatch.setattr(tts_settings, "pocket", lambda: dict(CLOSED_PORT_CFG))
 
     res = _run(voice_pocket.pocket_health())
@@ -222,7 +233,9 @@ def test_health_401_twice_502(monkeypatch):
         FakeResponse(401),
         FakeResponse(401),
     ]
-    monkeypatch.setattr(httpx, "AsyncClient", lambda timeout=None: FakeClient(responses, call_count_ref))
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda timeout=None: FakeClient(responses, call_count_ref)
+    )
     monkeypatch.setattr(tts_settings, "pocket", lambda: dict(CLOSED_PORT_CFG))
 
     with pytest.raises(HTTPException) as exc:
@@ -247,10 +260,11 @@ def test_speak_401_then_200_retry(monkeypatch):
     call_count_ref = [0]
     responses = [
         FakeResponse(401),
-        FakeResponse(200, content=b"RIFF....WAVEfakeaudio",
-                     headers={"content-type": "audio/wav"}),
+        FakeResponse(200, content=b"RIFF....WAVEfakeaudio", headers={"content-type": "audio/wav"}),
     ]
-    monkeypatch.setattr(httpx, "AsyncClient", lambda timeout=None: FakeClient(responses, call_count_ref))
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda timeout=None: FakeClient(responses, call_count_ref)
+    )
     monkeypatch.setattr(tts_settings, "pocket", lambda: dict(CLOSED_PORT_CFG))
 
     req = voice_pocket.SpeakRequest(text="hi", voice="maya-blend65")
@@ -262,6 +276,7 @@ def test_speak_401_then_200_retry(monkeypatch):
 # ---------------------------------------------------------------------------
 # Existing tests (unchanged)
 # ---------------------------------------------------------------------------
+
 
 def test_health_503_when_token_env_unset(monkeypatch):
     # Pin the pocket config too: the real config/tts.json on a rig points
@@ -312,7 +327,10 @@ def test_voices_filters_absolute_paths(monkeypatch):
 
     async def fake_health(token):
         return {
-            "voices_cached": ["maya", "D:\\Tools\\streaming-tts\\pocket\\voices\\maya-blend65.safetensors"],
+            "voices_cached": [
+                "maya",
+                "D:\\Tools\\streaming-tts\\pocket\\voices\\maya-blend65.safetensors",
+            ],
             "preset_voices": ["alba", "anna"],
         }
 

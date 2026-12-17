@@ -88,7 +88,7 @@ def _resolve_image(image: str) -> Path:
     if not p.is_absolute():
         if image.startswith("comfyui/"):
             comfy_out = comfyui_output_dir().resolve()
-            p = comfy_out / image[len("comfyui/"):]
+            p = comfy_out / image[len("comfyui/") :]
         else:
             p = PROJECT_ROOT / image
     p = p.resolve()
@@ -108,9 +108,7 @@ def _resolve_image(image: str) -> Path:
     # Try additional candidates, keeping the subfolder.
     candidates: list[Path] = []
     if not image.startswith("comfyui/") and not Path(image).is_absolute():
-        candidates.extend(
-            [(IMAGE_DIR / image).resolve(), (OUTPUT_BASE / image).resolve()]
-        )
+        candidates.extend([(IMAGE_DIR / image).resolve(), (OUTPUT_BASE / image).resolve()])
     candidates.append((IMAGE_DIR / Path(image).name).resolve())
 
     for cand in candidates:

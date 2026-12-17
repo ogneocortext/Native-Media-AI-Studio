@@ -64,17 +64,30 @@ Classification is keyword-based (`classify_failure` in `cli_output.py`,
 
 ```python
 from cli_output import (
-    CLIOutput, CLIResult, Status,
-    build_test_insights, format_duration, format_progress,
-    format_command_help, safe_print,
+    CLIOutput,
+    CLIResult,
+    Status,
+    build_test_insights,
+    format_duration,
+    format_progress,
+    format_command_help,
+    safe_print,
 )
 
 cli = CLIOutput()
 
 # Generic command result
-safe_print(cli.format_result(CLIResult(
-    status=Status.SUCCESS, command="pytest tests/ -q",
-    output="44 passed", duration_ms=65720, exit_code=0)))
+safe_print(
+    cli.format_result(
+        CLIResult(
+            status=Status.SUCCESS,
+            command="pytest tests/ -q",
+            output="44 passed",
+            duration_ms=65720,
+            exit_code=0,
+        )
+    )
+)
 
 # Tables / KV / JSON
 safe_print(cli.format_table(["Endpoint", "Status"], [["/api/health", "[OK]"]], "API"))
@@ -82,19 +95,30 @@ safe_print(cli.format_kv_pairs({"backend_url": "http://127.0.0.1:8004"}, "Config
 safe_print(cli.format_json({"ok": True}, "Response"))
 
 # Test report (what the runners call)
-safe_print(cli.format_test_results(
-    passed=44, failed=0, skipped=2, duration_s=65.7,
-    suite="pytest backend",
-    failures=[{"name": "tests/test_x.py::test_y", "file": "tests/test_x.py",
-               "line": 42, "message": "AssertionError: ..."}],
-    slowest=[{"name": "tests/test_x.py::test_slow", "duration_s": 12.4}],
-    insights=build_test_insights(failed=0, skipped=2, errors=0),
-    meta={"commit": "abc1234", "branch": "main"},
-    rerun_hint="python -m pytest",
-))
+safe_print(
+    cli.format_test_results(
+        passed=44,
+        failed=0,
+        skipped=2,
+        duration_s=65.7,
+        suite="pytest backend",
+        failures=[
+            {
+                "name": "tests/test_x.py::test_y",
+                "file": "tests/test_x.py",
+                "line": 42,
+                "message": "AssertionError: ...",
+            }
+        ],
+        slowest=[{"name": "tests/test_x.py::test_slow", "duration_s": 12.4}],
+        insights=build_test_insights(failed=0, skipped=2, errors=0),
+        meta={"commit": "abc1234", "branch": "main"},
+        rerun_hint="python -m pytest",
+    )
+)
 
 safe_print(format_progress(42, 100, "Processing"))
-safe_print(format_duration(65720))   # "1m 6s"
+safe_print(format_duration(65720))  # "1m 6s"
 ```
 
 ## TypeScript API (frontend mirror)

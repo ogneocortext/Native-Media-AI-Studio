@@ -174,7 +174,8 @@ async def test_ltx_resolution_clamped_to_896x512(
     # Clamped to 896x512 (16-aligned, aspect preserved).
     workflow = result["workflow"]
     dim_nodes = [
-        node for node in workflow["prompt"].values()
+        node
+        for node in workflow["prompt"].values()
         if isinstance(node, dict)
         and "width" in node.get("inputs", {})
         and "height" in node.get("inputs", {})

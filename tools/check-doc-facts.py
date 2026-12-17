@@ -49,6 +49,7 @@ Usage::
 
 Exit 0 = every stated fact still holds, 1 = at least one is stale.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -136,8 +137,12 @@ def ollama_models() -> dict[str, str] | None:
         return None
     try:
         proc = subprocess.run(
-            [binary, "list"], capture_output=True, text=True,
-            encoding="utf-8", errors="replace", timeout=30,
+            [binary, "list"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=30,
         )
     except (OSError, subprocess.SubprocessError):
         return None
@@ -160,7 +165,7 @@ def parse_model_table(text: str) -> tuple[list[str], list[str]]:
     if start < 0:
         return [], []
     end = text.find("\n\n", start)
-    table = text[start:end if end > 0 else len(text)]
+    table = text[start : end if end > 0 else len(text)]
 
     names: list[str] = []
     for line in table.splitlines():
@@ -183,14 +188,18 @@ def parse_model_table(text: str) -> tuple[list[str], list[str]]:
 # file name alone makes every probe match the first python.exe in the document.
 _PROBES = {
     "python3.14": (r"C:\Python314\python.exe", "Python 3.14", "Python314"),
-    "nma-studio-cuda": (r"D:\py-envs\nma-studio-cuda\Scripts\python.exe",
-                        "Python 3.11 (nma-studio-cuda)", "nma-studio-cuda"),
+    "nma-studio-cuda": (
+        r"D:\py-envs\nma-studio-cuda\Scripts\python.exe",
+        "Python 3.11 (nma-studio-cuda)",
+        "nma-studio-cuda",
+    ),
 }
 
 
 def _probe_pwsh() -> str | None:
     """Return the PowerShell 7 version, or None when pwsh is unavailable."""
     import shutil
+
     exe = shutil.which("pwsh") or shutil.which("pwsh.exe")
     if not exe:
         candidate = Path(r"C:\kilo\pwsh7\pwsh.exe")
@@ -201,8 +210,11 @@ def _probe_pwsh() -> str | None:
     try:
         proc = subprocess.run(
             [exe, "-NoProfile", "-Command", "$PSVersionTable.PSVersion.ToString()"],
-            capture_output=True, text=True, encoding="utf-8",
-            errors="replace", timeout=25,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=25,
         )
     except (OSError, subprocess.SubprocessError):
         return None
@@ -246,8 +258,11 @@ def _probe_version(path: Path) -> str | None:
     try:
         proc = subprocess.run(
             [str(path), "-c", "import sys; print(sys.version.split()[0])"],
-            capture_output=True, text=True, encoding="utf-8",
-            errors="replace", timeout=20,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=20,
         )
     except (OSError, subprocess.SubprocessError):
         return None
@@ -272,7 +287,7 @@ def _check_tool_versions(text: str, *, verbose: bool) -> list[str]:
             continue
         # Find "<fragment>" ... "<version>" within a short window.
         for m in re.finditer(re.escape(fragment), text):
-            window = text[m.start(): m.start() + 160]
+            window = text[m.start() : m.start() + 160]
             vm = re.search(r"(\d+)\.(\d+)\.(\d+)", window)
             if not vm:
                 continue
@@ -309,7 +324,9 @@ def main() -> int:
         label = m.group(0).strip()
         if ok_files and ok_dirs:
             if args.verbose:
-                print(f"OK   doc count: '{label}' matches {actual_files} files / {actual_dirs} dirs")
+                print(
+                    f"OK   doc count: '{label}' matches {actual_files} files / {actual_dirs} dirs"
+                )
         else:
             problems.append(
                 f"doc count: AGENTS.md says '{label}' but docs/ has "
@@ -325,7 +342,9 @@ def main() -> int:
         if MODEL_INVENTORY_DOC.is_file():
             inventory_text = MODEL_INVENTORY_DOC.read_text(encoding="utf-8")
             if args.verbose:
-                print(f"note: reading model table from {MODEL_INVENTORY_DOC.relative_to(ROOT).as_posix()}")
+                print(
+                    f"note: reading model table from {MODEL_INVENTORY_DOC.relative_to(ROOT).as_posix()}"
+                )
         else:
             problems.append(
                 "model inventory: AGENTS.md has no model table and "

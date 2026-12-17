@@ -56,14 +56,20 @@ HISTORY_KEEP = 20
 STEP_TIMEOUT = 120
 
 
-def _run_step(name: str, argv: list[str], cwd: Path,
-              timeout: int = STEP_TIMEOUT) -> tuple[int, str]:
+def _run_step(
+    name: str, argv: list[str], cwd: Path, timeout: int = STEP_TIMEOUT
+) -> tuple[int, str]:
     """Run one maintenance step; return (exit_code, output tail)."""
     start = time.time()
     try:
         proc = subprocess.run(
-            argv, cwd=str(cwd), capture_output=True, text=True,
-            encoding="utf-8", errors="replace", timeout=timeout,
+            argv,
+            cwd=str(cwd),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
         )
         out = (proc.stdout or "") + (proc.stderr or "")
         code = proc.returncode
@@ -80,8 +86,11 @@ def _run_step(name: str, argv: list[str], cwd: Path,
 def _rotate_backups(*, dry_run: bool) -> str:
     """Delete studio.db.bak-* files older than 30d, keeping 3 newest."""
     backups = sorted(
-        (p for p in STORAGE.glob("studio.db.bak-*")
-         if not p.name.endswith(("-shm", "-wal")) and p.is_file()),
+        (
+            p
+            for p in STORAGE.glob("studio.db.bak-*")
+            if not p.name.endswith(("-shm", "-wal")) and p.is_file()
+        ),
         key=lambda p: p.stat().st_mtime,
         reverse=True,
     )
@@ -100,8 +109,7 @@ def _rotate_backups(*, dry_run: bool) -> str:
                 p.unlink()
             except OSError as e:
                 return f"[rotate-backups] could not delete {p.name}: {e}"
-    msg = (f"[rotate-backups] kept={kept} removed={len(removed)}"
-           + (" (dry-run)" if dry_run else ""))
+    msg = f"[rotate-backups] kept={kept} removed={len(removed)}" + (" (dry-run)" if dry_run else "")
     for name, age in removed:
         msg += f"\n  - {name} ({age:.0f}d old)"
     return msg
@@ -111,20 +119,23 @@ def _prune_history(*, dry_run: bool) -> str:
     """Keep the newest HISTORY_KEEP timestamped runs."""
     if not HISTORY_DIR.exists():
         return "[prune-history] no history dir"
-    runs = sorted((p for p in HISTORY_DIR.iterdir() if p.is_dir()),
-                  reverse=True)
+    runs = sorted((p for p in HISTORY_DIR.iterdir() if p.is_dir()), reverse=True)
     removed = runs[HISTORY_KEEP:]
     if not removed:
-        return f"[prune-history] {len(runs)} runs, nothing to prune" + \
-               (" (dry-run)" if dry_run else "")
+        return f"[prune-history] {len(runs)} runs, nothing to prune" + (
+            " (dry-run)" if dry_run else ""
+        )
     for p in removed:
         if not dry_run:
             import shutil
+
             shutil.rmtree(p, ignore_errors=True)
     names = ", ".join(p.name for p in removed[:5])
     more = f" +{len(removed) - 5} more" if len(removed) > 5 else ""
-    return (f"[prune-history] kept {HISTORY_KEEP}, removed {len(removed)}"
-            f"{'' if dry_run else ''}: {names}{more}")
+    return (
+        f"[prune-history] kept {HISTORY_KEEP}, removed {len(removed)}"
+        f"{'' if dry_run else ''}: {names}{more}"
+    )
 
 
 def _dedup_probe() -> str:
@@ -146,10 +157,12 @@ def _dedup_probe() -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--with-audit", action="store_true",
-                        help="also run pnpm audit (network, slower)")
-    parser.add_argument("--dry-run", action="store_true",
-                        help="print the plan and skip destructive steps")
+    parser.add_argument(
+        "--with-audit", action="store_true", help="also run pnpm audit (network, slower)"
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="print the plan and skip destructive steps"
+    )
     args = parser.parse_args()
 
     DAILY_DIR.mkdir(parents=True, exist_ok=True)
@@ -159,20 +172,20 @@ def main() -> int:
     py = sys.executable
     steps: list[tuple[str, list[str], Path]] = [
         ("metrics", [py, "tools/report-self-metrics.py"], ROOT),
-        ("advertised", [py, "tools/model-reliability/fetch_advertised.py"],
-         ROOT),
+        ("advertised", [py, "tools/model-reliability/fetch_advertised.py"], ROOT),
         ("dangling", [py, "tools/check-dangling-commits.py"], ROOT),
         ("docs-drift", [py, "tools/docs-triage.py"], ROOT),
         ("orphans", [py, "tools/report-path-orphans.py"], ROOT),
         ("models", [py, "tools/check-model-inventory.py"], ROOT),
     ]
     if args.with_audit:
-        steps.append(("audit",
-                      ["pnpm", "audit", "--prod"], FRONTEND_DIR))
+        steps.append(("audit", ["pnpm", "audit", "--prod"], FRONTEND_DIR))
 
-    sections = [f"MAINTENANCE DIGEST - {stamp} "
-                f"({datetime.now(UTC).isoformat(timespec='seconds')})",
-                "=" * 60, ""]
+    sections = [
+        f"MAINTENANCE DIGEST - {stamp} ({datetime.now(UTC).isoformat(timespec='seconds')})",
+        "=" * 60,
+        "",
+    ]
     failures = 0
 
     for name, argv, cwd in steps:
@@ -181,11 +194,11 @@ def main() -> int:
         if code != 0:
             failures += 1
 
-    for label, fn in (("rotate-backups",
-                       lambda: _rotate_backups(dry_run=args.dry_run)),
-                      ("prune-history",
-                       lambda: _prune_history(dry_run=args.dry_run)),
-                      ("dedup-probe", _dedup_probe)):
+    for label, fn in (
+        ("rotate-backups", lambda: _rotate_backups(dry_run=args.dry_run)),
+        ("prune-history", lambda: _prune_history(dry_run=args.dry_run)),
+        ("dedup-probe", _dedup_probe),
+    ):
         try:
             sections.append(fn())
         except Exception as e:  # housekeeping must never kill the run

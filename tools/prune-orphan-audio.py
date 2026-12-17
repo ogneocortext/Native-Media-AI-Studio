@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Delete audio files on disk that no audio_files row still references.
 
 ``dedupe-audio-uploads.py`` retires duplicate rows; this removes the files those
@@ -14,6 +14,7 @@ Usage::
     python tools/prune-orphan-audio.py
     python tools/prune-orphan-audio.py --apply
 """
+
 from __future__ import annotations
 
 import argparse
@@ -50,10 +51,7 @@ def main() -> int:
         return 1
 
     conn = sqlite3.connect(args.db)
-    referenced = {
-        row[0] for row in conn.execute("SELECT filename FROM audio_files")
-        if row[0]
-    }
+    referenced = {row[0] for row in conn.execute("SELECT filename FROM audio_files") if row[0]}
 
     on_disk = {
         p.relative_to(args.audio_dir).as_posix(): p
@@ -92,8 +90,10 @@ def main() -> int:
     for name in missing:
         print(f"    missing: {name}")
     print(f"unreferenced:     {len(orphans)}")
-    print(f"  exact duplicates of a kept file (safe to delete): {len(deletable)} "
-          f"({orphans_mb:.1f} MB)")
+    print(
+        f"  exact duplicates of a kept file (safe to delete): {len(deletable)} "
+        f"({orphans_mb:.1f} MB)"
+    )
     print(f"  not duplicated (left alone): {len(keep_orphan)}")
 
     if deletable:
@@ -102,8 +102,7 @@ def main() -> int:
             print(f"    {p.stat().st_size / 1048576:8.2f} MB  {p.name}")
             print(f"                    duplicate of kept: {twin}")
     if keep_orphan:
-        print("\nleft alone (no identical file is referenced; artwork, lyrics, "
-              "or unique audio):")
+        print("\nleft alone (no identical file is referenced; artwork, lyrics, or unique audio):")
         for p in keep_orphan:
             print(f"    {p.stat().st_size / 1048576:8.2f} MB  {p.name}")
 
@@ -112,8 +111,10 @@ def main() -> int:
         return 0
 
     if not args.apply:
-        print(f"\nDry run. Re-run with --apply to delete {len(deletable)} duplicate "
-              f"files ({orphans_mb:.1f} MB).")
+        print(
+            f"\nDry run. Re-run with --apply to delete {len(deletable)} duplicate "
+            f"files ({orphans_mb:.1f} MB)."
+        )
         return 0
 
     freed = 0

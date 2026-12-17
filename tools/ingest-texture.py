@@ -45,7 +45,9 @@ MAP_SUFFIX = {"color": "c", "normal": "n", "roughness": "r"}
 OETF = {"color": "srgb", "normal": "linear", "roughness": "linear"}
 
 
-def _run(cmd: list[str], env: dict | None = None, cwd: Path | None = None) -> subprocess.CompletedProcess:
+def _run(
+    cmd: list[str], env: dict | None = None, cwd: Path | None = None
+) -> subprocess.CompletedProcess:
     return subprocess.run(
         cmd,
         capture_output=True,
@@ -75,10 +77,7 @@ def _role_px(role: str) -> int:
     try:
         return int(budgets["roles"][role]["max_texture_px"])
     except KeyError:
-        sys.exit(
-            f"error: unknown role {role!r} — valid: "
-            + ", ".join(budgets.get("roles", {}))
-        )
+        sys.exit(f"error: unknown role {role!r} — valid: " + ", ".join(budgets.get("roles", {})))
 
 
 def _gltf_transform(args: list[str]) -> None:
@@ -157,8 +156,12 @@ def cmd_map(args: argparse.Namespace) -> int:
     try:
         img.save(tmp)
         cmd = [
-            str(TOKTX), "--t2", "--encode", args.codec,
-            "--assign_oetf", OETF[args.map],
+            str(TOKTX),
+            "--t2",
+            "--encode",
+            args.codec,
+            "--assign_oetf",
+            OETF[args.map],
             "--genmipmap",
         ]
         if args.codec == "uastc":
@@ -178,15 +181,23 @@ def cmd_map(args: argparse.Namespace) -> int:
 
 
 def main() -> int:
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     sub = p.add_subparsers(dest="mode", required=True)
 
     g = sub.add_parser("glb", help="resize + KTX2-compress a GLB's embedded textures")
     g.add_argument("file", type=Path)
     g.add_argument("--role", required=True, choices=["hero", "mid", "background", "far"])
-    g.add_argument("--codec", choices=["etc1s", "uastc"], default="etc1s",
-                   help="etc1s = smaller/lossy-ish; uastc = higher quality (default etc1s)")
-    g.add_argument("--out", type=Path, help="output .glb path (default <stem>-<codec>.glb beside input)")
+    g.add_argument(
+        "--codec",
+        choices=["etc1s", "uastc"],
+        default="etc1s",
+        help="etc1s = smaller/lossy-ish; uastc = higher quality (default etc1s)",
+    )
+    g.add_argument(
+        "--out", type=Path, help="output .glb path (default <stem>-<codec>.glb beside input)"
+    )
     g.set_defaults(func=cmd_glb)
 
     m = sub.add_parser("map", help="downscale + KTX2-encode a loose texture map")
@@ -194,8 +205,12 @@ def main() -> int:
     m.add_argument("--name", required=True, help="material base name -> <name>_<suffix>.ktx2")
     m.add_argument("--role", required=True, choices=["hero", "mid", "background", "far"])
     m.add_argument("--map", required=True, choices=["color", "normal", "roughness"])
-    m.add_argument("--codec", choices=["etc1s", "uastc"], default="uastc",
-                   help="uastc default for loose maps (quality); etc1s for smaller files")
+    m.add_argument(
+        "--codec",
+        choices=["etc1s", "uastc"],
+        default="uastc",
+        help="uastc default for loose maps (quality); etc1s for smaller files",
+    )
     m.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     m.set_defaults(func=cmd_map)
 

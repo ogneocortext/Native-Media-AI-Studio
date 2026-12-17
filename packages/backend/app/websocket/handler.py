@@ -33,7 +33,8 @@ class ConnectionManager:
             if len(self._active_connections) >= self._max_connections:
                 logger.warning(
                     "WebSocket connection rejected at capacity (%d active, max %d)",
-                    len(self._active_connections), self._max_connections,
+                    len(self._active_connections),
+                    self._max_connections,
                 )
                 await websocket.close(code=4001, reason="Server at capacity")
                 return False

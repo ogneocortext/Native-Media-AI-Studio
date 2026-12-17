@@ -7,14 +7,14 @@ is pinned here: images preferred over video; nodes without the requested key
 skipped rather than errored; a blank filename falls through; sanitisation/fetch
 failures become error results; nothing usable gives a specific error.
 """
+
 import asyncio
 import os
 import sys
 
 import pytest
 
-sys.path.insert(0, os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 
 def _mod():

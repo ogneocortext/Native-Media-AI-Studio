@@ -259,9 +259,7 @@ class LiveVoiceSession:
 
     async def _transcribe(self, pcm_i16: bytes) -> str:
         await self.set_state("thinking")
-        audio = (
-            np.frombuffer(pcm_i16, dtype=np.int16).astype(np.float32) / 32768.0
-        )
+        audio = np.frombuffer(pcm_i16, dtype=np.int16).astype(np.float32) / 32768.0
         try:
             segments, _info = await asyncio.to_thread(
                 self._whisper.transcribe, audio, beam_size=1, vad_filter=False

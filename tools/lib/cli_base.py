@@ -70,6 +70,7 @@ if sys.stdout is not None and sys.stdout.encoding is not None:
 # Logging
 # ---------------------------------------------------------------------------
 
+
 def setup_logging(*, verbose: bool = False, quiet: bool = False) -> logging.Logger:
     """Configure logging to stderr with a consistent format.
 
@@ -84,9 +85,7 @@ def setup_logging(*, verbose: bool = False, quiet: bool = False) -> logging.Logg
         level = logging.INFO
 
     handler = logging.StreamHandler(sys.stderr)
-    handler.setFormatter(
-        logging.Formatter("%(levelname)s %(name)s: %(message)s")
-    )
+    handler.setFormatter(logging.Formatter("%(levelname)s %(name)s: %(message)s"))
 
     root = logging.getLogger()
     root.setLevel(level)
@@ -229,7 +228,7 @@ class CLIApp:
         """
 
         def decorator(
-            func: Callable[[argparse.Namespace], Any]
+            func: Callable[[argparse.Namespace], Any],
         ) -> Callable[[argparse.Namespace], Any]:
             cmd_name = name or func.__name__.replace("_", "-")
             self._commands[cmd_name] = _Command(cmd_name, func, help or func.__doc__ or "")
@@ -249,9 +248,7 @@ class CLIApp:
             description=self.description,
             epilog=self.epilog,
         )
-        parser.add_argument(
-            "--version", action="version", version=f"{self.name} {self.version}"
-        )
+        parser.add_argument("--version", action="version", version=f"{self.name} {self.version}")
         parser.add_argument(
             "-v",
             "--verbose",
@@ -277,9 +274,7 @@ class CLIApp:
 
         return parser
 
-    def _configure_subparser(
-        self, sp: argparse.ArgumentParser, cmd: _Command
-    ) -> None:
+    def _configure_subparser(self, sp: argparse.ArgumentParser, cmd: _Command) -> None:
         """Hook for subclasses to add subcommand-specific arguments."""
         return None
 
@@ -328,9 +323,7 @@ def dry_run_mode(*, enabled: bool) -> Generator[bool, None, None]:
     yield enabled
 
 
-def confirm(
-    prompt: str, *, default: bool = False
-) -> bool:
+def confirm(prompt: str, *, default: bool = False) -> bool:
     """Ask a yes/no question on stderr; return the answer.
 
     Returns ``default`` when stdin is not a TTY (non-interactive).

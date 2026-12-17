@@ -28,7 +28,6 @@ logger = logging.getLogger(__name__)
 
 
 class VramAudioLifecycleMixin:
-
     async def begin_audio_analysis(self, vram_budget_mb: int | None = None) -> dict[str, Any]:
         """
         Signal that GPU audio analysis is starting.

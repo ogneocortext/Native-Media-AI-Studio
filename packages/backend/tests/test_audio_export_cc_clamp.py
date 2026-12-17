@@ -5,11 +5,14 @@ Before the fix, ``int(energy * 127)`` could yield 128 when ``energy`` exceeded
 probing pipeline occasionally pushes a sample above 1). MIDI CC is an unsigned
 byte, so 128 is out of range and would write garbage to the file.
 """
+
 import os
 import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "tools")))
+sys.path.insert(
+    0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "tools"))
+)
 
 from audio_export import _clamp_cc
 

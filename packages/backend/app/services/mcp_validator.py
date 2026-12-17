@@ -448,8 +448,6 @@ def validate_tool_result(tool_name: str, result: Any) -> Any:
         errors.append("'structuredContent' must be an object")
 
     if errors:
-        raise ValidationError(
-            f"tool {tool_name!r}: invalid result -- " + "; ".join(errors)
-        )
+        raise ValidationError(f"tool {tool_name!r}: invalid result -- " + "; ".join(errors))
 
     return result

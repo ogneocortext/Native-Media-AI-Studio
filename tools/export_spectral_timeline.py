@@ -58,10 +58,7 @@ def resample_timeline_to_fps(
     for target_frame in range(n_target_frames):
         target_time = target_frame * target_duration
 
-        while (
-            src_idx < len(frames) - 1
-            and frames[src_idx + 1]["time"] <= target_time
-        ):
+        while src_idx < len(frames) - 1 and frames[src_idx + 1]["time"] <= target_time:
             src_idx += 1
 
         next_idx = min(src_idx + 1, len(frames) - 1)
@@ -141,9 +138,7 @@ def generate_spectral_timeline(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Export dense frame-accurate spectral timeline"
-    )
+    parser = argparse.ArgumentParser(description="Export dense frame-accurate spectral timeline")
     parser.add_argument("audio_file", help="Path to audio file (wav/mp3/m4a)")
     parser.add_argument("--output", "-o", help="Output JSON file path")
     parser.add_argument("--fps", type=int, default=24, help="Target FPS (default: 24)")
@@ -171,7 +166,9 @@ def main() -> None:
     print("\n=== Spectral Timeline ===")
     print(f"Duration: {data['duration_seconds']:.2f}s")
     print(f"Frames: {data['frame_count']} @ {data['fps']} fps")
-    print(f"Bands: sub={data['bands']['sub']}, mid={data['bands']['mid']}, high={data['bands']['high']}")
+    print(
+        f"Bands: sub={data['bands']['sub']}, mid={data['bands']['mid']}, high={data['bands']['high']}"
+    )
 
     out_path = args.output
     if not out_path:

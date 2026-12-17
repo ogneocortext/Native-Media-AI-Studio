@@ -104,7 +104,9 @@ class VoiceConfig:
         voices_raw = raw.get("voices_dir", "voices")
         hf_raw = inference.get("hf_cache_dir") or raw.get("hf_cache_dir")
         mock_cfg = raw.get("mock", {})
-        mock = bool(mock_cfg.get("enabled", False)) if isinstance(mock_cfg, dict) else bool(mock_cfg)
+        mock = (
+            bool(mock_cfg.get("enabled", False)) if isinstance(mock_cfg, dict) else bool(mock_cfg)
+        )
         return cls(
             python_exe=str(inference.get("python", r"D:\venvs\f5tts\Scripts\python.exe")),
             wrapper_script=_abs(str(inference.get("wrapper", "tools/f5tts_run.py"))),
@@ -188,7 +190,7 @@ class F5TTSAdapter:
                 raise VoiceSynthesisError(
                     f"Voice profile '{voice_id}' is incomplete -- expected "
                     f"{profile_dir}/<ref audio.{'/'.join(sorted(_REF_AUDIO_EXTS))}> "
-                    "and ref.txt (or profile.json with \"ref_text\")"
+                    'and ref.txt (or profile.json with "ref_text")'
                 )
             return ref, text
         if ref_audio_path and ref_text:
@@ -202,9 +204,7 @@ class F5TTSAdapter:
                 )
             return ref, ref_text.strip()
         if ref_audio_path or ref_text:
-            raise VoiceSynthesisError(
-                "Provide both ref_audio_path and ref_text, or a voice_id"
-            )
+            raise VoiceSynthesisError("Provide both ref_audio_path and ref_text, or a voice_id")
         raise VoiceSynthesisError("voice_id or (ref_audio_path + ref_text) is required")
 
     @staticmethod
@@ -399,11 +399,16 @@ class F5TTSAdapter:
             argv = [
                 self.config.python_exe,
                 str(self.config.wrapper_script),
-                "--ref-audio", str(ref_audio),
-                "--ref-text", ref_transcript,
-                "--text-file", str(chunks_file),
-                "--output", str(out),
-                "--model", self.config.model,
+                "--ref-audio",
+                str(ref_audio),
+                "--ref-text",
+                ref_transcript,
+                "--text-file",
+                str(chunks_file),
+                "--output",
+                str(out),
+                "--model",
+                self.config.model,
             ]
             if self.config.hf_cache_dir is not None:
                 argv += ["--hf-cache", str(self.config.hf_cache_dir)]

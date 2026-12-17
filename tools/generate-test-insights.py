@@ -114,7 +114,7 @@ def categorize_test_file(node_id: str) -> str:
     if filename in EXPLICIT_CATEGORIES:
         return EXPLICIT_CATEGORIES[filename]
     # test_<category>_<rest>.py
-    stem = filename[len("test_"):-len(".py")]
+    stem = filename[len("test_") : -len(".py")]
     prefix = stem.split("_", 1)[0]
     return CATEGORY_MAP.get(prefix, ("other", "other"))[0]
 
@@ -169,8 +169,7 @@ def discover_backend_tests() -> list[Path]:
     if not BACKEND_TESTS.exists():
         return []
     return sorted(
-        f for f in BACKEND_TESTS.glob("test_*.py")
-        if f.name not in EXTERNAL_SERVICE_TESTS
+        f for f in BACKEND_TESTS.glob("test_*.py") if f.name not in EXTERNAL_SERVICE_TESTS
     )
 
 
@@ -208,15 +207,31 @@ def run_pytest(test_files: list[Path]) -> dict[str, Any]:
     start = time.monotonic()
     try:
         result = subprocess.run(
-            [python_exe, "-m", "pytest",
-             *[str(f) for f in test_files],
-             "-v", "--no-header", "-p", "no:cacheprovider", "--tb=line"],
-            capture_output=True, text=True, encoding="utf-8", timeout=300, env=env,
+            [
+                python_exe,
+                "-m",
+                "pytest",
+                *[str(f) for f in test_files],
+                "-v",
+                "--no-header",
+                "-p",
+                "no:cacheprovider",
+                "--tb=line",
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=300,
+            env=env,
         )
     except subprocess.TimeoutExpired:
         return {
-            "total": 0, "passed": 0, "failed": 0, "skipped": 0,
-            "tests": [], "duration": 300.0,
+            "total": 0,
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "tests": [],
+            "duration": 300.0,
             "error": "timeout",
         }
 
@@ -237,11 +252,13 @@ def run_pytest(test_files: list[Path]) -> dict[str, Any]:
             node_id = m.group(1)
             status = m.group(2).lower()
             dur = cache.get(node_id, 0.0)
-            tests.append({
-                "node_id": node_id,
-                "duration": dur,
-                "status": status,
-            })
+            tests.append(
+                {
+                    "node_id": node_id,
+                    "duration": dur,
+                    "status": status,
+                }
+            )
             total += 1
             if status == "passed":
                 passed += 1
@@ -251,8 +268,12 @@ def run_pytest(test_files: list[Path]) -> dict[str, Any]:
                 skipped += 1
 
     return {
-        "total": total, "passed": passed, "failed": failed, "skipped": skipped,
-        "tests": tests, "duration": round(duration, 3),
+        "total": total,
+        "passed": passed,
+        "failed": failed,
+        "skipped": skipped,
+        "tests": tests,
+        "duration": round(duration, 3),
         "stdout": stdout[-2000:] if len(stdout) > 2000 else stdout,
         "stderr": "",  # not needed for insights
     }
@@ -267,13 +288,20 @@ def run_vitest(test_files: list[Path]) -> dict[str, Any]:
     try:
         result = subprocess.run(
             ["pnpm", "exec", "vitest", "run", *[str(f) for f in test_files]],
-            capture_output=True, text=True, encoding="utf-8", timeout=120,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=120,
             cwd=ROOT / "packages" / "frontend",
         )
     except (subprocess.TimeoutExpired, FileNotFoundError):
         return {
-            "total": 0, "passed": 0, "failed": 0, "skipped": 0,
-            "tests": [], "duration": time.monotonic() - start,
+            "total": 0,
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "tests": [],
+            "duration": time.monotonic() - start,
             "error": "vitest not available or timeout",
         }
 
@@ -295,8 +323,12 @@ def run_vitest(test_files: list[Path]) -> dict[str, Any]:
             break
 
     return {
-        "total": total, "passed": passed, "failed": failed, "skipped": skipped,
-        "tests": [], "duration": duration,
+        "total": total,
+        "passed": passed,
+        "failed": failed,
+        "skipped": skipped,
+        "tests": [],
+        "duration": duration,
     }
 
 
@@ -339,19 +371,19 @@ def generate_html_report(report: dict[str, Any]) -> str:
         rate_class = "good" if rate >= 95 else ("warning" if rate >= 70 else "bad")
         slowest_html = ""
         for s in stats.get("slowest", [])[:3]:
-            slowest_html += f'<li>{html.escape(s["node_id"])} — {s["duration"]:.3f}s</li>'
+            slowest_html += f"<li>{html.escape(s['node_id'])} — {s['duration']:.3f}s</li>"
         failures_html = ""
         for f in stats.get("failures", [])[:3]:
-            failures_html += f'<li>{html.escape(str(f))}</li>'
+            failures_html += f"<li>{html.escape(str(f))}</li>"
         feature_rows += f"""
         <tr>
             <td>{html.escape(category_display_name(cat))}</td>
-            <td>{stats['total']}</td>
-            <td class="{rate_class}">{stats['passed']}</td>
-            <td class="bad">{stats['failed']}</td>
-            <td>{stats['skipped']}</td>
+            <td>{stats["total"]}</td>
+            <td class="{rate_class}">{stats["passed"]}</td>
+            <td class="bad">{stats["failed"]}</td>
+            <td>{stats["skipped"]}</td>
             <td>{rate:.1f}%</td>
-            <td>{stats['total_duration']:.2f}s</td>
+            <td>{stats["total_duration"]:.2f}s</td>
             <td><ul>{slowest_html}</ul></td>
             <td><ul>{failures_html}</ul></td>
         </tr>
@@ -360,7 +392,7 @@ def generate_html_report(report: dict[str, Any]) -> str:
     recommendations = report.get("recommendations", [])
     rec_html = ""
     for r in recommendations:
-        rec_html += f'<li>{html.escape(r)}</li>'
+        rec_html += f"<li>{html.escape(r)}</li>"
 
     trend = report.get("trend", {})
     trend_html = ""
@@ -368,9 +400,9 @@ def generate_html_report(report: dict[str, Any]) -> str:
         trend_html = f"""
         <h2>Trend (vs previous report)</h2>
         <ul>
-            <li>Total tests: {trend.get('total_change', 0):+d}</li>
-            <li>Pass rate: {trend.get('pass_rate_change', 0):+.1f}%</li>
-            <li>Duration: {trend.get('duration_change', 0):+.2f}s</li>
+            <li>Total tests: {trend.get("total_change", 0):+d}</li>
+            <li>Pass rate: {trend.get("pass_rate_change", 0):+.1f}%</li>
+            <li>Duration: {trend.get("duration_change", 0):+.2f}s</li>
         </ul>
         """
 
@@ -409,27 +441,27 @@ def generate_html_report(report: dict[str, Any]) -> str:
 <body>
 <div class="container">
     <h1>Test Insights — Native Media AI Studio</h1>
-    <div class="timestamp">Generated {report['timestamp']} · Commit {report.get('commit', 'unknown')} · Branch {report.get('branch', 'unknown')}</div>
+    <div class="timestamp">Generated {report["timestamp"]} · Commit {report.get("commit", "unknown")} · Branch {report.get("branch", "unknown")}</div>
 
     <div class="summary">
-        <div class="stat-card {'good' if overall['failed'] == 0 else 'bad'}">
-            <div class="value">{overall['total']}</div>
+        <div class="stat-card {"good" if overall["failed"] == 0 else "bad"}">
+            <div class="value">{overall["total"]}</div>
             <div class="label">Total Tests</div>
         </div>
-        <div class="stat-card {'good' if overall['pass_rate'] >= 95 else 'bad'}">
-            <div class="value">{overall['pass_rate']:.1f}%</div>
+        <div class="stat-card {"good" if overall["pass_rate"] >= 95 else "bad"}">
+            <div class="value">{overall["pass_rate"]:.1f}%</div>
             <div class="label">Pass Rate</div>
         </div>
-        <div class="stat-card {'good' if overall['failed'] == 0 else 'bad'}">
-            <div class="value">{overall['failed']}</div>
+        <div class="stat-card {"good" if overall["failed"] == 0 else "bad"}">
+            <div class="value">{overall["failed"]}</div>
             <div class="label">Failed</div>
         </div>
         <div class="stat-card">
-            <div class="value">{overall['skipped']}</div>
+            <div class="value">{overall["skipped"]}</div>
             <div class="label">Skipped</div>
         </div>
         <div class="stat-card">
-            <div class="value">{overall['total_duration']:.2f}s</div>
+            <div class="value">{overall["total_duration"]:.2f}s</div>
             <div class="label">Total Duration</div>
         </div>
     </div>
@@ -473,7 +505,7 @@ def generate_junit_xml(report: dict[str, Any]) -> str:
     root.set("failures", str(report["overall"]["failed"]))
     root.set("errors", "0")
     root.set("skipped", str(report["overall"]["skipped"]))
-    root.set("time", f'{report["overall"]["total_duration"]:.3f}')
+    root.set("time", f"{report['overall']['total_duration']:.3f}")
 
     for cat, stats in report["features"].items():
         suite = ET.SubElement(root, "testsuite")
@@ -482,7 +514,7 @@ def generate_junit_xml(report: dict[str, Any]) -> str:
         suite.set("failures", str(stats["failed"]))
         suite.set("errors", "0")
         suite.set("skipped", str(stats["skipped"]))
-        suite.set("time", f'{stats["total_duration"]:.3f}')
+        suite.set("time", f"{stats['total_duration']:.3f}")
 
     return ET.tostring(root, encoding="unicode")
 
@@ -501,7 +533,9 @@ def main() -> int:
     backend_files = discover_backend_tests()
     frontend_files = discover_frontend_tests()
 
-    print(f"Discovered {len(backend_files)} backend test files, {len(frontend_files)} frontend test files")
+    print(
+        f"Discovered {len(backend_files)} backend test files, {len(frontend_files)} frontend test files"
+    )
 
     # Run backend tests
     print("Running backend tests (pytest)...")
@@ -519,7 +553,9 @@ def main() -> int:
     duration = backend_result["duration"] + frontend_result["duration"]
 
     # Build features from per-test results
-    category_results: dict[str, dict[str, int]] = defaultdict(lambda: {"total": 0, "passed": 0, "failed": 0, "skipped": 0, "error": 0})
+    category_results: dict[str, dict[str, int]] = defaultdict(
+        lambda: {"total": 0, "passed": 0, "failed": 0, "skipped": 0, "error": 0}
+    )
     category_durations: dict[str, float] = defaultdict(float)
     all_slowest: list[dict[str, Any]] = []
     failures: list[dict[str, Any]] = []
@@ -540,13 +576,13 @@ def main() -> int:
     features: dict[str, Any] = {}
     for cat, counts in category_results.items():
         # Filter failures for this category (node_id contains the test file with category prefix)
-        cat_failures = [
-            f for f in failures
-            if categorize_test_file(f["node_id"]) == cat
-        ]
+        cat_failures = [f for f in failures if categorize_test_file(f["node_id"]) == cat]
         features[cat] = build_feature_stats(
             cat,
-            counts["total"], counts["passed"], counts["failed"], counts["skipped"],
+            counts["total"],
+            counts["passed"],
+            counts["failed"],
+            counts["skipped"],
             category_durations[cat],
             sorted(all_slowest, key=lambda x: -x["duration"])[:5],
             cat_failures,
@@ -557,9 +593,13 @@ def main() -> int:
     if frontend_result["total"] > 0:
         features["frontend"] = build_feature_stats(
             "frontend",
-            frontend_result["total"], frontend_result["passed"],
-            frontend_result["failed"], frontend_result["skipped"],
-            frontend_result["duration"], [], [],
+            frontend_result["total"],
+            frontend_result["passed"],
+            frontend_result["failed"],
+            frontend_result["skipped"],
+            frontend_result["duration"],
+            [],
+            [],
             0,
         )
 
@@ -590,7 +630,9 @@ def main() -> int:
         if prev_total > 0 and total > 0 and 0.5 <= (total / prev_total) <= 2.0:
             trend = {
                 "total_change": total - prev_total,
-                "pass_rate_change": round(overall["pass_rate"] - prev_overall.get("pass_rate", 0), 1),
+                "pass_rate_change": round(
+                    overall["pass_rate"] - prev_overall.get("pass_rate", 0), 1
+                ),
                 "duration_change": round(duration - prev_overall.get("total_duration", 0), 3),
                 "failed_change": failed - prev_overall.get("failed", 0),
             }
@@ -600,13 +642,17 @@ def main() -> int:
     if failed > 0:
         recommendations.append(f"{failed} test(s) failed — investigate before merging.")
     if duration > 60:
-        recommendations.append(f"Test suite takes {duration:.1f}s — consider parallelizing or mocking slow I/O.")
+        recommendations.append(
+            f"Test suite takes {duration:.1f}s — consider parallelizing or mocking slow I/O."
+        )
     # Find slowest tests from duration cache
     slow_tests = sorted(cache.items(), key=lambda x: -x[1])[:5]
     if slow_tests:
-        rec = "Slowest tests: " + ", ".join(
-            f"{nid} ({dur:.2f}s)" for nid, dur in slow_tests
-        ) + " — consider mocking heavy I/O or reducing fixture data."
+        rec = (
+            "Slowest tests: "
+            + ", ".join(f"{nid} ({dur:.2f}s)" for nid, dur in slow_tests)
+            + " — consider mocking heavy I/O or reducing fixture data."
+        )
         recommendations.append(rec)
 
     report = {

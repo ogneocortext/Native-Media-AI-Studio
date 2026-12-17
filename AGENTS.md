@@ -482,10 +482,12 @@ line-ending style and writes bytes directly, so the diff contains only the lines
 that actually changed. Never call `write_text()` on a tracked file.
 
 ```python
-import sys; sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _ioutil import write_text_like
 
-write_text_like(path, new_text)              # preserves the file's own style
+write_text_like(path, new_text)  # preserves the file's own style
 write_text_like(path, new_text, style="lf")  # force a style (new files)
 ```
 

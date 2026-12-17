@@ -1,4 +1,4 @@
-﻿"""Live characterisation tests for the Ollama adapter.
+"""Live characterisation tests for the Ollama adapter.
 
 These talk to a real Ollama server, so they skip automatically when none is
 running (``NMA_OLLAMA_TESTS=1`` requires one, ``NMA_OLLAMA_URL`` repoints it).
@@ -17,6 +17,7 @@ caller trusting `done` will happily persist nothing.
 The model is chosen once per session and reused, because the first call pays a
 model load - measured at 52 s here versus 0.7 s warm.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -28,8 +29,7 @@ import urllib.request
 
 import pytest
 
-sys.path.insert(0, os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 OLLAMA_URL = os.environ.get("NMA_OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
 FORCE = os.environ.get("NMA_OLLAMA_TESTS") == "1"
@@ -112,7 +112,8 @@ def _smallest_local_model(*, need_tools: bool = False) -> str | None:
     except Exception:
         return None
     local = [
-        m for m in models
+        m
+        for m in models
         if not _is_remote(m)
         and "embed" not in m.get("name", "")
         and m.get("details", {}).get("format") == "gguf"
@@ -289,25 +290,29 @@ def test_tool_call_arguments_arrive_as_a_dict(tool_model):
     capability, so the smallest local model (vision-only here) cannot serve
     this test.
     """
-    body = _post({
-        "model": tool_model,
-        "messages": [{"role": "user", "content": "What is 2+2? Use the calculator."}],
-        "stream": False,
-        "think": False,
-        "tools": [{
-            "type": "function",
-            "function": {
-                "name": "calculator",
-                "description": "Evaluate arithmetic",
-                "parameters": {
-                    "type": "object",
-                    "properties": {"expression": {"type": "string"}},
-                    "required": ["expression"],
-                },
-            },
-        }],
-        "options": {"num_predict": 48},
-    })
+    body = _post(
+        {
+            "model": tool_model,
+            "messages": [{"role": "user", "content": "What is 2+2? Use the calculator."}],
+            "stream": False,
+            "think": False,
+            "tools": [
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "calculator",
+                        "description": "Evaluate arithmetic",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {"expression": {"type": "string"}},
+                            "required": ["expression"],
+                        },
+                    },
+                }
+            ],
+            "options": {"num_predict": 48},
+        }
+    )
     calls = body.get("message", {}).get("tool_calls")
     if not calls:
         pytest.skip("model declined to call the tool; shape not observable")
@@ -325,9 +330,7 @@ def test_tool_call_arguments_arrive_as_a_dict(tool_model):
 
 def test_execute_tool_call_splats_arguments():
     """The built-in calculator path proves `**arguments` works end to end."""
-    out = asyncio.run(
-        _adapter().execute_tool_call("calculator", {"expression": "2+2"}, {})
-    )
+    out = asyncio.run(_adapter().execute_tool_call("calculator", {"expression": "2+2"}, {}))
     assert out is not None
 
 

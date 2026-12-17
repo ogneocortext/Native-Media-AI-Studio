@@ -165,12 +165,12 @@ class TestScan:
 class TestContentDiff:
     """The safety gate before anything is deleted.
 
-A matching fingerprint proves the *audio* is the same; it does not prove the
-two *documents* carry the same data. `sections`, suggestions and confidence
-values are all ignored by the fingerprint, so a copy that carries
-LLM-refined sections looks identical to one that does not — and deleting it
-would lose work the fingerprint cannot see.
-"""
+    A matching fingerprint proves the *audio* is the same; it does not prove the
+    two *documents* carry the same data. `sections`, suggestions and confidence
+    values are all ignored by the fingerprint, so a copy that carries
+    LLM-refined sections looks identical to one that does not — and deleting it
+    would lose work the fingerprint cannot see.
+    """
 
     def base(self, **over):
         doc = {

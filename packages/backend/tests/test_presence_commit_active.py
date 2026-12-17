@@ -8,11 +8,11 @@ showed idle). These tests pin the widened semantics: a matching commit
 inside the active window reads active, then recent, then away, and
 authorship matching still ignores commit-message prose.
 """
+
 import os
 import sys
 
-sys.path.insert(0, os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 T0 = 1_700_000_000.0
 

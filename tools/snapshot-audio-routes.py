@@ -16,6 +16,7 @@ Usage::
 --check compares against the committed baseline and is suitable for a gate.
 Both forms talk to a running backend, so start it first.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -58,15 +59,15 @@ def main() -> int:
         routes = fetch_routes()
     except Exception as exc:
         print(f"could not reach the backend at {API}: {exc}")
-        print("start it first:  pwsh -File scripts/manage-servers.ps1 -Action start -Services backend")
+        print(
+            "start it first:  pwsh -File scripts/manage-servers.ps1 -Action start -Services backend"
+        )
         return 2
 
     if args.write:
         # newline="\n": `write_text` translates "\n" to CRLF on Windows, which
         # rewrites every line of the baseline and buries the real diff.
-        BASELINE.write_text(
-            json.dumps(routes, indent=2) + "\n", encoding="utf-8", newline="\n"
-        )
+        BASELINE.write_text(json.dumps(routes, indent=2) + "\n", encoding="utf-8", newline="\n")
         print(f"wrote {len(routes)} audio routes to {BASELINE.name}")
         return 0
 

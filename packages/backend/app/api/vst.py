@@ -82,25 +82,29 @@ def convert_plugin_info(p: Any) -> PluginInfo:
         if isinstance(param, dict):
             # Get value from default or default to 0.0
             val = param.get("default", param.get("value", 0.0))
-            api_params.append(PluginParameter(
-                name=param.get("name", ""),
-                min=param.get("min", 0.0),
-                max=param.get("max", 1.0),
-                default=param.get("default", 0.0),
-                unit=param.get("unit", ""),
-                value=val,
-            ))
+            api_params.append(
+                PluginParameter(
+                    name=param.get("name", ""),
+                    min=param.get("min", 0.0),
+                    max=param.get("max", 1.0),
+                    default=param.get("default", 0.0),
+                    unit=param.get("unit", ""),
+                    value=val,
+                )
+            )
         else:
             # Already a PluginParameter-like object
             val = getattr(param, "default", getattr(param, "value", 0.0))
-            api_params.append(PluginParameter(
-                name=getattr(param, "name", ""),
-                min=getattr(param, "min", 0.0),
-                max=getattr(param, "max", 1.0),
-                default=getattr(param, "default", 0.0),
-                unit=getattr(param, "unit", ""),
-                value=val,
-            ))
+            api_params.append(
+                PluginParameter(
+                    name=getattr(param, "name", ""),
+                    min=getattr(param, "min", 0.0),
+                    max=getattr(param, "max", 1.0),
+                    default=getattr(param, "default", 0.0),
+                    unit=getattr(param, "unit", ""),
+                    value=val,
+                )
+            )
 
     return PluginInfo(
         name=p.name,
@@ -199,20 +203,24 @@ async def get_plugin_parameters(plugin_name: str) -> dict[str, Any]:
 
     plugin_info = host.plugins[plugin_name]
     if not plugin_info.is_valid:
-        raise HTTPException(status_code=400, detail=f"Plugin not loadable: {plugin_info.error_message}") from None
+        raise HTTPException(
+            status_code=400, detail=f"Plugin not loadable: {plugin_info.error_message}"
+        ) from None
 
     try:
         plugin = host.load_plugin(plugin_name)
         parameters = []
         for param in plugin.parameters.values():
-            parameters.append({
-                "name": param.name,
-                "min": param.min_value,
-                "max": param.max_value,
-                "default": param.default_value,
-                "value": param.value,
-                "unit": param.label if hasattr(param, 'label') else '',
-            })
+            parameters.append(
+                {
+                    "name": param.name,
+                    "min": param.min_value,
+                    "max": param.max_value,
+                    "default": param.default_value,
+                    "value": param.value,
+                    "unit": param.label if hasattr(param, "label") else "",
+                }
+            )
         return {"parameters": parameters}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to load plugin: {e}") from None
@@ -230,7 +238,9 @@ async def create_chain(chain: ChainCreate, response: Response) -> ChainResponse:
     # Validate all plugins exist
     for plugin_data in chain.plugins:
         if plugin_data.name not in host.plugins:
-            raise HTTPException(status_code=400, detail=f"Plugin not found: {plugin_data.name}") from None
+            raise HTTPException(
+                status_code=400, detail=f"Plugin not found: {plugin_data.name}"
+            ) from None
 
     vst_chain = VSTChain(
         name=chain.name,
@@ -249,8 +259,7 @@ async def create_chain(chain: ChainCreate, response: Response) -> ChainResponse:
                 try:
                     # Push the plugin manifest to client
                     await response.push(
-                        f"/api/vst/plugins/{plugin_name}",
-                        headers={"accept": "application/json"}
+                        f"/api/vst/plugins/{plugin_name}", headers={"accept": "application/json"}
                     )
                 except Exception as e:
                     logger.debug(f"Failed to push manifest for {plugin_name}: {e}")
@@ -289,7 +298,9 @@ async def update_chain(chain_name: str, chain: ChainCreate) -> ChainResponse:
     # Validate all plugins exist
     for plugin_data in chain.plugins:
         if plugin_data.name not in host.plugins:
-            raise HTTPException(status_code=400, detail=f"Plugin not found: {plugin_data.name}") from None
+            raise HTTPException(
+                status_code=400, detail=f"Plugin not found: {plugin_data.name}"
+            ) from None
 
     # A rename leaves the old dict key and its persisted file behind unless
     # the old chain is removed first.
@@ -339,13 +350,16 @@ async def import_chain(chain_data: dict[str, Any]) -> ChainResponse:
 
 # --- Audio Processing ---
 
+
 @router.post("/process")
 async def process_audio(request: ProcessRequest) -> ProcessResponse:
     """Process audio file through a VST chain."""
     host = get_vst_host()
 
     if request.chain_name not in host.chains:
-        raise HTTPException(status_code=404, detail=f"Chain not found: {request.chain_name}") from None
+        raise HTTPException(
+            status_code=404, detail=f"Chain not found: {request.chain_name}"
+        ) from None
 
     # Resolve input path -- must stay inside OUTPUT_DIR (user-supplied path).
     if request.input_path:
@@ -358,14 +372,18 @@ async def process_audio(request: ProcessRequest) -> ProcessResponse:
         # Use first available audio file
         audio_files = list(OUTPUT_DIR.glob("*.wav"))
         if not audio_files:
-            raise HTTPException(status_code=400, detail="No input file specified and no audio files found") from None
+            raise HTTPException(
+                status_code=400, detail="No input file specified and no audio files found"
+            ) from None
         input_path = audio_files[0]
 
     if not input_path.exists():
         raise HTTPException(status_code=404, detail=f"Input file not found: {input_path}") from None
 
     if Path(request.output_name).name != request.output_name:
-        raise HTTPException(status_code=400, detail="output_name must be a plain filename") from None
+        raise HTTPException(
+            status_code=400, detail="output_name must be a plain filename"
+        ) from None
 
     # Write under output/audio/ so results are servable via /api/audio/file/*
     # and appear in the audio library.
@@ -397,9 +415,7 @@ async def process_audio(request: ProcessRequest) -> ProcessResponse:
             },
         )
     except Exception:
-        logger.warning(
-            "provenance recording failed for %s", output_path, exc_info=True
-        )
+        logger.warning("provenance recording failed for %s", output_path, exc_info=True)
 
     return ProcessResponse(**result)
 
@@ -422,7 +438,9 @@ async def process_upload(
         input_path = Path(tmp.name)
 
     if Path(output_name).name != output_name:
-        raise HTTPException(status_code=400, detail="output_name must be a plain filename") from None
+        raise HTTPException(
+            status_code=400, detail="output_name must be a plain filename"
+        ) from None
 
     try:
         output_path = AUDIO_DIR / f"{output_name}.wav"
@@ -447,14 +465,16 @@ async def get_all_parameters() -> dict[str, list[PluginParameter]]:
             plugin = host.load_plugin(name)
             params = []
             for param in plugin.parameters.values():
-                params.append(PluginParameter(
-                    name=param.name,
-                    value=param.value,
-                    min=param.min_value,
-                    max=param.max_value,
-                    default=param.default_value,
-                    unit=param.label if hasattr(param, 'label') else '',
-                ))
+                params.append(
+                    PluginParameter(
+                        name=param.name,
+                        value=param.value,
+                        min=param.min_value,
+                        max=param.max_value,
+                        default=param.default_value,
+                        unit=param.label if hasattr(param, "label") else "",
+                    )
+                )
             result[name] = params
         except Exception:
             continue
@@ -462,6 +482,7 @@ async def get_all_parameters() -> dict[str, list[PluginParameter]]:
 
 
 # --- Utility Endpoints ---
+
 
 @router.get("/health")
 async def health_check() -> dict[str, str]:
@@ -498,11 +519,9 @@ async def vst_params_websocket(websocket: WebSocket, chain_name: str):
                     if plugin_params:
                         params[plugin_name] = plugin_params
 
-                await websocket.send_json({
-                    "chain_name": chain_name,
-                    "params": params,
-                    "timestamp": time.time()
-                })
+                await websocket.send_json(
+                    {"chain_name": chain_name, "params": params, "timestamp": time.time()}
+                )
 
             await asyncio.sleep(0.05)  # 20Hz update rate
 

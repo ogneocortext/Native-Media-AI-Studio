@@ -28,7 +28,9 @@ def _restore_primary():
 # ─── validity ─────────────────────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize("value", [None, 0.0, -1.0, 19.9, 401.0, float("nan"), float("inf"), "x", True])
+@pytest.mark.parametrize(
+    "value", [None, 0.0, -1.0, 19.9, 401.0, float("nan"), float("inf"), "x", True]
+)
 def test_non_tempos_are_rejected(value):
     assert not ta.is_valid_bpm(value)
 

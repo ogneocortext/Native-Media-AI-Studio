@@ -25,6 +25,7 @@ class SnesSpcAdapter(ChipAdapter):
 
     def _create_chip(self) -> Any:
         import snes_spc
+
         spc = snes_spc.SnesSpc()
         return spc
 

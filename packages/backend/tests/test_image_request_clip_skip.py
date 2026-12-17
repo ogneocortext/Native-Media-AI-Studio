@@ -47,9 +47,7 @@ def test_copy_sidecar_for_image(tmp_path):
     # No sidecar yet: nothing to copy.
     assert _copy_sidecar_for_image(img, dest_dir) is False
     sidecar = src_dir / "NativeMediaAI_00001_.json"
-    sidecar.write_text(
-        '{"model": "pony-diffusion-v6-xl.safetensors"}', encoding="utf-8"
-    )
+    sidecar.write_text('{"model": "pony-diffusion-v6-xl.safetensors"}', encoding="utf-8")
     assert _copy_sidecar_for_image(img, dest_dir) is True
     copied = dest_dir / sidecar.name
     assert copied.read_text(encoding="utf-8") == sidecar.read_text(encoding="utf-8")

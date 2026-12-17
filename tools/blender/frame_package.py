@@ -125,8 +125,14 @@ def _world_normal_material() -> bpy.types.Material:
     return mat
 
 
-def _setup_compositor(out_dir: Path, *, want_depth: bool, want_seg: bool,
-                      seg_max: int = 1, near_far: tuple[float, float] = (0.1, 100.0)) -> dict[str, bpy.types.Node]:
+def _setup_compositor(
+    out_dir: Path,
+    *,
+    want_depth: bool,
+    want_seg: bool,
+    seg_max: int = 1,
+    near_far: tuple[float, float] = (0.1, 100.0),
+) -> dict[str, bpy.types.Node]:
     """File Output node writes depth (Mist) and seg (Object Index) PNGs.
 
     Returns the set of passes actually wired — the manifest must only claim
@@ -203,7 +209,9 @@ def _setup_compositor(out_dir: Path, *, want_depth: bool, want_seg: bool,
     return emitted
 
 
-def _camera_json(cam: bpy.types.Object, frame: int, w: int, h: int, near: float, far: float) -> dict:
+def _camera_json(
+    cam: bpy.types.Object, frame: int, w: int, h: int, near: float, far: float
+) -> dict:
     """Contract §3.7: fx/fy/cx/cy + column-major cam-to-world 4x4."""
     data = cam.data
     # sensor fit: AUTO -> horizontal if aspect >=1 else vertical
@@ -241,7 +249,9 @@ def _downscale_dir(directory: Path, factor: float) -> None:
         nw = max(2, int(img.size[0] * factor) // 2 * 2)
         nh = max(2, int(img.size[1] * factor) // 2 * 2)
         img.scale(nw, nh)
-        scene.render.image_settings.color_depth = "16" if "depth" in directory.name or "segmentation" in directory.name else "8"
+        scene.render.image_settings.color_depth = (
+            "16" if "depth" in directory.name or "segmentation" in directory.name else "8"
+        )
         img.save_render(str(p), scene=scene)
         bpy.data.images.remove(img)
     scene.render.image_settings.color_depth = saved_depth
@@ -251,7 +261,9 @@ def _downscale_dir(directory: Path, factor: float) -> None:
 def main() -> int:
     args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     if len(args) < 10:
-        print("Usage: frame_package.py -- <src> <out_dir> <frames> <fps> <tier> <passes_csv> <pass_scale> <orbit_deg> <near> <far>")
+        print(
+            "Usage: frame_package.py -- <src> <out_dir> <frames> <fps> <tier> <passes_csv> <pass_scale> <orbit_deg> <near> <far>"
+        )
         return 1
     # Blender's cwd is NOT the caller's — always work in absolute paths or
     # output silently lands relative to the Blender install drive.
@@ -301,8 +313,11 @@ def main() -> int:
     want_depth = "depth" in passes
     want_seg = "segmentation" in passes
     emitted = _setup_compositor(
-        out_dir, want_depth=want_depth, want_seg=want_seg,
-        seg_max=len(meshes), near_far=(near, far),
+        out_dir,
+        want_depth=want_depth,
+        want_seg=want_seg,
+        seg_max=len(meshes),
+        near_far=(near, far),
     )
     if "depth" in passes and "depth" not in emitted:
         print("[pkg] WARN: depth pass requested but not emitted (no slot)")
@@ -389,7 +404,9 @@ def main() -> int:
 
     # Palette: object index -> name (1-based, matching pass_index).
     if "segmentation" in emitted:
-        palette = {str(i): {"name": o.name, "asset_id": None} for i, o in enumerate(meshes, start=1)}
+        palette = {
+            str(i): {"name": o.name, "asset_id": None} for i, o in enumerate(meshes, start=1)
+        }
         (out_dir / "segmentation_palette.json").write_text(
             json.dumps(palette, indent=2) + "\n", encoding="utf-8"
         )

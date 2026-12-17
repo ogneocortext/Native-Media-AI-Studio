@@ -27,5 +27,7 @@ for i, pct, mean in diffs:
     print(f"  frame {i:02d}->{i + 1:02d}: {pct:5.2f}% changed | avg diff {mean:5.1f} | {bar}")
 
 print(f"\nAvg motion: {np.mean([pct for _, pct, _ in diffs]):.2f}%")
-print(f"Peak motion: {np.max([pct for _, pct, _ in diffs]):.2f}% at frame {np.argmax([pct for _, pct, _ in diffs]) + 1}")
+print(
+    f"Peak motion: {np.max([pct for _, pct, _ in diffs]):.2f}% at frame {np.argmax([pct for _, pct, _ in diffs]) + 1}"
+)
 print(f"Still intervals (motion <0.5%): {sum(1 for _, pct, _ in diffs if pct < 0.5)}/{len(diffs)}")

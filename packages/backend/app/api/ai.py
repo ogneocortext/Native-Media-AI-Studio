@@ -25,7 +25,4 @@ router = APIRouter(prefix="/api/ai", tags=["AI Generation"])
 @router.get("/status", response_model=dict)
 async def get_status():
     """Get AI generation service status."""
-    return {
-        "status": "ready",
-        "message": "AI Generation service is ready"
-    }
+    return {"status": "ready", "message": "AI Generation service is ready"}

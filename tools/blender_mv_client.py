@@ -277,18 +277,22 @@ def cmd_render(duration: float, width: int, height: int):
     beats = load_beats(duration)
     FRAMES_DIR.mkdir(parents=True, exist_ok=True)
 
-    anim_code = ANIMATE_CODE_HEADER.format(
-        fps=fps, duration=duration, beats_json=json.dumps(beats))
+    anim_code = ANIMATE_CODE_HEADER.format(fps=fps, duration=duration, beats_json=json.dumps(beats))
     resp = call_blender("execute_code", {"code": anim_code}, timeout=120)
     print(json.dumps(resp, indent=2)[:2000])
     if resp.get("status") != "success":
         sys.exit(1)
 
     render_code = RENDER_CODE_HEADER.format(
-        frames_dir=FRAMES_DIR, progress_path=PROGRESS_PATH,
-        total_frames=total_frames, width=width, height=height)
-    resp = call_blender("execute_code", {"code": render_code},
-                        timeout=max(600.0, total_frames * 5.0))
+        frames_dir=FRAMES_DIR,
+        progress_path=PROGRESS_PATH,
+        total_frames=total_frames,
+        width=width,
+        height=height,
+    )
+    resp = call_blender(
+        "execute_code", {"code": render_code}, timeout=max(600.0, total_frames * 5.0)
+    )
     print(json.dumps(resp, indent=2)[:2000])
 
 

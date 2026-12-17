@@ -67,7 +67,7 @@ class TestTerminalJobs:
         stats = QueueStats(
             total_jobs=4,
             completed=1,
-            failed=2,   # FAILED + DEAD (dead is a subset of failed)
+            failed=2,  # FAILED + DEAD (dead is a subset of failed)
             dead=1,
             cancelled=1,
         )

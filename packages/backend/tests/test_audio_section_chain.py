@@ -6,11 +6,11 @@ These pin the two properties that fix that - the cheap model leads the chain,
 and the per-model budget is short enough that a cold model degrades to the
 heuristic instead of holding the request open.
 """
+
 import os
 import sys
 
-sys.path.insert(0, os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 
 def _audio():

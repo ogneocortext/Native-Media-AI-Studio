@@ -35,10 +35,16 @@ def _repo():
     """A throwaway git repo with one file deleted in the worktree."""
     tmp = Path(tempfile.mkdtemp(prefix="commit-paths-test-"))
     try:
+
         def git(*args):
             return subprocess.run(
-                ["git", *args], cwd=tmp, capture_output=True, text=True,
-                encoding="utf-8", errors="replace", check=True,
+                ["git", *args],
+                cwd=tmp,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=True,
             )
 
         git("init", "-q")
@@ -57,8 +63,12 @@ def _repo():
 
 def _tool(repo: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(
-        [sys.executable, str(TOOL), *args], cwd=repo, capture_output=True,
-        text=True, encoding="utf-8", errors="replace",
+        [sys.executable, str(TOOL), *args],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
     )
 
 

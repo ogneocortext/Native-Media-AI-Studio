@@ -897,9 +897,7 @@ _LIPSYNC_UPLOAD_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
 _LIPSYNC_UPLOAD_MAX_BYTES = 50 * 1024 * 1024  # 50 MB
 
 
-async def _store_lipsync_upload(
-    file: UploadFile, allowed_exts: set[str], kind: str
-) -> Path:
+async def _store_lipsync_upload(file: UploadFile, allowed_exts: set[str], kind: str) -> Path:
     """Stream an upload to a collision-proof path; return the staged file.
 
     The client-supplied filename is used for its extension only — the stored
@@ -1004,9 +1002,7 @@ async def _enqueue_lipsync(
             from ..core.config import PROJECT_ROOT as _PR
 
             stem = Path(source).stem.replace(" ", "_")
-            resolved_output = str(
-                _PR / "output" / "video" / f"{stem}_lipsync_{job.id[:8]}.mp4"
-            )
+            resolved_output = str(_PR / "output" / "video" / f"{stem}_lipsync_{job.id[:8]}.mp4")
 
         return LipSyncResponse(
             success=True,
@@ -1064,9 +1060,7 @@ async def lipsync_upload(
             status_code=400,
             detail="Provide either an image upload or image_path/video_path, not both",
         )
-    staged_audio = await _store_lipsync_upload(
-        audio, _LIPSYNC_UPLOAD_AUDIO_EXTS, "audio"
-    )
+    staged_audio = await _store_lipsync_upload(audio, _LIPSYNC_UPLOAD_AUDIO_EXTS, "audio")
     staged_image = (
         await _store_lipsync_upload(image, _LIPSYNC_UPLOAD_IMAGE_EXTS, "image")
         if image is not None
@@ -1411,9 +1405,7 @@ async def lipsync_batch_status(batch_id: str) -> LipSyncBatchStatusResponse:
         bdir, mpath = _lipsync_batch_state(_PR, batch_id)
         if not mpath.is_file():
             raise FileNotFoundError(f"Batch not found: {batch_id}")
-        manifest = lipbatch.resolve_manifest_paths(
-            lipbatch.read_manifest(mpath), bdir
-        )
+        manifest = lipbatch.resolve_manifest_paths(lipbatch.read_manifest(mpath), bdir)
         chunks: list[dict[str, Any]] = []
         completed = 0
         failed = 0
@@ -1552,9 +1544,7 @@ async def lipsync_batch_delete(batch_id: str) -> dict:
             job = await queue_manager.get_job(chunk["job_id"])
             st = getattr(job.status if job is not None else "unknown", "value", "unknown")
             if st in active_states:
-                active.append(
-                    {"index": chunk["index"], "job_id": chunk["job_id"], "status": st}
-                )
+                active.append({"index": chunk["index"], "job_id": chunk["job_id"], "status": st})
         if active:
             raise RuntimeError(
                 f"Batch has {len(active)} active chunk job(s): "

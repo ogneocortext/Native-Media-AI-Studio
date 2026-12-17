@@ -19,7 +19,9 @@ router = APIRouter(prefix="/api/assets", tags=["Assets"])
 
 
 class AssetCreate(BaseModel):
-    kind: str = Field(..., description="audio|audio_stem|model_3d|texture|prompt|image|video|blend|other")
+    kind: str = Field(
+        ..., description="audio|audio_stem|model_3d|texture|prompt|image|video|blend|other"
+    )
     path: str
     name: str = ""
     track_id: str | None = None

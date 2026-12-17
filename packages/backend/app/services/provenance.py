@@ -58,9 +58,7 @@ def record_media_provenance(
     # Sidecar first: it does not depend on the DB being reachable.
     sidecar = out.with_name(out.name + ".provenance.json")
     try:
-        sidecar.write_text(
-            json.dumps(record, indent=2) + "\n", encoding="utf-8"
-        )
+        sidecar.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     except OSError as exc:
         logger.warning("provenance sidecar write failed for %s: %s", out, exc)
 

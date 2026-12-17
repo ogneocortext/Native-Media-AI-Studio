@@ -122,13 +122,10 @@ def delete_benchmark_results(older_than_days: int = 30) -> int:
     # sides. strftime('%s', ...) parses the stored naive timestamp as UTC
     # while datetime.now() is local, so an epoch comparison would shift the
     # cutoff by the UTC offset.
-    cutoff = (datetime.now() - timedelta(days=int(older_than_days))).strftime(
-        "%Y-%m-%dT%H:%M:%f"
-    )
+    cutoff = (datetime.now() - timedelta(days=int(older_than_days))).strftime("%Y-%m-%dT%H:%M:%f")
     with get_db() as conn:
         cursor = conn.execute(
-            "DELETE FROM hardware_benchmarks WHERE "
-            "strftime('%Y-%m-%dT%H:%M:%f', started_at) < ?",
+            "DELETE FROM hardware_benchmarks WHERE strftime('%Y-%m-%dT%H:%M:%f', started_at) < ?",
             (cutoff,),
         )
         return int(cursor.rowcount or 0)

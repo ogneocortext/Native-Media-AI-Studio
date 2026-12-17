@@ -39,6 +39,7 @@ class _Recorder:
 @pytest.fixture
 def rec(monkeypatch):
     from app.adapters import comfyui as mod
+
     r = _Recorder()
     monkeypatch.setattr(mod._cu, "cancel_prompt", r.cancel_prompt)
     return r
@@ -93,14 +94,11 @@ def test_image_success_does_not_cancel(rec):
 
         async def done(_pid):
             return {
-                "p-ok": {"outputs": {"9": {"images": [
-                    {"filename": "a.png", "subfolder": ""}]}}}
+                "p-ok": {"outputs": {"9": {"images": [{"filename": "a.png", "subfolder": ""}]}}}
             }
 
         a._get_history = done
-        a._fetch_image = lambda f, s="": asyncio.sleep(
-            0, result=base64.b64encode(png).decode()
-        )
+        a._fetch_image = lambda f, s="": asyncio.sleep(0, result=base64.b64encode(png).decode())
         return await a._wait_for_result("p-ok", timeout=30)
 
     result = asyncio.run(run())
@@ -280,9 +278,7 @@ def test_video_vanished_prompt_fails_fast(rec, monkeypatch):
         asyncio.run(run())
     # Detected at the 60s grace mark (fake steps of 50s land on 100s),
     # not at the 900s timeout.
-    assert state["t"] < 120, (
-        f"vanished prompt was not detected fast (took {state['t']}s)"
-    )
+    assert state["t"] < 120, f"vanished prompt was not detected fast (took {state['t']}s)"
     assert rec.cancelled == ["v-gone"]
 
 
@@ -331,10 +327,14 @@ class TestCancelPromptWireContract:
         from app.core import comfyui_client as cc
 
         calls = {"delete": 0, "get": 0, "post": 0}
-        queued = body if body is not None else {
-            "queue_running": [],
-            "queue_pending": [[7, "p-1", {}, {}, []]],
-        }
+        queued = (
+            body
+            if body is not None
+            else {
+                "queue_running": [],
+                "queue_pending": [[7, "p-1", {}, {}, []]],
+            }
+        )
 
         class _Ctx:
             def __init__(self, status, payload):

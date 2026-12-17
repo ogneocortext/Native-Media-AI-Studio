@@ -1,7 +1,7 @@
 """Frame-sequence utility: inspect gaps and write frames.json manifests.
 
-    python tools/frame-sequence.py inspect <dir> [--pattern frame_%04d.png]
-    python tools/frame-sequence.py manifest <dir> --producer NAME --fps 24 --width 1920 --height 1080
+python tools/frame-sequence.py inspect <dir> [--pattern frame_%04d.png]
+python tools/frame-sequence.py manifest <dir> --producer NAME --fps 24 --width 1920 --height 1080
 """
 
 from __future__ import annotations
@@ -21,7 +21,9 @@ from app.services.video.frame_sequence import (  # noqa: E402
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     pi = sub.add_parser("inspect", help="report frame count, range, and gaps")
@@ -35,8 +37,13 @@ def main() -> int:
     pm.add_argument("--width", type=int, required=True)
     pm.add_argument("--height", type=int, required=True)
     pm.add_argument("--pattern", default=DEFAULT_PATTERN)
-    pm.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
-                    help="extra manifest field, repeatable")
+    pm.add_argument(
+        "--set",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="extra manifest field, repeatable",
+    )
 
     args = ap.parse_args()
 

@@ -24,6 +24,7 @@ The commit message is used verbatim as the subject; add a body with
 ``--message-file``. The repo's commit-msg hook still enforces the
 Co-authored-by trailer — include it in the message.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -46,14 +47,18 @@ def git(*args: str, check: bool = True) -> subprocess.CompletedProcess:
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Stage and commit exactly the named paths (atomic-ish "
-                    "under multi-agent sessions).")
+        "under multi-agent sessions)."
+    )
     parser.add_argument("paths", nargs="+", help="repo-relative files to commit")
-    parser.add_argument("-m", "--message", default=None,
-                        help="commit subject (used when --message-file absent)")
-    parser.add_argument("--message-file", metavar="PATH",
-                        help="file containing the full commit message")
-    parser.add_argument("--dry-run", action="store_true",
-                        help="show what would be committed, change nothing")
+    parser.add_argument(
+        "-m", "--message", default=None, help="commit subject (used when --message-file absent)"
+    )
+    parser.add_argument(
+        "--message-file", metavar="PATH", help="file containing the full commit message"
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="show what would be committed, change nothing"
+    )
     args = parser.parse_args()
 
     root = git("rev-parse", "--show-toplevel").stdout.strip()
@@ -88,12 +93,11 @@ def main() -> int:
     # A deletion already staged (e.g. by an earlier --dry-run of this
     # tool) cannot be re-added by pathspec - git reports it does not
     # match any files - so exclude those from the add.
-    pre_staged = set(
-        git("diff", "--cached", "--name-only", "--", *args.paths).stdout.splitlines()
-    )
+    pre_staged = set(git("diff", "--cached", "--name-only", "--", *args.paths).stdout.splitlines())
     staged_deletions = set(
-        git("diff", "--cached", "--name-only", "--diff-filter=D",
-            "--", *args.paths).stdout.splitlines()
+        git(
+            "diff", "--cached", "--name-only", "--diff-filter=D", "--", *args.paths
+        ).stdout.splitlines()
     )
     to_add = [p for p in args.paths if p not in staged_deletions]
     if to_add:

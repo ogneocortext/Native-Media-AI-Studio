@@ -94,8 +94,15 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Top-level directories a repo-relative path can start with.
 ROOT_NAMES = (
-    "unity-project-mcp", "unity-visualizer", "suno-templates",
-    "packages", "scripts", "shared", "config", "tools", "docs",
+    "unity-project-mcp",
+    "unity-visualizer",
+    "suno-templates",
+    "packages",
+    "scripts",
+    "shared",
+    "config",
+    "tools",
+    "docs",
 )
 
 # A path token: a root name, a separator, then path characters.
@@ -103,7 +110,8 @@ ROOT_NAMES = (
 # the prose trimmer deals with the words that this absorbs.
 TOKEN_RE = re.compile(
     r"(?<![\w./\\-])(" + "|".join(ROOT_NAMES) + r")[\\/]"
-    r"[\w.\\/ -]{1,160}")
+    r"[\w.\\/ -]{1,160}"
+)
 
 # A character that means the regex truncated the token mid-word: a
 # glob, a URL path segment or an identifier follows, not a reference.
@@ -113,11 +121,10 @@ TRUNCATED_NEXT = re.compile(r"[\w${*?]")
 # group, so only the last segment would be kept; the whole match is
 # re-scanned for quoted strings instead (see _join_segments).
 ROOT_VAR = r"(?:PROJECT_ROOT|REPO_ROOT|BASE_DIR|BASEPATH)"
-JOIN_RE = re.compile(
-    r"\b" + ROOT_VAR + r"\s*(?:/\s*[\"'][^\"'\n]+[\"']){2,}")
+JOIN_RE = re.compile(r"\b" + ROOT_VAR + r"\s*(?:/\s*[\"'][^\"'\n]+[\"']){2,}")
 OSJOIN_RE = re.compile(
-    r"os\.path\.join\(\s*" + ROOT_VAR +
-    r"(?:\s*,\s*[\"'][^\"'\n]+[\"']){2,}\s*\)")
+    r"os\.path\.join\(\s*" + ROOT_VAR + r"(?:\s*,\s*[\"'][^\"'\n]+[\"']){2,}\s*\)"
+)
 QUOTED = re.compile(r"[\"']([^\"'\n]+)[\"']")
 
 # Trailing punctuation and separators that prose or code syntax adds
@@ -131,8 +138,7 @@ ELLIPSIS = ".."
 
 # Extension-less import specifiers resolve by suffixing one of these
 # (TS/Vite/Node resolution), so `shared/types` means `shared/types.ts`.
-IMPORT_EXTENSIONS = (".ts", ".tsx", ".js", ".mjs", ".jsx", ".json",
-                     ".md", ".py", ".css", ".ps1")
+IMPORT_EXTENSIONS = (".ts", ".tsx", ".js", ".mjs", ".jsx", ".json", ".md", ".py", ".css", ".ps1")
 
 # Exact strings that look like repo paths but are not: the MCP
 # JSON-RPC method names the bridges call and log.
@@ -163,17 +169,64 @@ SKIP_SCAN_PREFIXES = (
 # Files never read: binary/media payloads, lock files (huge, full of
 # URL paths) and minified bundles.
 SKIP_EXT = {
-    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".bmp", ".psd",
-    ".svgz", ".woff", ".woff2", ".ttf", ".eot", ".otf",
-    ".mp3", ".mp4", ".m4a", ".wav", ".flac", ".ogg", ".opus",
-    ".webm", ".mov", ".avi", ".mpg", ".mpeg",
-    ".pdf", ".zip", ".gz", ".tgz", ".tar", ".7z", ".rar",
-    ".whl", ".safetensors", ".pt", ".pth", ".onnx", ".bin", ".gguf",
-    ".npy", ".npz", ".msgpack", ".glb", ".fbx", ".blend", ".unity",
-    ".exr", ".hdr",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".bmp",
+    ".psd",
+    ".svgz",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".eot",
+    ".otf",
+    ".mp3",
+    ".mp4",
+    ".m4a",
+    ".wav",
+    ".flac",
+    ".ogg",
+    ".opus",
+    ".webm",
+    ".mov",
+    ".avi",
+    ".mpg",
+    ".mpeg",
+    ".pdf",
+    ".zip",
+    ".gz",
+    ".tgz",
+    ".tar",
+    ".7z",
+    ".rar",
+    ".whl",
+    ".safetensors",
+    ".pt",
+    ".pth",
+    ".onnx",
+    ".bin",
+    ".gguf",
+    ".npy",
+    ".npz",
+    ".msgpack",
+    ".glb",
+    ".fbx",
+    ".blend",
+    ".unity",
+    ".exr",
+    ".hdr",
 }
-SKIP_NAME = {"package-lock.json", "pnpm-lock.yaml", "yarn.lock",
-             "composer.lock", "Gemfile.lock", "poetry.lock"}
+SKIP_NAME = {
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "yarn.lock",
+    "composer.lock",
+    "Gemfile.lock",
+    "poetry.lock",
+}
 MAX_BYTES = 4 * 1024 * 1024
 
 
@@ -211,8 +264,7 @@ def check_reference(candidate):
     write-target, prose). See the module docstring for each case.
     """
     candidate = candidate.rstrip(TRAILING)
-    if not candidate or ".." in candidate \
-            or any(c in candidate for c in TEMPLATE_CHARS):
+    if not candidate or ".." in candidate or any(c in candidate for c in TEMPLATE_CHARS):
         return None
     if candidate.split("/", 1)[0] == "output":
         return None
@@ -225,7 +277,7 @@ def check_reference(candidate):
     # space-joined word is prose; a /-joined segment is a real path
     # component and is never trimmed away.
     while " " in candidate:
-        candidate = candidate[:candidate.rfind(" ")].rstrip(TRAILING)
+        candidate = candidate[: candidate.rfind(" ")].rstrip(TRAILING)
         if not candidate or satisfied(candidate):
             return None
     return original if original != candidate else candidate
@@ -240,18 +292,21 @@ def suggestions_for(ref, by_basename, files):
     hits = by_basename.get(os.path.basename(ref), [])
     if not hits and "/" in ref:
         tail = "/".join(ref.split("/")[-2:])
-        hits = [f for f in files
-                if f == tail or f.endswith("/" + tail)]
+        hits = [f for f in files if f == tail or f.endswith("/" + tail)]
     return hits[:3]
 
 
 def main():
     import argparse
+
     parser = argparse.ArgumentParser(
-        description="Check that repo-relative path references point at real files.")
-    parser.add_argument("--fix", action="store_true",
-                        help="auto-fix moved-file references by replacing "
-                             "the old path with the suggested new path")
+        description="Check that repo-relative path references point at real files."
+    )
+    parser.add_argument(
+        "--fix",
+        action="store_true",
+        help="auto-fix moved-file references by replacing the old path with the suggested new path",
+    )
     args = parser.parse_args()
     files = git_lines("ls-files", cwd=ROOT)
     by_basename = {}
@@ -280,9 +335,11 @@ def main():
         scanned += 1
 
         for lineno, line in enumerate(text.splitlines(), 1):
-            candidates = [m.group(0) for m in TOKEN_RE.finditer(line)
-                          if not TRUNCATED_NEXT.match(
-                              line[m.end():m.end() + 1] or "")]
+            candidates = [
+                m.group(0)
+                for m in TOKEN_RE.finditer(line)
+                if not TRUNCATED_NEXT.match(line[m.end() : m.end() + 1] or "")
+            ]
             for m in JOIN_RE.finditer(line):
                 segs = _join_segments(m.group(0))
                 if segs:
@@ -316,7 +373,9 @@ def main():
                         if count:
                             text = text.replace(dangling, hints[0])
                             Path(disk).write_text(text, encoding="utf-8", newline="")
-                            print(f"  FIXED {rel}:{lineno} '{dangling}' -> '{hints[0]}' ({count} replacement(s))")
+                            print(
+                                f"  FIXED {rel}:{lineno} '{dangling}' -> '{hints[0]}' ({count} replacement(s))"
+                            )
                     except OSError:
                         pass  # leave unfixable files alone
                 findings.append((rel, lineno, dangling, hints))
@@ -324,16 +383,14 @@ def main():
     if findings:
         print(f"ISSUES ({len(findings):d}): references to moved files")
         for rel, lineno, dangling, hints in findings:
-            print(f"  - {rel}:{lineno} references '{dangling}', "
-                  "which does not exist on disk")
+            print(f"  - {rel}:{lineno} references '{dangling}', which does not exist on disk")
             for hint in hints:
                 print(f"      did you mean: {hint}")
         if args.fix:
             print()
             print("Replacements were applied in place. Review before committing.")
         return 1
-    print(f"path references clean ({scanned:d} files scanned, "
-          f"{refs_checked:d} references checked)")
+    print(f"path references clean ({scanned:d} files scanned, {refs_checked:d} references checked)")
     return 0
 
 

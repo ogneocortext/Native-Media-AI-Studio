@@ -6,12 +6,12 @@ exist yet) never listed the column, so it always took the default. That made
 size-based duplicate detection impossible and hid genuinely broken rows: an audit
 cannot tell "0 bytes" from "never recorded".
 """
+
 import os
 import sqlite3
 import sys
 
-sys.path.insert(0, os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 
 def _database_module():

@@ -50,26 +50,36 @@ class TestFalsePositives:
     def _index(self):
         idx = DocIndex()
         idx.add(
-            "video-generation.md", "Video Generation", ["video"], [], "vault",
-            "VRAM usage over every video render and the decoder.", in_vault=True,
+            "video-generation.md",
+            "Video Generation",
+            ["video"],
+            [],
+            "vault",
+            "VRAM usage over every video render and the decoder.",
+            in_vault=True,
         )
         idx.add(
-            "backend-debugging.md", "Backend Debugging", ["backend"], [], "vault",
-            "The catalog and dialog logic live in the logger.", in_vault=True,
+            "backend-debugging.md",
+            "Backend Debugging",
+            ["backend"],
+            [],
+            "vault",
+            "The catalog and dialog logic live in the logger.",
+            in_vault=True,
         )
         idx.finalize()
         return idx
 
     def test_substring_query_vr_matches_nothing(self):
-        """"VRAM" and "over" contain "vr"; neither is the token "vr"."""
+        """ "VRAM" and "over" contain "vr"; neither is the token "vr"."""
         assert self._index().search("vr") == []
 
     def test_substring_query_jobid_matches_nothing(self):
-        """"jobid" was a substring of nothing, but matched 'video' by accident."""
+        """ "jobid" was a substring of nothing, but matched 'video' by accident."""
         assert self._index().search("jobid") == []
 
     def test_two_letter_query_og_does_not_match_catalog(self):
-        """"og" is inside "catalog"/"dialog"; as a token it is not present."""
+        """ "og" is inside "catalog"/"dialog"; as a token it is not present."""
         assert self._index().search("og") == []
 
     def test_real_token_still_matches(self):
@@ -80,15 +90,23 @@ class TestFalsePositives:
 class TestRanking:
     def _index(self):
         idx = DocIndex()
-        idx.add("queue-manager.md", "Queue Manager", ["queue"], [], "vault",
-                "Brief.", in_vault=True)
-        idx.add("unrelated.md", "Audio Notes", ["audio"], [], "vault",
-                "The queue of pending jobs is a queue of work items in the queue.", in_vault=True)
+        idx.add(
+            "queue-manager.md", "Queue Manager", ["queue"], [], "vault", "Brief.", in_vault=True
+        )
+        idx.add(
+            "unrelated.md",
+            "Audio Notes",
+            ["audio"],
+            [],
+            "vault",
+            "The queue of pending jobs is a queue of work items in the queue.",
+            in_vault=True,
+        )
         idx.finalize()
         return idx
 
     def test_title_match_outranks_repeated_prose_mention(self):
-        """"queue" 4x in prose must not beat a document titled "Queue Manager"."""
+        """ "queue" 4x in prose must not beat a document titled "Queue Manager"."""
         hits = self._index().search("queue")
         assert hits[0]["path"] == "queue-manager.md"
 

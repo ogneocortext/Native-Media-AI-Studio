@@ -59,12 +59,13 @@ def find_audio_files(pattern: str) -> list[str]:
 # Batch operations (each supports dry_run)
 # ---------------------------------------------------------------------------
 
-async def batch_analyze(files: list[str], output_dir: str | None = None, *, dry_run: bool = False) -> list[dict]:
+
+async def batch_analyze(
+    files: list[str], output_dir: str | None = None, *, dry_run: bool = False
+) -> list[dict]:
     """Analyze multiple audio files."""
     if dry_run:
-        return [
-            {"file": f, "dry_run": True, "would_analyze": True} for f in files
-        ]
+        return [{"file": f, "dry_run": True, "would_analyze": True} for f in files]
 
     from app.services.audio_analyzer import AudioAnalyzer
 
@@ -76,13 +77,15 @@ async def batch_analyze(files: list[str], output_dir: str | None = None, *, dry_
             logger.info("[%s] Analyzing: %s", Path(f).name, f)
             try:
                 result = analyzer.analyze_file(f)
-                results.append({
-                    "file": f,
-                    "tempo_bpm": result.beats.tempo_bpm,
-                    "duration": result.waveform.duration_seconds,
-                    "beat_count": len(result.beats.beat_times),
-                    "confidence": result.beats.confidence,
-                })
+                results.append(
+                    {
+                        "file": f,
+                        "tempo_bpm": result.beats.tempo_bpm,
+                        "duration": result.waveform.duration_seconds,
+                        "beat_count": len(result.beats.beat_times),
+                        "confidence": result.beats.confidence,
+                    }
+                )
                 if output_dir:
                     out = Path(output_dir)
                     out.mkdir(parents=True, exist_ok=True)
@@ -95,12 +98,12 @@ async def batch_analyze(files: list[str], output_dir: str | None = None, *, dry_
     return results
 
 
-async def batch_structure(files: list[str], output_dir: str | None = None, *, dry_run: bool = False) -> list[dict]:
+async def batch_structure(
+    files: list[str], output_dir: str | None = None, *, dry_run: bool = False
+) -> list[dict]:
     """Run structure analysis on multiple files."""
     if dry_run:
-        return [
-            {"file": f, "dry_run": True, "would_structure": True} for f in files
-        ]
+        return [{"file": f, "dry_run": True, "would_structure": True} for f in files]
 
     from tools.structure_analysis import structure_analyzer
 
@@ -111,13 +114,15 @@ async def batch_structure(files: list[str], output_dir: str | None = None, *, dr
             logger.info("[%s] Structure analysis: %s", Path(f).name, f)
             try:
                 result = await structure_analyzer.analyze(f)
-                results.append({
-                    "file": f,
-                    "tempo_bpm": result.tempo_bpm,
-                    "key": result.key,
-                    "sections": len(result.sections),
-                    "mood": result.mood,
-                })
+                results.append(
+                    {
+                        "file": f,
+                        "tempo_bpm": result.tempo_bpm,
+                        "key": result.key,
+                        "sections": len(result.sections),
+                        "mood": result.mood,
+                    }
+                )
                 if output_dir:
                     out = Path(output_dir)
                     out.mkdir(parents=True, exist_ok=True)
@@ -133,9 +138,7 @@ async def batch_structure(files: list[str], output_dir: str | None = None, *, dr
 async def batch_fingerprint(files: list[str], *, dry_run: bool = False) -> list[dict]:
     """Fingerprint multiple audio files."""
     if dry_run:
-        return [
-            {"file": f, "dry_run": True, "would_fingerprint": True} for f in files
-        ]
+        return [{"file": f, "dry_run": True, "would_fingerprint": True} for f in files]
 
     from tools.audio_fingerprinting import audio_fingerprinter
 
@@ -149,23 +152,25 @@ async def batch_fingerprint(files: list[str], *, dry_run: bool = False) -> list[
         for f in files:
             logger.info("[%s] Fingerprinting: %s", Path(f).name, f)
             result = await audio_fingerprinter.fingerprint_file(f)
-            results.append({
-                "file": f,
-                "hash": result.hash,
-                "duration": result.duration,
-                "error": result.error,
-            })
+            results.append(
+                {
+                    "file": f,
+                    "hash": result.hash,
+                    "duration": result.duration,
+                    "error": result.error,
+                }
+            )
             p.advance()
 
     return results
 
 
-async def batch_separate(files: list[str], output_dir: str | None = None, *, dry_run: bool = False) -> list[dict]:
+async def batch_separate(
+    files: list[str], output_dir: str | None = None, *, dry_run: bool = False
+) -> list[dict]:
     """Separate stems for multiple audio files."""
     if dry_run:
-        return [
-            {"file": f, "dry_run": True, "would_separate": True} for f in files
-        ]
+        return [{"file": f, "dry_run": True, "would_separate": True} for f in files]
 
     from app.services.source_separation import source_separator
 
@@ -179,23 +184,25 @@ async def batch_separate(files: list[str], output_dir: str | None = None, *, dry
         for f in files:
             logger.info("[%s] Separating: %s", Path(f).name, f)
             result = await source_separator.separate(f, output_dir=output_dir)
-            results.append({
-                "file": f,
-                "model": result.model,
-                "stems": list(result.stems.keys()),
-                "error": result.error,
-            })
+            results.append(
+                {
+                    "file": f,
+                    "model": result.model,
+                    "stems": list(result.stems.keys()),
+                    "error": result.error,
+                }
+            )
             p.advance()
 
     return results
 
 
-async def batch_export_unity(files: list[str], output_dir: str, *, dry_run: bool = False) -> list[dict]:
+async def batch_export_unity(
+    files: list[str], output_dir: str, *, dry_run: bool = False
+) -> list[dict]:
     """Export beat data for Unity animation."""
     if dry_run:
-        return [
-            {"file": f, "dry_run": True, "would_export_unity": True} for f in files
-        ]
+        return [{"file": f, "dry_run": True, "would_export_unity": True} for f in files]
 
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -233,12 +240,12 @@ async def batch_export_unity(files: list[str], output_dir: str, *, dry_run: bool
     return results
 
 
-async def batch_export_midi(files: list[str], output_dir: str, *, dry_run: bool = False) -> list[dict]:
+async def batch_export_midi(
+    files: list[str], output_dir: str, *, dry_run: bool = False
+) -> list[dict]:
     """Export beat times as MIDI files."""
     if dry_run:
-        return [
-            {"file": f, "dry_run": True, "would_export_midi": True} for f in files
-        ]
+        return [{"file": f, "dry_run": True, "would_export_midi": True} for f in files]
 
     try:
         import mido
@@ -288,9 +295,7 @@ async def batch_export_midi(files: list[str], output_dir: str, *, dry_run: bool 
 async def batch_find_duplicates(files: list[str], *, dry_run: bool = False) -> list[dict]:
     """Find acoustic duplicates among files."""
     if dry_run:
-        return [
-            {"file": f, "dry_run": True, "would_check_duplicates": True} for f in files
-        ]
+        return [{"file": f, "dry_run": True, "would_check_duplicates": True} for f in files]
 
     from tools.audio_fingerprinting import audio_fingerprinter
 
@@ -307,10 +312,12 @@ async def batch_find_duplicates(files: list[str], *, dry_run: bool = False) -> l
             logger.info("Duplicate group (%.0f%% confidence):", group.confidence * 100)
             for f in group.files:
                 logger.info("  - %s", f)
-            results.append({
-                "files": group.files,
-                "confidence": group.confidence,
-            })
+            results.append(
+                {
+                    "files": group.files,
+                    "confidence": group.confidence,
+                }
+            )
 
     if not results:
         logger.info("No acoustic duplicates found.")
@@ -371,6 +378,7 @@ async def run_full_pipeline(files: list[str], output_dir: str, *, dry_run: bool 
 # CLI
 # ---------------------------------------------------------------------------
 
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Batch audio processing for Native Media AI Studio",
@@ -399,9 +407,7 @@ Examples:
     python tools/batch_process.py analyze "E:/Music/*.mp3" --dry-run
         """,
     )
-    parser.add_argument(
-        "--version", action="version", version=f"batch_process {__version__}"
-    )
+    parser.add_argument("--version", action="version", version=f"batch_process {__version__}")
     parser.add_argument("-v", "--verbose", action="store_true", help="Debug logging")
     parser.add_argument("-q", "--quiet", action="store_true", help="Warnings only")
     parser.add_argument(
@@ -410,8 +416,14 @@ Examples:
     parser.add_argument(
         "command",
         choices=[
-            "analyze", "full", "export-unity", "export-midi",
-            "find-duplicates", "structure", "fingerprint", "separate",
+            "analyze",
+            "full",
+            "export-unity",
+            "export-midi",
+            "find-duplicates",
+            "structure",
+            "fingerprint",
+            "separate",
         ],
         help="Command to run",
     )
@@ -473,7 +485,12 @@ Examples:
     else:
         success = len([r for r in results if "error" not in r])
         failed = len([r for r in results if "error" in r])
-        summary = {"command": args.command, "succeeded": success, "failed": failed, "total": len(results)}
+        summary = {
+            "command": args.command,
+            "succeeded": success,
+            "failed": failed,
+            "total": len(results),
+        }
         json_print(summary)
 
     return 0

@@ -33,9 +33,11 @@ _GPU_IMPORT_ERROR: str | None = None
 
 try:
     from app.services.cuda import cuda_audio, cuda_available  # type: ignore[import]
+
     if cuda_available():
         # Probe: surfaces a broken torch install here instead of mid-analysis.
         import torch  # noqa: F401  # type: ignore[import]
+
         _CUDA_AVAILABLE = True
 except Exception as _exc:  # pragma: no cover - environment dependent
     _GPU_IMPORT_ERROR = str(_exc)
@@ -54,6 +56,7 @@ def _log_gpu_status() -> None:
 # Low-level helpers
 # ---------------------------------------------------------------------------
 
+
 def load_audio(audio_path: str | Path, sr: int | None = 22050):
     """Load an audio file with librosa.
 
@@ -68,6 +71,7 @@ def load_audio(audio_path: str | Path, sr: int | None = 22050):
         Exception: Propagated from librosa.load or ffmpeg fallback.
     """
     import librosa
+
     p = Path(audio_path)
     if not p.exists():
         raise FileNotFoundError(f"Audio file not found: {p}")
@@ -82,9 +86,12 @@ def load_audio(audio_path: str | Path, sr: int | None = 22050):
             raise
         import subprocess
         import tempfile
+
         ffmpeg = shutil.which("ffmpeg") or shutil.which("ffmpeg.exe")
         if not ffmpeg:
-            raise RuntimeError(f"librosa failed to decode {suffix} and ffmpeg is not available") from exc
+            raise RuntimeError(
+                f"librosa failed to decode {suffix} and ffmpeg is not available"
+            ) from exc
         # Unique temp name: concurrent analyses of the same track must not
         # clobber each other's intermediate file.
         handle, tmp_name = tempfile.mkstemp(prefix="kilo_audio_", suffix=".wav")
@@ -97,7 +104,9 @@ def load_audio(audio_path: str | Path, sr: int | None = 22050):
             cmd += ["-ar", str(sr)]
         cmd += ["-ac", "1", str(tmp)]
         try:
-            subprocess.run(cmd, encoding="utf-8", errors="replace", check=True, capture_output=True, text=True)
+            subprocess.run(
+                cmd, encoding="utf-8", errors="replace", check=True, capture_output=True, text=True
+            )
             return librosa.load(str(tmp), sr=sr, mono=True)
         finally:
             tmp.unlink(missing_ok=True)
@@ -200,7 +209,9 @@ def _grid_fit(onset_envelope, beat_frames) -> float:
     return float(env[idx].mean() / mean_env)
 
 
-def analyze_beats(y, sr, *, use_gpu: bool = True, start_bpm: float | None = None, tightness: float = 100.0) -> dict[str, Any]:
+def analyze_beats(
+    y, sr, *, use_gpu: bool = True, start_bpm: float | None = None, tightness: float = 100.0
+) -> dict[str, Any]:
     """Run beat tracking, optionally overlapping GPU analysis.
 
     Args:
@@ -255,6 +266,7 @@ def analyze_beats(y, sr, *, use_gpu: bool = True, start_bpm: float | None = None
     if use_gpu and _CUDA_AVAILABLE:
         try:
             import torch
+
             gpu_stream = torch.cuda.Stream()
             result_holder: dict[str, Any] = {}
 
@@ -314,7 +326,9 @@ def analyze_beats(y, sr, *, use_gpu: bool = True, start_bpm: float | None = None
                 if _grid_fit(onset_envelope, beats2) > 1.05 * _grid_fit(onset_envelope, beats):
                     rescored_from = round(tracked, 2)
                     tempo, beats = tempo2, beats2
-                    beat_times = librosa.frames_to_time(beats, sr=sr, hop_length=hop_length).tolist()
+                    beat_times = librosa.frames_to_time(
+                        beats, sr=sr, hop_length=hop_length
+                    ).tolist()
         except Exception as exc:
             logger.debug("Tempo rescoring skipped: %s", exc)
 
@@ -339,6 +353,7 @@ def beat_times_to_keyframes(beat_times: list[float], fps: int = 24) -> list[int]
 # ---------------------------------------------------------------------------
 # High-level analysis used by tools
 # ---------------------------------------------------------------------------
+
 
 def analyze_audio(audio_path: str | Path, fps: int = 24) -> dict[str, Any]:
     """Analyze audio and return beat data for animation.

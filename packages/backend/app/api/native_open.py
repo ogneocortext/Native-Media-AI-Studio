@@ -83,10 +83,7 @@ async def open_in_blender(payload: dict):
             # The addon expects JSON with type "execute_code" or similar -- try both
             # json.dumps yields a valid Python string literal, so a path
             # containing a quote cannot break out of the snippet.
-            code = (
-                "import bpy; bpy.ops.import_scene.gltf("
-                f"filepath={json.dumps(src.as_posix())})"
-            )
+            code = f"import bpy; bpy.ops.import_scene.gltf(filepath={json.dumps(src.as_posix())})"
             msg = json.dumps({"type": "execute_code", "code": code}) + "\n"
             sock.sendall(msg.encode())
             # read response (non-blocking)

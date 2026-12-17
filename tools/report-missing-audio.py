@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Dry-run report for audio_files rows whose file is gone.
 
 ``dedupe-audio-uploads.py`` retires duplicate *rows* and ``prune-orphan-audio.py``
@@ -27,6 +27,7 @@ Usage::
     python tools/report-missing-audio.py
     python tools/report-missing-audio.py --json
 """
+
 from __future__ import annotations
 
 import argparse
@@ -41,11 +42,7 @@ from _toolutil import DEFAULT_DB
 
 
 def build_index(audio_dir: Path) -> dict[str, Path]:
-    return {
-        p.relative_to(audio_dir).as_posix(): p
-        for p in audio_dir.rglob("*")
-        if p.is_file()
-    }
+    return {p.relative_to(audio_dir).as_posix(): p for p in audio_dir.rglob("*") if p.is_file()}
 
 
 def main() -> int:
@@ -107,17 +104,19 @@ def main() -> int:
     orphans = [m for m in missing if not m["relocated_to"]]
 
     if args.json:
-        print(json.dumps(
-            {
-                "total_rows": len(rows),
-                "on_disk": len(on_disk),
-                "missing": len(missing),
-                "relocatable": relocatable,
-                "no_trace_on_disk": orphans,
-            },
-            indent=2,
-            ensure_ascii=False,
-        ))
+        print(
+            json.dumps(
+                {
+                    "total_rows": len(rows),
+                    "on_disk": len(on_disk),
+                    "missing": len(missing),
+                    "relocatable": relocatable,
+                    "no_trace_on_disk": orphans,
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
         return 0
 
     print(f"audio_files rows:        {len(rows)}")
@@ -132,8 +131,10 @@ def main() -> int:
     for m in orphans:
         print(f"        {m['filename']}  (id={m['id']})")
     print()
-    print("Note: file_size is 0 for every row in this database, so content could "
-          "not be\nmatched by size. Matching is by filename/basename only.")
+    print(
+        "Note: file_size is 0 for every row in this database, so content could "
+        "not be\nmatched by size. Matching is by filename/basename only."
+    )
     print("Read-only report. Nothing was modified.")
     if orphans:
         print(

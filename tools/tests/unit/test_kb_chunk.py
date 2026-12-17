@@ -19,9 +19,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 
 def _load_chunker():
-    spec = importlib.util.spec_from_file_location(
-        "kb_chunk", ROOT / "tools" / "kb-chunk.py"
-    )
+    spec = importlib.util.spec_from_file_location("kb_chunk", ROOT / "tools" / "kb-chunk.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -82,7 +80,7 @@ class TestAtomicUnits:
         assert not any(atomic for _u, atomic in units)
 
     def test_a_table_broken_by_a_blank_line_is_rejoined(self):
-        text = ("| a | b |\n| --- | --- |\n| 1 | 2 |\n\n| 3 | 4 |")
+        text = "| a | b |\n| --- | --- |\n| 1 | 2 |\n\n| 3 | 4 |"
         units = kb.split_atomic_units(text)
         tables = [u for u, atomic in units if atomic]
         assert len(tables) == 1
@@ -119,8 +117,9 @@ class TestChunking:
             assert kb.fence_markers(c["text"]) % 2 == 0
 
     def test_a_section_containing_a_table_is_kept_whole(self):
-        body = ("## H\n\n| a | b |\n| --- | --- |\n"
-                + "\n".join(f"| {i} | {'x' * 200} |" for i in range(12)))
+        body = "## H\n\n| a | b |\n| --- | --- |\n" + "\n".join(
+            f"| {i} | {'x' * 200} |" for i in range(12)
+        )
         section = {"text": body, "heading_path": "H"}
         chunks = kb.split_oversized(section, COUNTER, 400, 0)
         assert len(chunks) == 1
@@ -137,8 +136,7 @@ class TestMergeTiny:
         """A heading with no body is absorbed by the content that follows."""
         chunks = [
             {"text": "## H", "tokens": 2, "heading_path": "H", "doc": "d"},
-            {"text": "a real chunk of prose " * 10, "tokens": 50,
-             "heading_path": "H", "doc": "d"},
+            {"text": "a real chunk of prose " * 10, "tokens": 50, "heading_path": "H", "doc": "d"},
         ]
         merged = kb.merge_tiny_chunks(chunks, COUNTER, 40)
         assert len(merged) == 1
@@ -152,8 +150,7 @@ class TestMergeTiny:
     def test_a_trailing_run_of_fragments_folds_back(self):
         """Fragments at the end of a document fold into the last chunk."""
         chunks = [
-            {"text": "substantial " * 30, "tokens": 60,
-             "heading_path": "H", "doc": "d"},
+            {"text": "substantial " * 30, "tokens": 60, "heading_path": "H", "doc": "d"},
             {"text": "## Empty", "tokens": 2, "heading_path": "H", "doc": "d"},
         ]
         merged = kb.merge_tiny_chunks(chunks, COUNTER, 40)

@@ -30,7 +30,7 @@ type: reference
 import bpy
 
 # Select and delete all objects
-bpy.ops.object.select_all(action='SELECT')
+bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 
 # Remove orphaned data blocks
@@ -47,6 +47,7 @@ for block in bpy.data.lights:
 ### Iterate over all objects
 ```python
 import bpy
+
 for obj in bpy.data.objects:
     print(f"{obj.name} ({obj.type}) at {obj.location}")
 ```
@@ -54,6 +55,7 @@ for obj in bpy.data.objects:
 ### Create a new mesh data block
 ```python
 import bpy
+
 mesh = bpy.data.meshes.new("MyMesh")
 obj = bpy.data.objects.new("MyObject", mesh)
 bpy.context.scene.collection.objects.link(obj)
@@ -62,6 +64,7 @@ bpy.context.scene.collection.objects.link(obj)
 ### Get or create a material
 ```python
 import bpy
+
 mat = bpy.data.materials.get("MyMaterial")
 if mat is None:
     mat = bpy.data.materials.new("MyMaterial")

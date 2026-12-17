@@ -78,9 +78,7 @@ def test_unique_size_and_missing_files_are_skipped(tmp_path):
 
 def test_duplicates_route_declared_before_file_type_route():
     paths = [route.path for route in router.routes]
-    assert paths.index("/api/outputs/duplicates/groups") < paths.index(
-        "/api/outputs/{file_type}"
-    )
+    assert paths.index("/api/outputs/duplicates/groups") < paths.index("/api/outputs/{file_type}")
 
 
 @pytest.mark.asyncio

@@ -75,9 +75,17 @@ def test_mention_ignores_stem_words_as_identity():
 
 def test_mentioned_sources_orders_by_prompt_position():
     # Position beats strength: the first-named track leads the arrangement.
-    hits = [s["track"] for s in remix_prompt.mentioned_sources(SOURCES, "darker version of The Last over Ad Nauseam")]
+    hits = [
+        s["track"]
+        for s in remix_prompt.mentioned_sources(
+            SOURCES, "darker version of The Last over Ad Nauseam"
+        )
+    ]
     assert hits == ["SunoV6Mini-The Last-Original-V1", "SunoV6Mini-Ad-Nauseam"]
-    hits2 = [s["track"] for s in remix_prompt.mentioned_sources(SOURCES, "drums from Ad Nauseam over The Last")]
+    hits2 = [
+        s["track"]
+        for s in remix_prompt.mentioned_sources(SOURCES, "drums from Ad Nauseam over The Last")
+    ]
     assert hits2 == ["SunoV6Mini-Ad-Nauseam", "SunoV6Mini-The Last-Original-V1"]
 
 
@@ -90,16 +98,28 @@ def test_bracketed_mix_labels_are_not_identity():
 
 
 def test_match_track_exact_then_normalised():
-    assert remix_prompt.match_track("SunoV6Mini-Ad-Nauseam", SOURCES)["track"] == "SunoV6Mini-Ad-Nauseam"
-    assert remix_prompt.match_track("sunov6mini-ad-nauseam", SOURCES)["track"] == "SunoV6Mini-Ad-Nauseam"
+    assert (
+        remix_prompt.match_track("SunoV6Mini-Ad-Nauseam", SOURCES)["track"]
+        == "SunoV6Mini-Ad-Nauseam"
+    )
+    assert (
+        remix_prompt.match_track("sunov6mini-ad-nauseam", SOURCES)["track"]
+        == "SunoV6Mini-Ad-Nauseam"
+    )
     # Separator-insensitive normalised equality.
-    assert remix_prompt.match_track("Suno V6 Mini Ad Nauseam", SOURCES)["track"] == "SunoV6Mini-Ad-Nauseam"
+    assert (
+        remix_prompt.match_track("Suno V6 Mini Ad Nauseam", SOURCES)["track"]
+        == "SunoV6Mini-Ad-Nauseam"
+    )
 
 
 def test_match_track_abbreviation_and_rejection():
     assert remix_prompt.match_track("Ad Nauseam", SOURCES)["track"] == "SunoV6Mini-Ad-Nauseam"
     # An abbreviation of the main name resolves despite the bracketed label.
-    assert remix_prompt.match_track("Blind Architects", SOURCES)["track"] == "Blind Architects (Vocals Forward Mix)"
+    assert (
+        remix_prompt.match_track("Blind Architects", SOURCES)["track"]
+        == "Blind Architects (Vocals Forward Mix)"
+    )
     assert remix_prompt.match_track("Nonexistent Song", SOURCES) is None
     assert remix_prompt.match_track("", SOURCES) is None
 
@@ -148,7 +168,8 @@ def test_apply_genre_gains_sets_starting_balance():
 
 def test_apply_genre_gains_first_genre_wins_and_clamps():
     layer = remix_prompt.apply_genre_gains(
-        RemixLayer(track="t", stem="bass", gain_db=11.0), ["dubstep", "grime"])
+        RemixLayer(track="t", stem="bass", gain_db=11.0), ["dubstep", "grime"]
+    )
     # dubstep bass +2.5 on top of 11.0 -> clamped to 12.0; grime not stacked.
     assert layer.gain_db == pytest.approx(12.0)
 
@@ -179,7 +200,9 @@ def test_clamp_bpm_range_and_garbage():
 
 
 def test_heuristic_builds_the_target_scenario():
-    prompt = "make a darker version of The Last using its drums and bass plus the vocals from Ad Nauseam"
+    prompt = (
+        "make a darker version of The Last using its drums and bass plus the vocals from Ad Nauseam"
+    )
     recipe, warnings, explanation = remix_prompt.build_heuristic_recipe(prompt, SOURCES)
 
     assert isinstance(recipe, RemixRecipe)
@@ -203,7 +226,11 @@ def test_heuristic_falls_back_to_the_arrangement_backbone():
     recipe, _warnings, _explanation = remix_prompt.build_heuristic_recipe(prompt, SOURCES)
     # No stems named -> drums/bass/vocals/other order, per available stems.
     assert [layer.stem for layer in recipe.slots[0].layers] == ["drums", "bass", "vocals", "other"]
-    assert [layer.stem for layer in recipe.slots[1].layers] == ["drums", "vocals", "other"]  # no bass in this source
+    assert [layer.stem for layer in recipe.slots[1].layers] == [
+        "drums",
+        "vocals",
+        "other",
+    ]  # no bass in this source
     recipe.validate()
 
 
@@ -223,8 +250,14 @@ def test_fixture_sources_are_recognised():
 
 def test_draftable_sources_filters_and_names_exclusions():
     srcs = [
-        {"track": "demucs_test_input", "stems": {"vocals": True, "drums": True, "bass": True, "other": True}},
-        {"track": "SunoV6Mini-Ad-Nauseam", "stems": {"vocals": True, "drums": True, "bass": True, "other": True}},
+        {
+            "track": "demucs_test_input",
+            "stems": {"vocals": True, "drums": True, "bass": True, "other": True},
+        },
+        {
+            "track": "SunoV6Mini-Ad-Nauseam",
+            "stems": {"vocals": True, "drums": True, "bass": True, "other": True},
+        },
     ]
     kept, excluded = remix_prompt.draftable_sources(srcs)
     assert [s["track"] for s in kept] == ["SunoV6Mini-Ad-Nauseam"]
@@ -236,8 +269,14 @@ def test_fixture_never_survives_the_repair_path():
     # guarded table excludes it — the layer is dropped with a warning.
     kept, _excluded = remix_prompt.draftable_sources(
         [
-            {"track": "demucs_test_input", "stems": {"vocals": True, "drums": True, "bass": True, "other": True}},
-            {"track": "SunoV6Mini-Ad-Nauseam", "stems": {"vocals": True, "drums": True, "bass": True, "other": True}},
+            {
+                "track": "demucs_test_input",
+                "stems": {"vocals": True, "drums": True, "bass": True, "other": True},
+            },
+            {
+                "track": "SunoV6Mini-Ad-Nauseam",
+                "stems": {"vocals": True, "drums": True, "bass": True, "other": True},
+            },
         ]
     )
     payload = {
@@ -258,8 +297,14 @@ def test_fixture_never_survives_the_repair_path():
 def test_repair_does_not_fuzzy_match_a_fixture_name():
     kept, _excluded = remix_prompt.draftable_sources(
         [
-            {"track": "demucs_test_input", "stems": {"vocals": True, "drums": True, "bass": True, "other": True}},
-            {"track": "SunoV6Mini-Ad-Nauseam", "stems": {"vocals": True, "drums": True, "bass": True, "other": True}},
+            {
+                "track": "demucs_test_input",
+                "stems": {"vocals": True, "drums": True, "bass": True, "other": True},
+            },
+            {
+                "track": "SunoV6Mini-Ad-Nauseam",
+                "stems": {"vocals": True, "drums": True, "bass": True, "other": True},
+            },
         ]
     )
     # "demucs_test_input" is no longer a source, and nothing else in the
@@ -269,8 +314,14 @@ def test_repair_does_not_fuzzy_match_a_fixture_name():
 
 def test_system_prompt_excludes_fixtures_after_guarding():
     srcs = [
-        {"track": "demucs_test_input", "stems": {"vocals": True, "drums": True, "bass": True, "other": True}},
-        {"track": "SunoV6Mini-Ad-Nauseam", "stems": {"vocals": True, "drums": True, "bass": True, "other": True}},
+        {
+            "track": "demucs_test_input",
+            "stems": {"vocals": True, "drums": True, "bass": True, "other": True},
+        },
+        {
+            "track": "SunoV6Mini-Ad-Nauseam",
+            "stems": {"vocals": True, "drums": True, "bass": True, "other": True},
+        },
     ]
     kept, _excluded = remix_prompt.draftable_sources(srcs)
     system = remix_prompt.build_system_prompt(kept)
@@ -283,7 +334,9 @@ def test_system_prompt_excludes_fixtures_after_guarding():
 
 def test_attribute_stems_hands_each_source_its_own_stems():
     # The plan's target scenario, verbatim in shape.
-    prompt = "make a darker version of The Last using its drums and bass plus the vocals from Ad Nauseam"
+    prompt = (
+        "make a darker version of The Last using its drums and bass plus the vocals from Ad Nauseam"
+    )
     mentioned = remix_prompt.mentioned_sources(SOURCES, prompt)
     assert [s["track"] for s in mentioned] == [
         "SunoV6Mini-The Last-Original-V1",
@@ -318,7 +371,9 @@ def test_heuristic_errors_on_unknown_and_stemless_tracks():
 def test_heuristic_warns_when_requested_stem_is_missing():
     # Ad Nauseam has no separated bass; the request names its bass. The
     # draft substitutes the backbone and says so, rather than 400ing.
-    recipe, warnings, _explanation = remix_prompt.build_heuristic_recipe("bass from Ad Nauseam", SOURCES)
+    recipe, warnings, _explanation = remix_prompt.build_heuristic_recipe(
+        "bass from Ad Nauseam", SOURCES
+    )
     stems = [layer.stem for layer in recipe.slots[0].layers]
     assert stems == ["drums", "vocals", "other"]  # backbone, bass absent
     assert any("bass not separated" in w and "used drums, vocals, other" in w for w in warnings)
@@ -326,7 +381,12 @@ def test_heuristic_warns_when_requested_stem_is_missing():
 
 
 def test_heuristic_skips_a_source_with_no_stems_at_all():
-    srcs = [{"track": "Stemless Demo", "stems": {"vocals": False, "drums": False, "bass": False, "other": False}}]
+    srcs = [
+        {
+            "track": "Stemless Demo",
+            "stems": {"vocals": False, "drums": False, "bass": False, "other": False},
+        }
+    ]
     with pytest.raises(ValueError, match="stems separated"):
         remix_prompt.build_heuristic_recipe("drums from Stemless Demo", srcs)
 
@@ -388,7 +448,13 @@ def test_repair_drops_unknown_track_and_missing_stem():
 def test_repair_repairs_out_of_range_values():
     payload = _model_payload(
         target_bpm=999,
-        slots=[{"bars": 8, "crossfade_bars": 2, "layers": [{"track": "Ad Nauseam", "stem": "drums", "gain_db": 40}]}],
+        slots=[
+            {
+                "bars": 8,
+                "crossfade_bars": 2,
+                "layers": [{"track": "Ad Nauseam", "stem": "drums", "gain_db": 40}],
+            }
+        ],
     )
     recipe, warnings = remix_prompt.repair_recipe(payload, SOURCES)
     assert recipe.target_bpm == 120.0
@@ -402,7 +468,9 @@ def test_repair_applies_model_mood_notes():
         slots=[
             {
                 "bars": 4,
-                "layers": [{"track": "SunoV6Mini-The Last-Original-V1", "stem": "bass", "gain_db": 0}],
+                "layers": [
+                    {"track": "SunoV6Mini-The Last-Original-V1", "stem": "bass", "gain_db": 0}
+                ],
             }
         ],
     )
@@ -436,7 +504,13 @@ def test_repair_truncates_to_schema_limits():
 
 def test_repair_survives_unreadable_slot_shape():
     payload = _model_payload(
-        slots=[{"bars": "many", "crossfade_bars": None, "layers": [{"track": "Ad Nauseam", "stem": "drums"}]}]
+        slots=[
+            {
+                "bars": "many",
+                "crossfade_bars": None,
+                "layers": [{"track": "Ad Nauseam", "stem": "drums"}],
+            }
+        ]
     )
     recipe, warnings = remix_prompt.repair_recipe(payload, SOURCES)
     assert recipe.slots[0].bars == 8
@@ -455,8 +529,13 @@ def test_recipe_to_request_shape_and_safe_overwrite_default():
     assert body["target_bpm"] == 128
     assert body["slots"][0]["layers"][0]["track"] == "SunoV6Mini-The Last-Original-V1"
     assert set(body["slots"][0]["layers"][0]) == {
-        "track", "stem", "gain_db", "key_shift_semitones", "source_start_bar",
-        "lowpass_hz", "brightness_db",
+        "track",
+        "stem",
+        "gain_db",
+        "key_shift_semitones",
+        "source_start_bar",
+        "lowpass_hz",
+        "brightness_db",
     }
 
 
@@ -484,7 +563,8 @@ def test_stronger_mood_wins_the_lowpass_while_tilts_add():
 
 def test_tone_is_none_or_zero_by_default():
     layer = remix_prompt.apply_moods_to_layer(
-        remix_prompt.RemixLayer(track="t", stem="other"), ["punchy"]  # no tone in punchy
+        remix_prompt.RemixLayer(track="t", stem="other"),
+        ["punchy"],  # no tone in punchy
     )
     assert layer.lowpass_hz is None
     assert layer.brightness_db == 0.0  # tilt defaults to 0, not None
@@ -558,8 +638,10 @@ def test_repair_clamps_out_of_range_tone_with_warnings():
 
 def test_revision_prompt_includes_mix_report_when_given():
     """The last build's measured levels reach the revision model."""
-    report = {"stems": {"vocals": {"integrated_lufs": -14.0, "clipping": True}},
-              "mix": {"integrated_lufs": -12.0, "clipping": True}}
+    report = {
+        "stems": {"vocals": {"integrated_lufs": -14.0, "clipping": True}},
+        "mix": {"integrated_lufs": -12.0, "clipping": True},
+    }
     system = remix_prompt.build_revision_system_prompt(SOURCES, {}, report)
     assert "-14.0" in system
     assert "already near clipping" in system
@@ -594,7 +676,9 @@ def test_system_prompt_carries_the_source_table():
     assert "SunoV6Mini-The Last-Original-V1" in system
     assert "bpm 130" in system  # probe join visible to the model
     assert "SunoV6Mini-Ad-Nauseam" in system
-    assert "Blind Architects (Vocals Forward Mix): vocals" in system  # stems-only source says what it has
+    assert (
+        "Blind Architects (Vocals Forward Mix): vocals" in system
+    )  # stems-only source says what it has
     assert '"slots"' in system
 
 
@@ -617,15 +701,39 @@ def _base_recipe(**overrides):
                 "bars": 8,
                 "crossfade_bars": 2.0,
                 "layers": [
-                    {"track": "SunoV6Mini-The Last-Original-V1", "stem": "drums", "gain_db": 0.0, "key_shift_semitones": 0.0, "source_start_bar": 0, "lowpass_hz": None, "brightness_db": 0.0},
-                    {"track": "SunoV6Mini-The Last-Original-V1", "stem": "bass", "gain_db": 1.5, "key_shift_semitones": 0.0, "source_start_bar": 0, "lowpass_hz": None, "brightness_db": 0.0},
+                    {
+                        "track": "SunoV6Mini-The Last-Original-V1",
+                        "stem": "drums",
+                        "gain_db": 0.0,
+                        "key_shift_semitones": 0.0,
+                        "source_start_bar": 0,
+                        "lowpass_hz": None,
+                        "brightness_db": 0.0,
+                    },
+                    {
+                        "track": "SunoV6Mini-The Last-Original-V1",
+                        "stem": "bass",
+                        "gain_db": 1.5,
+                        "key_shift_semitones": 0.0,
+                        "source_start_bar": 0,
+                        "lowpass_hz": None,
+                        "brightness_db": 0.0,
+                    },
                 ],
             },
             {
                 "bars": 4,
                 "crossfade_bars": 1.0,
                 "layers": [
-                    {"track": "SunoV6Mini-Ad-Nauseam", "stem": "vocals", "gain_db": -1.0, "key_shift_semitones": 0.0, "source_start_bar": 0, "lowpass_hz": None, "brightness_db": 0.0},
+                    {
+                        "track": "SunoV6Mini-Ad-Nauseam",
+                        "stem": "vocals",
+                        "gain_db": -1.0,
+                        "key_shift_semitones": 0.0,
+                        "source_start_bar": 0,
+                        "lowpass_hz": None,
+                        "brightness_db": 0.0,
+                    },
                 ],
             },
         ],
@@ -687,7 +795,9 @@ def test_heuristic_gain_delta_scoped_to_named_track():
 
 def test_heuristic_drop_removes_only_that_layer():
     base = remix_prompt.request_to_recipe(_base_recipe())
-    revised, _warnings = remix_prompt.revise_heuristic_recipe("drop the bass in slot 1", base, SOURCES)
+    revised, _warnings = remix_prompt.revise_heuristic_recipe(
+        "drop the bass in slot 1", base, SOURCES
+    )
     assert [layer.stem for layer in revised.slots[0].layers] == ["drums"]
     assert [layer.stem for layer in revised.slots[1].layers] == ["vocals"]
     changes = remix_prompt.diff_recipes(base, revised)
@@ -696,7 +806,9 @@ def test_heuristic_drop_removes_only_that_layer():
 
 def test_heuristic_slot_length_change():
     base = remix_prompt.request_to_recipe(_base_recipe())
-    revised, _warnings = remix_prompt.revise_heuristic_recipe("make slot 1 twice as long", base, SOURCES)
+    revised, _warnings = remix_prompt.revise_heuristic_recipe(
+        "make slot 1 twice as long", base, SOURCES
+    )
     assert revised.slots[0].bars == 16
     assert revised.slots[1].bars == 4
     revised2, _w2 = remix_prompt.revise_heuristic_recipe("slot 2: 16 bars", base, SOURCES)
@@ -723,7 +835,9 @@ def test_unknown_track_revision_leaves_recipe_unchanged():
 
 def test_unknown_track_references_resolution_rules():
     # A name no source resolves to is a claim; library abbreviations are not.
-    assert remix_prompt.unknown_track_references("vocals from The Vow up 2 dB", SOURCES) == ["The Vow"]
+    assert remix_prompt.unknown_track_references("vocals from The Vow up 2 dB", SOURCES) == [
+        "The Vow"
+    ]
     assert remix_prompt.unknown_track_references("vocals from Ad Nauseam up 2 dB", SOURCES) == []
     assert (
         remix_prompt.unknown_track_references(
@@ -736,7 +850,9 @@ def test_unknown_track_references_resolution_rules():
     assert remix_prompt.unknown_track_references("drop the bass on slot 2", SOURCES) == []
     # Operand words around the name are trimmed off it.
     assert remix_prompt.unknown_track_references("vocals from The Vow", SOURCES) == ["The Vow"]
-    assert remix_prompt.unknown_track_references("vocals from The Vow's intro", SOURCES) == ["The Vow's"]
+    assert remix_prompt.unknown_track_references("vocals from The Vow's intro", SOURCES) == [
+        "The Vow's"
+    ]
 
 
 def test_diff_names_tempo_change():

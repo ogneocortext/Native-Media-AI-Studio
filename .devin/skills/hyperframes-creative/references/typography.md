@@ -90,17 +90,56 @@ with open(sys.argv[1]) as f:
     data = json.load(f)
 fonts = data.get("familyMetadataList", [])
 
-ban = {"Inter","Roboto","Open Sans","Noto Sans","Lato","Poppins","Source Sans 3",
-       "PT Sans","Nunito","Outfit","Sora","Playfair Display","Cormorant Garamond",
-       "Bodoni Moda","EB Garamond","Cinzel","Prata","Arimo","Source Sans Pro","Syne"}
-skip_pfx = ("Roboto","Noto ","Google Sans","Bpmf","Playwrite","Anek","BIZ ",
-            "Nanum","Shippori","Sawarabi","Zen ","Kaisei","Kiwi ","Yuji ","Radio ")
+ban = {
+    "Inter",
+    "Roboto",
+    "Open Sans",
+    "Noto Sans",
+    "Lato",
+    "Poppins",
+    "Source Sans 3",
+    "PT Sans",
+    "Nunito",
+    "Outfit",
+    "Sora",
+    "Playfair Display",
+    "Cormorant Garamond",
+    "Bodoni Moda",
+    "EB Garamond",
+    "Cinzel",
+    "Prata",
+    "Arimo",
+    "Source Sans Pro",
+    "Syne",
+}
+skip_pfx = (
+    "Roboto",
+    "Noto ",
+    "Google Sans",
+    "Bpmf",
+    "Playwrite",
+    "Anek",
+    "BIZ ",
+    "Nanum",
+    "Shippori",
+    "Sawarabi",
+    "Zen ",
+    "Kaisei",
+    "Kiwi ",
+    "Yuji ",
+    "Radio ",
+)
+
 
 def ok(f):
-    if f["family"] in ban: return False
-    if any(f["family"].startswith(b) for b in skip_pfx): return False
-    if "latin" not in (f.get("subsets") or []): return False
+    if f["family"] in ban:
+        return False
+    if any(f["family"].startswith(b) for b in skip_pfx):
+        return False
+    if "latin" not in (f.get("subsets") or []):
+        return False
     return True
+
 
 seen = set()
 R = OrderedDict()
@@ -108,57 +147,85 @@ R = OrderedDict()
 # Trending Sans — recent (2022+), popular (<300)
 R["Trending Sans"] = []
 for f in fonts:
-    if not ok(f) or f["family"] in seen: continue
-    if f.get("category") in ("Sans Serif","Display") and f.get("dateAdded","") >= "2022-01-01" and f.get("popularity",9999) < 300:
-        R["Trending Sans"].append(f); seen.add(f["family"])
+    if not ok(f) or f["family"] in seen:
+        continue
+    if (
+        f.get("category") in ("Sans Serif", "Display")
+        and f.get("dateAdded", "") >= "2022-01-01"
+        and f.get("popularity", 9999) < 300
+    ):
+        R["Trending Sans"].append(f)
+        seen.add(f["family"])
 
 # Trending Serif — recent (2018+), popular (<600)
 R["Trending Serif"] = []
 for f in fonts:
-    if not ok(f) or f["family"] in seen: continue
-    if f.get("category") == "Serif" and f.get("dateAdded","") >= "2018-01-01" and f.get("popularity",9999) < 600:
-        R["Trending Serif"].append(f); seen.add(f["family"])
+    if not ok(f) or f["family"] in seen:
+        continue
+    if (
+        f.get("category") == "Serif"
+        and f.get("dateAdded", "") >= "2018-01-01"
+        and f.get("popularity", 9999) < 600
+    ):
+        R["Trending Serif"].append(f)
+        seen.add(f["family"])
 
 # Monospace — recent (2018+), popular (<600)
 R["Monospace"] = []
 for f in fonts:
-    if not ok(f) or f["family"] in seen: continue
-    if f.get("category") == "Monospace" and f.get("dateAdded","") >= "2018-01-01" and f.get("popularity",9999) < 600:
-        R["Monospace"].append(f); seen.add(f["family"])
+    if not ok(f) or f["family"] in seen:
+        continue
+    if (
+        f.get("category") == "Monospace"
+        and f.get("dateAdded", "") >= "2018-01-01"
+        and f.get("popularity", 9999) < 600
+    ):
+        R["Monospace"].append(f)
+        seen.add(f["family"])
 
 # Impact & Condensed — heavy display fonts with 800+ weight
 R["Impact & Condensed"] = []
 for f in fonts:
-    if not ok(f) or f["family"] in seen: continue
-    has_heavy = any(k in list(f.get("fonts",{}).keys()) for k in ("800","900"))
-    is_display = f.get("category") in ("Sans Serif","Display")
-    if has_heavy and is_display and f.get("popularity",9999) < 400:
-        R["Impact & Condensed"].append(f); seen.add(f["family"])
+    if not ok(f) or f["family"] in seen:
+        continue
+    has_heavy = any(k in list(f.get("fonts", {}).keys()) for k in ("800", "900"))
+    is_display = f.get("category") in ("Sans Serif", "Display")
+    if has_heavy and is_display and f.get("popularity", 9999) < 400:
+        R["Impact & Condensed"].append(f)
+        seen.add(f["family"])
 
 # Script & Handwriting — popular (<300)
 R["Script & Handwriting"] = []
 for f in fonts:
-    if not ok(f) or f["family"] in seen: continue
-    if f.get("category") == "Handwriting" and f.get("popularity",9999) < 300:
-        R["Script & Handwriting"].append(f); seen.add(f["family"])
+    if not ok(f) or f["family"] in seen:
+        continue
+    if f.get("category") == "Handwriting" and f.get("popularity", 9999) < 300:
+        R["Script & Handwriting"].append(f)
+        seen.add(f["family"])
 
 
 # Randomize the top 5 in each category so the LLM doesn't always pick the same first result
 for cat in R:
-    R[cat].sort(key=lambda x: x.get("popularity",9999))
+    R[cat].sort(key=lambda x: x.get("popularity", 9999))
     top5 = R[cat][:5]
     rest = R[cat][5:]
     random.shuffle(top5)
     R[cat] = top5 + rest
-limits = {"Trending Sans":15,"Trending Serif":12,"Monospace":8,
-          "Impact & Condensed":12,"Script & Handwriting":10}
+limits = {
+    "Trending Sans": 15,
+    "Trending Serif": 12,
+    "Monospace": 8,
+    "Impact & Condensed": 12,
+    "Script & Handwriting": 10,
+}
 for cat in R:
-    items = R[cat][:limits.get(cat,10)]
-    if not items: continue
+    items = R[cat][: limits.get(cat, 10)]
+    if not items:
+        continue
     print(f"--- {cat} ({len(items)}) ---")
     for ff in items:
         var = "VAR" if ff.get("axes") else "   "
-        print(f'  {ff.get("popularity"):4d} | {var} | {ff["family"]}')
+        print(f"  {ff.get('popularity'):4d} | {var} | {ff['family']}")
     print()
 ```
 

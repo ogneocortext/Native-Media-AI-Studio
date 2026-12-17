@@ -175,9 +175,7 @@ def _assign_material(obj, mat) -> None:
 
 def _bake_vertex_colors(obj, attr_name: str) -> dict:
     """Bake the color attribute into a new 1024px image; return info."""
-    image = bpy.data.images.new(
-        name=f"{obj.name}_vc", width=BAKE_PX, height=BAKE_PX, alpha=False
-    )
+    image = bpy.data.images.new(name=f"{obj.name}_vc", width=BAKE_PX, height=BAKE_PX, alpha=False)
     image.colorspace_settings.name = "sRGB"
     image.generated_color = (0.5, 0.5, 0.5, 1.0)
 
@@ -301,8 +299,12 @@ def _render_preview(path: str) -> bool:
             corners = []
             for o in meshes:
                 corners += [o.matrix_world @ Vector(c) for c in o.bound_box]
-            lo = Vector((min(c.x for c in corners), min(c.y for c in corners), min(c.z for c in corners)))
-            hi = Vector((max(c.x for c in corners), max(c.y for c in corners), max(c.z for c in corners)))
+            lo = Vector(
+                (min(c.x for c in corners), min(c.y for c in corners), min(c.z for c in corners))
+            )
+            hi = Vector(
+                (max(c.x for c in corners), max(c.y for c in corners), max(c.z for c in corners))
+            )
             center = (lo + hi) * 0.5
             radius = max((hi - lo).length * 0.5, 0.5)
         else:
@@ -460,7 +462,9 @@ if __name__ == "__main__":
         else:
             i += 1
 
-    result = texture_glb(input_path, output_path, concept, role=role, force=force, preview_path=preview)
+    result = texture_glb(
+        input_path, output_path, concept, role=role, force=force, preview_path=preview
+    )
     # Single JSON line the wrapper parses.
     print("TEXTURE_RESULT " + json.dumps(result))
     sys.exit(0 if result.get("success") else 1)

@@ -149,9 +149,7 @@ def test_split_command_handles_quoted_windows_paths():
     """
     from app.services.lipsync.musetalk_adapter import _split_command
 
-    cmd = _split_command(
-        'python "C:\\my dir\\run.py" --video "D:\\a b\\v.mp4" --batch_size=4'
-    )
+    cmd = _split_command('python "C:\\my dir\\run.py" --video "D:\\a b\\v.mp4" --batch_size=4')
     assert cmd == [
         "python",
         "C:\\my dir\\run.py",
@@ -266,9 +264,7 @@ def test_store_lipsync_upload_size_cap_413(monkeypatch, tmp_path):
     monkeypatch.setattr(video_api, "_LIPSYNC_UPLOAD_MAX_BYTES", 16)
     with pytest.raises(HTTPException) as ei:
         asyncio.run(
-            video_api._store_lipsync_upload(
-                _FakeUpload(b"x" * 64, "a.wav"), {".wav"}, "audio"
-            )
+            video_api._store_lipsync_upload(_FakeUpload(b"x" * 64, "a.wav"), {".wav"}, "audio")
         )
     assert ei.value.status_code == 413
 

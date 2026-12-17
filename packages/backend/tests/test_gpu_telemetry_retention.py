@@ -1,4 +1,4 @@
-﻿"""Tests for gpu_telemetry retention.
+"""Tests for gpu_telemetry retention.
 
 The table grew to 125,856 rows / ~417 MB of a 549 MB database in under a month,
 holding a full JSON process list (~3.5 KB) per snapshot. Two independent bugs
@@ -12,13 +12,13 @@ allowed it, and both are covered here:
    The exception aborted the cleanup, so the freed pages stayed on the freelist
    (auto_vacuum is NONE) and the file never shrank.
 """
+
 import os
 import sqlite3
 import sys
 import time as _time
 
-sys.path.insert(0, os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 DAY_MS = 86_400_000
 
@@ -58,9 +58,9 @@ def test_cleanup_deletes_only_rows_beyond_retention(tmp_path, monkeypatch):
     database, db_file = _fresh_db(tmp_path, monkeypatch)
 
     now_ms = int(_time.time() * 1000)
-    _insert(database, now_ms - 1 * DAY_MS, "[]")            # 1 day old: keep
-    _insert(database, now_ms - 10 * DAY_MS, "[]")           # 10 days: drop
-    _insert(database, now_ms - 100 * DAY_MS, "[]")          # 100 days: drop
+    _insert(database, now_ms - 1 * DAY_MS, "[]")  # 1 day old: keep
+    _insert(database, now_ms - 10 * DAY_MS, "[]")  # 10 days: drop
+    _insert(database, now_ms - 100 * DAY_MS, "[]")  # 100 days: drop
 
     deleted = database.cleanup_old_gpu_telemetry(7, vacuum=False)
     assert deleted == 2
@@ -217,9 +217,7 @@ def test_log_gpu_telemetry_compacts_permission_denied_processes(tmp_path, monkey
         {"pid": 4, "used_mb": 9000, "name": "huge", "kind": "compute"},
         {"pid": 5, "used_mb": 100, "name": "small", "kind": "compute"},
     ]
-    row_id = database.log_gpu_telemetry(
-        {"available": True, "name": "GPU"}, processes=procs
-    )
+    row_id = database.log_gpu_telemetry({"available": True, "name": "GPU"}, processes=procs)
     assert row_id
 
     conn = sqlite3.connect(db_file)
@@ -241,13 +239,8 @@ def test_log_gpu_telemetry_caps_process_list(tmp_path, monkeypatch):
 
     database, db_file = _fresh_db(tmp_path, monkeypatch)
 
-    procs = [
-        {"pid": i, "used_mb": i * 10, "name": f"p{i}", "kind": "compute"}
-        for i in range(30)
-    ]
-    row_id = database.log_gpu_telemetry(
-        {"available": True, "name": "GPU"}, processes=procs
-    )
+    procs = [{"pid": i, "used_mb": i * 10, "name": f"p{i}", "kind": "compute"} for i in range(30)]
+    row_id = database.log_gpu_telemetry({"available": True, "name": "GPU"}, processes=procs)
 
     conn = sqlite3.connect(db_file)
     try:

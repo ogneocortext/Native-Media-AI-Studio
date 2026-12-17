@@ -389,8 +389,8 @@ def _comfyui_models_loaded_sync() -> bool | None:
     if used_pct < 10:
         return False  # Models not loaded
     if used_pct > 30:
-        return True   # Models likely loaded
-    return None       # Ambiguous - leave flag unchanged
+        return True  # Models likely loaded
+    return None  # Ambiguous - leave flag unchanged
 
 
 async def _comfyui_models_loaded() -> bool | None:

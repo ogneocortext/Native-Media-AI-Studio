@@ -31,9 +31,9 @@ BACKUP = os.path.join(ADIR, "_rename_backup")
 
 def slugify(text):
     """Readable, filesystem-safe stem: 'Take the Crown', not '084564a8'."""
-    text = text.rsplit("/", 1)[-1]          # drop any subdirectory
-    text = re.sub(r"\.[A-Za-z0-9]{2,4}$", "", text)   # drop .mp3/.m4a
-    text = re.sub(r"^[0-9a-f]{8}_", "", text)          # drop an id prefix
+    text = text.rsplit("/", 1)[-1]  # drop any subdirectory
+    text = re.sub(r"\.[A-Za-z0-9]{2,4}$", "", text)  # drop .mp3/.m4a
+    text = re.sub(r"^[0-9a-f]{8}_", "", text)  # drop an id prefix
     text = re.sub(r"[^A-Za-z0-9]+", "-", text).strip("-")
     return text[:70] or "unnamed"
 
@@ -79,8 +79,8 @@ def main():
             try:
                 data = load(src)
                 stem = "orphan-{}bpm-{}s".format(
-                    round(data.get("tempo_bpm") or 0),
-                    round(data.get("duration_seconds") or 0))
+                    round(data.get("tempo_bpm") or 0), round(data.get("duration_seconds") or 0)
+                )
             except Exception:
                 stem = "orphan-" + aid
             kind = "ORPHAN"
@@ -93,9 +93,11 @@ def main():
     print(f"{'old':<10} {'kind':<8} {'new'}")
     print("-" * 78)
     for aid, src, dst, kind in plans:
-        clash = "  (name already used - skipped)" if (
-            os.path.exists(dst) and os.path.abspath(dst) != os.path.abspath(src)
-        ) else ""
+        clash = (
+            "  (name already used - skipped)"
+            if (os.path.exists(dst) and os.path.abspath(dst) != os.path.abspath(src))
+            else ""
+        )
         print(f"{aid:<10} {kind:<8} {os.path.basename(dst)}{clash}")
     print("-" * 78)
     print(f"{len(plans):d} file(s); index.json rewritten to match")
@@ -114,9 +116,9 @@ def main():
             if os.path.abspath(src) == os.path.abspath(dst):
                 continue
             if os.path.exists(dst):
-                continue                      # keep both; never clobber
+                continue  # keep both; never clobber
             os.rename(src, dst)
-            done.append((aid, os.path.basename(dst)[:-len("_analysis.json")]))
+            done.append((aid, os.path.basename(dst)[: -len("_analysis.json")]))
 
         # Rewrite the index so its values name the files that now exist.
         for key, val in list(index.items()):

@@ -186,8 +186,18 @@ def _fold_events(events: list[dict[str, Any]]) -> dict[str, Any]:
 
 _SEED_OBJECTS: list[tuple[str, str, list[float], dict[str, Any]]] = [
     # (id, kind, position, extra fields)
-    ("armchair-her", "armchair-her", [-0.85, 0.0, -0.85], {"rotationY": 0.6, "fabric": "plum-velvet"}),
-    ("armchair-cognac", "armchair-cognac", [0.85, 0.0, 0.85], {"rotationY": -2.4, "fabric": "cognac-leather"}),
+    (
+        "armchair-her",
+        "armchair-her",
+        [-0.85, 0.0, -0.85],
+        {"rotationY": 0.6, "fabric": "plum-velvet"},
+    ),
+    (
+        "armchair-cognac",
+        "armchair-cognac",
+        [0.85, 0.0, 0.85],
+        {"rotationY": -2.4, "fabric": "cognac-leather"},
+    ),
     ("record-player", "record-player", [0.0, 0.0, 0.0], {"rotationY": 0.0}),
     ("side-table", "side-table", [-1.55, 0.0, -1.25], {"rotationY": 0.3}),
     ("floor-lamp", "floor-lamp", [-1.85, 0.0, -0.7], {}),
@@ -412,7 +422,9 @@ async def submit_op(op: RoomOp) -> dict[str, Any]:
 
         if op.op == "place":
             if op.objectId in objects:
-                raise HTTPException(status_code=422, detail=f"object '{op.objectId}' already exists")
+                raise HTTPException(
+                    status_code=422, detail=f"object '{op.objectId}' already exists"
+                )
             if len(objects) >= MAX_OBJECTS:
                 raise HTTPException(
                     status_code=422,
@@ -551,7 +563,9 @@ async def stream() -> EventSourceResponse:
 
 
 @router.get("/replay")
-async def replay(actor: Literal["maya", "nate"] = Query(...), since: int = Query(ge=0)) -> dict[str, Any]:
+async def replay(
+    actor: Literal["maya", "nate"] = Query(...), since: int = Query(ge=0)
+) -> dict[str, Any]:
     """Every event newer than ``since`` for ``actor`` ("since you were gone").
 
     Records the actor's lastSeenVersion as the current version.

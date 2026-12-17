@@ -164,7 +164,8 @@ class TestCrossEncoderReranker:
         r._model = object()
         # Score by a fixed ordering so the result is checkable.
         monkeypatch.setattr(
-            r, "score",
+            r,
+            "score",
             lambda q, ps: [3.0 if p.startswith("good") else 1.0 for p in ps],
         )
         passages = ["weak text", "good passage", "other text"]
@@ -175,8 +176,9 @@ class TestCrossEncoderReranker:
 
 class TestBM25:
     def test_the_matching_document_ranks_first(self):
-        index = kr.BM25([kr.tokenize("pascal gpu optimization"),
-                          kr.tokenize("unrelated music notes")])
+        index = kr.BM25(
+            [kr.tokenize("pascal gpu optimization"), kr.tokenize("unrelated music notes")]
+        )
         assert index.top(kr.tokenize("pascal gpu"), 1)[0] == 0
 
     def test_an_unmatched_query_scores_zero(self):

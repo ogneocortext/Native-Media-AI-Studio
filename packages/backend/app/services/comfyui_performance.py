@@ -95,9 +95,7 @@ def record_comfyui_run(
     # progress tracking, and preview endpoints. The adapter must pass the
     # real ComfyUI prompt_id from _submit_prompt(), never a hardcoded value.
     if not prompt_id or prompt_id in ("prompt-id", "unknown", "None"):
-        logger.warning(
-            "Rejecting ComfyUI run record with invalid prompt_id: %r", prompt_id
-        )
+        logger.warning("Rejecting ComfyUI run record with invalid prompt_id: %r", prompt_id)
         return ""
 
     run_id = str(uuid.uuid4())

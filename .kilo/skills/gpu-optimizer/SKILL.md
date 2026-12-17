@@ -61,8 +61,10 @@ print(info.name, info.compute_capability, info.is_pascal)
 
 # Apply optimizations (safe without torch)
 report = optimize_for_pascal()
-for w in report.warnings: print(f"WARN: {w}")
-for e in report.errors:   print(f"ERROR: {e}")
+for w in report.warnings:
+    print(f"WARN: {w}")
+for e in report.errors:
+    print(f"ERROR: {e}")
 
 # Full status report
 print(report_gpu_status())

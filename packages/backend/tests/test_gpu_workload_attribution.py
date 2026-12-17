@@ -7,12 +7,12 @@ it. These tests pin the three pure pieces of the fix: the workload
 classifier, the merge that prefers the WDDM counter list, and the
 telemetry compaction rule that keeps a hot low-memory process.
 """
+
 import os
 import sqlite3
 import sys
 
-sys.path.insert(0, os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 
 def _gpu_module():
@@ -87,7 +87,13 @@ def test_merge_telemetry_processes_prefers_human_entries():
     ]
     human = [
         {"pid": 10, "name": "python.exe", "mem_mb": 5200, "util_pct": 97.0, "workload": "comfyui"},
-        {"pid": 11, "name": "llama-server.exe", "mem_mb": 300, "util_pct": None, "workload": "ollama"},
+        {
+            "pid": 11,
+            "name": "llama-server.exe",
+            "mem_mb": 300,
+            "util_pct": None,
+            "workload": "ollama",
+        },
     ]
     merged = gpu.merge_telemetry_processes(snapshot, human)
 
@@ -116,9 +122,7 @@ def test_compaction_keeps_hot_low_memory_process(tmp_path, monkeypatch):
         {"pid": 3, "used_mb": None, "util_pct": 2.0, "name": "warm", "kind": "compute"},
         {"pid": 4, "used_mb": 4000, "util_pct": None, "name": "big", "kind": "compute"},
     ]
-    row_id = database.log_gpu_telemetry(
-        {"available": True, "name": "GPU"}, processes=procs
-    )
+    row_id = database.log_gpu_telemetry({"available": True, "name": "GPU"}, processes=procs)
     assert row_id
 
     conn = sqlite3.connect(db_file)

@@ -81,9 +81,7 @@ class RenderRequest(BaseModel):
     )
     demo: bool = Field(default=False, description="use the built-in demo pattern")
     name: str = Field(default="chiptune", description="output file stem")
-    system: str = Field(
-        default="file", description="preset name, or 'all' for every system"
-    )
+    system: str = Field(default="file", description="preset name, or 'all' for every system")
     core: str | None = Field(
         default=None, description="render core: 'behavioral' (default), 'nuked-opn2' (experimental)"
     )
@@ -101,8 +99,7 @@ async def list_systems() -> dict[str, Any]:
     chip = _load()
     return {
         "systems": [
-            {"name": k, "label": v["label"],
-             "voices": len(v["channels"])}
+            {"name": k, "label": v["label"], "voices": len(v["channels"])}
             for k, v in chip.SYSTEMS.items()
         ]
     }
@@ -183,17 +180,18 @@ async def render_pattern(req: RenderRequest) -> dict[str, Any]:
                 roll_path = out_dir / f"{name}-{sysname}.roll.png"
                 chip.render_roll(pat, sysname, roll_path)
                 metrics = chip.pattern_report(pat, sysname)
-                results.append({
-                    "system": sysname,
-                    "roll": _out_rel(roll_path),
-                    "metrics": _jsonable(metrics),
-                })
+                results.append(
+                    {
+                        "system": sysname,
+                        "roll": _out_rel(roll_path),
+                        "metrics": _jsonable(metrics),
+                    }
+                )
                 continue
 
             pcm, sr = chip.render(pat, system_name=sysname, core=req.core)
             pcm, loud_info = chip.normalize_loudness(pcm, sr, req.loudness)
-            suffix = "" if sysname == pat.system and req.system != "all" \
-                else f"-{sysname}"
+            suffix = "" if sysname == pat.system and req.system != "all" else f"-{sysname}"
             wav_path = out_dir / f"{name}{suffix}.wav"
             chip.write_wav(wav_path, pcm, sr)
             roll_path = wav_path.with_suffix(".roll.png")
@@ -228,20 +226,21 @@ async def render_pattern(req: RenderRequest) -> dict[str, Any]:
             wav_path.with_suffix(".render.json").write_text(
                 json.dumps(_jsonable(record), indent=2), encoding="utf-8"
             )
-            results.append({
-                "system": sysname,
-                "wav": _out_rel(wav_path),
-                "roll": _out_rel(roll_path),
-                "record": _out_rel(wav_path.with_suffix(".render.json")),
-                "loudnorm": _jsonable(loud_info),
-                "metrics": _jsonable(chip.pattern_report(pat, sysname)),
-                "signal": _jsonable(chip.signal_report(pcm, sr)),
-            })
+            results.append(
+                {
+                    "system": sysname,
+                    "wav": _out_rel(wav_path),
+                    "roll": _out_rel(roll_path),
+                    "record": _out_rel(wav_path.with_suffix(".render.json")),
+                    "loudnorm": _jsonable(loud_info),
+                    "metrics": _jsonable(chip.pattern_report(pat, sysname)),
+                    "signal": _jsonable(chip.signal_report(pcm, sr)),
+                }
+            )
         except Exception as e:  # noqa: BLE001 — per-system isolation
             errors.append({"system": sysname, "error": str(e)})
 
-    return {"name": name, "preview": req.preview,
-            "results": results, "errors": errors}
+    return {"name": name, "preview": req.preview, "results": results, "errors": errors}
 
 
 # --- Pattern library: .chip sources as project data (T-MUS-06 seam) -------
@@ -261,11 +260,12 @@ def _pattern_path(name: str) -> Path:
 async def list_patterns() -> dict[str, Any]:
     if not PATTERNS_DIR.exists():
         return {"patterns": []}
-    return {"patterns": [
-        {"name": p.stem, "size": p.stat().st_size,
-         "modified": p.stat().st_mtime}
-        for p in sorted(PATTERNS_DIR.glob("*.chip"))
-    ]}
+    return {
+        "patterns": [
+            {"name": p.stem, "size": p.stat().st_size, "modified": p.stat().st_mtime}
+            for p in sorted(PATTERNS_DIR.glob("*.chip"))
+        ]
+    }
 
 
 @router.get("/patterns/{name}")

@@ -39,9 +39,7 @@ def _require_transition(from_state: str, to_state: str, scene: dict[str, Any]) -
         return
     scene_id = _scene_id(scene)
     where = f" for scene {scene_id!r}" if scene_id else ""
-    raise ValueError(
-        f"illegal panel transition{where}: {from_state!r} -> {to_state!r}"
-    )
+    raise ValueError(f"illegal panel transition{where}: {from_state!r} -> {to_state!r}")
 
 
 def _clean_text(value: Any) -> str:
@@ -79,9 +77,7 @@ def mark_generated(scene: dict[str, Any], image_ref: str) -> dict[str, Any]:
     return generated
 
 
-def apply_verdict(
-    scene: dict[str, Any], *, accepted: bool, reason: str | None
-) -> dict[str, Any]:
+def apply_verdict(scene: dict[str, Any], *, accepted: bool, reason: str | None) -> dict[str, Any]:
     """Return a copy of ``scene`` moved to ``accepted`` or ``rejected``.
 
     A rejection without a reason is not data and raises ``ValueError``.

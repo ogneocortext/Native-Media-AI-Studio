@@ -17,9 +17,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 
 def _load():
-    spec = importlib.util.spec_from_file_location(
-        "kb_eval", ROOT / "tools" / "kb-eval.py"
-    )
+    spec = importlib.util.spec_from_file_location("kb_eval", ROOT / "tools" / "kb-eval.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -48,9 +46,11 @@ class TestTokenize:
 
 class TestBM25:
     def test_ranks_the_document_containing_the_query_first(self):
-        docs = [ev.tokenize("pascal gpu optimization tuning"),
-                ev.tokenize("unrelated text about music"),
-                ev.tokenize("gpu pascal kernels")]
+        docs = [
+            ev.tokenize("pascal gpu optimization tuning"),
+            ev.tokenize("unrelated text about music"),
+            ev.tokenize("gpu pascal kernels"),
+        ]
         index = ev.BM25(docs)
         top = index.top(ev.tokenize("pascal gpu"), 2)
         assert top[0] in (0, 2)
@@ -63,8 +63,7 @@ class TestBM25:
 
     def test_rare_terms_count_for_more(self):
         rare = ev.tokenize("zzzuniqueterm")
-        docs = [ev.tokenize("a b c d e f g " + "zzzuniqueterm"),
-                ev.tokenize("a b c d e f g h i j")]
+        docs = [ev.tokenize("a b c d e f g " + "zzzuniqueterm"), ev.tokenize("a b c d e f g h i j")]
         index = ev.BM25(docs)
         scores = index.scores(rare)
         assert scores[0] > scores[1]
@@ -85,8 +84,7 @@ class TestSquash:
 
 class TestNgram:
     def test_takes_the_leading_words(self):
-        assert ev._ngram("one two three four five six seven") == \
-            "one two three four five six"
+        assert ev._ngram("one two three four five six seven") == "one two three four five six"
 
     def test_shorter_sentences_are_returned_whole(self):
         assert ev._ngram("one two") == "one two"
@@ -102,10 +100,8 @@ class TestProbes:
         rare_a = "pascal gpu optimization tuning photorealistic subsurface"
         rare_b = "quick brown fox lazy dog jumps over renders"
         return [
-            {"name": "a.md", "title": "A", "body":
-             f"The model guide for {rare_a}. " * 12},
-            {"name": "b.md", "title": "B", "body":
-             f"The model guide for {rare_b}. " * 12},
+            {"name": "a.md", "title": "A", "body": f"The model guide for {rare_a}. " * 12},
+            {"name": "b.md", "title": "B", "body": f"The model guide for {rare_b}. " * 12},
         ]
 
     def test_probes_are_built(self):
@@ -142,8 +138,14 @@ class TestProbes:
 class TestScoring:
     def test_answer_hit_requires_the_term(self):
         rows = ev._score(
-            {"doc": "d"}, [0], "the quick brown fox", __import__("re")
-            .compile(r"\bfox\b"), "quick brown", [{"doc": "d"}], "d")
+            {"doc": "d"},
+            [0],
+            "the quick brown fox",
+            __import__("re").compile(r"\bfox\b"),
+            "quick brown",
+            [{"doc": "d"}],
+            "d",
+        )
         assert rows["answer_hit"] is True
         assert rows["passage_hit"] is True
         assert rows["doc_rank"] == 1
@@ -152,22 +154,37 @@ class TestScoring:
         """The library is hard-wrapped; a phrase split across lines still
         counts as present."""
         rows = ev._score(
-            {"doc": "d"}, [0], "the quick brown\nfox jumps over",
-            __import__("re").compile(r"\bfox\b"), "quick brown fox jumps",
-            [{"doc": "d"}], "d")
+            {"doc": "d"},
+            [0],
+            "the quick brown\nfox jumps over",
+            __import__("re").compile(r"\bfox\b"),
+            "quick brown fox jumps",
+            [{"doc": "d"}],
+            "d",
+        )
         assert rows["passage_hit"] is True
 
     def test_a_missing_answer_scores_zero(self):
         rows = ev._score(
-            {"doc": "d"}, [0], "completely other text",
-            __import__("re").compile(r"\bfox\b"), "quick brown",
-            [{"doc": "d"}], "d")
+            {"doc": "d"},
+            [0],
+            "completely other text",
+            __import__("re").compile(r"\bfox\b"),
+            "quick brown",
+            [{"doc": "d"}],
+            "d",
+        )
         assert rows["answer_hit"] is False
         assert rows["passage_hit"] is False
 
     def test_gold_document_rank_is_reported(self):
         rows = ev._score(
-            {"doc": "d"}, [0, 1], "text",
-            __import__("re").compile(r"\bfox\b"), "",
-            [{"doc": "other"}, {"doc": "d"}], "d")
+            {"doc": "d"},
+            [0, 1],
+            "text",
+            __import__("re").compile(r"\bfox\b"),
+            "",
+            [{"doc": "other"}, {"doc": "d"}],
+            "d",
+        )
         assert rows["doc_rank"] == 2

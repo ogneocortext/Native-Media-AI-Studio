@@ -392,11 +392,7 @@ def _true_peak_limit(samples: np.ndarray, sample_rate: int, ceiling_dbtp: float)
         return samples
     ceiling = _db_to_linear(ceiling_dbtp)
     n = len(samples)
-    frame_peak = (
-        np.max(np.abs(samples), axis=1)
-        if samples.ndim == 2
-        else np.abs(samples)
-    )
+    frame_peak = np.max(np.abs(samples), axis=1) if samples.ndim == 2 else np.abs(samples)
     # Peak-hold envelope: the max over a +/- RELEASE_SEC/2 window. Offline
     # mastering permits the centered (lookahead) window, so gain is already
     # reduced when a peak arrives instead of chasing it.
@@ -803,9 +799,7 @@ async def master_file(
         ceiling_attempts += 1
         overage_db = after_tp - ceiling_dbtp + CEILING_MARGIN_DB
         tuned = (tuned * _db_to_linear(-overage_db)).astype(np.float32)
-        if not await _encode_audio(
-            Pcm(samples=tuned, sample_rate=pcm.sample_rate), out_path
-        ):
+        if not await _encode_audio(Pcm(samples=tuned, sample_rate=pcm.sample_rate), out_path):
             break
         after = await measure_loudness(out_path)
 
@@ -827,8 +821,7 @@ async def master_file(
             )
         else:
             qc_warnings.append(
-                f"true peak {after_tp:.1f} dBTP exceeds ceiling "
-                f"{ceiling_dbtp:.1f} dBTP"
+                f"true peak {after_tp:.1f} dBTP exceeds ceiling {ceiling_dbtp:.1f} dBTP"
             )
     artifact_pcm = await _decode_audio(out_path)
     true_peak_estimate = (
@@ -846,9 +839,7 @@ async def master_file(
     applied = {
         "gain_db": round(applied_gain_db, 2),
         "true_peak_estimate_dbtp": (
-            round(true_peak_estimate, 2)
-            if true_peak_estimate is not None
-            else None
+            round(true_peak_estimate, 2) if true_peak_estimate is not None else None
         ),
         "ceiling_compliance_attempts": ceiling_attempts,
         "gain_trim_db": round(trim_db, 2),

@@ -86,14 +86,16 @@ host = host.replace(
       ease: 'none',
       onUpdate: function() { applyFrame(this.time()); }
     });
-    window.__timelines['built-this-from-a-dream'] = tl;"""
+    window.__timelines['built-this-from-a-dream'] = tl;""",
 )
 
 pathlib.Path(os.path.join(BASE, "index.html")).write_text(host, encoding="utf-8")
 print("Fixed root host index.html")
 
 # Remove camera shake from root overlays
-overlays = pathlib.Path(os.path.join(BASE, "compositions", "overlays.html")).read_text(encoding="utf-8")
+overlays = pathlib.Path(os.path.join(BASE, "compositions", "overlays.html")).read_text(
+    encoding="utf-8"
+)
 
 # The root overlays shouldn't have camera shake - host owns it
 overlays = overlays.replace(
@@ -148,10 +150,12 @@ overlays = overlays.replace(
         flash.style.opacity = 0.65 + energy * 0.35;
         setTimeout(() => { flash.style.opacity = 0; }, 110);
       }
-    }"""
+    }""",
 )
 
-pathlib.Path(os.path.join(BASE, "compositions", "overlays.html")).write_text(overlays, encoding="utf-8")
+pathlib.Path(os.path.join(BASE, "compositions", "overlays.html")).write_text(
+    overlays, encoding="utf-8"
+)
 print("Fixed root overlays.html")
 
 # ─── v3 project ──────────────────────────────────────────────────────────────
@@ -256,14 +260,16 @@ v3_host = v3_host.replace(
       ease: 'none',
       onUpdate: function() { applyFrame(this.time()); }
     });
-    window.__timelines['built-this-from-a-dream'] = tl;"""
+    window.__timelines['built-this-from-a-dream'] = tl;""",
 )
 
 pathlib.Path(os.path.join(V3_BASE, "index.html")).write_text(v3_host, encoding="utf-8")
 print("Fixed v3 host index.html")
 
 # Fix v3 overlays to manage color state
-v3_overlays = pathlib.Path(os.path.join(V3_BASE, "compositions", "overlays.html")).read_text(encoding="utf-8")
+v3_overlays = pathlib.Path(os.path.join(V3_BASE, "compositions", "overlays.html")).read_text(
+    encoding="utf-8"
+)
 
 v3_overlays = v3_overlays.replace(
     """    const DATA = window.DATA;
@@ -333,10 +339,12 @@ v3_overlays = v3_overlays.replace(
         flash.style.opacity = 0.65 + energy * 0.35;
         setTimeout(() => { flash.style.opacity = 0; }, 110);
       }
-    }"""
+    }""",
 )
 
-pathlib.Path(os.path.join(V3_BASE, "compositions", "overlays.html")).write_text(v3_overlays, encoding="utf-8")
+pathlib.Path(os.path.join(V3_BASE, "compositions", "overlays.html")).write_text(
+    v3_overlays, encoding="utf-8"
+)
 print("Fixed v3 overlays.html")
 
 # Fix v3 orb to use liveColors
@@ -386,41 +394,45 @@ v3_orb = v3_orb.replace(
       const energy = getEnergy(t);
       const beatHit = nextBeat(t, 0.14);
       const section = currentSection(t);
-      const colors = window.COLOR_STATE.liveColors || (SECTION_COLORS[section] || SECTION_COLORS.intro);"""
+      const colors = window.COLOR_STATE.liveColors || (SECTION_COLORS[section] || SECTION_COLORS.intro);""",
 )
 
 # Also fix the color usage in v3 orb to use liveColors
 v3_orb = v3_orb.replace(
     "      orb.style.background = 'radial-gradient(circle at 35% 30%, ' + colors.orb + ', transparent 70%)';",
-    "      orb.style.background = 'radial-gradient(circle at 35% 30%, ' + colors.orb + ', transparent 70%)';"
+    "      orb.style.background = 'radial-gradient(circle at 35% 30%, ' + colors.orb + ', transparent 70%)';",
 )
 v3_orb = v3_orb.replace(
     "      orbTrail.style.background = 'radial-gradient(circle at 35% 30%, ' + colors.orb + ', transparent 65%)';",
-    "      orbTrail.style.background = 'radial-gradient(circle at 35% 30%, ' + colors.orb + ', transparent 65%)';"
+    "      orbTrail.style.background = 'radial-gradient(circle at 35% 30%, ' + colors.orb + ', transparent 65%)';",
 )
 v3_orb = v3_orb.replace(
     "      orbRing.style.borderColor = colors.ring;",
-    "      orbRing.style.borderColor = colors.ring;"
+    "      orbRing.style.borderColor = colors.ring;",
 )
 v3_orb = v3_orb.replace(
     "      orbRing.style.boxShadow = '0 0 40px ' + colors.ring + ', inset 0 0 40px ' + colors.ring;",
-    "      orbRing.style.boxShadow = '0 0 40px ' + colors.ring + ', inset 0 0 40px ' + colors.ring;"
+    "      orbRing.style.boxShadow = '0 0 40px ' + colors.ring + ', inset 0 0 40px ' + colors.ring;",
 )
 
 pathlib.Path(os.path.join(V3_BASE, "compositions", "orb.html")).write_text(v3_orb, encoding="utf-8")
 print("Fixed v3 orb.html")
 
 # Fix v3 spectrum to use liveColors
-v3_spectrum = pathlib.Path(os.path.join(V3_BASE, "compositions", "spectrum.html")).read_text(encoding="utf-8")
+v3_spectrum = pathlib.Path(os.path.join(V3_BASE, "compositions", "spectrum.html")).read_text(
+    encoding="utf-8"
+)
 
 v3_spectrum = v3_spectrum.replace(
     """      const section = currentSection(t);
       const colors = SECTION_COLORS[section] || SECTION_COLORS.intro;""",
     """      const section = currentSection(t);
-      const colors = window.COLOR_STATE.liveColors || (SECTION_COLORS[section] || SECTION_COLORS.intro);"""
+      const colors = window.COLOR_STATE.liveColors || (SECTION_COLORS[section] || SECTION_COLORS.intro);""",
 )
 
-pathlib.Path(os.path.join(V3_BASE, "compositions", "spectrum.html")).write_text(v3_spectrum, encoding="utf-8")
+pathlib.Path(os.path.join(V3_BASE, "compositions", "spectrum.html")).write_text(
+    v3_spectrum, encoding="utf-8"
+)
 print("Fixed v3 spectrum.html")
 
 print("All fixes applied!")

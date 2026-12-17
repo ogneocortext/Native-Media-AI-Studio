@@ -4,11 +4,14 @@ Uses the authored concept.json narrative arc as the primary beat structure,
 then assigns lyric lines into acts by time overlap. This avoids the
 single-section-tag problem in the raw lyrics.
 """
+
 import json
 from collections import defaultdict
 from pathlib import Path
 
-ROOT = Path(r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\projects/hyperframes-built-this-from-a-dream")
+ROOT = Path(
+    r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\projects/hyperframes-built-this-from-a-dream"
+)
 
 with open(ROOT / "lyrics.json", encoding="utf-8") as f:
     lyrics = json.load(f)["lyrics"]
@@ -48,28 +51,35 @@ for i, act in enumerate(arc):
     hook = ""
     if lines:
         # Longest non-bracket line under 90 chars.
-        candidates = [line.get("text", "").strip() for line in lines if not line.get("text", "").strip().startswith("[") and len(line.get("text", "").strip()) < 90]
+        candidates = [
+            line.get("text", "").strip()
+            for line in lines
+            if not line.get("text", "").strip().startswith("[")
+            and len(line.get("text", "").strip()) < 90
+        ]
         hook = max(candidates, key=len) if candidates else (lines[0].get("text", "") or "")
     else:
         # Use the lyric hook from concept if no lines match.
         hook = act.get("lyric_hooks", [""])[0]
 
-    beats.append({
-        "id": f"act-{i + 1}",
-        "index": i,
-        "act": i + 1,
-        "actTitle": f"{['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][min(i, 11)]}. {act['title']}",
-        "section": act["motif"].upper(),
-        "start": start,
-        "end": end,
-        "rawMood": 0.35 + 0.5 * (i / max(1, len(arc) - 1)),
-        "palette": act["palette"],
-        "camera": act["camera"],
-        "motif": act["motif"],
-        "hook": hook,
-        "lineCount": len(lines),
-        "cinematic": act["cinematic"],
-    })
+    beats.append(
+        {
+            "id": f"act-{i + 1}",
+            "index": i,
+            "act": i + 1,
+            "actTitle": f"{['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][min(i, 11)]}. {act['title']}",
+            "section": act["motif"].upper(),
+            "start": start,
+            "end": end,
+            "rawMood": 0.35 + 0.5 * (i / max(1, len(arc) - 1)),
+            "palette": act["palette"],
+            "camera": act["camera"],
+            "motif": act["motif"],
+            "hook": hook,
+            "lineCount": len(lines),
+            "cinematic": act["cinematic"],
+        }
+    )
 
 # Contrast-stretch moods.
 raw_moods = [b["rawMood"] for b in beats]
@@ -93,4 +103,6 @@ with open(out_path, "w", encoding="utf-8") as f:
 print(f"Wrote {out_path}")
 print(f"Beats: {len(storyboard['beats'])}")
 for b in storyboard["beats"]:
-    print(f"  Act {b['act']:02d} | {b['actTitle']:<20} | {b['section']:<12} | {b['start']:6.1f}s->{b['end']:6.1f}s | mood={b['mood']:.2f} | lines={b['lineCount']} | hook={b['hook'][:60]}")
+    print(
+        f"  Act {b['act']:02d} | {b['actTitle']:<20} | {b['section']:<12} | {b['start']:6.1f}s->{b['end']:6.1f}s | mood={b['mood']:.2f} | lines={b['lineCount']} | hook={b['hook'][:60]}"
+    )

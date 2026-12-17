@@ -20,6 +20,7 @@ files, so it is worth solving once here rather than per-tool.
 ``git patch-id`` through a pipe deadlocks the reader thread on Windows. Use
 ``git_text_lines`` with an explicit file when the payload is large.
 """
+
 from __future__ import annotations
 
 import subprocess
@@ -41,11 +42,7 @@ def strip_bom(text: str) -> str:
     it is ``"\\ufeff"``. Handle both so the comparison works regardless of which
     decode happened upstream.
     """
-    return (
-        text.replace("\ufeff", "")
-            .replace("\u00ef\u00bb\u00bf", "")
-            .strip()
-    )
+    return text.replace("\ufeff", "").replace("\u00ef\u00bb\u00bf", "").strip()
 
 
 def run_git(*args: str, cwd: Path | str | None = None) -> str:
@@ -54,7 +51,9 @@ def run_git(*args: str, cwd: Path | str | None = None) -> str:
     Decoding is explicit on purpose - see the module docstring.
     """
     res = subprocess.run(
-        ["git", *args], capture_output=True, cwd=cwd,
+        ["git", *args],
+        capture_output=True,
+        cwd=cwd,
     )
     return res.stdout.decode("utf-8", "replace")
 
@@ -79,6 +78,8 @@ def delete_ref(ref: str, cwd: Path | str | None = None) -> tuple[bool, str]:
     is unambiguous and costs about a second for a few hundred refs.
     """
     res = subprocess.run(
-        ["git", "update-ref", "-d", ref], capture_output=True, cwd=cwd,
+        ["git", "update-ref", "-d", ref],
+        capture_output=True,
+        cwd=cwd,
     )
     return res.returncode == 0, res.stderr.decode("utf-8", "replace").strip()

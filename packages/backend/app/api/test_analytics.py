@@ -27,7 +27,9 @@ router = APIRouter(prefix="/api/test-analytics", tags=["test-analytics"])
 
 @router.get("/runs")
 async def list_test_runs(
-    gate_name: str | None = Query(None, description="Filter by gate name (pytest, unit, lint, etc.)"),
+    gate_name: str | None = Query(
+        None, description="Filter by gate name (pytest, unit, lint, etc.)"
+    ),
     limit: int = Query(50, ge=1, le=500, description="Max results"),
     offset: int = Query(0, ge=0, description="Pagination offset"),
     app_version: str | None = Query(None, description="Filter by app version"),
@@ -180,7 +182,9 @@ async def get_version_checkpoint_detail(version: str):
 @router.post("/version-checkpoints")
 async def create_version_checkpoint_endpoint(
     version: str = Query(..., description="Version string (e.g., 2.5.0)"),
-    phase: str = Query(..., description="Phase: planning, development, testing, release, maintenance"),
+    phase: str = Query(
+        ..., description="Phase: planning, development, testing, release, maintenance"
+    ),
     milestone: str | None = Query(None, description="Milestone label (e.g., v2.5-alpha)"),
     description: str | None = Query(None, description="Human-readable description"),
 ):

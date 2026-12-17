@@ -55,8 +55,5 @@ def regression_notice(name: str, elapsed: float) -> str | None:
     sorted_hist = sorted(hist)
     median = sorted_hist[len(sorted_hist) // 2]
     if median > 0 and elapsed > median * 1.5:
-        return (
-            f"  (regression: {elapsed:.1f}s vs {median:.1f}s median "
-            f"over {len(hist)} runs)"
-        )
+        return f"  (regression: {elapsed:.1f}s vs {median:.1f}s median over {len(hist)} runs)"
     return None

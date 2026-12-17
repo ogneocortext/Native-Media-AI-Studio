@@ -5,11 +5,11 @@ callers — agents could list files or fetch one blob at a time, never filter
 the library by tempo/key/energy. These tests cover the query layer the new
 ``POST /api/audio/search`` route and ``search_audio_library`` MCP tool sit on.
 """
+
 import os
 import sys
 
-sys.path.insert(0, os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 
 def _database_module():
@@ -44,9 +44,7 @@ def test_update_syncs_key_column(tmp_path, monkeypatch):
     """estimated_key must land in the dedicated `key` column, not just the blob."""
     database = _with_temp_db(tmp_path, monkeypatch)
 
-    database.update_audio_analysis(
-        "track.mp3", _analysis(128.0, key="E major")
-    )
+    database.update_audio_analysis("track.mp3", _analysis(128.0, key="E major"))
 
     # No by-filename getter exists; query through search instead.
     results = database.search_audio_by_analysis(key="E major")

@@ -39,6 +39,7 @@ try:
     )
 except ImportError:  # pragma: no cover
     import sys as _sys
+
     _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from _kb_links import (  # noqa: E402
         PAGE_TYPES,
@@ -51,8 +52,7 @@ BASE = os.path.join(ROOT, "docs", "knowledge-library")
 TRACKER = os.path.join(BASE, "knowledge-tracker.md")
 INDEX = os.path.join(BASE, "index.md")
 
-CATEGORIES = ["production", "technical", "platform", "creative",
-              "performance", "ai", "research"]
+CATEGORIES = ["production", "technical", "platform", "creative", "performance", "ai", "research"]
 SECTIONS = [
     ("Production Pipeline", "production"),
     ("Technical Implementation", "technical"),
@@ -66,10 +66,22 @@ SKIP = SPECIAL_FILES
 # The core cross-cutting tags, as opposed to the extended vocabulary table.
 # Both are read from tagging-guide.md by documented_tags(); this list is only
 # used to decide which tags must carry a count in index.md's Tags Index.
-CROSS = ["platform-youtube", "platform-unity", "platform-blender",
-         "platform-comfyui", "platform-remotion", "hardware-8gb",
-         "hardware-pascal", "mcp", "testing", "design", "audio",
-         "visualization", "3d", "webgpu"]
+CROSS = [
+    "platform-youtube",
+    "platform-unity",
+    "platform-blender",
+    "platform-comfyui",
+    "platform-remotion",
+    "hardware-8gb",
+    "hardware-pascal",
+    "mcp",
+    "testing",
+    "design",
+    "audio",
+    "visualization",
+    "3d",
+    "webgpu",
+]
 
 # Valid page `type` values (OKF / LLM Wiki convention).
 errors = []
@@ -186,7 +198,7 @@ def check_tracker(docs):
         sname, stag = SECTIONS[sidx]
         count = 0
         m = re.search(r"\((\d+)/(\d+)", lines[start])
-        for line in lines[start + 1:end]:
+        for line in lines[start + 1 : end]:
             if not line.startswith("- "):
                 continue
             count += 1
@@ -250,8 +262,7 @@ def check_index_gaps(docs):
         if slug in known or slug in seen:
             continue
         seen.add(slug)
-        errors.append(f"index.md: entry [[{slug}]] points to a document "
-                      f"that does not exist")
+        errors.append(f"index.md: entry [[{slug}]] points to a document that does not exist")
 
 
 def check_vocabulary(docs):
@@ -289,8 +300,9 @@ def check_dead_vocabulary(docs):
     guide = read(os.path.join(BASE, "tagging-guide.md"))
     for tag in re.findall(r"\|\s*`#([\w-]+)`\s*\|", guide):
         if tag not in in_use:
-            warnings.append(f"tag '#{tag}' is documented in tagging-guide.md but "
-                            "no document uses it")
+            warnings.append(
+                f"tag '#{tag}' is documented in tagging-guide.md but no document uses it"
+            )
 
 
 def check_duplicate_basenames():
@@ -310,9 +322,10 @@ def check_duplicate_basenames():
     """
     try:
         import subprocess
+
         out = subprocess.check_output(
-            ["git", "ls-files", "*.md"], cwd=ROOT,
-            stderr=subprocess.DEVNULL)
+            ["git", "ls-files", "*.md"], cwd=ROOT, stderr=subprocess.DEVNULL
+        )
         tracked = out.decode("utf-8", "replace").split("\n")
     except Exception:
         return  # not a git checkout, or git unavailable: skip quietly
@@ -332,10 +345,13 @@ def check_duplicate_basenames():
             continue
         identical = None
         if len(paths) == 2:
-            identical = (read(os.path.join(ROOT, paths[0].replace("/", os.sep))) ==
-                         read(os.path.join(ROOT, paths[1].replace("/", os.sep))))
+            identical = read(os.path.join(ROOT, paths[0].replace("/", os.sep))) == read(
+                os.path.join(ROOT, paths[1].replace("/", os.sep))
+            )
         kind = "identical copies" if identical else "DIVERGENT copies"
-        warnings.append(f"duplicate basename '{name}' in {len(paths):d} locations ({kind}): {', '.join(paths)}")
+        warnings.append(
+            f"duplicate basename '{name}' in {len(paths):d} locations ({kind}): {', '.join(paths)}"
+        )
 
 
 def check_line_endings(docs, *, fix=False):
@@ -352,8 +368,7 @@ def check_line_endings(docs, *, fix=False):
                 pathlib.Path(path).write_bytes(data.replace(b"\r\n", b"\n"))
                 warnings.append(f"{_name}: fixed CRLF -> LF line endings")
             else:
-                errors.append(f"{_name}: CRLF line endings (repo uses LF); "
-                              "run --fix to convert")
+                errors.append(f"{_name}: CRLF line endings (repo uses LF); run --fix to convert")
 
 
 def check_type_field(docs):
@@ -369,12 +384,12 @@ def check_type_field(docs):
             continue
         m = re.search(r"^type:\s*(\S+)", block, re.MULTILINE)
         if not m:
-            warnings.append(f"{name}: missing `type:` frontmatter field "
-                            f"({', '.join(PAGE_TYPES)})")
+            warnings.append(f"{name}: missing `type:` frontmatter field ({', '.join(PAGE_TYPES)})")
             continue
         if m.group(1) not in PAGE_TYPES:
-            warnings.append(f"{name}: unknown `type:` '{m.group(1)}' "
-                            f"(expected one of {', '.join(PAGE_TYPES)})")
+            warnings.append(
+                f"{name}: unknown `type:` '{m.group(1)}' (expected one of {', '.join(PAGE_TYPES)})"
+            )
 
 
 def extract_links(path):
@@ -421,8 +436,7 @@ def check_links(docs):
         for slug in extract_links(path):
             target = basename_to_doc.get(slug)
             if target is None:
-                warnings.append(f"{name}: dangling wiki-link [[{slug}]] "
-                                f"(no matching document)")
+                warnings.append(f"{name}: dangling wiki-link [[{slug}]] (no matching document)")
             else:
                 inbound[target] += 1
 
@@ -430,8 +444,10 @@ def check_links(docs):
         if name == "index.md":
             continue
         if inbound.get(name, 0) == 0:
-            warnings.append(f"{name}: orphan page (no inbound wiki-links; "
-                            f"add at least one [[link]] from a related doc)")
+            warnings.append(
+                f"{name}: orphan page (no inbound wiki-links; "
+                f"add at least one [[link]] from a related doc)"
+            )
 
 
 def report_all_docs():
@@ -447,9 +463,10 @@ def report_all_docs():
     """
     try:
         import subprocess
+
         out = subprocess.check_output(
-            ["git", "ls-files", "*.md"], cwd=ROOT,
-            stderr=subprocess.DEVNULL)
+            ["git", "ls-files", "*.md"], cwd=ROOT, stderr=subprocess.DEVNULL
+        )
         tracked = [r.strip() for r in out.decode("utf-8", "replace").split("\n") if r.strip()]
     except Exception:
         return []
@@ -496,12 +513,16 @@ def report_all_docs():
 
 def main():
     import argparse
+
     parser = argparse.ArgumentParser(
-        description="Validate knowledge-library frontmatter, tag taxonomy, and doc hygiene.")
-    parser.add_argument("--fix", action="store_true",
-                        help="auto-fix safe issues (CRLF -> LF line endings)")
-    parser.add_argument("--scope", default="library",
-                        help='scope of docs to check: "library" or "all"')
+        description="Validate knowledge-library frontmatter, tag taxonomy, and doc hygiene."
+    )
+    parser.add_argument(
+        "--fix", action="store_true", help="auto-fix safe issues (CRLF -> LF line endings)"
+    )
+    parser.add_argument(
+        "--scope", default="library", help='scope of docs to check: "library" or "all"'
+    )
     args = parser.parse_args()
     docs = collect()
     check_documents(docs)

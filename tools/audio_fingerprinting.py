@@ -26,6 +26,7 @@ FINGERPRINT_DIR.mkdir(parents=True, exist_ok=True)
 @dataclass
 class FingerprintResult:
     """Result of audio fingerprinting."""
+
     audio_file: str
     fingerprint: str
     duration: float
@@ -37,6 +38,7 @@ class FingerprintResult:
 @dataclass
 class DuplicateGroup:
     """Group of duplicate audio files found by fingerprinting."""
+
     group_id: str
     fingerprint_hash: str
     files: list[str]
@@ -93,14 +95,13 @@ class AudioFingerprinter:
             process = await asyncio.create_subprocess_exec(
                 fpcalc,
                 "-json",
-                "-length", "120",
+                "-length",
+                "120",
                 audio_path,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
-            stdout, stderr = await asyncio.wait_for(
-                process.communicate(), timeout=60
-            )
+            stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=60)
 
             if process.returncode != 0:
                 error_msg = stderr.decode("utf-8", errors="replace").strip()
@@ -150,6 +151,7 @@ class AudioFingerprinter:
             return 0.0
 
         import base64
+
         try:
             bin1 = base64.b64decode(fp1)
             bin2 = base64.b64decode(fp2)
@@ -191,13 +193,15 @@ class AudioFingerprinter:
 
         for fp_hash, group in hash_groups.items():
             if len(group) >= 2:
-                duplicates.append(DuplicateGroup(
-                    group_id=fp_hash,
-                    fingerprint_hash=fp_hash,
-                    files=[r.audio_file for r in group],
-                    duration=group[0].duration,
-                    confidence=1.0,
-                ))
+                duplicates.append(
+                    DuplicateGroup(
+                        group_id=fp_hash,
+                        fingerprint_hash=fp_hash,
+                        files=[r.audio_file for r in group],
+                        duration=group[0].duration,
+                        confidence=1.0,
+                    )
+                )
                 processed_hashes.add(fp_hash)
 
         all_fps = [(r.audio_file, r.fingerprint, r.duration) for r in results]
@@ -211,17 +215,17 @@ class AudioFingerprinter:
                     group_files.append(file2)
 
             if len(group_files) > 1:
-                group_hash = hashlib.sha256(
-                    "".join(sorted(group_files)).encode()
-                ).hexdigest()[:16]
+                group_hash = hashlib.sha256("".join(sorted(group_files)).encode()).hexdigest()[:16]
                 if group_hash not in processed_hashes:
-                    duplicates.append(DuplicateGroup(
-                        group_id=group_hash,
-                        fingerprint_hash=group_hash,
-                        files=group_files,
-                        duration=dur1,
-                        confidence=0.9,
-                    ))
+                    duplicates.append(
+                        DuplicateGroup(
+                            group_id=group_hash,
+                            fingerprint_hash=group_hash,
+                            files=group_files,
+                            duration=dur1,
+                            confidence=0.9,
+                        )
+                    )
                     processed_hashes.add(group_hash)
 
         return duplicates

@@ -12,7 +12,12 @@ print(f"CUDA available: {cuda_available()}")
 print(f"Sample rate: {cuda_audio.sample_rate} Hz")
 
 # Load a real track
-audio_path = str(Path(__file__).resolve().parent.parent / "output" / "audio" / "The Architect's Ghost (Synthwave Mix).wav")
+audio_path = str(
+    Path(__file__).resolve().parent.parent
+    / "output"
+    / "audio"
+    / "The Architect's Ghost (Synthwave Mix).wav"
+)
 print(f"\nLoading: {audio_path}")
 
 y, sr = librosa.load(audio_path, sr=22050, mono=True)

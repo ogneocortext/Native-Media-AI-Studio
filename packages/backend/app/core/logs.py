@@ -172,9 +172,7 @@ def _parse_log_line(line: str) -> LogEventRow | None:
 
 # A line that begins a new log entry: either the text ``<ts> | ...`` format
 # or one line of the JSON formatter (``{"timestamp": ...}``).
-_LOG_ENTRY_START_RE = re.compile(
-    r"^(?:\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \| |\{\"timestamp\")"
-)
+_LOG_ENTRY_START_RE = re.compile(r"^(?:\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \| |\{\"timestamp\")")
 
 
 def _join_multiline_log_entries(lines: list[str]) -> list[str]:
@@ -406,9 +404,7 @@ def _cleanup_old_log_events_with_conn(conn: sqlite3.Connection, keep_days: int) 
     ts_iso = datetime.now().isoformat()
     set_log_analytics_last_cleanup(ts_iso, conn=conn)
     if deleted:
-        logger.info(
-            "Cleaned up %d log analytics events older than %d days", deleted, keep_days
-        )
+        logger.info("Cleaned up %d log analytics events older than %d days", deleted, keep_days)
         if deleted >= 1000:
             from .connection import safe_vacuum
 

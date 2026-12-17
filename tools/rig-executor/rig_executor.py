@@ -32,6 +32,7 @@ Usage:
 
 Python 3, standard library only. Ctrl+C stops it.
 """
+
 import argparse
 import base64
 import datetime
@@ -55,8 +56,16 @@ LIST_CAP = 200
 GREP_FILE_CAP = 512 * 1024
 GREP_FILES_CAP = 2000
 GREP_MATCH_CAP = 100
-SKIP_DIRS = {".git", "node_modules", ".kilo", ".agents", "dist", "build",
-             "__pycache__", ".bridge-executor"}
+SKIP_DIRS = {
+    ".git",
+    "node_modules",
+    ".kilo",
+    ".agents",
+    "dist",
+    "build",
+    "__pycache__",
+    ".bridge-executor",
+}
 
 STATE = {}  # root_real, root_norm, token, audit_path
 
@@ -91,6 +100,7 @@ def rel(real):
 
 # ---------------- tools ----------------
 
+
 def tool_list_dir(args):
     real = resolve_inside(args.get("path", "."))
     if real is None:
@@ -101,12 +111,16 @@ def tool_list_dir(args):
     for name in sorted(os.listdir(real))[:LIST_CAP]:
         full = os.path.join(real, name)
         try:
-            out.append({"name": name, "type": "dir" if os.path.isdir(full) else "file",
-                        "size": os.path.getsize(full) if os.path.isfile(full) else None})
+            out.append(
+                {
+                    "name": name,
+                    "type": "dir" if os.path.isdir(full) else "file",
+                    "size": os.path.getsize(full) if os.path.isfile(full) else None,
+                }
+            )
         except OSError:
             out.append({"name": name, "type": "?", "size": None})
-    return {"path": rel(real), "entries": out,
-            "truncated": len(out) >= LIST_CAP}, None
+    return {"path": rel(real), "entries": out, "truncated": len(out) >= LIST_CAP}, None
 
 
 def tool_read_file(args):
@@ -121,8 +135,12 @@ def tool_read_file(args):
     if b"\x00" in head[:4096]:
         return None, "binary file refused"
     text = head.decode("utf-8", "replace")
-    return {"path": rel(real), "bytes_returned": len(head),
-            "truncated": os.path.getsize(real) > len(head), "content": text}, None
+    return {
+        "path": rel(real),
+        "bytes_returned": len(head),
+        "truncated": os.path.getsize(real) > len(head),
+        "content": text,
+    }, None
 
 
 def tool_fetch_file(args):
@@ -139,9 +157,12 @@ def tool_fetch_file(args):
     if size > FETCH_HARD_CAP:
         return None, f"file too large to fetch: {size} bytes (cap {FETCH_HARD_CAP})"
     raw = pathlib.Path(real).read_bytes()
-    return {"path": rel(real), "size": size,
-            "sha256": hashlib.sha256(raw).hexdigest(),
-            "data_base64": base64.b64encode(raw).decode("ascii")}, None
+    return {
+        "path": rel(real),
+        "size": size,
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "data_base64": base64.b64encode(raw).decode("ascii"),
+    }, None
 
 
 def tool_file_info(args):
@@ -151,9 +172,12 @@ def tool_file_info(args):
     if not os.path.exists(real):
         return None, "does not exist"
     st = os.stat(real)
-    return {"path": rel(real), "type": "dir" if os.path.isdir(real) else "file",
-            "size": st.st_size,
-            "modified": datetime.datetime.fromtimestamp(st.st_mtime).isoformat(timespec="seconds")}, None
+    return {
+        "path": rel(real),
+        "type": "dir" if os.path.isdir(real) else "file",
+        "size": st.st_size,
+        "modified": datetime.datetime.fromtimestamp(st.st_mtime).isoformat(timespec="seconds"),
+    }, None
 
 
 def tool_grep(args):
@@ -170,12 +194,13 @@ def tool_grep(args):
     glob = args.get("glob") or "*"
     matches, scanned = [], 0
     walker = [(os.path.dirname(base), [os.path.basename(base)])] if os.path.isfile(base) else None
-    for dirpath, dirnames, filenames in (walker or os.walk(base)):
+    for dirpath, dirnames, filenames in walker or os.walk(base):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
         for fn in filenames:
             if scanned >= GREP_FILES_CAP or len(matches) >= GREP_MATCH_CAP:
                 break
             import fnmatch
+
             if not fnmatch.fnmatch(fn, glob):
                 continue
             full = os.path.join(dirpath, fn)
@@ -188,22 +213,30 @@ def tool_grep(args):
                     continue
                 for i, line in enumerate(raw.decode("utf-8", "replace").splitlines(), 1):
                     if rx.search(line):
-                        matches.append({"file": rel(full), "line": i,
-                                        "text": line.strip()[:300]})
+                        matches.append({"file": rel(full), "line": i, "text": line.strip()[:300]})
                         if len(matches) >= GREP_MATCH_CAP:
                             break
             except OSError:
                 continue
-    return {"pattern": pattern, "files_scanned": scanned,
-            "matches": matches, "truncated": len(matches) >= GREP_MATCH_CAP}, None
+    return {
+        "pattern": pattern,
+        "files_scanned": scanned,
+        "matches": matches,
+        "truncated": len(matches) >= GREP_MATCH_CAP,
+    }, None
 
 
-TOOLS = {"list_dir": tool_list_dir, "read_file": tool_read_file,
-         "fetch_file": tool_fetch_file,
-         "grep": tool_grep, "file_info": tool_file_info}
+TOOLS = {
+    "list_dir": tool_list_dir,
+    "read_file": tool_read_file,
+    "fetch_file": tool_fetch_file,
+    "grep": tool_grep,
+    "file_info": tool_file_info,
+}
 
 
 # ---------------- HTTP ----------------
+
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):  # keep the console clean; the audit log is the record
@@ -225,10 +258,18 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != "/health":
             return self._send(404, {"error": "not found"})
         if not self._authorized():
-            audit({"tool": None, "outcome": "refused", "detail": "health check with bad or missing token"})
+            audit(
+                {
+                    "tool": None,
+                    "outcome": "refused",
+                    "detail": "health check with bad or missing token",
+                }
+            )
             return self._send(401, {"error": "bad or missing token"})
-        self._send(200, {"status": "ok", "root": STATE["root_real"],
-                         "tools": sorted(TOOLS), "read_only": True})
+        self._send(
+            200,
+            {"status": "ok", "root": STATE["root_real"], "tools": sorted(TOOLS), "read_only": True},
+        )
 
     def do_POST(self):
         if self.path != "/call":
@@ -247,8 +288,9 @@ class Handler(BaseHTTPRequestHandler):
         t0 = time.time()
         if tool not in TOOLS:
             audit({"tool": tool, "outcome": "refused", "detail": "unknown tool"})
-            return self._send(400, {"error": f"unknown tool: {tool}. "
-                                            f"Available: {', '.join(sorted(TOOLS))}"})
+            return self._send(
+                400, {"error": f"unknown tool: {tool}. Available: {', '.join(sorted(TOOLS))}"}
+            )
         try:
             result, err = TOOLS[tool](args)
         except Exception as e:
@@ -256,19 +298,34 @@ class Handler(BaseHTTPRequestHandler):
         ms = int((time.time() - t0) * 1000)
         args_log = {k: (str(v)[:200]) for k, v in args.items()}
         if err:
-            audit({"tool": tool, "args": args_log, "outcome": "error",
-                   "detail": err, "ms": ms})
+            audit({"tool": tool, "args": args_log, "outcome": "error", "detail": err, "ms": ms})
             return self._send(200, {"ok": False, "error": err})
-        audit({"tool": tool, "args": args_log, "outcome": "ok",
-               "detail": f"{len(json.dumps(result))} bytes", "ms": ms})
+        audit(
+            {
+                "tool": tool,
+                "args": args_log,
+                "outcome": "ok",
+                "detail": f"{len(json.dumps(result))} bytes",
+                "ms": ms,
+            }
+        )
         self._send(200, {"ok": True, "result": result})
 
 
 def detect_tailnet_ip():
     try:
-        out = subprocess.run(["tailscale", "ip", "-4"], capture_output=True,
-                             text=True, encoding="utf-8", errors="replace",
-                             timeout=10).stdout.strip().splitlines()
+        out = (
+            subprocess.run(
+                ["tailscale", "ip", "-4"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=10,
+            )
+            .stdout.strip()
+            .splitlines()
+        )
         for line in out:
             if line.strip().startswith("100."):
                 return line.strip()
@@ -291,17 +348,22 @@ def main():
     STATE["root_real"] = root_real
     STATE["root_norm"] = os.path.normcase(root_real)
     STATE["token"] = os.environ.get("EXECUTOR_TOKEN") or secrets.token_urlsafe(24)
-    STATE["audit_path"] = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                       "executor-audit.jsonl")
+    STATE["audit_path"] = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "executor-audit.jsonl"
+    )
 
     host = args.host or detect_tailnet_ip()
     if not host:
         host = "127.0.0.1"
-        print("WARNING: no Tailscale IPv4 found - binding to 127.0.0.1 only; "
-              "the bridge will NOT reach this server. Pass --host <tailnet IP>.")
+        print(
+            "WARNING: no Tailscale IPv4 found - binding to 127.0.0.1 only; "
+            "the bridge will NOT reach this server. Pass --host <tailnet IP>."
+        )
 
     server = ThreadingHTTPServer((host, args.port), Handler)
-    audit({"tool": None, "outcome": "startup", "detail": f"root={root_real} bind={host}:{args.port}"})
+    audit(
+        {"tool": None, "outcome": "startup", "detail": f"root={root_real} bind={host}:{args.port}"}
+    )
     print("=" * 64)
     print("BRIDGE EXECUTOR (read-only) is running")
     print(f"  bind:   http://{host}:{args.port}")

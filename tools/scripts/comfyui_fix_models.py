@@ -16,7 +16,9 @@ import os
 import sys
 
 COMFY = r"D:\Backup of Important Data for Windows 11 Upgrade\ComfyUI"
-LEGACY = r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\stable-diffusion"
+LEGACY = (
+    r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\stable-diffusion"
+)
 
 JUNK = [
     os.path.join(COMFY, "models", "checkpoints", "triposr.safetensors"),
@@ -26,8 +28,14 @@ JUNK = [
 # (canonical source, duplicate to replace with hardlink)
 HARDLINK_PAIRS = [
     (
-        os.path.join(COMFY, "models", "diffusion_models", "hunyuan3d-2mini",
-                     "hunyuan3d-dit-v2-mini", "model.fp16.safetensors"),
+        os.path.join(
+            COMFY,
+            "models",
+            "diffusion_models",
+            "hunyuan3d-2mini",
+            "hunyuan3d-dit-v2-mini",
+            "model.fp16.safetensors",
+        ),
         os.path.join(COMFY, "models", "checkpoints", "hunyuan3d-dit-v2-mini.safetensors"),
     ),
     (

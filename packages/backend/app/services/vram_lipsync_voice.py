@@ -27,7 +27,6 @@ logger = logging.getLogger(__name__)
 
 
 class VramLipsyncVoiceMixin:
-
     async def begin_lipsync_generation(self, vram_budget_mb: int = 4096) -> dict[str, Any]:
         """
         Signal that local lip-sync (MuseTalk, D42) is starting.

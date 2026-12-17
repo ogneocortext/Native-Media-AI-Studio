@@ -60,7 +60,9 @@ router = APIRouter(prefix="/api/outputs", tags=["Outputs"])
 async def list_outputs(
     file_type: str | None = Query(None, description="Filter by file type (image, video, audio)"),
     search: str | None = Query(None, description="Search in filename and metadata"),
-    model: str | None = Query(None, description="Filter by generation model (matches metadata.model)"),
+    model: str | None = Query(
+        None, description="Filter by generation model (matches metadata.model)"
+    ),
     date_from: str | None = Query(None, description="Filter by creation date from (ISO format)"),
     date_to: str | None = Query(None, description="Filter by creation date to (ISO format)"),
     limit: int = Query(200, ge=1, le=500, description="Maximum number of results"),
@@ -598,9 +600,7 @@ async def _warm_media_assets(media_path: Path, file_kind: str) -> None:
     """Background thumbnail + metadata warm for watcher-reported media."""
     tasks = [_warm_media_metadata(media_path)]
     if file_kind == "video":
-        tasks.append(
-            _warm_video_thumbnail(media_path, Path(config.output_dir).resolve())
-        )
+        tasks.append(_warm_video_thumbnail(media_path, Path(config.output_dir).resolve()))
     await asyncio.gather(*tasks, return_exceptions=True)
 
 
@@ -661,9 +661,7 @@ async def _warm_media_metadata(media_path: Path) -> None:
         duration = _probe_duration(probe)
         if duration:
             merged["duration_seconds"] = duration
-        has_audio = any(
-            s.get("codec_type") == "audio" for s in probe.get("streams") or []
-        )
+        has_audio = any(s.get("codec_type") == "audio" for s in probe.get("streams") or [])
         if has_audio:
             loudness = await ffmpeg_tools.compute_loudness(str(media_path))
             lufs = loudness.get("integrated_lufs")
@@ -677,6 +675,4 @@ async def _warm_media_metadata(media_path: Path) -> None:
         await asyncio.to_thread(_write_analysis_sidecar, media_path, merged)
         _invalidate_cache()
     except Exception:
-        logger.debug(
-            "watch-event metadata warm failed for %s", media_path, exc_info=True
-        )
+        logger.debug("watch-event metadata warm failed for %s", media_path, exc_info=True)

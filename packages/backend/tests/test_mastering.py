@@ -217,19 +217,28 @@ async def test_master_file_after_true_peak_matches_independent_ebur128(tmp_path,
     src = tmp_path / "tone.m4a"
     await _write_m4a(src, _sine(440, 2.0))
 
-    report = await mastering.master_file(
-        "tone.m4a", target_lufs=-14.0, ceiling_dbtp=-1.0
-    )
+    report = await mastering.master_file("tone.m4a", target_lufs=-14.0, ceiling_dbtp=-1.0)
     assert report.get("error") is None, report.get("error")
     out = Path(report["mastered_path"])
     assert out.exists() and out.stat().st_size > 0
 
     proc = subprocess.run(
         [
-            FFMPEG, "-hide_banner", "-nostats", "-i", str(out),
-            "-af", "ebur128=peak=true", "-f", "null", "-",
+            FFMPEG,
+            "-hide_banner",
+            "-nostats",
+            "-i",
+            str(out),
+            "-af",
+            "ebur128=peak=true",
+            "-f",
+            "null",
+            "-",
         ],
-        capture_output=True, text=True, encoding="utf-8", timeout=120,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=120,
     )
     m = re.search(
         r"True peak:\s*\n\s*Peak:\s*([+-]?\d+(?:\.\d+)?)\s*dBFS",
@@ -271,9 +280,7 @@ async def test_master_file_ceiling_loop_converges_on_hot_input(tmp_path, temp_db
         w.setframerate(sample_rate)
         w.writeframes((stereo * 32767).astype("<i2").tobytes())
 
-    report = await mastering.master_file(
-        "hot_square.wav", target_lufs=-14.0, ceiling_dbtp=-1.0
-    )
+    report = await mastering.master_file("hot_square.wav", target_lufs=-14.0, ceiling_dbtp=-1.0)
     assert report.get("error") is None, report.get("error")
 
     after_tp = report["after"]["true_peak_dbtp"]
@@ -286,9 +293,7 @@ async def test_master_file_ceiling_loop_converges_on_hot_input(tmp_path, temp_db
 
 @requires_ffmpeg
 @pytest.mark.asyncio
-async def test_master_file_ceiling_loop_warns_after_max_attempts(
-    tmp_path, monkeypatch, temp_db
-):
+async def test_master_file_ceiling_loop_warns_after_max_attempts(tmp_path, monkeypatch, temp_db):
     """Pathological case: if the artifact still measures over ceiling after
     MAX_CEILING_PASSES trims, qc_warnings must state the final value and the
     number of attempts — never an over-ceiling file with empty warnings."""
@@ -308,17 +313,11 @@ async def test_master_file_ceiling_loop_warns_after_max_attempts(
 
     monkeypatch.setattr(mastering, "measure_loudness", fake_measure)
 
-    report = await mastering.master_file(
-        "tone.m4a", target_lufs=-14.0, ceiling_dbtp=-1.0
-    )
+    report = await mastering.master_file("tone.m4a", target_lufs=-14.0, ceiling_dbtp=-1.0)
     assert report.get("error") is None, report.get("error")
-    assert report["applied"]["ceiling_compliance_attempts"] == (
-        mastering.MAX_CEILING_PASSES
-    )
+    assert report["applied"]["ceiling_compliance_attempts"] == (mastering.MAX_CEILING_PASSES)
     warnings = report.get("qc_warnings") or []
-    assert any(
-        "still exceeds ceiling" in w and "attempts" in w for w in warnings
-    ), warnings
+    assert any("still exceeds ceiling" in w and "attempts" in w for w in warnings), warnings
 
 
 @requires_ffmpeg
@@ -337,9 +336,7 @@ async def test_master_file_records_provenance(tmp_path, temp_db):
     src = tmp_path / "tone.m4a"
     await _write_m4a(src, _sine(440, 1.0))
 
-    report = await mastering.master_file(
-        "tone.m4a", target_lufs=-14.0, ceiling_dbtp=-1.0
-    )
+    report = await mastering.master_file("tone.m4a", target_lufs=-14.0, ceiling_dbtp=-1.0)
     assert report.get("error") is None, report.get("error")
     out = Path(report["mastered_path"])
 
@@ -347,9 +344,7 @@ async def test_master_file_records_provenance(tmp_path, temp_db):
     assert sidecar.is_file(), "provenance sidecar missing"
     record = _json.loads(sidecar.read_text(encoding="utf-8"))
     assert record["tool"] == "mastering"
-    assert record["source_paths"] and record["source_paths"][0].endswith(
-        "tone.m4a"
-    )
+    assert record["source_paths"] and record["source_paths"][0].endswith("tone.m4a")
     assert "tone.m4a" in record["source_paths"][0]
 
     rows = get_provenance(record["output_path"])

@@ -13,6 +13,7 @@ worse failure than a replacement character.
 Run:  python tools/fix-subprocess-encoding.py [--check]
 Exit 0 = clean or fixed; --check exits 1 without writing if any call needs it.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -105,8 +106,7 @@ def fix_file(path: Path) -> int:
         if first_kw.lineno == node.end_lineno:
             # Single line: splice in place, trailing ", " separates it from the
             # keyword that follows.
-            edits.append((first_kw.lineno - 1, first_kw.col_offset,
-                          new_kw + ", "))
+            edits.append((first_kw.lineno - 1, first_kw.col_offset, new_kw + ", "))
         else:
             # Multi-line: the new line needs its own terminating comma.
             indent = " " * first_kw.col_offset
@@ -137,8 +137,11 @@ def fix_file(path: Path) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--check", action="store_true",
-                    help="report without writing; exit 1 if anything needs fixing")
+    ap.add_argument(
+        "--check",
+        action="store_true",
+        help="report without writing; exit 1 if anything needs fixing",
+    )
     args = ap.parse_args()
 
     total = 0
@@ -148,10 +151,7 @@ def main() -> int:
             tree = ast.parse(read_source(path), filename=str(path))
         except (OSError, UnicodeDecodeError, SyntaxError):
             continue
-        count = sum(
-            1 for n in ast.walk(tree)
-            if isinstance(n, ast.Call) and needs_encoding(n)
-        )
+        count = sum(1 for n in ast.walk(tree) if isinstance(n, ast.Call) and needs_encoding(n))
         if count:
             touched.append((path, count))
             total += count

@@ -69,7 +69,9 @@ def _load_mono(path: str | Path, sr: int | None = 22050) -> tuple[np.ndarray, in
             if sr is not None:
                 cmd += ["-ar", str(sr)]
             cmd += ["-ac", "1", str(tmp)]
-            subprocess.run(cmd, encoding="utf-8", errors="replace", check=True, capture_output=True, text=True)
+            subprocess.run(
+                cmd, encoding="utf-8", errors="replace", check=True, capture_output=True, text=True
+            )
             return librosa.load(str(tmp), sr=sr, mono=True)
         finally:
             try:
@@ -82,6 +84,7 @@ def _load_mono(path: str | Path, sr: int | None = 22050) -> tuple[np.ndarray, in
 # Section detector (onset + energy, beat-snapped)
 # ---------------------------------------------------------------------------
 
+
 def _build_sections(
     duration: float,
     beat_times: list[float],
@@ -91,7 +94,15 @@ def _build_sections(
     sr: int = 22050,
 ) -> list[dict[str, Any]]:
     if duration <= 0 or not beat_times:
-        return [{"type": "full", "start": 0.0, "end": round(duration, 2), "energy": 0.5, "confidence": 0.5}]
+        return [
+            {
+                "type": "full",
+                "start": 0.0,
+                "end": round(duration, 2),
+                "energy": 0.5,
+                "confidence": 0.5,
+            }
+        ]
 
     # Coarse onset-density histogram
     num_bins = max(4, min(24, int(duration / 6)))
@@ -151,7 +162,15 @@ def _build_sections(
 
     energies = list(starmap(_rms_mean, zip(merged, merged[1:], strict=True)))
     if not energies:
-        return [{"type": "full", "start": 0.0, "end": round(duration, 2), "energy": 0.5, "confidence": 0.5}]
+        return [
+            {
+                "type": "full",
+                "start": 0.0,
+                "end": round(duration, 2),
+                "energy": 0.5,
+                "confidence": 0.5,
+            }
+        ]
 
     emin, emax = min(energies), max(energies)
     erange = (emax - emin) or 1.0
@@ -159,8 +178,7 @@ def _build_sections(
     p33 = sorted_e[len(sorted_e) // 3]
     p66 = sorted_e[(len(sorted_e) * 2) // 3]
     onset_dens = [
-        sum(1 for ot in onset_times if s <= ot < e)
-        for s, e in zip(merged, merged[1:], strict=True)
+        sum(1 for ot in onset_times if s <= ot < e) for s, e in zip(merged, merged[1:], strict=True)
     ]
     max_od = max(onset_dens) if onset_dens and max(onset_dens) > 0 else 1
     n = len(merged) - 1
@@ -198,14 +216,22 @@ def _build_sections(
             else:
                 typ = "verse"
                 conf = 0.75
-        ui_energy = round(min(1.0, max(0.05, (norm * 0.7 + 0.3) if typ in ("chorus", "drop") else norm * 0.6 + 0.2)), 3)
-        out.append({
-            "type": typ,
-            "start": round(float(s), 2),
-            "end": round(float(e), 2),
-            "energy": ui_energy,
-            "confidence": round(min(1.0, conf), 2),
-        })
+        ui_energy = round(
+            min(
+                1.0,
+                max(0.05, (norm * 0.7 + 0.3) if typ in ("chorus", "drop") else norm * 0.6 + 0.2),
+            ),
+            3,
+        )
+        out.append(
+            {
+                "type": typ,
+                "start": round(float(s), 2),
+                "end": round(float(e), 2),
+                "energy": ui_energy,
+                "confidence": round(min(1.0, conf), 2),
+            }
+        )
     # Fix overlaps
     for i in range(1, len(out)):
         if out[i]["start"] < out[i - 1]["end"]:
@@ -218,6 +244,7 @@ def _build_sections(
 # ---------------------------------------------------------------------------
 # Agent interpretation
 # ---------------------------------------------------------------------------
+
 
 def _interpret(
     duration: float,
@@ -340,6 +367,7 @@ def _interpret(
 # Public API
 # ---------------------------------------------------------------------------
 
+
 def profile_for_file(path: str | Path, sr: int | None = 22050) -> dict[str, Any]:
     """Run a full agent profile on *path* and return a JSON-safe dict."""
     p = Path(path)
@@ -382,9 +410,7 @@ def profile_for_file(path: str | Path, sr: int | None = 22050) -> dict[str, Any]
     # dominant-pitch-class track analyze.py emits, so both analyzers stay
     # interchangeable for per-frame palette shifts.
     chroma_frame_sec = 0.5
-    chroma_times = librosa.frames_to_time(
-        np.arange(chroma.shape[1]), sr=sr, hop_length=512
-    )
+    chroma_times = librosa.frames_to_time(np.arange(chroma.shape[1]), sr=sr, hop_length=512)
     chroma_edges = np.arange(0.0, dur + chroma_frame_sec, chroma_frame_sec)
     pc_frames: list[int] = []
     conf_frames: list[float] = []
@@ -455,8 +481,18 @@ def profile_for_file(path: str | Path, sr: int | None = 22050) -> dict[str, Any]
     sections = _build_sections(dur, beat_times, onset_times, rms, sr=sr)
 
     agent_profile = _interpret(
-        dur, _t(tempo), estimated_key, key_conf, dynamic_range,
-        band_energy, centroid, rolloff, zcr, stereo_corr, beat_times, sections,
+        dur,
+        _t(tempo),
+        estimated_key,
+        key_conf,
+        dynamic_range,
+        band_energy,
+        centroid,
+        rolloff,
+        zcr,
+        stereo_corr,
+        beat_times,
+        sections,
     )
 
     return {
@@ -496,10 +532,13 @@ def describe(path: str | Path, sr: int | None = 22050) -> str:
 
 def main() -> None:
     import argparse
+
     parser = argparse.ArgumentParser(description="Generate an agent-facing audio profile.")
     parser.add_argument("path", help="Audio file path")
     parser.add_argument("--sr", type=int, default=22050, help="Target sample rate (default 22050)")
-    parser.add_argument("--text", action="store_true", help="Print only the plain-language description")
+    parser.add_argument(
+        "--text", action="store_true", help="Print only the plain-language description"
+    )
     args = parser.parse_args()
 
     if args.text:

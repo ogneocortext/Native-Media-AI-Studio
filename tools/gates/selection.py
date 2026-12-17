@@ -4,7 +4,6 @@ Decides which gates are relevant to a set of changed file names, and
 selects gates from the table according to --only / --e2e / --group flags.
 """
 
-
 from .gates import ROOT, Gate
 
 
@@ -22,7 +21,10 @@ def changed_from_git() -> set[str] | None:
     try:
         out = subprocess.run(
             ["git", "diff", "--name-only", "@{upstream}..HEAD"],
-            cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8",
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
             timeout=15,
         )
     except (OSError, subprocess.TimeoutExpired):
@@ -56,16 +58,35 @@ def gate_relevant(gate: Gate, changed: set[str]) -> bool:
         and not f.startswith("packages/frontend/tests/")
         for f in changed
     )
-    backend_app = any(f.startswith("packages/backend/app/") and f.endswith(".py")
-                      for f in changed)
+    backend_app = any(f.startswith("packages/backend/app/") and f.endswith(".py") for f in changed)
     backend_any = any(f.startswith("packages/backend/") for f in changed)
     tools_py = any(f.startswith("tools/") and f.endswith(".py") for f in changed)
     tools_tests = any(f.startswith("tools/tests/") for f in changed)
     docs_any = any(f.startswith("docs/") or f == "AGENTS.md" for f in changed)
     text_any = any(
-        f.lower().endswith((".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py",
-                            ".md", ".json", ".yaml", ".yml", ".toml", ".ps1",
-                            ".sh", ".css", ".html", ".txt", ".cfg", ".ini"))
+        f.lower().endswith(
+            (
+                ".ts",
+                ".tsx",
+                ".js",
+                ".jsx",
+                ".mjs",
+                ".cjs",
+                ".py",
+                ".md",
+                ".json",
+                ".yaml",
+                ".yml",
+                ".toml",
+                ".ps1",
+                ".sh",
+                ".css",
+                ".html",
+                ".txt",
+                ".cfg",
+                ".ini",
+            )
+        )
         for f in changed
     )
     config_any = any(f.startswith("config/") for f in changed)
@@ -76,11 +97,21 @@ def gate_relevant(gate: Gate, changed: set[str]) -> bool:
         # docs gate itself is relevant when any text/code/config/docs file
         # changed.
         is_relevant = text_any or docs_any or config_any
-        reason = "relevant to text/docs/config changes" if is_relevant else "no text/docs/config files changed"
+        reason = (
+            "relevant to text/docs/config changes"
+            if is_relevant
+            else "no text/docs/config files changed"
+        )
         return is_relevant, reason
     if name == "ruff":
         # Python lint: relevant whenever a Python file changed (backend or
         # tools; frontend has no .py).
+        is_relevant = py_changed
+        reason = "relevant to Python file changes" if is_relevant else "no Python files changed"
+        return is_relevant, reason
+    if name == "ruff_format":
+        # Python formatting: relevant whenever a Python file changed
+        # (backend or tools; frontend has no .py).
         is_relevant = py_changed
         reason = "relevant to Python file changes" if is_relevant else "no Python files changed"
         return is_relevant, reason
@@ -89,16 +120,20 @@ def gate_relevant(gate: Gate, changed: set[str]) -> bool:
         reason = "relevant to backend app changes" if is_relevant else "no backend app changes"
         return is_relevant, reason
     if name == "routes":
-        is_relevant = any(f.startswith("packages/backend/app/api/") and f.endswith(".py")
-                          for f in changed)
+        is_relevant = any(
+            f.startswith("packages/backend/app/api/") and f.endswith(".py") for f in changed
+        )
         reason = "relevant to backend API changes" if is_relevant else "no backend API changes"
         return is_relevant, reason
     if name == "glsl":
         # GLSL compile-check: relevant when frontend shader source changes
         # (new/modified embedded GLSL) or the checker itself changes.
-        is_relevant = (ts_changed and frontend_src) or \
-            any(f == "tools/check-glsl-compile.py" for f in changed)
-        reason = "relevant to frontend shader changes" if is_relevant else "no frontend shader changes"
+        is_relevant = (ts_changed and frontend_src) or any(
+            f == "tools/check-glsl-compile.py" for f in changed
+        )
+        reason = (
+            "relevant to frontend shader changes" if is_relevant else "no frontend shader changes"
+        )
         return is_relevant, reason
     if name == "pytest":
         is_relevant = backend_any
@@ -110,7 +145,11 @@ def gate_relevant(gate: Gate, changed: set[str]) -> bool:
         return is_relevant, reason
     if name in ("type", "lint"):
         is_relevant = ts_changed and frontend_src
-        reason = "relevant to frontend TypeScript changes" if is_relevant else "no frontend TypeScript changes"
+        reason = (
+            "relevant to frontend TypeScript changes"
+            if is_relevant
+            else "no frontend TypeScript changes"
+        )
         return is_relevant, reason
     if name == "unit":
         is_relevant = ts_changed and (frontend_src or frontend_test or frontend_root)
@@ -118,11 +157,15 @@ def gate_relevant(gate: Gate, changed: set[str]) -> bool:
         return is_relevant, reason
     if name == "build":
         is_relevant = frontend_src or frontend_root
-        reason = "relevant to frontend source changes" if is_relevant else "no frontend source changes"
+        reason = (
+            "relevant to frontend source changes" if is_relevant else "no frontend source changes"
+        )
         return is_relevant, reason
     if name == "e2e":
         is_relevant = frontend_src
-        reason = "relevant to frontend source changes" if is_relevant else "no frontend source changes"
+        reason = (
+            "relevant to frontend source changes" if is_relevant else "no frontend source changes"
+        )
         return is_relevant, reason
     return True, "gate not specifically scoped"
 
@@ -146,24 +189,43 @@ def _filter_relevant_files(gate: Gate, files: set[str]) -> set[str]:
     frontend_src = {f for f in files if f.startswith("packages/frontend/src/")}
     frontend_test = {f for f in files if f.startswith("packages/frontend/tests/")}
     frontend_root = {
-        f for f in files
+        f
+        for f in files
         if f.startswith("packages/frontend/")
         and not f.startswith("packages/frontend/src/")
         and not f.startswith("packages/frontend/tests/")
     }
-    backend_app = {
-        f for f in files
-        if f.startswith("packages/backend/app/") and f.endswith(".py")
-    }
+    backend_app = {f for f in files if f.startswith("packages/backend/app/") and f.endswith(".py")}
     backend_any = {f for f in files if f.startswith("packages/backend/")}
     tools_py = {f for f in files if f.startswith("tools/") and f.endswith(".py")}
     tools_tests = {f for f in files if f.startswith("tools/tests/")}
     docs_files = {f for f in files if f.startswith("docs/") or f == "AGENTS.md"}
     text_files = {
-        f for f in files
-        if f.lower().endswith((".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py",
-                               ".md", ".json", ".yaml", ".yml", ".toml", ".ps1",
-                               ".sh", ".css", ".html", ".txt", ".cfg", ".ini"))
+        f
+        for f in files
+        if f.lower().endswith(
+            (
+                ".ts",
+                ".tsx",
+                ".js",
+                ".jsx",
+                ".mjs",
+                ".cjs",
+                ".py",
+                ".md",
+                ".json",
+                ".yaml",
+                ".yml",
+                ".toml",
+                ".ps1",
+                ".sh",
+                ".css",
+                ".html",
+                ".txt",
+                ".cfg",
+                ".ini",
+            )
+        )
     }
     config_files = {f for f in files if f.startswith("config/")}
 
@@ -175,8 +237,7 @@ def _filter_relevant_files(gate: Gate, files: set[str]) -> set[str]:
     if name == "arch":
         return backend_app
     if name == "routes":
-        return {f for f in files
-                if f.startswith("packages/backend/app/api/") and f.endswith(".py")}
+        return {f for f in files if f.startswith("packages/backend/app/api/") and f.endswith(".py")}
     if name == "glsl":
         return ts_files & frontend_src
     if name == "pytest":
@@ -242,7 +303,10 @@ def gate_all_relevant_files(gate: Gate) -> set[str]:
     try:
         out = subprocess.run(
             ["git", "ls-files"],
-            cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8",
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
             timeout=30,
         )
     except (OSError, subprocess.TimeoutExpired):
@@ -253,8 +317,9 @@ def gate_all_relevant_files(gate: Gate) -> set[str]:
     return _existing(_filter_relevant_files(gate, all_files))
 
 
-def select_gates(all_gates: list[Gate], only: list[str] | None,
-                 *, include_e2e: bool = False) -> list[Gate]:
+def select_gates(
+    all_gates: list[Gate], only: list[str] | None, *, include_e2e: bool = False
+) -> list[Gate]:
     """The gates to run, applying --only and the opt-in rule.
 
     A name matches by exact equality or as a substring, so ``--only py`` runs
@@ -265,11 +330,9 @@ def select_gates(all_gates: list[Gate], only: list[str] | None,
     naming it is itself the opt-in, so ``--only e2e`` runs the browser suite
     instead of silently selecting nothing.
     """
+
     def matches(gate: Gate, names: list[str]) -> bool:
-        return any(
-            n.lower() == gate.name.lower() or n.lower() in gate.name.lower()
-            for n in names
-        )
+        return any(n.lower() == gate.name.lower() or n.lower() in gate.name.lower() for n in names)
 
     selected = []
     for g in all_gates:

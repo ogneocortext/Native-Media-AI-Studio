@@ -78,7 +78,10 @@ def test_vram_returns_to_baseline_after_each_job_type():
             delta = after - baseline
             logger.info(
                 "VRAM delta after %s (iter %d): %+d MB (tolerance: %d MB)",
-                job_type, iteration + 1, delta, VRAM_TOLERANCE_MB,
+                job_type,
+                iteration + 1,
+                delta,
+                VRAM_TOLERANCE_MB,
             )
             assert abs(delta) <= VRAM_TOLERANCE_MB, (
                 f"VRAM leak detected after {job_type} (iteration {iteration + 1}): "

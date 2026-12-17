@@ -182,11 +182,7 @@ def _is_flux3_model(name: str) -> bool:
     workflow graph.
     """
     n = str(name).lower()
-    return (
-        n.endswith(".safetensors")
-        and "flux3" in n
-        and is_image_checkpoint(n)
-    )
+    return n.endswith(".safetensors") and "flux3" in n and is_image_checkpoint(n)
 
 
 def _gguf_image_family(name: str) -> str:
@@ -201,9 +197,7 @@ def _gguf_image_family(name: str) -> str:
     if "klein" in n:
         return "flux2_klein"
     if "flux-2" in n or "flux2" in n or "flux_2" in n:
-        raise ValueError(
-            f"Unsupported GGUF image model '{name}' (only FLUX.2 Klein is wired)"
-        )
+        raise ValueError(f"Unsupported GGUF image model '{name}' (only FLUX.2 Klein is wired)")
     if "flux" in n:
         return "flux"
     if "sd3" in n:
@@ -295,9 +289,7 @@ def _sampler_implies_karras(sampler_name: str) -> bool:
     carries the suffix this checks for.
     """
     normalized = str(sampler_name).strip().lower().replace(" ", "_")
-    return normalized.endswith("_karras") or _resolve_sampler_name(
-        sampler_name
-    ).endswith("_karras")
+    return normalized.endswith("_karras") or _resolve_sampler_name(sampler_name).endswith("_karras")
 
 
 def _resolve_scheduler(sampler_name: str, scheduler: Any) -> str:

@@ -195,13 +195,16 @@ torch.backends.cuda.matmul.max_autotune_gemm_backends = ["NVGEMM", "CUTLASS", "T
 # 2. CUDA graphs for repeated inference
 torch.backends.cuda.enable_cuda_sg = True
 
+
 # 3. torch.compile on the generation loop
 @torch.compile(mode="reduce-overhead")
 def generate_shape(model, image, steps=15):
     pass
 
+
 # 4. Dynamic shapes for varying batch size
 from torch.fx.experimental.dynamic_spec import dynamic_spec
+
 
 @dynamic_spec(batch=ShapeVar("batch", min=1, max=8))
 def forward(model, image, batch):

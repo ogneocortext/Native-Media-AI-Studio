@@ -69,7 +69,9 @@ Checks:
 ### 2. Conflict detection (new function)
 
 ```python
-def detect_bpm_conflict(measured_bpm: float, library_bpm: float | None, tolerance_bpm: float = 2.0) -> bool:
+def detect_bpm_conflict(
+    measured_bpm: float, library_bpm: float | None, tolerance_bpm: float = 2.0
+) -> bool:
     """Return True when library BPM disagrees with measured BPM beyond tolerance."""
 ```
 

@@ -79,7 +79,9 @@ def _grid_scene_times(
     return beat_times[start_beat], beat_times[end_beat]
 
 
-def _legacy_scene_times(raw: dict[str, Any], previous_end: float, index: int) -> tuple[float, float]:
+def _legacy_scene_times(
+    raw: dict[str, Any], previous_end: float, index: int
+) -> tuple[float, float]:
     """Pre-grid timing: explicit start/end, then duration_seconds, then time_range."""
     if "start" in raw or "end" in raw:
         return float(raw["start"]), float(raw["end"])
@@ -93,15 +95,11 @@ def _legacy_scene_times(raw: dict[str, Any], previous_end: float, index: int) ->
 
 _CAMERA_RANGE_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:\u2192|->)\s*(\d+(?:\.\d+)?)")
 _CAMERA_PX_RE = re.compile(r"(\d+(?:\.\d+)?)\s*px")
-_CAMERA_PAN_PX_RE = re.compile(
-    r"(\d+(?:\.\d+)?)\s*px\s*pan|pan\s*(?:of\s*)?(\d+(?:\.\d+)?)\s*px"
-)
+_CAMERA_PAN_PX_RE = re.compile(r"(\d+(?:\.\d+)?)\s*px\s*pan|pan\s*(?:of\s*)?(\d+(?:\.\d+)?)\s*px")
 _CAMERA_SCALE_RE = re.compile(r"(?:scale|wider)\s*(?:of\s*)?(\d+(?:\.\d+)?)")
 
 
-def _camera_treatment(
-    camera_text: Any, camera_dict: Any
-) -> dict[str, Any] | None:
+def _camera_treatment(camera_text: Any, camera_dict: Any) -> dict[str, Any] | None:
     """Derive the composition's camera parameters from authored direction.
 
     The authored record is the directive string (``camera_text``, e.g.
@@ -129,10 +127,7 @@ def _camera_treatment(
     y_to = 0.0
     noise = 0.0
     move = "default"
-    if any(
-        key in low
-        for key in ("locked-off", "locked off", "locked camera", "no movement")
-    ):
+    if any(key in low for key in ("locked-off", "locked off", "locked camera", "no movement")):
         move = "locked_off"
     else:
         range_match = _CAMERA_RANGE_RE.search(text)

@@ -283,9 +283,7 @@ class ResourceMonitor:
             payload = json.dumps(
                 {
                     "last_broadcast_at": self._disk_last_broadcast_at,
-                    "last_level": self._disk_last_level.value
-                    if self._disk_last_level
-                    else None,
+                    "last_level": self._disk_last_level.value if self._disk_last_level else None,
                 }
             )
             tmp = self._disk_state_path.with_suffix(".tmp")
@@ -320,8 +318,7 @@ class ResourceMonitor:
         """
         level = WarningLevel(warning["level"])
         escalated = (
-            level == WarningLevel.CRITICAL
-            and self._disk_last_level != WarningLevel.CRITICAL
+            level == WarningLevel.CRITICAL and self._disk_last_level != WarningLevel.CRITICAL
         )
         if (
             not escalated
@@ -333,6 +330,7 @@ class ResourceMonitor:
         self._disk_last_broadcast_at = now
         self._disk_last_level = level
         self._save_disk_state()
+
     def _disk_level(self, percent: float) -> WarningLevel | None:
         """The disk warning level for a usage percent, with hysteresis.
 
@@ -350,6 +348,7 @@ class ResourceMonitor:
         if self._disk_episode_active and percent >= recovery:
             return WarningLevel.WARNING
         return None
+
     async def check_disk(self) -> dict[str, Any] | None:
         """Check disk usage on the drive holding the project outputs."""
         try:
@@ -373,9 +372,7 @@ class ResourceMonitor:
                 "message": f"Disk space {word}: {percent:.1f}% used",
                 "current_value": percent,
                 "threshold": (
-                    self.thresholds.disk_critical
-                    if critical
-                    else self.thresholds.disk_warning
+                    self.thresholds.disk_critical if critical else self.thresholds.disk_warning
                 ),
                 "unit": "percent",
             }
@@ -1095,9 +1092,7 @@ class ResourceMonitor:
             logger.debug(f"torch.cuda fallback failed: {e}")
             return None
 
-    async def cleanup_system_memory(
-        self, *, force_ollama_offload: bool = False
-    ) -> dict[str, Any]:
+    async def cleanup_system_memory(self, *, force_ollama_offload: bool = False) -> dict[str, Any]:
         """Attempt to free system RAM when critical. Returns actions taken.
 
         ``force_ollama_offload`` skips the RAM>=85% gate on the Ollama

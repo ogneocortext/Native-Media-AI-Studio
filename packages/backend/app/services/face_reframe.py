@@ -77,9 +77,7 @@ def _get_face_app():
     if root is None:
         root = str(_MODEL_ROOT_CANDIDATES[0])  # let insightface download there
 
-    app = FaceAnalysis(
-        name="buffalo_l", root=root, providers=["CPUExecutionProvider"]
-    )
+    app = FaceAnalysis(name="buffalo_l", root=root, providers=["CPUExecutionProvider"])
     app.prepare(ctx_id=0, det_size=(320, 320))
     _face_app = app
     return app
@@ -208,11 +206,7 @@ async def plan_reframe(
         for seg in segments:
             mid = (seg["start"] + seg["end"]) / 2.0
             frame = await asyncio.to_thread(_frame_at, cap, mid)
-            cx = (
-                await asyncio.to_thread(_face_center_x, app, frame)
-                if frame is not None
-                else None
-            )
+            cx = await asyncio.to_thread(_face_center_x, app, frame) if frame is not None else None
             if cx is not None:
                 faces_found += 1
                 target = min(max(cx - crop_w / 2.0, 0.0), float(max_x))
@@ -268,13 +262,31 @@ async def render_reframe(
         raise RuntimeError("ffmpeg is not on PATH")
 
     cmd = [
-        binary, "-y", "-hide_banner", "-loglevel", "error",
-        "-i", str(src),
-        "-filter_complex", _build_filter(plan),
-        "-map", "[vout]", "-map", "0:a?",
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf),
-        "-c:a", "aac", "-b:a", "192k",
-        "-movflags", "+faststart",
+        binary,
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        str(src),
+        "-filter_complex",
+        _build_filter(plan),
+        "-map",
+        "[vout]",
+        "-map",
+        "0:a?",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-crf",
+        str(crf),
+        "-c:a",
+        "aac",
+        "-b:a",
+        "192k",
+        "-movflags",
+        "+faststart",
         "-shortest",
         str(out),
     ]

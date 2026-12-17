@@ -46,16 +46,26 @@ def test_missing_store_reads_as_empty(tmp_store):
 
 
 def test_roundtrip(tmp_store):
-    _write(tmp_store, {"cache_version": store.CACHE_VERSION,
-                       "tracks": {"song": {"bpm": 120.5, "measured_at": 1000.0}}})
+    _write(
+        tmp_store,
+        {
+            "cache_version": store.CACHE_VERSION,
+            "tracks": {"song": {"bpm": 120.5, "measured_at": 1000.0}},
+        },
+    )
     assert store.cached_bpm("song") == 120.5
     assert store.cached_record("song")["measured_at"] == 1000.0
 
 
 def test_stale_version_discards_the_file(tmp_store):
     """A schema change must not be served from records written under the old one."""
-    _write(tmp_store, {"cache_version": store.CACHE_VERSION - 1,
-                       "tracks": {"song": {"bpm": 120.5, "measured_at": 1.0}}})
+    _write(
+        tmp_store,
+        {
+            "cache_version": store.CACHE_VERSION - 1,
+            "tracks": {"song": {"bpm": 120.5, "measured_at": 1.0}},
+        },
+    )
     assert store.load_store()["tracks"] == {}
     assert store.cached_bpm("song") is None
 
@@ -92,8 +102,13 @@ def test_save_writes_via_a_temp_file_then_replaces(tmp_store, monkeypatch):
 
 def test_a_failed_write_leaves_the_previous_store_intact(tmp_store, monkeypatch):
     """The reader must never observe a truncated store."""
-    _write(tmp_store, {"cache_version": store.CACHE_VERSION,
-                       "tracks": {"song": {"bpm": 120.5, "measured_at": 1.0}}})
+    _write(
+        tmp_store,
+        {
+            "cache_version": store.CACHE_VERSION,
+            "tracks": {"song": {"bpm": 120.5, "measured_at": 1.0}},
+        },
+    )
     real_write_text = pathlib.Path.write_text
 
     def boom(self, *a, **k):
@@ -109,13 +124,16 @@ def test_a_failed_write_leaves_the_previous_store_intact(tmp_store, monkeypatch)
 
 
 def test_cached_bpm_ignores_a_non_numeric_value(tmp_store):
-    _write(tmp_store, {"cache_version": store.CACHE_VERSION,
-                       "tracks": {"song": {"bpm": "not-a-number"}}})
+    _write(
+        tmp_store,
+        {"cache_version": store.CACHE_VERSION, "tracks": {"song": {"bpm": "not-a-number"}}},
+    )
     assert store.cached_bpm("song") is None
 
 
 def test_cached_bpm_never_touches_wsl(tmp_store, monkeypatch):
     """The request path calls this on every probe; it must not shell out to WSL."""
+
     def explode(*a, **k):
         raise AssertionError("cached_bpm must not call the bridge")
 

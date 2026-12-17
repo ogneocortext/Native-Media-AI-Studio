@@ -33,18 +33,12 @@ def main() -> int:
         description="Analyze audio for Unity beat-sync",
         epilog=f"analyze_and_sync v{__version__}",
     )
-    parser.add_argument(
-        "--version", action="version", version=f"analyze_and_sync {__version__}"
-    )
+    parser.add_argument("--version", action="version", version=f"analyze_and_sync {__version__}")
     parser.add_argument("-v", "--verbose", action="store_true", help="Debug logging")
     parser.add_argument("-q", "--quiet", action="store_true", help="Warnings only")
     parser.add_argument("audio_file", help="Path to audio file (wav/mp3)")
-    parser.add_argument(
-        "--output", "-o", help="Output JSON file path"
-    )
-    parser.add_argument(
-        "--fps", type=int, default=24, help="Animation FPS (default: 24)"
-    )
+    parser.add_argument("--output", "-o", help="Output JSON file path")
+    parser.add_argument("--fps", type=int, default=24, help="Animation FPS (default: 24)")
     parser.add_argument(
         "--dry-run", action="store_true", help="Report what would be done without writing"
     )
@@ -62,7 +56,11 @@ def main() -> int:
         raise CLIError(f"Audio file not found: {audio_path}")
 
     if args.dry_run:
-        logger.info("[dry-run] would analyze %s and write to %s", audio_path, args.output or output_dir("beat_data") / "beat_data.json")
+        logger.info(
+            "[dry-run] would analyze %s and write to %s",
+            audio_path,
+            args.output or output_dir("beat_data") / "beat_data.json",
+        )
         return 0
 
     try:

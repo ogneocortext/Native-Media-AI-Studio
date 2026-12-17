@@ -25,7 +25,6 @@ logger = logging.getLogger("app.adapters.comfyui")
 
 
 class ComfyUILtxWorkflowMixin:
-
     def _build_ltx_workflow(
         self,
         prompt: str,

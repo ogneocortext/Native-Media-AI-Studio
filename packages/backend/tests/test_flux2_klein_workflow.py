@@ -33,8 +33,16 @@ def _build(
 ):
     adapter = _adapter()
     return adapter._build_workflow(
-        "a cat", "blurry", steps, cfg, width, height, 42, "euler",
-        ckpt_name=ckpt_name, **kw,
+        "a cat",
+        "blurry",
+        steps,
+        cfg,
+        width,
+        height,
+        42,
+        "euler",
+        ckpt_name=ckpt_name,
+        **kw,
     )["prompt"]
 
 
@@ -95,9 +103,7 @@ class TestDistilledGraph:
         guider = _by_type(nodes, "CFGGuider")
         assert guider["inputs"]["cfg"] == 1.0
         zero = _by_type(nodes, "ConditioningZeroOut")
-        assert guider["inputs"]["negative"] == [
-            next(k for k, n in nodes.items() if n is zero), 0
-        ]
+        assert guider["inputs"]["negative"] == [next(k for k, n in nodes.items() if n is zero), 0]
 
     def test_distilled_steps_clamped(self):
         nodes = _build(KLEIN, steps=50)
@@ -128,13 +134,9 @@ class TestBaseGraph:
         guider = _by_type(nodes, "CFGGuider")
         assert guider["inputs"]["cfg"] == 5.0
         # Negative prompt feeds the guider directly; no zero-out node.
-        assert not any(
-            n["class_type"] == "ConditioningZeroOut" for n in nodes.values()
-        )
+        assert not any(n["class_type"] == "ConditioningZeroOut" for n in nodes.values())
         encodes = [n for n in nodes.values() if n["class_type"] == "CLIPTextEncode"]
-        neg_encode = next(
-            n for n in encodes if n["inputs"]["text"] == "blurry"
-        )
+        neg_encode = next(n for n in encodes if n["inputs"]["text"] == "blurry")
         neg_id = next(k for k, n in nodes.items() if n is neg_encode)
         assert guider["inputs"]["negative"] == [neg_id, 0]
 
@@ -147,8 +149,17 @@ class TestBaseGraph:
 class TestLora:
     def test_lora_patches_unet_and_clip(self):
         nodes = _adapter()._build_workflow(
-            "a cat", "", 4, 1.0, 512, 512, 42, "euler",
-            ckpt_name=KLEIN, lora_name="icon2.safetensors", lora_strength=0.7,
+            "a cat",
+            "",
+            4,
+            1.0,
+            512,
+            512,
+            42,
+            "euler",
+            ckpt_name=KLEIN,
+            lora_name="icon2.safetensors",
+            lora_strength=0.7,
         )["prompt"]
         lora = _by_type(nodes, "LoraLoader")
         assert lora["inputs"]["model"] == ["1", 0]

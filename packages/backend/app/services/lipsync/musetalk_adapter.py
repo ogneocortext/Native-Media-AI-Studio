@@ -300,13 +300,11 @@ class MuseTalkAdapter:
         # SD-VAE decoder — look for them anywhere under weights_dir.
         warnings: list[str] = []
         if weights_found:
-            have_unet = any(weights.rglob("unet*.pth")) or any(
-                weights.rglob("unet*config*.yaml")
-            )
+            have_unet = any(weights.rglob("unet*.pth")) or any(weights.rglob("unet*config*.yaml"))
             have_whisper = any(p.name.lower() == "whisper" for p in weights.rglob("*"))
-            have_vae = any(
-                "vae" in p.name.lower() for p in weights.rglob("*.pth")
-            ) or any(p.name.lower() == "sd-vae" for p in weights.rglob("*"))
+            have_vae = any("vae" in p.name.lower() for p in weights.rglob("*.pth")) or any(
+                p.name.lower() == "sd-vae" for p in weights.rglob("*")
+            )
             for label, ok in (
                 ("MuseTalk UNet checkpoint/config (unet*.pth)", have_unet),
                 ("Whisper weights (whisper/)", have_whisper),
@@ -595,8 +593,12 @@ class MuseTalkAdapter:
             try:
                 _note(0.30, "running MuseTalk" if not mock else "mock inference")
                 await self._infer_with_staging(
-                    video, wav, out,
-                    avatar_key=avatar_key, mock=mock, progress_cb=_infer_note,
+                    video,
+                    wav,
+                    out,
+                    avatar_key=avatar_key,
+                    mock=mock,
+                    progress_cb=_infer_note,
                 )
             finally:
                 if vram_begun:
@@ -641,9 +643,7 @@ class MuseTalkAdapter:
         infer_video, infer_audio, infer_out = video, wav, out
         staged_dir: Path | None = None
         if not mock:
-            staged_dir = Path(
-                tempfile.mkdtemp(prefix="ls_", dir=str(self._resolve_scratch_dir()))
-            )
+            staged_dir = Path(tempfile.mkdtemp(prefix="ls_", dir=str(self._resolve_scratch_dir())))
             infer_video = staged_dir / f"video{video.suffix or '.mp4'}"
             infer_audio = staged_dir / "audio.wav"
             infer_out = staged_dir / "output.mp4"
@@ -658,15 +658,21 @@ class MuseTalkAdapter:
             # callback is provided; otherwise run synchronously in a thread.
             if progress_cb is not None:
                 await self._run_inference_streaming(
-                    infer_video, infer_audio, infer_out,
-                    avatar_key=avatar_key, progress_cb=progress_cb,
+                    infer_video,
+                    infer_audio,
+                    infer_out,
+                    avatar_key=avatar_key,
+                    progress_cb=progress_cb,
                     scratch_dir=staged_dir,
                 )
             else:
                 await asyncio.to_thread(
                     self._run_inference,
-                    infer_video, infer_audio, infer_out,
-                    avatar_key=avatar_key, progress_cb=progress_cb,
+                    infer_video,
+                    infer_audio,
+                    infer_out,
+                    avatar_key=avatar_key,
+                    progress_cb=progress_cb,
                     scratch_dir=staged_dir,
                 )
             self._check_cancelled()
@@ -694,8 +700,7 @@ class MuseTalkAdapter:
         )
         if proc.returncode != 0 or not dst.is_file():
             raise RuntimeError(
-                f"Failed to transcode still {src.name} to PNG: "
-                f"{(proc.stderr or '')[-300:]}"
+                f"Failed to transcode still {src.name} to PNG: {(proc.stderr or '')[-300:]}"
             )
 
     def _probe_fps(self, video_path: Path) -> float | None:
@@ -973,11 +978,7 @@ class MuseTalkAdapter:
             # prefer whichever stream tail carries an explicit error marker.
             detail = (stderr_log or "")[-800:]
             for stream_log in (stderr_log, stdout_log):
-                if stream_log and (
-                    "Error occurred" in stream_log or "Traceback" in stream_log
-                ):
+                if stream_log and ("Error occurred" in stream_log or "Traceback" in stream_log):
                     detail = stream_log[-800:]
                     break
-            raise RuntimeError(
-                f"MuseTalk inference failed (rc={proc.returncode}): {detail}"
-            )
+            raise RuntimeError(f"MuseTalk inference failed (rc={proc.returncode}): {detail}")

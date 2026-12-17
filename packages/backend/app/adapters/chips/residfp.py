@@ -27,6 +27,7 @@ class ResidfpAdapter(ChipAdapter):
 
     def _create_chip(self) -> Any:
         import residfp
+
         chip = residfp.Residfp()
         return chip
 
@@ -51,7 +52,7 @@ class ResidfpAdapter(ChipAdapter):
         self._chip.set_sampling_parameters(
             clock_freq=self._clock_freq,
             method=1,  # RESAMPLE
-            sample_freq=self.sample_rate
+            sample_freq=self.sample_rate,
         )
 
         # Enable filter

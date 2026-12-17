@@ -10,11 +10,11 @@ configured identity's own attestation for that work. These tests pin:
   the presence entry, and a refresh keeps the original start time;
 - an expired or cleared check-in leaves no claim behind.
 """
+
 import os
 import sys
 
-sys.path.insert(0, os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 T0 = 1_700_000_000.0
 IP = "10.0.0.9"

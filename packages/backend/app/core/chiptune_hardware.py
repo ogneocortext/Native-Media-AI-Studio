@@ -27,6 +27,7 @@ class NoiseType(Enum):
 
 class CoreType(Enum):
     """Available render cores for hardware-accurate emulation."""
+
     BEHAVIORAL = "behavioral"
     NUKED_OPN2 = "nuked-opn2"
     NUKED_OPM = "nuked-opm"
@@ -39,6 +40,7 @@ class CoreType(Enum):
 @dataclass
 class ChannelSpec:
     """Channel specification with register-accurate defaults."""
+
     waveform: Waveform
     duty_percent: int = 50  # 0-100 for pulse
     volume: float = 1.0
@@ -51,6 +53,7 @@ class ChannelSpec:
 @dataclass
 class SystemSpec:
     """Complete system specification with register-accurate params."""
+
     name: str
     label: str
     channels: list[ChannelSpec]
@@ -87,8 +90,8 @@ NES_SPEC = SystemSpec(
     name="nes",
     label="NES/Famicom - Ricoh 2A03/2A07 APU",
     channels=[
-        ChannelSpec(Waveform.PULSE, 50),   # Square 1 - sweep unit
-        ChannelSpec(Waveform.PULSE, 25),   # Square 2 - no sweep
+        ChannelSpec(Waveform.PULSE, 50),  # Square 1 - sweep unit
+        ChannelSpec(Waveform.PULSE, 25),  # Square 2 - no sweep
         ChannelSpec(Waveform.TRIANGLE, 0),  # Triangle - linear counter
         ChannelSpec(Waveform.NOISE, 0, noise_type=NoiseType.LFSR),
     ],
@@ -112,12 +115,26 @@ NES_PAL = replace(
 
 # Register map for documentation
 NES_REGISTERS = {
-    0x4000: "SQ1_VOL", 0x4001: "SQ1_SWEEP", 0x4002: "SQ1_LO", 0x4003: "SQ1_HI",
-    0x4004: "SQ2_VOL", 0x4005: "SQ2_SWEEP", 0x4006: "SQ2_LO", 0x4007: "SQ2_HI",
-    0x4008: "TRI_LINEAR", 0x400A: "TRI_LO", 0x400B: "TRI_HI",
-    0x400C: "NOISE_VOL", 0x400E: "NOISE_LO", 0x400F: "NOISE_HI",
-    0x4010: "DMC_FREQ", 0x4011: "DMC_RAW", 0x4012: "DMC_START", 0x4013: "DMC_LEN",
-    0x4015: "SND_CHN", 0x4017: "FRAME_CNT",
+    0x4000: "SQ1_VOL",
+    0x4001: "SQ1_SWEEP",
+    0x4002: "SQ1_LO",
+    0x4003: "SQ1_HI",
+    0x4004: "SQ2_VOL",
+    0x4005: "SQ2_SWEEP",
+    0x4006: "SQ2_LO",
+    0x4007: "SQ2_HI",
+    0x4008: "TRI_LINEAR",
+    0x400A: "TRI_LO",
+    0x400B: "TRI_HI",
+    0x400C: "NOISE_VOL",
+    0x400E: "NOISE_LO",
+    0x400F: "NOISE_HI",
+    0x4010: "DMC_FREQ",
+    0x4011: "DMC_RAW",
+    0x4012: "DMC_START",
+    0x4013: "DMC_LEN",
+    0x4015: "SND_CHN",
+    0x4017: "FRAME_CNT",
 }
 
 
@@ -129,9 +146,9 @@ GAMEBOY_DMG_SPEC = SystemSpec(
     name="gameboy",
     label="Game Boy DMG - Sharp SM83 APU",
     channels=[
-        ChannelSpec(Waveform.PULSE, 50),   # CH1 - sweep unit
-        ChannelSpec(Waveform.PULSE, 50),   # CH2 - no sweep
-        ChannelSpec(Waveform.WAVE, 0),     # CH3 - 4-bit wavetable (32 samples)
+        ChannelSpec(Waveform.PULSE, 50),  # CH1 - sweep unit
+        ChannelSpec(Waveform.PULSE, 50),  # CH2 - no sweep
+        ChannelSpec(Waveform.WAVE, 0),  # CH3 - 4-bit wavetable (32 samples)
         ChannelSpec(Waveform.NOISE, 0, noise_type=NoiseType.LFSR),
     ],
     bandwidth_hz=11000,
@@ -153,11 +170,27 @@ GAMEBOY_CGB_SPEC = replace(
 
 # Register map
 GAMEBOY_REGISTERS = {
-    0xFF10: "NR10", 0xFF11: "NR11", 0xFF12: "NR12", 0xFF13: "NR13", 0xFF14: "NR14",
-    0xFF16: "NR21", 0xFF17: "NR22", 0xFF18: "NR23", 0xFF19: "NR24",
-    0xFF1A: "NR30", 0xFF1B: "NR31", 0xFF1C: "NR32", 0xFF1D: "NR33", 0xFF1E: "NR34",
-    0xFF20: "NR41", 0xFF21: "NR42", 0xFF22: "NR43", 0xFF23: "NR44",
-    0xFF24: "NR50", 0xFF25: "NR51", 0xFF26: "NR52",
+    0xFF10: "NR10",
+    0xFF11: "NR11",
+    0xFF12: "NR12",
+    0xFF13: "NR13",
+    0xFF14: "NR14",
+    0xFF16: "NR21",
+    0xFF17: "NR22",
+    0xFF18: "NR23",
+    0xFF19: "NR24",
+    0xFF1A: "NR30",
+    0xFF1B: "NR31",
+    0xFF1C: "NR32",
+    0xFF1D: "NR33",
+    0xFF1E: "NR34",
+    0xFF20: "NR41",
+    0xFF21: "NR42",
+    0xFF22: "NR43",
+    0xFF23: "NR44",
+    0xFF24: "NR50",
+    0xFF25: "NR51",
+    0xFF26: "NR52",
     0xFF30: "WAVE_RAM",  # 16 bytes = 32 4-bit samples
 }
 
@@ -188,14 +221,39 @@ SNES_SPEC = SystemSpec(
 
 # SPC700 register map (partial)
 SNES_REGISTERS = {
-    0x00: "VOL_LEFT", 0x01: "VOL_RIGHT", 0x02: "EVOL_LEFT", 0x03: "EVOL_RIGHT",
-    0x04: "KON", 0x05: "KOFF", 0x06: "FLG", 0x07: "EFB",
-    0x08: "PMON", 0x09: "NON", 0x0A: "EON", 0x0B: "DIR",
-    0x0C: "ESA", 0x0D: "EDL", 0x0E: "COEF_0", 0x0F: "COEF_1", 0x10: "COEF_2",
-    0x11: "COEF_3", 0x12: "COEF_4", 0x13: "COEF_5", 0x14: "COEF_6", 0x15: "COEF_7",
-    0x20: "V0_VOL_LEFT", 0x21: "V0_VOL_RIGHT", 0x22: "V0_PITCH_LO", 0x23: "V0_PITCH_HI",
-    0x24: "V0_SRC", 0x25: "V0_ADSR1", 0x26: "V0_ADSR2", 0x27: "V0_GAIN",
-    0x28: "V0_ENVX", 0x29: "V0_OUTX", 0x2A: "V0_FIR",
+    0x00: "VOL_LEFT",
+    0x01: "VOL_RIGHT",
+    0x02: "EVOL_LEFT",
+    0x03: "EVOL_RIGHT",
+    0x04: "KON",
+    0x05: "KOFF",
+    0x06: "FLG",
+    0x07: "EFB",
+    0x08: "PMON",
+    0x09: "NON",
+    0x0A: "EON",
+    0x0B: "DIR",
+    0x0C: "ESA",
+    0x0D: "EDL",
+    0x0E: "COEF_0",
+    0x0F: "COEF_1",
+    0x10: "COEF_2",
+    0x11: "COEF_3",
+    0x12: "COEF_4",
+    0x13: "COEF_5",
+    0x14: "COEF_6",
+    0x15: "COEF_7",
+    0x20: "V0_VOL_LEFT",
+    0x21: "V0_VOL_RIGHT",
+    0x22: "V0_PITCH_LO",
+    0x23: "V0_PITCH_HI",
+    0x24: "V0_SRC",
+    0x25: "V0_ADSR1",
+    0x26: "V0_ADSR2",
+    0x27: "V0_GAIN",
+    0x28: "V0_ENVX",
+    0x29: "V0_OUTX",
+    0x2A: "V0_FIR",
     # ... repeats for voices 1-7 at +0x10 per voice
 }
 
@@ -203,11 +261,11 @@ SNES_REGISTERS = {
 BRR_HEADER_END = 0x01
 BRR_HEADER_LOOP = 0x02
 BRR_HEADER_FILTER_MASK = 0x0C  # bits 2-3
-BRR_HEADER_RANGE_MASK = 0xF0   # bits 4-7
+BRR_HEADER_RANGE_MASK = 0xF0  # bits 4-7
 
 BRR_FILTERS = [
-    lambda prev1, prev2: 0,                           # 0: no filter
-    lambda prev1, prev2: prev1 * 15 / 16,               # 1: 15/16 * prev1
+    lambda prev1, prev2: 0,  # 0: no filter
+    lambda prev1, prev2: prev1 * 15 / 16,  # 1: 15/16 * prev1
     lambda prev1, prev2: prev1 * 61 / 32 - prev2 * 15 / 16,  # 2
     lambda prev1, prev2: prev1 * 115 / 64 - prev2 * 61 / 32 + prev1 * 15 / 16,  # 3
 ]
@@ -222,8 +280,8 @@ GENESIS_SPEC = SystemSpec(
     label="Sega Genesis - Yamaha YM2612 (OPN2) + SN76489 PSG",
     channels=[
         *[ChannelSpec(Waveform.FM, 0, fm_index=1.6, fm_ratio=1.0) for _ in range(3)],  # 3 FM voices
-        ChannelSpec(Waveform.PULSE, 50),   # PSG Tone 1
-        ChannelSpec(Waveform.PULSE, 25),   # PSG Tone 2
+        ChannelSpec(Waveform.PULSE, 50),  # PSG Tone 1
+        ChannelSpec(Waveform.PULSE, 25),  # PSG Tone 2
         ChannelSpec(Waveform.TRIANGLE, 0),  # PSG Tone 3
         ChannelSpec(Waveform.NOISE, 0, noise_type=NoiseType.WHITE),  # PSG Noise
     ],
@@ -238,24 +296,36 @@ GENESIS_SPEC = SystemSpec(
 
 # YM2612 Algorithms (8 per channel)
 YM2612_ALGORITHMS = {
-    0: "1>2>3>4",      # Series - distortion guitar
-    1: "1>2, 3>4",     # Parallel - harp
-    2: "1>2>3, 4",     # Bass/piano
+    0: "1>2>3>4",  # Series - distortion guitar
+    1: "1>2, 3>4",  # Parallel - harp
+    2: "1>2>3, 4",  # Bass/piano
     3: "1>2>3>4(mod)",  # Strings
-    4: "1>2, 3, 4",    # Flute/bells
+    4: "1>2, 3, 4",  # Flute/bells
     5: "1>2>3, 4(mod)",  # Brass/organ
-    6: "1, 2, 3>4",    # Xylophone/drums
+    6: "1, 2, 3>4",  # Xylophone/drums
     7: "1>2>3>4(all)",  # Pipe organ
 }
 
 YM2612_REGISTERS = {
-    0x22: "LFO", 0x24: "TIMER_A_HI", 0x25: "TIMER_A_LO",
-    0x26: "TIMER_B", 0x27: "CH3_MODE", 0x28: "KEY_ON_OFF",
-    0x2A: "DAC_DATA", 0x2B: "DAC_ENABLE",
+    0x22: "LFO",
+    0x24: "TIMER_A_HI",
+    0x25: "TIMER_A_LO",
+    0x26: "TIMER_B",
+    0x27: "CH3_MODE",
+    0x28: "KEY_ON_OFF",
+    0x2A: "DAC_DATA",
+    0x2B: "DAC_ENABLE",
     # Per-operator (x24, bank 0: ch1-3, bank 1: ch4-6)
-    0x30: "MUL_DT1", 0x40: "TL", 0x50: "AR_RS", 0x60: "DR_AM",
-    0x70: "SR", 0x80: "RR_SL", 0x90: "SSG_EG",
-    0xA0: "FREQ_LO", 0xA4: "FREQ_HI", 0xB0: "FB_ALGO",
+    0x30: "MUL_DT1",
+    0x40: "TL",
+    0x50: "AR_RS",
+    0x60: "DR_AM",
+    0x70: "SR",
+    0x80: "RR_SL",
+    0x90: "SSG_EG",
+    0xA0: "FREQ_LO",
+    0xA4: "FREQ_HI",
+    0xB0: "FB_ALGO",
     0xB4: "PAN_AMS_PMS",
 }
 
@@ -286,7 +356,7 @@ def _compute_ym2612_eg_rates(eg_clock_hz: float = 106534.0) -> list[float]:
         # Rate in Hz = EG_clock / time_constant
         time_const = 1024.0 * (2.0 ** (r - 4))
         rates[r] = eg_clock_hz / time_const
-    rates[63] = float('inf')  # Instant
+    rates[63] = float("inf")  # Instant
     return rates
 
 
@@ -305,8 +375,8 @@ SID_6581_SPEC = SystemSpec(
     name="c64_6581",
     label="C64 SID 6581 (R1) - 3 voices + analog filter",
     channels=[
-        ChannelSpec(Waveform.PULSE, 50),   # Voice 1
-        ChannelSpec(Waveform.SAW, 0),      # Voice 2
+        ChannelSpec(Waveform.PULSE, 50),  # Voice 1
+        ChannelSpec(Waveform.SAW, 0),  # Voice 2
         ChannelSpec(Waveform.TRIANGLE, 0),  # Voice 3
         ChannelSpec(Waveform.NOISE, 0, noise_type=NoiseType.LFSR),
     ],
@@ -328,19 +398,46 @@ SID_8580_SPEC = replace(
 )
 
 SID_REGISTERS = {
-    0x00: "FREQ_LO_1", 0x01: "FREQ_HI_1", 0x02: "PW_LO_1", 0x03: "PW_HI_1",
-    0x04: "CR1", 0x05: "AD1", 0x06: "SR1",
-    0x07: "FREQ_LO_2", 0x08: "FREQ_HI_2", 0x09: "PW_LO_2", 0x0A: "PW_HI_2",
-    0x0B: "CR2", 0x0C: "AD2", 0x0D: "SR2",
-    0x0E: "FREQ_LO_3", 0x0F: "FREQ_HI_3", 0x10: "PW_LO_3", 0x11: "PW_HI_3",
-    0x12: "CR3", 0x13: "AD3", 0x14: "SR3",
-    0x15: "FC_LO", 0x16: "FC_HI", 0x17: "RES_FILT", 0x18: "MODE_VOL",
-    0x19: "POTX", 0x1A: "POTY", 0x1B: "OSC3", 0x1C: "ENV3",
+    0x00: "FREQ_LO_1",
+    0x01: "FREQ_HI_1",
+    0x02: "PW_LO_1",
+    0x03: "PW_HI_1",
+    0x04: "CR1",
+    0x05: "AD1",
+    0x06: "SR1",
+    0x07: "FREQ_LO_2",
+    0x08: "FREQ_HI_2",
+    0x09: "PW_LO_2",
+    0x0A: "PW_HI_2",
+    0x0B: "CR2",
+    0x0C: "AD2",
+    0x0D: "SR2",
+    0x0E: "FREQ_LO_3",
+    0x0F: "FREQ_HI_3",
+    0x10: "PW_LO_3",
+    0x11: "PW_HI_3",
+    0x12: "CR3",
+    0x13: "AD3",
+    0x14: "SR3",
+    0x15: "FC_LO",
+    0x16: "FC_HI",
+    0x17: "RES_FILT",
+    0x18: "MODE_VOL",
+    0x19: "POTX",
+    0x1A: "POTY",
+    0x1B: "OSC3",
+    0x1C: "ENV3",
 }
 
 SID_CONTROL_BITS = {
-    "gate": 0, "sync": 1, "ring": 2, "test": 3,
-    "triangle": 4, "sawtooth": 5, "pulse": 6, "noise": 7
+    "gate": 0,
+    "sync": 1,
+    "ring": 2,
+    "test": 3,
+    "triangle": 4,
+    "sawtooth": 5,
+    "pulse": 6,
+    "noise": 7,
 }
 
 SID_ADSR_RATES = {
@@ -434,16 +531,34 @@ OPL3_SPEC = SystemSpec(
 
 OPL_WAVEFORMS = {
     "opl2": ["sine", "half_sine", "abs_sine", "quarter_sine"],
-    "opl3": ["sine", "half_sine", "abs_sine", "quarter_sine",
-             "alt_sine", "camel_sine", "square", "log_saw"],
+    "opl3": [
+        "sine",
+        "half_sine",
+        "abs_sine",
+        "quarter_sine",
+        "alt_sine",
+        "camel_sine",
+        "square",
+        "log_saw",
+    ],
 }
 
 OPL_REGISTERS = {
-    0x01: "TEST/WAVE", 0x02: "TIMER1", 0x03: "TIMER2", 0x04: "TIMER_CTRL",
-    0x20: "TREM_VIB_SUS_KSR_MUL", 0x40: "KSL_TL", 0x50: "AR_DR",
-    0x60: "SR_RR", 0x70: "SL", 0x80: "WAVE", 0xA0: "FREQ_LO", 0xB0: "FREQ_HI_KEYON_BLOCK",
+    0x01: "TEST/WAVE",
+    0x02: "TIMER1",
+    0x03: "TIMER2",
+    0x04: "TIMER_CTRL",
+    0x20: "TREM_VIB_SUS_KSR_MUL",
+    0x40: "KSL_TL",
+    0x50: "AR_DR",
+    0x60: "SR_RR",
+    0x70: "SL",
+    0x80: "WAVE",
+    0xA0: "FREQ_LO",
+    0xB0: "FREQ_HI_KEYON_BLOCK",
     # OPL3 extras
-    0xC0: "FB_CONN_4OP", 0xE0: "WAVE_SEL",
+    0xC0: "FB_CONN_4OP",
+    0xE0: "WAVE_SEL",
 }
 
 
@@ -466,10 +581,16 @@ MT32_SPEC = SystemSpec(
 )
 
 MT32_REGISTERS = {
-    0x0C00: "INT_STATUS", 0x0E00: "WG_SETUP",
-    0x0C80: "WG_PULSE_WIDTH", 0x0C82: "WG_PCM_POS", 0x0E02: "WG_PCM_LEN",
-    0x0E03: "TVF_RES", 0x0D00: "TVA_ENV_TIME_SYNTH", 0x0D02: "TVA_ENV_LEVEL_SYNTH",
-    0x0C01: "TVA_TVF_ENV_TIME_PCM", 0x0C02: "TVA_TVF_ENV_LEVEL_PCM",
+    0x0C00: "INT_STATUS",
+    0x0E00: "WG_SETUP",
+    0x0C80: "WG_PULSE_WIDTH",
+    0x0C82: "WG_PCM_POS",
+    0x0E02: "WG_PCM_LEN",
+    0x0E03: "TVF_RES",
+    0x0D00: "TVA_ENV_TIME_SYNTH",
+    0x0D02: "TVA_ENV_LEVEL_SYNTH",
+    0x0C01: "TVA_TVF_ENV_TIME_PCM",
+    0x0C02: "TVA_TVF_ENV_LEVEL_PCM",
 }
 
 
@@ -530,7 +651,15 @@ SPU_ADPCM_FILTERS = 5  # Extended from SNES's 4 filters
 # Gaussian interpolation coefficients (4-point, fixed-point lookup table per psxrecomp)
 SPU_GAUSSIAN_TABLE = [
     # These match the hardware's 4-point Gaussian interpolation
-    0.0, 0.151, 0.290, 0.405, 0.5, 0.595, 0.710, 0.849, 1.0
+    0.0,
+    0.151,
+    0.290,
+    0.405,
+    0.5,
+    0.595,
+    0.710,
+    0.849,
+    1.0,
 ]
 
 # SPU reverb operates at half rate (22050 Hz) with reconstruction filter
@@ -540,44 +669,44 @@ SPU_REVERB_RATE_HZ = 22050
 SPU_REGISTERS = {
     # Voice 0..23 registers (eight 16-bit regs per voice at 0x10 interval)
     # 0x1F801C00 + 0x10 * voice
-    0x00: "V_VOL_LEFT",    # Volume left (signed 16-bit)
-    0x02: "V_VOL_RIGHT",   # Volume right (signed 16-bit)
-    0x04: "V_PITCH",       # Pitch (0=stop, 0x4000=44.1kHz, max 0xFFFF)
+    0x00: "V_VOL_LEFT",  # Volume left (signed 16-bit)
+    0x02: "V_VOL_RIGHT",  # Volume right (signed 16-bit)
+    0x04: "V_PITCH",  # Pitch (0=stop, 0x4000=44.1kHz, max 0xFFFF)
     0x06: "V_START_ADDR",  # Sample start address (in SPU RAM, /8)
-    0x08: "V_ADSR1",       # ADSR Attack/Decay
-    0x0A: "V_ADSR2",       # ADSR Sustain/Release
-    0x0C: "V_ADSR_VOL",    # Current ADSR volume
+    0x08: "V_ADSR1",  # ADSR Attack/Decay
+    0x0A: "V_ADSR2",  # ADSR Sustain/Release
+    0x0C: "V_ADSR_VOL",  # Current ADSR volume
     0x0E: "V_REPEAT_ADDR",  # Loop repeat address
     # Voice flags (six 1-bit flags per voice at 0x1F801D88)
-    0x100: "V_PLAYING",    # Key on/off
-    0x101: "V_NOISE",      # Noise enable
-    0x102: "V_REVERB",     # Reverb send enable
-    0x103: "V_LOOP",       # Loop repeat flag
-    0x104: "V_ENDX",       # End without repeat reached
-    0x105: "V_FM",         # Pitch modulation (LFO) enable
+    0x100: "V_PLAYING",  # Key on/off
+    0x101: "V_NOISE",  # Noise enable
+    0x102: "V_REVERB",  # Reverb send enable
+    0x103: "V_LOOP",  # Loop repeat flag
+    0x104: "V_ENDX",  # End without repeat reached
+    0x105: "V_FM",  # Pitch modulation (LFO) enable
     # SPU control
     0x1F801D80: "MVOL_LEFT",  # Main volume left
     0x1F801D82: "MVOL_RIGHT",  # Main volume right
     0x1F801D84: "EVOL_LEFT",  # Reverb output volume left
     0x1F801D86: "EVOL_RIGHT",  # Reverb output volume right
-    0x1F801D88: "PMON0",      # Pitch modulation enable voice 1..15
-    0x1F801D8A: "PMON1",      # Pitch modulation enable voice 16..23
-    0x1F801D8C: "NON0",       # Noise enable voice 0..15
-    0x1F801D8E: "NON1",       # Noise enable voice 16..23
-    0x1F801D90: "VOLMOD0",    # Volume sweep mode voice 0..15
-    0x1F801D92: "VOLMOD1",    # Volume sweep mode voice 16..23
-    0x1F801D94: "EON0",       # Reverb send enable voice 0..15
-    0x1F801D96: "EON1",       # Reverb send enable voice 16..23
-    0x1F801D98: "KON0",       # Key on voice 0..15
-    0x1F801D9A: "KON1",       # Key on voice 16..23
-    0x1F801D9C: "KOFF0",      # Key off voice 0..15
-    0x1F801D9E: "KOFF1",      # Key off voice 16..23
-    0x1F801DA0: "ATTR",       # Attribute (reverb master, CD/external reverb)
-    0x1F801DA2: "MBASE",      # Reverb work area start address (/8)
-    0x1F801DA4: "ADDR",       # Current SPU RAM address for DMA
-    0x1F801DA6: "TS_ADDR",    # Transfer size / address
-    0x1F801DA8: "FADDR",      # FIFO address
-    0x1F801DAA: "CONTROL",    # SPU control (enable, mute, DMA, etc.)
+    0x1F801D88: "PMON0",  # Pitch modulation enable voice 1..15
+    0x1F801D8A: "PMON1",  # Pitch modulation enable voice 16..23
+    0x1F801D8C: "NON0",  # Noise enable voice 0..15
+    0x1F801D8E: "NON1",  # Noise enable voice 16..23
+    0x1F801D90: "VOLMOD0",  # Volume sweep mode voice 0..15
+    0x1F801D92: "VOLMOD1",  # Volume sweep mode voice 16..23
+    0x1F801D94: "EON0",  # Reverb send enable voice 0..15
+    0x1F801D96: "EON1",  # Reverb send enable voice 16..23
+    0x1F801D98: "KON0",  # Key on voice 0..15
+    0x1F801D9A: "KON1",  # Key on voice 16..23
+    0x1F801D9C: "KOFF0",  # Key off voice 0..15
+    0x1F801D9E: "KOFF1",  # Key off voice 16..23
+    0x1F801DA0: "ATTR",  # Attribute (reverb master, CD/external reverb)
+    0x1F801DA2: "MBASE",  # Reverb work area start address (/8)
+    0x1F801DA4: "ADDR",  # Current SPU RAM address for DMA
+    0x1F801DA6: "TS_ADDR",  # Transfer size / address
+    0x1F801DA8: "FADDR",  # FIFO address
+    0x1F801DAA: "CONTROL",  # SPU control (enable, mute, DMA, etc.)
     0x1F801DAC: "CDVOL_LEFT",  # CD volume left
     0x1F801DAE: "CDVOL_RIGHT",  # CD volume right
     0x1F801DB0: "EXVOL_LEFT",  # External volume left
@@ -585,26 +714,43 @@ SPU_REGISTERS = {
     0x1F801DB4: "CVOL_LEFT",  # Main volume left (alt)
     0x1F801DB6: "CVOL_RIGHT",  # Main volume right (alt)
     # Reverb configuration (0x1F801DC0 - 0x1F801DFF)
-    0x1F801DC0: "dAPF1", 0x1F801DC2: "dAPF2",
-    0x1F801DC4: "vIIR", 0x1F801DC6: "vCOMB1", 0x1F801DC8: "vCOMB2",
-    0x1F801DCA: "vCOMB3", 0x1F801DCC: "vCOMB4", 0x1F801DCE: "vWALL",
-    0x1F801DD0: "vAPF1", 0x1F801DD2: "vAPF2",
-    0x1F801DD4: "mLSAME", 0x1F801DD6: "mRSAME",
-    0x1F801DD8: "mLCOMB1", 0x1F801DDA: "mRCOMB1",
-    0x1F801DDC: "mLCOMB2", 0x1F801DDE: "mRCOMB2",
-    0x1F801DE0: "dLSAME", 0x1F801DE2: "dRSAME",
-    0x1F801DE4: "mLDIFF", 0x1F801DE6: "mRDIFF",
-    0x1F801DE8: "mLCOMB3", 0x1F801DEA: "mRCOMB3",
-    0x1F801DEC: "mLCOMB4", 0x1F801DEE: "mRCOMB4",
-    0x1F801DF0: "dLDIFF", 0x1F801DF2: "dRDIFF",
-    0x1F801DF4: "mLAPF1", 0x1F801DF6: "mRAPF1",
-    0x1F801DF8: "mLAPF2", 0x1F801DFA: "mRAPF2",
-    0x1F801DFC: "vLIN", 0x1F801DFE: "vRIN",
+    0x1F801DC0: "dAPF1",
+    0x1F801DC2: "dAPF2",
+    0x1F801DC4: "vIIR",
+    0x1F801DC6: "vCOMB1",
+    0x1F801DC8: "vCOMB2",
+    0x1F801DCA: "vCOMB3",
+    0x1F801DCC: "vCOMB4",
+    0x1F801DCE: "vWALL",
+    0x1F801DD0: "vAPF1",
+    0x1F801DD2: "vAPF2",
+    0x1F801DD4: "mLSAME",
+    0x1F801DD6: "mRSAME",
+    0x1F801DD8: "mLCOMB1",
+    0x1F801DDA: "mRCOMB1",
+    0x1F801DDC: "mLCOMB2",
+    0x1F801DDE: "mRCOMB2",
+    0x1F801DE0: "dLSAME",
+    0x1F801DE2: "dRSAME",
+    0x1F801DE4: "mLDIFF",
+    0x1F801DE6: "mRDIFF",
+    0x1F801DE8: "mLCOMB3",
+    0x1F801DEA: "mRCOMB3",
+    0x1F801DEC: "mLCOMB4",
+    0x1F801DEE: "mRCOMB4",
+    0x1F801DF0: "dLDIFF",
+    0x1F801DF2: "dRDIFF",
+    0x1F801DF4: "mLAPF1",
+    0x1F801DF6: "mRAPF1",
+    0x1F801DF8: "mLAPF2",
+    0x1F801DFA: "mRAPF2",
+    0x1F801DFC: "vLIN",
+    0x1F801DFE: "vRIN",
 }
 
 # Voice pitch range: -12 octaves to +2 octaves (pitch register 0x0000..0xFFFF)
 SPU_PITCH_BASE = 0x4000  # 44.1 kHz = 0x4000
-SPU_PITCH_MAX = 0xFFFF   # Max ~176.4 kHz (clipped by hardware)
+SPU_PITCH_MAX = 0xFFFF  # Max ~176.4 kHz (clipped by hardware)
 
 # ADSR envelope rates (linear/exponential curves, per-voice)
 # Attack: linear 0..0x7FFF over time; Decay/Release: exponential; Sustain: level 0..0x7FFF
@@ -617,14 +763,14 @@ SPU_ADSR_MODES = {
 
 # Volume sweep modes (per voice)
 SPU_SWEEP_MODES = [
-    "off",              # 0: Direct volume
-    "linear_inc",       # 1: Linear increment
-    "linear_dec",       # 2: Linear decrement
-    "exp_inc",          # 3: Exponential increment
-    "exp_dec",          # 4: Exponential decrement
+    "off",  # 0: Direct volume
+    "linear_inc",  # 1: Linear increment
+    "linear_dec",  # 2: Linear decrement
+    "exp_inc",  # 3: Exponential increment
+    "exp_dec",  # 4: Exponential decrement
     "reverse_idx_inc",  # 5: Reverse indexed increment
-    "idx_dec",          # 6: Indexed decrement
-    "off_alt",          # 7: Off (alt)
+    "idx_dec",  # 6: Indexed decrement
+    "off_alt",  # 7: Off (alt)
 ]
 
 # Noise generator: 16-bit LFSR, clock rate shared across voices
@@ -632,7 +778,7 @@ SPU_NOISE_CLOCK_RATES = [0x00, 0x20, 0x40, 0x60, 0x80, 0xA0, 0xC0, 0xE0]  # Rela
 
 # Memory layout (512 KB = 524,288 bytes)
 SPU_RAM_SIZE = 512 * 1024
-SPU_RAM_CD_LEFT = 0x0000   # 1 KB
+SPU_RAM_CD_LEFT = 0x0000  # 1 KB
 SPU_RAM_CD_RIGHT = 0x0400  # 1 KB
 SPU_RAM_V1_CAPTURE = 0x0800  # Voice 1 capture (1 KB)
 SPU_RAM_V3_CAPTURE = 0x0C00  # Voice 3 capture (1 KB)
@@ -774,6 +920,7 @@ def list_systems() -> list[dict[str, Any]]:
 # Dynamic Parameter Framework
 # ============================================================================
 
+
 class HardwareProfile:
     """Hardware profile with dynamic parameters for realistic variation."""
 
@@ -783,7 +930,9 @@ class HardwareProfile:
         self.temperature_c = 25.0
         self.voltage_factor = 1.0  # Power supply variance
 
-    def apply_aging(self, params: dict[str, float], age_factor: float | None = None) -> dict[str, float]:
+    def apply_aging(
+        self, params: dict[str, float], age_factor: float | None = None
+    ) -> dict[str, float]:
         """Apply component aging simulation."""
         age = age_factor if age_factor is not None else self.age_factor
         if age <= 0:
@@ -800,7 +949,9 @@ class HardwareProfile:
         result["slew_rate"] = result.get("slew_rate", 1.0) * (1 - age * 0.1)
         return result
 
-    def apply_temperature(self, params: dict[str, float], temp_c: float | None = None) -> dict[str, float]:
+    def apply_temperature(
+        self, params: dict[str, float], temp_c: float | None = None
+    ) -> dict[str, float]:
         """Apply temperature drift (typical 50ppm/C for crystals)."""
         temp = temp_c if temp_c is not None else self.temperature_c
         delta = temp - 25.0
@@ -814,7 +965,9 @@ class HardwareProfile:
         result["noise_floor"] = result.get("noise_floor", 0) * (1 + abs(delta) * 0.002)
         return result
 
-    def apply_voltage_variance(self, params: dict[str, float], factor: float | None = None) -> dict[str, float]:
+    def apply_voltage_variance(
+        self, params: dict[str, float], factor: float | None = None
+    ) -> dict[str, float]:
         """Apply power supply voltage variance."""
         v = factor if factor is not None else self.voltage_factor
         result = params.copy()
@@ -826,7 +979,10 @@ class HardwareProfile:
     def get_realtime_modulators(self) -> dict[str, Any]:
         """Available real-time modulation sources."""
         return {
-            "lfo": {"rate_range": (0.05, 30), "shapes": ["sine", "triangle", "saw", "square", "s&h"]},
+            "lfo": {
+                "rate_range": (0.05, 30),
+                "shapes": ["sine", "triangle", "saw", "square", "s&h"],
+            },
             "envelope": ["adsr", "ahdsr", "dadsr", "adsr_loop"],
             "velocity": {"curves": ["linear", "exponential", "logarithmic", "fixed"]},
             "aftertouch": {"range": (0, 127)},
@@ -862,25 +1018,65 @@ def create_hardware_profile(system_name: str, **overrides) -> HardwareProfile:
 
 # Export
 __all__ = [
-    "Waveform", "NoiseType", "ChannelSpec", "SystemSpec",
+    "Waveform",
+    "NoiseType",
+    "ChannelSpec",
+    "SystemSpec",
     "HardwareProfile",
-    "NES_SPEC", "NES_NTSC", "NES_PAL", "NES_REGISTERS",
-    "GAMEBOY_DMG_SPEC", "GAMEBOY_CGB_SPEC", "GAMEBOY_REGISTERS",
-    "SNES_SPEC", "SNES_REGISTERS", "BRR_FILTERS",
-    "GENESIS_SPEC", "YM2612_ALGORITHMS", "YM2612_REGISTERS",
-    "SID_6581_SPEC", "SID_8580_SPEC", "SID_REGISTERS", "SID_CONTROL_BITS", "SID_ADSR_RATES", "SID_CAPACITORS",
-    "ATARI_SPEC", "ATARI_DUTIES",
+    "NES_SPEC",
+    "NES_NTSC",
+    "NES_PAL",
+    "NES_REGISTERS",
+    "GAMEBOY_DMG_SPEC",
+    "GAMEBOY_CGB_SPEC",
+    "GAMEBOY_REGISTERS",
+    "SNES_SPEC",
+    "SNES_REGISTERS",
+    "BRR_FILTERS",
+    "GENESIS_SPEC",
+    "YM2612_ALGORITHMS",
+    "YM2612_REGISTERS",
+    "SID_6581_SPEC",
+    "SID_8580_SPEC",
+    "SID_REGISTERS",
+    "SID_CONTROL_BITS",
+    "SID_ADSR_RATES",
+    "SID_CAPACITORS",
+    "ATARI_SPEC",
+    "ATARI_DUTIES",
     "PICO8_SPEC",
-    "OPL2_SPEC", "OPL3_SPEC", "OPL_REGISTERS", "OPL_WAVEFORMS",
-    "MT32_SPEC", "MT32_REGISTERS",
-    "SC55_SPEC", "SC88_SPEC", "SC88PRO_SPEC",
-    "PSX_SPU_SPEC", "PSX_REGISTERS", "SPU_REGISTERS",
-    "SPU_ADPCM_BLOCK_SIZE", "SPU_ADPCM_SAMPLES_PER_BLOCK", "SPU_ADPCM_FILTERS",
-    "SPU_GAUSSIAN_TABLE", "SPU_REVERB_RATE_HZ", "SPU_PITCH_BASE", "SPU_PITCH_MAX",
-    "SPU_ADSR_MODES", "SPU_SWEEP_MODES", "SPU_NOISE_CLOCK_RATES",
-    "SPU_RAM_SIZE", "SPU_RAM_CD_LEFT", "SPU_RAM_CD_RIGHT",
-    "SPU_RAM_V1_CAPTURE", "SPU_RAM_V3_CAPTURE", "SPU_RAM_SAMPLES_START",
-    "ALL_SYSTEMS", "SYSTEM_ALIASES",
-    "get_system_spec", "list_systems", "create_hardware_profile",
+    "OPL2_SPEC",
+    "OPL3_SPEC",
+    "OPL_REGISTERS",
+    "OPL_WAVEFORMS",
+    "MT32_SPEC",
+    "MT32_REGISTERS",
+    "SC55_SPEC",
+    "SC88_SPEC",
+    "SC88PRO_SPEC",
+    "PSX_SPU_SPEC",
+    "PSX_REGISTERS",
+    "SPU_REGISTERS",
+    "SPU_ADPCM_BLOCK_SIZE",
+    "SPU_ADPCM_SAMPLES_PER_BLOCK",
+    "SPU_ADPCM_FILTERS",
+    "SPU_GAUSSIAN_TABLE",
+    "SPU_REVERB_RATE_HZ",
+    "SPU_PITCH_BASE",
+    "SPU_PITCH_MAX",
+    "SPU_ADSR_MODES",
+    "SPU_SWEEP_MODES",
+    "SPU_NOISE_CLOCK_RATES",
+    "SPU_RAM_SIZE",
+    "SPU_RAM_CD_LEFT",
+    "SPU_RAM_CD_RIGHT",
+    "SPU_RAM_V1_CAPTURE",
+    "SPU_RAM_V3_CAPTURE",
+    "SPU_RAM_SAMPLES_START",
+    "ALL_SYSTEMS",
+    "SYSTEM_ALIASES",
+    "get_system_spec",
+    "list_systems",
+    "create_hardware_profile",
     "HardwareProfile",
 ]

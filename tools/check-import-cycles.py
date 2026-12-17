@@ -64,11 +64,7 @@ def build_graph(root: pathlib.Path) -> tuple[dict[str, set[str]], set[str]]:
                 else:
                     continue
                 # `from pkg import module` names a submodule when one exists.
-                if (
-                    target not in known
-                    and node.module
-                    and f"{target}.{node.module}" in known
-                ):
+                if target not in known and node.module and f"{target}.{node.module}" in known:
                     target = f"{target}.{node.module}"
             elif isinstance(node, ast.Import):
                 for alias in node.names:
@@ -139,11 +135,11 @@ def main() -> int:
     inversions = find_inversions(edges)
 
     if args.json:
-        print(
-            f'{{"cycles": {len(cycles):d}, "inversions": {len(inversions):d}}}'
-        )
+        print(f'{{"cycles": {len(cycles):d}, "inversions": {len(inversions):d}}}')
     else:
-        print(f"modules: {len(known)}  internal-import edges: {sum(len(v) for v in edges.values())}")
+        print(
+            f"modules: {len(known)}  internal-import edges: {sum(len(v) for v in edges.values())}"
+        )
 
     failed = False
     for cycle in cycles:

@@ -56,11 +56,31 @@ class TestExtractAudio:
         dest = tmp_path / "clip.m4a"
         # 2s of video with a silent AAC track — same shape as the Suno drafts.
         subprocess.run(
-            ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-             "-f", "lavfi", "-i", "testsrc=duration=2:size=320x240:rate=10",
-             "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
-             "-shortest", "-c:v", "libx264", "-c:a", "aac", "-b:a", "192k", str(src)],
-            check=True, capture_output=True,
+            [
+                "ffmpeg",
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc=duration=2:size=320x240:rate=10",
+                "-f",
+                "lavfi",
+                "-i",
+                "anullsrc=r=48000:cl=stereo",
+                "-shortest",
+                "-c:v",
+                "libx264",
+                "-c:a",
+                "aac",
+                "-b:a",
+                "192k",
+                str(src),
+            ],
+            check=True,
+            capture_output=True,
         )
         assert src.exists()
 
@@ -71,9 +91,21 @@ class TestExtractAudio:
         assert result.lossless, "AAC source should be a stream copy, not a re-encode"
         # No video stream survives into an .m4a.
         probe = subprocess.run(
-            ["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries",
-             "stream=codec_type", "-of", "csv=p=0", str(dest)],
-            capture_output=True, encoding="utf-8", errors="replace",
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-select_streams",
+                "v",
+                "-show_entries",
+                "stream=codec_type",
+                "-of",
+                "csv=p=0",
+                str(dest),
+            ],
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
         )
         assert probe.stdout.strip() == "", "video stream leaked into the m4a"
 

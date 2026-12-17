@@ -819,13 +819,10 @@ class NMAAgent:
                     # be huge (audio_list dumps the whole outputs library,
                     # ~200 KB), which overflows the model's context window
                     # on the next chat call -- cap the payload.
-                    tool_content = (
-                        json.dumps(result) if not isinstance(result, str) else result
-                    )
+                    tool_content = json.dumps(result) if not isinstance(result, str) else result
                     if len(tool_content) > self._TOOL_RESULT_MAX_CHARS:
                         tool_content = (
-                            tool_content[: self._TOOL_RESULT_MAX_CHARS]
-                            + "...[truncated]"
+                            tool_content[: self._TOOL_RESULT_MAX_CHARS] + "...[truncated]"
                         )
                     history.append(
                         {

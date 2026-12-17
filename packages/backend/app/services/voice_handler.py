@@ -131,9 +131,7 @@ class VoiceSynthesisHandler:
                 job_id=job.id,
                 voice_id=voice_id,
             )
-            raise TimeoutError(
-                f"F5-TTS synthesis timed out after {handler_timeout_s} s"
-            ) from exc
+            raise TimeoutError(f"F5-TTS synthesis timed out after {handler_timeout_s} s") from exc
         finally:
             cancel_watcher.cancel()
         result["job_id"] = job.id

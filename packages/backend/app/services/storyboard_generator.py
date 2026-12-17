@@ -157,7 +157,9 @@ def _nearest_beat_index(beat_times: list[float], seconds: float) -> int:
     return position - 1 if (seconds - before) <= (after - seconds) else position
 
 
-def derive_scene_times(sections: list[dict[str, Any]], beat_times: list[float]) -> list[dict[str, Any]]:
+def derive_scene_times(
+    sections: list[dict[str, Any]], beat_times: list[float]
+) -> list[dict[str, Any]]:
     """Anchor each section's start/end to the nearest measured beat.
 
     Emits ``start_beat`` / ``end_beat`` (grid indexes) and
@@ -309,7 +311,9 @@ def _character_entries(raw_characters: Any) -> list[dict[str, Any]]:
         if not isinstance(asset, str) or not asset.strip():
             continue
         raw_name = item.get("name")
-        name = raw_name.strip() if isinstance(raw_name, str) and raw_name.strip() else Path(asset).stem
+        name = (
+            raw_name.strip() if isinstance(raw_name, str) and raw_name.strip() else Path(asset).stem
+        )
         checklist = item.get("identity_checklist")
         if not isinstance(checklist, list):
             checklist = []
@@ -468,9 +472,7 @@ def _apply_panel_images(
     Returns ``(scenes, generated_count, unmatched_count)``. Unknown ids and
     empty refs are counted, never silently dropped.
     """
-    scene_ids = {
-        str(scene.get("id") or f"scene-{index + 1}") for index, scene in enumerate(scenes)
-    }
+    scene_ids = {str(scene.get("id") or f"scene-{index + 1}") for index, scene in enumerate(scenes)}
     unmatched = sum(1 for key in panel_images if str(key) not in scene_ids)
     generated = 0
     updated: list[dict[str, Any]] = []
@@ -512,9 +514,8 @@ class StoryboardGeneratorHandler:
             prompt = f"{theme}\n\nPlace/conformance theme: {place_theme}"
         if grid:
             names = [str(section.get("name") or "") for section in grid["sections"]]
-            prompt = (
-                f"{theme}\n\nStoryboard exactly these sections in order: "
-                + ", ".join(name for name in names if name)
+            prompt = f"{theme}\n\nStoryboard exactly these sections in order: " + ", ".join(
+                name for name in names if name
             )
             num_scenes = len(grid["sections"])
 

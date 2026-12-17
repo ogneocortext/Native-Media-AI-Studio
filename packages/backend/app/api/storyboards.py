@@ -81,9 +81,7 @@ async def save_strip(strip_id: str, request: SaveStripRequest) -> dict[str, Any]
 
 
 @router.post("/strips/{strip_id}/frames")
-async def upload_strip_frames(
-    strip_id: str, files: list[UploadFile] = File(...)
-) -> dict[str, Any]:
+async def upload_strip_frames(strip_id: str, files: list[UploadFile] = File(...)) -> dict[str, Any]:
     """Store uploaded frame images and attach them to the strip record."""
     if storyboard_strips.load_strip(strip_id) is None:
         raise HTTPException(status_code=404, detail=f"unknown strip: {strip_id}")

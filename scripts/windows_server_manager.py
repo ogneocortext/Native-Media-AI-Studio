@@ -44,8 +44,8 @@ logging.basicConfig(
     format="%(asctime)s | %(levelname)-8s | %(message)s",
     handlers=[
         logging.StreamHandler(sys.stdout),
-        logging.FileHandler("logs/server_manager.log", mode="a")
-    ]
+        logging.FileHandler("logs/server_manager.log", mode="a"),
+    ],
 )
 logger = logging.getLogger(__name__)
 
@@ -68,15 +68,16 @@ def _load_backend_port(project_root: Path) -> int:
 
 
 class ServerType(Enum):
-    GRANIAN = "granian"      # Rust-based, best performance when stable
-    UVICORN = "uvicorn"      # Standard ASGI, reliable on Windows
+    GRANIAN = "granian"  # Rust-based, best performance when stable
+    UVICORN = "uvicorn"  # Standard ASGI, reliable on Windows
     HYPERCORN = "hypercorn"  # Pure Python, HTTP/2/3 support
-    DAPHNE = "daphne"        # Django Channels server, ASGI compatible
+    DAPHNE = "daphne"  # Django Channels server, ASGI compatible
 
 
 @dataclass
 class ServerConfig:
     """Configuration for an ASGI server"""
+
     server_type: ServerType
     host: str = "127.0.0.1"
     port: int = 8004
@@ -176,34 +177,43 @@ class HybridServerManager:
     def _load_server_configs(self) -> dict:
         """Load server configurations with optimized defaults"""
         return {
-"granian": {
-            "type": "granian",
-            "command": "granian",
-            "args": ["--interface", "asgi"],
-            "max_workers": 1,  # Granian handles concurrency internally
-            "supports_reload": True,
-            "startup_timeout": 30,
-            "memory_efficient": True,
-            "extra_args": ["--blocking-threads", "4", "--runtime-threads", "2", "--runtime-blocking-threads", "2"],
-        },
-"uvicorn": {
-            "type": "uvicorn",
-            "command": "uvicorn",
-            "max_workers": 1,  # Single worker for Windows stability
-            "supports_reload": True,
-            "startup_timeout": 30,
-            "memory_efficient": False,
-            "extra_args": ["--no-access-log"],  # uvicorn has no --http h2/--loop winloop; h2 is hypercorn's job
-        },
-"hypercorn": {
-            "type": "hypercorn",
-            "command": "hypercorn",
-            "max_workers": 1,
-            "supports_reload": True,
-            "startup_timeout": 45,
-            "memory_efficient": False,
-            "extra_args": ["--worker-class", "asyncio"],  # HTTP/2 native support
-        },
+            "granian": {
+                "type": "granian",
+                "command": "granian",
+                "args": ["--interface", "asgi"],
+                "max_workers": 1,  # Granian handles concurrency internally
+                "supports_reload": True,
+                "startup_timeout": 30,
+                "memory_efficient": True,
+                "extra_args": [
+                    "--blocking-threads",
+                    "4",
+                    "--runtime-threads",
+                    "2",
+                    "--runtime-blocking-threads",
+                    "2",
+                ],
+            },
+            "uvicorn": {
+                "type": "uvicorn",
+                "command": "uvicorn",
+                "max_workers": 1,  # Single worker for Windows stability
+                "supports_reload": True,
+                "startup_timeout": 30,
+                "memory_efficient": False,
+                "extra_args": [
+                    "--no-access-log"
+                ],  # uvicorn has no --http h2/--loop winloop; h2 is hypercorn's job
+            },
+            "hypercorn": {
+                "type": "hypercorn",
+                "command": "hypercorn",
+                "max_workers": 1,
+                "supports_reload": True,
+                "startup_timeout": 45,
+                "memory_efficient": False,
+                "extra_args": ["--worker-class", "asyncio"],  # HTTP/2 native support
+            },
             "daphne": {
                 "type": "daphne",
                 "command": "daphne",
@@ -222,8 +232,7 @@ class HybridServerManager:
         config = self.server_configs[server_type]
         try:
             result = subprocess.run(
-                [config["command"], "--version"],
-                capture_output=True, timeout=5
+                [config["command"], "--version"], capture_output=True, timeout=5
             )
             return result.returncode == 0
         except (FileNotFoundError, subprocess.TimeoutExpired):
@@ -253,19 +262,21 @@ class HybridServerManager:
         return {
             "critical": percent >= self.config.get("memory_threshold_percent", 85.0),
             "percent": percent,
-            **info
+            **info,
         }
 
     def get_server_config(self, server_type: str) -> dict:
         """Get server configuration with current settings"""
         base = self.server_configs.get(server_type, {}).copy()
-        base.update({
-            "host": self.config.get("host", "127.0.0.1"),
-            "port": self.port,
-            "workers": self.config.get("workers", 1),
-            "reload": self.config.get("reload", False),
-            "app_module": self.config.get("app_module", "app.main:app"),
-        })
+        base.update(
+            {
+                "host": self.config.get("host", "127.0.0.1"),
+                "port": self.port,
+                "workers": self.config.get("workers", 1),
+                "reload": self.config.get("reload", False),
+                "app_module": self.config.get("app_module", "app.main:app"),
+            }
+        )
         return base
 
     def build_command(self, server_type: str) -> list[str]:
@@ -408,7 +419,11 @@ class HybridServerManager:
         2. Fall back to uvicorn if Granian fails
         3. Fall back to hypercorn if uvicorn fails
         """
-        available = [s for s in ["granian", "uvicorn", "hypercorn", "daphne"] if self.check_server_available(s)]
+        available = [
+            s
+            for s in ["granian", "uvicorn", "hypercorn", "daphne"]
+            if self.check_server_available(s)
+        ]
 
         if not available:
             logger.error("No ASGI servers available! Run with --install first.")
@@ -469,7 +484,9 @@ class HybridServerManager:
                 # Check memory
                 mem_info = self.get_memory_status()
                 if mem_info["critical"]:
-                    logger.warning(f"Memory critical: {mem_info['percent']:.1f}% - restarting server")
+                    logger.warning(
+                        f"Memory critical: {mem_info['percent']:.1f}% - restarting server"
+                    )
                     self._restart_server("memory_critical")
                     self._stop_monitor.wait(60)  # Wait after restart
                     continue
@@ -565,7 +582,11 @@ class HybridServerManager:
         logger.info("=" * 60)
 
         # Log available servers
-        available = [s for s in ["granian", "uvicorn", "hypercorn", "daphne"] if self.check_server_available(s)]
+        available = [
+            s
+            for s in ["granian", "uvicorn", "hypercorn", "daphne"]
+            if self.check_server_available(s)
+        ]
         logger.info(f"Available servers: {available}")
 
         if not available:
@@ -597,12 +618,21 @@ def main():
 
     parser = argparse.ArgumentParser(description="Dynamic Hybrid ASGI Server Manager")
     parser.add_argument("--host", default="127.0.0.1", help="Host to bind")
-    parser.add_argument("--port", type=int, default=None, help="Port to bind (default: config/ports.json backend_port)")
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=None,
+        help="Port to bind (default: config/ports.json backend_port)",
+    )
     parser.add_argument("--workers", type=int, default=1, help="Number of workers")
     parser.add_argument("--reload", action="store_true", help="Enable auto-reload")
     parser.add_argument("--app", default="app.main:app", help="App module")
-    parser.add_argument("--memory-threshold", type=float, default=85.0, help="Memory restart threshold percent")
-    parser.add_argument("--check-interval", type=int, default=30, help="Health check interval (seconds)")
+    parser.add_argument(
+        "--memory-threshold", type=float, default=85.0, help="Memory restart threshold percent"
+    )
+    parser.add_argument(
+        "--check-interval", type=int, default=30, help="Health check interval (seconds)"
+    )
 
     args = parser.parse_args()
 

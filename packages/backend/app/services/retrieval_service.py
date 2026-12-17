@@ -267,7 +267,9 @@ def _rerank_cross_encoder(query: str, candidates: list[tuple[str, str]]) -> list
         return _rerank_cross_encoder_impl(query, candidates)
 
 
-def _rerank_cross_encoder_impl(query: str, candidates: list[tuple[str, str]]) -> list[tuple[str, float]]:
+def _rerank_cross_encoder_impl(
+    query: str, candidates: list[tuple[str, str]]
+) -> list[tuple[str, float]]:
     """Score (query, passage) pairs jointly with a cross-encoder.
 
     A cross-encoder reads the query and passage together and emits a

@@ -35,7 +35,8 @@ def run_pytest_capture(args: list[str]) -> tuple[int, str, str]:
     """Run pytest and capture stdout/stderr."""
     result = subprocess.run(
         [sys.executable, "-m", "pytest"] + args,
-        encoding="utf-8", errors="replace",
+        encoding="utf-8",
+        errors="replace",
         cwd=str(BACKEND_ROOT),
         capture_output=True,
         text=True,
@@ -66,14 +67,18 @@ FAILURE OUTPUT:
 """
 
     url = f"{OLLAMA_BASE}/api/generate"
-    payload = json.dumps({
-        "model": model,
-        "prompt": prompt,
-        "stream": False,
-        "options": {"temperature": 0.2, "num_predict": 2048},
-    }).encode("utf-8")
+    payload = json.dumps(
+        {
+            "model": model,
+            "prompt": prompt,
+            "stream": False,
+            "options": {"temperature": 0.2, "num_predict": 2048},
+        }
+    ).encode("utf-8")
 
-    req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
+    req = urllib.request.Request(
+        url, data=payload, headers={"Content-Type": "application/json"}, method="POST"
+    )
     try:
         with urllib.request.urlopen(req, timeout=180) as resp:
             result = json.loads(resp.read().decode("utf-8"))
@@ -86,7 +91,9 @@ FAILURE OUTPUT:
 def main() -> int:
     parser = argparse.ArgumentParser(description="AI test failure analyzer")
     parser.add_argument("--pytest-output", type=str, help="Path to a file containing pytest output")
-    parser.add_argument("--last-failure", action="store_true", help="Run pytest and analyze the last failure")
+    parser.add_argument(
+        "--last-failure", action="store_true", help="Run pytest and analyze the last failure"
+    )
     parser.add_argument("--model", type=str, default=DEFAULT_MODEL, help="Ollama model")
     parser.add_argument("--pytest-args", nargs="*", default=["tests/"], help="pytest arguments")
     args = parser.parse_args()

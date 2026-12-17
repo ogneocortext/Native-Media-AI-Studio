@@ -164,6 +164,10 @@ def test_routes_are_registered():
     from app.main import app
 
     paths = app.openapi()["paths"]
-    for p in ("/api/treblo-tags/search", "/api/treblo-tags/related",
-              "/api/treblo-tags/build", "/api/treblo-tags/count"):
+    for p in (
+        "/api/treblo-tags/search",
+        "/api/treblo-tags/related",
+        "/api/treblo-tags/build",
+        "/api/treblo-tags/count",
+    ):
         assert p in paths, p

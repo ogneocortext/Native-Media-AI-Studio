@@ -45,11 +45,17 @@ type: concept
 
 ```python
 from ollama import chat
-res = chat(model="minicpm-v:8b", messages=[{
-  "role": "user",
-  "content": "Describe this image.",
-  "images": [open("shot.png","rb").read()]  # Ollama handles base64
-}])
+
+res = chat(
+    model="minicpm-v:8b",
+    messages=[
+        {
+            "role": "user",
+            "content": "Describe this image.",
+            "images": [open("shot.png", "rb").read()],  # Ollama handles base64
+        }
+    ],
+)
 ```
 
 ```js

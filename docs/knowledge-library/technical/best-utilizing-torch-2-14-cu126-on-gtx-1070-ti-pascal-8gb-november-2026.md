@@ -136,6 +136,7 @@ torch.compile works on sm_61 but with limited upside:
 ```python
 # Example: compile with measurement
 import torch
+
 model = model.eval().cuda()
 compiled = torch.compile(model, mode="reduce-overhead")
 # Warm up, then measure tokens/s vs uncompiled

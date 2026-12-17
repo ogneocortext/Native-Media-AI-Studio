@@ -26,6 +26,7 @@ Standard library only. Link parsing lives in tools/_kb_links.py, which this
 tool and tools/validate-knowledge-tags.py and tools/kb-context.py all share —
 so the three cannot drift apart on how a link is spelled.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -55,10 +56,15 @@ try:
 except ImportError:  # pragma: no cover
     REPO = Path(__file__).resolve().parent.parent
     DEFAULT_RELATION = "see-also"
-    PAGE_TYPES = ("concept", "entity", "source", "comparison",
-                  "synthesis", "tracker", "index")
-    RELATION_WEIGHTS = {"cites": 4, "extends": 3, "implements": 3,
-                        "compares-to": 2, "part-of": 2, "see-also": 1}
+    PAGE_TYPES = ("concept", "entity", "source", "comparison", "synthesis", "tracker", "index")
+    RELATION_WEIGHTS = {
+        "cites": 4,
+        "extends": 3,
+        "implements": 3,
+        "compares-to": 2,
+        "part-of": 2,
+        "see-also": 1,
+    }
     SPECIAL_FILES = ("index.md", "README.md", "_schema.md", "log.md")
     parse_links = None
     relation_weight = None
@@ -158,8 +164,10 @@ def build_graph(docs: dict[str, Path]) -> tuple[dict, dict, dict, dict]:
 
 
 def weight_of(relation: str | None) -> int:
-    return relation_weight(relation) if relation_weight else RELATION_WEIGHTS.get(
-        relation or DEFAULT_RELATION, 1
+    return (
+        relation_weight(relation)
+        if relation_weight
+        else RELATION_WEIGHTS.get(relation or DEFAULT_RELATION, 1)
     )
 
 
@@ -184,18 +192,29 @@ def print_outline(docs, outgoing, inbound, dangling, orphans):
         by_cat[cat].append(name)
 
     print("[STATS] Knowledge Library Link Graph (outline)\n")
-    print(f"Documents: {len(docs)}  |  Orphans: {len(orphans)}  |  "
-          f"Dangling links: {sum(len(v) for v in dangling.values())}\n")
+    print(
+        f"Documents: {len(docs)}  |  Orphans: {len(orphans)}  |  "
+        f"Dangling links: {sum(len(v) for v in dangling.values())}\n"
+    )
 
-    typed_count = sum(1 for outs in outgoing.values()
-                      for _, _, r in outs if r)
+    typed_count = sum(1 for outs in outgoing.values() for _, _, r in outs if r)
     if typed_count == 0:
-        print("[WARN] No typed wiki-link relations found — all links are "
-              "untyped :see-also. Consider adding :cites/:extends/:implements/"
-              ":compares-to/:part-of relations per _schema.md §3.\n")
+        print(
+            "[WARN] No typed wiki-link relations found — all links are "
+            "untyped :see-also. Consider adding :cites/:extends/:implements/"
+            ":compares-to/:part-of relations per _schema.md §3.\n"
+        )
 
-    for cat in ("production", "technical", "platform", "creative",
-                "performance", "ai", "research", "uncategorized"):
+    for cat in (
+        "production",
+        "technical",
+        "platform",
+        "creative",
+        "performance",
+        "ai",
+        "research",
+        "uncategorized",
+    ):
         names = sorted(by_cat.get(cat, []))
         if not names:
             continue
@@ -226,7 +245,7 @@ def print_outline(docs, outgoing, inbound, dangling, orphans):
 def print_graph_dot(docs, outgoing, inbound, dangling, orphans):
     """Print Graphviz DOT source for the link graph."""
     print("digraph kb {")
-    print('  rankdir=LR;')
+    print("  rankdir=LR;")
     print('  node [shape=box, style=rounded, fontname="Helvetica"];')
     print('  edge [fontname="Helvetica", fontsize=10];')
     for name in docs:
@@ -236,11 +255,15 @@ def print_graph_dot(docs, outgoing, inbound, dangling, orphans):
         if m:
             ptype = m.group(1)
         color = {
-            "concept": "#e1f5e1", "entity": "#e1e1f5", "source": "#f5f1e1",
-            "comparison": "#f1e1e1", "synthesis": "#e1f1f5", "tracker": "#f5e1f1",
+            "concept": "#e1f5e1",
+            "entity": "#e1e1f5",
+            "source": "#f5f1e1",
+            "comparison": "#f1e1e1",
+            "synthesis": "#e1f1f5",
+            "tracker": "#f5e1f1",
             "index": "#e1e1e1",
         }.get(ptype or "", "#ffffff")
-        orphan_style = ' style=filled,fillcolor="#ffcccc"' if name in orphans else ''
+        orphan_style = ' style=filled,fillcolor="#ffcccc"' if name in orphans else ""
         print(f'  "{name}" [label="{name}\\n({ptype or "?"})" fillcolor="{color}"{orphan_style}];')
     for name, outs in outgoing.items():
         for target, _slug, relation in outs:
@@ -350,8 +373,7 @@ def print_suggest(docs, outgoing, inbound, dangling, orphans):
     """
     meta = doc_meta(docs)
 
-    print("[SUGGEST] Link targets for orphan pages (top 3 per orphan, by shared "
-          "category/tags):\n")
+    print("[SUGGEST] Link targets for orphan pages (top 3 per orphan, by shared category/tags):\n")
     total_suggestions = 0
     for orphan in sorted(orphans):
         o_cat = meta[orphan][0]
@@ -359,8 +381,7 @@ def print_suggest(docs, outgoing, inbound, dangling, orphans):
         if top:
             total_suggestions += len(top)
             cand_str = "; ".join(
-                f"[[{as_link(c)}]] (score={s}, same-cat={o_cat == meta[c][0]})"
-                for s, c in top
+                f"[[{as_link(c)}]] (score={s}, same-cat={o_cat == meta[c][0]})" for s, c in top
             )
             print(f"  [[{as_link(orphan)}]] -> {cand_str}")
         else:
@@ -379,7 +400,7 @@ def _insert_into_related(doc_path: Path, link_line: str) -> bool:
     m = re.search(r"(## Related\n)(.*?)(?=\n## |\Z)", text, re.DOTALL)
     if m:
         new_section = m.group(1) + link_line + m.group(2)
-        text = text[:m.start()] + new_section + text[m.end():]
+        text = text[: m.start()] + new_section + text[m.end() :]
     else:
         if text.rstrip().endswith("---"):
             text = text.rstrip() + "\n\n## Related\n\n" + link_line
@@ -413,15 +434,16 @@ def print_apply(docs, outgoing, inbound, dangling, orphans, *, dry_run: bool = F
         planned += 1
         link_line = f"- [[{as_link(orphan)}]] :see-also\n"
         if dry_run:
-            print(f"[WOULD FIX] [[{as_link(candidate)}]] would gain "
-                  f"-> [[{as_link(orphan)}]]")
+            print(f"[WOULD FIX] [[{as_link(candidate)}]] would gain -> [[{as_link(orphan)}]]")
             continue
         if _insert_into_related(docs[candidate], link_line):
             fixed += 1
             print(f"[FIXED] [[{as_link(candidate)}]] gained -> [[{as_link(orphan)}]]")
     if dry_run:
-        print(f"\nDry run: {planned} link(s) would be added for "
-              f"{len(orphans)} orphan(s). Nothing was written.")
+        print(
+            f"\nDry run: {planned} link(s) would be added for "
+            f"{len(orphans)} orphan(s). Nothing was written."
+        )
     else:
         print(f"\nFixed {fixed} of {len(orphans)} orphan(s).")
     return fixed
@@ -475,8 +497,7 @@ def print_audit(docs, outgoing, inbound, dangling, orphans):
     # --- fix: dangling links -------------------------------------------------
     for src in sorted(dangling):
         for slug, _rel in dangling[src]:
-            fix.append(f"[[{as_link(src)}]] links to [[{slug}]], which does "
-                       f"not exist")
+            fix.append(f"[[{as_link(src)}]] links to [[{slug}]], which does not exist")
 
     # --- improve: orphans ----------------------------------------------------
     for name in sorted(orphans):
@@ -491,7 +512,8 @@ def print_audit(docs, outgoing, inbound, dangling, orphans):
     if untyped:
         improve.append(
             f"{untyped} document(s) link out but use no typed relation — "
-            f"agents cannot traverse by relation (_schema.md §3)")
+            f"agents cannot traverse by relation (_schema.md §3)"
+        )
 
     # --- improve: one-way links ---------------------------------------------
     one_way = 0
@@ -505,16 +527,12 @@ def print_audit(docs, outgoing, inbound, dangling, orphans):
             if not back:
                 one_way += 1
     if one_way:
-        improve.append(
-            f"{one_way} link(s) are one-way — the target does not link back")
+        improve.append(f"{one_way} link(s) are one-way — the target does not link back")
 
     # --- explore: mentioned but unwritten ------------------------------------
-    missing_targets = {
-        slug for src in docs for slug, _rel in dangling.get(src, [])
-    }
+    missing_targets = {slug for src in docs for slug, _rel in dangling.get(src, [])}
     for slug in sorted(missing_targets):
-        explore.append(f"[[{slug}]] is referenced but not written — a page "
-                       f"could be written for it")
+        explore.append(f"[[{slug}]] is referenced but not written — a page could be written for it")
 
     for title, items in (("FIX", fix), ("IMPROVE", improve), ("EXPLORE", explore)):
         print(f"[{title}] {len(items)}")
@@ -522,21 +540,32 @@ def print_audit(docs, outgoing, inbound, dangling, orphans):
             print(f"  - {item}")
         print()
 
-    print(f"Summary: {len(fix)} to fix, {len(improve)} to improve, "
-          f"{len(explore)} to explore.")
+    print(f"Summary: {len(fix)} to fix, {len(improve)} to improve, {len(explore)} to explore.")
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Render the knowledge-library wiki-link graph.",
     )
-    parser.add_argument("--mode", choices=["outline", "graph", "orphans",
-                        "dangling", "typed", "suggest", "apply", "untyped",
-                        "audit"],
-                        default="outline",
-                        help="Output mode (default: outline)")
-    parser.add_argument("--dry-run", action="store_true",
-                        help="With --mode apply: print the plan, write nothing")
+    parser.add_argument(
+        "--mode",
+        choices=[
+            "outline",
+            "graph",
+            "orphans",
+            "dangling",
+            "typed",
+            "suggest",
+            "apply",
+            "untyped",
+            "audit",
+        ],
+        default="outline",
+        help="Output mode (default: outline)",
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="With --mode apply: print the plan, write nothing"
+    )
     args = parser.parse_args(argv)
 
     docs = collect()
@@ -555,8 +584,7 @@ def main(argv: list[str] | None = None) -> int:
     elif args.mode == "suggest":
         print_suggest(docs, outgoing, inbound, dangling, orphans)
     elif args.mode == "apply":
-        print_apply(docs, outgoing, inbound, dangling, orphans,
-                    dry_run=args.dry_run)
+        print_apply(docs, outgoing, inbound, dangling, orphans, dry_run=args.dry_run)
     elif args.mode == "untyped":
         print_untyped(docs, outgoing)
     elif args.mode == "audit":

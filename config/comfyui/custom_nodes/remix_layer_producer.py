@@ -33,7 +33,7 @@ class NMARemixLayerProducer:
             "optional": {
                 "recipe_json": (
                     "STRING",
-                    {"default": "", "multiline": True, "placeholder": "{\"layers\": [...]}"},
+                    {"default": "", "multiline": True, "placeholder": '{"layers": [...]}'},
                 ),
             },
         }

@@ -24,9 +24,7 @@ class _FakeModel:
 
     def transcribe(self, audio_path, **kwargs):
         self.calls.append((audio_path, kwargs))
-        info = SimpleNamespace(
-            language="en", language_probability=0.99, duration=1.25
-        )
+        info = SimpleNamespace(language="en", language_probability=0.99, duration=1.25)
         segment = SimpleNamespace(text=" hello ", start=0.0, end=1.0, words=[])
         return [segment], info
 
@@ -34,9 +32,7 @@ class _FakeModel:
 @pytest.fixture()
 def fake_model(monkeypatch):
     model = _FakeModel()
-    monkeypatch.setattr(
-        transcription, "get_model", lambda model_size="unused": model
-    )
+    monkeypatch.setattr(transcription, "get_model", lambda model_size="unused": model)
     return model
 
 

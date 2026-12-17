@@ -11,6 +11,7 @@ Usage::
 
     python tools/check-dangling-commits.py
 """
+
 from __future__ import annotations
 
 import sys
@@ -63,8 +64,7 @@ def main() -> int:
         # printing the raw subject crashes on a cp1252 console because
         # U+FEFF has no cp1252 mapping. The normalized subject is also
         # exactly what was compared against main's set.
-        subject = normalize_subject(
-            run_git("log", "-1", "--format=%s", sha).strip())
+        subject = normalize_subject(run_git("log", "-1", "--format=%s", sha).strip())
         date = run_git("log", "-1", "--format=%ci", sha).strip()[:10]
         if subject in main_subject_set:
             print(f"  published     {sha[:8]}  {date}  {subject}")
@@ -72,8 +72,7 @@ def main() -> int:
             unique.append((sha, date, subject))
             print(f"  NOT ON MAIN   {sha[:8]}  {date}  {subject}")
 
-    print(f"\npublished: {len(dangling) - len(unique)}   "
-          f"not on main: {len(unique)}")
+    print(f"\npublished: {len(dangling) - len(unique)}   not on main: {len(unique)}")
 
     if unique:
         print("\nNot matched by subject. Confirm with, e.g.:\n")

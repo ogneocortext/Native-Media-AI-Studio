@@ -180,7 +180,10 @@ async def test_demucs_argv_is_built_with_the_expected_flags(tmp_path):
         output_dir=tmp_path,
         demucs_cmd=["demucs"],
         opts=SeparationOptions(
-            model="mdx_extra_q", segment_size=5, overlap=0.25, denoise=True,
+            model="mdx_extra_q",
+            segment_size=5,
+            overlap=0.25,
+            denoise=True,
         ),
     )
 
@@ -271,20 +274,28 @@ async def test_hierarchical_step2_receives_the_residual_end_to_end(tmp_path):
         # Mirrors the real signature (audio_path, model, opts) — positional.
         calls.append({"backend": "mdx", "audio": audio_path})
         return SimpleNamespace(
-            audio_file=audio_path, model=model,
+            audio_file=audio_path,
+            model=model,
             # The real MDX step returns BOTH vocals and the instrumental
             # residual; hierarchical reads `.stems["instrumental"]`.
             stems={"vocals": str(tmp_path / "vocals.wav"), "instrumental": str(residual)},
-            duration=1.0, computed_at="", error=None,
+            duration=1.0,
+            computed_at="",
+            error=None,
         )
 
-    async def fake_demucs(audio_path, model, device, output_dir, demucs_cmd,
-                          opts=None, source_path=None):
+    async def fake_demucs(
+        audio_path, model, device, output_dir, demucs_cmd, opts=None, source_path=None
+    ):
         calls.append({"backend": "demucs", "audio": audio_path, "source": source_path})
         return SimpleNamespace(
-            audio_file=audio_path, model=model,
+            audio_file=audio_path,
+            model=model,
             stems={"drums": "d.wav", "bass": "b.wav", "other": "o.wav"},
-            duration=1.0, computed_at="", error=None, stems_mp3={},
+            duration=1.0,
+            computed_at="",
+            error=None,
+            stems_mp3={},
         )
 
     sep = SourceSeparator.__new__(SourceSeparator)

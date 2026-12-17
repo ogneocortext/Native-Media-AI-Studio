@@ -53,9 +53,7 @@ def test_post_1201_chars_422(client):
 
 
 def test_mark_played_removes_from_pending(client):
-    entry = client.post(
-        "/api/voice/pocket/inbox", json={"text": "line one"}
-    ).json()
+    entry = client.post("/api/voice/pocket/inbox", json={"text": "line one"}).json()
 
     res = client.post(f"/api/voice/pocket/inbox/{entry['id']}/played")
     assert res.status_code == 200
@@ -73,9 +71,7 @@ def test_mark_unknown_id_404(client):
 def test_pending_oldest_first(client):
     ids = []
     for text in ("first", "second", "third"):
-        ids.append(
-            client.post("/api/voice/pocket/inbox", json={"text": text}).json()["id"]
-        )
+        ids.append(client.post("/api/voice/pocket/inbox", json={"text": text}).json()["id"])
     pending = client.get("/api/voice/pocket/inbox/pending").json()["entries"]
     assert [e["id"] for e in pending] == ids
 

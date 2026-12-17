@@ -23,6 +23,7 @@ runtime, so this tracked file never contains a real address itself.
 
 Run:  python tools/rewrite-tailnet-history.py [--dry-run] | --execute
 """
+
 import argparse
 import json
 import pathlib
@@ -71,7 +72,11 @@ def count_hits(repo: pathlib.Path, pairs: list[tuple[str, str]]) -> int:
     for needle in needles:
         out = subprocess.run(
             ["git", "log", "--all", "--oneline", "-S", needle],
-            cwd=repo, capture_output=True, text=True, encoding="utf-8", errors="ignore",
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="ignore",
         )
         hits += len([line for line in out.stdout.splitlines() if line.strip()])
     return hits
@@ -79,8 +84,9 @@ def count_hits(repo: pathlib.Path, pairs: list[tuple[str, str]]) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--execute", action="store_true",
-                    help="rewrite THIS repo in place (dry run is the default)")
+    ap.add_argument(
+        "--execute", action="store_true", help="rewrite THIS repo in place (dry run is the default)"
+    )
     args = ap.parse_args()
 
     pairs = build_replacements()
@@ -99,8 +105,13 @@ def main() -> int:
         print(f"dry run: {before} commit-touches carry a tailnet string")
         run(["git", "filter-repo", "--force", "--replace-text", str(rep)], cwd=clone)
         after = count_hits(clone, pairs)
-        total = subprocess.run(["git", "rev-list", "--all", "--count"], cwd=clone,
-                               capture_output=True, text=True, encoding="utf-8").stdout.strip()
+        total = subprocess.run(
+            ["git", "rev-list", "--all", "--count"],
+            cwd=clone,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        ).stdout.strip()
         print(f"dry run: {total} commits total; tailnet touches after rewrite: {after}")
         print(f"dry run clone kept at {clone} for inspection (delete when satisfied)")
         return 0 if after == 0 else 1

@@ -24,7 +24,6 @@ logger = logging.getLogger("app.adapters.comfyui")
 
 
 class ComfyUIVideoWorkflowMixin:
-
     def _build_video_workflow(
         self,
         prompt: str,

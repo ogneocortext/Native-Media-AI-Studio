@@ -39,6 +39,7 @@ tonal band in the 2026-11-12 v5 test without improving the seam.
 Tooling: numpy + scipy.ndimage.distance_transform_edt + Pillow, CPU only.
 No GPU, no generation — this tool composites; it does not generate.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -56,13 +57,13 @@ DEFAULT_BAND = 28
 def parse_box(text: str) -> tuple[int, int, int, int]:
     parts = [int(p) for p in text.split(",")]
     if len(parts) != 4:
-        raise argparse.ArgumentTypeError(
-            "--box must be 'x1,y1,x2,y2' (4 comma-separated ints)")
+        raise argparse.ArgumentTypeError("--box must be 'x1,y1,x2,y2' (4 comma-separated ints)")
     return tuple(parts)  # type: ignore[return-value]
 
 
-def composite(reference: np.ndarray, face: np.ndarray,
-              box: tuple[int, int, int, int], band: int) -> np.ndarray:
+def composite(
+    reference: np.ndarray, face: np.ndarray, box: tuple[int, int, int, int], band: int
+) -> np.ndarray:
     """Return composited uint8 image; see module docstring for invariants."""
     h, w = reference.shape[:2]
     em = Image.new("L", (w, h), 0)
@@ -73,34 +74,47 @@ def composite(reference: np.ndarray, face: np.ndarray,
     dist = ndimage.distance_transform_edt(ellipse)
     alpha = np.clip(dist / band, 0.0, 1.0)[..., None]  # 0 edge -> 1 inside
     alpha[~ellipse] = 0.0
-    comp = reference.astype(np.float64) + (
-        face.astype(np.float64) - reference.astype(np.float64)) * alpha
+    comp = (
+        reference.astype(np.float64)
+        + (face.astype(np.float64) - reference.astype(np.float64)) * alpha
+    )
     return np.rint(comp).astype(np.uint8)
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(
         description="Composite an inpainted face onto a reference still with a "
-                    "radial cross-fade (bit-exact outside the ellipse).")
-    ap.add_argument("--reference", required=True, type=Path,
-                    help="reference still PNG")
-    ap.add_argument("--face", required=True, type=Path,
-                    help="inpainted output PNG whose face region is composited")
-    ap.add_argument("--output", required=True, type=Path,
-                    help="output PNG path")
-    ap.add_argument("--box", type=parse_box, default=DEFAULT_BOX,
-                    metavar="X1,Y1,X2,Y2",
-                    help="ellipse bounds in px (default: %(default)s)")
-    ap.add_argument("--band", type=int, default=DEFAULT_BAND,
-                    help="cross-fade band width in px (default: %(default)s; "
-                         "28 proven over 48)")
+        "radial cross-fade (bit-exact outside the ellipse)."
+    )
+    ap.add_argument("--reference", required=True, type=Path, help="reference still PNG")
+    ap.add_argument(
+        "--face",
+        required=True,
+        type=Path,
+        help="inpainted output PNG whose face region is composited",
+    )
+    ap.add_argument("--output", required=True, type=Path, help="output PNG path")
+    ap.add_argument(
+        "--box",
+        type=parse_box,
+        default=DEFAULT_BOX,
+        metavar="X1,Y1,X2,Y2",
+        help="ellipse bounds in px (default: %(default)s)",
+    )
+    ap.add_argument(
+        "--band",
+        type=int,
+        default=DEFAULT_BAND,
+        help="cross-fade band width in px (default: %(default)s; 28 proven over 48)",
+    )
     args = ap.parse_args()
 
     ref_img = Image.open(args.reference).convert("RGB")
     face_img = Image.open(args.face).convert("RGB")
     if ref_img.size != face_img.size:
-        print(f"error: size mismatch reference={ref_img.size} "
-              f"face={face_img.size}", file=sys.stderr)
+        print(
+            f"error: size mismatch reference={ref_img.size} face={face_img.size}", file=sys.stderr
+        )
         return 1
 
     ref = np.asarray(ref_img, dtype=np.uint8)
@@ -119,17 +133,13 @@ def main() -> int:
     interior = ellipse & (dist >= args.band)
     outside = ~ellipse
 
-    d_out = np.abs(out.astype(np.int16) - ref.astype(np.int16)
-                   ).max(axis=2)[outside]
-    d_in = np.abs(out.astype(np.int16) - face.astype(np.int16)
-                  ).max(axis=2)[interior]
+    d_out = np.abs(out.astype(np.int16) - ref.astype(np.int16)).max(axis=2)[outside]
+    d_in = np.abs(out.astype(np.int16) - face.astype(np.int16)).max(axis=2)[interior]
     print(f"wrote {args.output}")
-    print(f"outside-ellipse max|diff| vs reference: {int(d_out.max())} "
-          f"(mean {d_out.mean():.4f})")
+    print(f"outside-ellipse max|diff| vs reference: {int(d_out.max())} (mean {d_out.mean():.4f})")
     print(f"interior max|diff| vs face:           {int(d_in.max())}")
     partial = ellipse & (dist < args.band) & (dist > 0)
-    print(f"band-zone px: {int(partial.sum())} | interior px: "
-          f"{int(interior.sum())}")
+    print(f"band-zone px: {int(partial.sum())} | interior px: {int(interior.sum())}")
     return 0
 
 

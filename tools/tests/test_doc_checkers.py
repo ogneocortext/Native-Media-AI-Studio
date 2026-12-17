@@ -27,13 +27,16 @@ AGENTS = "AGENTS.md"
 # because it has no frontmatter, no table structure and no C1 characters, so a
 # failure can only come from the encoding check itself and not from the
 # knowledge-tag or docs-map checkers that also scan the tree.
-PLAIN = os.path.join("packages", "frontend", "public", "docs",
-                     "still-i-rise-analysis.json")
+PLAIN = os.path.join("packages", "frontend", "public", "docs", "still-i-rise-analysis.json")
 
 
 def run(script):
-    p = subprocess.Popen([sys.executable, os.path.join("tools", script)], cwd=ROOT,
-                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    p = subprocess.Popen(
+        [sys.executable, os.path.join("tools", script)],
+        cwd=ROOT,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
     out, _ = p.communicate()
     return p.returncode, out.decode("utf-8", "replace")
 
@@ -75,59 +78,113 @@ class Mutated:
 
 
 CASES = [
-    ("first tag is not a primary category", "validate-knowledge-tags.py",
-     SAMPLE, lambda m: m.sub("  - ai\n", "  - visualization\n"),
-     "not a primary category"),
-    ("duplicate frontmatter key", "validate-knowledge-tags.py",
-     SAMPLE, lambda m: m.sub("date: ", "date: 2099-01-01\ndate: "),
-     "duplicate frontmatter key"),
-    ("CRLF line endings", "validate-knowledge-tags.py",
-     SAMPLE, lambda m: m.crlf(), "CRLF"),
-    ("mojibake (C1 control)", "validate-knowledge-tags.py",
-     SAMPLE, lambda m: m.append("\nStray control: \u009f here.\n"), "C1 control"),
-    ("map names a directory that does not exist", "check-docs-map.py",
-     MAP, lambda m: m.sub("| `plans/`               | Proposed and in-flight implementation plans                                                                                                                                                                                                                                                                                                                                                                                                                                                         |",
-                          "| `plans/`               | Proposed and in-flight implementation plans                                                                                                                                                                                                                                                                                                                                                                                                                                                         |\n"
-                          "| `no-such-dir/` | invented |"),
-     "does not exist"),
-    ("map omits a real directory", "check-docs-map.py",
-     MAP, lambda m: m.sub("| `plans/`               | Proposed and in-flight implementation plans                                                                                                                                                                                                                                                                                                                                                                                                                                                         |", ""),
-     "does not list"),
-    ("AGENTS.md stops pointing at the map", "check-docs-map.py",
-     AGENTS, lambda m: m.sub("docs/README.md", "somewhere/else.md", 99),
-     "does not point agents"),
+    (
+        "first tag is not a primary category",
+        "validate-knowledge-tags.py",
+        SAMPLE,
+        lambda m: m.sub("  - ai\n", "  - visualization\n"),
+        "not a primary category",
+    ),
+    (
+        "duplicate frontmatter key",
+        "validate-knowledge-tags.py",
+        SAMPLE,
+        lambda m: m.sub("date: ", "date: 2099-01-01\ndate: "),
+        "duplicate frontmatter key",
+    ),
+    ("CRLF line endings", "validate-knowledge-tags.py", SAMPLE, lambda m: m.crlf(), "CRLF"),
+    (
+        "mojibake (C1 control)",
+        "validate-knowledge-tags.py",
+        SAMPLE,
+        lambda m: m.append("\nStray control: \u009f here.\n"),
+        "C1 control",
+    ),
+    (
+        "map names a directory that does not exist",
+        "check-docs-map.py",
+        MAP,
+        lambda m: m.sub(
+            "| `plans/`               | Proposed and in-flight implementation plans                                                                                                                                                                                                                                                                                                                                                                                                                                                         |",
+            "| `plans/`               | Proposed and in-flight implementation plans                                                                                                                                                                                                                                                                                                                                                                                                                                                         |\n"
+            "| `no-such-dir/` | invented |",
+        ),
+        "does not exist",
+    ),
+    (
+        "map omits a real directory",
+        "check-docs-map.py",
+        MAP,
+        lambda m: m.sub(
+            "| `plans/`               | Proposed and in-flight implementation plans                                                                                                                                                                                                                                                                                                                                                                                                                                                         |",
+            "",
+        ),
+        "does not list",
+    ),
+    (
+        "AGENTS.md stops pointing at the map",
+        "check-docs-map.py",
+        AGENTS,
+        lambda m: m.sub("docs/README.md", "somewhere/else.md", 99),
+        "does not point agents",
+    ),
     # --- text encoding -----------------------------------------------------
-    ("UTF-16LE encoded file", "check-text-encoding.py",
-     PLAIN, lambda m: m.write(m.orig.decode("utf-8").encode("utf-16")),
-     "UTF-16 encoded"),
-    ("UTF-16BE encoded file", "check-text-encoding.py",
-     # Prepend the big-endian BOM by hand: Python's utf-16-be codec emits no
-     # BOM, and this exercises the checker's ff-fe branch rather than only the
-     # far more common fe-ff one.
-     PLAIN, lambda m: m.write(
-         b"\xfe\xff" + m.orig.decode("utf-8").encode("utf-16-be")),
-     "UTF-16 encoded"),
-    ("NUL bytes in a text file", "check-text-encoding.py",
-     PLAIN, lambda m: m.write(m.orig[:200] + b"\x00" + m.orig[200:]),
-     "NUL bytes"),
-    ("invalid UTF-8 byte sequence", "check-text-encoding.py",
-     PLAIN, lambda m: m.write(m.orig[:200] + b"\xff\xfe\xfd" + m.orig[200:]),
-     "invalid UTF-8"),
-    ("lone UTF-8 continuation byte", "check-text-encoding.py",
-     PLAIN, lambda m: m.write(m.orig[:200] + b"\x80\x81" + m.orig[200:]),
-     "invalid UTF-8"),
+    (
+        "UTF-16LE encoded file",
+        "check-text-encoding.py",
+        PLAIN,
+        lambda m: m.write(m.orig.decode("utf-8").encode("utf-16")),
+        "UTF-16 encoded",
+    ),
+    (
+        "UTF-16BE encoded file",
+        "check-text-encoding.py",
+        # Prepend the big-endian BOM by hand: Python's utf-16-be codec emits no
+        # BOM, and this exercises the checker's ff-fe branch rather than only the
+        # far more common fe-ff one.
+        PLAIN,
+        lambda m: m.write(b"\xfe\xff" + m.orig.decode("utf-8").encode("utf-16-be")),
+        "UTF-16 encoded",
+    ),
+    (
+        "NUL bytes in a text file",
+        "check-text-encoding.py",
+        PLAIN,
+        lambda m: m.write(m.orig[:200] + b"\x00" + m.orig[200:]),
+        "NUL bytes",
+    ),
+    (
+        "invalid UTF-8 byte sequence",
+        "check-text-encoding.py",
+        PLAIN,
+        lambda m: m.write(m.orig[:200] + b"\xff\xfe\xfd" + m.orig[200:]),
+        "invalid UTF-8",
+    ),
+    (
+        "lone UTF-8 continuation byte",
+        "check-text-encoding.py",
+        PLAIN,
+        lambda m: m.write(m.orig[:200] + b"\x80\x81" + m.orig[200:]),
+        "invalid UTF-8",
+    ),
     # --- tracked-but-ignored files -----------------------------------------
     # A documented command that .gitignore excludes is absent from every clone
     # that did not already have it on disk. Two distinct failures, so two cases:
     # untracked-and-ignored, and untracked-but-not-ignored.
-    ("documented script is untracked and ignored", "check-repo-layout.py",
-     SAMPLE,
-     lambda m: _untrack_then("scripts/check-ports.ps1", unignore=True),
-     "gitignore excludes"),
-    ("documented script is untracked only", "check-repo-layout.py",
-      SAMPLE,
-      lambda m: _untrack_then("scripts/start-services.ps1"),
-      "will be lost"),
+    (
+        "documented script is untracked and ignored",
+        "check-repo-layout.py",
+        SAMPLE,
+        lambda m: _untrack_then("scripts/check-ports.ps1", unignore=True),
+        "gitignore excludes",
+    ),
+    (
+        "documented script is untracked only",
+        "check-repo-layout.py",
+        SAMPLE,
+        lambda m: _untrack_then("scripts/start-services.ps1"),
+        "will be lost",
+    ),
     # --- stale path references -----------------------------------------
     # The moved-file signature: the target is gone but its basename
     # (or last two segments) is still tracked elsewhere, i.e. the file
@@ -141,14 +198,20 @@ CASES = [
     # each fragment alone either resolves (an existing directory) or
     # matches nothing tracked, so only the runtime-concatenated
     # payload the checker sees in the mutated sample can fail.
-    ("reference to a moved file", "check-path-references.py",
-     SAMPLE, lambda m: m.append(
-         "\nSee `docs/no-such-" + "dir/check-docs-map.py` for the map.\n"),
-     "does not exist on disk"),
-    ("stale frontend api.ts reference", "check-path-references.py",
-     SAMPLE, lambda m: m.append(
-         "\nQueue it with `packages/frontend/src/services/" + "api.ts`.\n"),
-     "did you mean"),
+    (
+        "reference to a moved file",
+        "check-path-references.py",
+        SAMPLE,
+        lambda m: m.append("\nSee `docs/no-such-" + "dir/check-docs-map.py` for the map.\n"),
+        "does not exist on disk",
+    ),
+    (
+        "stale frontend api.ts reference",
+        "check-path-references.py",
+        SAMPLE,
+        lambda m: m.append("\nQueue it with `packages/frontend/src/services/" + "api.ts`.\n"),
+        "did you mean",
+    ),
 ]
 
 
@@ -184,9 +247,10 @@ def _untrack_then(rel, *, unignore=False):
         original = pathlib.Path(GITIGNORE).read_bytes()
         GITIGNORE_PROBES.append(original)
         stripped = b"\n".join(
-            line for line in original.split(b"\n")
-            if line.strip() not in (b"!" + rel.replace("/", "\\").encode(),
-                                    b"!" + rel.encode()))
+            line
+            for line in original.split(b"\n")
+            if line.strip() not in (b"!" + rel.replace("/", "\\").encode(), b"!" + rel.encode())
+        )
         pathlib.Path(GITIGNORE).write_bytes(stripped)
     return True
 
@@ -196,9 +260,12 @@ GITIGNORE_PROBES = []
 
 def _is_tracked(rel):
     """True if git currently has this path in its index."""
-    return subprocess.run(
-        ["git", "ls-files", "--error-unmatch", rel], cwd=ROOT,
-        capture_output=True).returncode == 0
+    return (
+        subprocess.run(
+            ["git", "ls-files", "--error-unmatch", rel], cwd=ROOT, capture_output=True
+        ).returncode
+        == 0
+    )
 
 
 def _untrack(rel):
@@ -213,14 +280,20 @@ def _untrack(rel):
     err = ""
     for attempt in range(3):
         proc = subprocess.run(
-            ["git", "rm", "--cached", "-q", "-f", rel], cwd=ROOT,
-            capture_output=True, encoding="utf-8", errors="replace")
+            ["git", "rm", "--cached", "-q", "-f", rel],
+            cwd=ROOT,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+        )
         if not _is_tracked(rel):
             return True
         err = (proc.stderr or proc.stdout).strip()
         time.sleep(0.5 * (attempt + 1))
-    print(f"WARNING: could not un-track {rel} ({err or 'git rm --cached failed'}); "
-          f"the mutation did not apply.")
+    print(
+        f"WARNING: could not un-track {rel} ({err or 'git rm --cached failed'}); "
+        f"the mutation did not apply."
+    )
     return False
 
 
@@ -237,15 +310,20 @@ def _retrack(rel):
     err = ""
     for attempt in range(3):
         proc = subprocess.run(
-            ["git", "add", "-f", rel], cwd=ROOT, capture_output=True,
-            encoding="utf-8", errors="replace")
-        if subprocess.run(["git", "ls-files", rel], cwd=ROOT,
-                          capture_output=True).stdout.strip():
+            ["git", "add", "-f", rel],
+            cwd=ROOT,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if subprocess.run(["git", "ls-files", rel], cwd=ROOT, capture_output=True).stdout.strip():
             return True
         err = (proc.stderr or proc.stdout).strip()
         time.sleep(0.5 * (attempt + 1))
-    print(f"WARNING: could not re-track {rel} ({err or 'git add failed'}); "
-          f"restore it with `git add -f {rel}` before committing.")
+    print(
+        f"WARNING: could not re-track {rel} ({err or 'git add failed'}); "
+        f"restore it with `git add -f {rel}` before committing."
+    )
     return False
 
 
@@ -288,19 +366,22 @@ def negative_cases():
     # extension-less import that resolves by suffix, and MCP method
     # names must all pass. Only the moved-file signature may fail.
     with Mutated(SAMPLE) as m:
-        m.append("\nRun tools/check-all.py for every check; see "
-                 "docs/README.md for the map. Imports look like "
-                 'from "shared/types" import StemState. The MCP '
-                 "transport exposes tools/call; the server lists "
-                 "tools/list.\n")
+        m.append(
+            "\nRun tools/check-all.py for every check; see "
+            "docs/README.md for the map. Imports look like "
+            'from "shared/types" import StemState. The MCP '
+            "transport exposes tools/call; the server lists "
+            "tools/list.\n"
+        )
         code, out = run("check-path-references.py")
     if code != 0:
         failures.append("valid path references rejected")
-        print("FALSE POSITIVE: existing paths, a resolvable import "
-              "and MCP method names must not be flagged")
+        print(
+            "FALSE POSITIVE: existing paths, a resolvable import "
+            "and MCP method names must not be flagged"
+        )
     else:
-        print(f"not flagged:    {'valid path references':<44} "
-              "('check-path-references.py')")
+        print(f"not flagged:    {'valid path references':<44} ('check-path-references.py')")
 
     # Every mutation above must have been restored byte-for-byte.
     code, out = run("check-text-encoding.py")
@@ -321,9 +402,13 @@ def main():
     failures = []
 
     # Baseline: the real tree must be clean, or the cases prove nothing.
-    for checker in ("validate-knowledge-tags.py", "check-docs-map.py",
-                    "check-repo-layout.py", "check-text-encoding.py",
-                    "check-path-references.py"):
+    for checker in (
+        "validate-knowledge-tags.py",
+        "check-docs-map.py",
+        "check-repo-layout.py",
+        "check-text-encoding.py",
+        "check-path-references.py",
+    ):
         code, out = run(checker)
         if code != 0:
             print(f"BASELINE FAILED: {checker} on the unmodified tree")

@@ -27,12 +27,11 @@ from typing import Any
 if sys.platform == "win32":
     try:
         import io
+
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(encoding="utf-8", errors="replace")
         else:
-            sys.stdout = io.TextIOWrapper(
-                sys.stdout.buffer, encoding="utf-8", errors="replace"
-            )
+            sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
     except Exception:
         pass
 
@@ -157,8 +156,7 @@ class CLIOutput:
             output = output[:500] + "\n... (truncated)"
         return f"{header}\n{self._hr('-')}\n{output}\n"
 
-    def format_table(self, headers: list[str], rows: list[list[str]],
-                     title: str = "") -> str:
+    def format_table(self, headers: list[str], rows: list[list[str]], title: str = "") -> str:
         if not rows:
             return f"{self._section(title)}_No data_\n" if title else "_No data_\n"
 
@@ -169,10 +167,7 @@ class CLIOutput:
                     col_widths[i] = max(col_widths[i], len(str(cell)))
 
         def format_row(cells: list[str]) -> str:
-            padded = [
-                str(c)[: col_widths[i]].ljust(col_widths[i])
-                for i, c in enumerate(cells)
-            ]
+            padded = [str(c)[: col_widths[i]].ljust(col_widths[i]) for i, c in enumerate(cells)]
             return "| " + " | ".join(padded) + " |"
 
         sep = "+" + "+".join("-" * (w + 2) for w in col_widths) + "+"
@@ -192,8 +187,7 @@ class CLIOutput:
             return f"{self._section(title)}\n```json\n{output}\n```\n"
         return f"```json\n{output}\n```\n"
 
-    def format_summary(self, results: list[CLIResult],
-                       title: str = "Summary") -> str:
+    def format_summary(self, results: list[CLIResult], title: str = "Summary") -> str:
         if not results:
             return ""
         passed = sum(1 for r in results if r.status == Status.SUCCESS)
@@ -203,8 +197,7 @@ class CLIOutput:
 
         lines = [
             self._section(title, "="),
-            f"Total: {total} | [OK] {passed} | [ERR] {failed} | "
-            f"{format_duration(total_time)}",
+            f"Total: {total} | [OK] {passed} | [ERR] {failed} | {format_duration(total_time)}",
             "",
         ]
         status_counts: dict[Status, int] = {}
@@ -279,10 +272,12 @@ class CLIOutput:
         if skipped:
             rows.append(["[...] Skipped", str(skipped), pct(skipped)])
         rows.append(["TOTAL", str(total), "100%"])
-        lines.extend((
-            self.format_table(["Status", "Count", "Share"], rows),
-            "",
-        ))
+        lines.extend(
+            (
+                self.format_table(["Status", "Count", "Share"], rows),
+                "",
+            )
+        )
 
         # Duration + provenance
         dur_bits = [f"Duration: {format_duration(duration_s * 1000)}"]
@@ -301,21 +296,20 @@ class CLIOutput:
                 name = str(f.get("name", "?"))
                 loc = name
                 if f.get("file"):
-                    loc = f"{f['file']}" + (
-                        f":{f['line']}" if f.get("line") else ""
-                    )
+                    loc = f"{f['file']}" + (f":{f['line']}" if f.get("line") else "")
                 msg = str(f.get("message", "")).splitlines()
                 msg = msg[0][:80] if msg else ""
                 code = str(f.get("code") or "")
                 if code:
                     msg = f"[{code}] {msg}"
                 fail_rows.append([name.split("::")[-1][:40], loc[:40], msg])
-            lines.extend((
-                self.format_table(
-                    ["Test", "Location", "Error (first line)"], fail_rows),
-                "",
-                "  Reproduce one failure:",
-            ))
+            lines.extend(
+                (
+                    self.format_table(["Test", "Location", "Error (first line)"], fail_rows),
+                    "",
+                    "  Reproduce one failure:",
+                )
+            )
             for f in failures[:5]:
                 nid = str(f.get("name", ""))
                 if nid:
@@ -325,19 +319,18 @@ class CLIOutput:
             lines.append("")
 
         # Slowest tests (skip the section when everything is sub-50ms noise)
-        if slowest and max(
-            float(s.get("duration_s", 0)) for s in slowest
-        ) >= 0.05:
+        if slowest and max(float(s.get("duration_s", 0)) for s in slowest) >= 0.05:
             lines.append(self._section("SLOWEST TESTS", "-"))
             slow_rows = [
-                [str(s.get("name", "?"))[:50],
-                 f"{float(s.get('duration_s', 0)):.2f}s"]
+                [str(s.get("name", "?"))[:50], f"{float(s.get('duration_s', 0)):.2f}s"]
                 for s in slowest[:10]
             ]
-            lines.extend((
-                self.format_table(["Test", "Duration"], slow_rows),
-                "",
-            ))
+            lines.extend(
+                (
+                    self.format_table(["Test", "Duration"], slow_rows),
+                    "",
+                )
+            )
 
         # Insights — interpretation + next actions
         if insights:
@@ -358,8 +351,7 @@ class CLIOutput:
             f"duration_s={duration_s:.1f}",
         ]
         result = {
-            "verdict": "FAIL" if bad else (
-                "PASS_WITH_SKIPS" if skipped else "PASS"),
+            "verdict": "FAIL" if bad else ("PASS_WITH_SKIPS" if skipped else "PASS"),
             "suite": suite,
             "total": total,
             "passed": passed,
@@ -368,25 +360,24 @@ class CLIOutput:
             "skipped": skipped,
             "duration_s": round(duration_s, 1),
             "codes": {
-                code: n for code in ERROR_CODES
-                if (n := sum(
-                    1 for f in (failures or [])
-                    if str(f.get("code") or "") == code
-                ))
-            } or None,
+                code: n
+                for code in ERROR_CODES
+                if (n := sum(1 for f in (failures or []) if str(f.get("code") or "") == code))
+            }
+            or None,
         }
         record_jsonl(RESULTS_JSONL, result)
-        lines.extend((
-            "# " + " | ".join(agent_bits),
-            "# RESULT_JSON: " + json.dumps(result, separators=(",", ":")),
-        ))
+        lines.extend(
+            (
+                "# " + " | ".join(agent_bits),
+                "# RESULT_JSON: " + json.dumps(result, separators=(",", ":")),
+            )
+        )
 
         return "\n".join(lines)
 
-    def format_test_suite_start(self, suite_name: str,
-                                test_count: int = 0) -> str:
-        lines = [self._section(f"TEST SUITE: {suite_name}", "="), "",
-                 get_ascii_art("running"), ""]
+    def format_test_suite_start(self, suite_name: str, test_count: int = 0) -> str:
+        lines = [self._section(f"TEST SUITE: {suite_name}", "="), "", get_ascii_art("running"), ""]
         if test_count:
             lines.append(f"  Running {test_count} tests...")
         return "\n".join(lines)
@@ -404,8 +395,7 @@ def safe_print(text: str) -> None:
         print(text.encode("ascii", errors="replace").decode("ascii"))
 
 
-def format_progress(current: int, total: int, prefix: str = "",
-                    width: int = 40) -> str:
+def format_progress(current: int, total: int, prefix: str = "", width: int = 40) -> str:
     if total == 0:
         return ""
     pct = current / total
@@ -428,8 +418,7 @@ def format_duration(ms: float) -> str:
     return f"{hours}h {minutes}m"
 
 
-def format_command_help(commands: dict[str, str],
-                        title: str = "Commands") -> str:
+def format_command_help(commands: dict[str, str], title: str = "Commands") -> str:
     cli = CLIOutput()
     return cli.format_table(
         ["Command", "Description"],
@@ -438,9 +427,9 @@ def format_command_help(commands: dict[str, str],
     )
 
 
-def build_test_insights(*, failed: int, skipped: int, errors: int,
-                        slowest: list[dict[str, Any]] | None = None
-                        ) -> list[str]:
+def build_test_insights(
+    *, failed: int, skipped: int, errors: int, slowest: list[dict[str, Any]] | None = None
+) -> list[str]:
     """Default actionable insights derived purely from counts/perf data.
 
     Callers may append or replace these with domain-specific items.
@@ -448,14 +437,16 @@ def build_test_insights(*, failed: int, skipped: int, errors: int,
     insights: list[str] = []
     bad = failed + errors
     if bad:
-        insights.extend((
-            f"{bad} test(s) failed — treat the run as RED. Fix failures "
-            f"before merging; each failure above has a ready-made "
-            f"reproduce command.",
-            "If a failure looks environmental (missing service, GPU, "
-            "network), confirm with a single-test rerun before assuming "
-            "a code regression.",
-        ))
+        insights.extend(
+            (
+                f"{bad} test(s) failed — treat the run as RED. Fix failures "
+                f"before merging; each failure above has a ready-made "
+                f"reproduce command.",
+                "If a failure looks environmental (missing service, GPU, "
+                "network), confirm with a single-test rerun before assuming "
+                "a code regression.",
+            )
+        )
     if skipped:
         insights.append(
             f"{skipped} test(s) skipped — skipped tests provide NO "
@@ -470,35 +461,47 @@ def build_test_insights(*, failed: int, skipped: int, errors: int,
             f"slow, optimize fixtures/mocks here first."
         )
     if not insights and not bad and not skipped:
-        insights.append(
-            "All green — no action needed. Safe to commit or proceed to "
-            "the next task."
-        )
+        insights.append("All green — no action needed. Safe to commit or proceed to the next task.")
     return insights
 
 
 if __name__ == "__main__":
     cli = CLIOutput()
 
-    safe_print(cli.format_test_results(
-        passed=44, failed=0, skipped=2, duration_s=65.7,
-        suite="pytest",
-        slowest=[{"name": "test_audio_analysis.py::test_long_track",
-                  "duration_s": 12.4}],
-        meta={"commit": "abc1234", "branch": "main"},
-    ))
+    safe_print(
+        cli.format_test_results(
+            passed=44,
+            failed=0,
+            skipped=2,
+            duration_s=65.7,
+            suite="pytest",
+            slowest=[{"name": "test_audio_analysis.py::test_long_track", "duration_s": 12.4}],
+            meta={"commit": "abc1234", "branch": "main"},
+        )
+    )
     safe_print("")
-    safe_print(cli.format_test_results(
-        passed=10, failed=2, skipped=0, duration_s=8.2,
-        suite="pytest",
-        failures=[
-            {"name": "tests/test_audio.py::test_tempo_detect",
-             "file": "tests/test_audio.py", "line": 142,
-             "message": "AssertionError: expected 120.0, got 98.3"},
-            {"name": "tests/test_queue.py::test_dead_letter",
-             "file": "tests/test_queue.py", "line": 88,
-             "message": "RuntimeError: queue not draining"},
-        ],
-        insights=build_test_insights(failed=2, skipped=0, errors=0),
-        rerun_hint="python -m pytest",
-    ))
+    safe_print(
+        cli.format_test_results(
+            passed=10,
+            failed=2,
+            skipped=0,
+            duration_s=8.2,
+            suite="pytest",
+            failures=[
+                {
+                    "name": "tests/test_audio.py::test_tempo_detect",
+                    "file": "tests/test_audio.py",
+                    "line": 142,
+                    "message": "AssertionError: expected 120.0, got 98.3",
+                },
+                {
+                    "name": "tests/test_queue.py::test_dead_letter",
+                    "file": "tests/test_queue.py",
+                    "line": 88,
+                    "message": "RuntimeError: queue not draining",
+                },
+            ],
+            insights=build_test_insights(failed=2, skipped=0, errors=0),
+            rerun_hint="python -m pytest",
+        )
+    )

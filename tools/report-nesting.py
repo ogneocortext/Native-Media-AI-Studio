@@ -26,6 +26,7 @@ Usage::
     python tools/report-nesting.py --baseline tools/nesting-baseline.json \
         packages/backend/app
 """
+
 from __future__ import annotations
 
 import argparse
@@ -155,7 +156,9 @@ def collect(root: Path) -> tuple[list[tuple], list[tuple]]:
                     (depth, len(find_returns(fn)), fn.lineno, fn.name, str(path), str(line))
                 )
             for exc in find_bare_excepts(fn):
-                flagged.append((path.name, fn.name, exc, "broad except that neither logs nor re-raises"))
+                flagged.append(
+                    (path.name, fn.name, exc, "broad except that neither logs nor re-raises")
+                )
             for tl in find_try_in_loop(fn):
                 flagged.append((path.name, fn.name, tl, "try inside a loop"))
     return rows, flagged, unparsed
@@ -208,8 +211,7 @@ def main() -> int:
     rows.sort(key=lambda r: (-r[0], -r[1]))
 
     if unparsed and (args.baseline or args.write_baseline):
-        print(f"{len(unparsed)} file(s) could not be parsed - the score would be "
-              f"incomplete:")
+        print(f"{len(unparsed)} file(s) could not be parsed - the score would be incomplete:")
         for line in unparsed[:10]:
             print(f"  {line}")
         return 1
@@ -250,10 +252,7 @@ def main() -> int:
             print("\nFlatten it, or accept the change with --write-baseline.")
             return 1
         improved = sum(1 for k, d in current.items() if k in allowed and d < allowed[k])
-        print(
-            f"nesting baseline OK ({len(matched)} functions tracked, "
-            f"{improved} improved)"
-        )
+        print(f"nesting baseline OK ({len(matched)} functions tracked, {improved} improved)")
         return 0
 
     over = [r for r in rows if r[0] >= args.min_depth]

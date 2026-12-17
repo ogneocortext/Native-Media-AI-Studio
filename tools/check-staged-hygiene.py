@@ -47,12 +47,14 @@ BREADTH_LIMIT = 5
 def _staged_files() -> list[str]:
     out = subprocess.run(
         ["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"],
-        cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
     )
     if out.returncode != 0:
         return []
-    return [line.strip().replace("\\", "/")
-            for line in out.stdout.splitlines() if line.strip()]
+    return [line.strip().replace("\\", "/") for line in out.stdout.splitlines() if line.strip()]
 
 
 def main() -> int:
@@ -61,38 +63,38 @@ def main() -> int:
         print("[OK] staged hygiene - nothing staged")
         return 0
 
-    scratch = [f for f in staged
-               if "/" not in f and SCRATCH_RE.match(Path(f).name)]
+    scratch = [f for f in staged if "/" not in f and SCRATCH_RE.match(Path(f).name)]
     binary = [f for f in staged if BINARY_ADVISORY_RE.search(f)]
 
     top_areas = {f.split("/", 1)[0] for f in staged}
     broad = len(top_areas) > BREADTH_LIMIT
 
     if scratch:
-        print(f"[FAIL] {len(scratch)} scratch-looking file(s) staged at "
-              f"repo root:")
+        print(f"[FAIL] {len(scratch)} scratch-looking file(s) staged at repo root:")
         for f in scratch:
             print(f"       {f}")
-        print("       These are almost always investigation leftovers. "
-              "Unstage with `git restore --staged <file>` or move them "
-              "under docs/scratch/ if they should be kept.")
+        print(
+            "       These are almost always investigation leftovers. "
+            "Unstage with `git restore --staged <file>` or move them "
+            "under docs/scratch/ if they should be kept."
+        )
         return 1
 
     if binary:
-        print(f"[WARN] {len(binary)} binary/media file(s) staged - "
-              f"confirm intentional:")
+        print(f"[WARN] {len(binary)} binary/media file(s) staged - confirm intentional:")
         for f in binary[:10]:
             print(f"       {f}")
 
     if broad:
-        print(f"[WARN] staged set spans {len(top_areas)} top-level areas "
-              f"({', '.join(sorted(top_areas)[:8])}{'...' if len(top_areas) > 8 else ''}) "
-              f"- if this is `git add -A`, you may be sweeping up another "
-              f"agent's WIP. Stage only the files your task touched.")
+        print(
+            f"[WARN] staged set spans {len(top_areas)} top-level areas "
+            f"({', '.join(sorted(top_areas)[:8])}{'...' if len(top_areas) > 8 else ''}) "
+            f"- if this is `git add -A`, you may be sweeping up another "
+            f"agent's WIP. Stage only the files your task touched."
+        )
 
     if not scratch and not binary and not broad:
-        print(f"[OK] staged hygiene - {len(staged)} file(s), "
-              f"{len(top_areas)} area(s)")
+        print(f"[OK] staged hygiene - {len(staged)} file(s), {len(top_areas)} area(s)")
     return 0
 
 

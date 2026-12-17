@@ -64,9 +64,7 @@ async def analyze_edit_points(
         raw = await _detect_via_local(path, threshold)
         source = "ffmpeg"
 
-    return build_edit_analysis(
-        raw, source=source, threshold=threshold, duration=duration
-    )
+    return build_edit_analysis(raw, source=source, threshold=threshold, duration=duration)
 
 
 async def _probe_duration(path: Path) -> float | None:
@@ -82,13 +80,9 @@ async def _probe_duration(path: Path) -> float | None:
         return None
 
 
-async def _detect_via_go_media(
-    path: Path, threshold: float, timeout: float
-) -> dict[str, Any]:
+async def _detect_via_go_media(path: Path, threshold: float, timeout: float) -> dict[str, Any]:
     """Submit the scene_detect job and wait for its JSON result file."""
-    with tempfile.NamedTemporaryFile(
-        suffix=".json", prefix="edit-analysis-", delete=False
-    ) as tmp:
+    with tempfile.NamedTemporaryFile(suffix=".json", prefix="edit-analysis-", delete=False) as tmp:
         out_path = Path(tmp.name)
     try:
         resp = await go_media_client.scene_detect(str(path), str(out_path), threshold)
@@ -265,17 +259,12 @@ def build_edit_analysis(
     ]
 
     silence_dicts = [
-        {"start": round(a, 3), "end": round(b, 3), "duration": round(b - a, 3)}
-        for a, b in silences
+        {"start": round(a, 3), "end": round(b, 3), "duration": round(b - a, 3)} for a, b in silences
     ]
 
     keep = [(0.0, float(duration))] if duration else [(boundaries[0], boundaries[-1])]
     keep = _subtract_ranges(keep, silences)
-    keep_segments = [
-        [round(a, 3), round(b, 3)]
-        for a, b in keep
-        if b - a >= _MIN_KEEP_S
-    ]
+    keep_segments = [[round(a, 3), round(b, 3)] for a, b in keep if b - a >= _MIN_KEEP_S]
 
     return {
         "source": source,
@@ -325,9 +314,7 @@ async def render_rough_cut(
         raise RuntimeError("ffmpeg not found")
 
     probe = await ffmpeg_tools.probe_media(str(src))
-    has_audio = any(
-        s.get("codec_type") == "audio" for s in (probe or {}).get("streams") or []
-    )
+    has_audio = any(s.get("codec_type") == "audio" for s in (probe or {}).get("streams") or [])
 
     expr = _select_expr(segments)
     filters = [f"[0:v]select='{expr}',setpts=N/FRAME_RATE/TB[v]"]
@@ -337,17 +324,34 @@ async def render_rough_cut(
         maps.append("[a]")
 
     cmd = [
-        ffmpeg, "-y", "-hide_banner", "-nostats",
-        "-i", str(src),
-        "-filter_complex", ";".join(filters),
-        "-map", maps[0],
+        ffmpeg,
+        "-y",
+        "-hide_banner",
+        "-nostats",
+        "-i",
+        str(src),
+        "-filter_complex",
+        ";".join(filters),
+        "-map",
+        maps[0],
     ]
     if has_audio:
         cmd += ["-map", maps[1]]
     cmd += [
-        "-c:v", "libx264", "-preset", "fast", "-crf", "18",
-        "-c:a", "aac", "-b:a", "128k",
-        "-movflags", "+faststart", "-pix_fmt", "yuv420p",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "fast",
+        "-crf",
+        "18",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "128k",
+        "-movflags",
+        "+faststart",
+        "-pix_fmt",
+        "yuv420p",
         str(out),
     ]
 

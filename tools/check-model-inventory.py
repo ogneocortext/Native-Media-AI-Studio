@@ -185,11 +185,13 @@ def scan_comfyui() -> dict:
         for rel_path in spec["paths"]:
             full_path = COMFYUI_ROOT / rel_path
             exists, size = check_path_exists(full_path)
-            model_result["main_files"].append({
-                "path": rel_path,
-                "exists": exists,
-                "size_mb": size,
-            })
+            model_result["main_files"].append(
+                {
+                    "path": rel_path,
+                    "exists": exists,
+                    "size_mb": size,
+                }
+            )
             if not exists:
                 all_main_exist = False
 
@@ -198,11 +200,13 @@ def scan_comfyui() -> dict:
         for rel_path in spec.get("deps", []):
             full_path = COMFYUI_ROOT / rel_path
             exists, size = check_path_exists(full_path)
-            model_result["deps"].append({
-                "path": rel_path,
-                "exists": exists,
-                "size_mb": size,
-            })
+            model_result["deps"].append(
+                {
+                    "path": rel_path,
+                    "exists": exists,
+                    "size_mb": size,
+                }
+            )
             if not exists:
                 all_deps_exist = False
 
@@ -258,8 +262,12 @@ def print_report(results: dict):
         print("-" * 80)
 
         for _key, model in type_models.items():
-            status_icon = {"installed": "[OK]", "partial": "[PARTIAL]", "missing": "[MISSING]"}[model["status"]]
-            print(f"\n{status_icon} {model['name']} ({model['priority']}) - VRAM: {model['vram_gb']}")
+            status_icon = {"installed": "[OK]", "partial": "[PARTIAL]", "missing": "[MISSING]"}[
+                model["status"]
+            ]
+            print(
+                f"\n{status_icon} {model['name']} ({model['priority']}) - VRAM: {model['vram_gb']}"
+            )
 
             for f in model["main_files"]:
                 icon = "[FOUND]" if f["exists"] else "[MISSING]"
@@ -280,7 +288,8 @@ def print_report(results: dict):
 
     # Missing critical items
     missing_critical = [
-        (k, v) for k, v in results["models"].items()
+        (k, v)
+        for k, v in results["models"].items()
         if v["status"] == "missing" and v["priority"] in ["P0", "P1"]
     ]
     if missing_critical:
@@ -291,6 +300,7 @@ def print_report(results: dict):
 
 def main():
     import argparse
+
     parser = argparse.ArgumentParser(description="Check ComfyUI model inventory")
     parser.add_argument("--json", action="store_true", help="Output JSON")
     parser.add_argument("--comfyui-root", type=str, help="Override ComfyUI root path")

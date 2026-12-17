@@ -8,6 +8,7 @@ Run from anywhere (paths resolve against the repo root, not the cwd)::
 
     python tools/combine_hook.py
 """
+
 from __future__ import annotations
 
 import sys
@@ -19,7 +20,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _ioutil import write_text_like  # noqa: E402
 
 TYPES_PATH = ROOT / "tools" / "hook_types.ts"
-TARGET = ROOT / "packages" / "frontend" / "src" / "features" / "visualizer" / "useVisualizerState.ts"
+TARGET = (
+    ROOT / "packages" / "frontend" / "src" / "features" / "visualizer" / "useVisualizerState.ts"
+)
 
 
 def main() -> int:

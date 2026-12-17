@@ -21,6 +21,7 @@ Usage:
     python tools/kb-tokens.py --format json        # machine-readable
     python tools/kb-tokens.py --format models      # context-window table
 """
+
 # ruff: noqa: N999
 from __future__ import annotations
 
@@ -122,8 +123,7 @@ def parse_doc(path: Path) -> dict:
 
 
 def collect() -> list[dict]:
-    return [parse_doc(p) for p in sorted(BASE.glob("*.md"))
-            if p.name not in SPECIAL_FILES]
+    return [parse_doc(p) for p in sorted(BASE.glob("*.md")) if p.name not in SPECIAL_FILES]
 
 
 def ollama_context_windows(timeout: float = 6.0) -> dict[str, int]:
@@ -134,8 +134,7 @@ def ollama_context_windows(timeout: float = 6.0) -> dict[str, int]:
     """
     windows: dict[str, int] = {}
     try:
-        with urllib.request.urlopen("http://127.0.0.1:11434/api/tags",
-                                    timeout=timeout) as r:
+        with urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=timeout) as r:
             models = json.load(r).get("models", [])
     except Exception:
         return dict(LOCAL_CONTEXT_WINDOWS)
@@ -200,11 +199,15 @@ def matches(doc: dict, filters) -> bool:
 def print_report(rep, counter, docs) -> None:
     total = rep["total_tokens"]
     print("[TOKENS] Knowledge library token report\n")
-    print(f"  Counter          : {counter.model}"
-          f"{' (exact tokenizer)' if counter.exact else ' (estimate)'}")
+    print(
+        f"  Counter          : {counter.model}"
+        f"{' (exact tokenizer)' if counter.exact else ' (estimate)'}"
+    )
     if not counter.exact:
-        print(f"  Assumption       : {counter.chars_per_token} chars per token "
-              f"(English markdown average)")
+        print(
+            f"  Assumption       : {counter.chars_per_token} chars per token "
+            f"(English markdown average)"
+        )
     print(f"  Documents        : {rep['documents']}")
     print(f"  Total            : {total:,} tokens ({humanize_tokens(total)})\n")
 
@@ -227,8 +230,7 @@ def print_report(rep, counter, docs) -> None:
     if not windows:
         print("    (no context-window data)")
         return
-    fits = [(m, w) for m, w in sorted(windows.items(), key=operator.itemgetter(1))
-            if w >= total]
+    fits = [(m, w) for m, w in sorted(windows.items(), key=operator.itemgetter(1)) if w >= total]
     print(f"    Whole library = {total:,} tokens.")
     if fits:
         print("    Fits in:")
@@ -237,17 +239,23 @@ def print_report(rep, counter, docs) -> None:
     else:
         smallest = min(windows.values())
         biggest = max(windows.values())
-        print(f"    Fits in NONE of the {len(windows)} local models "
-              f"(largest window {biggest:,} < {total:,}).")
-        print(f"    The smallest window here is {smallest:,}; the corpus is "
-              f"{total / smallest:.1f}x that.")
+        print(
+            f"    Fits in NONE of the {len(windows)} local models "
+            f"(largest window {biggest:,} < {total:,})."
+        )
+        print(
+            f"    The smallest window here is {smallest:,}; the corpus is "
+            f"{total / smallest:.1f}x that."
+        )
     print("\n    But a window is a ceiling, not a working size:")
-    print(f"      - the context cliff is around {CONTEXT_CLIFF_TOKENS:,} tokens "
-          f"of retrieved context;")
-    print(f"      - one chunk above ~{PRACTICAL_CHUNK_CEILING:,} tokens is noise "
-          f"even on a 200K model.")
-    print("      - so 'the whole library in one prompt' is the wrong target. "
-          "Route to it.")
+    print(
+        f"      - the context cliff is around {CONTEXT_CLIFF_TOKENS:,} tokens of retrieved context;"
+    )
+    print(
+        f"      - one chunk above ~{PRACTICAL_CHUNK_CEILING:,} tokens is noise "
+        f"even on a 200K model."
+    )
+    print("      - so 'the whole library in one prompt' is the wrong target. Route to it.")
 
 
 def library_size(root: Path, tokenizer_name: str) -> tuple[int, float]:
@@ -289,12 +297,13 @@ def print_models(counter, root: Path) -> None:
         return sizes[key]
 
     exact_total, exact_ratio = size_for(counter.model)
-    print(f"  Counted with {counter.model} "
-          f"({'exact' if counter.exact else 'estimate'}): "
-          f"{exact_total:,} tokens, {exact_ratio:.2f} chars/token\n")
+    print(
+        f"  Counted with {counter.model} "
+        f"({'exact' if counter.exact else 'estimate'}): "
+        f"{exact_total:,} tokens, {exact_ratio:.2f} chars/token\n"
+    )
 
-    print(f"  {'Model':<28} {'Window':>11} {'Library':>11} {'Ratio':>7}  "
-          f"{'Basis':<9} Verdict")
+    print(f"  {'Model':<28} {'Window':>11} {'Library':>11} {'Ratio':>7}  {'Basis':<9} Verdict")
     print(f"  {'-' * 28} {'-' * 11} {'-' * 11} {'-' * 7}  {'-' * 9} -------")
 
     rows = []
@@ -308,49 +317,55 @@ def print_models(counter, root: Path) -> None:
         rows.append((model, window, total, ratio, basis, verdict))
 
     for model, window, total, ratio, basis, verdict in rows:
-        print(f"  {model:<28} {window:>11,} {total:>11,} {ratio:>7.2f}  "
-              f"{basis:<9} {verdict}")
+        print(f"  {model:<28} {window:>11,} {total:>11,} {ratio:>7.2f}  {basis:<9} {verdict}")
 
     # The spread between tokenizers, made visible.
     if len(sizes) > 1:
         print("\n  Spread between tokenizers on the same text:")
-        for key, (total, ratio) in sorted(sizes.items(),
-                                         key=lambda kv: kv[1][0]):
+        for key, (total, ratio) in sorted(sizes.items(), key=lambda kv: kv[1][0]):
             label = key if key != "estimate" else "estimate (chars/3.9)"
-            print(f"    {label:<20} {total:>9,} tokens  "
-                  f"{ratio:.2f} chars/token")
+            print(f"    {label:<20} {total:>9,} tokens  {ratio:.2f} chars/token")
 
     est_total, est_ratio = size_for(None)
-    print("\n  Frontier tiers (benchr.org, September 2026) — sized with the "
-          f"estimate ({est_ratio:.2f} chars/token):")
-    for model, window in sorted(FRONTIER_CONTEXT_WINDOWS.items(),
-                                key=lambda x: -x[1]):
+    print(
+        "\n  Frontier tiers (benchr.org, September 2026) — sized with the "
+        f"estimate ({est_ratio:.2f} chars/token):"
+    )
+    for model, window in sorted(FRONTIER_CONTEXT_WINDOWS.items(), key=lambda x: -x[1]):
         fits = "yes" if window >= est_total else "no"
         extra = "" if fits else f" (needs {est_total / window:.2f}x)"
         print(f"  {model:<28} {window:>11,}  {fits:<4}{extra}")
 
-    print("\n  A window is a ceiling, not a working size: the context cliff is "
-          f"~{CONTEXT_CLIFF_TOKENS:,} tokens of retrieved context.")
+    print(
+        "\n  A window is a ceiling, not a working size: the context cliff is "
+        f"~{CONTEXT_CLIFF_TOKENS:,} tokens of retrieved context."
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Token accounting and context-window sizing for the "
-                    "knowledge library.",
+        description="Token accounting and context-window sizing for the knowledge library.",
     )
-    parser.add_argument("--model", default=None,
-                        help="Tokenizer to count with: gemma-4-e2b-it, qwen3, "
-                             "acestep, phi-4, or 'estimate' to force the "
-                             "heuristic. Default: the first local tokenizer "
-                             "found.")
-    parser.add_argument("--category", action="append", default=[],
-                        help="Limit to a primary category (can repeat)")
-    parser.add_argument("--type", action="append", default=[],
-                        help="Limit to a page type (can repeat)")
-    parser.add_argument("--tag", action="append", default=[],
-                        help="Limit to a cross-cutting tag (can repeat)")
-    parser.add_argument("--format", choices=["report", "json", "models"],
-                        default="report", help="Output format")
+    parser.add_argument(
+        "--model",
+        default=None,
+        help="Tokenizer to count with: gemma-4-e2b-it, qwen3, "
+        "acestep, phi-4, or 'estimate' to force the "
+        "heuristic. Default: the first local tokenizer "
+        "found.",
+    )
+    parser.add_argument(
+        "--category", action="append", default=[], help="Limit to a primary category (can repeat)"
+    )
+    parser.add_argument(
+        "--type", action="append", default=[], help="Limit to a page type (can repeat)"
+    )
+    parser.add_argument(
+        "--tag", action="append", default=[], help="Limit to a cross-cutting tag (can repeat)"
+    )
+    parser.add_argument(
+        "--format", choices=["report", "json", "models"], default="report", help="Output format"
+    )
     args = parser.parse_args(argv)
 
     counter = resolve_counter(REPO, args.model)
@@ -360,8 +375,7 @@ def main(argv: list[str] | None = None) -> int:
         print_models(counter, REPO)
         return 0
 
-    filters = {"categories": args.category, "types": args.type,
-               "tags": args.tag}
+    filters = {"categories": args.category, "types": args.type, "tags": args.tag}
     rep = report(docs, counter, filters)
 
     if args.format == "json":
@@ -374,8 +388,7 @@ def main(argv: list[str] | None = None) -> int:
             "by_category": rep["by_category"],
             "by_type": rep["by_type"],
             "largest": [
-                {"tokens": n, "title": t, "file": f, "category": c}
-                for n, t, f, c in rep["largest"]
+                {"tokens": n, "title": t, "file": f, "category": c} for n, t, f, c in rep["largest"]
             ],
         }
         print(json.dumps(out, indent=2, ensure_ascii=False))

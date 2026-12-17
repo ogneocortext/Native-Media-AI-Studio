@@ -14,7 +14,10 @@ import logging
 import shutil
 import time
 from datetime import datetime
-from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 from ..adapters.registry import adapter_registry
 from ..core import comfyui_client as _cu
@@ -448,9 +451,7 @@ def _is_image_output(output: dict) -> bool:
     return isinstance(output, dict) and "images" in output
 
 
-def _write_comfyui_image_sidecars(
-    prompt_id: str, base_url: str
-) -> list[str]:
+def _write_comfyui_image_sidecars(prompt_id: str, base_url: str) -> list[str]:
     """Write sidecar JSON files for a completed ComfyUI image generation.
 
     Fetches ComfyUI history for ``prompt_id``, extracts the generation model
@@ -469,9 +470,7 @@ def _write_comfyui_image_sidecars(
         return written
 
     try:
-        with urllib.request.urlopen(
-            f"{base_url}/history/{prompt_id}", timeout=10
-        ) as resp:
+        with urllib.request.urlopen(f"{base_url}/history/{prompt_id}", timeout=10) as resp:
             history = json.loads(resp.read().decode("utf-8"))
     except (urllib.error.URLError, OSError, json.JSONDecodeError, ValueError):
         return written
@@ -530,7 +529,8 @@ def _write_comfyui_image_sidecars(
             except OSError as exc:
                 logger.warning(
                     "Failed to write ComfyUI sidecar for %s: %s",
-                    image_path, exc,
+                    image_path,
+                    exc,
                 )
     return written
 
@@ -565,6 +565,7 @@ async def comfyui_completion_watcher() -> None:
             base_url = None
             try:
                 from ..core.config import config as _cfg
+
                 base_url = _cfg.comfyui_url
             except Exception:
                 pass
@@ -617,9 +618,7 @@ async def comfyui_completion_watcher() -> None:
                 try:
                     # Check queue first - if still running or pending, keep watching
                     queue_data = await fetch_queue(base_url, timeout=5)
-                    in_queue = (
-                        _cu.find_queue_entry(queue_data, prompt_id) is not None
-                    )
+                    in_queue = _cu.find_queue_entry(queue_data, prompt_id) is not None
 
                     # Check history - if present, terminal
                     history = await fetch_history(base_url, prompt_id, timeout=5)
@@ -641,7 +640,8 @@ async def comfyui_completion_watcher() -> None:
                             except Exception as exc:  # noqa: BLE001
                                 logger.warning(
                                     "ComfyUI sidecar write failed for %s: %s",
-                                    prompt_id, exc,
+                                    prompt_id,
+                                    exc,
                                 )
                         async with _active_3d_prompts_lock:
                             _active_3d_prompts.discard(prompt_id)
@@ -660,9 +660,7 @@ async def comfyui_completion_watcher() -> None:
                         prompt_id=prompt_id,
                     )
                 except Exception as exc:
-                    logger.warning(
-                        "Watcher error for prompt %s: %s", prompt_id, exc
-                    )
+                    logger.warning("Watcher error for prompt %s: %s", prompt_id, exc)
         except asyncio.CancelledError:
             logger.info("ComfyUI completion watcher cancelled")
             break

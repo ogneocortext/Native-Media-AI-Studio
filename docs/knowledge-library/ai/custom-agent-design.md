@@ -96,6 +96,7 @@ result = agent.create_music_video(
 
 ```python
 from app.agents.nma_agent import run_pipeline
+
 result = run_pipeline("path/to/audio.mp4", style="cinematic")
 ```
 

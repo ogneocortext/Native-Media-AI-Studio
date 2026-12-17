@@ -115,9 +115,7 @@ async def test_ollama_runner_executes_bounded_iterations(tmp_path: Path) -> None
     assert len(adapter.calls) == 2
     # num_ctx comes from config/hardware-profile.json limits - read the
     # expected value from the same source the runner profiles from.
-    src_config = (
-        Path(__file__).resolve().parents[3] / "config" / "hardware-profile.json"
-    )
+    src_config = Path(__file__).resolve().parents[3] / "config" / "hardware-profile.json"
     expected_ctx = json.loads(src_config.read_text(encoding="utf-8"))["limits"][
         "ollama_context_tokens"
     ]

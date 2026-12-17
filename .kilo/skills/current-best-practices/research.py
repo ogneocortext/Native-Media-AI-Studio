@@ -67,7 +67,17 @@ def is_trusted_source(url: str) -> bool:
 def extract_recommendations(excerpts: list[str]) -> list[dict]:
     """Extract actionable recommendations from excerpts."""
     recommendations = []
-    keywords = ["recommend", "best practice", "should", "use ", "avoid", "prefer", "default", "adopt", "migrate"]
+    keywords = [
+        "recommend",
+        "best practice",
+        "should",
+        "use ",
+        "avoid",
+        "prefer",
+        "default",
+        "adopt",
+        "migrate",
+    ]
     for excerpt in excerpts[:3]:
         excerpt_lower = excerpt.lower()
         if any(keyword in excerpt_lower for keyword in keywords):
@@ -83,7 +93,7 @@ def format_findings(
     domain: str,
     raw_results: list[dict],
     max_sources: int = 8,
-    max_recommendations: int = 10
+    max_recommendations: int = 10,
 ) -> dict:
     """
     Format raw websearch results into structured findings.
@@ -130,13 +140,15 @@ def format_findings(
 
     for score, r in scored[:max_sources]:
         url = r.get("url", "")
-        sources.append({
-            "url": url,
-            "title": r.get("title", "")[:200],
-            "excerpt": " ".join(r.get("excerpts", [""])[:2])[:400],
-            "trusted": is_trusted_source(url),
-            "score": score,
-        })
+        sources.append(
+            {
+                "url": url,
+                "title": r.get("title", "")[:200],
+                "excerpt": " ".join(r.get("excerpts", [""])[:2])[:400],
+                "trusted": is_trusted_source(url),
+                "score": score,
+            }
+        )
 
         # Extract recommendations from excerpts
         if r.get("excerpts"):
@@ -170,7 +182,7 @@ def research_via_websearch(
     topic: str,
     domain: str = "general",
     max_results: int = 8,
-    websearch_func: callable | None = None
+    websearch_func: callable | None = None,
 ) -> dict:
     """
     High-level research function that generates queries, executes them via websearch,
@@ -195,7 +207,7 @@ def research_via_websearch(
         "domain": domain,
         "queries": queries,
         "current_context": context["date_string"],
-        "note": "Execute queries via websearch tool and pass results to format_findings()"
+        "note": "Execute queries via websearch tool and pass results to format_findings()",
     }
 
     if websearch_func:
@@ -218,11 +230,13 @@ def research_via_websearch(
 
 def main():
     """CLI entry point for generating queries."""
-    parser = argparse.ArgumentParser(description="Generate search queries for best practices research")
+    parser = argparse.ArgumentParser(
+        description="Generate search queries for best practices research"
+    )
     parser.add_argument("--topic", required=False, help="Topic to research")
-    parser.add_argument("--domain", default="general",
-                       choices=list(DOMAIN_QUERIES.keys()),
-                       help="Domain context")
+    parser.add_argument(
+        "--domain", default="general", choices=list(DOMAIN_QUERIES.keys()), help="Domain context"
+    )
     parser.add_argument("--max-results", type=int, default=8, help="Max sources per query")
     parser.add_argument("--list-domains", action="store_true", help="List available domains")
     parser.add_argument("--json", action="store_true", help="Output JSON")
@@ -246,7 +260,7 @@ def main():
         "domain": args.domain,
         "queries": queries,
         "current_context": context["date_string"],
-        "note": "Execute these queries via websearch tool, then pass results to format_findings()"
+        "note": "Execute these queries via websearch tool, then pass results to format_findings()",
     }
 
     if args.json:
@@ -301,16 +315,36 @@ def get_domain_queries(domain: str = "general") -> list[list[str]]:
 # Trusted source domains (prioritized)
 TRUSTED_SOURCES = [
     # Official docs
-    "react.dev", "nextjs.org", "tailwindcss.com", "vite.dev",
-    "fastapi.tiangolo.com", "pydantic.dev", "tanstack.com",
-    "playwright.dev", "vitest.dev", "storybook.js.org",
-    "zod.dev", "vanilla-extract.style", "panda-css.com",
-    "hono.dev", "sqlalchemy.org", "drizzle.team",
-    "ollama.ai", "github.com/ollama",
+    "react.dev",
+    "nextjs.org",
+    "tailwindcss.com",
+    "vite.dev",
+    "fastapi.tiangolo.com",
+    "pydantic.dev",
+    "tanstack.com",
+    "playwright.dev",
+    "vitest.dev",
+    "storybook.js.org",
+    "zod.dev",
+    "vanilla-extract.style",
+    "panda-css.com",
+    "hono.dev",
+    "sqlalchemy.org",
+    "drizzle.team",
+    "ollama.ai",
+    "github.com/ollama",
     # Major project guidelines
-    "superset.apache.org", "github.com/vercel", "github.com/facebook/react",
-    "github.com/tailwindlabs", "github.com/microsoft",
+    "superset.apache.org",
+    "github.com/vercel",
+    "github.com/facebook/react",
+    "github.com/tailwindlabs",
+    "github.com/microsoft",
     # Authoritative technical sources
-    "web.dev", "kentcdodds.com", "epicweb.dev", "joshwcomeau.com",
-    "developer.mozilla.org", "spec.whatwg.org", "tc39.es",
+    "web.dev",
+    "kentcdodds.com",
+    "epicweb.dev",
+    "joshwcomeau.com",
+    "developer.mozilla.org",
+    "spec.whatwg.org",
+    "tc39.es",
 ]

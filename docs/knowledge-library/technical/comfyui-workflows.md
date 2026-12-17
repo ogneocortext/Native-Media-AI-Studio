@@ -168,7 +168,7 @@ comfyui_generate_image(
     steps=20,
     cfg=7.0,
     sampler="euler",
-    scheduler="normal"
+    scheduler="normal",
 )
 ```
 
@@ -195,7 +195,7 @@ comfyui_generate_image(
     image_path="input_frame.png",
     denoise=0.6,  # 0=original, 1=completely new
     steps=20,
-    cfg=7.0
+    cfg=7.0,
 )
 ```
 
@@ -210,7 +210,7 @@ comfyui_generate_image(
     prompt="a shrimp dancing",
     control_image="pose_skeleton.png",
     controlnet_model="openpose",
-    prompt="a happy shrimp dancing, colorful background"
+    prompt="a happy shrimp dancing, colorful background",
 )
 ```
 
@@ -308,7 +308,7 @@ comfyui_generate_image(
     action="upscale",
     image="generated_image.png",
     model="4x-ClearRealityV1",
-    scale=2  # or 4
+    scale=2,  # or 4
 )
 ```
 
@@ -318,10 +318,7 @@ comfyui_generate_image(
 > Remove backgrounds for compositing:
 
 ```python
-comfyui_generate_image(
-    action="remove_background",
-    image="character_image.png"
-)
+comfyui_generate_image(action="remove_background", image="character_image.png")
 ```
 
 ---
@@ -403,7 +400,7 @@ comfyui_batch(
         {"6.text": "happy shrimp dancing"},
         {"6.text": "happy shrimp singing"},
         {"6.text": "happy shrimp celebrating"},
-    ]
+    ],
 )
 ```
 

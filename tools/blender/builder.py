@@ -25,7 +25,12 @@ logger = logging.getLogger(__name__)
 class BlenderSceneBuilder:
     """Builds Blender Python scripts for music video scene generation."""
 
-    def __init__(self, render_engine: str = "CYCLES", resolution: tuple[int, int] = (1920, 1080), fps: int = 24):
+    def __init__(
+        self,
+        render_engine: str = "CYCLES",
+        resolution: tuple[int, int] = (1920, 1080),
+        fps: int = 24,
+    ):
         self.render_engine = render_engine
         self.resolution = resolution
         self.fps = fps
@@ -366,7 +371,11 @@ class BlenderSceneBuilder:
             print(f"Character '{{name}}' created with rig")
         """)
 
-    def create_camera(self, location: tuple[float, float, float] = (0, -6, 2), target: tuple[float, float, float] = (0, 0, 1.5)) -> str:
+    def create_camera(
+        self,
+        location: tuple[float, float, float] = (0, -6, 2),
+        target: tuple[float, float, float] = (0, 0, 1.5),
+    ) -> str:
         """Generate code to create a camera with tracking constraint."""
         return textwrap.dedent(f"""\
             import bpy
@@ -523,7 +532,9 @@ class BlenderSceneBuilder:
             print("Compositor setup complete (bloom + color grade + vignette)")
         """)
 
-    def render_animation(self, output_path: str = "//render_frames", frame_end: int | None = None) -> str:
+    def render_animation(
+        self, output_path: str = "//render_frames", frame_end: int | None = None
+    ) -> str:
         """Generate code to render the animation."""
         frame_end_code = f"bpy.context.scene.frame_end = {frame_end}" if frame_end else ""
         return textwrap.dedent(f"""\
@@ -546,27 +557,41 @@ class BlenderSceneBuilder:
     def build_full_scene(self, config: dict[str, Any]) -> list[str]:
         """Build a complete scene script sequence from a config dict."""
         scripts = []
-        scripts.extend((self.clear_scene(), self.setup_render_settings(engine=config.get("engine", self.render_engine), samples=config.get("samples", 128))))
+        scripts.extend(
+            (
+                self.clear_scene(),
+                self.setup_render_settings(
+                    engine=config.get("engine", self.render_engine),
+                    samples=config.get("samples", 128),
+                ),
+            )
+        )
 
         stage = config.get("stage", "abstract")
         scripts.append(self.create_stage(stage))
 
         if config.get("character", True):
-            scripts.append(self.create_character(
-                name=config.get("character_name", "Character"),
-            ))
+            scripts.append(
+                self.create_character(
+                    name=config.get("character_name", "Character"),
+                )
+            )
 
-        scripts.append(self.create_camera(
-            location=tuple(config.get("camera_location", [0, -6, 2])),
-            target=tuple(config.get("camera_target", [0, 0, 1.5])),
-        ))
+        scripts.append(
+            self.create_camera(
+                location=tuple(config.get("camera_location", [0, -6, 2])),
+                target=tuple(config.get("camera_target", [0, 0, 1.5])),
+            )
+        )
 
         beats = config.get("beat_times", [])
         if beats:
-            scripts.append(self.animate_to_beats(
-                beat_times=beats,
-                intensity=config.get("beat_intensity", 1.0),
-            ))
+            scripts.append(
+                self.animate_to_beats(
+                    beat_times=beats,
+                    intensity=config.get("beat_intensity", 1.0),
+                )
+            )
 
         lyrics = config.get("lyrics", [])
         if lyrics:

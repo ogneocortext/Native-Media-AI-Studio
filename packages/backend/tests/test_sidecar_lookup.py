@@ -73,17 +73,12 @@ def test_no_image_is_silently_unreachable(tmp_path):
     images.mkdir(parents=True)
     names = [
         "2026-10-02_212057_7fba60f1",  # go-worker style timestamp+hash
-        "StillIRise_chorus_a",         # named ComfyUI render
-        "ComfyUI_00042_",              # trailing separator, empty suffix tail
+        "StillIRise_chorus_a",  # named ComfyUI render
+        "ComfyUI_00042_",  # trailing separator, empty suffix tail
     ]
     for name in names:
         (images / f"{name}.png").write_bytes(b"\x89PNG\r\n\x1a\n")
         _write(images / f"{name}.json")
 
-    unresolved = [
-        name for name in names
-        if load_sidecar_metadata(images / f"{name}.png") is None
-    ]
-    assert not unresolved, (
-        f"sidecars exist beside these images but are unreachable: {unresolved}"
-    )
+    unresolved = [name for name in names if load_sidecar_metadata(images / f"{name}.png") is None]
+    assert not unresolved, f"sidecars exist beside these images but are unreachable: {unresolved}"

@@ -96,13 +96,13 @@ The `Job` and `QueueStats` models now expose computed properties that auto-seria
 from backend.app.models.job import Job, JobStatus, QueueStats
 
 job = Job(job_type="image_generation", status=JobStatus.RUNNING)
-print(job.is_active)      # True
-print(job.can_cancel)     # True
+print(job.is_active)  # True
+print(job.can_cancel)  # True
 print(job.duration_seconds)  # elapsed time in seconds
 
 stats = QueueStats(completed=5, failed=1)
 print(stats.success_rate)  # 83.3
-print(stats.is_healthy)    # True
+print(stats.is_healthy)  # True
 ```
 
 **Full list of computed fields:**

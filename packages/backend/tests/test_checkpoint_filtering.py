@@ -35,12 +35,12 @@ class TestIsImageCheckpoint:
     @pytest.mark.parametrize(
         "name",
         [
-            "kandinsky5lite_i2v_5s.safetensors",   # video i2v, not SD
-            "hunyuan3d-dit-v2-mini.safetensors",   # 3D diffusion
-            "triposr.ckpt",                        # 3D reconstruction
-            "stable-fast-3d.safetensors",          # 3D reconstruction
-            "wan2.2_ti2v_5B_gguf_q4.gguf",         # video model
-            "animatediff_motion.safetensors",      # motion module
+            "kandinsky5lite_i2v_5s.safetensors",  # video i2v, not SD
+            "hunyuan3d-dit-v2-mini.safetensors",  # 3D diffusion
+            "triposr.ckpt",  # 3D reconstruction
+            "stable-fast-3d.safetensors",  # 3D reconstruction
+            "wan2.2_ti2v_5B_gguf_q4.gguf",  # video model
+            "animatediff_motion.safetensors",  # motion module
         ],
     )
     def test_rejects_non_sd(self, name: str):
@@ -115,7 +115,14 @@ class TestBuildWorkflowCheckpointSelection:
     def test_safetensors_ckpt_name_reaches_checkpoint_loader(self):
         adapter = self._adapter()
         wf = adapter._build_workflow(
-            "a cat", "", 20, 6.0, 768, 512, 42, "euler",
+            "a cat",
+            "",
+            20,
+            6.0,
+            768,
+            512,
+            42,
+            "euler",
             ckpt_name="Illustrious-XL-v2.0.safetensors",
         )
         node4 = wf["prompt"]["4"]
@@ -125,7 +132,14 @@ class TestBuildWorkflowCheckpointSelection:
     def test_flux_gguf_routes_to_unet_loader(self):
         adapter = self._adapter()
         wf = adapter._build_workflow(
-            "a cat", "", 4, 1.0, 768, 512, 42, "euler",
+            "a cat",
+            "",
+            4,
+            1.0,
+            768,
+            512,
+            42,
+            "euler",
             ckpt_name="flux1-schnell-Q4_0.gguf",
         )
         nodes = wf["prompt"]
@@ -141,18 +155,30 @@ class TestBuildWorkflowCheckpointSelection:
     def test_flux_dev_gets_guidance_node(self):
         adapter = self._adapter()
         wf = adapter._build_workflow(
-            "a cat", "", 20, 1.0, 768, 512, 42, "euler",
+            "a cat",
+            "",
+            20,
+            1.0,
+            768,
+            512,
+            42,
+            "euler",
             ckpt_name="flux1-dev-Q4_0.gguf",
         )
-        guidance = next(
-            n for n in wf["prompt"].values() if n["class_type"] == "FluxGuidance"
-        )
+        guidance = next(n for n in wf["prompt"].values() if n["class_type"] == "FluxGuidance")
         assert guidance["inputs"]["guidance"] == 3.5
 
     def test_sd35_gguf_routes_to_triple_clip_loader(self):
         adapter = self._adapter()
         wf = adapter._build_workflow(
-            "a cat", "", 8, 4.0, 768, 512, 42, "euler",
+            "a cat",
+            "",
+            8,
+            4.0,
+            768,
+            512,
+            42,
+            "euler",
             ckpt_name="sd3.5_large_turbo-Q4_0.gguf",
         )
         nodes = wf["prompt"]
@@ -165,7 +191,14 @@ class TestBuildWorkflowCheckpointSelection:
     def test_schnell_steps_clamped_for_distilled_model(self):
         adapter = self._adapter()
         wf = adapter._build_workflow(
-            "a cat", "", 30, 6.0, 768, 512, 42, "euler",
+            "a cat",
+            "",
+            30,
+            6.0,
+            768,
+            512,
+            42,
+            "euler",
             ckpt_name="flux1-schnell-Q4_0.gguf",
         )
         ksampler = next(n for n in wf["prompt"].values() if n["class_type"] == "KSampler")
@@ -174,7 +207,14 @@ class TestBuildWorkflowCheckpointSelection:
     def test_sd35_turbo_cfg_and_steps_clamped(self):
         adapter = self._adapter()
         wf = adapter._build_workflow(
-            "a cat", "", 30, 6.0, 768, 512, 42, "euler",
+            "a cat",
+            "",
+            30,
+            6.0,
+            768,
+            512,
+            42,
+            "euler",
             ckpt_name="sd3.5_large_turbo-Q4_0.gguf",
         )
         ksampler = next(n for n in wf["prompt"].values() if n["class_type"] == "KSampler")
@@ -189,20 +229,28 @@ class TestAnimateDiffCheckpointValidation:
     def test_rejects_kandinsky_on_animatediff_path(self):
         adapter = self._adapter()
         with pytest.raises(ValueError, match="not an SD1.5-family"):
-            asyncio.run(adapter._generate_video({
-                "prompt": "test",
-                "num_frames": 16,
-                "ckpt_name": "kandinsky5lite_i2v_5s.safetensors",
-            }))
+            asyncio.run(
+                adapter._generate_video(
+                    {
+                        "prompt": "test",
+                        "num_frames": 16,
+                        "ckpt_name": "kandinsky5lite_i2v_5s.safetensors",
+                    }
+                )
+            )
 
     def test_rejects_triposr_on_animatediff_path(self):
         adapter = self._adapter()
         with pytest.raises(ValueError, match="not an SD1.5-family"):
-            asyncio.run(adapter._generate_video({
-                "prompt": "test",
-                "num_frames": 16,
-                "ckpt_name": "triposr.ckpt",
-            }))
+            asyncio.run(
+                adapter._generate_video(
+                    {
+                        "prompt": "test",
+                        "num_frames": 16,
+                        "ckpt_name": "triposr.ckpt",
+                    }
+                )
+            )
 
 
 class TestGen3dRequiredNodes:

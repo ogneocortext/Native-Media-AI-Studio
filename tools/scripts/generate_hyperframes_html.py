@@ -1,5 +1,6 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Generate index.html for Built This From A Dream HyperFrames project."""
+
 import json
 from pathlib import Path
 
@@ -19,7 +20,8 @@ beat_times_js = json.dumps(beat_times)
 energy_js = json.dumps(energy_curve)
 band_frames_js = json.dumps(band_frames)
 
-html = r'''<!DOCTYPE html>
+html = (
+    r'''<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -108,7 +110,9 @@ html = r'''<!DOCTYPE html>
   </style>
 </head>
 <body>
-  <div id="root" data-composition-id="built-this-from-a-dream" data-start="0" data-duration="''' + str(duration) + '''" data-width="1920" data-height="1080">
+  <div id="root" data-composition-id="built-this-from-a-dream" data-start="0" data-duration="'''
+    + str(duration)
+    + """" data-width="1920" data-height="1080">
     <div class="bg-aurora"></div>
     <div class="bg-grid"></div>
     <div class="beat-flash" id="beatFlash"></div>
@@ -116,20 +120,38 @@ html = r'''<!DOCTYPE html>
     <div class="spectrum" id="spectrum"></div>
     <div class="lyric-wrap" id="lyricWrap"></div>
     <div class="section-label" id="sectionLabel">INTRO</div>
-    <div class="bpm-label" id="bpmLabel">''' + f"{tempo:.1f} BPM" + '''</div>
+    <div class="bpm-label" id="bpmLabel">"""
+    + f"{tempo:.1f} BPM"
+    + """</div>
   </div>
 
   <script>
     // â”€â”€â”€ PRE-EXTRACTED DATA â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-    const DATA = ''' + lyric_js + r'''.map(l => l); // lyrics array preserved below
+    const DATA = """
+    + lyric_js
+    + r""".map(l => l); // lyrics array preserved below
     const AUDIO = {
-      fps: ''' + str(fps) + r''',
-      duration: ''' + str(duration) + r''',
-      tempo: ''' + str(tempo) + r''',
-      beat_times: ''' + beat_times_js + r''',
-      energy_curve: ''' + energy_js + r''',
-      band_frames: ''' + band_frames_js + r''',
-      lyrics: ''' + lyric_js + r'''
+      fps: """
+    + str(fps)
+    + r""",
+      duration: """
+    + str(duration)
+    + r""",
+      tempo: """
+    + str(tempo)
+    + r""",
+      beat_times: """
+    + beat_times_js
+    + r""",
+      energy_curve: """
+    + energy_js
+    + r""",
+      band_frames: """
+    + band_frames_js
+    + r""",
+      lyrics: """
+    + lyric_js
+    + r"""
     };
 
     const BEATS = AUDIO.beat_times;
@@ -313,7 +335,8 @@ html = r'''<!DOCTYPE html>
     window.__timelines['built-this-from-a-dream'] = tl;
   </script>
 </body>
-</html>'''
+</html>"""
+)
 
 out_path = ROOT / "index.html"
 out_path.write_text(html, encoding="utf-8")

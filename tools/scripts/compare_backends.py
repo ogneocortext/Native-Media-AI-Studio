@@ -4,6 +4,7 @@ Runs the two optional backends in-process and cross-checks their beat grids
 against the librosa analysis, so the studio can switch backends per use case
 (madmom = bar lines; sonara = timbre/loudness + fast grid; librosa = default).
 """
+
 import json
 import sys
 import time

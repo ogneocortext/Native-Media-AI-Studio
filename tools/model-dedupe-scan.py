@@ -113,7 +113,9 @@ def main() -> int:
     same_size_groups = [g for g in by_size.values() if len(g) > 1]
     unique_size_groups = [g for g in by_size.values() if len(g) == 1]
 
-    print(f"{len(unique_size_groups)} unique sizes, {len(same_size_groups)} size groups with duplicates")
+    print(
+        f"{len(unique_size_groups)} unique sizes, {len(same_size_groups)} size groups with duplicates"
+    )
 
     if not same_size_groups:
         print("\nNo two files share the same size — no exact duplicates possible.")

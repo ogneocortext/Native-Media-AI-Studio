@@ -55,15 +55,24 @@ URLLIB_DOWNLOADS = [
 # MUST be umt5 (not t5-xxl): the wrapper node rejects standard T5 and falls
 # back to downloading google/t5-xxl from HF at render time.
 HF_HUB_DOWNLOADS = [
-    ("QuantStack/Wan2.2-TI2V-5B-GGUF",
-     "Wan2.2-TI2V-5B-Q4_K_M.gguf",
-     "diffusion_models", "Wan2.2-TI2V-5B-Q4_K_M.gguf"),
-    ("QuantStack/Wan2.2-TI2V-5B-GGUF",
-     "VAE/Wan2.2_VAE.safetensors",
-     "vae", "wan2.2_vae.safetensors"),
-    ("wangkanai/wan22-fp8-encoders",
-     "text_encoders/umt5-xxl-fp8.safetensors",
-     "text_encoders", "umt5-xxl-fp8.safetensors"),
+    (
+        "QuantStack/Wan2.2-TI2V-5B-GGUF",
+        "Wan2.2-TI2V-5B-Q4_K_M.gguf",
+        "diffusion_models",
+        "Wan2.2-TI2V-5B-Q4_K_M.gguf",
+    ),
+    (
+        "QuantStack/Wan2.2-TI2V-5B-GGUF",
+        "VAE/Wan2.2_VAE.safetensors",
+        "vae",
+        "wan2.2_vae.safetensors",
+    ),
+    (
+        "wangkanai/wan22-fp8-encoders",
+        "text_encoders/umt5-xxl-fp8.safetensors",
+        "text_encoders",
+        "umt5-xxl-fp8.safetensors",
+    ),
 ]
 
 
@@ -157,9 +166,13 @@ def run_hf_set(models_dir: Path) -> None:
 
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description="Download ComfyUI model sets")
-    parser.add_argument("--set", dest="set", default="all",
-                        choices=("qwen-upscalers", "wan22", "all"),
-                        help="model set to fetch (default: all)")
+    parser.add_argument(
+        "--set",
+        dest="set",
+        default="all",
+        choices=("qwen-upscalers", "wan22", "all"),
+        help="model set to fetch (default: all)",
+    )
     args = parser.parse_args(argv)
     models_dir = COMFY / "models"
     log(f"ComfyUI models dir: {models_dir}")

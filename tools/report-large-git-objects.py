@@ -1,4 +1,5 @@
 """List the largest objects in git history, to diagnose repository size."""
+
 import argparse
 import os
 import subprocess
@@ -40,16 +41,15 @@ def report(rev: str, limit: int) -> None:
     # through a subprocess pipe deadlocks the reader thread on Windows
     # (observed as a _readerthread traceback and empty output). A temp file
     # avoids that; it is unlinked in a finally so a failure cannot leave it.
-    with tempfile.NamedTemporaryFile("w", suffix=".shas", delete=False,
-                                     encoding="utf-8") as tmp:
+    with tempfile.NamedTemporaryFile("w", suffix=".shas", delete=False, encoding="utf-8") as tmp:
         tmp.write("\n".join(shas) + "\n")
         sha_file = tmp.name
     try:
         with open(sha_file, encoding="utf-8") as stream:
             batch = subprocess.run(
-                ["git", "cat-file",
-                 "--batch-check=%(objectname) %(objecttype) %(objectsize)"],
-                stdin=stream, capture_output=True,
+                ["git", "cat-file", "--batch-check=%(objectname) %(objecttype) %(objectsize)"],
+                stdin=stream,
+                capture_output=True,
             ).stdout.decode("utf-8", "replace")
     finally:
         os.unlink(sha_file)
@@ -68,18 +68,23 @@ def report(rev: str, limit: int) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--rev", default="--all",
-                    help="what to inspect; --all includes checkpoint refs, "
-                         "main shows only what is actually published")
+    ap.add_argument(
+        "--rev",
+        default="--all",
+        help="what to inspect; --all includes checkpoint refs, "
+        "main shows only what is actually published",
+    )
     ap.add_argument("--limit", type=int, default=20)
     args = ap.parse_args()
 
     report(args.rev, args.limit)
 
     if args.rev != "--all":
-        print("Only --all is meaningful for finding bloat: refs/cline/checkpoints "
-              "keeps\nits own history alive locally and can dwarf what is on "
-              "the remote.")
+        print(
+            "Only --all is meaningful for finding bloat: refs/cline/checkpoints "
+            "keeps\nits own history alive locally and can dwarf what is on "
+            "the remote."
+        )
     return 0
 
 

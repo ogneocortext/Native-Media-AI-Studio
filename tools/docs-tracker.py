@@ -118,7 +118,10 @@ def git_authors(paths):
     try:
         out = subprocess.run(
             ["git", "log", "--all", "--format=%H%x00%an", "--name-only", "--"] + rels,
-            cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
         ).stdout
     except OSError:
         return {}
@@ -146,9 +149,12 @@ def git_dates(paths):
     rels = [p.relative_to(ROOT).as_posix() for p in paths]
     try:
         out = subprocess.run(
-            ["git", "log", "--all", "--format=%H%x00%cd", "--date=short",
-             "--name-only", "--"] + rels,
-            cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+            ["git", "log", "--all", "--format=%H%x00%cd", "--date=short", "--name-only", "--"]
+            + rels,
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
         ).stdout
     except OSError:
         return {}
@@ -174,14 +180,16 @@ def main():
             no_author_paths.append(path)
         if date is None:
             no_date_paths.append(path)
-        docs.append({
-            "path": path.relative_to(ROOT).as_posix(),
-            "lane": lane_of(path.relative_to(ROOT).as_posix()),
-            "date": date,
-            "source": "frontmatter" if date else None,
-            "author": author,
-            "tags": tags,
-        })
+        docs.append(
+            {
+                "path": path.relative_to(ROOT).as_posix(),
+                "lane": lane_of(path.relative_to(ROOT).as_posix()),
+                "date": date,
+                "source": "frontmatter" if date else None,
+                "author": author,
+                "tags": tags,
+            }
+        )
 
     # Batch git log for docs missing frontmatter author or date, before the
     # summary is computed -- otherwise the fallback dates never reach by_date.
@@ -216,8 +224,10 @@ def main():
         print(json.dumps(summary, indent=2))
         return 0
 
-    print(f"docs tracked: {summary['total_docs']} "
-          f"({summary['with_date']} dated, {summary['with_author']} attributed)")
+    print(
+        f"docs tracked: {summary['total_docs']} "
+        f"({summary['with_date']} dated, {summary['with_author']} attributed)"
+    )
     print("written per day:")
     for day, count in summary["by_date"].items():
         print(f"  {day}: {count}")

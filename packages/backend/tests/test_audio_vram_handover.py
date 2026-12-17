@@ -9,12 +9,12 @@ raises.
 The manager is built with __new__ rather than __init__ so the tests do not
 probe real GPU state or talk to a real Ollama.
 """
+
 import asyncio
 import os
 import sys
 
-sys.path.insert(0, os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 
 def _patch_helper_global(name, fake):
@@ -92,7 +92,7 @@ def test_begin_offloads_ollama_when_vram_short():
 
     async def fake_unload():
         unloaded.append("model")
-        free["value"] = 5000          # offloading frees VRAM
+        free["value"] = 5000  # offloading frees VRAM
         return ["gemma4:e2b"]
 
     _patch_helper_global("_unload_ollama_models", fake_unload)

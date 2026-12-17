@@ -39,6 +39,7 @@ class NukedOPN2Adapter(ChipAdapter):
 
     def _create_chip(self) -> Any:
         import nuked_opn2
+
         chip = nuked_opn2.NukedOPN2()
         chip.set_chip_type(3)  # MODE_YM2612 | MODE_READMODE
         return chip
@@ -65,7 +66,7 @@ class NukedOPN2Adapter(ChipAdapter):
 
         # Configure all 4 operators as carriers with default envelope
         for op_base in self.OP_BASES:
-            self.write_register(op_base, 0x00)        # MUL=1
+            self.write_register(op_base, 0x00)  # MUL=1
             self.write_register(op_base + 0x10, 0x00)  # TL=0 (max volume)
             self.write_register(op_base + 0x20, 0x0F)  # AR=15 (fastest attack)
             self.write_register(op_base + 0x30, 0x00)  # DR=0
@@ -123,9 +124,18 @@ class NukedOPN2Adapter(ChipAdapter):
             self.write_register(self.REG_FNUM_LOW, fnum & 0xFF)
             self.write_register(self.REG_FNUM_HIGH, ((block & 7) << 3) | (fnum >> 8))
 
-    def set_operator(self, op: int, mul: int = 1, tl: int = 0,
-                     ar: int = 15, dr: int = 0, sr: int = 0, rr: int = 15,
-                     sl: int = 0, ssg_eg: int = 0) -> None:
+    def set_operator(
+        self,
+        op: int,
+        mul: int = 1,
+        tl: int = 0,
+        ar: int = 15,
+        dr: int = 0,
+        sr: int = 0,
+        rr: int = 15,
+        sl: int = 0,
+        ssg_eg: int = 0,
+    ) -> None:
         """Configure an operator (1-4)."""
         if not 1 <= op <= 4:
             raise ValueError("Operator must be 1-4")
@@ -150,7 +160,8 @@ class NukedOPN2Adapter(ChipAdapter):
         import struct
 
         import numpy as np
-        samples = struct.unpack('<' + 'h' * (len(raw) // 2), raw)
+
+        samples = struct.unpack("<" + "h" * (len(raw) // 2), raw)
         audio = np.array(samples, dtype=np.float32).reshape(-1, 2) / 32768.0
         return audio
 
@@ -163,10 +174,12 @@ class NukedOPN2Adapter(ChipAdapter):
     @property
     def chip_info(self) -> dict:
         info = super().chip_info
-        info.update({
-            "algorithm": self._algorithm,
-            "primed": self._primed,
-        })
+        info.update(
+            {
+                "algorithm": self._algorithm,
+                "primed": self._primed,
+            }
+        )
         return info
 
 

@@ -149,7 +149,9 @@ def test_madmom_beat_backend_dispatches_and_reports(monkeypatch):
     assert result.metadata["beat_backend"] == "madmom"
     assert result.beats is not None
     assert abs(result.beats.tempo_bpm - 120.0) <= 1.0
-    assert result.beats.downbeat_times == [round(0.5 * i, 3) for i in range(1, 40, 4)]  # fake grid's beats[::4]
+    assert result.beats.downbeat_times == [
+        round(0.5 * i, 3) for i in range(1, 40, 4)
+    ]  # fake grid's beats[::4]
 
 
 def test_madmom_beat_backend_falls_back_and_reports_librosa(monkeypatch):

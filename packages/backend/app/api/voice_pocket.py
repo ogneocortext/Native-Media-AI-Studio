@@ -40,15 +40,30 @@ router = APIRouter(prefix="/api/voice/pocket", tags=["Voice Pocket"])
 # Voice Live page can still render its selector in degraded mode.
 FALLBACK_CUSTOM_VOICES = ["alba", "maya", "maya-blend65"]
 FALLBACK_PRESET_VOICES = [
-    "alba", "anna", "azelma", "bill_boerst", "caro_davy", "charles",
-    "cosette", "eponine", "eve", "fantine", "george", "jane", "jean",
-    "javert", "marius", "mary", "michael", "paul", "peter_yearsley",
-    "stuart_bell", "vera",
+    "alba",
+    "anna",
+    "azelma",
+    "bill_boerst",
+    "caro_davy",
+    "charles",
+    "cosette",
+    "eponine",
+    "eve",
+    "fantine",
+    "george",
+    "jane",
+    "jean",
+    "javert",
+    "marius",
+    "mary",
+    "michael",
+    "paul",
+    "peter_yearsley",
+    "stuart_bell",
+    "vera",
 ]
 
-_NOT_CONFIGURED = (
-    "Pocket TTS is not configured: {env} is not set -- see config/tts.json"
-)
+_NOT_CONFIGURED = "Pocket TTS is not configured: {env} is not set -- see config/tts.json"
 _UNREACHABLE = "Pocket TTS is unreachable -- is the server running?"
 
 # Token file (pocket.token_file) is mtime-cached like tts_settings. The file
@@ -275,7 +290,9 @@ async def _fetch_health(token: str) -> dict[str, Any]:
     try:
         data = resp.json()
     except Exception as exc:  # noqa: BLE001
-        raise HTTPException(status_code=502, detail="Pocket TTS returned invalid health JSON") from exc
+        raise HTTPException(
+            status_code=502, detail="Pocket TTS returned invalid health JSON"
+        ) from exc
     return data if isinstance(data, dict) else {}
 
 
@@ -332,11 +349,13 @@ async def pocket_voices() -> dict[str, Any]:
     else:
         degraded = False
         custom = [
-            n for n in (_bare_voice_name(v) for v in (health.get("voices_cached") or []))
+            n
+            for n in (_bare_voice_name(v) for v in (health.get("voices_cached") or []))
             if n is not None
         ]
         presets = [
-            n for n in (_bare_voice_name(v) for v in (health.get("preset_voices") or []))
+            n
+            for n in (_bare_voice_name(v) for v in (health.get("preset_voices") or []))
             if n is not None
         ]
 
@@ -433,7 +452,9 @@ async def pocket_speak(req: SpeakRequest) -> StreamingResponse:
             detail=f"{engine_label} speak failed (upstream {resp.status_code})",
         )
 
-    content_type = (resp.headers.get("content-type") or "application/octet-stream").split(";")[0].strip()
+    content_type = (
+        (resp.headers.get("content-type") or "application/octet-stream").split(";")[0].strip()
+    )
 
     async def stream_audio():
         try:
@@ -565,7 +586,15 @@ _AUDIO_DIR = AUDIO_DIR / "voice-inbox"
 _AUDIO_STATE_FILE = "played.json"
 _AUDIO_MAX_BYTES = 100 * 1024 * 1024
 _AUDIO_EXTS = {
-    ".wav", ".mp3", ".ogg", ".oga", ".flac", ".m4a", ".aac", ".opus", ".wma",
+    ".wav",
+    ".mp3",
+    ".ogg",
+    ".oga",
+    ".flac",
+    ".m4a",
+    ".aac",
+    ".opus",
+    ".wma",
 }
 _audio_lock = threading.Lock()
 # Filenames already registered in audio_files this process -- avoids a
@@ -579,9 +608,7 @@ def _probe_audio_meta(path: Path) -> dict[str, Any]:
         import soundfile as sf
 
         info = sf.info(str(path))
-        meta["duration"] = (
-            float(info.frames) / float(info.samplerate) if info.samplerate else 0.0
-        )
+        meta["duration"] = float(info.frames) / float(info.samplerate) if info.samplerate else 0.0
         meta["sample_rate"] = int(info.samplerate or 0)
         meta["channels"] = int(info.channels or 0)
     except Exception:  # noqa: BLE001 - probe is best-effort (mp3 etc.)

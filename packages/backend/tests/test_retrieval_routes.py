@@ -177,6 +177,7 @@ class TestRetrievalSearch:
     async def test_search_before_index(self, client, mock_embeddings, reranker_mock):
         # Reset index to empty state
         from app.services.retrieval_service import reset_index
+
         reset_index()
 
         r = await client.post(
@@ -240,7 +241,9 @@ class TestRetrievalWhenEmbeddingUnavailable:
         body = r.json()
         assert body["embedding_model_available"] is False
 
-    async def test_search_degrades_to_bm25(self, monkeypatch, client, mock_embeddings, reranker_mock):
+    async def test_search_degrades_to_bm25(
+        self, monkeypatch, client, mock_embeddings, reranker_mock
+    ):
         """When embedding model is unavailable, search should still return BM25 results."""
         import app.core.ollama_client as oc
         import app.services.retrieval_service as rs

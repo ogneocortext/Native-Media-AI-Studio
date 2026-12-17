@@ -60,6 +60,7 @@ def _clamp_cc(energy: float) -> int:
 # Analysis helper (shared by all exporters)
 # ---------------------------------------------------------------------------
 
+
 def _analyze(audio_path: str, *, dry_run: bool = False):
     """Analyze an audio file, with optional dry-run shortcut.
 
@@ -98,6 +99,7 @@ def _analyze(audio_path: str, *, dry_run: bool = False):
 # ---------------------------------------------------------------------------
 # MIDI exports
 # ---------------------------------------------------------------------------
+
 
 def export_midi_beats(
     audio_path: str,
@@ -217,6 +219,7 @@ def export_midi_energy_cc(
 # OSC exports
 # ---------------------------------------------------------------------------
 
+
 def export_osc_stream(
     audio_path: str,
     port: int = 9000,
@@ -262,7 +265,10 @@ def export_osc_stream(
         while True:
             elapsed = time.time() - start_time
 
-            while beat_idx < len(result.beats.beat_times) and result.beats.beat_times[beat_idx] <= elapsed:
+            while (
+                beat_idx < len(result.beats.beat_times)
+                and result.beats.beat_times[beat_idx] <= elapsed
+            ):
                 client.send_message("/beat", 1.0)
                 beat_idx += 1
 
@@ -313,30 +319,36 @@ def export_osc_file(
         "messages": [],
     }
 
-    osc_data["messages"].append({
-        "time": 0.0,
-        "address": "/tempo",
-        "args": [result.beats.tempo_bpm],
-    })
+    osc_data["messages"].append(
+        {
+            "time": 0.0,
+            "address": "/tempo",
+            "args": [result.beats.tempo_bpm],
+        }
+    )
 
     for i, beat_time in enumerate(result.beats.beat_times):
         bar_position = i % 4
         intensity = 1.0 if bar_position == 0 else 0.7
-        osc_data["messages"].append({
-            "time": round(beat_time, 3),
-            "address": "/beat",
-            "args": [intensity],
-        })
+        osc_data["messages"].append(
+            {
+                "time": round(beat_time, 3),
+                "address": "/beat",
+                "args": [intensity],
+            }
+        )
 
     envelope = result.waveform.amplitude_envelope
     duration = result.waveform.duration_seconds
     for i in range(0, len(envelope), 10):
         time_pos = (i / len(envelope)) * duration
-        osc_data["messages"].append({
-            "time": round(time_pos, 3),
-            "address": "/energy",
-            "args": [round(envelope[i], 3)],
-        })
+        osc_data["messages"].append(
+            {
+                "time": round(time_pos, 3),
+                "address": "/energy",
+                "args": [round(envelope[i], 3)],
+            }
+        )
 
     osc_data["messages"].sort(key=operator.itemgetter("time"))
 
@@ -355,6 +367,7 @@ def export_osc_file(
 # JSON export
 # ---------------------------------------------------------------------------
 
+
 def export_features_json(
     audio_path: str,
     output_path: str,
@@ -367,8 +380,13 @@ def export_features_json(
             "file": audio_path,
             "output": output_path,
             "features": [
-                "tempo_bpm", "duration", "sample_rate", "beat_times",
-                "beat_count", "onset_times", "energy_envelope",
+                "tempo_bpm",
+                "duration",
+                "sample_rate",
+                "beat_times",
+                "beat_count",
+                "onset_times",
+                "energy_envelope",
             ],
             "dry_run": True,
         }
@@ -389,7 +407,9 @@ def export_features_json(
         "rms_energy": result.waveform.rms_energy[:100],
         "zero_crossing_rate": result.waveform.zero_crossing_rate[:100],
         "spectral_centroid": result.waveform.centroid[:100] if result.waveform.centroid else [],
-        "spectral_rolloff": result.waveform.spectral_rolloff[:100] if result.waveform.spectral_rolloff else [],
+        "spectral_rolloff": result.waveform.spectral_rolloff[:100]
+        if result.waveform.spectral_rolloff
+        else [],
         "keyframes_24fps": [round(t * 24) for t in result.beats.beat_times],
         "keyframes_30fps": [round(t * 30) for t in result.beats.beat_times],
         "keyframes_60fps": [round(t * 60) for t in result.beats.beat_times],
@@ -409,6 +429,7 @@ def export_features_json(
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(
@@ -435,9 +456,7 @@ Examples:
     python tools/audio_export.py midi "E:/Music/song.mp3" --dry-run
         """,
     )
-    parser.add_argument(
-        "--version", action="version", version=f"audio_export {__version__}"
-    )
+    parser.add_argument("--version", action="version", version=f"audio_export {__version__}")
     parser.add_argument("-v", "--verbose", action="store_true", help="Debug logging")
     parser.add_argument("-q", "--quiet", action="store_true", help="Warnings only")
     parser.add_argument(
@@ -481,7 +500,9 @@ Examples:
         if not output.endswith(".mid"):
             Path(output).mkdir(parents=True, exist_ok=True)
             output = str(Path(output) / f"{audio_path.stem}_beats.mid")
-        result = export_midi_beats(args.audio_file, output, args.note, args.velocity, dry_run=dry_run)
+        result = export_midi_beats(
+            args.audio_file, output, args.note, args.velocity, dry_run=dry_run
+        )
     elif args.command == "midi-cc":
         if not output.endswith(".mid"):
             Path(output).mkdir(parents=True, exist_ok=True)

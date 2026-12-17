@@ -113,8 +113,9 @@ def ask_model(model: str, prompt: str) -> str:
             "options": {"temperature": 0, "num_predict": 32},
         }
     ).encode()
-    req = urllib.request.Request(f"{OLLAMA}/api/chat", data=body,
-                                 headers={"Content-Type": "application/json"})
+    req = urllib.request.Request(
+        f"{OLLAMA}/api/chat", data=body, headers={"Content-Type": "application/json"}
+    )
     with urllib.request.urlopen(req, timeout=300) as r:
         return json.load(r)["message"]["content"].strip()
 
@@ -152,11 +153,15 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="qwen3.5:4b")
     ap.add_argument("--limit", type=int, default=0, help="only run first N cases")
-    ap.add_argument("--fail-under", type=float, default=-1,
-                    help="exit 1 if pass rate %% is below this")
+    ap.add_argument(
+        "--fail-under", type=float, default=-1, help="exit 1 if pass rate %% is below this"
+    )
     ap.add_argument("--csv", default=str(CSV_PATH))
-    ap.add_argument("--out", default="",
-                    help="raw per-case results CSV (default: raw-results-<model>.csv beside this script)")
+    ap.add_argument(
+        "--out",
+        default="",
+        help="raw per-case results CSV (default: raw-results-<model>.csv beside this script)",
+    )
     args = ap.parse_args()
 
     CSV_PATH = Path(args.csv)
@@ -193,7 +198,12 @@ def main() -> int:
         for cid, want, got, _, prompt in fails:
             print(f"  {cid}: want={want} got={got} :: {prompt[:80]}")
 
-    out_path = Path(args.out) if args.out else Path(__file__).parent / f"raw-results-{args.model.replace('/', '_').replace(':', '_')}.csv"
+    out_path = (
+        Path(args.out)
+        if args.out
+        else Path(__file__).parent
+        / f"raw-results-{args.model.replace('/', '_').replace(':', '_')}.csv"
+    )
     with out_path.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["id", "expected", "predicted", "pass", "prompt"])

@@ -14,6 +14,7 @@ assumption. Modeled on ``test_ollama_live.py``:
 
 Run explicitly: ``python -m pytest -m integration packages/backend/tests/test_comfyui_image_live.py``
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -24,8 +25,7 @@ import urllib.request
 
 import pytest
 
-sys.path.insert(0, os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 COMFYUI_URL = os.environ.get("NMA_COMFYUI_URL", "http://127.0.0.1:8188").rstrip("/")
 FORCE = os.environ.get("NMA_COMFYUI_TESTS") == "1"
@@ -73,16 +73,20 @@ def _generate_image(ckpt_name: str) -> dict:
 
     adapter = ComfyUIAdapter(base_url=COMFYUI_URL, mock_mode=False)
     try:
-        return asyncio.run(adapter._generate_image({
-            "prompt": "a simple red sphere on a white background, studio lighting",
-            "ckpt_name": ckpt_name,
-            "steps": 8,
-            "cfg_scale": 1.0,
-            "width": 512,
-            "height": 512,
-            "sampler_name": "euler",
-            "seed": 42,
-        }))
+        return asyncio.run(
+            adapter._generate_image(
+                {
+                    "prompt": "a simple red sphere on a white background, studio lighting",
+                    "ckpt_name": ckpt_name,
+                    "steps": 8,
+                    "cfg_scale": 1.0,
+                    "width": 512,
+                    "height": 512,
+                    "sampler_name": "euler",
+                    "seed": 42,
+                }
+            )
+        )
     finally:
         # Close the shared aiohttp session so the next asyncio.run() gets a
         # fresh event loop + session. Without this, the session cached in
@@ -106,20 +110,20 @@ def test_image_checkpoint_generates(ckpt_name: str):
 def _loader_options(loader_name: str) -> list[str]:
     """Fetch the model options ComfyUI advertises for a given loader node."""
     try:
-        with urllib.request.urlopen(
-            f"{COMFYUI_URL}/object_info/{loader_name}", timeout=10
-        ) as r:
+        with urllib.request.urlopen(f"{COMFYUI_URL}/object_info/{loader_name}", timeout=10) as r:
             data = json.loads(r.read().decode("utf-8"))
     except Exception:
         return []
     inputs = data.get(loader_name, {}).get("input", {}).get("required", {})
-    options = inputs.get("ckpt_name", [[], {}])[0] if isinstance(
-        inputs.get("ckpt_name"), list
-    ) else []
+    options = (
+        inputs.get("ckpt_name", [[], {}])[0] if isinstance(inputs.get("ckpt_name"), list) else []
+    )
     if not options:
-        options = inputs.get("unet_name", [[], {}])[0] if isinstance(
-            inputs.get("unet_name"), list
-        ) else []
+        options = (
+            inputs.get("unet_name", [[], {}])[0]
+            if isinstance(inputs.get("unet_name"), list)
+            else []
+        )
     return [o for o in options if isinstance(o, str)]
 
 
@@ -143,19 +147,28 @@ def test_all_installed_image_checkpoints_are_covered():
     # or .gguf files. Exclude auxiliary files for video/3D/CLIP models and
     # known non-image GGUFs (wan, ltxv).
     non_image_keywords = (
-        "latentsync", "point-e", "shap-e", "clip-vit", "hunyuan", "wan",
-        "kandinsky", "triposr", "stable-fast", "ltx", "animate", "motion",
+        "latentsync",
+        "point-e",
+        "shap-e",
+        "clip-vit",
+        "hunyuan",
+        "wan",
+        "kandinsky",
+        "triposr",
+        "stable-fast",
+        "ltx",
+        "animate",
+        "motion",
     )
     installed_image = [
-        name for name in all_options
+        name
+        for name in all_options
         if name.endswith((".safetensors", ".ckpt", ".gguf"))
-        and "/" not in name and "\\" not in name
-        and not any(
-            kw in name.lower() for kw in non_image_keywords
-        )
+        and "/" not in name
+        and "\\" not in name
+        and not any(kw in name.lower() for kw in non_image_keywords)
     ]
     missing = [m for m in installed_image if m not in IMAGE_CHECKPOINTS]
     assert not missing, (
-        f"installed image models without per-model tests: {missing}; "
-        "add them to IMAGE_CHECKPOINTS"
+        f"installed image models without per-model tests: {missing}; add them to IMAGE_CHECKPOINTS"
     )

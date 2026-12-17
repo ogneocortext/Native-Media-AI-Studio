@@ -328,7 +328,6 @@ def get_all_item_tags() -> dict[str, list[dict]]:
     return out
 
 
-
 # ---------------------------------------------------------------------------
 # Trash file operations (T-PLT-175)
 #
@@ -390,9 +389,7 @@ def _relocate(src: Path, dst: Path) -> None:
     from ..api.outputs_scanner import _sidecar_rename_pairs
 
     pairs = [(src, dst)]
-    pairs.extend(
-        (old, new) for old, new in _sidecar_rename_pairs(src, dst) if old != src
-    )
+    pairs.extend((old, new) for old, new in _sidecar_rename_pairs(src, dst) if old != src)
     for old, new in pairs:
         if not old.exists() or not old.is_file():
             continue
@@ -449,6 +446,7 @@ def trashed_paths() -> set[str]:
     with get_db() as conn:
         rows = conn.execute("SELECT relative_path FROM media_trash").fetchall()
         return {r["relative_path"] for r in rows}
+
 
 def move_to_trash(relative_path: str, file_type: str, retention_days: int = 30) -> bool:
     """Move a media item to trash: its file is parked under output/trash/.

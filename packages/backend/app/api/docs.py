@@ -216,11 +216,7 @@ def _scan_docs_uncached() -> list[DocEntry]:
                     title = (
                         meta.get("title")
                         or (m.group(1).strip()[:80] if m else None)
-                        or (
-                            aliases[0]
-                            if isinstance(aliases, list) and aliases
-                            else None
-                        )
+                        or (aliases[0] if isinstance(aliases, list) and aliases else None)
                         or _title_from_path(p)
                     )
             except Exception:
@@ -425,9 +421,7 @@ async def agent_bootstrap():
     _, newest_mtime, _ = _docs_fingerprint()
     return {
         "version": (
-            datetime.fromtimestamp(newest_mtime).date().isoformat()
-            if newest_mtime
-            else None
+            datetime.fromtimestamp(newest_mtime).date().isoformat() if newest_mtime else None
         ),
         "project": "Native Media AI Studio",
         "description": "Full-stack music-video creation suite: React/Vite frontend + FastAPI backend + ComfyUI + Blender + Unity MCP",

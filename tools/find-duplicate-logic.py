@@ -39,8 +39,20 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 SKIP_DIRS = {
-    "node_modules", ".git", "dist", "build", "out", ".pytest_tmp", "__pycache__",
-    "coverage", ".venv", "venv", "Library", "Temp", "obj", ".playwright-mcp",
+    "node_modules",
+    ".git",
+    "dist",
+    "build",
+    "out",
+    ".pytest_tmp",
+    "__pycache__",
+    "coverage",
+    ".venv",
+    "venv",
+    "Library",
+    "Temp",
+    "obj",
+    ".playwright-mcp",
 }
 SOURCE_SUFFIXES = {".py", ".ts", ".tsx", ".mjs", ".js"}
 
@@ -58,8 +70,12 @@ def _py_functions(path: Path) -> list[tuple[str, str, int]]:
             continue
         body = node.body
         # Drop a leading docstring: prose differs between copies but the code does not.
-        if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant) \
-                and isinstance(body[0].value.value, str):
+        if (
+            body
+            and isinstance(body[0], ast.Expr)
+            and isinstance(body[0].value, ast.Constant)
+            and isinstance(body[0].value.value, str)
+        ):
             body = body[1:]
         if not body:
             continue
@@ -218,7 +234,7 @@ def _js_functions(path: Path) -> list[tuple[str, str, int]]:
             continue
         end = _skip_js_block(source, j)
         body = source[j:end]
-        line = source[:match.start()].count("\n") + 1
+        line = source[: match.start()].count("\n") + 1
         out.append((name, _normalise_js(body), line))
 
     for match in _JS_ARROW.finditer(source):
@@ -237,7 +253,7 @@ def _js_functions(path: Path) -> list[tuple[str, str, int]]:
             # body, which made two different functions look byte-identical.
             end = _js_expression_end(source, j)
             body = source[j:end]
-        line = source[:match.start()].count("\n") + 1
+        line = source[: match.start()].count("\n") + 1
         out.append((name, _normalise_js(body), line))
     return out
 
@@ -261,8 +277,13 @@ def _tracked_files() -> list[Path]:
 
     try:
         out = subprocess.run(
-            ["git", "ls-files", "-z"], cwd=REPO, capture_output=True, text=True,
-            encoding="utf-8", errors="replace", timeout=60,
+            ["git", "ls-files", "-z"],
+            cwd=REPO,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=60,
         )
     except (OSError, subprocess.SubprocessError):
         return []
@@ -285,11 +306,16 @@ def collect() -> list[dict]:
             # A bare `return fetch(...)` is not duplicated *logic*; it is a thin
             # wrapper, and uniformity across API client modules is the point.
             if body and re.search(r"\b(if|for|while|try|switch|case)\b|&&|\|\|", body):
-                found.append({
-                    "file": rel, "name": name, "line": line,
-                    "body": body, "lines": body.count(";") + body.count("\n") + 1,
-                    "loc": len(body.split()),
-                })
+                found.append(
+                    {
+                        "file": rel,
+                        "name": name,
+                        "line": line,
+                        "body": body,
+                        "lines": body.count(";") + body.count("\n") + 1,
+                        "loc": len(body.split()),
+                    }
+                )
     return found
 
 
@@ -339,11 +365,13 @@ def _near_pairs(funcs: list[dict], threshold: float) -> list[dict]:
             continue
         ratio = matcher.ratio()
         if ratio >= threshold:
-            near.append({
-                "ratio": round(ratio, 3),
-                "a": {"file": a["file"], "name": a["name"], "line": a["line"]},
-                "b": {"file": b["file"], "name": b["name"], "line": b["line"]},
-            })
+            near.append(
+                {
+                    "ratio": round(ratio, 3),
+                    "a": {"file": a["file"], "name": a["name"], "line": a["line"]},
+                    "b": {"file": b["file"], "name": b["name"], "line": b["line"]},
+                }
+            )
     return near
 
 
@@ -353,10 +381,11 @@ def main() -> int:
     ap.add_argument("--min-lines", type=int, default=12)
     ap.add_argument("--json", action="store_true")
     ap.add_argument(
-        "--near", action="store_true",
+        "--near",
+        action="store_true",
         help="also run the fuzzy pass. Off by default: it is O(n^2) in the worst "
-             "case and takes minutes on a repo this size. Use it when hunting a "
-             "specific suspected copy, not for a routine sweep.",
+        "case and takes minutes on a repo this size. Use it when hunting a "
+        "specific suspected copy, not for a routine sweep.",
     )
     args = ap.parse_args()
 
@@ -366,8 +395,12 @@ def main() -> int:
         by_body[f["body"]].append(f)
 
     exact = [
-        {"count": len(v), "sites": [{"file": s["file"], "name": s["name"], "line": s["line"]} for s in v]}
-        for v in by_body.values() if len(v) > 1
+        {
+            "count": len(v),
+            "sites": [{"file": s["file"], "name": s["name"], "line": s["line"]} for s in v],
+        }
+        for v in by_body.values()
+        if len(v) > 1
     ]
     exact.sort(key=lambda g: (-g["count"], -len(g["sites"][0]["file"])))
 

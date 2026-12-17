@@ -72,7 +72,9 @@ def main() -> int:
         print(f"seat {args.person}: attestation cleared (was set: {result.get('ok')})")
     else:
         seat = result.get("seat") or {}
-        print(f"seat {seat.get('person')}: now showing {seat.get('model')!r} (attested {seat.get('updated_ts')})")
+        print(
+            f"seat {seat.get('person')}: now showing {seat.get('model')!r} (attested {seat.get('updated_ts')})"
+        )
     return 0
 
 

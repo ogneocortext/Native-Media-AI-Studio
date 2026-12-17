@@ -53,8 +53,11 @@ def differs(a: Path, b: Path) -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true", help="report only; never write")
-    ap.add_argument("--with-frontend", action="store_true",
-                    help="also add skills the frontend subset does not carry yet")
+    ap.add_argument(
+        "--with-frontend",
+        action="store_true",
+        help="also add skills the frontend subset does not carry yet",
+    )
     args = ap.parse_args()
 
     skills = sorted(p.name for p in CANON.iterdir() if p.is_dir())

@@ -602,7 +602,9 @@ print("Wrote host index.html")
 # Now do the same for v3
 v3_comps = comps.copy()
 # v3 orb-trail is included in orb.html
-v3_orb_styles = ORB_STYLES + """
+v3_orb_styles = (
+    ORB_STYLES
+    + """
     .orb-trail {{
       position: absolute; left: 50%; top: 50%; z-index: 8; pointer-events: none;
       width: 640px; height: 640px; border-radius: 50%;
@@ -612,6 +614,7 @@ v3_orb_styles = ORB_STYLES + """
       will-change: transform, opacity;
     }}
 """
+)
 v3_orb_markup = """
     <div class="orb-trail" id="orbTrail"></div>
     <div class="center-orb" id="orb"></div>

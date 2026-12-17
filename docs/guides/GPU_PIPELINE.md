@@ -62,12 +62,14 @@ Generates **bpy scripts**, not direct Blender calls — scripts are executed via
 ```python
 from tools.blender.builder import BlenderSceneBuilder
 
-builder = BlenderSceneBuilder(render_engine='CYCLES', resolution=(1920, 1080), fps=24)
-scripts: list[str] = builder.build_full_scene({
-    'stage': 'abstract',  # concert | abstract | nature | urban | space
-    'beat_times': [20.3, 20.9, 21.5],
-    'beat_intensity': 0.8,
-})
+builder = BlenderSceneBuilder(render_engine="CYCLES", resolution=(1920, 1080), fps=24)
+scripts: list[str] = builder.build_full_scene(
+    {
+        "stage": "abstract",  # concert | abstract | nature | urban | space
+        "beat_times": [20.3, 20.9, 21.5],
+        "beat_intensity": 0.8,
+    }
+)
 # for s in scripts: blender_execute_blender_code(code=s)
 ```
 
@@ -79,7 +81,7 @@ Optional, for WhisperX timed lyrics:
 from tools.blender.lyrics_sync import LyricsSyncMapper
 
 mapper = LyricsSyncMapper(fps=24)
-events = mapper.map_to_events(lyrics, style='fade')  # lyrics: [{text, start, end}]
+events = mapper.map_to_events(lyrics, style="fade")  # lyrics: [{text, start, end}]
 aligned = mapper.align_to_beats(lyrics, beat_times)
 ```
 

@@ -184,7 +184,10 @@ class AppConfig(BaseModel):
         root = Path(r"C:\Program Files\Blender Foundation")
         candidates = sorted(
             root.glob("Blender*/blender.exe"),
-            key=lambda p: [int(x) if x.isdigit() else 0 for x in p.parent.name.replace("Blender", "").split(".")],
+            key=lambda p: [
+                int(x) if x.isdigit() else 0
+                for x in p.parent.name.replace("Blender", "").split(".")
+            ],
             reverse=True,
         )
         for candidate in candidates:
@@ -227,9 +230,7 @@ def load_config() -> AppConfig:
     # service address* the user chose. Capture them before ports_data
     # overwrites the keys.
     user_urls = {
-        key: data[key]
-        for key in ("comfyui_url", "ollama_url", "atomic_chat_url")
-        if key in data
+        key: data[key] for key in ("comfyui_url", "ollama_url", "atomic_chat_url") if key in data
     }
 
     # config/ports.json is the single source of truth for all port/URL defaults.
@@ -386,9 +387,7 @@ def reload_config() -> AppConfig:
     # Same rule as load_config: settings.json service-URL overrides win over
     # the ports.json defaults.
     user_urls = {
-        key: data[key]
-        for key in ("comfyui_url", "ollama_url", "atomic_chat_url")
-        if key in data
+        key: data[key] for key in ("comfyui_url", "ollama_url", "atomic_chat_url") if key in data
     }
 
     # Preserve port/URL ownership from ports.json (same as load_config).
@@ -407,9 +406,7 @@ def reload_config() -> AppConfig:
                 data["ollama_url"] = ports_data.get("ollama_url", "http://127.0.0.1:11434")
                 data["atomic_chat_url"] = ports_data.get("atomic_chat_url", "http://127.0.0.1:1337")
                 # Same precedence as load_config: a settings.json value wins.
-                data.setdefault(
-                    "atomic_chat_enabled", ports_data.get("atomic_chat_enabled", False)
-                )
+                data.setdefault("atomic_chat_enabled", ports_data.get("atomic_chat_enabled", False))
                 data["go_dashboard_url"] = ports_data.get(
                     "go_dashboard_url", "http://127.0.0.1:3847"
                 )
@@ -417,9 +414,7 @@ def reload_config() -> AppConfig:
                 data["go_worker_url"] = ports_data.get("go_worker_url", "http://127.0.0.1:3849")
                 data["go_gateway_url"] = ports_data.get("go_gateway_url", "http://127.0.0.1:3850")
                 data["go_ports_url"] = ports_data.get("go_ports_url", "http://127.0.0.1:3851")
-                data["go_watcher_url"] = ports_data.get(
-                    "go_watcher_url", "http://127.0.0.1:3852"
-                )
+                data["go_watcher_url"] = ports_data.get("go_watcher_url", "http://127.0.0.1:3852")
                 data["go_mcp_url"] = ports_data.get("go_mcp_url", "http://127.0.0.1:3853")
                 data["go_gpu_url"] = ports_data.get("go_gpu_url", "http://127.0.0.1:3854")
                 data["zonos3_url"] = ports_data.get("zonos3_url", "http://127.0.0.1:8820")

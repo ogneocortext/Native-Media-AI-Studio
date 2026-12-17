@@ -27,8 +27,15 @@ async def main() -> int:
     parser.add_argument("--model", type=str, default=None, help="Specific model to benchmark")
     parser.add_argument("--all", action="store_true", help="Benchmark all available models")
     parser.add_argument("--max-models", type=int, default=12, help="Max models when using --all")
-    parser.add_argument("--quick", action="store_true", help="Quick benchmark: code generation + tool use only")
-    parser.add_argument("--num-ctx", type=int, default=None, help="Ollama context window size (default: 8192 full / 4096 quick)")
+    parser.add_argument(
+        "--quick", action="store_true", help="Quick benchmark: code generation + tool use only"
+    )
+    parser.add_argument(
+        "--num-ctx",
+        type=int,
+        default=None,
+        help="Ollama context window size (default: 8192 full / 4096 quick)",
+    )
     args = parser.parse_args()
 
     adapter = OllamaAdapter()
@@ -54,13 +61,21 @@ async def main() -> int:
             ]
 
         print(f"Running coding benchmark on: {models or 'all available'}")
-        result = await run_benchmark(models=models, adapter=adapter, max_models=args.max_models, quick=args.quick, num_ctx=args.num_ctx)
+        result = await run_benchmark(
+            models=models,
+            adapter=adapter,
+            max_models=args.max_models,
+            quick=args.quick,
+            num_ctx=args.num_ctx,
+        )
 
         results = result.get("results", {})
         print("\n" + "=" * 70)
         print("Coding Benchmark Results")
         print("=" * 70)
-        for model_name, data in sorted(results.items(), key=lambda x: x[1].get("total_score", 0), reverse=True):
+        for model_name, data in sorted(
+            results.items(), key=lambda x: x[1].get("total_score", 0), reverse=True
+        ):
             score = data.get("total_score", 0)
             latency = data.get("total_latency_ms", 0)
             success = data.get("success", False)

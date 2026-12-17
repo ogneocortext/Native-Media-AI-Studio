@@ -5,6 +5,7 @@ uuid4()[:8], so the same track uploaded ten times produced ten files, ten
 database rows and ten index entries - and because every request arrived under a
 new name, the analysis cache could never hit.
 """
+
 import asyncio
 import hashlib
 import io
@@ -14,8 +15,7 @@ import sys
 import pytest
 from fastapi import HTTPException, UploadFile
 
-sys.path.insert(0, os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 
 def _audio():
@@ -102,9 +102,7 @@ def test_reupload_reuses_the_existing_file_and_leaves_no_temp_files(tmp_path, mo
     assert first == f"{hashlib.sha256(payload).hexdigest()[:8]}_song.mp3"
 
 
-def test_reuploading_an_already_prefixed_file_does_not_stack_prefixes(
-    tmp_path, monkeypatch
-):
+def test_reuploading_an_already_prefixed_file_does_not_stack_prefixes(tmp_path, monkeypatch):
     """The real-world bug: prefixes accumulated, giving one track many names.
 
     Re-uploading `32129cfa_03c5fbfd_Song.mp3` computes the same content id as
@@ -124,9 +122,7 @@ def test_reuploading_an_already_prefixed_file_does_not_stack_prefixes(
     assert sorted(p.name for p in tmp_path.iterdir()) == [original]
 
 
-def test_reuploading_under_a_different_name_reuses_the_original(
-    tmp_path, monkeypatch
-):
+def test_reuploading_under_a_different_name_reuses_the_original(tmp_path, monkeypatch):
     """Same audio, different filename: the first stored name must win.
 
     Otherwise the caller is handed a name whose file was never written, since
@@ -170,9 +166,7 @@ def test_stored_name_always_yields_the_job_id(tmp_path, monkeypatch):
     assert audio_mod.hash_prefix(reused) == expected
 
 
-def test_different_bytes_under_prefixed_name_do_not_stack_prefixes(
-    tmp_path, monkeypatch
-):
+def test_different_bytes_under_prefixed_name_do_not_stack_prefixes(tmp_path, monkeypatch):
     """A re-encoded track arrives with different bytes AND an old prefix.
 
     Content dedup cannot catch this (hash differs), so the naming layer must:
@@ -203,7 +197,9 @@ def test_uuid_named_upload_is_cleaned(tmp_path, monkeypatch):
     payload = b"uuid named" * 40
 
     stored = _store(
-        tmp_path, monkeypatch, payload,
+        tmp_path,
+        monkeypatch,
+        payload,
         "796d0367-65fa-4c60-a720-9e0ed6f56b51.wav",
     )
 
@@ -236,10 +232,7 @@ def test_oversized_upload_raises_and_leaves_nothing_behind(tmp_path, monkeypatch
 
 def test_temp_name_is_unique_before_rename(tmp_path, monkeypatch):
     """Repeated uploads of identical bytes must not collide mid-write."""
-    ids = {
-        _store(tmp_path, monkeypatch, b"concurrent payload", "c.mp3")
-        for _ in range(3)
-    }
+    ids = {_store(tmp_path, monkeypatch, b"concurrent payload", "c.mp3") for _ in range(3)}
     # Same content -> same final id every time, and no .upload residue.
     assert len(ids) == 1
     assert not [p for p in tmp_path.iterdir() if p.name.endswith(".upload")]

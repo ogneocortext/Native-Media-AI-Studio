@@ -82,9 +82,7 @@ async def _post_job_mirror(job: Job, status_override: str | None = None) -> None
             job.id,
             {
                 "type": (
-                    job.job_type.value
-                    if hasattr(job.job_type, "value")
-                    else str(job.job_type)
+                    job.job_type.value if hasattr(job.job_type, "value") else str(job.job_type)
                 ),
                 "status": status,
                 "payload": job.params,

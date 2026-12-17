@@ -94,31 +94,35 @@ def parse_functions(filepath: Path) -> list[dict[str, Any]]:
                 elif isinstance(child, ast.ExceptHandler):
                     branches += 1
 
-            functions.append({
-                "name": node.name,
-                "lineno": lineno,
-                "is_async": is_async,
-                "decorators": decorators,
-                "docstring": docstring.strip()[:200],
-                "branches": branches,
-                "args": [arg.arg for arg in node.args.args],
-            })
+            functions.append(
+                {
+                    "name": node.name,
+                    "lineno": lineno,
+                    "is_async": is_async,
+                    "decorators": decorators,
+                    "docstring": docstring.strip()[:200],
+                    "branches": branches,
+                    "args": [arg.arg for arg in node.args.args],
+                }
+            )
     return functions
 
 
 def ollama_generate(prompt: str, model: str = DEFAULT_MODEL, timeout: int = 240) -> str | None:
     """Call local Ollama model and return the generated text."""
     url = f"{OLLAMA_BASE}/api/generate"
-    payload = json.dumps({
-        "model": model,
-        "prompt": prompt,
-        "stream": False,
-        "options": {
-            "temperature": 0.2,
-            "num_predict": 8192,
-        },
-        "keep_alive": "5m",
-    }).encode("utf-8")
+    payload = json.dumps(
+        {
+            "model": model,
+            "prompt": prompt,
+            "stream": False,
+            "options": {
+                "temperature": 0.2,
+                "num_predict": 8192,
+            },
+            "keep_alive": "5m",
+        }
+    ).encode("utf-8")
 
     req = urllib.request.Request(
         url,
@@ -156,9 +160,11 @@ def save_generated_test(filepath: Path, content: str, *, dry_run: bool = False) 
 def run_pytest_on_file(test_path: Path) -> bool:
     """Run pytest on a single generated test file to verify it passes."""
     import subprocess
+
     result = subprocess.run(
         [sys.executable, "-m", "pytest", str(test_path), "-v", "--tb=short", "-x"],
-        encoding="utf-8", errors="replace",
+        encoding="utf-8",
+        errors="replace",
         cwd=str(BACKEND_ROOT),
         capture_output=True,
         text=True,
@@ -190,7 +196,8 @@ def validate_generated_test(code: str) -> bool:
 
     # Must contain at least one test function
     test_functions = [
-        node for node in ast.walk(tree)
+        node
+        for node in ast.walk(tree)
         if isinstance(node, ast.FunctionDef) and node.name.startswith("test_")
     ]
     if not test_functions:
@@ -221,7 +228,9 @@ def validate_generated_test(code: str) -> bool:
     return True
 
 
-def process_file(filepath: Path, model: str, *, dry_run: bool = False, verify: bool = False) -> bool:
+def process_file(
+    filepath: Path, model: str, *, dry_run: bool = False, verify: bool = False
+) -> bool:
     """Process a single source file: extract functions, generate tests, optionally verify."""
     # Compute path relative to BACKEND_ROOT for display/prompt purposes
     try:
@@ -278,7 +287,9 @@ def process_file(filepath: Path, model: str, *, dry_run: bool = False, verify: b
     return True
 
 
-def build_prompt_for(filepath: Path, rel_path: Path, functions: list[dict[str, Any]], existing_tests: set[str]) -> str:
+def build_prompt_for(
+    filepath: Path, rel_path: Path, functions: list[dict[str, Any]], existing_tests: set[str]
+) -> str:
     """Build a prompt asking Ollama to generate tests for uncovered paths."""
     existing_test_hint = ", ".join(sorted(existing_tests)) if existing_tests else "none"
 
@@ -322,7 +333,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="AI test generator using Ollama")
     parser.add_argument("--path", type=str, default=None, help="Specific file to analyze")
     parser.add_argument("--model", type=str, default=DEFAULT_MODEL, help="Ollama model name")
-    parser.add_argument("--dry-run", action="store_true", help="Show what would be generated without writing")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Show what would be generated without writing"
+    )
     parser.add_argument("--verify", action="store_true", help="Run pytest on generated tests")
     parser.add_argument("--all", action="store_true", help="Process all backend source files")
     args = parser.parse_args()
@@ -371,9 +384,11 @@ def main() -> int:
     if args.verify and not args.dry_run:
         print("\n[pytest] running full backend suite...")
         import subprocess
+
         result = subprocess.run(
             [sys.executable, "-m", "pytest", "tests/", "-v", "--tb=short"],
-            encoding="utf-8", errors="replace",
+            encoding="utf-8",
+            errors="replace",
             cwd=str(BACKEND_ROOT),
             capture_output=True,
             text=True,

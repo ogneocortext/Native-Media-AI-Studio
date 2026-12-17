@@ -25,6 +25,7 @@ Anything inside a code span (backticks) is an example, not a link, and is
 skipped. Anything containing a path separator is a cross-directory
 reference, which is intentional in this vault and is not resolved here.
 """
+
 from __future__ import annotations
 
 import re
@@ -41,8 +42,7 @@ WIKI_LINK_RE = re.compile(
 CODE_SPAN_RE = re.compile(r"`[^`]*`")
 
 # The valid page types (see docs/knowledge-library/_schema.md §2).
-PAGE_TYPES = ("concept", "entity", "source", "comparison",
-              "synthesis", "tracker", "index")
+PAGE_TYPES = ("concept", "entity", "source", "comparison", "synthesis", "tracker", "index")
 
 # The typed relations and their traversal weights (_schema.md §3).
 RELATION_WEIGHTS = {

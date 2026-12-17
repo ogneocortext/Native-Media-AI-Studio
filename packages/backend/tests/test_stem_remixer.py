@@ -171,7 +171,9 @@ def test_invalid_stem_rejected():
 
 def test_out_of_range_values_rejected():
     with pytest.raises(ValueError):
-        RemixRecipe(name="t", target_bpm=9999.0, slots=[RemixSlot(layers=[RemixLayer("a", "drums")])]).validate()
+        RemixRecipe(
+            name="t", target_bpm=9999.0, slots=[RemixSlot(layers=[RemixLayer("a", "drums")])]
+        ).validate()
     with pytest.raises(ValueError):
         RemixLayer(track="a", stem="drums", gain_db=200.0).validate()
     with pytest.raises(ValueError):
@@ -235,9 +237,7 @@ def test_crossfade_must_be_finite():
 
     for bad in (math.inf, -math.inf, math.nan):
         with pytest.raises(ValueError):
-            RemixSlot(
-                layers=[RemixLayer(track="a", stem="drums")], crossfade_bars=bad
-            ).validate()
+            RemixSlot(layers=[RemixLayer(track="a", stem="drums")], crossfade_bars=bad).validate()
 
 
 # ─── rendered-remix listing ──────────────────────────────────────────────────
@@ -530,14 +530,10 @@ def test_list_stem_sources_joins_cached_probe(tmp_path, monkeypatch):
     assert sources["probed_track"]["first_audible_sec"] == 7.06
 
 
-def test_list_stem_sources_without_probe_omits_the_fields(
-    tmp_path, monkeypatch
-):
+def test_list_stem_sources_without_probe_omits_the_fields(tmp_path, monkeypatch):
     separation = _stems_dir(tmp_path, "unprobed")
     monkeypatch.setattr(stem_remixer, "SEPARATION_DIR", separation)
-    monkeypatch.setattr(
-        stem_remixer, "PROBE_CACHE_DIR", tmp_path / "no-probes-yet"
-    )
+    monkeypatch.setattr(stem_remixer, "PROBE_CACHE_DIR", tmp_path / "no-probes-yet")
 
     sources = {s["track"]: s for s in stem_remixer.list_stem_sources()}
     assert "bpm" not in sources["unprobed"]
@@ -545,9 +541,7 @@ def test_list_stem_sources_without_probe_omits_the_fields(
     assert "first_audible_sec" not in sources["unprobed"]
 
 
-def test_list_stem_sources_survives_a_corrupt_probe_cache(
-    tmp_path, monkeypatch
-):
+def test_list_stem_sources_survives_a_corrupt_probe_cache(tmp_path, monkeypatch):
     separation = _stems_dir(tmp_path, "corrupt")
     probe_dir = tmp_path / "probes"
     probe_dir.mkdir(parents=True)
@@ -591,9 +585,7 @@ def _one_slot_recipe(track: str) -> RemixRecipe:
     return RemixRecipe(
         name="t",
         target_bpm=120.0,
-        slots=[
-            RemixSlot(bars=4, layers=[RemixLayer(track=track, stem="vocals")])
-        ],
+        slots=[RemixSlot(bars=4, layers=[RemixLayer(track=track, stem="vocals")])],
     )
 
 
@@ -623,14 +615,10 @@ def test_preview_structures_near_silent_warnings(tmp_path, monkeypatch):
     assert detail["layer_ref"] == "quiet/vocals"
     assert detail["field"] == "source_start_bar"
     assert detail["measured_rms_db"] == -60.0
-    assert detail["suggestion"] == (
-        "first_audible_sec is 7.06; try source_start_bar >= 4"
-    )
+    assert detail["suggestion"] == ("first_audible_sec is 7.06; try source_start_bar >= 4")
 
 
-def test_preview_warning_detail_matches_the_free_text_count(
-    tmp_path, monkeypatch
-):
+def test_preview_warning_detail_matches_the_free_text_count(tmp_path, monkeypatch):
     """Both forms report the same facts: one warning, one detail."""
     probe_dir = tmp_path / "probes"
     probe_dir.mkdir(parents=True)
@@ -656,13 +644,9 @@ def test_preview_warning_detail_matches_the_free_text_count(
     assert data["warnings_detail"][0]["layer_ref"] == "quiet/vocals"
 
 
-def test_preview_near_silent_without_probe_gets_generic_suggestion(
-    tmp_path, monkeypatch
-):
+def test_preview_near_silent_without_probe_gets_generic_suggestion(tmp_path, monkeypatch):
     """No probe data means no bar to point at - say so, don't guess."""
-    monkeypatch.setattr(
-        stem_remixer, "PROBE_CACHE_DIR", tmp_path / "no-probes"
-    )
+    monkeypatch.setattr(stem_remixer, "PROBE_CACHE_DIR", tmp_path / "no-probes")
     monkeypatch.setattr(stem_remixer, "_SourceCache", _StubSourceCache)
 
     data = stem_remixer.preview_recipe(_one_slot_recipe("quiet"))
@@ -710,9 +694,7 @@ def test_window_rms_measures_the_offset_window_not_the_whole_file(monkeypatch):
     assert cache.window_rms_db(from_bar_eleven, 4 * bar_n, bar_n) > -50.0
 
 
-def test_preview_warns_when_the_offset_window_is_silent_but_the_file_is_not(
-    tmp_path, monkeypatch
-):
+def test_preview_warns_when_the_offset_window_is_silent_but_the_file_is_not(tmp_path, monkeypatch):
     """End to end through preview_recipe: the warning fires on the window.
 
     The stub cache keeps the whole file loud and the window silent, so a
@@ -744,10 +726,15 @@ def test_preview_warns_on_two_bass_layers(tmp_path, monkeypatch):
     recipe = RemixRecipe(
         name="t",
         target_bpm=120.0,
-        slots=[RemixSlot(bars=4, layers=[
-            RemixLayer(track="loud", stem="bass"),
-            RemixLayer(track="louder", stem="bass", gain_db=-2.0),
-        ])],
+        slots=[
+            RemixSlot(
+                bars=4,
+                layers=[
+                    RemixLayer(track="loud", stem="bass"),
+                    RemixLayer(track="louder", stem="bass", gain_db=-2.0),
+                ],
+            )
+        ],
     )
     data = stem_remixer.preview_recipe(recipe)
     codes = [d["code"] for d in data["warnings_detail"]]
@@ -765,10 +752,15 @@ def test_preview_warns_on_stacked_other_stems(tmp_path, monkeypatch):
     recipe = RemixRecipe(
         name="t",
         target_bpm=120.0,
-        slots=[RemixSlot(bars=4, layers=[
-            RemixLayer(track="loud", stem="other", gain_db=0.0),
-            RemixLayer(track="louder", stem="other", gain_db=-3.0),
-        ])],
+        slots=[
+            RemixSlot(
+                bars=4,
+                layers=[
+                    RemixLayer(track="loud", stem="other", gain_db=0.0),
+                    RemixLayer(track="louder", stem="other", gain_db=-3.0),
+                ],
+            )
+        ],
     )
     data = stem_remixer.preview_recipe(recipe)
     codes = [d["code"] for d in data["warnings_detail"]]
@@ -783,10 +775,15 @@ def test_preview_silent_when_other_stems_are_carved(tmp_path, monkeypatch):
     recipe = RemixRecipe(
         name="t",
         target_bpm=120.0,
-        slots=[RemixSlot(bars=4, layers=[
-            RemixLayer(track="loud", stem="other", gain_db=0.0),
-            RemixLayer(track="louder", stem="other", gain_db=-10.0),
-        ])],
+        slots=[
+            RemixSlot(
+                bars=4,
+                layers=[
+                    RemixLayer(track="loud", stem="other", gain_db=0.0),
+                    RemixLayer(track="louder", stem="other", gain_db=-10.0),
+                ],
+            )
+        ],
     )
     data = stem_remixer.preview_recipe(recipe)
     assert data["warnings"] == []
@@ -800,10 +797,15 @@ def test_preview_stacked_drums_do_not_warn(tmp_path, monkeypatch):
     recipe = RemixRecipe(
         name="t",
         target_bpm=120.0,
-        slots=[RemixSlot(bars=4, layers=[
-            RemixLayer(track="loud", stem="drums"),
-            RemixLayer(track="louder", stem="drums"),
-        ])],
+        slots=[
+            RemixSlot(
+                bars=4,
+                layers=[
+                    RemixLayer(track="loud", stem="drums"),
+                    RemixLayer(track="louder", stem="drums"),
+                ],
+            )
+        ],
     )
     data = stem_remixer.preview_recipe(recipe)
     assert data["warnings"] == []
@@ -811,14 +813,13 @@ def test_preview_stacked_drums_do_not_warn(tmp_path, monkeypatch):
 
 
 def test_preview_audible_layers_warn_about_nothing(tmp_path, monkeypatch):
-    monkeypatch.setattr(
-        stem_remixer, "PROBE_CACHE_DIR", tmp_path / "no-probes"
-    )
+    monkeypatch.setattr(stem_remixer, "PROBE_CACHE_DIR", tmp_path / "no-probes")
     monkeypatch.setattr(stem_remixer, "_SourceCache", _StubSourceCache)
 
     data = stem_remixer.preview_recipe(_one_slot_recipe("loud"))
     assert data["warnings"] == []
     assert data["warnings_detail"] == []
+
 
 # ─── loudness staging ────────────────────────────────────────────────────────
 
@@ -871,9 +872,7 @@ def test_mix_recipe_cancels_between_slots(monkeypatch):
     assert cache.rendered == ["a"]  # slot 2 never rendered
 
 
-def test_cancelled_build_writes_nothing_and_keeps_the_previous_render(
-    tmp_path, monkeypatch
-):
+def test_cancelled_build_writes_nothing_and_keeps_the_previous_render(tmp_path, monkeypatch):
     """Cancel is never destructive: the mix is in memory until it is done.
 
     A prior render under the same name must survive a cancelled rebuild
@@ -930,7 +929,9 @@ def test_calibration_equalizes_source_masters(monkeypatch):
     monkeypatch.setattr(stem_remixer, "librosa", _StubCalLibrosa(), raising=False)
     monkeypatch.setattr(stem_remixer, "resolve_stem_path", _stub_resolve)
     # -10 LUFS vs -26 LUFS: 16 dB apart, both inside the clamp.
-    monkeypatch.setattr(stem_remixer, "_ebur128_integrated_lufs", lambda y, sr: -10.0 if y[0, 0] > 0.1 else -26.0)
+    monkeypatch.setattr(
+        stem_remixer, "_ebur128_integrated_lufs", lambda y, sr: -10.0 if y[0, 0] > 0.1 else -26.0
+    )
     cache = stem_remixer._SourceCache(target_bpm=120.0)
     loud_off = cache.calibration_db("loud", "vocals")
     quiet_off = cache.calibration_db("quiet", "vocals")
@@ -977,10 +978,13 @@ class _StubCalRenderCache:
 
 def test_render_slot_applies_calibration_on_top_of_recipe_gain():
     """Staged gain = recipe gain_db + calibration; recipe intent preserved."""
-    slot = RemixSlot(bars=4, layers=[
-        RemixLayer(track="loud", stem="vocals", gain_db=3.0),
-        RemixLayer(track="quiet", stem="drums", gain_db=0.0),
-    ])
+    slot = RemixSlot(
+        bars=4,
+        layers=[
+            RemixLayer(track="loud", stem="vocals", gain_db=3.0),
+            RemixLayer(track="quiet", stem="drums", gain_db=0.0),
+        ],
+    )
     cache = _StubCalRenderCache({("loud", "vocals"): -10.0, ("quiet", "drums"): 2.0})
     out = stem_remixer._render_slot(slot, cache, n_samples=22050, bar_n=22050)
     # vocals: 3 dB recipe - 10 dB calibration = -7 dB; drums: 0 + 2 = +2 dB.
@@ -993,8 +997,10 @@ def test_render_slot_applies_calibration_on_top_of_recipe_gain():
 
 def _stub_ebur128_stats(y, sr):
     peak = float(np.max(np.abs(y))) if y.size else 0.0
-    return {"integrated_lufs": 20.0 * math.log10(peak + 1e-12) - 3.0,
-            "true_peak_dbfs": 20.0 * math.log10(peak + 1e-12)}
+    return {
+        "integrated_lufs": 20.0 * math.log10(peak + 1e-12) - 3.0,
+        "true_peak_dbfs": 20.0 * math.log10(peak + 1e-12),
+    }
 
 
 def test_mix_report_reports_levels_and_flags_clipping(monkeypatch):
@@ -1012,14 +1018,19 @@ def test_mix_report_reports_levels_and_flags_clipping(monkeypatch):
     assert report["stems"]["vocals"]["clipping"] is False
     assert report["stems"]["vocals"]["peak_dbfs"] == pytest.approx(-6.02, abs=0.01)
     # Vocals 14 dB hotter than drums in LUFS, matching the amplitude ratio.
-    assert report["stems"]["vocals"]["integrated_lufs"] - report["stems"]["drums"]["integrated_lufs"] == pytest.approx(14.0, abs=0.1)
+    assert report["stems"]["vocals"]["integrated_lufs"] - report["stems"]["drums"][
+        "integrated_lufs"
+    ] == pytest.approx(14.0, abs=0.1)
     assert "mix" in report and report["mix"]["clipping"] is True
 
 
 def test_mix_report_fail_open_without_ffmpeg(monkeypatch):
     """No ffmpeg means None LUFS fields, but peak/clipping still reported."""
-    monkeypatch.setattr(stem_remixer, "_ebur128_stats",
-                        lambda y, sr: {"integrated_lufs": None, "true_peak_dbfs": None})
+    monkeypatch.setattr(
+        stem_remixer,
+        "_ebur128_stats",
+        lambda y, sr: {"integrated_lufs": None, "true_peak_dbfs": None},
+    )
     mixed = {"vocals": np.full((2, 22050), 0.5, dtype=np.float32)}
     report = stem_remixer.build_mix_report(mixed)
     assert report["stems"]["vocals"]["integrated_lufs"] is None
@@ -1094,7 +1105,11 @@ def test_recipe_with_tone_fields_round_trips_through_validate():
     recipe = RemixRecipe(
         name="r",
         target_bpm=120.0,
-        slots=[RemixSlot(layers=[RemixLayer(track="t", stem="bass", lowpass_hz=600.0, brightness_db=-6.0)])],
+        slots=[
+            RemixSlot(
+                layers=[RemixLayer(track="t", stem="bass", lowpass_hz=600.0, brightness_db=-6.0)]
+            )
+        ],
     )
     recipe.validate()  # must not raise
 
@@ -1237,9 +1252,7 @@ def test_preview_key_changes_when_the_recipe_changes():
     )
 
 
-def test_render_preview_audio_writes_the_excerpt_and_reports_it(
-    tmp_path, monkeypatch, preview_dir
-):
+def test_render_preview_audio_writes_the_excerpt_and_reports_it(tmp_path, monkeypatch, preview_dir):
     monkeypatch.setattr(
         stem_remixer,
         "_mix_recipe",
@@ -1281,9 +1294,7 @@ def test_render_preview_audio_replays_from_cache_without_remixing(
     assert first == second  # same input, same answer
 
 
-def test_render_preview_audio_truncates_and_says_so(
-    tmp_path, monkeypatch, preview_dir
-):
+def test_render_preview_audio_truncates_and_says_so(tmp_path, monkeypatch, preview_dir):
     monkeypatch.setattr(stem_remixer, "_mix_recipe", _preview_mix_stub())
     recipe = RemixRecipe(
         name="t",
@@ -1341,9 +1352,11 @@ def remix_dirs(tmp_path, monkeypatch):
     monkeypatch.setattr(stem_remixer, "AUDIO_DIR", audio)
     # library_audio_files() imports AUDIO_DIR from remix_constants, not stem_remixer
     from app.services import remix_constants
+
     monkeypatch.setattr(remix_constants, "AUDIO_DIR", audio)
     # remix_source also imports AUDIO_DIR at module load time
     from app.services import remix_source
+
     monkeypatch.setattr(remix_source, "AUDIO_DIR", audio)
     return stems, audio
 
@@ -1355,11 +1368,17 @@ def test_resolve_accepts_the_stem_key_unchanged(remix_dirs):
 def test_resolve_accepts_a_library_filename(remix_dirs):
     assert stem_remixer.resolve_track_key("SunoV6Mini-Ad-Nauseam.m4a") == "SunoV6Mini-Ad-Nauseam"
     # A hash-prefixed upload normalizes to the same identity.
-    assert stem_remixer.resolve_track_key("2f9a5ced_SunoV6Mini-Ad-Nauseam.m4a") == "SunoV6Mini-Ad-Nauseam"
+    assert (
+        stem_remixer.resolve_track_key("2f9a5ced_SunoV6Mini-Ad-Nauseam.m4a")
+        == "SunoV6Mini-Ad-Nauseam"
+    )
 
 
 def test_resolve_accepts_a_library_path(remix_dirs):
-    assert stem_remixer.resolve_track_key("Suno-V6-Mini/SunoV6Mini-Ad-Nauseam.m4a") == "SunoV6Mini-Ad-Nauseam"
+    assert (
+        stem_remixer.resolve_track_key("Suno-V6-Mini/SunoV6Mini-Ad-Nauseam.m4a")
+        == "SunoV6Mini-Ad-Nauseam"
+    )
 
 
 def test_resolve_accepts_a_shortened_name_with_a_suffix_match(remix_dirs):

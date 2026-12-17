@@ -14,6 +14,7 @@ Usage:
 
 Supported: .blend -> .glb/.gltf, preserves armatures/actions, applies transforms.
 """
+
 import argparse
 import os
 import shutil
@@ -39,7 +40,9 @@ def find_blender() -> str:
     w = shutil.which("blender")
     if w:
         return w
-    raise FileNotFoundError("Blender not found — install 5.2 at C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe or add to PATH")
+    raise FileNotFoundError(
+        "Blender not found — install 5.2 at C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe or add to PATH"
+    )
 
 
 BLENDER_SCRIPT = r"""
@@ -92,7 +95,9 @@ except Exception as e:
 """
 
 
-def convert(blend: Path, out: Path | None, *, to_public: bool, do_apply: bool, do_anim: bool) -> Path:
+def convert(
+    blend: Path, out: Path | None, *, to_public: bool, do_apply: bool, do_anim: bool
+) -> Path:
     blend = Path(blend).resolve()
     if not blend.exists():
         raise FileNotFoundError(f"Blend not found: {blend}")
@@ -113,6 +118,7 @@ def convert(blend: Path, out: Path | None, *, to_public: bool, do_apply: bool, d
     )
     # Write temp script
     import tempfile
+
     with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8") as tf:
         tf.write(script)
         temp_script = tf.name
@@ -121,8 +127,11 @@ def convert(blend: Path, out: Path | None, *, to_public: bool, do_apply: bool, d
     print(f"Blend: {blend} -> GLB: {out} (apply={do_apply}, animations={do_anim})")
     result = subprocess.run(
         [blender, "--background", "--python", temp_script],
-        encoding="utf-8", errors="replace",
-        capture_output=True, text=True, timeout=120
+        encoding="utf-8",
+        errors="replace",
+        capture_output=True,
+        text=True,
+        timeout=120,
     )
     print(result.stdout)
     if result.stderr:
@@ -133,7 +142,9 @@ def convert(blend: Path, out: Path | None, *, to_public: bool, do_apply: bool, d
         pass
 
     if not out.exists():
-        raise RuntimeError(f"Export failed — no GLB at {out}\nstdout: {result.stdout}\nstderr: {result.stderr}")
+        raise RuntimeError(
+            f"Export failed — no GLB at {out}\nstdout: {result.stdout}\nstderr: {result.stderr}"
+        )
 
     # Also copy to public/models for Three.js Studio direct /models URL
     if to_public:
@@ -153,15 +164,35 @@ def convert(blend: Path, out: Path | None, *, to_public: bool, do_apply: bool, d
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Convert .blend to GLB for Media Library + Three.js Studio")
-    parser.add_argument("blend", help="Path to .blend file (e.g. stage.blend or output/stage.blend)")
-    parser.add_argument("--output", "-o", help="Output GLB path (default output/generated_3d/<name>.glb)")
-    parser.add_argument("--public", action="store_true", help="Also copy to packages/frontend/public/models/blends/ for /models URL")
-    parser.add_argument("--no-apply", dest="apply", action="store_false", help="Don't apply modifiers/transforms")
-    parser.add_argument("--no-animations", dest="animations", action="store_false", help="Skip baking animations")
+    parser = argparse.ArgumentParser(
+        description="Convert .blend to GLB for Media Library + Three.js Studio"
+    )
+    parser.add_argument(
+        "blend", help="Path to .blend file (e.g. stage.blend or output/stage.blend)"
+    )
+    parser.add_argument(
+        "--output", "-o", help="Output GLB path (default output/generated_3d/<name>.glb)"
+    )
+    parser.add_argument(
+        "--public",
+        action="store_true",
+        help="Also copy to packages/frontend/public/models/blends/ for /models URL",
+    )
+    parser.add_argument(
+        "--no-apply", dest="apply", action="store_false", help="Don't apply modifiers/transforms"
+    )
+    parser.add_argument(
+        "--no-animations", dest="animations", action="store_false", help="Skip baking animations"
+    )
     parser.set_defaults(apply=True, animations=True)
     args = parser.parse_args()
-    out = convert(Path(args.blend), Path(args.output) if args.output else None, args.public, args.apply, args.animations)
+    out = convert(
+        Path(args.blend),
+        Path(args.output) if args.output else None,
+        args.public,
+        args.apply,
+        args.animations,
+    )
     print(f"Done: {out}")
 
 
