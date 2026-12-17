@@ -5,7 +5,7 @@
     "last_updated": "2026-12-17",
     "canonical_dir": "output/audio/Suno-V6-Mini/",
     "notes": "Every track entry lists its audio files. Most have a .m4a/.wav/.mp3 audio file plus a .json sidecar with metadata. Tracks marked hasLocalAudio: false have no local audio file.",
-    "tracks_without_audio": ["a-year-in-60-days", "before-the-fade", "performance-review", "still-i-rise"]
+    "tracks_without_audio": ["performance-review", "agentic-hustle", "i-wont-ride-with-the-choir"]
   },
   "tracks": [
     {
@@ -14,9 +14,12 @@
       "source": "Suno v6-mini",
       "lyricsFile": "packages/frontend/public/track-lyrics/a-year-in-60-days.json",
       "sunoUrl": null,
-      "localAudio": null,
-      "hasLocalAudio": false,
-      "audioNote": "No local audio file found"
+      "localAudio": [
+        "output/audio/Suno-V6-Mini/a-year-in-60-days_extracted.m4a",
+        "output/audio/Suno-V6-Mini/a-year-in-60-days_extracted.json"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "Extracted from video, with JSON sidecar"
     },
     {
       "id": "ad-nauseam",
@@ -66,9 +69,12 @@
       "source": "Suno (upload)",
       "lyricsFile": "packages/frontend/public/track-lyrics/before-the-fade.json",
       "sunoUrl": "https://suno.com/song/4e523f32-0850-41f6-a126-4a7ce824c7ba",
-      "localAudio": null,
-      "hasLocalAudio": false,
-      "audioNote": "Suno upload — no local audio file"
+      "localAudio": [
+        "output/audio/Suno-V6-Mini/before-the-fade_raw.mp3",
+        "output/audio/Suno-V6-Mini/before-the-fade_raw.lrc"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "Extracted from video, with LRC sidecar"
     },
     {
       "id": "cold-steel-in-the-house",
@@ -314,9 +320,12 @@
       "source": "Suno v6-mini (edit of the original)",
       "lyricsFile": "packages/frontend/public/track-lyrics/still-i-rise.json",
       "sunoUrl": null,
-      "localAudio": null,
-      "hasLocalAudio": false,
-      "audioNote": "No local audio file found"
+      "localAudio": [
+        "output/audio/Suno-V6-Mini/still-i-rise_raw.mp3",
+        "output/audio/Suno-V6-Mini/still-i-rise_raw.lrc"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "Root audio file moved to canonical dir, with LRC sidecar"
     },
     {
       "id": "system-unresponsive",
@@ -458,16 +467,13 @@
   "summary": {
     "totalTracks": 32,
     "sunoV6Tracks": 22,
-    "tracksWithLocalAudio": 27,
-    "sunoV6WithLocalAudio": 18,
+    "tracksWithLocalAudio": 30,
+    "sunoV6WithLocalAudio": 21,
     "noLocalAudio": [
-      "a-year-in-60-days",
-      "before-the-fade",
       "performance-review",
-      "still-i-rise",
       "agentic-hustle",
       "i-wont-ride-with-the-choir"
     ],
-    "note": "18 of 22 Suno v6 tracks have local audio in output/audio/Suno-V6-Mini/. 4 do not (see tracks_without_audio). Agentic Hustle and I Won't Ride with the Choir are non-Suno tracks without local audio in the canonical dir."
+    "note": "21 of 22 Suno v6 tracks have local audio in output/audio/Suno-V6-Mini/. Only performance-review does not. Agentic Hustle and I Won't Ride with the Choir are non-Suno tracks without local audio in the canonical dir."
   }
 }
