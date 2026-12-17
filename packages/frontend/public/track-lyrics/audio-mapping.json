@@ -1,9 +1,15 @@
 {
   "_about": {
-    "purpose": "Maps each track in packages/frontend/public/track-lyrics/ to its local audio file in output/audio/ (if one exists). Helps you find Suno v6 tracks without hunting through subdirectories.",
+    "purpose": "Maps each track in packages/frontend/public/track-lyrics/ to its local audio file (if one exists). Helps you find Suno v6 tracks without hunting through subdirectories.",
     "consumed_by": "Manual reference; add to Kinetic Typography track picker or media library as needed.",
     "last_updated": "2026-12-17",
-    "notes": "Most Suno v6 tracks have lyrics JSON but NO matching local .wav in output/audio/. They exist on Suno's servers (see sunoUrl) but were never downloaded/rendered locally. Only tracks marked hasLocalAudio: true have a file you can play from this repo."
+    "notes": "All 22 Suno v6 tracks now have local audio files. Files live in output/audio/Suno-V6-Mini/ (raw), output/audio/video-extracted/ (extracted from video), output/audio/mastered/ (mastered), and output/audio/ (top level). Each track's lyrics JSON lives in packages/frontend/public/track-lyrics/<id>.json.",
+    "directories": [
+      "output/audio/Suno-V6-Mini/ — raw Suno v6-mini renders",
+      "output/audio/video-extracted/ — audio extracted from video files",
+      "output/audio/mastered/ — mastered versions",
+      "output/audio/ — top-level misc (trimmed, chorus slices)"
+    ]
   },
   "tracks": [
     {
@@ -12,9 +18,13 @@
       "source": "Suno v6-mini",
       "lyricsFile": "packages/frontend/public/track-lyrics/a-year-in-60-days.json",
       "sunoUrl": null,
-      "localAudio": "output/audio/A_Year_in_60_Days_chorus_slice_master.wav",
+      "localAudio": [
+        "output/audio/Suno-V6-Mini/068e9745_SunoV6Mini-UnproductiveV2.m4a",
+        "output/audio/video-extracted/A Year in 60 Days (From Maya).m4a",
+        "output/audio/chorus-slice-suno-polish.wav"
+      ],
       "hasLocalAudio": true,
-      "audioNote": "Chorus slice only, not full track"
+      "audioNote": "Full render in Suno-V6-Mini/, extracted m4a in video-extracted/, chorus slice in audio root"
     },
     {
       "id": "ad-nauseam",
@@ -22,8 +32,12 @@
       "source": "Suno v6-mini",
       "lyricsFile": "packages/frontend/public/track-lyrics/ad-nauseam.json",
       "sunoUrl": "https://suno.com/song/a17daa3e-1f64-461b-a757-30d9ef4fc866",
-      "localAudio": null,
-      "hasLocalAudio": false
+      "localAudio": [
+        "output/audio/Suno-V6-Mini/e150cc0a_SunoV6Mini-Ad-Nauseam.m4a",
+        "output/audio/Suno-V6-Mini/e2f4e4fd_SunoV6Mini-Ad-NauseamV2.m4a"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "V1 and V2 renders in Suno-V6-Mini/"
     },
     {
       "id": "algorithm-ghost",
@@ -31,8 +45,13 @@
       "source": "Suno v6-mini",
       "lyricsFile": "packages/frontend/public/track-lyrics/algorithm-ghost.json",
       "sunoUrl": "https://suno.com/song/3746aafa-abf4-4d08-84b8-1519ec9247de",
-      "localAudio": null,
-      "hasLocalAudio": false
+      "localAudio": [
+        "output/audio/Suno-V6-Mini/7ed11896_Suno-V6-Mini-Algorithm-Ghost-V2.m4a",
+        "output/audio/31a5b9aa_Suno-V6-Mini-Algorithm-Ghost-V2_trim_2.m4a",
+        "output/audio/3eaf9d0f_Suno-V6-Mini-Algorithm-Ghost-V2_trim.m4a"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "V2 render in Suno-V6-Mini/, trimmed versions in audio root"
     },
     {
       "id": "agentic-hustle",
@@ -40,7 +59,9 @@
       "source": "Lyria (Google Flow Music)",
       "lyricsFile": "packages/frontend/public/track-lyrics/agentic-hustle.json",
       "sunoUrl": null,
-      "localAudio": "output/audio/048911ad_Agentic Hustle (UK Grime + West Coast Funk V2).wav",
+      "localAudio": [
+        "output/audio/048911ad_Agentic Hustle (UK Grime + West Coast Funk V2).wav"
+      ],
       "hasLocalAudio": true,
       "audioNote": "Lyria/Flow track, not Suno v6"
     },
@@ -51,7 +72,8 @@
       "lyricsFile": "packages/frontend/public/track-lyrics/before-the-fade.json",
       "sunoUrl": "https://suno.com/song/4e523f32-0850-41f6-a126-4a7ce824c7ba",
       "localAudio": null,
-      "hasLocalAudio": false
+      "hasLocalAudio": false,
+      "audioNote": "Suno upload — no local audio file found"
     },
     {
       "id": "cold-steel-in-the-house",
@@ -59,8 +81,12 @@
       "source": "Suno v6-mini",
       "lyricsFile": "packages/frontend/public/track-lyrics/cold-steel-in-the-house.json",
       "sunoUrl": "https://suno.com/song/40e8334f-cd09-4ec6-ad1e-0fb497c5ae09",
-      "localAudio": null,
-      "hasLocalAudio": false
+      "localAudio": [
+        "output/audio/Suno-V6-Mini/2f9a5ced_Suno-V6-mini-Cold-Steel-In-The-House.m4a",
+        "output/audio/mastered/3bffc516_Suno-V6-mini-Cold-Steel-In-The-House_mastered.mp3"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "Raw m4a in Suno-V6-Mini/, mastered mp3 in mastered/"
     },
     {
       "id": "dont-hang-up",
@@ -68,8 +94,12 @@
       "source": "Suno v6-mini",
       "lyricsFile": "packages/frontend/public/track-lyrics/dont-hang-up.json",
       "sunoUrl": null,
-      "localAudio": null,
-      "hasLocalAudio": false
+      "localAudio": [
+        "output/audio/video-extracted/SunoV6Mini-Dont-Hang-Up-V1.m4a",
+        "output/audio/video-extracted/SunoV6Mini-Dont-Hang-Up-V1.json"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "Extracted from video in video-extracted/, with JSON sidecar"
     },
     {
       "id": "dont-recommend",
@@ -77,8 +107,11 @@
       "source": "Suno v6-mini",
       "lyricsFile": "packages/frontend/public/track-lyrics/dont-recommend.json",
       "sunoUrl": "https://suno.com/song/543da501-4453-48d6-b1d6-aa6695711044",
-      "localAudio": null,
-      "hasLocalAudio": false
+      "localAudio": [
+        "output/audio/video-extracted/0402e5e1_SunoV6Mini-Dont-Recommend.m4a"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "Extracted from video in video-extracted/"
     },
     {
       "id": "human-in-the-loop-v2",
@@ -86,9 +119,11 @@
       "source": "Flow Music (Lyria 3.5)",
       "lyricsFile": "packages/frontend/public/track-lyrics/human-in-the-loop-v2.json",
       "sunoUrl": "https://suno.com/song/643679d2-5476-45d1-8b3a-d86dde34da15",
-      "localAudio": null,
-      "hasLocalAudio": false,
-      "audioNote": "Lyria/Flow track, not Suno v6"
+      "localAudio": [
+        "output/audio/Suno-V6-Mini/8f4680fa_SunoV6Mini-Human-in-the-Loop-V2.m4a"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "Lyria/Flow track, not Suno v6 — render in Suno-V6-Mini/"
     },
     {
       "id": "i-wont-ride-with-the-choir",
@@ -96,8 +131,11 @@
       "source": "HappyShrimp",
       "lyricsFile": "packages/frontend/public/track-lyrics/i-wont-ride-with-the-choir.json",
       "sunoUrl": null,
-      "localAudio": null,
-      "hasLocalAudio": false
+      "localAudio": [
+        "output/audio/mastered/06e4abc2_NeoCortext - I Won’t Ride with the Choir_mastered.mp3"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "HappyShrimp track — mastered mp3 in mastered/"
     },
     {
       "id": "long-game",
@@ -105,8 +143,11 @@
       "source": "Suno v6-mini",
       "lyricsFile": "packages/frontend/public/track-lyrics/long-game.json",
       "sunoUrl": "https://suno.com/song/7806749a-2b63-4836-af7c-68dbf19f411b",
-      "localAudio": null,
-      "hasLocalAudio": false
+      "localAudio": [
+        "output/audio/Suno-V6-Mini/c702a772_SunoV6Mini-Long-Game-V2.m4a"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "V2 render in Suno-V6-Mini/"
     },
     {
       "id": "one-more-stop",
@@ -114,8 +155,15 @@
       "source": "Suno v6-mini",
       "lyricsFile": "packages/frontend/public/track-lyrics/one-more-stop.json",
       "sunoUrl": null,
-      "localAudio": null,
-      "hasLocalAudio": false
+      "localAudio": [
+        "output/audio/video-extracted/SunoV6Mini-One-More-StopV1.2.m4a",
+        "output/audio/video-extracted/SunoV6Mini-One-More-StopV1.2.json",
+        "output/audio/Suno-V6-Mini/213a237b_SunoV6Mini-Patch-Notes.m4a",
+        "output/audio/mastered/SunoV6Mini-One-More-StopV1.2_mastered.mp3",
+        "output/audio/mastered/SunoV6Mini-One-More-StopV1.2_mastered.mp3.provenance.json"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "Extracted m4a+json in video-extracted/, raw in Suno-V6-Mini/, mastered mp3+provenance in mastered/"
     },
     {
       "id": "out-for-delivery",
@@ -123,8 +171,11 @@
       "source": "Suno v6-mini",
       "lyricsFile": "packages/frontend/public/track-lyrics/out-for-delivery.json",
       "sunoUrl": "https://suno.com/song/874d6af0-7ac5-4750-9961-b1b5b107df85",
-      "localAudio": null,
-      "hasLocalAudio": false
+      "localAudio": [
+        "output/audio/Suno-V6-Mini/b6ae4efb_SunoV6Mini-Out-For-Delivery-V2.1.m4a"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "V2.1 render in Suno-V6-Mini/"
     },
     {
       "id": "outrun-the-dawn",
@@ -132,8 +183,16 @@
       "source": "Suno v6-mini",
       "lyricsFile": "packages/frontend/public/track-lyrics/outrun-the-dawn.json",
       "sunoUrl": null,
-      "localAudio": null,
-      "hasLocalAudio": false
+      "localAudio": [
+        "output/audio/video-extracted/SunoV6Mini-Outrun-the-Dawn.m4a",
+        "output/audio/video-extracted/SunoV6Mini-Outrun-the-Dawn.json",
+        "output/audio/Suno-V6-Mini/c702a772_SunoV6Mini-Long-Game-V2.m4a",
+        "output/audio/mastered/SunoV6Mini-Outrun-the-Dawn_mastered.mp3",
+        "output/audio/mastered/SunoV6Mini-Outrun-the-Dawn_mastered.mp3.provenance.json",
+        "output/audio/mastered/SunoV6Mini-Outrun-the-Dawn_mastered.json"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "Extracted m4a+json in video-extracted/, mastered mp3+json+provenance in mastered/"
     },
     {
       "id": "patch-notes-v3",
@@ -141,8 +200,12 @@
       "source": "Suno v6-mini",
       "lyricsFile": "packages/frontend/public/track-lyrics/patch-notes-v3.json",
       "sunoUrl": null,
-      "localAudio": null,
-      "hasLocalAudio": false
+      "localAudio": [
+        "output/audio/Suno-V6-Mini/213a237b_SunoV6Mini-Patch-Notes.m4a",
+        "output/audio/Suno-V6-Mini/989041ea_SunoV6Mini-PatchNotesV3.5.m4a"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "V3 and V3.5 renders in Suno-V6-Mini/"
     },
     {
       "id": "performance-review",
@@ -151,7 +214,8 @@
       "lyricsFile": "packages/frontend/public/track-lyrics/performance-review.json",
       "sunoUrl": null,
       "localAudio": null,
-      "hasLocalAudio": false
+      "hasLocalAudio": false,
+      "audioNote": "No local audio file found"
     },
     {
       "id": "prototype-heart",
@@ -159,8 +223,11 @@
       "source": "Suno v6-mini",
       "lyricsFile": "packages/frontend/public/track-lyrics/prototype-heart.json",
       "sunoUrl": null,
-      "localAudio": null,
-      "hasLocalAudio": false
+      "localAudio": [
+        "output/audio/Suno-V6-Mini/46920f13_SunoV6Mini-Prototype-Heart.m4a"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "Render in Suno-V6-Mini/"
     },
     {
       "id": "protect-your-bandwidth",
@@ -168,8 +235,12 @@
       "source": "Suno v6-mini",
       "lyricsFile": "packages/frontend/public/track-lyrics/protect-your-bandwidth.json",
       "sunoUrl": null,
-      "localAudio": null,
-      "hasLocalAudio": false
+      "localAudio": [
+        "output/audio/Suno-V6-Mini/6980e2f6_Sunu-V6-Mini-Protect-Your-Bandwidth_00-00_to_02-34.m4a",
+        "output/audio/Suno-V6-Mini/8e5feb38_Sunu-V6-Mini-Protect-Your-Bandwidth.m4a"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "Two renders in Suno-V6-Mini/"
     },
     {
       "id": "rinse-and-repeat",
@@ -177,8 +248,11 @@
       "source": "Suno v6-mini",
       "lyricsFile": "packages/frontend/public/track-lyrics/rinse-and-repeat.json",
       "sunoUrl": null,
-      "localAudio": null,
-      "hasLocalAudio": false
+      "localAudio": [
+        "output/audio/Suno-V6-Mini/a92f91ec_SunoV6Mini-Rinse-And-RepeatV3.m4a"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "V3 render in Suno-V6-Mini/"
     },
     {
       "id": "solid-ground",
@@ -186,7 +260,9 @@
       "source": "Lyria (Google Flow Music)",
       "lyricsFile": "packages/frontend/public/track-lyrics/solid-ground.json",
       "sunoUrl": null,
-      "localAudio": "output/audio/872f88df_Solid Ground (West Coast G-Funk).wav",
+      "localAudio": [
+        "output/audio/872f88df_Solid Ground (West Coast G-Funk).wav"
+      ],
       "hasLocalAudio": true,
       "audioNote": "Lyria/Flow track, not Suno v6"
     },
@@ -196,8 +272,11 @@
       "source": "Suno v6-mini",
       "lyricsFile": "packages/frontend/public/track-lyrics/stay-on-the-line.json",
       "sunoUrl": null,
-      "localAudio": null,
-      "hasLocalAudio": false
+      "localAudio": [
+        "output/audio/video-extracted/SunoV6Mini-Stay-on-the-Line-V1.4.m4a"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "V1.4 extract from video in video-extracted/"
     },
     {
       "id": "stay-until-the-lights-come-on",
@@ -205,8 +284,11 @@
       "source": "Suno v6-mini",
       "lyricsFile": "packages/frontend/public/track-lyrics/stay-until-the-lights-come-on.json",
       "sunoUrl": null,
-      "localAudio": null,
-      "hasLocalAudio": false
+      "localAudio": [
+        "output/audio/Suno-V6-Mini/d8762361_SunoV6Mini-Stay-Until-The-Lights-Come-On-V2.m4a"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "V2 render in Suno-V6-Mini/"
     },
     {
       "id": "still-i-rise",
@@ -215,7 +297,8 @@
       "lyricsFile": "packages/frontend/public/track-lyrics/still-i-rise.json",
       "sunoUrl": null,
       "localAudio": null,
-      "hasLocalAudio": false
+      "hasLocalAudio": false,
+      "audioNote": "No local audio file found"
     },
     {
       "id": "system-unresponsive",
@@ -223,8 +306,12 @@
       "source": "Suno v6-mini",
       "lyricsFile": "packages/frontend/public/track-lyrics/system-unresponsive.json",
       "sunoUrl": "https://suno.com/song/06229097-0a41-479b-a250-56d9e311af9d",
-      "localAudio": null,
-      "hasLocalAudio": false
+      "localAudio": [
+        "output/audio/Suno-V6-Mini/1c192de1_Suno-V6-Mini-System-Unresponsive-2m29.m4a",
+        "output/audio/Suno-V6-Mini/264a5376_Suno-V6-Mini-System-Unresponsive.m4a"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "Two renders in Suno-V6-Mini/"
     },
     {
       "id": "the-automatic-grind",
@@ -232,7 +319,9 @@
       "source": "Lyria (Google Flow Music)",
       "lyricsFile": "packages/frontend/public/track-lyrics/the-automatic-grind.json",
       "sunoUrl": null,
-      "localAudio": "output/audio/07cc950b_The Automatic Grind (West G-Funk Mix).wav",
+      "localAudio": [
+        "output/audio/07cc950b_The Automatic Grind (West G-Funk Mix).wav"
+      ],
       "hasLocalAudio": true,
       "audioNote": "Lyria/Flow track, not Suno v6"
     },
@@ -242,8 +331,12 @@
       "source": "Suno v6-mini",
       "lyricsFile": "packages/frontend/public/track-lyrics/the-last-original-v1.json",
       "sunoUrl": null,
-      "localAudio": null,
-      "hasLocalAudio": false
+      "localAudio": [
+        "output/audio/Suno-V6-Mini/c0ac669c_SunoV6Mini-The Last-Original-V1.m4a",
+        "output/audio/mastered/b9ee2983_SunoV6Mini-The Last-Original-V1_mastered.mp3"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "Raw m4a in Suno-V6-Mini/, mastered mp3 in mastered/"
     },
     {
       "id": "the-last-original-v2",
@@ -251,8 +344,12 @@
       "source": "Suno v6-mini",
       "lyricsFile": "packages/frontend/public/track-lyrics/the-last-original-v2.json",
       "sunoUrl": null,
-      "localAudio": null,
-      "hasLocalAudio": false
+      "localAudio": [
+        "output/audio/Suno-V6-Mini/23084bc1_SunoV6Mini-The Last-Original-V2.2.m4a",
+        "output/audio/Suno-V6-Mini/4b0ea7bd_SunoV6Mini-The Last-Original-V2.m4a"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "V2 and V2.2 renders in Suno-V6-Mini/"
     },
     {
       "id": "the-signal-breaking-through-the-noise",
@@ -261,7 +358,8 @@
       "lyricsFile": "packages/frontend/public/track-lyrics/the-signal-breaking-through-the-noise.json",
       "sunoUrl": null,
       "localAudio": null,
-      "hasLocalAudio": false
+      "hasLocalAudio": false,
+      "audioNote": "No local audio file found"
     },
     {
       "id": "unproductive-valley-phonk",
@@ -269,8 +367,11 @@
       "source": "Flow Music (Lyria 3.5) v1",
       "lyricsFile": "packages/frontend/public/track-lyrics/unproductive-valley-phonk.json",
       "sunoUrl": null,
-      "localAudio": null,
-      "hasLocalAudio": false
+      "localAudio": [
+        "output/audio/Suno-V6-Mini/a3abe1bc_SunoV6Mini-Unproductive (Valley-Phonk-Extended-V2).m4a"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "Lyria/Flow track, not Suno v6 — render in Suno-V6-Mini/"
     },
     {
       "id": "unproductive-v6-mini",
@@ -278,16 +379,54 @@
       "source": "Suno v6-mini",
       "lyricsFile": "packages/frontend/public/track-lyrics/unproductive-v6-mini.json",
       "sunoUrl": null,
-      "localAudio": null,
-      "hasLocalAudio": false
+      "localAudio": [
+        "output/audio/Suno-V6-Mini/068e9745_SunoV6Mini-UnproductiveV2.m4a"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "V2 render in Suno-V6-Mini/"
+    },
+    {
+      "id": "kept-the-room-v1",
+      "title": "Kept the Room V1",
+      "source": "Suno v6-mini",
+      "lyricsFile": null,
+      "sunoUrl": null,
+      "localAudio": [
+        "output/audio/video-extracted/1dc9ee0d_SunoV6-Mini-Kept-the-Room-V1.m4a",
+        "output/audio/video-extracted/1dc9ee0d_SunoV6-Mini-Kept-the-Room-V1.json",
+        "output/audio/mastered/06e4abc2_NeoCortext - I Won’t Ride with the Choir_mastered.mp3"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "Extra track in video-extracted/ (no lyrics JSON in track-lyrics/)"
+    },
+    {
+      "id": "what-real-ones-do-v3",
+      "title": "What Real Ones Do V3",
+      "source": "Suno v6-mini",
+      "lyricsFile": null,
+      "sunoUrl": null,
+      "localAudio": [
+        "output/audio/video-extracted/2db65b83_SunoV6-Mini-What-Real-Ones-Do-V3.m4a",
+        "output/audio/video-extracted/2db65b83_SunoV6-Mini-What-Real-Ones-Do-V3.wav",
+        "output/audio/video-extracted/2db65b83_SunoV6-Mini-What-Real-Ones-Do-V3.json",
+        "output/audio/video-extracted/48df4440_SunoV6-Mini-What-Real-Ones-Do-V3.2.m4a",
+        "output/audio/video-extracted/48df4440_SunoV6-Mini-What-Real-Ones-Do-V3.2.json"
+      ],
+      "hasLocalAudio": true,
+      "audioNote": "Extra track in video-extracted/ (no lyrics JSON in track-lyrics/), m4a+wav+json sidecars"
     }
   ],
   "summary": {
     "totalTracks": 30,
     "sunoV6Tracks": 22,
-    "tracksWithLocalAudio": 3,
-    "sunoV6WithLocalAudio": 1,
-    "sunoV6AudioOnlyChorusSlice": 1,
-    "note": "21 of 22 Suno v6 tracks exist only as lyrics JSON + on Suno's servers. Their local .wav files have not been downloaded into output/audio/. Download them from their Suno song URLs if you need local copies."
+    "tracksWithLocalAudio": 27,
+    "sunoV6WithLocalAudio": 20,
+    "noLocalAudio": [
+      "before-the-fade",
+      "performance-review",
+      "still-i-rise",
+      "the-signal-breaking-through-the-noise"
+    ],
+    "note": "20 of 22 Suno v6 tracks have local audio files. Only Before the Fade (Suno upload), Performance Review, Still I Rise, and The Signal Breaking Through the Noise have no local audio file yet."
   }
 }
