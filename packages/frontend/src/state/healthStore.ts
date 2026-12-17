@@ -400,6 +400,10 @@ export const useHealthStore = create<HealthState>((set, get) => ({
       }
       // Disable Atomic Chat to free GPU VRAM for ComfyUI
       await syncAtomicChat(false);
+      // Refresh aggregate health so the sidebar adapter status flips to
+      // online immediately instead of waiting up to 60s for the SSE
+      // broadcast loop's next idle tick.
+      await get().fetchHealth().catch(() => void 0);
     } catch {
       // Error is surfaced via toast by the caller; status stays as-is.
     } finally {
@@ -414,6 +418,9 @@ export const useHealthStore = create<HealthState>((set, get) => ({
       await get().fetchComfyUIStatus();
       // Re-enable Atomic Chat now that ComfyUI is stopped
       await syncAtomicChat(true);
+      // Refresh aggregate health so the sidebar adapter status flips to
+      // offline immediately instead of waiting for the next SSE broadcast.
+      await get().fetchHealth().catch(() => void 0);
     } catch {
       // Error surfaced via toast by caller.
     } finally {
@@ -428,6 +435,9 @@ export const useHealthStore = create<HealthState>((set, get) => ({
       await get().fetchComfyUIStatus();
       // Disable Atomic Chat to free GPU VRAM for ComfyUI
       await syncAtomicChat(false);
+      // Refresh aggregate health so the sidebar adapter status reflects
+      // the restarted ComfyUI instance immediately.
+      await get().fetchHealth().catch(() => void 0);
     } catch {
       // Error surfaced via toast by caller.
     } finally {
