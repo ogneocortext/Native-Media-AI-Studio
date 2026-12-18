@@ -258,6 +258,12 @@ ANIMATEDIFF_DIRS = ("animatediff", "animatediff_models", "animatediff_motion_lor
 VIDEO_MODEL_SUFFIXES = (".safetensors", ".ckpt")
 VIDEO_DIFFUSION_SUFFIXES = (".safetensors", ".ckpt", ".gguf")
 VIDEO_DIFFUSION_KEYWORDS = ("wan", "video", "animate", "motion", "ti2v", "ltx", "i2v")
+# LatentSync checkpoint lives outside ComfyUI's models/ dir (it's a sibling
+# of the ComfyUI directory).  Name filter so we don't pick up unrelated .pt
+# files (e.g. whisper/tiny.pt).
+LATENT_SYNC_DIR_NAME = "LatentSync"
+LATENT_SYNC_CHECKPOINT_NAME = "latentsync_unet.pt"
+LATENT_SYNC_VRAM_MB = 8192  # fits at the 8 GB floor
 # Wan variants that fit in 8 GB, and those that need CPU offload.
 WAN_SMALL_VARIANTS = (
     "wan2_1_t2v_1_3b",
@@ -383,6 +389,26 @@ async def get_video_models() -> dict:
             keyword_filter=True,
         )
     )
+    # LatentSync checkpoint lives outside ComfyUI's models/ directory
+    # (it's a sibling of the ComfyUI directory).  Discover it explicitly so it
+    # appears in the video model selector for Lip Sync mode.
+    comfyui_root = comfyui_models_dir.parent
+    latent_sync_dir = comfyui_root / LATENT_SYNC_DIR_NAME / "checkpoints"
+    latent_sync_path = latent_sync_dir / LATENT_SYNC_CHECKPOINT_NAME
+    if latent_sync_path.is_file():
+        stat = latent_sync_path.stat()
+        video_models.append(
+            {
+                "name": latent_sync_path.name,
+                "path": str(latent_sync_path.relative_to(comfyui_root)),
+                "type": "diffusion_model",
+                "size_mb": round(stat.st_size / (1024 * 1024), 1),
+                "variant": "latentsync",
+                "supports_8gb": True,
+                "requires_cpu_offload": False,
+                "vram_mb": LATENT_SYNC_VRAM_MB,
+            }
+        )
     return {"video_models": video_models}
 
 
