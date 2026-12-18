@@ -433,7 +433,7 @@ function ServicesTab({ portConfig }: { portConfig: PortConfig | null }) {
   ];
 
   const mcpBridges = [
-    { name: "ComfyUI", type: `Port ${portConfig?.comfyui_port ?? 8188} (REST)`, detail: "Workflows: txt2img, wan2.1, LTX, AnimateDiff", badge: "ext" },
+    { name: "ComfyUI", type: `Port ${portConfig?.comfyui_port ?? 8188} (REST)`, detail: "Workflows: txt2img, wan2.1, LTX, AnimateDiff, LatentSync (lip-sync)", badge: "ext" },
     { name: "Blender", type: "MCP stdio bridge", detail: "bpy scripts: mesh, material, rig, scene", badge: "ext" },
     { name: "Unity", type: "MCP stdio bridge", detail: "Scene creation, GameObject, animation", badge: "ext" },
     { name: "Remotion", type: "MCP stdio bridge", detail: "Composition, render, preview", badge: "ext" },
