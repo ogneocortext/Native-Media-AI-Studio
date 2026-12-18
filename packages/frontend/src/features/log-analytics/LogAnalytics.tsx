@@ -55,6 +55,15 @@ const LEVEL_COLORS: Record<string, string> = {
   CRITICAL: "#dc2626",
 };
 
+// Log analytics stores ts_iso with a space separator ("2026-12-18 01:44:14")
+// which is not valid ISO 8601 and fails new Date() in Firefox/Safari.
+// Normalize by replacing the space with 'T' before parsing.
+function parseTimestamp(iso: string | null | undefined): number | null {
+  if (!iso) return null;
+  const ms = new Date(iso.replace(" ", "T")).getTime();
+  return Number.isNaN(ms) ? null : ms;
+}
+
 const RANGES = [
   { label: "24h", ms: 86400 * 1000 },
   { label: "7d", ms: 7 * 86400 * 1000 },
@@ -84,8 +93,10 @@ export function LogAnalytics() {
   const [cleanupConfirm, setCleanupConfirm] = useState(false);
 
   const refreshAll = useCallback(async () => {
-    try {
-      const [summaryData, patternsData, errorsData, eventsData] = await Promise.all([
+    // Fetch each endpoint independently so one failure doesn't wipe out
+    // all the data.  Errors are surfaced per-card via fetchError.
+    const [summaryResult, patternsResult, errorsResult, eventsResult] =
+      await Promise.allSettled([
         getLogAnalyticsSummary(),
         getLogAnalyticsPatterns(20),
         getLogAnalyticsErrors(20, ERROR_WINDOW_DAYS),
@@ -94,20 +105,40 @@ export function LogAnalytics() {
           limit: 2000,
         }),
       ]);
-      setSummary(summaryData);
-      setPatterns(patternsData);
-      setErrorPatterns(errorsData.errors);
-      setErrorWindowDays(errorsData.window_days ?? ERROR_WINDOW_DAYS);
-      setEvents(eventsData.events);
-      setLastRefreshed(new Date());
-      setFetchError(null);
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      setFetchError(`Failed to refresh: ${msg}`);
-      console.error("Failed to refresh log analytics:", e);
-    } finally {
-      setLoading(false);
+
+    let fetchErr: string | null = null;
+
+    if (summaryResult.status === "fulfilled") {
+      setSummary(summaryResult.value);
+    } else {
+      fetchErr ??= `summary: ${(summaryResult.reason as Error).message}`;
     }
+
+    if (patternsResult.status === "fulfilled") {
+      setPatterns(patternsResult.value);
+    } else {
+      fetchErr ??= `patterns: ${(patternsResult.reason as Error).message}`;
+    }
+
+    if (errorsResult.status === "fulfilled") {
+      setErrorPatterns(errorsResult.value.errors);
+      setErrorWindowDays(errorsResult.value.window_days ?? ERROR_WINDOW_DAYS);
+    } else {
+      fetchErr ??= `errors: ${(errorsResult.reason as Error).message}`;
+    }
+
+    if (eventsResult.status === "fulfilled") {
+      setEvents(eventsResult.value.events);
+    } else {
+      fetchErr ??= `events: ${(eventsResult.reason as Error).message}`;
+    }
+
+    if (summaryResult.status === "fulfilled" || eventsResult.status === "fulfilled") {
+      setLastRefreshed(new Date());
+    }
+
+    setFetchError(fetchErr);
+    setLoading(false);
   }, [eventLevelFilter]);
 
   useEffect(() => {
@@ -122,8 +153,9 @@ export function LogAnalytics() {
   });
 
   const getRelativeTime = (iso?: string | null) => {
-    if (!iso) return "No data";
-    const diff = Date.now() - new Date(iso).getTime();
+    const ms = parseTimestamp(iso);
+    if (ms === null) return "No data";
+    const diff = Date.now() - ms;
     const minutes = Math.floor(diff / 60000);
     if (minutes < 1) return "Just now";
     if (minutes < 60) return `${minutes}m ago`;
@@ -172,7 +204,8 @@ export function LogAnalytics() {
     const cutoff = rangeMs != null ? now - rangeMs : 0;
     const buckets = new Map<string, { time: string; count: number; errors: number }>();
     for (const entry of events) {
-      const entryTime = new Date(entry.ts_iso).getTime();
+      const entryTime = parseTimestamp(entry.ts_iso);
+      if (entryTime === null) continue;
       if (rangeMs != null && entryTime < cutoff) continue;
       const minute = entry.ts_iso.slice(0, 16);
       const existing = buckets.get(minute) ?? { time: minute, count: 0, errors: 0 };
