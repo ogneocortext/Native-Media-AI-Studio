@@ -39,7 +39,11 @@ import {
 import { DS } from "../../styles/designSystem";
 import { StatusBadge, ServiceOfflineBanner } from "../../components/common";
 import { startComfyUI } from "../../services/api";
-import { getSystemStats } from "../../services/comfyui";
+import {
+  getSystemStats,
+  uploadAudio,
+  uploadVideo,
+} from "../../services/comfyui";
 import { getGenerationProgress } from "../../services/api/generation";
 import { Link } from "react-router-dom";
 import { useVideoModels } from "./hooks/useVideoModels";
@@ -462,17 +466,9 @@ export function VideoGenerationPage() {
     const reader = new FileReader();
     reader.onloadend = () => setInputVideoPreview(reader.result as string);
     reader.readAsDataURL(file);
-
-    const form = new FormData();
-    form.append("video", file);
     try {
-      const res = await fetch("/api/integrations/comfyui/upload-video", {
-        method: "POST",
-        body: form,
-      });
-      if (!res.ok) throw new Error(`Video upload failed: ${res.status}`);
-      const data = (await res.json()) as { filename?: string };
-      setUploadedVideoPath(data.filename ?? null);
+      const { filename } = await uploadVideo(file);
+      setUploadedVideoPath(filename);
     } catch (e) {
       setUploadError(e instanceof Error ? e.message : "Video upload failed");
     }
@@ -483,17 +479,9 @@ export function VideoGenerationPage() {
     const reader = new FileReader();
     reader.onloadend = () => setInputAudioPreview(reader.result as string);
     reader.readAsDataURL(file);
-
-    const form = new FormData();
-    form.append("audio", file);
     try {
-      const res = await fetch("/api/integrations/comfyui/upload-audio", {
-        method: "POST",
-        body: form,
-      });
-      if (!res.ok) throw new Error(`Audio upload failed: ${res.status}`);
-      const data = (await res.json()) as { filename?: string };
-      setUploadedAudioPath(data.filename ?? null);
+      const { filename } = await uploadAudio(file);
+      setUploadedAudioPath(filename);
     } catch (e) {
       setUploadError(e instanceof Error ? e.message : "Audio upload failed");
     }
