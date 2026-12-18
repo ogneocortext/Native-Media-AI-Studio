@@ -120,6 +120,22 @@ export function getVideoModelInfo(modelName: string, meta?: Partial<RawVideoMode
       path: meta?.path,
     };
   }
+  if (base.includes("latentsync") || base.includes("latent_sync")) {
+    const vramNote = vramMb ? ` — ~${vramMb} MB VRAM` : "";
+    return {
+      name: modelName,
+      description: `LatentSync 1.5 — audio-driven lip sync${vramNote}`,
+      type: "Lip Sync",
+      bestFor: supports8gb
+        ? "Re-sync mouths in existing video to match audio — 256×256 on 8GB"
+        : "Audio-driven lip sync",
+      variant,
+      size_mb: meta?.size_mb,
+      path: meta?.path,
+      supports_8gb: true,
+      vram_mb: vramMb ?? 3240,
+    };
+  }
   if (base.includes("ltx")) {
     const vramNote = vramMb ? ` — ~${vramMb} MB VRAM` : "";
     return {

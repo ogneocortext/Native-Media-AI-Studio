@@ -208,6 +208,11 @@ class VideoGenerationRequest(BaseModel):
     camera_motion: str = "none"  # camera move: "none", "push_in", "pull_out", "pan_left", "pan_right", "tilt_up", "tilt_down", "zoom_in", "orbit"
     motion_strength: float = 5.0  # 1-10 motion intensity for I2V
     enrich_prompt: bool = False  # LLM prompt enhancement
+    # LatentSync lip-sync parameters
+    video_path: str | None = None  # path to input video for lip-sync
+    audio_path: str | None = None  # path to input audio for lip-sync
+    lips_expression: float = 1.5  # lip movement intensity (1.0-3.0)
+    inference_steps: int = 20  # denoising steps (1-999)
 
     @field_validator("steps")
     @classmethod
@@ -273,4 +278,13 @@ class VideoGenerationRequest(BaseModel):
             params["camera_motion"] = self.camera_motion
         params["motion_strength"] = self.motion_strength
         params["enrich_prompt"] = self.enrich_prompt
+        # LatentSync lip-sync passthrough
+        if self.video_path:
+            params["video_path"] = self.video_path
+        if self.audio_path:
+            params["audio_path"] = self.audio_path
+        if self.lips_expression != 1.5:
+            params["lips_expression"] = self.lips_expression
+        if self.inference_steps != 20:
+            params["inference_steps"] = self.inference_steps
         return params

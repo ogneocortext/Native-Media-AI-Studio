@@ -4,6 +4,7 @@ import { DS } from "../../../styles/designSystem";
 interface AdvancedSettingsProps {
   show: boolean;
   onToggle: () => void;
+  mode: "t2v" | "i2v" | "lip-sync";
   duration: number;
   onDurationChange: (v: number) => void;
   verticalFirst: boolean;
@@ -17,11 +18,16 @@ interface AdvancedSettingsProps {
   onResolutionChange: (v: string) => void;
   batchCount: number;
   onBatchCountChange: (v: number) => void;
+  lipsExpression?: number;
+  onLipsExpressionChange?: (v: number) => void;
+  inferenceSteps?: number;
+  onInferenceStepsChange?: (v: number) => void;
 }
 
 export function AdvancedSettings({
   show,
   onToggle,
+  mode,
   duration,
   onDurationChange,
   verticalFirst,
@@ -35,6 +41,10 @@ export function AdvancedSettings({
   onResolutionChange,
   batchCount,
   onBatchCountChange,
+  lipsExpression,
+  onLipsExpressionChange,
+  inferenceSteps,
+  onInferenceStepsChange,
 }: AdvancedSettingsProps) {
   if (!show) return null;
 
@@ -130,6 +140,46 @@ export function AdvancedSettings({
             ? "Tip: AnimateDiff SD 1.5 — 49–97 frames (2–4s) per clip."
             : "Tip: AnimateDiff LoRA — camera movements (zoom, pan)."}
       </p>
+
+      {mode === "lip-sync" && (
+        <>
+          <div className="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-border/50">
+            <div>
+              <label className={DS.textLabel}>Lips Expression</label>
+              <input
+                type="number"
+                value={lipsExpression ?? 1.5}
+                onChange={(e) => onLipsExpressionChange?.(Number(e.target.value))}
+                className={DS.inputSm}
+                min={1}
+                max={3}
+                step={0.1}
+              />
+              <p className="text-[9px] text-muted">
+                Higher = more pronounced lip movement (1.0–3.0)
+              </p>
+            </div>
+            <div>
+              <label className={DS.textLabel}>Inference Steps</label>
+              <input
+                type="number"
+                value={inferenceSteps ?? 20}
+                onChange={(e) => onInferenceStepsChange?.(Number(e.target.value))}
+                className={DS.inputSm}
+                min={10}
+                max={50}
+              />
+              <p className="text-[9px] text-muted">
+                More = higher quality but slower (10–50)
+              </p>
+            </div>
+          </div>
+          <p className="text-[10px] text-muted mt-2">
+            Lip Sync re-syncs mouths in your source video to match the audio.
+            Works best with clear, frontal face videos at 25 fps.
+          </p>
+        </>
+      )}
     </div>
   );
 }

@@ -55,7 +55,7 @@ interface VideoGenerationResult {
   status: string;
   output_path?: string;
   image_path?: string;
-  mode?: "t2v" | "i2v";
+  mode?: "t2v" | "i2v" | "lip-sync";
   created_at?: number;
 }
 
@@ -67,9 +67,11 @@ interface VideoGenSettingsSnapshot {
   cameraMotion: string;
   motionStrength: number;
   imageRole: string;
-  mode: "t2v" | "i2v";
+  mode: "t2v" | "i2v" | "lip-sync";
   negativePrompt: string;
   promptEnhance: boolean;
+  lipsExpression?: number;
+  inferenceSteps?: number;
 }
 
 // The shared history entries only carry prompt + model, so full settings for
@@ -233,13 +235,19 @@ export function VideoGenerationPage() {
   const [resolution, setResolution] = useState("480p");
   const [batchCount, setBatchCount] = useState(1);
   const [selectedAspect, setSelectedAspect] = useState("480p");
-  const [mode, setMode] = useState<"t2v" | "i2v">("t2v");
+  const [mode, setMode] = useState<"t2v" | "i2v" | "lip-sync">("t2v");
   const [pendingI2VNotice, setPendingI2VNotice] = useState(false);
   const [inputImagePreview, setInputImagePreview] = useState<string | null>(null);
   const [uploadedImagePath, setUploadedImagePath] = useState<string | null>(null);
+  const [uploadedVideoPath, setUploadedVideoPath] = useState<string | null>(null);
+  const [uploadedAudioPath, setUploadedAudioPath] = useState<string | null>(null);
+  const [inputVideoPreview, setInputVideoPreview] = useState<string | null>(null);
+  const [inputAudioPreview, setInputAudioPreview] = useState<string | null>(null);
   const [imageRole, setImageRole] = useState("first_frame");
   const [cameraMotion, setCameraMotion] = useState("none");
   const [motionStrength, setMotionStrength] = useState(5);
+  const [lipsExpression, setLipsExpression] = useState(1.5);
+  const [inferenceSteps, setInferenceSteps] = useState(20);
   const [promptEnhance, setPromptEnhance] = useState(true);
   const [selectedResult, setSelectedResult] = useState<string | null>(null);
   const [comfySystemStats, setComfySystemStats] = useState<{
@@ -277,6 +285,11 @@ export function VideoGenerationPage() {
         camera_motion: cameraMotion,
         motion_strength: motionStrength,
         enrich_prompt: promptEnhance,
+        // LatentSync lip-sync passthrough
+        video_path: mode === "lip-sync" ? uploadedVideoPath : undefined,
+        audio_path: mode === "lip-sync" ? uploadedAudioPath : undefined,
+        lips_expression: mode === "lip-sync" ? lipsExpression : undefined,
+        inference_steps: mode === "lip-sync" ? inferenceSteps : undefined,
       };
 
       saveRerunSettings(`${selectedModel}::${prompt}`, {
@@ -288,6 +301,8 @@ export function VideoGenerationPage() {
         motionStrength,
         imageRole,
         mode,
+        lipsExpression,
+        inferenceSteps,
         negativePrompt,
         promptEnhance,
       });
@@ -442,9 +457,59 @@ export function VideoGenerationPage() {
     }
   }, []);
 
+  // Upload video to backend ComfyUI input directory for lip-sync
+  const handleVideoUpload = useCallback(async (file: File) => {
+    const reader = new FileReader();
+    reader.onloadend = () => setInputVideoPreview(reader.result as string);
+    reader.readAsDataURL(file);
+
+    const form = new FormData();
+    form.append("video", file);
+    try {
+      const res = await fetch("/api/integrations/comfyui/upload-video", {
+        method: "POST",
+        body: form,
+      });
+      if (!res.ok) throw new Error(`Video upload failed: ${res.status}`);
+      const data = (await res.json()) as { filename?: string };
+      setUploadedVideoPath(data.filename ?? null);
+    } catch (e) {
+      setUploadError(e instanceof Error ? e.message : "Video upload failed");
+    }
+  }, []);
+
+  // Upload audio to backend ComfyUI input directory for lip-sync
+  const handleAudioUpload = useCallback(async (file: File) => {
+    const reader = new FileReader();
+    reader.onloadend = () => setInputAudioPreview(reader.result as string);
+    reader.readAsDataURL(file);
+
+    const form = new FormData();
+    form.append("audio", file);
+    try {
+      const res = await fetch("/api/integrations/comfyui/upload-audio", {
+        method: "POST",
+        body: form,
+      });
+      if (!res.ok) throw new Error(`Audio upload failed: ${res.status}`);
+      const data = (await res.json()) as { filename?: string };
+      setUploadedAudioPath(data.filename ?? null);
+    } catch (e) {
+      setUploadError(e instanceof Error ? e.message : "Audio upload failed");
+    }
+  }, []);
+
   const clearInputImage = useCallback(() => {
     setInputImagePreview(null);
     setUploadedImagePath(null);
+    setUploadError(null);
+  }, []);
+
+  const clearVideoAudio = useCallback(() => {
+    setInputVideoPreview(null);
+    setUploadedVideoPath(null);
+    setInputAudioPreview(null);
+    setUploadedAudioPath(null);
     setUploadError(null);
   }, []);
 
@@ -533,11 +598,15 @@ export function VideoGenerationPage() {
     const issues: string[] = [];
     if (!prompt.trim()) issues.push("Enter a description of your video");
     if (mode === "i2v" && !uploadedImagePath) issues.push("Upload a start image");
+    if (mode === "lip-sync") {
+      if (!uploadedVideoPath) issues.push("Upload a video for lip-sync");
+      if (!uploadedAudioPath) issues.push("Upload an audio file for lip-sync");
+    }
     if (duration < 1 || duration > 30) issues.push("Duration must be between 1 and 30 seconds");
     if (!selectedModel) issues.push("Select a video model");
     if (comfyStatus === "offline") issues.push("ComfyUI is offline — start it first");
     return issues;
-  }, [prompt, mode, uploadedImagePath, duration, selectedModel, comfyStatus]);
+  }, [prompt, mode, uploadedImagePath, uploadedVideoPath, uploadedAudioPath, duration, selectedModel, comfyStatus]);
 
   const handleStartComfy = async () => {
     setStartingComfy(true);
@@ -642,7 +711,7 @@ export function VideoGenerationPage() {
           <ImageIcon size={16} />
           <h3 className="text-sm font-semibold text-foreground">Generation Mode</h3>
         </div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           <button
             onClick={() => setMode("t2v")}
             className={`p-3 rounded-lg border text-center transition-all font-medium ${
@@ -668,6 +737,21 @@ export function VideoGenerationPage() {
           >
             <ImageIcon size={14} />
             <div className="mt-1 text-xs">Image → Video</div>
+          </button>
+          <button
+            onClick={() => setMode("lip-sync")}
+            disabled={comfyStatus === "offline"}
+            className={`p-3 rounded-lg border text-center transition-all font-medium disabled:opacity-50 disabled:cursor-not-allowed ${
+              mode === "lip-sync"
+                ? "border-accent bg-rose-500/20 text-rose-400 shadow-sm"
+                : comfyStatus === "offline"
+                  ? "border-border bg-surface/50 text-muted"
+                  : "border-border bg-surface hover:border-border/80"
+            }`}
+            title={comfyStatus === "offline" ? "ComfyUI is offline — start it first" : undefined}
+          >
+            <Activity size={14} />
+            <div className="mt-1 text-xs">Lip Sync</div>
           </button>
         </div>
       </div>
@@ -754,6 +838,84 @@ export function VideoGenerationPage() {
             </div>
           )}
 
+          {/* Video + Audio upload (Lip Sync only) */}
+          {mode === "lip-sync" && (
+            <div className={DS.card} style={{ padding: 16 }}>
+              <div className="flex items-center gap-2 mb-3">
+                <Activity size={16} />
+                <h3 className="text-sm font-semibold text-foreground">Lip Sync Inputs</h3>
+              </div>
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-medium text-foreground mb-1">Source Video</label>
+                  {inputVideoPreview ? (
+                    <div className="space-y-2">
+                      <video
+                        src={inputVideoPreview}
+                        className="w-full h-48 object-cover rounded-lg border border-border bg-surface"
+                        controls
+                      />
+                      <button
+                        onClick={clearVideoAudio}
+                        className="text-xs text-destructive hover:text-destructive/80 underline"
+                      >
+                        Remove video
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="block cursor-pointer border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-accent/50 hover:bg-accent/5 transition-colors">
+                      <Activity size={24} className="mx-auto mb-2 text-muted" />
+                      <p className="text-sm text-foreground font-medium mb-1">Click to upload video</p>
+                      <p className="text-xs text-muted">Uploaded to ComfyUI input directory for lip-sync</p>
+                      <input
+                        type="file"
+                        accept="video/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) void handleVideoUpload(file);
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-foreground mb-1">Audio</label>
+                  {inputAudioPreview ? (
+                    <div className="space-y-2">
+                      <audio
+                        src={inputAudioPreview}
+                        controls
+                        className="w-full rounded-lg border border-border bg-surface"
+                      />
+                      <button
+                        onClick={clearVideoAudio}
+                        className="text-xs text-destructive hover:text-destructive/80 underline"
+                      >
+                        Remove audio
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="block cursor-pointer border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-accent/50 hover:bg-accent/5 transition-colors">
+                      <Activity size={24} className="mx-auto mb-2 text-muted" />
+                      <p className="text-sm text-foreground font-medium mb-1">Click to upload audio</p>
+                      <p className="text-xs text-muted">Uploaded to ComfyUI input directory for lip-sync</p>
+                      <input
+                        type="file"
+                        accept="audio/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) void handleAudioUpload(file);
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className={DS.card} style={{ padding: 16 }}>
             <div className="flex items-center gap-2 mb-3">
               <Film size={16} />
@@ -796,6 +958,7 @@ export function VideoGenerationPage() {
           <AdvancedSettings
             show={showAdvanced}
             onToggle={() => setShowAdvanced((v) => !v)}
+            mode={mode}
             duration={duration}
             onDurationChange={setDuration}
             verticalFirst={verticalFirst}
@@ -811,6 +974,10 @@ export function VideoGenerationPage() {
             onResolutionChange={setResolution}
             batchCount={batchCount}
             onBatchCountChange={setBatchCount}
+            lipsExpression={lipsExpression}
+            onLipsExpressionChange={setLipsExpression}
+            inferenceSteps={inferenceSteps}
+            onInferenceStepsChange={setInferenceSteps}
           />
 
           {/* Camera Motion Controls */}
@@ -1239,6 +1406,7 @@ export function VideoGenerationPage() {
                           setPromptEnhance(snapshot.promptEnhance);
                           setMode(snapshot.mode);
                           if (snapshot.mode === "t2v") clearInputImage();
+                          if (snapshot.mode === "lip-sync") clearVideoAudio();
                         }
                       }}
                       className="btn btn-xs btn-ghost flex-1 flex items-center justify-center gap-1"
