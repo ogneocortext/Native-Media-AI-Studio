@@ -321,6 +321,7 @@ POST /api/audio/analyze-all
 POST /api/audio/analyze-cuda
 POST /api/audio/cleanup
 POST /api/audio/dedup-scan
+POST /api/audio/dereverb
 POST /api/audio/enhance-stems
 POST /api/audio/ensure-analysis
 POST /api/audio/extract

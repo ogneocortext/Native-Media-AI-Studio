@@ -411,27 +411,6 @@ async def _remix_enhance_handler(job: Job) -> dict[str, Any]:
         remix_path, remix_path / "enhanced", progress_cb=_progress
     )
 
-    structured_logger.info(
-        "remix.enhance.completed",
-        job_id=job.id,
-        remix_name=name,
-        success=result.success,
-        duration_sec=result.duration_sec or 0.0,
-        steps_count=len(result.steps),
-    )
-
-    if not result.success:
-        return {
-            "name": name,
-            "output_dir": result.output_dir,
-            "wav_path": result.wav_path,
-            "mp3_path": result.mp3_path,
-            "duration_sec": 0.0,
-            "steps": result.steps,
-            "error": result.error,
-            "success": False,
-        }
-
     duration = 0.0
     if result.wav_path:
         try:
@@ -441,6 +420,27 @@ async def _remix_enhance_handler(job: Job) -> dict[str, Any]:
             duration = float(info.frames) / float(info.samplerate)
         except Exception:
             logger.debug("could not measure duration of %s", result.wav_path)
+
+    structured_logger.info(
+        "remix.enhance.completed",
+        job_id=job.id,
+        remix_name=name,
+        success=result.success,
+        duration_sec=duration,
+        steps_count=len(result.steps),
+    )
+
+    if not result.success:
+        return {
+            "name": name,
+            "output_dir": result.output_dir,
+            "wav_path": result.wav_path,
+            "mp3_path": result.mp3_path,
+            "duration_sec": duration,
+            "steps": result.steps,
+            "error": result.error,
+            "success": False,
+        }
 
     return {
         "name": name,
