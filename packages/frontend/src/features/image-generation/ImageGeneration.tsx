@@ -466,6 +466,28 @@ const presets: GenerationPreset[] = [
   },
 ];
 
+/** The Quick Preset tuned for a model, by filename — the same keyword
+ * families getModelInfo classifies by. Selecting a model applies its
+ * tuned preset (T-PLT-221): before this, a model click changed only the
+ * model name, so the page could sit on SD3.5 Turbo (4 steps, CFG 1.2 by
+ * its own preset) while the settings still showed Standard's 30 / 6 and
+ * nothing said which values would actually run. Models with no tuned
+ * preset return null and leave the settings alone. */
+function presetIdForModel(modelName: string): string | null {
+  const base = modelName
+    .replace(/\.(safetensors|ckpt|pt|gguf)$/i, "")
+    .toLowerCase();
+  if (base.includes("sd3") && base.includes("turbo")) return "sd35-turbo";
+  if (base.includes("illustrious")) return "illustrious";
+  if (base.includes("animagine")) return "animagine";
+  if (base.includes("pony")) return "pony";
+  if (base.includes("flux3")) return "flux3-klein";
+  if (base.includes("flux") && base.includes("klein")) return "flux2-klein";
+  if (base.includes("flux") && base.includes("schnell")) return "flux-schnell";
+  if (base.includes("flux") && base.includes("dev")) return "flux-dev";
+  return null;
+}
+
 interface PresetColors {
   bg: string;
   border: string;
@@ -823,12 +845,32 @@ export function ImageGeneration() {
     }
   };
 
+  // Selecting a model applies its tuned Quick Preset in the same state
+  // update (T-PLT-221), so model, preset highlight and fine-tune values
+  // can never disagree. The derived preset highlight lights up on its own
+  // once the values match. `announce` toasts the applied preset on a
+  // deliberate click; the initial auto-select stays quiet.
+  const handleSelectModel = useCallback((modelName: string, announce: boolean) => {
+    const presetId = presetIdForModel(modelName);
+    const preset = presetId ? presets.find((p) => p.id === presetId) : undefined;
+    setOptions((prev) => ({
+      ...prev,
+      model: modelName,
+      ...(preset
+        ? { ...preset.settings, clipSkip: preset.settings.clipSkip ?? 1 }
+        : {}),
+    }));
+    if (announce && preset) {
+      showToast(`${preset.name} settings applied for this model`, "success");
+    }
+  }, []);
+
   useEffect(() => {
     if (models.length > 0 && !options.model) {
       const firstName = typeof models[0] === "string" ? models[0] : models[0]?.name;
-      if (firstName) setOptions((prev) => ({ ...prev, model: firstName }));
+      if (firstName) handleSelectModel(firstName, false);
     }
-  }, [models, options.model]);
+  }, [models, options.model, handleSelectModel]);
 
   // Live preview + final result polling (page-specific; runs alongside hook progress polling)
   useEffect(() => {
@@ -1462,7 +1504,7 @@ export function ImageGeneration() {
                     <button
                       key={m.name}
                       className={`w-full text-left p-3 rounded-lg border transition-all duration-200 ${selected ? "border-accent bg-accent/10 shadow-sm" : "border-border bg-background hover:border-border/80 hover:bg-white/5"}`}
-                      onClick={() => setOptions({ ...options, model: m.name })}
+                      onClick={() => handleSelectModel(m.name, true)}
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-medium truncate mr-2">{m.name}</span>
