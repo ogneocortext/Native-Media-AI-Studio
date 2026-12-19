@@ -112,6 +112,17 @@ export function renderRadial(
 /**
  * Spectrogram mode — scrolling log-frequency spectrogram with beat flash
  * and axis labels.
+ *
+ * T-VIZ-99 axes rework: the labels used to be drawn over the scrolling
+ * plot, so each frame's blit dragged the glyphs left and baked smeared
+ * copies into the history (and 5-digit Hz labels clipped at the left
+ * edge). The axes now live in a reserved left gutter + bottom band that
+ * never scroll and are repainted clean every frame. The slice mapping
+ * also ran opposite to its own comment and labels — the top row sampled
+ * the lowest bin — so the picture disagreed with the axis; the slice now
+ * follows the documented convention (low at the bottom, high at the
+ * top), and label rows are computed from the slice loop's own mapping so
+ * a label sits on the frequency it names.
  */
 export function renderSpectrogram(
   dpr: number,
@@ -122,28 +133,43 @@ export function renderSpectrogram(
 ): void {
   void state;
   const { ctx, canvas, bg, colors, freq, phraseFlash } = modeCtx;
-  const specW = w;
-  const specH = h;
   const sliceW = Math.max(2, Math.round(2 * dpr));
 
-  // Blit existing canvas to the left by sliceW
-  if (canvas) {
-    ctx.drawImage(canvas, sliceW, 0, specW - sliceW, specH, 0, 0, specW - sliceW, specH);
-  }
-  // Clear rightmost strip
-  ctx.fillStyle = bg;
-  ctx.fillRect(specW - sliceW, 0, sliceW, specH);
+  // Reserved axes: left gutter (frequency) + bottom band (time).
+  const gutterW = Math.round(48 * dpr);
+  const bandH = Math.round(16 * dpr);
+  const plotW = Math.max(1, w - gutterW);
+  const plotH = Math.max(1, h - bandH);
 
-  // Draw new slice on the right — perceptual (log) frequency mapping
+  // Blit the plot region left by sliceW (the source is the visible
+  // canvas, which holds last frame's blit of this same buffer).
+  if (canvas && plotW > sliceW) {
+    ctx.drawImage(
+      canvas,
+      gutterW + sliceW,
+      0,
+      plotW - sliceW,
+      plotH,
+      gutterW,
+      0,
+      plotW - sliceW,
+      plotH,
+    );
+  }
+  // Clear the newest strip.
+  ctx.fillStyle = bg;
+  ctx.fillRect(w - sliceW, 0, sliceW, plotH);
+
+  // Draw the new slice on the right — perceptual (log) frequency
+  // mapping, low frequencies at the bottom, high at the top.
   const freqLen = freq?.length ?? 1024;
+  const lnFreqLen = Math.log(freqLen);
   // Palette RGB decoded once per frame — was hexToRgb per pixel per row.
   const paletteRgb = colors.map((c) => hexToRgb(c));
-  for (let py = 0; py < specH; py++) {
-    const t = py / specH; // 1 at top (high freq), 0 at bottom (low freq)
-    const minLog = Math.log(1);
-    const maxLog = Math.log(freqLen);
-    const logT = minLog + t * (maxLog - minLog);
-    const linearT = (Math.exp(logT) - 1) / (freqLen - 1);
+  for (let py = 0; py < plotH; py++) {
+    // t: 0 at the bottom row (low freq) -> 1 at the top row (high freq).
+    const t = plotH <= 1 ? 0 : 1 - py / (plotH - 1);
+    const linearT = (Math.exp(t * lnFreqLen) - 1) / (freqLen - 1);
     const binIdx = Math.min(freqLen - 1, Math.max(0, Math.floor(linearT * freqLen)));
     const v = (freq?.[binIdx] ?? 0) / 255;
     if (v < 0.02) continue;
@@ -157,40 +183,69 @@ export function renderSpectrogram(
     const b = Math.round(c1[2] + (c2[2] - c1[2]) * cf);
     const alpha = clamp(0.3 + v * 0.7, 0, 1);
     ctx.fillStyle = `rgba(${r},${g},${b},${alpha})`;
-    ctx.fillRect(specW - sliceW, py, sliceW, 1);
+    ctx.fillRect(w - sliceW, py, sliceW, 1);
   }
 
-  // Beat-reactive flash overlay on the new slice
+  // Beat-reactive flash overlay on the new slice (plot region only).
   const d = modeCtx.d;
   if (d.beat && (d.bass || 0) > 0.4) {
     ctx.fillStyle = `rgba(255,255,255,${clamp((d.bass || 0) * 0.2, 0, 0.3)})`;
-    ctx.fillRect(specW - sliceW, 0, sliceW, specH);
+    ctx.fillRect(w - sliceW, 0, sliceW, plotH);
   }
 
-  // Axis labels (frequency Hz on Y, time on X)
-  ctx.fillStyle = withAlpha(colors[0], "90");
-  ctx.font = `${10 * dpr}px monospace`;
-  ctx.textAlign = "right";
-  // 2026: Nyquist comes from the live AudioContext — the old hardcoded
-  // 22050/2 capped the axis at 11 kHz and ignored the real sample rate
-  // (48 kHz devices were mislabeled by ~8%).
-  const nyquist = (modeCtx.analyser?.context.sampleRate ?? 44100) / 2;
-  const maxFreq = Math.floor(nyquist);
-  const labelCount = 5;
-  for (let i = 0; i <= labelCount; i++) {
-    const freqHz = Math.round((maxFreq / labelCount) * i);
-    const logHz = Math.log(1 + freqHz / 20);
-    const logMax = Math.log(1 + maxFreq / 20);
-    const y = specH - (logHz / logMax) * specH;
-    ctx.fillText(`${freqHz}Hz`, 28 * dpr, y + 3 * dpr);
-    ctx.fillRect(30 * dpr, y, specW - 32 * dpr, 0.5);
-  }
-  ctx.textAlign = "center";
-  ctx.fillText("Time →", specW / 2, specH - 4 * dpr);
+  // Phrase flash under the axes so the labels stay legible through it.
   if (phraseFlash > 0.05) {
     ctx.fillStyle = `rgba(255,255,255,${phraseFlash * 0.1})`;
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillRect(gutterW, 0, plotW, plotH);
   }
+
+  // --- Axes (repainted every frame, never scrolled) ---
+  // Nyquist from the live AudioContext (2026 fix retained — a hardcoded
+  // rate mislabels the axis on 48 kHz devices).
+  const nyquist = (modeCtx.analyser?.context.sampleRate ?? 44100) / 2;
+  // Row for a frequency, inverting the slice loop's mapping: a bin at
+  // spectrum fraction u sits at t = ln(1 + u*(freqLen-1)) / ln(freqLen),
+  // and y runs 0 at the top (t=1) to plotH at the bottom (t=0).
+  const rowYForHz = (hz: number): number => {
+    const u = clamp(hz / nyquist, 0, 1);
+    const t = Math.log(1 + u * (freqLen - 1)) / lnFreqLen;
+    return plotH * (1 - t);
+  };
+  const tickHz = [0, 100, 500, 1000, 2000, 5000, 10000, 20000].filter((hz) => hz < nyquist);
+  tickHz.push(Math.floor(nyquist));
+  const formatHz = (hz: number): string =>
+    hz === 0 ? "0" : hz < 1000 ? `${hz}` : `${Math.round(hz / 100) / 10}k`;
+
+  ctx.save();
+  // Backings: repaint the gutter and band solid so no scrolled content
+  // (or last frame's glyphs) shows through.
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, gutterW, plotH);
+  ctx.fillRect(0, plotH, w, bandH);
+  // Axis rules.
+  ctx.fillStyle = "rgba(255,255,255,0.14)";
+  ctx.fillRect(gutterW, 0, Math.max(1, dpr), plotH);
+  ctx.fillRect(0, plotH, w, Math.max(1, dpr));
+  // Gridlines across the plot at each tick.
+  ctx.fillStyle = "rgba(255,255,255,0.05)";
+  for (const hz of tickHz) {
+    if (hz === 0) continue;
+    ctx.fillRect(gutterW, rowYForHz(hz), plotW, 0.5);
+  }
+  // Labels — the UI's existing monospace axis typography.
+  ctx.font = `${10 * dpr}px monospace`;
+  ctx.fillStyle = withAlpha(colors[0], "90");
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillText("Hz", 5 * dpr, 7 * dpr);
+  ctx.textAlign = "right";
+  for (const hz of tickHz) {
+    const y = clamp(rowYForHz(hz), 12 * dpr, plotH - 4 * dpr);
+    ctx.fillText(formatHz(hz), gutterW - 6 * dpr, y);
+  }
+  ctx.textAlign = "center";
+  ctx.fillText("TIME →", gutterW + plotW / 2, plotH + bandH / 2);
+  ctx.restore();
 }
 
 /**

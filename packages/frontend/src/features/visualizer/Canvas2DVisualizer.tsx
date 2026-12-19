@@ -402,6 +402,18 @@ export const Canvas2DVisualizer = forwardRef<Canvas2DVisualizerRef, Props>(
       // end of each frame (tear-free rendering).
       const drawCtx: CanvasRenderingContext2D = offCtx ?? ctx;
 
+      // T-VIZ-99 — background paint cache. The flat solid bg fill was one
+      // of the "primitive" tells (a single flat layer on black). The
+      // replacement is a cached vertical gradient — lit from above,
+      // darkening to the floor — plus a static vignette on full-clear
+      // frames. This is background paint, not one of the budgeted
+      // large-area effects (canvas2dModeBudget governs the dynamic stack:
+      // trails / phrase flash / beat vignette / shockwaves), so it
+      // consumes no effect slot. Cached per (bg, w, h, alpha): a
+      // createLinearGradient per frame is exactly the allocation the
+      // bar-gradient cache below already exists to avoid.
+      let bgPaintCache: { key: string; grad: CanvasGradient; vig: CanvasGradient } | null = null;
+
       const draw = () => {
         // Plan 2.9 — while a deterministic export drives frames manually, the
         // rAF loop stays alive but renders nothing. A live frame would advance
@@ -538,6 +550,46 @@ export const Canvas2DVisualizer = forwardRef<Canvas2DVisualizerRef, Props>(
         const bg = normalizeHex(bgColor);
         const w = canvas.width;
         const h = canvas.height;
+
+        // T-VIZ-99 — paint the background: gradient (+ vignette on
+        // full-clear frames). Trail frames pass their budget alpha hex:
+        // repeated alpha fills converge to the gradient stops, so ghost
+        // persistence keeps working — but the vignette must NOT repaint
+        // on trail frames, where its alpha would compound toward black.
+        const paintBackground = (trailAlphaHex: string | null) => {
+          const key = `${bg}|${w}x${h}|${trailAlphaHex ?? "solid"}`;
+          if (bgPaintCache?.key !== key) {
+            const grad = drawCtx.createLinearGradient(0, 0, 0, h);
+            const top = lerpColor(bg, "#ffffff", 0.07);
+            const floor = lerpColor(bg, "#000000", 0.45);
+            if (trailAlphaHex !== null) {
+              grad.addColorStop(0, top + trailAlphaHex);
+              grad.addColorStop(0.55, bg + trailAlphaHex);
+              grad.addColorStop(1, floor + trailAlphaHex);
+            } else {
+              grad.addColorStop(0, top);
+              grad.addColorStop(0.55, bg);
+              grad.addColorStop(1, floor);
+            }
+            const vig = drawCtx.createRadialGradient(
+              w / 2,
+              h / 2,
+              Math.min(w, h) * 0.42,
+              w / 2,
+              h / 2,
+              Math.max(w, h) * 0.78,
+            );
+            vig.addColorStop(0, "rgba(0,0,0,0)");
+            vig.addColorStop(1, "rgba(0,0,0,0.22)");
+            bgPaintCache = { key, grad, vig };
+          }
+          drawCtx.fillStyle = bgPaintCache.grad;
+          drawCtx.fillRect(0, 0, w, h);
+          if (trailAlphaHex === null) {
+            drawCtx.fillStyle = bgPaintCache.vig;
+            drawCtx.fillRect(0, 0, w, h);
+          }
+        };
         // Drum-type shockwaves — expanding rings color-coded by transient class.
         // Gated on the mode budget: spawning rings a mode will not draw leaks
         // them into the next beat's frame (and fills the 8-ring pool), so a
@@ -625,15 +677,12 @@ export const Canvas2DVisualizer = forwardRef<Canvas2DVisualizerRef, Props>(
         if (isPlaying || isVirtual) {
           const trailAlpha = prefersReducedMotion ? budget.trailAlphaReduced : budget.trailAlpha;
           if (active.has("trails") && trailAlpha !== null) {
-            drawCtx.fillStyle = bg + trailAlpha.toString(16).padStart(2, "0").toUpperCase();
-            drawCtx.fillRect(0, 0, w, h);
+            paintBackground(trailAlpha.toString(16).padStart(2, "0").toUpperCase());
           } else {
-            drawCtx.fillStyle = bg;
-            drawCtx.fillRect(0, 0, w, h);
+            paintBackground(null);
           }
         } else {
-          drawCtx.fillStyle = bg;
-          drawCtx.fillRect(0, 0, w, h);
+          paintBackground(null);
         }
 
         if (active.has("phraseFlash") && phraseFlash > 0.05) {

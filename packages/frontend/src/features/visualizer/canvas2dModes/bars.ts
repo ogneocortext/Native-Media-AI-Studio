@@ -14,6 +14,7 @@ import {
   withAlpha,
 } from "../canvas2dHelpers";
 import {
+  barCountForWidth,
   boostedValue,
   PEAK_DECAY,
   computeBarTarget,
@@ -32,7 +33,7 @@ export function renderBars(
   modeCtx: BarModeContext,
   state: BarModeState,
 ): void {
-  const barCount = 64;
+  const barCount = barCountForWidth(w, dpr, "standard");
   const barW = w / barCount;
 
   if (state.barPeaks?.length !== barCount) {
@@ -157,7 +158,7 @@ export function renderMirroredBars(
   modeCtx: BarModeContext,
   state: BarModeState,
 ): void {
-  const barCount = 64;
+  const barCount = barCountForWidth(w, dpr, "standard");
   const barW = w / barCount;
 
   if (state.barPeaks?.length !== barCount) {
@@ -165,7 +166,7 @@ export function renderMirroredBars(
   }
   // T-VIZ-53 second-stage damp, same as renderBars — mirrored heights were
   // tracked 1:1 with the enveloped spectrum, which read as stepped on
-  // dense mixes. displayBars is shared with bars (same 64 length); the -1
+  // dense mixes. displayBars is shared with bars (same adaptive count); the -1
   // sentinel makes frame 0 snap instead of ramping from zero.
   if (state.displayBars?.length !== barCount) {
     state.displayBars = new Array(barCount).fill(-1);
@@ -252,7 +253,7 @@ export function renderSegmentedLedBars(
   modeCtx: BarModeContext,
   state: BarModeState,
 ): void {
-  const barCount = 64;
+  const barCount = barCountForWidth(w, dpr, "standard");
   const barW = w / barCount;
   const segmentsPerBar = 10;
   const segH = 4 * dpr;
@@ -342,7 +343,7 @@ export function renderStereoSplitBars(
   modeCtx: BarModeContext,
   state: BarModeState,
 ): void {
-  const barCount = 48;
+  const barCount = barCountForWidth(w, dpr, "banded");
   const barW = w / barCount;
   const bands = [
     { label: "low", start: 0, end: Math.floor(barCount * 0.25), color: modeCtx.colors[0] },
@@ -419,7 +420,7 @@ export function renderStackedFrequencyBands(
   modeCtx: BarModeContext,
   state: BarModeState,
 ): void {
-  const barCount = 48;
+  const barCount = barCountForWidth(w, dpr, "banded");
   const freqLen = Math.max(1, modeCtx.freq?.length ?? 1024);
   const step = Math.max(1, Math.floor(freqLen / barCount));
   // Layer start/end are expressed in "step units" (~freqLen total). The old
@@ -570,9 +571,8 @@ export function renderDotPeakMatrix(
   modeCtx: BarModeContext,
   state: BarModeState,
 ): void {
-  void dpr; // dot/grid metrics are canvas-relative; glow sprite needs no dpr
-  const barCount = 64;
-  const cols = barCount;
+  const cols = barCountForWidth(w, dpr, "standard");
+  const barCount = cols;
   const rows = 12;
   const cellW = w / cols;
   const cellH = h / rows;

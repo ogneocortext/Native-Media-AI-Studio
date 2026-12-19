@@ -2,10 +2,12 @@ import { describe, it, expect } from "vitest";
 import {
   renderBars,
   renderMirroredBars,
+  renderSpectrogram,
   renderStackedFrequencyBands,
   type BarModeContext,
   type BarModeState,
 } from "./canvas2dModes";
+import { barCountForWidth } from "./canvas2dModes/shared";
 
 /**
  * Regression coverage for the T-VIZ-38 bar fixes:
@@ -287,5 +289,53 @@ describe("renderStackedFrequencyBands layer sampling", () => {
     expect(high).toBeDefined();
     if (low === undefined || high === undefined) return;
     expect(low).toBeGreaterThan(high + 5);
+  });
+});
+
+describe("barCountForWidth (T-VIZ-99)", () => {
+  it("reproduces the legacy fixed counts on an 800 CSS px stage", () => {
+    expect(barCountForWidth(800, 1, "standard")).toBe(64);
+    expect(barCountForWidth(800, 1, "banded")).toBe(48);
+  });
+
+  it("scales with CSS width, not device pixels", () => {
+    expect(barCountForWidth(1600, 1, "standard")).toBe(128);
+    // Same CSS width at dpr 2 -> same count.
+    expect(barCountForWidth(3000, 2, "standard")).toBe(120);
+    expect(barCountForWidth(1600, 2, "banded")).toBe(48);
+  });
+
+  it("clamps at both ends so embeds stay legible and wide stages stay in budget", () => {
+    expect(barCountForWidth(300, 1, "standard")).toBe(36);
+    expect(barCountForWidth(4000, 1, "standard")).toBe(144);
+    expect(barCountForWidth(300, 1, "banded")).toBe(28);
+    expect(barCountForWidth(4000, 1, "banded")).toBe(96);
+  });
+});
+
+describe("renderSpectrogram axes (T-VIZ-99)", () => {
+  it("reserves a gutter + time band and draws low frequencies at the bottom", () => {
+    // Energy only in the lowest bins: after the orientation fix the new
+    // slice must paint at the BOTTOM of the plot, not the top.
+    const freq = new Uint8Array(1024);
+    freq.fill(255, 0, 40);
+    const rec = makeRecorder();
+    renderSpectrogram(1, W, H, makeModeCtx(rec.ctx, freq), makeState());
+
+    const gutterW = 48; // 48 * dpr at dpr 1
+    const bandH = 16;
+    const plotH = H - bandH;
+    const rects = rec.calls.filter((c) => c.kind === "fillRect").map((c) => c.args);
+    // Axis backings: gutter (full plot height) and time band (full width).
+    expect(rects).toContainEqual([0, 0, gutterW, plotH]);
+    expect(rects).toContainEqual([0, plotH, W, bandH]);
+    // New-slice strip clear at the right edge of the plot.
+    expect(rects).toContainEqual([W - 2, 0, 2, plotH]);
+    // Slice rows for low-bin energy land in the bottom rows only (the
+    // log mapping spreads the lowest 40 bins over the bottom ~half of
+    // the plot; nothing may paint in the top rows).
+    const sliceRows = rects.filter((a) => a[0] === W - 2 && a[3] === 1).map((a) => a[1]);
+    expect(sliceRows.length).toBeGreaterThan(0);
+    expect(Math.min(...sliceRows)).toBeGreaterThan(200);
   });
 });

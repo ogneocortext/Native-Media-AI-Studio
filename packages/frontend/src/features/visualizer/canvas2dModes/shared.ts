@@ -1,10 +1,31 @@
 /**
  * canvas2dModes/shared — see index.ts for the module map.
  */
-import { drawGlowSprite, sampleMappedBand } from "../canvas2dHelpers";
+import { clamp, drawGlowSprite, sampleMappedBand } from "../canvas2dHelpers";
 import type { BarModeContext, BarModeState } from "./types";
 
 export const PEAK_DECAY = 0.985;
+
+/**
+ * Width-adaptive bar count (T-VIZ-99) — the KB bar research doc's last
+ * open item ("fixed 64/48 counts regardless of canvas width"). On a wide
+ * stage 64 bars read as chunky Winamp-era columns; on a narrow stage they
+ * crowd. The count now scales with CSS width (`w` arrives in device px,
+ * so divide by `dpr`) at the pitch the fixed counts produced on an
+ * 800 CSS px stage — 12.5 px/bar for the standard family (64), 16.67
+ * px/bar for the banded family (48) — clamped so small embeds stay
+ * legible and very wide stages stay inside the fill budget the KB
+ * performance notes assume.
+ */
+export function barCountForWidth(
+  w: number,
+  dpr: number,
+  family: "standard" | "banded",
+): number {
+  const cssW = w / Math.max(1, dpr);
+  if (family === "banded") return clamp(Math.round(cssW / (50 / 3)), 28, 96);
+  return clamp(Math.round(cssW / 12.5), 36, 144);
+}
 
 /** Shared boosted-value computation used by every bar-style mode. */
 export function boostedValue(rawV: number, ctx: BarModeContext): number {
