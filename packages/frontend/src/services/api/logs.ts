@@ -155,9 +155,10 @@ export async function ingestLogsForAnalytics(params: {
 /**
  * Cleanup old log analytics data.
  *
- * When `level` is provided (e.g. "ERROR" or "CRITICAL"), only events at
- * that level are deleted, allowing targeted cleanup of error rows
- * without touching the rest of the store.
+ * When `level` is provided (e.g. "ERROR" or "CRITICAL"), ALL events at
+ * that level are deleted regardless of age and `keepDays` is ignored,
+ * allowing targeted cleanup of error rows without touching the rest of
+ * the store.
  */
 export async function cleanupLogAnalytics(
   keepDays = 30,

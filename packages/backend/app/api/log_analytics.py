@@ -171,14 +171,20 @@ def get_summary() -> dict:
 def cleanup_log_analytics(
     keep_days: int = Query(30, ge=1, le=365),
     level: str | None = Query(
-        None, description="Only delete events at this level (e.g. ERROR, CRITICAL)"
+        None,
+        description=(
+            "Delete ALL events at this level regardless of age "
+            "(e.g. ERROR, CRITICAL); keep_days is ignored when level is set"
+        ),
     ),
 ) -> dict:
     """Remove old log analytics rows.
 
-    When ``level`` is provided, only events at that level are deleted,
-    allowing targeted cleanup of error rows without touching the rest of
-    the store.
+    When ``level`` is provided, ALL events at that level are deleted
+    regardless of age and ``keep_days`` is ignored, allowing targeted
+    cleanup of error rows without touching the rest of the store. This
+    matches the Log Analytics page's "Cleanup Errors" confirmation,
+    which promises deleting all ERROR and CRITICAL events.
     """
     deleted = cleanup_old_log_events(keep_days=keep_days, level=level)
     return {"deleted": deleted, "keep_days": keep_days, "level": level}
