@@ -36,7 +36,7 @@
   "json_logs": false,
   "pii_redaction": true,
   "rotation": {
-    "max_bytes": 2097152,
+    "max_bytes": 10485760,
     "backup_count": 3
   },
   "retention_days": 7,
