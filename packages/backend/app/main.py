@@ -83,7 +83,7 @@ from .core.single_instance import (
 )
 from .core.tracing import setup_tracing
 from .diagnostics.health import health_monitor
-from .diagnostics.resources import resource_monitoring_loop
+from .diagnostics.resources import resource_monitor, resource_monitoring_loop
 from .queue.manager import queue_manager
 from .queue.processor import processor
 from .sse.handler import sse_manager
@@ -164,6 +164,12 @@ async def lifespan(app: FastAPI):
             return await queue_manager.get_jobs_by_status(JobStatus.QUEUED)
 
         vram_manager.set_queue_provider(_queued_jobs_for_vram)
+
+        # Same pattern, same reason: queue.manager used to import
+        # diagnostics.resources (deferred) for the low-RAM cleanup callback,
+        # closing queue.manager -> diagnostics.resources -> queue.manager.
+        # Inject the provider here instead.
+        queue_manager.set_ram_cleanup_provider(resource_monitor.cleanup_system_memory)
 
         # Same pattern, same reason: vram_manager used to import
         # `adapters.ollama` (four times, deferred) to read that adapter's
@@ -340,7 +346,6 @@ async def lifespan(app: FastAPI):
     # both expose shutdown() for exactly this and it was never called, so
     # repeated lifespan entries (tests, reloads) leaked the handle.
     try:
-        from .diagnostics.resources import resource_monitor
         from .services.vram_manager import vram_manager
 
         resource_monitor.shutdown()

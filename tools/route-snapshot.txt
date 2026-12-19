@@ -209,6 +209,7 @@ GET /api/media-library/items/{relative_path}/collections
 GET /api/media-library/items/{relative_path}/tags
 GET /api/media-library/tags
 GET /api/media-library/tags/{tag_id}/items
+GET /api/media-library/thumbnail/{relative_path}
 GET /api/media-library/trash
 GET /api/media/edit-analysis
 GET /api/media/loudness
@@ -231,6 +232,7 @@ GET /api/office/config
 GET /api/outputs
 GET /api/outputs/3d/thumbnail/{filename}
 GET /api/outputs/comfyui/{file_path}
+GET /api/outputs/duplicates/groups
 GET /api/outputs/nsfw
 GET /api/outputs/recent
 GET /api/outputs/{file_type}
@@ -378,6 +380,8 @@ POST /api/integrations/analyze-track-stream
 POST /api/integrations/atomic-chat/visualizer
 POST /api/integrations/audio/analyze
 POST /api/integrations/audio/analyze/job
+POST /api/integrations/comfyui/cancel/{prompt_id}
+POST /api/integrations/comfyui/loras/download
 POST /api/integrations/comfyui/run-times
 POST /api/integrations/comfyui/upload-audio
 POST /api/integrations/comfyui/upload-image
@@ -407,8 +411,8 @@ POST /api/integrations/vram/reload-ollama
 POST /api/integrations/vram/switch-backend-model
 POST /api/integrations/{service_name}/generate
 POST /api/integrations/{service_name}/generate-video
-POST /api/integrations/{service_name}/submit-video
 POST /api/integrations/{service_name}/job
+POST /api/integrations/{service_name}/submit-video
 POST /api/jobs/
 POST /api/jobs/clear-completed
 POST /api/jobs/clear-dead
@@ -471,7 +475,6 @@ POST /api/services/comfyui/bridge/link
 POST /api/services/comfyui/bridge/unlink
 POST /api/services/comfyui/bridge/workflows/{workflow_id}
 POST /api/services/comfyui/interrupt
-POST /api/integrations/comfyui/cancel/{prompt_id}
 POST /api/services/comfyui/restart
 POST /api/services/comfyui/start
 POST /api/services/comfyui/stop

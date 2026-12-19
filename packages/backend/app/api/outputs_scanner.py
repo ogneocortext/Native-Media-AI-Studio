@@ -26,9 +26,6 @@ from .outputs_models import OutputFile, get_file_type
 
 logger = logging.getLogger(__name__)
 
-# Sidecar extensions cleaned/renamed alongside a media file.
-_SIDECAR_IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")
-
 # Top-level dirs under output/ that are internal state, caches, QA
 # artifacts, or derivative assets — never library items. Anything else
 # under output/ is scanned recursively so generated media is visible no
@@ -73,42 +70,7 @@ _FRAME_SEQ_RE = re.compile(r"^(?:frame[_-]?|f)\d{3,6}$", re.IGNORECASE)
 _EXTRA_LISTED_EXTS = frozenset({".lrc", ".srt", ".vtt"})
 
 
-def _sidecar_candidates(full_path: Path) -> list[Path]:
-    """Sidecar candidates for a media file.
-
-    Covers the JSON sidecars (``file.ext.json`` + plain ``file.json``) and
-    image sidecars (``with_suffix`` + stem-based). Consolidates the three
-    hand-rolled variants previously in ``bulk_delete`` / ``delete_output`` /
-    ``rename_output`` (which also drifted: bulk_delete checked an extra
-    ``Path(str + ".json")`` form the others missed).
-    """
-    cands = [
-        full_path.with_suffix(full_path.suffix + ".json"),
-        full_path.with_suffix(".json"),
-        Path(str(full_path) + ".json"),
-    ]
-    for ext in _SIDECAR_IMAGE_EXTS:
-        cands.extend((full_path.with_suffix(ext), full_path.with_name(full_path.stem + ext)))
-    return cands
-
-
-def _sidecar_rename_pairs(full_path: Path, new_path: Path) -> list[tuple[Path, Path]]:
-    """(old, new) sidecar pairs for a rename.
-
-    Every candidate name starts with the old stem, so the new name swaps
-    in the new stem and keeps the remainder (``clip.mp4.json`` ->
-    ``clip2.mp4.json``).
-    """
-    pairs = []
-    old_stem, new_stem = full_path.stem, new_path.stem
-    for old_cand in _sidecar_candidates(full_path):
-        if not old_cand.name.startswith(old_stem):
-            continue
-        new_cand = new_path.with_name(new_stem + old_cand.name[len(old_stem) :])
-        pairs.append((old_cand, new_cand))
-    return pairs
-
-
+# =============================================================================
 # =============================================================================
 # In-memory cache for output directory listing
 # =============================================================================

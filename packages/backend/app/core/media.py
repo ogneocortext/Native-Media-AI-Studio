@@ -379,15 +379,51 @@ def _trash_file(relative_path: str) -> Path | None:
     return _join_under(_output_base() / "trash", relative_path)
 
 
-def _relocate(src: Path, dst: Path) -> None:
-    """Move ``src`` to ``dst`` with its sidecars; an existing ``dst`` goes.
+# Sidecar pairing is pure path manipulation (no API concerns), so it lives
+# in core. The API-layer outputs scanner imports these from here, which keeps
+# core free of api-layer imports and avoids a core -> api import cycle
+# (see check-import-cycles.py).
+_SIDECAR_IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")
 
-    Sidecar pairing reuses the outputs scanner's rename pairs (the single
-    source for which sidecars belong to a media file), imported lazily to
-    keep core free of api-layer imports at module load.
+
+def _sidecar_candidates(full_path: Path) -> list[Path]:
+    """Sidecar candidates for a media file.
+
+    Covers the JSON sidecars (``file.ext.json`` + plain ``file.json``) and
+    image sidecars (``with_suffix`` + stem-based). Consolidates the three
+    hand-rolled variants previously in ``bulk_delete`` / ``delete_output`` /
+    ``rename_output`` (which also drifted: bulk_delete checked an extra
+    ``Path(str + ".json")`` form the others missed).
     """
-    from ..api.outputs_scanner import _sidecar_rename_pairs
+    cands = [
+        full_path.with_suffix(full_path.suffix + ".json"),
+        full_path.with_suffix(".json"),
+        Path(str(full_path) + ".json"),
+    ]
+    for ext in _SIDECAR_IMAGE_EXTS:
+        cands.extend((full_path.with_suffix(ext), full_path.with_name(full_path.stem + ext)))
+    return cands
 
+
+def _sidecar_rename_pairs(full_path: Path, new_path: Path) -> list[tuple[Path, Path]]:
+    """(old, new) sidecar pairs for a rename.
+
+    Every candidate name starts with the old stem, so the new name swaps
+    in the new stem and keeps the remainder (``clip.mp4.json`` ->
+    ``clip2.mp4.json``).
+    """
+    pairs = []
+    old_stem, new_stem = full_path.stem, new_path.stem
+    for old_cand in _sidecar_candidates(full_path):
+        if not old_cand.name.startswith(old_stem):
+            continue
+        new_cand = new_path.with_name(new_stem + old_cand.name[len(old_stem) :])
+        pairs.append((old_cand, new_cand))
+    return pairs
+
+
+def _relocate(src: Path, dst: Path) -> None:
+    """Move ``src`` to ``dst`` with its sidecars; an existing ``dst`` goes."""
     pairs = [(src, dst)]
     pairs.extend((old, new) for old, new in _sidecar_rename_pairs(src, dst) if old != src)
     for old, new in pairs:
@@ -401,8 +437,6 @@ def _relocate(src: Path, dst: Path) -> None:
 
 def _delete_file_and_sidecars(full_path: Path) -> None:
     """Unlink a media file and its sidecars (best effort per sidecar)."""
-    from ..api.outputs_scanner import _sidecar_candidates
-
     for cand in [full_path, *_sidecar_candidates(full_path)]:
         try:
             if cand.exists() and cand.is_file():

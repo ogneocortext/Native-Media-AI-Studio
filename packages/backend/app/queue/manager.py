@@ -128,6 +128,11 @@ class QueueManager:
         # Instance attribute (not module global) so tests sharing the module
         # don't leak pause state between each other.
         self._queue_paused = False
+        # Provider for the low-RAM cleanup callback. Injected from the
+        # composition root (main.py) so queue.manager never imports
+        # diagnostics.resources (that closes the queue.manager ->
+        # diagnostics.resources -> queue.manager import cycle).
+        self._ram_cleanup_provider: Callable[[], Any] | None = None
         # Progress-lease table: job_id -> last sign of life (claim or any
         # update while RUNNING). In-memory on purpose: a persisted lease would
         # survive the crash it is meant to detect, letting a dead job look
@@ -136,6 +141,10 @@ class QueueManager:
         # owners; restart recovery stays purely age-based via started_at.
         self._last_progress_at: dict[str, datetime] = {}
         self._load_jobs()
+
+    def set_ram_cleanup_provider(self, provider: Callable[[], Any] | None) -> None:
+        """Inject the low-RAM cleanup callback from the composition root."""
+        self._ram_cleanup_provider = provider
 
     def _load_jobs(self):
         """Load persisted jobs from SQLite database."""
@@ -733,12 +742,16 @@ class QueueManager:
 
             mem = psutil.virtual_memory()
             if mem.percent >= 90:
-                from ..diagnostics.resources import resource_monitor
-
-                cleanup = await resource_monitor.cleanup_system_memory()
-                logger.warning(
-                    f"System RAM {mem.percent:.1f}% before enqueue, cleanup: {cleanup['actions']}"
-                )
+                if self._ram_cleanup_provider is not None:
+                    cleanup = await self._ram_cleanup_provider()
+                    logger.warning(
+                        f"System RAM {mem.percent:.1f}% before enqueue, cleanup: {cleanup['actions']}"
+                    )
+                else:
+                    logger.debug(
+                        "System RAM %.1f%% before enqueue, no cleanup provider wired",
+                        mem.percent,
+                    )
                 mem2 = psutil.virtual_memory()
                 if mem2.percent >= 92:
                     logger.warning(

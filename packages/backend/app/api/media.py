@@ -308,7 +308,8 @@ def _write_cached_edit_analysis(target: Path, threshold: float, analysis: dict) 
     """Merge-write the analysis into the media sidecar JSON."""
     import json as _json
 
-    from .outputs_scanner import _sidecar_candidates, load_sidecar_metadata
+    from ..core.media import _sidecar_candidates
+    from .outputs_scanner import load_sidecar_metadata
 
     sidecar_path = next(
         (c for c in _sidecar_candidates(target) if c.exists()),

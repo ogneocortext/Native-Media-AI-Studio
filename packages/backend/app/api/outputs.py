@@ -10,6 +10,7 @@ This module re-exports the public API surface for backward compatibility.
 New code should import directly from the focused modules.
 """
 
+from ..core.media import _sidecar_candidates, _sidecar_rename_pairs
 from .outputs_endpoints import router
 from .outputs_models import (
     BulkDeleteRequest,
@@ -21,8 +22,6 @@ from .outputs_models import (
 from .outputs_scanner import (
     _invalidate_cache,
     _scan_with_cache,
-    _sidecar_candidates,
-    _sidecar_rename_pairs,
     load_sidecar_metadata,
 )
 

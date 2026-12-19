@@ -22,6 +22,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
 
 from ..core.config import config
+from ..core.media import _sidecar_candidates, _sidecar_rename_pairs
 from ..core.nsfw import flagged_paths, gate_enabled, set_flagged
 from ..core.paths import comfyui_output_dir, is_within, resolve_within, sanitize_filename
 from ..sse.handler import sse_manager
@@ -39,8 +40,6 @@ from .outputs_scanner import (
     _iter_media_files,
     _run_subprocess_thread,
     _scan_with_cache,
-    _sidecar_candidates,
-    _sidecar_rename_pairs,
     extract_video_thumbnail,
     load_sidecar_metadata,
     visible_outputs,
