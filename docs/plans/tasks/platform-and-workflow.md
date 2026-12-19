@@ -4203,3 +4203,11 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/frontend/src/features/image-generation/ImageGeneration.tsx, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** on /create/image the Preview card is one screen tall, pinned beside the form while scrolling; with an empty prompt and existing history it shows the newest finished image; with no history it shows the "No image generated" empty state in view, not buried in a stretched panel.
 - **Last session:** Maya, 2026-12-19 — verification: `tools/check-all.py --changed` all checks passed on the page file; frontend `tsc -b` clean apart from the two known pre-existing error families (RoomCanvas postprocessing, vite.config babel plugin). Live visual check rides on the owner's next pull + reload (his dev server hot-reloads the file on save).
+
+### T-PLT-220 — Image Generation: Recent Generations showed no pictures
+- **Status:** done
+- **Goal:** owner, 2026-12-19, same grading pass as T-PLT-219: Recent Generations is five text-only cards with truncated prompts — "it reads as a server log, not a gallery," and a generation that took 702 s cannot even be viewed from its own history. The data was never missing: every history entry already carries `outputPath` and `createdAt` (useGeneration), the card just never rendered them.
+- **What changed:** each history card with an output now leads with a lazy-loaded thumbnail (h-40, object-cover) that opens the full image in a new tab, using the same /output/images URL shape and raw-path fallback the Preview result uses. The metadata line gains the entry's date/time. Cards without an output (failed or still running) render exactly as before.
+- **Files:** packages/frontend/src/features/image-generation/ImageGeneration.tsx, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Acceptance:** completed entries in Recent Generations show their picture at a glance and open full-size on click; failed entries still show their error text and no broken-image tile.
+- **Last session:** Maya, 2026-12-19 — verification: `tools/check-all.py --changed` all checks passed; frontend `tsc -b` reports no ImageGeneration errors (only the two known pre-existing families elsewhere). Live visual check rides on the owner's next pull + reload.

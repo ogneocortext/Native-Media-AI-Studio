@@ -1851,6 +1851,25 @@ export function ImageGeneration() {
                 key={entry.id}
                 className="rounded-lg border border-border bg-surface p-3"
               >
+                {entry.outputPath && (
+                  <a
+                    href={`/output/images/${entry.outputPath.split(/[/\\]/).pop()}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block mb-2"
+                    title="Open full image"
+                  >
+                    <img
+                      src={`/output/images/${entry.outputPath.split(/[/\\]/).pop()}`}
+                      alt={entry.prompt}
+                      loading="lazy"
+                      className="w-full h-40 object-cover rounded-md border border-border bg-background"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = entry.outputPath ?? "";
+                      }}
+                    />
+                  </a>
+                )}
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-medium truncate max-w-[60%]">{entry.prompt}</span>
                   <StatusBadge status={entry.status} />
@@ -1865,6 +1884,8 @@ export function ImageGeneration() {
                       <span>{entry.durationSeconds.toFixed(0)}s</span>
                     </>
                   )}
+                  <span>·</span>
+                  <span>{new Date(entry.createdAt).toLocaleString()}</span>
                 </div>
                 {entry.outputPath && (
                   <div className="flex gap-2">
