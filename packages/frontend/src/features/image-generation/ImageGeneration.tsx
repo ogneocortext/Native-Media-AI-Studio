@@ -946,6 +946,13 @@ export function ImageGeneration() {
       (p.settings.clipSkip ?? 1) === options.clipSkip,
   )?.id;
 
+  // The most recent finished generation, so the Preview panel can show it
+  // after a reload (when `result` is empty) instead of falling back to the
+  // empty state while Recent Generations below holds the actual pictures.
+  const latestCompleted = generation.history.find(
+    (e) => e.type === "image" && e.status === "completed" && e.outputPath,
+  );
+
   const handleReset = useCallback(() => {
     setOptions(defaultOptions);
     setResult(null);
@@ -1658,11 +1665,14 @@ export function ImageGeneration() {
           </div>
         </div>
 
-        {/* Preview */}
-        <div>
+        {/* Preview — sticky at natural height: as a plain grid child the
+            card stretched to the full form height (h-full), which buried
+            its content at the top of a multi-screen panel and read as an
+            empty void (T-PLT-219). */}
+        <div className="self-start md:sticky md:top-6">
           <Card
             title={generation.isGenerating ? "Live Preview" : "Preview"}
-            className="h-full min-h-[300px] sm:min-h-[500px]"
+            className="min-h-[300px] sm:min-h-[500px]"
             glow={!!result || generation.isGenerating}
           >
             {generation.isGenerating && livePreviewUrl ? (
@@ -1748,6 +1758,53 @@ export function ImageGeneration() {
                   >
                     <RefreshCw size={14} />
                     Regenerate
+                  </button>
+                </div>
+              </div>
+            ) : latestCompleted?.outputPath ? (
+              <div className="space-y-4 animate-fade-in">
+                <div className="aspect-square bg-background rounded-lg overflow-hidden border border-border">
+                  <img
+                    src={`/output/images/${latestCompleted.outputPath.split(/[/\\]/).pop()}`}
+                    alt="Latest generation"
+                    className="w-full h-full object-contain"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = latestCompleted.outputPath ?? "";
+                    }}
+                  />
+                </div>
+                <p className="text-sm text-muted truncate" title={latestCompleted.prompt}>
+                  {latestCompleted.prompt}
+                </p>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted">
+                    {latestCompleted.model.split(".")[0]} ·{" "}
+                    {new Date(latestCompleted.createdAt).toLocaleString()}
+                  </span>
+                  <StatusBadge status="completed" />
+                </div>
+                <div className="flex gap-2">
+                  <a
+                    href={`/output/images/${latestCompleted.outputPath.split(/[/\\]/).pop()}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-sm btn-secondary flex-1 flex items-center justify-center gap-1"
+                  >
+                    <Download size={14} />
+                    Open
+                  </a>
+                  <button
+                    className="btn btn-sm btn-ghost flex-1 flex items-center justify-center gap-1"
+                    onClick={() => {
+                      setOptions((prev) => ({
+                        ...prev,
+                        prompt: latestCompleted.prompt,
+                        model: latestCompleted.model,
+                      }));
+                    }}
+                  >
+                    <RefreshCw size={14} />
+                    Re-run
                   </button>
                 </div>
               </div>
