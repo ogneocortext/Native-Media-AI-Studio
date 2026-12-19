@@ -200,9 +200,11 @@ class HealthMonitor:
         self._offline_cache: dict[str, dict[str, Any]] = {}
         self._offline_cache_ttl: float = 30.0  # seconds
 
-        # Per-adapter timeouts - reduced defaults
-        self.default_timeout: float = 5.0  # Reduced from 8.0
-        self.comfyui_timeout: float = 8.0  # Reduced from 15.0
+        # Per-adapter timeouts - reduced defaults so /api/health returns
+        # quickly when an adapter is down instead of hanging and causing
+        # Vite proxy 502s (measured: 8s Ollama + 10s ComfyUI retries).
+        self.default_timeout: float = 3.0  # Was 5.0
+        self.comfyui_timeout: float = 5.0  # Was 8.0
         self.short_timeout: float = 2.0  # For offline services
 
     async def get_system_health(self) -> dict[str, Any]:
@@ -438,7 +440,7 @@ class HealthMonitor:
         try:
             check_results = await asyncio.wait_for(
                 asyncio.gather(*tasks, return_exceptions=True),
-                timeout=10.0,  # Global timeout for all adapter checks
+                timeout=6.0,  # Global timeout for all adapter checks (was 10.0)
             )
         except TimeoutError:
             # If global timeout fires, mark all as offline

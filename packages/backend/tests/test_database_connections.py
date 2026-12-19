@@ -164,6 +164,42 @@ def test_cleanup_old_log_events_commits_when_it_owns_the_connection(tmp_path, mo
     assert database.get_log_analytics_last_cleanup() != before_marker
 
 
+def test_cleanup_old_log_events_deletes_only_specified_level(tmp_path, monkeypatch):
+    """cleanup_old_log_events(level=...) deletes only events at that level,
+    regardless of age, leaving other levels untouched."""
+    database, db_file = _fresh_db(tmp_path, monkeypatch)
+    with database.get_db() as conn:
+        conn.execute(
+            "INSERT INTO log_events (ts_iso, ts_ms, level, logger, message, source) "
+            "VALUES ('2026-12-18 00:00:00', 1734508800000, 'ERROR', 'test', 'error one', 'test')"
+        )
+        conn.execute(
+            "INSERT INTO log_events (ts_iso, ts_ms, level, logger, message, source) "
+            "VALUES ('2026-12-18 00:00:00', 1734508800000, 'CRITICAL', 'test', 'critical one', 'test')"
+        )
+        conn.execute(
+            "INSERT INTO log_events (ts_iso, ts_ms, level, logger, message, source) "
+            "VALUES ('2026-12-18 00:00:00', 1734508800000, 'INFO', 'test', 'info one', 'test')"
+        )
+
+    # Cleanup only ERROR level
+    assert database.cleanup_old_log_events(keep_days=30, level="ERROR") == 1
+    with database.get_db() as conn:
+        levels = [r[0] for r in conn.execute("SELECT level FROM log_events ORDER BY level")]
+        assert levels == ["CRITICAL", "INFO"]
+
+    # Cleanup only CRITICAL level
+    assert database.cleanup_old_log_events(keep_days=30, level="CRITICAL") == 1
+    with database.get_db() as conn:
+        levels = [r[0] for r in conn.execute("SELECT level FROM log_events ORDER BY level")]
+        assert levels == ["INFO"]
+
+    # INFO still there; age-based cleanup (no level) still works for old rows
+    assert database.cleanup_old_log_events(keep_days=30, level="INFO") == 1
+    with database.get_db() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM log_events").fetchone()[0] == 0
+
+
 def test_init_db_enables_wal(tmp_path, monkeypatch):
     """WAL is a persistent property; init_db must establish it exactly once."""
     database, db_file = _fresh_db(tmp_path, monkeypatch)

@@ -300,8 +300,8 @@ class ResourceMonitor:
                 resource_type=warning["type"],
                 level=warning["level"],
                 message=warning["message"],
-                current_value=warning["current_value"],
-                threshold=warning["threshold"],
+                current_value=warning.get("current_value", 0.0),
+                threshold=warning.get("threshold", 0.0),
                 unit=warning.get("unit", "percent"),
                 details=warning.get("details"),
             )
@@ -1231,11 +1231,15 @@ class ResourceMonitor:
 
         oom_prevention = await vram_manager.check_and_prevent_oom()
         if oom_prevention:
+            vram_percent = oom_prevention.get("vram_percent", 0)
             warnings.append(
                 {
-                    "type": "vram",
-                    "level": "critical",
+                    "type": ResourceType.VRAM,
+                    "level": WarningLevel.CRITICAL,
                     "message": f"VRAM OOM prevention triggered: {oom_prevention['action']}",
+                    "current_value": vram_percent,
+                    "threshold": self.thresholds.vram_critical,
+                    "unit": "percent",
                     "action": oom_prevention,
                 }
             )

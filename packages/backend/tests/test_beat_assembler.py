@@ -8,6 +8,10 @@ it is a no-op.
 
 from __future__ import annotations
 
+import shutil
+import subprocess
+from pathlib import Path
+
 import pytest
 
 from app.services.beat_assembler import (
@@ -117,6 +121,16 @@ def test_xfade_half_shorter_neighbour():
     # Never longer than half the shorter shot.
     assert _clamp_xfade_duration(0.9, 1.0, 10.0) == pytest.approx(0.5)
     assert _clamp_xfade_duration(0.9, 0.6, 10.0) == pytest.approx(0.3)
+
+
+def test_xfade_never_zero_with_zero_duration_neighbour():
+    from app.services.beat_assembler import _clamp_xfade_duration
+
+    # A neighbour with duration 0 would clamp the transition to 0,
+    # which ffmpeg rejects (duration=0 is invalid); the default is used.
+    assert _clamp_xfade_duration(0.5, 0.0, 10.0) == pytest.approx(0.5)
+    assert _clamp_xfade_duration(0.5, 10.0, 0.0) == pytest.approx(0.5)
+    assert _clamp_xfade_duration(0.5, 0.0, 0.0) == pytest.approx(0.5)
 
 
 def test_join_transition_resolution():
@@ -356,3 +370,231 @@ async def test_all_cut_concat_fallback_subprocess_path(tmp_path, monkeypatch):
     )
     assert result["success"] is True, result.get("error")
     assert out.exists() and out.stat().st_size > 0
+
+
+def test_transition_cmd_uses_probed_durations_not_planned(tmp_path, monkeypatch):
+    """_build_transition_cmd must use actual probed clip durations for
+    xfade offset math, falling back to planned durations only when probing
+    fails (returns 0). This prevents ffmpeg "bad offset" errors when clips
+    render shorter than their manifest durations (e.g. after beat-snapping
+    trims a clip).
+    """
+    from app.services import beat_assembler as ba
+
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        pytest.skip("ffprobe not available")
+
+    # Create two real 3-second clips
+    clips = []
+    for i, color in enumerate(("red", "blue")):
+        p = tmp_path / f"dur{i}.mp4"
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-v",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                f"color=c={color}:s=64x64:r=24:d=3.0",
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                str(p),
+            ],
+            check=True,
+            capture_output=True,
+        )
+        clips.append(p)
+
+    manifest = [
+        {"output_path": str(clips[0]), "duration_seconds": 10.0, "transition": "xfade"},
+        {"output_path": str(clips[1]), "duration_seconds": 10.0},
+    ]
+
+    # Probe returns actual 3.0s (not planned 10.0s).
+    monkeypatch.setattr(ba, "_probe_duration", lambda p: 3.0)
+
+    cmd = ba._build_transition_cmd(
+        "ffmpeg", clips, manifest, ["xfade"], 0.5, None, tmp_path / "out.mp4"
+    )
+
+    fc_idx = cmd.index("-filter_complex")
+    filter_complex = cmd[fc_idx + 1]
+    # offset = max(0, 3.0 - 0.5) = 2.5 -- uses ACTUAL duration, not planned 10.0
+    assert "offset=2.500" in filter_complex, (
+        f"Expected offset=2.500 (actual 3.0s - 0.5s xfade), got: {filter_complex}"
+    )
+
+
+def test_transition_cmd_falls_back_to_planned_when_probe_fails(tmp_path, monkeypatch):
+    """When _probe_duration returns 0 (probe failed), fall back to planned
+    manifest durations so offset math still works."""
+    from app.services import beat_assembler as ba
+
+    clips = [
+        tmp_path / "missing1.mp4",  # doesn't exist -> probe returns 0
+        tmp_path / "missing2.mp4",  # doesn't exist -> probe returns 0
+    ]
+
+    manifest = [
+        {"output_path": str(clips[0]), "duration_seconds": 10.0, "transition": "xfade"},
+        {"output_path": str(clips[1]), "duration_seconds": 10.0},
+    ]
+
+    # Probe returns 0 (clip unreadable) -> fall back to planned 10.0s
+    monkeypatch.setattr(ba, "_probe_duration", lambda p: 0.0)
+
+    cmd = ba._build_transition_cmd(
+        "ffmpeg", clips, manifest, ["xfade"], 0.5, None, tmp_path / "out.mp4"
+    )
+
+    fc_idx = cmd.index("-filter_complex")
+    filter_complex = cmd[fc_idx + 1]
+    # offset = max(0, 10.0 - 0.5) = 9.5 -- falls back to PLANNED duration
+    assert "offset=9.500" in filter_complex, (
+        f"Expected offset=9.500 (planned 10.0s - 0.5s xfade), got: {filter_complex}"
+    )
+
+
+# ---------------------------------------------------------------------------
+# Short-shot guard regression: multiple boundaries (T-VID-55)
+# ---------------------------------------------------------------------------
+
+
+def test_short_shot_guard_multi_boundary_picks_best_revert():
+    """With 3 shots, snapping both boundaries gives segments [0.5, 0.5, 0.2]
+    (min 0.2 < 0.5, unsafe). Reverting boundary 1 gives [0.5, 0.3, 0.4]
+    (min 0.3 > 0.2, better). The guard must adopt the revert with the best
+    minimum segment.
+    Regression for the bug where edges used snapped_bounds instead of trial.
+    """
+    # Grid every 0.5 s. Three shots: 0.4, 0.4, 0.4.
+    # Boundaries at 0.4 and 0.8. Nearest beats: 0.5 and 1.0.
+    # Snapped: [0.5, 1.0] -> segments [0.5, 0.5, 0.2] min=0.2 (unsafe)
+    # Revert boundary 0: [0.4, 1.0] -> segments [0.4, 0.6, 0.2] min=0.2 (no better)
+    # Revert boundary 1: [0.5, 0.8] -> segments [0.5, 0.3, 0.4] min=0.3 (better!)
+    beats = [0.5 * i for i in range(20)]
+    out = snap_shot_boundaries(_manifest(0.4, 0.4, 0.4), beats, None)
+    snaps = [s["grid_snap"] for s in out if "grid_snap" in s]
+    assert len(snaps) == 2
+    # Boundary 0 stays snapped at 0.5, boundary 1 reverted to 0.8.
+    assert snaps[0]["snapped"] == pytest.approx(0.5)
+    assert snaps[1]["snapped"] == pytest.approx(0.8)
+    # Final durations [0.5, 0.3, 0.4] — min 0.3, better than 0.2 collapse.
+    durs = [s["duration_seconds"] for s in out]
+    assert durs == [pytest.approx(0.5), pytest.approx(0.3), pytest.approx(0.4)]
+
+
+def test_short_shot_guard_already_safe_no_revert():
+    """If snapped bounds are already safe (all segments >= min_shot),
+    the guard must not revert anything."""
+    beats = [0.5 * i for i in range(20)]
+    out = snap_shot_boundaries(_manifest(0.6, 0.6), beats, None)
+    snaps = [s["grid_snap"] for s in out if "grid_snap" in s]
+    assert len(snaps) == 1
+    # 0.6 -> 0.5 (0.1 away, ok): shots [0.5, 0.7] both >= 0.5 -> safe, keep snapped
+    assert snaps[0]["snapped"] == pytest.approx(0.5)
+
+
+# ---------------------------------------------------------------------------
+# External audio path (T-VID-56 regression)
+# ---------------------------------------------------------------------------
+
+
+def test_build_transition_cmd_external_audio_mapped_directly(tmp_path, monkeypatch):
+    """When audio_path is supplied, the audio stream must be mapped
+    directly (input index n:a), not built into a bogus acrossfade chain
+    that skips clip 0's audio and indexes wrong streams."""
+    from app.services import beat_assembler as ba
+
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        pytest.skip("ffprobe not available")
+
+    clips = []
+    for i, color in enumerate(("red", "blue")):
+        p = tmp_path / f"aud{i}.mp4"
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-v",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                f"color=c={color}:s=64x64:r=24:d=3.0",
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                "-an",
+                str(p),
+            ],
+            check=True,
+            capture_output=True,
+        )
+        clips.append(p)
+
+    audio_path = tmp_path / "soundtrack.mp3"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=220:duration=6.0",
+            "-c:a",
+            "mp3",
+            str(audio_path),
+        ],
+        check=True,
+        capture_output=True,
+    )
+
+    manifest = [
+        {"output_path": str(clips[0]), "duration_seconds": 3.0, "transition": "xfade"},
+        {"output_path": str(clips[1]), "duration_seconds": 3.0},
+    ]
+
+    # Monkeypatch probe to return actual durations.
+    monkeypatch.setattr(ba, "_probe_duration", lambda p: 3.0)
+
+    cmd = ba._build_transition_cmd(
+        "ffmpeg", clips, manifest, ["xfade"], 0.5, str(audio_path), tmp_path / "out.mp4"
+    )
+
+    # The audio map should reference the external audio input (index 2 = n).
+    # There should be NO acrossfade filter parts when external audio is used.
+    fc_idx = cmd.index("-filter_complex")
+    filter_complex = cmd[fc_idx + 1]
+    assert "acrossfade" not in filter_complex, (
+        f"External audio path must not use acrossfade: {filter_complex}"
+    )
+    # -map [2:a] for the external audio stream (appears after the video -map).
+    assert "[2:a]" in cmd, f"Expected audio map [2:a] for external audio in cmd: {cmd}"
+
+
+def test_probe_duration_cache_repeated_call():
+    """_probe_duration should cache results keyed by resolved path."""
+    from app.services import beat_assembler as ba
+
+    # Clear the cache.
+    ba._PROBE_CACHE.clear()
+
+    p = Path("/nonexistent/clip.mp4")
+    # First call probes (ffprobe not found -> 0.0) and caches.
+    d1 = ba._probe_duration(p)
+    assert d1 == 0.0
+    # Second call should hit the cache.
+    d2 = ba._probe_duration(p)
+    assert d2 == 0.0
+    # The cache should have an entry.
+    assert str(p.resolve()) in ba._PROBE_CACHE

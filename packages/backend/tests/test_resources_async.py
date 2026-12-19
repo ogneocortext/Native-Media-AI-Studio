@@ -624,3 +624,33 @@ async def test_disk_critical_escalation_breaks_the_cap_once(tmp_path):
 
     assert len(emitted) == 2, f"expected warning + one critical breakthrough, got {len(emitted)}"
     assert emitted[1].level == "critical"
+
+
+@pytest.mark.asyncio
+async def test_check_all_oom_prevention_warning_satisfies_emit_contract():
+    """The VRAM OOM-prevention warning must carry the keys every other
+    warning carries (current_value/threshold), or _emit_warning raises
+    KeyError and the monitoring loop logs 'Error in resource
+    monitoring loop: current_value'."""
+    from unittest.mock import AsyncMock
+
+    monitor = ResourceMonitor()
+    for name in ("check_memory", "check_disk", "check_vram"):
+        setattr(monitor, name, AsyncMock(return_value=None))
+
+    oom = {
+        "action": "emergency_offload",
+        "vram_percent": 95.0,
+        "success": True,
+    }
+
+    with patch("app.services.vram_manager.vram_manager") as mock_vram:
+        mock_vram.check_and_prevent_oom = AsyncMock(return_value=oom)
+        warnings = await monitor.check_all()
+
+    oom_warnings = [w for w in warnings if w.get("type") == "vram"]
+    assert len(oom_warnings) == 1
+    w = oom_warnings[0]
+    assert w["current_value"] == 95.0
+    assert "threshold" in w
+    assert w["level"] == "critical"

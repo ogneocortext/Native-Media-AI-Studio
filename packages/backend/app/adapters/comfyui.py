@@ -197,11 +197,11 @@ class ComfyUIAdapter(
         """Check if ComfyUI is available
 
         Retries on transient failures (network errors, timeouts) for up to
-        10 seconds total. ComfyUI may be temporarily busy processing a
+        6 seconds total. ComfyUI may be temporarily busy processing a
         large queue, during which /system_stats can time out. Retrying
         avoids flaky health results under load.
         """
-        deadline = time.monotonic() + 10.0
+        deadline = time.monotonic() + 6.0
         while True:
             try:
                 result = await self._health_check_attempt()

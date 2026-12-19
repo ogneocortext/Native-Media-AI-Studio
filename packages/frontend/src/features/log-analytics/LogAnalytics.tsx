@@ -91,6 +91,7 @@ export function LogAnalytics() {
   const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [cleanupConfirm, setCleanupConfirm] = useState(false);
+  const [cleanupTarget, setCleanupTarget] = useState<"all" | "errors">("all");
 
   const refreshAll = useCallback(async () => {
     // Fetch each endpoint independently so one failure doesn't wipe out
@@ -183,14 +184,23 @@ export function LogAnalytics() {
     }
   };
 
-  const handleCleanup = () => {
+  const handleCleanup = (target: "all" | "errors") => {
+    setCleanupTarget(target);
     setCleanupConfirm(true);
   };
 
   const handleCleanupConfirmed = async () => {
     try {
-      const result = await cleanupLogAnalytics(30);
-      setIngestResult(`Cleaned up ${result.deleted} old events`);
+      if (cleanupTarget === "errors") {
+        const deletedErr = await cleanupLogAnalytics(30, "ERROR");
+        const deletedCrit = await cleanupLogAnalytics(30, "CRITICAL");
+        setIngestResult(
+          `Cleaned up ${deletedErr.deleted} ERROR and ${deletedCrit.deleted} CRITICAL events`
+        );
+      } else {
+        const result = await cleanupLogAnalytics(30);
+        setIngestResult(`Cleaned up ${result.deleted} old events`);
+      }
       await refreshAll();
     } catch (e) {
       setIngestResult(`Cleanup failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -256,9 +266,13 @@ export function LogAnalytics() {
             {ingesting ? <RefreshCw size={14} className="animate-spin" /> : <Activity size={14} />}
             {ingesting ? "Ingesting..." : "Ingest Logs"}
           </button>
-          <button className="btn btn-sm btn-ghost" onClick={() => void handleCleanup()}>
+          <button className="btn btn-sm btn-ghost" onClick={() => void handleCleanup("all")}>
             <Trash2 size={14} />
             Cleanup
+          </button>
+          <button className="btn btn-sm btn-ghost" onClick={() => void handleCleanup("errors")}>
+            <AlertCircle size={14} className="text-error-text" />
+            Cleanup Errors
           </button>
           <button className="btn btn-sm btn-ghost" onClick={() => void refreshAll()}>
             <RefreshCw size={14} />
@@ -390,9 +404,13 @@ export function LogAnalytics() {
           {ingesting ? <RefreshCw size={14} className="animate-spin" /> : <Activity size={14} />}
           {ingesting ? "Ingesting..." : "Ingest Logs"}
         </button>
-        <button className="btn btn-sm btn-ghost" onClick={() => void handleCleanup()}>
+        <button className="btn btn-sm btn-ghost" onClick={() => void handleCleanup("all")}>
           <Trash2 size={14} />
           Cleanup
+        </button>
+        <button className="btn btn-sm btn-ghost" onClick={() => void handleCleanup("errors")}>
+          <AlertCircle size={14} className="text-error-text" />
+          Cleanup Errors
         </button>
         <button className="btn btn-sm btn-ghost" onClick={() => void refreshAll()}>
           <RefreshCw size={14} />
@@ -724,8 +742,16 @@ export function LogAnalytics() {
 
         {cleanupConfirm && (
           <ConfirmDialog
-            title="Clean up old log data"
-            description="Delete log analytics data older than 30 days? This cannot be undone."
+            title={
+              cleanupTarget === "errors"
+                ? "Clean up error events"
+                : "Clean up old log data"
+            }
+            description={
+              cleanupTarget === "errors"
+                ? "Delete all ERROR and CRITICAL log analytics events. This cannot be undone."
+                : "Delete log analytics data older than 30 days? This cannot be undone."
+            }
             onConfirm={() => void handleCleanupConfirmed()}
             onCancel={() => setCleanupConfirm(false)}
             confirmLabel="Delete"

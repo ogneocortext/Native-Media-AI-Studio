@@ -193,14 +193,14 @@ Generate 3-8 scenes based on the input theme or concept."""
 
         Returns True on first successful /api/tags call, False otherwise.
         Retries on transient failures (network errors, HTTP 5xx) for up to
-        8 seconds total. Ollama can briefly hiccup under load; the caller
+        4 seconds total. Ollama can briefly hiccup under load; the caller
         should not rely on health_check to wait for Ollama to recover from a
         cold start (~52 s); it is a point-in-time check, not a wait-for-ready.
 
         HTTP 4xx responses are not retried — they indicate a real problem,
         not temporary overload.
         """
-        deadline = time.monotonic() + 8.0
+        deadline = time.monotonic() + 4.0
         while True:
             try:
                 result = await self._health_check_attempt()

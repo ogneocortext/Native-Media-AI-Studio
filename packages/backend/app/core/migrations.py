@@ -1068,14 +1068,14 @@ def _migrate_v34(conn: sqlite3.Connection):
     a long or unresponsive generation is aborted instead of running forever.
 
     Idempotent: re-running against a database that already has the columns is a
-    no-op.
+    no-op. Uses PRAGMA table_info to check column existence so it works
+    even if the schema version was advanced without the columns being added
+    (e.g. a pre-migrated DB copy).
     """
+    existing = {row[1] for row in conn.execute("PRAGMA table_info(jobs)").fetchall()}
     for column, decl in (("cutoff_seconds", "INTEGER"), ("cutoff_at", "TEXT")):
-        try:
+        if column not in existing:
             conn.execute(f"ALTER TABLE jobs ADD COLUMN {column} {decl}")
-        except sqlite3.OperationalError:
-            # Column already exists - idempotent no-op.
-            pass
 
 
 def _migrate_v35(conn: sqlite3.Connection):

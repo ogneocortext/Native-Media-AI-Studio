@@ -154,12 +154,19 @@ export async function ingestLogsForAnalytics(params: {
 
 /**
  * Cleanup old log analytics data.
+ *
+ * When `level` is provided (e.g. "ERROR" or "CRITICAL"), only events at
+ * that level are deleted, allowing targeted cleanup of error rows
+ * without touching the rest of the store.
  */
 export async function cleanupLogAnalytics(
   keepDays = 30,
-): Promise<{ deleted: number; keep_days: number }> {
-  return postJson<{ deleted: number; keep_days: number }>(
-    `${BASE}/analytics/cleanup?keep_days=${keepDays}`,
+  level?: string,
+): Promise<{ deleted: number; keep_days: number; level?: string }> {
+  const url = new URL(`${BASE}/analytics/cleanup?keep_days=${keepDays}`);
+  if (level) url.searchParams.set("level", level);
+  return postJson<{ deleted: number; keep_days: number; level?: string }>(
+    url.toString(),
     {},
     { timeout: 30000 },
   );

@@ -385,21 +385,39 @@ def get_log_analytics_sources(limit: int = 20) -> list[dict[str, Any]]:
         return [{"source": r["source"], "count": r["cnt"]} for r in rows]
 
 
-def cleanup_old_log_events(keep_days: int = 30, conn: sqlite3.Connection | None = None) -> int:
-    """Delete log events older than keep_days. Returns deleted count."""
+def cleanup_old_log_events(
+    keep_days: int = 30, level: str | None = None, conn: sqlite3.Connection | None = None
+) -> int:
+    """Delete log events older than keep_days. Returns deleted count.
+
+    When ``level`` is provided (e.g. ``"ERROR"`` or ``"CRITICAL"``), all
+    events at that level are deleted regardless of age, allowing targeted
+    cleanup of error rows without touching the rest of the store. When
+    ``level`` is not provided, only events older than ``keep_days`` are
+    deleted (existing behavior).
+    """
     if conn is not None:
-        return _cleanup_old_log_events_with_conn(conn, keep_days)
+        return _cleanup_old_log_events_with_conn(conn, keep_days, level)
 
     with get_db() as conn:
-        return _cleanup_old_log_events_with_conn(conn, keep_days)
+        return _cleanup_old_log_events_with_conn(conn, keep_days, level)
 
 
-def _cleanup_old_log_events_with_conn(conn: sqlite3.Connection, keep_days: int) -> int:
+def _cleanup_old_log_events_with_conn(
+    conn: sqlite3.Connection, keep_days: int, level: str | None = None
+) -> int:
     """Core cleanup logic using an already-open connection."""
-    cursor = conn.execute(
-        "DELETE FROM log_events WHERE ts_ms < ?",
-        (int(_time.time() - keep_days * 86400) * 1000,),
-    )
+    if level:
+        cursor = conn.execute(
+            "DELETE FROM log_events WHERE level = ?",
+            (level,),
+        )
+    else:
+        cutoff_ms = int(_time.time() - keep_days * 86400) * 1000
+        cursor = conn.execute(
+            "DELETE FROM log_events WHERE ts_ms < ?",
+            (cutoff_ms,),
+        )
     deleted = cursor.rowcount
     ts_iso = datetime.now().isoformat()
     set_log_analytics_last_cleanup(ts_iso, conn=conn)

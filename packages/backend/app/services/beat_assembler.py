@@ -154,16 +154,26 @@ def snap_shot_boundaries(
             # Half-beat cap: ignore a grid point that is too far away.
             snapped_bounds.append(cand if abs(cand - b) <= max_shift else b)
 
-    # Short-shot guard: if snapping a boundary collapses a neighbour below
-    # min_shot, revert that boundary to its original position.
+    # Short-shot guard: if snapping collapses a shot below min_shot,
+    # revert the offending boundary to its original position. First check
+    # whether the snapped set is already safe; only then try reverting
+    # boundaries one at a time, adopting the revert with the best
+    # (largest) minimum segment.
     total = sum(durations)
-    for i in range(len(snapped_bounds)):
-        trial = snapped_bounds.copy()
-        trial[i] = orig_bounds[i]
-        edges = [0.0, *snapped_bounds, total]
-        if _min_segment(edges) >= min_shot:
-            break  # current snapped set is already safe
-        snapped_bounds = trial
+    edges = [0.0, *snapped_bounds, total]
+    snapped_min = _min_segment(edges)
+    if snapped_min < min_shot:
+        best = snapped_bounds
+        best_min = snapped_min
+        for i in range(len(snapped_bounds)):
+            trial = snapped_bounds.copy()
+            trial[i] = orig_bounds[i]
+            edges = [0.0, *trial, total]
+            trial_min = _min_segment(edges)
+            if trial_min > best_min:
+                best = trial
+                best_min = trial_min
+        snapped_bounds = best
 
     # Rebuild per-shot durations from the snapped edges.
     edges = [0.0, *snapped_bounds, total]
@@ -328,7 +338,13 @@ def _clamp_xfade_duration(requested: float, dur_a: float, dur_b: float) -> float
     d = float(requested) if requested and requested > 0 else _XFADE_DEFAULT
     d = min(max(d, _XFADE_MIN), _XFADE_MAX)
     half_shorter = min(dur_a, dur_b) / 2.0
-    return max(0.0, min(d, half_shorter))
+    clamped = min(d, half_shorter)
+    # ffmpeg rejects xfade duration=0 (measured), so a join whose
+    # neighbours allow no transition falls back to the default
+    # instead of emitting an invalid graph.
+    if clamped <= 0:
+        return _XFADE_DEFAULT
+    return clamped
 
 
 def _join_transition(shot: dict[str, Any], fallback: str) -> str:
@@ -357,6 +373,7 @@ def verify_join_placement(
     beat_times: list[float] | None = None,
     downbeat_times: list[float] | None = None,
     phrase_times: list[float] | None = None,
+    durations: list[float] | None = None,
 ) -> list[dict[str, Any]]:
     """Measure each join's placement against its intended anchor (T-VID-58).
 
@@ -374,8 +391,14 @@ def verify_join_placement(
 
     Returns one report entry per join:
     ``{index, type, anchor, measured, offset_ms, flagged}``.
+
+    ``durations``, when supplied, are the actual (probed) clip durations used
+    for the placement math instead of re-deriving planned durations from the
+    manifest. This keeps the report consistent with what the renderer
+    actually produces when clips render shorter than planned.
     """
-    durations = [_shot_duration(s) for s in manifest]
+    if durations is None:
+        durations = [_shot_duration(s) for s in manifest]
     phrase_grid = sorted(float(p) for p in (phrase_times or []) if p >= 0)
     grid, _ = _beat_grid(beat_times, downbeat_times)
 
@@ -437,6 +460,7 @@ def _build_transition_cmd(
     transition_duration: float,
     audio_path: str | None,
     out: Path,
+    durations: list[float] | None = None,
 ) -> list[str]:
     """Build an ffmpeg command that honors per-join cut/xfade transitions.
 
@@ -445,8 +469,22 @@ def _build_transition_cmd(
     with the picture instead of jumping. The xfade duration is clamped per
     join (T-VID-56). Raises ``ValueError`` on an unusable graph so the caller
     fails loudly rather than silently cutting.
+
+    ``durations``, when supplied, are the actual (probed) clip durations used
+    for xfade offset math instead of re-probing each clip. This avoids
+    redundant ffprobe calls and keeps the command consistent with what
+    ``verify_join_placement`` reports.
     """
-    durations = [_shot_duration(s) for s in manifest]
+    # Use actual probed clip durations when available, falling back to the
+    # manifest's planned durations. ffmpeg's xfade offset is computed against
+    # the *actual* accumulated stream duration, so planned durations can
+    # produce an out-of-range "bad offset" when clips render shorter than
+    # planned (e.g. after beat-snapping trims a clip).
+    if durations is None:
+        durations = []
+        for c in clips:
+            actual = _probe_duration(c)
+            durations.append(actual if actual > 0 else _shot_duration(manifest[len(durations)]))
     n = len(clips)
 
     cmd: list[str] = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error"]
@@ -482,16 +520,13 @@ def _build_transition_cmd(
     vout = prev
 
     # Audio chain: acrossfade with matching durations; a cut join uses a tiny
-    # fade so the graph stays connected without an audible ramp.
+    # fade so the graph stays connected without an audible ramp. When an
+    # external audio track is supplied it replaces the clips' audio entirely --
+    # map it directly rather than building a bogus acrossfade chain that skips
+    # clip 0's audio and indexes the wrong streams.
     aout = None
     if audio_index is not None:
-        aprev = f"{audio_index}:a"
-        for i in range(n - 1):
-            d = xdurs[i]
-            nxt = f"a{i + 1}"
-            parts.append(f"[{aprev}][{i + 1}:a]acrossfade=d={d:.3f}:c1=tri:c2=tri[{nxt}]")
-            aprev = nxt
-        aout = aprev
+        aout = f"{audio_index}:a"
     elif all(_has_audio(p) for p in clips):
         aprev = "0:a"
         for i in range(n - 1):
@@ -700,11 +735,15 @@ async def assemble_beat_quantized(
     joins = [_join_transition(snapped_manifest[i], transition) for i in range(len(clips) - 1)]
     any_xfade = "xfade" in joins
 
-    # Per-join xfade durations (a cut uses a one-frame xfade, never 0). Computed
-    # here so the verification pass scores the same durations the renderer uses.
-    snapped_durations = [_shot_duration(s) for s in snapped_manifest]
+    # Actual probed durations of the resolved (possibly take-trimmed) clips.
+    # Used by both the placement report and the ffmpeg command so they stay
+    # consistent even when clips render shorter than their manifest durations.
+    actual_durations = [
+        _probe_duration(c) or _shot_duration(s)
+        for c, s in zip(clips, snapped_manifest, strict=False)
+    ]
     xdurs = [
-        _clamp_xfade_duration(transition_duration, snapped_durations[i], snapped_durations[i + 1])
+        _clamp_xfade_duration(transition_duration, actual_durations[i], actual_durations[i + 1])
         if joins[i] == "xfade"
         else _CUT_XFADE
         for i in range(len(clips) - 1)
@@ -716,6 +755,7 @@ async def assemble_beat_quantized(
         beat_times=beat_times,
         downbeat_times=downbeat_times,
         phrase_times=phrase_times,
+        durations=actual_durations,
     )
 
     list_path = out.with_suffix(".list")
@@ -782,7 +822,14 @@ async def assemble_beat_quantized(
         # A "cut" join is rendered as a zero-length xfade (a hard cut) so the
         # whole timeline stays in one filter graph.
         cmd = _build_transition_cmd(
-            ffmpeg, clips, snapped_manifest, joins, transition_duration, audio_path, out
+            ffmpeg,
+            clips,
+            snapped_manifest,
+            joins,
+            transition_duration,
+            audio_path,
+            out,
+            durations=actual_durations,
         )
 
     proc = None
@@ -879,10 +926,20 @@ async def assemble_beat_quantized(
     return result
 
 
+# Cache of probed durations keyed by resolved path string -- ffprobe is
+# expensive, so avoid probing the same clip twice (once for take windows,
+# again for xfade offset math).
+_PROBE_CACHE: dict[str, float] = {}
+
+
 def _probe_duration(path: Path) -> float:
-    """Probe media duration via ffprobe."""
+    """Probe media duration via ffprobe (cached per path)."""
+    key = str(path.resolve())
+    if key in _PROBE_CACHE:
+        return _PROBE_CACHE[key]
     ffprobe = shutil.which("ffprobe")
     if not ffprobe:
+        _PROBE_CACHE[key] = 0.0
         return 0.0
     try:
         proc = subprocess.run(
@@ -900,7 +957,10 @@ def _probe_duration(path: Path) -> float:
             timeout=30,
         )
         if proc.returncode == 0:
-            return float(proc.stdout.decode().strip() or "0")
+            dur = float(proc.stdout.decode().strip() or "0")
+            _PROBE_CACHE[key] = dur
+            return dur
     except Exception:
         pass
+    _PROBE_CACHE[key] = 0.0
     return 0.0

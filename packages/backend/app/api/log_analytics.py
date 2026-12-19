@@ -168,7 +168,17 @@ def get_summary() -> dict:
 
 
 @router.post("/cleanup")
-def cleanup_log_analytics(keep_days: int = Query(30, ge=1, le=365)) -> dict:
-    """Remove old log analytics rows."""
-    deleted = cleanup_old_log_events(keep_days=keep_days)
-    return {"deleted": deleted, "keep_days": keep_days}
+def cleanup_log_analytics(
+    keep_days: int = Query(30, ge=1, le=365),
+    level: str | None = Query(
+        None, description="Only delete events at this level (e.g. ERROR, CRITICAL)"
+    ),
+) -> dict:
+    """Remove old log analytics rows.
+
+    When ``level`` is provided, only events at that level are deleted,
+    allowing targeted cleanup of error rows without touching the rest of
+    the store.
+    """
+    deleted = cleanup_old_log_events(keep_days=keep_days, level=level)
+    return {"deleted": deleted, "keep_days": keep_days, "level": level}
