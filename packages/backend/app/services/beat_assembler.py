@@ -926,20 +926,26 @@ async def assemble_beat_quantized(
     return result
 
 
-# Cache of probed durations keyed by resolved path string -- ffprobe is
-# expensive, so avoid probing the same clip twice (once for take windows,
-# again for xfade offset math).
-_PROBE_CACHE: dict[str, float] = {}
+# Cache of probed durations keyed by (resolved path, mtime_ns, size) --
+# ffprobe is expensive, so avoid probing the same clip twice (once for
+# take windows, again for xfade offset math). The stat fields keep a
+# clip replaced at the same path from serving its predecessor's
+# duration, and failures are never cached: one transient ffprobe error
+# must not poison the entry for the life of the process.
+_PROBE_CACHE: dict[tuple[str, int, int], float] = {}
 
 
 def _probe_duration(path: Path) -> float:
-    """Probe media duration via ffprobe (cached per path)."""
-    key = str(path.resolve())
+    """Probe media duration via ffprobe (cached per path + stat)."""
+    try:
+        st = path.stat()
+        key = (str(path.resolve()), st.st_mtime_ns, st.st_size)
+    except OSError:
+        return 0.0
     if key in _PROBE_CACHE:
         return _PROBE_CACHE[key]
     ffprobe = shutil.which("ffprobe")
     if not ffprobe:
-        _PROBE_CACHE[key] = 0.0
         return 0.0
     try:
         proc = subprocess.run(
@@ -958,9 +964,9 @@ def _probe_duration(path: Path) -> float:
         )
         if proc.returncode == 0:
             dur = float(proc.stdout.decode().strip() or "0")
-            _PROBE_CACHE[key] = dur
+            if dur > 0:
+                _PROBE_CACHE[key] = dur
             return dur
     except Exception:
         pass
-    _PROBE_CACHE[key] = 0.0
     return 0.0

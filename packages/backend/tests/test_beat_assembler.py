@@ -582,19 +582,23 @@ def test_build_transition_cmd_external_audio_mapped_directly(tmp_path, monkeypat
     assert "[2:a]" in cmd, f"Expected audio map [2:a] for external audio in cmd: {cmd}"
 
 
-def test_probe_duration_cache_repeated_call():
-    """_probe_duration should cache results keyed by resolved path."""
+def test_probe_duration_failure_is_not_cached(tmp_path, monkeypatch):
+    """A failed probe returns 0.0 without poisoning the cache.
+
+    The old cache stored 0.0 on any failure, so one transient ffprobe
+    error (or a clip replaced at the same path) served wrong durations
+    for the life of the process.
+    """
     from app.services import beat_assembler as ba
 
-    # Clear the cache.
     ba._PROBE_CACHE.clear()
+    clip = tmp_path / "clip.mp4"
+    clip.write_bytes(b"not a real clip")
 
-    p = Path("/nonexistent/clip.mp4")
-    # First call probes (ffprobe not found -> 0.0) and caches.
-    d1 = ba._probe_duration(p)
-    assert d1 == 0.0
-    # Second call should hit the cache.
-    d2 = ba._probe_duration(p)
-    assert d2 == 0.0
-    # The cache should have an entry.
-    assert str(p.resolve()) in ba._PROBE_CACHE
+    monkeypatch.setattr(ba.shutil, "which", lambda name: None)
+    assert ba._probe_duration(clip) == 0.0
+    assert ba._PROBE_CACHE == {}
+
+    # A missing file also returns 0.0 and caches nothing.
+    assert ba._probe_duration(tmp_path / "missing.mp4") == 0.0
+    assert ba._PROBE_CACHE == {}
