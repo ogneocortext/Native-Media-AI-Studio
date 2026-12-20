@@ -330,16 +330,16 @@ You need to interact with the browser but aren't sure whether to write a Playwri
 
 ### Decision
 
-| Use **Playwright Test** (`pnpm exec playwright test`) when... | Use **Playwright MCP** (`@playwright/mcp@0.0.83`) when... |
+| Use **Playwright Test** (`pnpm exec playwright test`) when... | Use the **browser-automation skill CLI / `tools/playwright_helper.py`** when... |
 |---------------------------------------------------------------|-----------------------------------------------------------|
 | You want a repeatable, committed test in `packages/frontend/tests/` | You need one-off DOM inspection, a screenshot, or a click |
 | The check should run in CI / gates | You're debugging a live page interactively |
 | You need assertions that retry (web-first) | You're exploring element structure without writing code |
 | The check validates user-visible behavior | You just need to see what's on screen right now |
 
-**MCP is for exploration; Test is for regression.** Don't write a Playwright spec for a one-off debugging task — use the MCP server instead. Conversely, don't rely on MCP for anything you want to re-run later — promote it to a spec.
+**Exploration is the skill CLI; regression is Test.** Don't write a Playwright spec for a one-off debugging task — drive the browser-automation skill CLI instead. Conversely, don't rely on a one-off CLI run for anything you want to re-run later — promote it to a spec.
 
-**MCP server config:** Both `kilo.jsonc` (Kilo Code) and `opencode.json` (OpenCode) register `playwright-mcp` pinned to `@playwright/mcp@0.0.83`. Pre-install with `pnpm add -D @playwright/mcp@0.0.83` then run offline. See `npx-best-practices-2026`.
+**Why not Playwright MCP in Kilo (verified 2026-12-20, T-PLT-223):** the global Kilo config correctly registers `playwright-mcp` pinned to `@playwright/mcp@0.0.88` (enabled) and the package resolves and runs standalone, but Kilo never exposes its `browser_*` tools to agent sessions — zero tools in the main session, a post-restart session, a fresh delegated session, and a fresh session after the owner's full app restart. Do not debug the config or re-test exposure on spec; the helper script and the skill CLI are the fleet's browser routes in Kilo until a Kilo update changes this and someone proves a live MCP tool call. See [[playwright-e2e-2026]] §8.5 and `npx-best-practices-2026`.
 
 ---
 

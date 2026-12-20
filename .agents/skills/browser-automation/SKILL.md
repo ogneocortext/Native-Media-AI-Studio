@@ -11,12 +11,16 @@ user to describe what is on their screen.
 
 ## Tooling preference
 
-If the `playwright-mcp` MCP server is connected in this session, prefer its
-`browser_*` tools (`browser_navigate`, `browser_find`, `browser_evaluate`,
-`browser_click`, `browser_snapshot`) — same capabilities without session-id
-bookkeeping, plus dialogs, file upload, viewport resize and a live console
-stream. This CLI is the fallback when the MCP server is unavailable or the
-task needs a scripted one-shot run.
+In Kilo, do not go looking for `playwright-mcp` tools: tested 2026-12-20
+(main session, post-restart session, fresh delegated session, and a fresh
+session after the owner's full app restart), Kilo exposes zero Playwright
+MCP `browser_*` tools even with the config pin correct at
+`@playwright/mcp@0.0.88` and the package running standalone. The config is
+not broken and re-checking it wastes the session. This CLI (and
+`tools/playwright_helper.py` for a plain launch/screenshot) is the working
+in-Kilo browser route. Only if a non-Kilo harness actually lists
+`browser_navigate`/`browser_snapshot` in your tool surface should you prefer
+those tools over this CLI.
 
 ## Usage
 

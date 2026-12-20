@@ -859,11 +859,11 @@
         "npx",
         "--no",
         "--offline",
-        "@playwright/mcp@0.0.83"
+        "@playwright/mcp@0.0.88"
       ],
       "protocol": "stdio",
       "description": "Playwright MCP - browser automation and testing (navigate, click, fill, screenshot, network inspection, etc.)",
-      "security_note": "Version-pinned MCP server. Pre-install with 'pnpm add -D @playwright/mcp@0.0.83' then run offline. See docs/knowledge-library/technical/npx-best-practices-2026.md.",
+      "security_note": "Version-pinned MCP server. Pre-install with 'pnpm add -D @playwright/mcp@0.0.88' then run offline. See docs/knowledge-library/technical/npx-best-practices-2026.md. Note 2026-12-20: Kilo does not expose this server's tools to agent sessions (T-PLT-223); use tools/playwright_helper.py or the browser-automation skill CLI in Kilo.",
       "tools": {
         "browser_navigate": {
           "params": {

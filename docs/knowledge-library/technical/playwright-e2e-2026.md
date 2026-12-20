@@ -441,10 +441,11 @@ Remove-Item -Recurse -Force "$env:LOCALAPPDATA\ms-playwright\chromium-<old-revis
 Remove-Item -Recurse -Force "$env:LOCALAPPDATA\ms-playwright\chromium_headless_shell-<old-revision>"
 ```
 
-Playwright 1.65.x uses Chromium revision **1255** — keep `chromium-1255`
-and `chromium_headless_shell-1255`; delete everything older (`chromium-1234`,
-`chromium-1248`, `chromium-1254` and their headless shells are stale as of
-2026-11-29). Firefox/WebKit revisions are not needed — D44 is Chromium-only.
+Current pins (Playwright 1.66.0, see the realignment below) use Chromium
+revision **1259** — keep `chromium-1259` and
+`chromium_headless_shell-1259`; delete everything older. (History: 1.65.x
+used revision 1255, and 1234/1248/1254 were already stale as of 2026-11-29.)
+Firefox/WebKit revisions are not needed — D44 is Chromium-only.
 
 **Never** run `pnpm exec playwright uninstall --all` — that removes
 every browser and forces a full re-download.
@@ -475,11 +476,20 @@ to revision 1260):
   workspace's 7-day minimum-release-age gate, so they are listed in
   `minimumReleaseAgeExclude` as a deliberate owner-directed adoption;
   prune those entries as they age past the window.
-- Once 1259 is verified on the rig (helper launch + one MCP launch),
-  `chromium-1255` and `chromium_headless_shell-1255` are stale and
-  come out. Playwright cache builds need no deletion-impact report
-  before removal (owner's ruling, 2026-12-19: versioned,
-  self-contained, re-downloadable).
+- Rig close-out, 2026-12-20: 1259 installed and verified through the
+  helper launch, and `chromium-1255` / `chromium_headless_shell-1255`
+  deleted — the cache holds only the 1259 set. Playwright cache builds
+  need no deletion-impact report before removal (owner's ruling,
+  2026-12-19: versioned, self-contained, re-downloadable).
+- **Kilo does not expose the MCP's tools (verified 2026-12-20):** with
+  the global Kilo pin confirmed at `@playwright/mcp@0.0.88` and the
+  package running standalone, no Kilo agent session listed any
+  Playwright MCP `browser_*` tool — main, post-restart, fresh delegated,
+  and fresh after the owner's full app restart. The alignment is proven;
+  a live MCP tool call inside Kilo is not, and stays unproven until Kilo
+  surfaces the tools. In Kilo, use `tools/playwright_helper.py` or the
+  browser-automation skill CLI; do not spend a session re-checking the
+  MCP config.
 
 **Lesson:** the MCP never rides the stable Playwright release — it
 bundles an alpha — so alignment is a three-way match (test runner,
