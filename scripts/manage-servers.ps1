@@ -9,6 +9,10 @@
 .PARAMETER Services
     Services to manage: all, backend, frontend, comfyui, video, or a
     comma-separated list / string array (e.g. -Services backend,frontend).
+    'all' means every managed service for status/stop/health, the core
+    set (backend, frontend, go-studio) for start, and core plus any
+    running optional service for restart. Optional services (comfyui,
+    video, pocket, zonos3) start by name.
 .EXAMPLE
     pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\manage-servers.ps1 -Action status
     pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\manage-servers.ps1 -Action start -Services all
@@ -764,8 +768,32 @@ function Start-StudioService {
 # whose API only comes up when the user launches Atomic-Chat.exe themselves,
 # and Start-Process on the exe blocks the whole run. It stays in the
 # ValidateSet so '-Services atomic-chat' still works for status/stop.
+#
+# 'all' is action-dependent (T-PLT-226). For status/stop/health it means
+# every managed service, so nothing running can hide from a report or a
+# shutdown. For start it means the core set only -- the same three
+# start-services.ps1 launches by default. Before this, '-Action start
+# -Services all' (the command the README, AGENTS.md, and the fleet skill
+# files all teach) also launched ComfyUI, the video editor, and both TTS
+# services, quietly undoing the T-PLT-224 idle diet: ~14 GB of loaded
+# weights sitting in RAM for a backend+frontend test run. Optional
+# services start by name ('-Services comfyui', '-Services zonos3', ...).
+# For restart, 'all' means the core set plus any optional service that is
+# currently running, so a restart never starts something that was off.
 $allServices = @('backend', 'frontend', 'comfyui', 'video', 'go-studio', 'pocket', 'zonos3')
-$serviceList = if ($Services -contains 'all') { $allServices } else { $Services }
+$coreServices = @('backend', 'frontend', 'go-studio')
+$serviceList = if ($Services -contains 'all') {
+    switch ($Action) {
+        'start' { $coreServices }
+        'restart' {
+            $runningOptional = @($allServices | Where-Object {
+                $_ -notin $coreServices -and (Get-ServiceStatus $_).Running
+            })
+            @($coreServices) + $runningOptional
+        }
+        default { $allServices }
+    }
+} else { $Services }
 
 # Only dispatch the action when invoked directly. When dot-sourced (e.g. by
 # start-studio.ps1) the caller invokes Start-StudioService / Stop-StudioService
