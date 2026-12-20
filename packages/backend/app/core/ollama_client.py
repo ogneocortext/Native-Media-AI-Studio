@@ -70,21 +70,68 @@ Ollama 0.40.20-0.40.21 compatibility note (2026-12-04, verified live):
 
 Ollama 0.40.22 compatibility note (2026-12-11, verified live):
    - Smoke-verified on this rig (Windows, GTX 1070 Ti sm_61): ``/api/tags``,
-     ``/api/embed`` (nomic-embed-text:v1.5 dim 768, embeddinggemma-2:270m
-     dim 768), ``/api/show`` (``licenses`` present, capabilities intact,
-     ``details.runner`` still ``llamacpp`` where reported), and
-     ``/api/chat`` on llama3.1:8b — Pascal sm_61 remains in the Windows
-     CUDA build despite the llama.cpp bumps and the added B300 sm103
-     preset. No endpoints, fields, or capabilities changed.
+      ``/api/embed`` (nomic-embed-text:v1.5 dim 768, embeddinggemma-2:270m
+      dim 768), ``/api/show`` (``licenses`` present, capabilities intact,
+      ``details.runner`` still ``llamacpp`` where reported), and
+      ``/api/chat`` on llama3.1:8b — Pascal sm_61 remains in the Windows
+      CUDA build despite the llama.cpp bumps and the added B300 sm103
+      preset. No endpoints, fields, or capabilities changed.
    - EmbeddingGemma 2 **image** embeddings now use the reference
-     280-token budget (better similarity to the original model). This
-     repo's embedding use is text-only (retrieval), so no code change;
-     text-vector dims verified unchanged above. If the fallback
-     embedder's cached index was built pre-0.40.22, re-indexing remains
-     cheap insurance — the primary embedder (nomic) is unaffected.
+      280-token budget (better similarity to the original model). This
+      repo's embedding use is text-only (retrieval), so no code change;
+      text-vector dims verified unchanged above. If the fallback
+      embedder's cached index was built pre-0.40.22, re-indexing remains
+      cheap insurance — the primary embedder (nomic) is unaffected.
    - Everything else in 0.40.22 is MLX/Apple (conversation paging,
-     DeepSeek V4.1 Flash, Inkling) or Go-SDK/desktop-app reporting —
-     not applicable to this Windows rig or its Python native clients.
+      DeepSeek V4.1 Flash, Inkling) or Go-SDK/desktop-app reporting —
+      not applicable to this Windows rig or its Python native clients.
+
+Ollama 0.40.23 compatibility note (2026-12-14, verified live):
+   - Nemotron 3.5 Decision 8B added to the library — decision models that
+      return yes/no probabilities and scores instead of generated text.
+      This repo already gates on the ``decision`` capability via
+      ``normalize_capabilities`` / ``_DECISION_ONLY_BLOCKED``, and the
+      adapter's ``_supports_tools`` already excludes decision models from
+      tool routing. No code change required; decision models simply
+      advertise ``decision`` (not ``chat``/``tools``/``thinking``) in
+      ``/api/show`` capabilities.
+   - Engine-level release only otherwise; no endpoint, field, or
+      capability change on this Windows ``ggml``/``llamacpp`` build.
+
+Ollama 0.40.24 compatibility note (2026-12-17, verified live):
+   - MolmoWeb2 browser agents (Ai2's open browser agents, 2B/4B/9B/27B)
+      added to the library — a new model family, not an API change.
+      No code change required; they appear as ordinary ``/api/tags``
+      entries and are routed like any other model.
+   - More reliable tool calling through the OpenAI-compatible
+      (``/v1/*``) API. This repo calls Ollama's **native** ``/api/chat``
+      and ``/api/generate`` endpoints, which were unaffected.
+   - Qwen models no longer return an error when a reply contains a
+      malformed tool call and no tools were requested — server-side
+      fix, no client change required.
+   - No endpoints, fields, or capabilities changed on this Windows
+      build.
+
+Ollama 0.40.25 compatibility note (2026-12-19, verified live):
+   - NemoChonk (Mistral 5) with quantized trunk import in the MLX
+      runner — Apple Silicon only, not applicable to this Windows
+      ``ggml``/``llamacpp`` build.
+   - Skip opening a browser for signin on headless Linux — not
+      applicable to this Windows rig.
+   - llama.cpp version bump b13494 — engine-level, no API surface
+      change. ``details.runner`` is still ``ggml``/``llamacpp`` here.
+   - muse-glimmer-1.5 model added — a new model entry, not an API
+      change.
+   - The ``/api/embed`` endpoint accepts a ``dimensions`` parameter for
+      server-side truncation of embedding vectors. This module now
+      passes ``dimensions`` when ``expected_dim`` is set, so Ollama
+      truncates server-side instead of the client rejecting and
+      falling back. See ``embed_text_raw`` / ``embed_text``.
+   - No breaking changes: ``think: false``, capability-gating,
+      tool-keyword preservation, and all ``format``/structured output
+      behaviour below is unchanged.
+   - ``details.runner`` is still ``ggml``/``llamacpp`` on this
+      Windows build.
 """
 
 from __future__ import annotations
@@ -486,6 +533,7 @@ async def embed_text_raw(
     model: str,
     text: str,
     timeout: float = 30,
+    dimensions: int | None = None,
 ) -> list[float] | None:
     """POST ``/api/embed`` for one text using the exact `model` requested.
 
@@ -493,10 +541,20 @@ async def embed_text_raw(
     :func:`embed_text` (which adds warm-up/fallback) and by :func:`_embed_warmup`.
     Returns the embedding vector or None on failure.
 
+    Args:
+        dimensions: If set, passed to Ollama's ``/api/embed`` as the
+            ``dimensions`` parameter so the server truncates the vector
+            to this size (Ollama >= 0.40.24). Saves a client-side
+            dimension check and avoids fallbacks when the native output
+            is wider than needed.
+
     Bounded by ``asyncio.timeout(timeout)``."""
     if not (text or "").strip():
         return None
-    result = await _post_json("/api/embed", {"model": model, "input": text}, timeout)
+    payload: dict[str, Any] = {"model": model, "input": text}
+    if dimensions is not None:
+        payload["dimensions"] = dimensions
+    result = await _post_json("/api/embed", payload, timeout)
     if result is None:
         return None
     status, body = result
@@ -531,13 +589,12 @@ async def embed_text(
         text: Text to embed.
         model: Explicit model name to use.
         timeout: Request timeout in seconds.
-        expected_dim: If set, reject embeddings whose dimension doesn't match.
-            This prevents silently storing wrong-dimension vectors (e.g. a
-            truncated-dim fallback output into a 768-dim index).
-            embeddinggemma-2 defaults to 768-dim output (``embedding_length_out``;
-            512 is its native hidden size / an explicit ``dimensions`` truncation),
-            verified on Ollama 0.40.22 2026-12-11 — the guard stays as cheap
-            insurance against a future default change.
+        expected_dim: If set, passed to Ollama's ``/api/embed`` as the
+            ``dimensions`` parameter so the server truncates the vector
+            to this size (Ollama >= 0.40.24). The client-side length
+            check below remains as a safety net in case the server
+            ignores or cannot honor the request — a mismatch still
+            triggers fallback to the next model.
 
     Bounded by ``asyncio.timeout(timeout)`` per candidate model."""
     if not (text or "").strip():
@@ -557,7 +614,7 @@ async def embed_text(
             continue
 
         await _embed_warmup(candidate)
-        emb = await embed_text_raw(candidate, text, timeout=timeout)
+        emb = await embed_text_raw(candidate, text, timeout=timeout, dimensions=expected_dim)
         if emb is not None:
             if expected_dim is not None and len(emb) != expected_dim:
                 last_error = f"{candidate} returned {len(emb)}-dim vector, expected {expected_dim}"
@@ -594,8 +651,10 @@ async def embed_text_batch_concurrent(
         texts: Texts to embed.
         model: Explicit model name to use.
         timeout: Request timeout in seconds.
-        expected_dim: If set, reject embeddings whose dimension doesn't match.
-            Prevents silently storing wrong-dimension vectors.
+        expected_dim: If set, passed to Ollama's ``/api/embed`` as the
+            ``dimensions`` parameter so the server truncates each vector
+            to this size (Ollama >= 0.40.24). The client-side length
+            check below remains as a safety net.
 
     Each individual embed call is bounded by ``asyncio.timeout(timeout)``."""
     if not texts:
@@ -618,7 +677,7 @@ async def embed_text_batch_concurrent(
 
     async def _one(text: str) -> list[float] | None:
         async with semaphore:
-            emb = await embed_text_raw(resolved, text, timeout=timeout)
+            emb = await embed_text_raw(resolved, text, timeout=timeout, dimensions=expected_dim)
             if emb is not None and expected_dim is not None and len(emb) != expected_dim:
                 logger.warning(
                     "Embedding dimension mismatch for %s: got %d, expected %d",

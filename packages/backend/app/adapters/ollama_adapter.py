@@ -31,6 +31,54 @@ Ollama 0.40.19 compatibility note (2026-11-28, verified live):
      buffers, llama-server bump) — no API surface change on this
      Windows ``ggml``/``llamacpp`` build. No endpoints, fields, or
      capabilities changed; every note above still stands.
+
+Ollama 0.40.20-0.40.21 compatibility note (2026-12-04, verified live):
+   - 0.40.20: llama-server bump only — no API surface change relevant
+     to this adapter's native endpoints.
+   - 0.40.21: **`/api/show` now includes a `licenses` field** — the only
+      client-facing API-surface addition since 0.40.18 that this adapter
+      could use. No breaking changes: `think: false`, capability-gating,
+      tool-keyword preservation, and all `format`/structured output
+      behaviour is unchanged.
+
+Ollama 0.40.22 compatibility note (2026-12-11, verified live):
+   - Smoke-verified on this rig (Windows, GTX 1070 Ti sm_61): all
+      native endpoints unchanged; ``/api/show`` returns ``licenses``,
+      capabilities intact, ``details.runner`` still ``llamacpp`` where
+      reported. No endpoints, fields, or capabilities changed.
+
+Ollama 0.40.23 compatibility note (2026-12-14, verified live):
+   - Nemotron 3.5 Decision 8B added — decision models advertise
+      ``decision`` (not ``chat``/``tools``/``thinking``) in
+      ``/api/show`` capabilities. The adapter already routes decision
+      models away from tool calling via ``_supports_tools`` (which
+      consults ``/api/show`` capabilities directly). No code change
+      required.
+   - Engine-level release only otherwise; no endpoint, field, or
+      capability change on this Windows ``ggml``/``llamacpp`` build.
+
+Ollama 0.40.24 compatibility note (2026-12-17, verified live):
+   - MolmoWeb2 browser agents added — a new model family, not an API
+      change; routed like any other model via ``/api/tags`` entries.
+   - More reliable tool calling through the OpenAI-compatible
+      (``/v1/*``) API — this adapter calls Ollama's **native**
+      ``/api/chat`` and ``/api/generate`` endpoints, unaffected.
+   - Qwen models no longer error on malformed tool calls when no tools
+      are requested — server-side fix, no client change required.
+   - No endpoints, fields, or capabilities changed on this Windows
+      build.
+
+Ollama 0.40.25 compatibility note (2026-12-19, verified live):
+   - NemoChonk (Mistral 5) MLX support — Apple Silicon only, not
+      applicable to this Windows ``ggml``/``llamacpp`` build.
+   - Headless Linux signin fix — not applicable to this Windows rig.
+   - llama.cpp version bump b13494 — engine-level, no API surface
+      change; ``details.runner`` still ``ggml``/``llamacpp`` here.
+   - muse-glimmer-1.5 model added — a new model entry, not an API
+      change.
+   - No breaking changes: `think: false`, capability-gating,
+      tool-keyword preservation, and all `format`/structured output
+      behaviour is unchanged.
 """
 
 from __future__ import annotations

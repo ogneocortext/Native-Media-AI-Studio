@@ -221,6 +221,21 @@ not a candidate.
   behaviour on this Windows `ggml`/`llamacpp` build.
   `tools/probe-ollama.py` now records `licenses` alongside `thinking`
   and `capabilities`.
+  **0.40.22-0.40.25 changes (verified live 2026-12-19, against
+  server 0.40.25):** engine-level only on this Windows `ggml`/
+  `llamacpp` build — llama.cpp bumps (b12973 → b13494), MLX/Apple
+  runner changes (NemoChonk/Mistral 5, muse-glimmer-1.5), and
+  headless-Linux signin handling. No endpoint, field, or capability
+  changes relevant to this repo's native `/api/chat`, `/api/generate`,
+  `/api/embed`, `/api/show`, `/api/tags`, `/api/ps` surface.
+  `tools/probe-ollama.py` exits 0 against 0.40.25: `licenses`,
+  `thinking.values`/`thinking.default`, and per-model `capabilities`
+  all present in `/api/show` and `/api/tags` entries; `think: false`,
+  capability-gating, and tool-keyword preservation all unchanged. The
+  `/api/embed` `dimensions` parameter (0.40.24+) is now used by
+  `core.ollama_client.embed_text*` for server-side truncation when
+  `expected_dim` is set, with the client-side length check retained as
+  a safety net.
   **0.40.17 changes (verified live 2026-11-21, D81):** (a) `/api/chat`
   now **validates `tools` against the model's advertised capabilities**
   and answers HTTP 400 `<model> does not support tools` instead of
