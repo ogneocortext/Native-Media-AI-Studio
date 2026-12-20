@@ -962,11 +962,9 @@ def _probe_duration(path: Path) -> float:
             capture_output=True,
             timeout=30,
         )
-        if proc.returncode == 0:
-            dur = float(proc.stdout.decode().strip() or "0")
-            if dur > 0:
-                _PROBE_CACHE[key] = dur
-            return dur
+        dur = float(proc.stdout.decode().strip() or "0") if proc.returncode == 0 else 0.0
     except Exception:
-        pass
-    return 0.0
+        return 0.0
+    if dur > 0:
+        _PROBE_CACHE[key] = dur
+    return dur
