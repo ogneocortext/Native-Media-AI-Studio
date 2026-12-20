@@ -527,8 +527,7 @@ def check_coverage(commits, args):
     harness_hits = [
         c
         for c in commits
-        if set(c["agents"]) & HARNESS_ONLY
-        and not (set(c["agents"]) - HARNESS_ONLY)
+        if set(c["agents"]) & HARNESS_ONLY and not (set(c["agents"]) - HARNESS_ONLY)
     ]
     for c in harness_hits:
         print(
