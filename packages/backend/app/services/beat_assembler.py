@@ -957,7 +957,7 @@ def _probe_duration_ffprobe(path: Path, key: tuple[str, int, int]) -> float:
         )
         dur = float(proc.stdout.decode().strip() or "0") if proc.returncode == 0 else 0.0
     except Exception:
-        pass
+        return 0.0
     if dur > 0:
         _PROBE_CACHE[key] = dur
     return dur

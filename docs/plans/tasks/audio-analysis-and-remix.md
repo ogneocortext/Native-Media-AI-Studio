@@ -406,3 +406,11 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/backend/app/services/beat_assembler.py, docs/plans/tasks/audio-analysis-and-remix.md (this entry)
 - **Acceptance:** `tools/report-nesting.py --baseline` passes for the backend; the beat-assembler suite stays green; no caller-visible behavior changes.
 - **Last session:** Maya, 2026-12-19 — verification: nesting gate reports "baseline OK (934 functions tracked, 6 improved)"; `tools/check-all.py --changed` all checks passed on beat_assembler.py (the file is CRLF throughout, so the edit went through `tools/_ioutil.write_text_like` per D82); backend pytest `test_beat_assembler.py` 26 passed.
+
+### T-AUD-18 — Beat assembler: fix unbound dur in the _probe_duration_ffprobe split
+- **Status:** done
+- **Goal:** eaaf29af (Kilo, pushed by the owner 2026-12-19) split `_probe_duration` into a caching wrapper and `_probe_duration_ffprobe`, but left the helper's `except Exception:` as a bare `pass`: `dur` is only assigned inside the `try`, so an ffprobe timeout or unparseable output left `dur` unbound and the cache check below raised NameError instead of returning 0.0. The owner approved the repair the same evening.
+- **What changed:** the helper's except now returns 0.0 directly, restoring the pre-split semantics (the T-AUD-17 flattened version returned from its except). A regression test pins both failure shapes: `subprocess.run` raising TimeoutExpired, and a zero return code with non-numeric stdout; both must return 0.0 and cache nothing. The existing failure test could not catch this because it mocks ffprobe away entirely, exiting before the `try`.
+- **Files:** packages/backend/app/services/beat_assembler.py, packages/backend/tests/test_beat_assembler.py, docs/plans/tasks/audio-analysis-and-remix.md (this entry)
+- **Acceptance:** the new regression test passes and would fail on the eaaf29af code; the full beat-assembler suite stays green; nesting and scoped gates pass.
+- **Last session:** Maya, 2026-12-19 — verification: backend pytest `test_beat_assembler.py` 27 passed (26 + the new regression test); `tools/report-nesting.py --baseline` OK (934 functions tracked, 6 improved); `tools/check-all.py --changed` all checks passed on both files. The beat_assembler.py edit went through `tools/_ioutil.write_text_like` (file is CRLF throughout, per D82).

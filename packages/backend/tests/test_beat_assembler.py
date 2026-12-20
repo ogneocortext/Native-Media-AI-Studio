@@ -602,3 +602,35 @@ def test_probe_duration_failure_is_not_cached(tmp_path, monkeypatch):
     # A missing file also returns 0.0 and caches nothing.
     assert ba._probe_duration(tmp_path / "missing.mp4") == 0.0
     assert ba._PROBE_CACHE == {}
+
+
+def test_probe_duration_probe_exception_returns_zero(tmp_path, monkeypatch):
+    """An exception inside the ffprobe call returns 0.0, never raises.
+
+    Regression for eaaf29af, which split _probe_duration and left the
+    helper's except as a bare pass: dur stayed unbound and the cache
+    check below raised NameError on a timeout or unparseable output.
+    """
+    import subprocess as sp
+
+    from app.services import beat_assembler as ba
+
+    ba._PROBE_CACHE.clear()
+    clip = tmp_path / "clip.mp4"
+    clip.write_bytes(b"not a real clip")
+    monkeypatch.setattr(ba.shutil, "which", lambda name: "/usr/bin/ffprobe")
+
+    def boom(*args, **kwargs):
+        raise sp.TimeoutExpired(cmd="ffprobe", timeout=30)
+
+    monkeypatch.setattr(ba.subprocess, "run", boom)
+    assert ba._probe_duration(clip) == 0.0
+    assert ba._PROBE_CACHE == {}
+
+    class GarbageProc:
+        returncode = 0
+        stdout = b"not-a-number"
+
+    monkeypatch.setattr(ba.subprocess, "run", lambda *a, **k: GarbageProc())
+    assert ba._probe_duration(clip) == 0.0
+    assert ba._PROBE_CACHE == {}
