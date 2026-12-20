@@ -39,7 +39,11 @@ $ProjectRoot = Split-Path -Parent $PSScriptRoot
 # atomic-chat is not auto-started: it is a desktop GUI app the owner launches
 # manually; its API on :1337 comes up with the app. manage-servers still
 # accepts '-Services atomic-chat' for status/stop.
-$services = @('pocket', 'zonos3', 'backend', 'frontend', 'go-studio')
+# pocket and zonos3 are not auto-started either (T-PLT-224): both are TTS
+# services that sit loaded in RAM from boot whether or not any voice work
+# happens. Pocket starts on demand via POST /api/services/pocket/start;
+# zonos3 starts with '-Services zonos3' when the ZONOS voice is wanted.
+$services = @('backend', 'frontend', 'go-studio')
 if ($ComfyUI) { $services += 'comfyui' }
 if ($VideoEditor) { $services += 'video' }
 if ($Services) { $services += $Services }

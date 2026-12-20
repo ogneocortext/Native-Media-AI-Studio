@@ -198,6 +198,12 @@ $ServiceConfig = @{
         WorkingDir = $ProjectRoot
         LogFile = 'go-studio.log'
         LocalCmd = Join-Path $ProjectRoot 'bin' 'go-studio.exe'
+        # T-PLT-224: 5s GPU poll (the code default is now 5s too), so the
+        # nvidia-smi spawn rate drops on the current binary without
+        # waiting for a go-studio rebuild.
+        Environment = @{
+            'GPU_POLL_MS' = '5000'
+        }
     }
     pocket = @{
         Name = 'Pocket TTS'

@@ -78,7 +78,7 @@ func gpuPollInterval() time.Duration {
 			return time.Duration(n) * time.Millisecond
 		}
 	}
-	return 2 * time.Second
+	return 5 * time.Second
 }
 
 func gpuHistoryCap() int {
