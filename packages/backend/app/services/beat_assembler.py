@@ -935,15 +935,8 @@ async def assemble_beat_quantized(
 _PROBE_CACHE: dict[tuple[str, int, int], float] = {}
 
 
-def _probe_duration(path: Path) -> float:
-    """Probe media duration via ffprobe (cached per path + stat)."""
-    try:
-        st = path.stat()
-        key = (str(path.resolve()), st.st_mtime_ns, st.st_size)
-    except OSError:
-        return 0.0
-    if key in _PROBE_CACHE:
-        return _PROBE_CACHE[key]
+def _probe_duration_ffprobe(path: Path, key: tuple[str, int, int]) -> float:
+    """Probe media duration via ffprobe (not cached). Updates _PROBE_CACHE."""
     ffprobe = shutil.which("ffprobe")
     if not ffprobe:
         return 0.0
@@ -964,7 +957,19 @@ def _probe_duration(path: Path) -> float:
         )
         dur = float(proc.stdout.decode().strip() or "0") if proc.returncode == 0 else 0.0
     except Exception:
-        return 0.0
+        pass
     if dur > 0:
         _PROBE_CACHE[key] = dur
     return dur
+
+
+def _probe_duration(path: Path) -> float:
+    """Probe media duration via ffprobe (cached per path + stat)."""
+    try:
+        st = path.stat()
+    except OSError:
+        return 0.0
+    key = (str(path.resolve()), st.st_mtime_ns, st.st_size)
+    if key in _PROBE_CACHE:
+        return _PROBE_CACHE[key]
+    return _probe_duration_ffprobe(path, key)

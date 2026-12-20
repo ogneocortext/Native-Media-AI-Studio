@@ -72,6 +72,19 @@ describe("getBeatNearTimeFromArray", () => {
     expect(getBeatNearTimeFromArray([5.0], 6.0, 2.0)).toEqual({ index: 0, time: 5.0 });
     expect(getBeatNearTimeFromArray([5.0], 10.0, 2.0)).toBeNull();
   });
+
+  it("tempo-adaptive window: tighter at high BPM, wider at low BPM", () => {
+    // 120 BPM → beat interval 0.5s → 25% = 125ms → capped at 60ms
+    const beats120 = [0.0, 0.5, 1.0, 1.5];
+    // 0.44 is 60ms from beats120[1]=0.5, at the edge of the 60ms window
+    expect(getBeatNearTimeFromArray(beats120, 0.44, 0.06)?.time).toBe(0.5);
+    // 300 BPM → beat interval 0.2s → 25% = 50ms → uses 50ms window
+    const beats300 = [0.0, 0.2, 0.4, 0.6];
+    // 0.15 is 50ms from beats300[1]=0.2, within the 50ms adaptive window
+    expect(getBeatNearTimeFromArray(beats300, 0.15, 0.06)?.time).toBe(0.2);
+    // 0.261 is 61ms from 0.2, outside 50ms window → null
+    expect(getBeatNearTimeFromArray(beats300, 0.261, 0.06)).toBeNull();
+  });
 });
 
 describe("getBeatPhase", () => {

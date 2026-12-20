@@ -47,6 +47,30 @@ from .outputs_scanner import (
 
 logger = logging.getLogger(__name__)
 
+
+async def _ensure_video_covers(outputs: list[OutputFile]) -> None:
+    """Auto-generate thumbnail poster frames for videos missing cover images.
+
+    Runs FFmpeg frame extraction on any video whose ``cover_image`` is still
+    unset, mutating the ``OutputFile`` objects in place so the in-memory
+    scan cache is also updated. Safe to call on every listing; videos that
+    already have covers are skipped, and failures are logged at debug level
+    without breaking the listing.
+    """
+    videos_needing_covers = [o for o in outputs if o.file_type == "video" and not o.cover_image]
+    if not videos_needing_covers:
+        return
+    output_base = Path(config.output_dir)
+    for o in videos_needing_covers:
+        try:
+            cover = await extract_video_thumbnail(Path(o.path), output_base)
+            if cover:
+                o.cover_image = cover
+                o.has_cover = True
+        except Exception:
+            logger.debug("Thumbnail generation failed for %s", o.filename, exc_info=True)
+
+
 router = APIRouter(prefix="/api/outputs", tags=["Outputs"])
 
 
@@ -71,8 +95,10 @@ async def list_outputs(
 ) -> OutputsResponse:
     """List all output files with their metadata.
 
-    Uses in-memory caching with 30s TTL. No FFmpeg calls on list --
-    thumbnails are generated on-demand when opening a file.
+    Uses in-memory caching with 30s TTL. Thumbnails are auto-generated for
+    videos missing cover images on cache misses (first call after a directory
+    change or TTL expiry); subsequent calls within the TTL reuse the cached
+    OutputFile objects with cover_image already populated.
     """
     # Fast cached scan (no FFmpeg). visible_outputs() drops NSFW-flagged items
     # while the show_nsfw gate is off, so neither the row nor its cover path
@@ -139,6 +165,8 @@ async def list_outputs(
     audio_count = sum(1 for o in all_outputs if o.file_type == "audio")
     models_3d_count = sum(1 for o in all_outputs if o.file_type == "3d")
 
+    _ensure_video_covers(all_outputs)
+
     page = all_outputs[offset : offset + limit]
     return OutputsResponse(
         outputs=page,
@@ -164,7 +192,11 @@ async def list_recent_outputs(
     few slots the dashboard shows.
     """
     # _scan_with_cache() returns results sorted by created_at descending.
-    return visible_outputs()[:limit]
+    # Auto-generate thumbnails for videos missing covers so the dashboard's
+    # "recent videos" feed renders poster frames instead of placeholder icons.
+    recent = visible_outputs()
+    await _ensure_video_covers(recent)
+    return recent[:limit]
 
 
 @router.get("/nsfw", response_model=list[OutputFile])
@@ -183,7 +215,9 @@ async def list_nsfw_outputs(
     flagged = flagged_paths()
     if not flagged:
         return []
-    return [item for item in _scan_with_cache() if item.relative_path in flagged][:limit]
+    nsfw = [item for item in _scan_with_cache() if item.relative_path in flagged]
+    await _ensure_video_covers(nsfw)
+    return nsfw[:limit]
 
 
 @router.post("/nsfw")

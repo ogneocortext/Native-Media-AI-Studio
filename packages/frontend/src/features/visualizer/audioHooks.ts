@@ -290,8 +290,14 @@ export function useRealAudio(
     let drumType: "kick" | "snare" | "hat" | null = null;
     const elapsed = audioElapsedRef?.current ?? 0;
     if (analysisData && analysisData.beat_times.length > 0 && elapsed > 0) {
+      // Tempo-adaptive beat window: 25% of the beat interval, clamped to
+      // 30–60 ms. Faster tempos need tighter windows to avoid matching
+      // the wrong beat; slower tempos can tolerate a wider window.
+      const bpm = analysisData.tempo_bpm || 120;
+      const beatIntervalSec = 60 / bpm;
+      const windowSec = Math.min(0.06, Math.max(0.03, beatIntervalSec * 0.25));
       // Use shared timing helper for binary-search beat lookup
-      const near = getBeatNearTimeFromArray(analysisData.beat_times, elapsed, 0.06);
+      const near = getBeatNearTimeFromArray(analysisData.beat_times, elapsed, windowSec);
       if (near) {
         isBeat = true;
         // Drum classification: use current frequency energy ratios at the beat instant
@@ -394,22 +400,13 @@ export function useRealAudio(
     // 60% live keeps transients; 40% analysis anchors to track structure.
     const energy = analyzedEnergy > 0 ? rawEnergy * 0.6 + analyzedEnergy * 0.4 : rawEnergy;
 
-    // Downbeat detection from backend downbeat times (150ms window)
+    // Downbeat detection from backend downbeat times (±15 ms window)
     let isDownbeat = false;
     if (analysisData?.downbeat_times && analysisData.downbeat_times.length > 0 && elapsed > 0) {
       const downbeatT = Math.round(elapsed * 100);
-      for (let delta = 0; delta <= 15; delta++) {
-        if (
-          analysisData.downbeat_times.some(
-            (bt) =>
-              Math.round(bt * 100) === downbeatT - delta ||
-              Math.round(bt * 100) === downbeatT + delta,
-          )
-        ) {
-          isDownbeat = true;
-          break;
-        }
-      }
+      isDownbeat = analysisData.downbeat_times.some(
+        (bt) => Math.abs(Math.round(bt * 100) - downbeatT) <= 15,
+      );
     }
 
     // Chroma vector — 12 pitch classes folded from the spectrum (note-reactive

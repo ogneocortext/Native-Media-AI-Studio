@@ -7,6 +7,7 @@ import { Heart, Pause, Play, Image, ImageOff, RefreshCw, Music, Clapperboard, Bo
 import type { LucideIcon } from "lucide-react";
 import { getMediaWaveform } from "../../../services/api/media";
 import { audioEntryLabel } from "../../../state/audioNaming";
+import { Inline3DPreview } from "./Inline3DPreview";
 
 const FILE_TYPE_COLORS: Record<string, string> = {
   audio: "bg-violet-500/20 text-violet-300 border-violet-500/30",
@@ -765,6 +766,10 @@ export function FileCard({
               >
                 <Image size={24} className="text-white" />
               </button>
+            </div>
+          ) : file.file_type === "3d" ? (
+            <div className="relative w-full h-full">
+              <Inline3DPreview url={getOutputUrl(file.relative_path)} />
             </div>
           ) : (
             <div

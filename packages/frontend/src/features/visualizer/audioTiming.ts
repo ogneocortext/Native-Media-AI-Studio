@@ -66,6 +66,8 @@ export function createAudioClock(): AudioClock {
       const t = el.currentTime || 0;
       const p = performance.now();
       if (t !== lastT) {
+        // currentTime changed (tick, seek, or pause-resume): re-sync the
+        // interpolated clock to the raw value rather than extrapolating.
         lastT = t;
         lastP = p;
       }
