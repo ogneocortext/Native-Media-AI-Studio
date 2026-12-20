@@ -1768,6 +1768,27 @@ export interface PocketTTSStopResponse {
   message: string;
 }
 
+export interface ZonosTTSStatus {
+  installed: boolean;
+  running: boolean;
+  host: string;
+  port: number;
+  base_url: string;
+  health?: Record<string, unknown>;
+}
+
+export interface ZonosTTSStartResponse {
+  success: boolean;
+  message: string;
+  url?: string;
+  hint?: string;
+}
+
+export interface ZonosTTSStopResponse {
+  success: boolean;
+  message: string;
+}
+
 export interface IntegrationStatus {
   name: string;
   status: string;

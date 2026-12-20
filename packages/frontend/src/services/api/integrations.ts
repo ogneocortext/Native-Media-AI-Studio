@@ -11,6 +11,9 @@ import type {
   PocketTTSStatus,
   PocketTTSStartResponse,
   PocketTTSStopResponse,
+  ZonosTTSStatus,
+  ZonosTTSStartResponse,
+  ZonosTTSStopResponse,
   IntegrationStatus,
   AtomicChatStatus,
   VRAMStatus,
@@ -107,6 +110,29 @@ export async function startPocketTTS(): Promise<PocketTTSStartResponse> {
  */
 export async function stopPocketTTS(): Promise<PocketTTSStopResponse> {
   return postJson<PocketTTSStopResponse>(`${SERVICES_BASE}/pocket/stop`, {}, { timeout: 60000 });
+}
+
+/**
+ * Get ZONOS3 TTS status.
+ */
+export async function getZonosTTSStatus(): Promise<ZonosTTSStatus> {
+  return getJson<ZonosTTSStatus>(`${SERVICES_BASE}/zonos/status`, { timeout: 10000 });
+}
+
+/**
+ * Start ZONOS3 TTS sidecar.
+ * Long-running: manage-servers waits on port readiness, and the sidecar's
+ * engine keeps loading weights after /health first answers.
+ */
+export async function startZonosTTS(): Promise<ZonosTTSStartResponse> {
+  return postJson<ZonosTTSStartResponse>(`${SERVICES_BASE}/zonos/start`, {}, { timeout: 180000 });
+}
+
+/**
+ * Stop ZONOS3 TTS sidecar.
+ */
+export async function stopZonosTTS(): Promise<ZonosTTSStopResponse> {
+  return postJson<ZonosTTSStopResponse>(`${SERVICES_BASE}/zonos/stop`, {}, { timeout: 120000 });
 }
 
 /**

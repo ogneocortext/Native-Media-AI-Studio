@@ -51,8 +51,12 @@ import {
   startPocketTTS,
   stopPocketTTS,
   getPocketTTSStatus,
+  startZonosTTS,
+  stopZonosTTS,
+  getZonosTTSStatus,
   type ComfyUIStatus,
   type PocketTTSStatus,
+  type ZonosTTSStatus,
 } from "../../services/api";
 import {
   FFmpegStatus,
@@ -96,6 +100,9 @@ export function HealthPage() {
     const [pocketTTS, setPocketTTS] = useState<PocketTTSStatus | null>(null);
   const [pocketTTSLoading, setPocketTTSLoading] = useState(false);
   const [pocketTTSAction, setPocketTTSAction] = useState<string | null>(null);
+  const [zonosTTS, setZonosTTS] = useState<ZonosTTSStatus | null>(null);
+  const [zonosTTSLoading, setZonosTTSLoading] = useState(false);
+  const [zonosTTSAction, setZonosTTSAction] = useState<string | null>(null);
   const [vramStatus, setVramStatus] = useState<Record<string, unknown> | null>(null);
   const [actionLog, setActionLog] = useState<{ time: string; message: string; type: string }[]>([]);
   const [pendingHighVram, setPendingHighVram] = useState<number | null>(null);
@@ -257,6 +264,13 @@ export function HealthPage() {
     });
   }, [getPocketTTSStatus, setPocketTTS]);
 
+  // Fetch ZONOS3 TTS status on mount (T-PLT-225: startable from here too)
+  useEffect(() => {
+    getZonosTTSStatus().then(setZonosTTS).catch(() => {
+      void 0;
+    });
+  }, [getZonosTTSStatus, setZonosTTS]);
+
   // Sync Pocket TTS status
   useEffect(() => {
     // Pocket TTS status comes from direct API fetch (not granular store)
@@ -399,13 +413,52 @@ export function HealthPage() {
         }
       }
       // Refresh status after action
-      void getPocketTTSStatus();
+      getPocketTTSStatus().then(setPocketTTS).catch(() => {
+        void 0;
+      });
     } catch (err) {
       addLog(`Error: ${err instanceof Error ? err.message : String(err)}`, "error");
       console.error(`Pocket TTS ${action} failed:`, err);
     } finally {
       setPocketTTSLoading(false);
       setPocketTTSAction(null);
+    }
+  };
+
+  const handleZonosTTSAction = async (action: "start" | "stop") => {
+    setZonosTTSLoading(true);
+    setZonosTTSAction(action);
+    try {
+      if (action === "start") {
+        addLog("Starting ZONOS3 TTS...", "info");
+        const result = await startZonosTTS();
+        if (result.success) {
+          addLog(`ZONOS3 TTS started: ${result.message}`, "success");
+        } else {
+          addLog(`Failed: ${result.message}`, "error");
+          if (result.hint) {
+            addLog(`Hint: ${result.hint}`, "warning");
+          }
+        }
+      } else {
+        addLog("Stopping ZONOS3 TTS...", "info");
+        const result = await stopZonosTTS();
+        if (result.success) {
+          addLog(`ZONOS3 TTS stopped: ${result.message}`, "success");
+        } else {
+          addLog(`Failed: ${result.message}`, "error");
+        }
+      }
+      // Refresh status after action
+      getZonosTTSStatus().then(setZonosTTS).catch(() => {
+        void 0;
+      });
+    } catch (err) {
+      addLog(`Error: ${err instanceof Error ? err.message : String(err)}`, "error");
+      console.error(`ZONOS3 TTS ${action} failed:`, err);
+    } finally {
+      setZonosTTSLoading(false);
+      setZonosTTSAction(null);
     }
   };
 
@@ -766,6 +819,81 @@ export function HealthPage() {
           {!pocketTTS?.running && pocketTTS?.installed && (
             <p className="text-xs text-[var(--color-warning)] mt-2">
               Pocket TTS offline — voice calls will fail
+            </p>
+          )}
+        </Card>
+
+        {/* ZONOS3 TTS Management - T-PLT-225: same start/stop surface as Pocket */}
+        <Card className="lg:col-span-1">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-3">
+              <div
+                className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                  zonosTTS?.running
+                    ? "bg-[color-mix(in_oklch,var(--color-success)_20%,_transparent)]"
+                    : "bg-[color-mix(in_oklch,var(--color-danger)_20%,_transparent)]"
+                }`}
+              >
+                {zonosTTS?.running ? (
+                  <Server size={20} className="text-[var(--color-success)]" />
+                ) : (
+                  <Server size={20} className="text-[var(--color-danger)]" />
+                )}
+              </div>
+              <div>
+                <h3 className="font-semibold text-sm">ZONOS3 TTS</h3>
+                <p className="text-xs text-muted">
+                  {zonosTTS?.running
+                    ? `ZONOS voice up — ${zonosTTS.host}:${zonosTTS.port}`
+                    : "Not running — the ZONOS voice will fail"}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              {!zonosTTS?.running ? (
+                <button
+                  onClick={() => void handleZonosTTSAction("start")}
+                  disabled={zonosTTSLoading}
+                  className="btn btn-primary btn-sm flex items-center gap-2"
+                >
+                  {zonosTTSLoading && zonosTTSAction === "start" ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <Play size={14} />
+                  )}
+                  Start
+                </button>
+              ) : (
+                <button
+                  onClick={() => void handleZonosTTSAction("stop")}
+                  disabled={zonosTTSLoading}
+                  className="btn btn-secondary btn-sm flex items-center gap-2"
+                >
+                  {zonosTTSLoading && zonosTTSAction === "stop" ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <Square size={14} />
+                  )}
+                  Stop
+                </button>
+              )}
+            </div>
+          </div>
+          {!zonosTTS?.installed && (
+            <p className="text-xs text-[var(--color-danger)] mt-2">
+              ZONOS3 not installed at D:\Tools\zonos3-mini
+            </p>
+          )}
+          {zonosTTS?.running && zonosTTS.health && (
+            <p className="text-xs text-[var(--color-success)] mt-2 flex items-center gap-1">
+              <CheckCircle size={12} className="text-[var(--color-success)]" />
+              ZONOS3 healthy
+              {typeof zonosTTS.health.engine === "string" ? ` — engine ${zonosTTS.health.engine}` : ""}
+            </p>
+          )}
+          {!zonosTTS?.running && zonosTTS?.installed && (
+            <p className="text-xs text-[var(--color-warning)] mt-2">
+              ZONOS3 offline — start it here when you want the ZONOS voice
             </p>
           )}
         </Card>

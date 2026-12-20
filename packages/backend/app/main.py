@@ -582,6 +582,7 @@ from .api import (  # noqa: E402
     voice_call,
     voice_live,
     voice_pocket,
+    zonos,
 )
 
 app.include_router(jobs.router)
@@ -642,6 +643,7 @@ app.include_router(voice.router)
 app.include_router(voice_call.router)
 app.include_router(voice_pocket.router)
 app.include_router(pocket.router)
+app.include_router(zonos.router)
 app.include_router(voice_live.router)
 app.include_router(vision.router)
 app.include_router(native_open.router)
