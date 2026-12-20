@@ -37,9 +37,11 @@ from playwright.async_api import Browser, BrowserContext, Page, async_playwright
 
 # Locate the proven-working Chromium build.
 #
-# Only chromium-1255 is kept load-bearing. The older builds (1248, 1234)
-# remain on disk but are not referenced by this helper; they can be removed
-# once Nate approves after seeing the Space Analyzer impact reports.
+# Only chromium-1259 is kept load-bearing (the 2026-12-19 realignment:
+# Playwright 1.66.0 exact-pinned, @playwright/mcp 0.0.88, this helper,
+# and the global Kilo pin all on the one build). The older 1255 build
+# comes out once 1259 is verified on the rig; Playwright cache builds
+# need no impact report before deletion (owner's ruling, 2026-12-19).
 _MS_PLAYWRIGHT = Path(
     os.environ.get(
         "PLAYWRIGHT_BROWSERS_PATH",
@@ -47,14 +49,14 @@ _MS_PLAYWRIGHT = Path(
     )
 )
 
-_CHROME_EXE = _MS_PLAYWRIGHT / "chromium-1255" / "chrome-win64" / "chrome.exe"
+_CHROME_EXE = _MS_PLAYWRIGHT / "chromium-1259" / "chrome-win64" / "chrome.exe"
 
 
 def find_chrome_exe() -> str:
-    """Return the path to the proven-working chrome.exe (Chromium 1255)."""
+    """Return the path to the proven-working chrome.exe (Chromium 1259)."""
     if not _CHROME_EXE.exists():
         raise FileNotFoundError(
-            f"Chromium 1255 chrome.exe not found at {_CHROME_EXE}. "
+            f"Chromium 1259 chrome.exe not found at {_CHROME_EXE}. "
             "ms-playwright cache may be missing the pinned build."
         )
     if _CHROME_EXE.stat().st_size < 1_000_000:

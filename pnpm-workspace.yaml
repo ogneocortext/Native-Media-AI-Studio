@@ -19,8 +19,8 @@ catalog:
   '@rolldown/plugin-babel': ^0.3.2
   babel-plugin-react-compiler: ^1.0.0
   eslint: ^10.17.0
-  '@playwright/test': ^1.66.0
-  playwright: ^1.66.0
+  '@playwright/test': 1.66.0
+  playwright: 1.66.0
   '@remotion/captions': ^4.0.549
   '@remotion/cli': ^4.0.549
   '@remotion/effects': ^4.0.549
@@ -38,7 +38,7 @@ catalog:
   prettier: 3.10.2
   vite: 8.4.2
   comfyui-mcp: 0.52.206
-  '@playwright/mcp': ^0.0.86
+  '@playwright/mcp': 0.0.88
   '@tanstack/react-query': ^5.108.7
   # The Room post chain (knowledge doc three-js-interior-room-quality-2026
   # §2): scoped addition named in the build packet — exact versions.
@@ -148,8 +148,15 @@ overrides:
 # direction — prune as it ages past the window. lucide-react@1.89.0
 # likewise adopted inside the gate on 2026-12-10 at the owner's
 # direction — prune as it ages past the window.
+# @playwright/mcp@0.0.88 and its bundled playwright / playwright-core
+# 1.67.0-alpha-2026-12-17 likewise adopted inside the gate on
+# 2026-12-19 at the owner's direction, for the chromium-1259
+# realignment (T-PLT-223) - prune as they age past the window.
 minimumReleaseAgeExclude:
 - '@playwright/test@1.65.2'
+- '@playwright/mcp@0.0.88'
+- 'playwright@1.67.0-alpha-2026-12-17'
+- 'playwright-core@1.67.0-alpha-2026-12-17'
 - '@remotion/bundler@4.0.548'
 - '@remotion/captions@4.0.548'
 - '@remotion/cli@4.0.548'

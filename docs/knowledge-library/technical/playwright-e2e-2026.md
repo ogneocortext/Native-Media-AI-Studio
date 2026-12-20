@@ -412,10 +412,11 @@ pnpm exec playwright --version
 `packages/frontend/package.json` to `"catalog:"`, then run
 `pnpm install --lockfile-only` to regenerate the lockfile.
 
-**Stale revisions:** keep only `chromium-1255` and
-`chromium_headless_shell-1255`; delete older ones
+**Stale revisions:** keep only `chromium-1259` and
+`chromium_headless_shell-1259`; delete older ones
 (`chromium-1234`, `chromium-1248`, `chromium-1254` and their headless
-shells are stale as of 2026-11-29). Firefox/WebKit are not needed —
+shells are stale as of 2026-11-29; `chromium-1255` joins them once
+1259 is verified, per the 2026-12-19 realignment below). Firefox/WebKit are not needed —
 D44 is Chromium-only. **Never** run `pnpm exec playwright uninstall --all`.
 
 **Do not reinstall Playwright browsers unnecessarily.** Before running
@@ -447,6 +448,44 @@ and `chromium_headless_shell-1255`; delete everything older (`chromium-1234`,
 
 **Never** run `pnpm exec playwright uninstall --all` — that removes
 every browser and forces a full re-download.
+
+### Realignment of 2026-12-19 — one build again, at revision 1259
+
+The morning of 2026-12-19 the cache was aligned on **1255**
+(Playwright 1.65.2 + `@playwright/mcp` 0.0.86, whose bundled
+playwright-core alpha also resolves to 1255; `tools/playwright_helper.py`
+launches that build's `chrome.exe` directly). The same evening a
+dependency sweep bumped `@playwright/test`/`playwright` to `^1.66.0`,
+which resolves to Playwright 1.66.0 — Chromium revision **1259** — and
+quietly re-split the cache within a day: tests wanted 1259, the MCP
+and the helper still wanted 1255.
+
+The owner's ruling was to realign forward on 1259 in one pass
+(T-PLT-223), and the catalog entries are now **exact pins**, because
+the caret is what let the sweep drift (1.66.1 already rolls Chromium
+to revision 1260):
+
+- Catalog (`pnpm-workspace.yaml`): `@playwright/test` **1.66.0**,
+  `playwright` **1.66.0**, `@playwright/mcp` **0.0.88** — 0.0.88
+  bundles playwright/playwright-core `1.67.0-alpha-2026-12-17`, which
+  also lands on revision 1259.
+- `tools/playwright_helper.py` points at `chromium-1259`.
+- The global Kilo config pin moves to `@playwright/mcp@0.0.88`.
+- `@playwright/mcp@0.0.88` and its bundled alphas sit inside the
+  workspace's 7-day minimum-release-age gate, so they are listed in
+  `minimumReleaseAgeExclude` as a deliberate owner-directed adoption;
+  prune those entries as they age past the window.
+- Once 1259 is verified on the rig (helper launch + one MCP launch),
+  `chromium-1255` and `chromium_headless_shell-1255` are stale and
+  come out. Playwright cache builds need no deletion-impact report
+  before removal (owner's ruling, 2026-12-19: versioned,
+  self-contained, re-downloadable).
+
+**Lesson:** the MCP never rides the stable Playwright release — it
+bundles an alpha — so alignment is a three-way match (test runner,
+MCP's bundled core, helper path) that must be re-verified at every
+version move, and the Playwright catalog entries stay exact-pinned
+while aligned.
 
 
 ## 9. Anti-patterns seen in this repo

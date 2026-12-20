@@ -174,10 +174,10 @@ settings:
 catalogs:
   default:
     '@playwright/mcp':
-      specifier: ^0.0.86
-      version: 0.0.86
+      specifier: 0.0.88
+      version: 0.0.88
     '@playwright/test':
-      specifier: ^1.66.0
+      specifier: 1.66.0
       version: 1.66.0
     '@react-three/postprocessing':
       specifier: 3.2.2
@@ -264,7 +264,7 @@ catalogs:
       specifier: 1.66.7
       version: 1.66.7
     playwright:
-      specifier: ^1.66.0
+      specifier: 1.66.0
       version: 1.66.0
     postprocessing:
       specifier: 6.39.6
@@ -350,7 +350,7 @@ importers:
         version: 2.5.0
       '@playwright/mcp':
         specifier: 'catalog:'
-        version: 0.0.86
+        version: 0.0.88
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.66.0
@@ -1591,8 +1591,8 @@ packages:
   '@oxc-project/types@0.161.0':
     resolution: {integrity: sha512-9vJdwWhmlmA/bqykS4fdREI7aDvCjoYucXAB8ARsIZWFLx/1NeNXhTPgQab6ZuDp99exJXBlY1mY/oJf7rXYqg==}
 
-  '@playwright/mcp@0.0.86':
-    resolution: {integrity: sha512-4SL9OSINmik3+EObCYJIxH8BkhcqqGU6CM8XIgztW015iBVR9WR6Q0xF180Ery+xuEVyyK5r6nC2bOg3zjgCoA==}
+  '@playwright/mcp@0.0.88':
+    resolution: {integrity: sha512-NvUihuqaANa3zfMz3wS5NmbqfgH+ZPEYOkdydz6fIeQaKXgzIZrxEE9tSjUl3JPeuLVwbo0s5LLPWPEDGjz3qQ==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -4324,8 +4324,8 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  playwright-core@1.66.0-alpha-2026-11-18:
-    resolution: {integrity: sha512-VQ60tKPjqhf/3tHJGKuQ8Qn6e28Ziorhpmh4DGBZThgQp5geZeyKmuoJF2o/OwQBs5K7LNkhxNbOclBoAicqPg==}
+  playwright-core@1.67.0-alpha-2026-12-17:
+    resolution: {integrity: sha512-LymChEMSLzy078m76/4pJppfkzZvLmxzh/B0HGxWD/c5sKZgFidW+FWrKTZLhgws1l+83xIWSbbBuKeoZ9bzgA==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -4334,8 +4334,8 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  playwright@1.66.0-alpha-2026-11-18:
-    resolution: {integrity: sha512-otQ+PFujQwUSpcLjoZ1zocwpEEF/5WhsBKaOuZeRhJ3ifjyRJJskKeosaw55WYdJzwlmfugK7OMX/tey1ExhWQ==}
+  playwright@1.67.0-alpha-2026-12-17:
+    resolution: {integrity: sha512-jj00ij7YPDBogv8AoxQwwf88fpXatfeDM/BJ3D7u+9i9/jQzvKJVvdqh7a8O7yQqmS2YpthvQRnwX2NPIKaYng==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -6215,10 +6215,10 @@ snapshots:
 
   '@oxc-project/types@0.161.0': {}
 
-  '@playwright/mcp@0.0.86':
+  '@playwright/mcp@0.0.88':
     dependencies:
-      playwright: 1.66.0-alpha-2026-11-18
-      playwright-core: 1.66.0-alpha-2026-11-18
+      playwright: 1.67.0-alpha-2026-12-17
+      playwright-core: 1.67.0-alpha-2026-12-17
 
   '@playwright/test@1.66.0':
     dependencies:
@@ -8908,15 +8908,15 @@ snapshots:
 
   playwright-core@1.66.0: {}
 
-  playwright-core@1.66.0-alpha-2026-11-18: {}
+  playwright-core@1.67.0-alpha-2026-12-17: {}
 
   playwright@1.66.0:
     dependencies:
       playwright-core: 1.66.0
 
-  playwright@1.66.0-alpha-2026-11-18:
+  playwright@1.67.0-alpha-2026-12-17:
     dependencies:
-      playwright-core: 1.66.0-alpha-2026-11-18
+      playwright-core: 1.67.0-alpha-2026-12-17
 
   postcss-modules-extract-imports@3.1.0(postcss@8.5.34):
     dependencies:
