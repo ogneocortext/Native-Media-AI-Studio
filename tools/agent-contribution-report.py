@@ -45,6 +45,14 @@ scope is the unpushed batch (origin/main..HEAD) -- the pre-push question
 "does every commit in this batch name its agent?". Pass --since/--until or
 --range to audit a window of history instead (e.g. the 2026-10-01 lapse).
 
+Check mode also fails a commit whose only trailer names a harness and
+no model (HARNESS_ONLY below): Kilo is a harness, and the work committed
+through it is driven by a model, so the trailer names the model with
+the harness after "via" -- "Co-authored-by: Nemotron 3.5 Super VL
+(Nemo) via Kilo". The commit-msg hook rejects the same form at commit
+time. Report mode still tallies historical harness-only trailers under
+the harness name; published history is not rewritten.
+
   python tools/agent-contribution-report.py --check [--since 2026-10-01]
 
 Deliberately NOT a tools/check-all.py gate: history legitimately contains
@@ -99,6 +107,30 @@ ALIASES = {
     "opencode": "opencode",
     "gpt-6": "GPT-6",
     "devin": "Devin",
+    # Models that drive through the Kilo harness: the trailer names the
+    # model, with the harness after "via" (see HARNESS_ONLY below). The
+    # bare model name is accepted too; both spellings tally together.
+    "nemotron 3.5 super vl (nemo) via kilo": "Nemotron 3.5 Super VL (Nemo)",
+    "nemotron 3.5 super vl (nemo)": "Nemotron 3.5 Super VL (Nemo)",
+    "nemo": "Nemotron 3.5 Super VL (Nemo)",
+    "ernie 5.5 flash via kilo": "ERNIE 5.5 Flash",
+    "ernie 5.5 flash": "ERNIE 5.5 Flash",
+    "ernie": "ERNIE 5.5 Flash",
+    "muse ember 1.1 via kilo": "Muse Ember 1.1",
+    "muse ember 1.1": "Muse Ember 1.1",
+    "ember": "Muse Ember 1.1",
+    "ling 3.1 flash via kilo": "Ling 3.1 Flash",
+}
+
+# Canonical agent names that name a harness and no model. Kilo is a
+# harness: the commits made through it are driven by a model (Nemo,
+# ERNIE, Ember, Ling, ...), and the convention names the driving model,
+# with the harness after "via". A commit whose trailers name only a
+# harness fails --check, and the commit-msg hook rejects the form at
+# commit time. Report mode still tallies historical harness-only
+# trailers under the harness name; published history is not rewritten.
+HARNESS_ONLY = {
+    "Kilo",
 }
 
 # Path prefix -> development area. First match wins; order matters.
@@ -490,6 +522,25 @@ def check_coverage(commits, args):
         print(
             f"FAIL: {len(phantom_hits)} commit(s) carry a trailer email "
             "that credits a third-party GitHub account."
+        )
+        return 1
+    harness_hits = [
+        c
+        for c in commits
+        if set(c["agents"]) & HARNESS_ONLY
+        and not (set(c["agents"]) - HARNESS_ONLY)
+    ]
+    for c in harness_hits:
+        print(
+            f"  harness-only trailer: {c['short']} {c['date']} {c['subject']} -- "
+            "names a harness, not the driving model. Name the model, with "
+            "the harness after 'via' (e.g. 'Co-authored-by: Nemotron 3.5 "
+            "Super VL (Nemo) via Kilo')."
+        )
+    if harness_hits:
+        print(
+            f"FAIL: {len(harness_hits)} commit(s) name only a harness; "
+            "the trailer must name the driving model."
         )
         return 1
     if coverage / 100.0 < args.min_coverage:

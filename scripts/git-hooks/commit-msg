@@ -19,6 +19,13 @@
 # that account. That is how phantom contributors (@claude, a Devin bot)
 # appeared on this repo's graph in Oct 2026.
 #
+# Third guard: a trailer naming only a harness (Kilo) is rejected. Kilo
+# is a harness, not the authoring model -- the work committed through it
+# is driven by a model, and the trailer names that model with the
+# harness after "via" (e.g. "Co-authored-by: Nemotron 3.5 Super VL
+# (Nemo) via Kilo"). tools/agent-contribution-report.py --check fails
+# the same form on a pushed batch.
+#
 # Exempt: merge and squash commits (detected via $2 and the MERGE_HEAD /
 # SQUASH_MSG state files -- their content arrives via branch commits
 # carrying their own trailers) and
@@ -95,6 +102,43 @@ EOF
     fail "$@"
 fi
 
+# Harness-only guard: reject a message whose Co-authored-by trailers
+# name a harness (Kilo) and no driving model.
+trailer_names=$(printf '%s\n' "$body" | grep -i '^Co-authored-by:' | sed -E 's/^[Cc]o-authored-by:[[:space:]]*//; s/[[:space:]]*<.*$//; s/[[:space:]]+$//' | tr '[:upper:]' '[:lower:]')
+has_model=0
+has_harness=0
+printf '%s\n' "$trailer_names" | while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    case "$name" in
+        kilo) echo harness ;;
+        *) echo model ;;
+    esac
+done > "${TMPDIR:-/tmp}/.commit-msg-trailers.$$"
+if grep -qx harness "${TMPDIR:-/tmp}/.commit-msg-trailers.$$"; then
+    has_harness=1
+fi
+if grep -qx model "${TMPDIR:-/tmp}/.commit-msg-trailers.$$"; then
+    has_model=1
+fi
+rm -f "${TMPDIR:-/tmp}/.commit-msg-trailers.$$"
+if [ "$has_harness" = "1" ] && [ "$has_model" = "0" ]; then
+    cat >&2 <<'EOF'
+commit-msg: the Co-authored-by trailer names only a harness (Kilo),
+not the model that drove the work.
+
+Name the driving model, with the harness after "via", e.g.:
+
+    Co-authored-by: Nemotron 3.5 Super VL (Nemo) via Kilo
+    Co-authored-by: ERNIE 5.5 Flash via Kilo
+    Co-authored-by: Muse Ember 1.1 via Kilo
+
+(see "Commit attribution" in AGENTS.md)
+
+Bypass for a deliberate one-off:  SKIP_TRAILER_CHECK=1 git commit ...
+EOF
+    fail "$@"
+fi
+
 if printf '%s\n' "$body" | grep -iq '^Co-authored-by:[[:space:]]*[^[:space:]]'; then
     pass "$@"
 fi
@@ -105,7 +149,7 @@ commit-msg: this commit names no authoring agent.
 Every commit message must end with a Co-authored-by trailer naming the
 agent that authored it (see "Commit attribution" in AGENTS.md), e.g.:
 
-    Co-authored-by: Kilo <kilo@native-media-ai.studio>
+    Co-authored-by: Maya <maya@hatch.local>
 
 Bypass for a deliberate one-off:  SKIP_TRAILER_CHECK=1 git commit ...
 (or git commit --no-verify)

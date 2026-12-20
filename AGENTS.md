@@ -507,12 +507,20 @@ would touch 4,534 files. A flip is a defect; a CRLF file is merely a CRLF file.
 Multiple agents commit to this repo, so every commit message ends with a
 trailer naming the authoring agent. This is how the user tracks who did what.
 
+The trailer names the **driving model**, not only the harness it ran in.
+Where the harness matters it follows the model after "via"
+(`Co-authored-by: Nemotron 3.5 Super VL (Nemo) via Kilo`). A trailer naming
+only a harness (e.g. `Co-authored-by: Kilo`) is a convention miss: the
+checker below fails it and the commit-msg hook rejects it.
+
 Measure it with `python tools/agent-contribution-report.py` (per-agent
 commits, areas and churn, from the trailers). Before pushing a batch, run
 `python tools/agent-contribution-report.py --check` — it fails if any
-unpushed commit names no agent.
+unpushed commit names no agent, carries a phantom-credit email, or names
+only a harness with no driving model.
 Once the repo hooks are installed (`bash scripts/install-git-hooks.sh`), a
-`commit-msg` hook enforces the trailer at commit time.
+`commit-msg` hook enforces the trailer at commit time, including the
+model rule above.
 
 Finding an agent's commits: use `python tools/agent-contribution-report.py
 --agent <name>` (window it with `--since`). Do **not** use `git log
@@ -524,13 +532,20 @@ both channels (see its docstring for the rule).
 | Agent | Trailer |
 |---|---|
 | Maya (research/handoff agent; credited as Orion before 2026-11-29) | `Co-authored-by: Maya <maya@hatch.local>` |
-| Ling 3.1 Flash (local coding agent, Kilo Desktop; by InclusionAI) | `Co-authored-by: Ling 3.1 Flash` |
-| Kilo (local coding agent) | `Co-authored-by: Kilo <kilo@native-media-ai.studio>` |
+| Ling 3.1 Flash (local coding agent, Kilo Desktop; by InclusionAI) | `Co-authored-by: Ling 3.1 Flash via Kilo` |
+| Nemotron 3.5 Super VL ("Nemo"; local coding agent, Kilo Desktop) | `Co-authored-by: Nemotron 3.5 Super VL (Nemo) via Kilo` |
+| ERNIE 5.5 Flash (local coding agent, Kilo Desktop) | `Co-authored-by: ERNIE 5.5 Flash via Kilo` |
+| Muse Ember 1.1 (local coding agent, Kilo Desktop) | `Co-authored-by: Muse Ember 1.1 via Kilo` |
 | Cline (local coding agent) | `Co-authored-by: Cline <cline@cline.bot>` |
 | MiniMax 3.1 Flash (local coding agent; credited as "Space Bunny Alpha" during its stealth preview) | `Co-authored-by: MiniMax 3.1 Flash` |
 | opencode (terminal coding agent; runs deepseek-v4.1-flash-free) | `Co-authored-by: opencode` |
 | GPT-6 (Codex desktop agent) | `Co-authored-by: GPT-6` |
 | Devin (Cognition desktop agent) | `Co-authored-by: Devin` |
+
+Kilo itself is a harness, not an authoring identity, so there is no
+`Co-authored-by: Kilo` trailer for new commits; the models that work
+through it are the rows above. Historical `Kilo` trailers stand as
+published history, and the report tallies them under Kilo.
 
 **Trailer emails:** GitHub credits a trailer's *email*, not its name. A
 trailer reading `Space Bunny Alpha <noreply@anthropic.com>` is displayed
