@@ -570,7 +570,7 @@ export function FileCard({
                 className="w-full h-full object-cover"
                 playsInline
                 muted={isVideoMuted}
-                poster={coverUrl ?? undefined}
+                poster={coverThumbUrl ?? coverUrl ?? undefined}
                 onPlay={() => {
                   setIsVideoPlaying(true);
                   const v = videoRef.current;
