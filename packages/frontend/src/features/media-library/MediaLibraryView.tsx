@@ -40,7 +40,7 @@ import { BulkBar } from "./components/BulkBar";
 import { PlaybackModal } from "./components/PlaybackModal";
 import { DuplicatesPanel } from "./components/DuplicatesPanel";
 import { TrashPanel } from "./components/TrashPanel";
-import { extractThumbnailAtTime } from "../../services/api/media";
+import { extractThumbnailAtTime, regenerateAudioCover } from "../../services/api/media";
 import { getOutputUrl } from "../../utils/url";
 import { listCollectionItems, setNsfwFlag } from "../../services/api";
 import { uploadAudioFile } from "../../services/api/audio";
@@ -545,15 +545,37 @@ export function MediaLibraryView({ defaultFileType, scope = "all" }: MediaLibrar
 
   const handleGenerateThumbnail = useCallback(
     async (file: MediaFile) => {
-      if (file.file_type !== "video") return;
-      await extractThumbnailAtTime({
-        path: file.relative_path || file.filename,
-        time_sec: 1,
-        width: 480,
-      });
-      void refetchFiles();
+      if (file.file_type === "video") {
+        try {
+          await extractThumbnailAtTime({
+            path: file.relative_path || file.filename,
+            time_sec: 1,
+            width: 480,
+          });
+          showToast(`Thumbnail generated for ${file.filename}`, "success");
+        } catch (e) {
+          showToast(
+            `Thumbnail failed for ${file.filename}: ${e instanceof Error ? e.message : "unknown error"}`,
+            "error",
+          );
+        } finally {
+          void refetchFiles();
+        }
+      } else if (file.file_type === "audio") {
+        try {
+          await regenerateAudioCover(file.relative_path || file.filename);
+          showToast(`Cover regenerated for ${file.filename}`, "success");
+        } catch (e) {
+          showToast(
+            `Cover regen failed for ${file.filename}: ${e instanceof Error ? e.message : "unknown error"}`,
+            "error",
+          );
+        } finally {
+          void refetchFiles();
+        }
+      }
     },
-    [extractThumbnailAtTime, refetchFiles],
+    [extractThumbnailAtTime, regenerateAudioCover, refetchFiles],
   );
 
   useEffect(() => {

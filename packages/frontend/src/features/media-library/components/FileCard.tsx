@@ -3,7 +3,7 @@ import type { MediaFile } from "../hooks/useMediaFiles";
 import type { Collection, Tag } from "../../../services/api";
 import { formatFileSize, formatDateTime } from "../../../utils/format";
 import { getOutputUrl, getThumbnailUrl } from "../../../utils/url";
-import { Heart, Pause, Play, Image, ImageOff, RefreshCw, Music, Clapperboard, Box, File, FileText, Trash2, Pencil, Sparkles, Volume2, VolumeX, ImagePlus } from "lucide-react";
+import { Heart, Pause, Play, Image, ImageOff, RefreshCw, Music, Clapperboard, Box, File, FileText, Trash2, Pencil, Sparkles, Volume2, VolumeX, ImagePlus, AlertTriangle } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { getMediaWaveform } from "../../../services/api/media";
 import { audioEntryLabel } from "../../../state/audioNaming";
@@ -91,7 +91,7 @@ export interface FileCardProps {
   onRename?: (file: MediaFile) => void | Promise<void>;
   onSendToWizard?: (file: MediaFile) => void;
   onToggleFavorite?: (file: MediaFile) => void | Promise<void>;
-  onGenerateThumbnail?: (file: MediaFile) => void;
+  onGenerateThumbnail?: (file: MediaFile) => Promise<void> | void;
   /** Display names that collide elsewhere in the library; when set, the
    *  parent folder is shown so same-named files in different folders stay
    *  distinguishable (files are never deduped away in a file manager). */
@@ -355,6 +355,7 @@ export function FileCard({
     : null;
   const mediaUrl = getOutputUrl(file.relative_path);
   const [generatingThumbnail, setGeneratingThumbnail] = useState(false);
+  const [thumbnailError, setThumbnailError] = useState<string | null>(null);
   // Which preview URL failed to load, if any. Keyed by URL so a card
   // reused for a different file never inherits the failure (T-PLT-177).
   const [failedPreviewUrl, setFailedPreviewUrl] = useState<string | null>(null);
@@ -430,11 +431,16 @@ export function FileCard({
     };
   }, []);
 
-  const handleGenerateThumbnail = () => {
+  const handleGenerateThumbnail = async () => {
     if (!onGenerateThumbnail) return;
     setGeneratingThumbnail(true);
+    setThumbnailError(null);
     try {
-      onGenerateThumbnail(file);
+      await onGenerateThumbnail(file);
+    } catch (e) {
+      setThumbnailError(
+        e instanceof Error ? e.message : "Thumbnail generation failed",
+      );
     } finally {
       setGeneratingThumbnail(false);
     }
@@ -680,11 +686,16 @@ export function FileCard({
                 <div className="absolute bottom-2 left-2 flex gap-1 bg-black/80 border border-white/10 rounded-lg px-2 py-1 backdrop-blur">
                   {generatingThumbnail ? (
                     <RefreshCw size={14} className="animate-spin text-violet-400" />
+                  ) : thumbnailError ? (
+                    <div className="inline-flex items-center gap-1 text-xs text-red-400" title={thumbnailError}>
+                      <AlertTriangle size={12} />
+                      <span>{thumbnailError}</span>
+                    </div>
                   ) : (
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleGenerateThumbnail();
+                        void handleGenerateThumbnail();
                       }}
                       className="inline-flex items-center gap-1 text-xs text-violet-400 hover:text-violet-300"
                       title={coverUrl ? "Regenerate thumbnail" : "Generate thumbnail"}
