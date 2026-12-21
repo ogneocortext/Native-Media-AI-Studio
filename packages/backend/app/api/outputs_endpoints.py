@@ -165,7 +165,7 @@ async def list_outputs(
     audio_count = sum(1 for o in all_outputs if o.file_type == "audio")
     models_3d_count = sum(1 for o in all_outputs if o.file_type == "3d")
 
-    _ensure_video_covers(all_outputs)
+    await _ensure_video_covers(all_outputs)
 
     page = all_outputs[offset : offset + limit]
     return OutputsResponse(
