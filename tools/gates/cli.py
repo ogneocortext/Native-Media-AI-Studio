@@ -509,6 +509,20 @@ def main(argv=None) -> int:
                 if test_files:
                     g.argv = g.argv + test_files
 
+            elif g.name == "tools-pytest":
+                # Run only affected tools unit test files. Non-test source
+                # changes without changed test files fall through to running
+                # the full suite (kept safe by the cache above on repeat
+                # pushes). Replace the "tests/unit" directory argument with
+                # the specific files so pytest doesn't collect them twice.
+                test_files = sorted(
+                    os.path.relpath(f, str(g.cwd))
+                    for f in relevant_files
+                    if f.startswith("tests/unit/") and f.endswith(".py")
+                )
+                if test_files:
+                    g.argv = [a for a in g.argv if a != "tests/unit"] + test_files
+
             if g.name in ("docs", "glsl"):
                 # check-all.py / check-glsl-compile.py scope via --changed.
                 # Write changed paths to a temp file and pass it via
