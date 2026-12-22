@@ -113,9 +113,7 @@
 > is the only handoff state a new agent cannot rebuild for itself.
 >
 > **Finding documentation:** the tree is ~350 markdown files across ~36
-> directories, so searching blind returns the wrong document. (Deliberately
-> approximate: a hardcoded count here read 197/13 while the real values were
-> 293/27, which points an agent at the wrong number of places. Recount with
+> directories, so searching blind returns the wrong document. Recount with
 > `python -c "import pathlib;print(len(list(pathlib.Path('docs').rglob('*.md'))))"`.)
 > `docs/README.md`
 > is the index; `docs/knowledge-library/index.md` is the entry point for the
@@ -348,43 +346,24 @@ it passes the gate, until it doesn't.
 ## Proving a Defect Before Claiming One
 
 Three "confirmed bug" claims in the 2026-10 quality pass were overturned by
-measurement. All three came from the same move: asserting a property of the code
-by _reading_ it. The corrections cost more time than the investigations would
-have.
+measurement — all were asserted by _reading_ code, not verified by running it.
 
-| Claimed from reading                                 | Measured                                          |
-| ---------------------------------------------------- | ------------------------------------------------- |
-| EQ rewiring leaked a parallel path, stacking filters | 0 differing cases across all band-count sequences |
-| `sr = 22050` discards the top octaves                | 0.25% of power; inaudible                         |
-| per-sample DSP loops make the chain unusable         | ~1 min for 231 s x 4 stems                        |
+| Claimed from reading | Measured |
+|----------------------|----------|
+| EQ rewiring stacked filters | 0 differing cases across all band-count sequences |
+| `sr = 22050` discards top octaves | 0.25% of power; inaudible |
+| per-sample DSP loops unusable | ~1 min for 231 s x 4 stems |
 
-**Measure before you name a defect.** Read the code to form a hypothesis, then
-run something that could disprove it. If nothing could disprove the claim, it
-is not a finding yet. A measurement that comes back clean is worth as much as
-one that confirms, and it saves writing a fix and a test for a bug that is not
-there.
+**Measure before you name a defect.** If nothing could disprove the claim, it's not a finding yet. A clean measurement saves writing a fix and test for a bug that isn't there.
 
-Two specific traps:
+Two traps:
 
-- **A mutation test that stops failing is a signal about the _test_.** When
-  reintroducing a suspected bug stops producing failures, the test cannot see the
-  bug — the assertion is wrong. Do not relax the assertion to make it pass.
-- **A mock proves the mock.** A test that mocks a platform API only shows the
-  mock matches your assumption. A Web Audio mock here treated a duplicate
-  `connect()` as a second edge; the real API treats it as a no-op, and that
-  difference invented a bug. Check a mock's edge semantics against the spec
-  before trusting a defect it reports.
+- **A mutation test that stops failing signals a bad test**, not a fixed bug. Do not relax the assertion.
+- **A mock proves the mock**, not the real API. A Web Audio mock treated duplicate `connect()` as a second edge; the real API no-ops it. Check mock edge semantics against the spec.
 
-Prefer the repo's own measurement path over a hand-rolled one. A first attempt
-at LUFS here reported **+157 LUFS** — impossible — because the K-weighting filter
-was wrong; `ffmpeg -af ebur128` (already used by `ffmpeg_tools.py:145`) gave
--14.7. Same for lint: `tools/run-gates.py` owns the Windows exit-code and UTF-8
-problems, so an answer assembled from raw `subprocess` calls is both slower and
-less trustworthy.
+Prefer the repo's measurement path (`tools/run-gates.py`, `ffmpeg -af ebur128`) over hand-rolled checks. A first LUFS attempt reported **+157 LUFS** — impossible — due to a wrong K-weighting filter; `ffmpeg` gave -14.7. Raw `subprocess` calls are slower and less trustworthy on Windows.
 
-Also: state the evidence when you report. Name the command, the measured value,
-or the `file:line`. "Verified" with nothing to re-run is the same as unverified,
-and in this repo it has been wrong.
+State the evidence: name the command, measured value, or `file:line`. "Verified" with nothing to re-run is unverified, and in this repo it has been wrong.
 
 ## Development Guidelines
 
@@ -793,63 +772,26 @@ right tool and nothing has gone wrong.
 
 ### Machine-specific PATH traps (this workstation)
 
-Properties of the machine, not the repo. Each has already caused a wrong action.
+Properties of the machine, not the repo. Each has caused wrong actions:
 
-| Bare name | Resolves to                        | Trap                                                                                                                                                                                                   |
-| --------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `bash`    | `C:\Windows\System32\bash.exe`     | The **WSL launcher**, not Git Bash. Errors mention unrelated tools. For repo scripts use `C:\Program Files\Git\bin\bash.exe`.                                                                          |
-| `python`  | `C:\Python314\python.exe` (3.14.11) | Imports every backend package and passes `ruff`, but **fails pytest** (rc=1): 3.14's temp cleanup cannot remove `pytest-current`, giving `PermissionError [WinError 5]`. `nma-studio-cuda` gives rc=0. |
-| `node`    | fnm `aliases\default\node.exe`     | An alias pinned when it was created, not the newest installed. Prefer `pnpm.cmd` from Python with an explicit `cwd`. (Node v26.14.0 is now default; v24.20.0, v26.13.0, v26.13.1 also installed)
+| Bare name | Resolves to | Trap |
+|-----------|-------------|------|
+| `bash` | `C:\Windows\System32\bash.exe` | WSL launcher, not Git Bash. Use `C:\Program Files\Git\bin\bash.exe`. |
+| `python` | `C:\Python314\python.exe` (3.14.11) | Fails pytest (rc=1): temp cleanup can't remove `pytest-current`. Use `nma-studio-cuda`. |
+| `node` | fnm `aliases\default\node.exe` | Pinned alias, not newest. Prefer `pnpm.cmd` from Python with explicit `cwd`. |
 
-**An interpreter having the packages installed is not the same as it working.**
-Verify by running the gate, never by inspecting imports - `tools/run-gates.py`
-probes candidates with a real `ruff` run and caches the winner. `where python`
-also returns `D:\py-envs\comfyui-cuda\Scripts\python.exe`, which is never
-valid for backend work.
+Having packages installed isn't the same as working — verify via `tools/run-gates.py`, never by inspecting imports. `where python` also returns `D:\py-envs\comfyui-cuda\Scripts\python.exe`, never valid for backend work.
 
-A PowerShell 7 profile exists at
-`C:\Users\Aomega Imaging\Documents\PowerShell\profile.ps1` (AllHosts) plus
-`…\Microsoft.PowerShell_profile.ps1` (CurrentHost), sharing `…\profile-common.ps1`.
-**PowerShell 5.1 is retired** — its profiles under `Documents\WindowsPowerShell\`
-were deleted, so there is no 5.1 profile to keep in sync. The profile prepends
-Ollama, VS Code, npm, Git and Zed to `PATH`, and resolves `fnm` through its alias
-directory on non-interactive (agent) shells, running `fnm env --use-on-cd` only
-for a real console — which is what keeps shell startup fast. It does **not** run
-`conda init`, because conda is not installed (see Python Environments).
-Interactive-only work (PSReadLine setup, ~170 KB of OpenClaw tab-completion,
-startup warnings) is gated behind `Test-InteractiveShell`, which requires a
-console: a tool-launched `pwsh -Command` reports
-`[Console]::IsInputRedirected = True` and skips it. It does **not** fix the
-`python` trap — `python` resolves to `C:\Python314`.
+PowerShell 5.1 is retired — its profiles were deleted; there's no 5.1 profile to sync. The PS7 profile prepends Ollama, VS Code, npm, Git, Zed to `PATH`, resolves `fnm` only for real consoles, and does **not** run `conda init` (conda isn't installed). It doesn't fix the `python` trap — `python` resolves to `C:\Python314`.
 
-Unrelated tools on PATH (Android SDK, WSL) are noise from the OS environment —
-they are not part of this project and should never be invoked for repo tasks.
+Unrelated PATH tools (Android SDK, WSL) are OS noise — never invoke for repo tasks.
 
 **ComfyUI process facts (verified 2026-11-29 — do not re-debug these):**
 
-- `D:\py-envs\*-cuda\Scripts\python.exe` are **venv launcher stubs**, not the
-  real interpreter. Each spawns `Python311\python.exe` as a child; the **child**
-  owns the listening port (8188) and imports the **venv's** site-packages via
-  `pyvenv.cfg`. Seeing two `python.exe` processes with `main.py` on port 8188 is
-  normal — never "fix" it by killing the Python311 child.
-- `/system_stats` → `comfy_package_versions` is a **startup snapshot**, not live.
-  It reported `comfy-kitchen 0.2.41` hours after the venv had 0.2.42, purely
-  because the server predated the upgrade. Ground truth for "is the env
-  drifted": `<env>\Scripts\python.exe -m pip show <pkg>` plus a server restart.
-- ComfyUI `/prompt` **caches by input**: an identical payload returns in ~2 s.
-  Any A/B timing test must vary `seed` (or another input) per job or you are
-  measuring cache hits, not execution.
-- ComfyUI's real launch flags live in `scripts/manage-servers.ps1` (`comfyui`
-  service `Args`) — read that before concluding which flags are active.
-  Current verified set: `--vram-headroom 2 --preview-method none
-  --disable-smart-memory --disable-pinned-memory --use-split-cross-attention
-  --force-fp32` (`--force-fp32` added to `manage-servers.ps1` in
-  b837ddd5, 2026-12-13, matching `comfyui_manager.py` `EXTRA_ARGS`). Pascal:
-  FP16 = 1/64th FP32 throughput, and fp16 VAE overflows to black images, so
-  no VAE dtype flag is passed — VAE dtype stays per-model `working_dtypes`
-  (see `docs/knowledge-library/technical/flux-vae-fp16-nan-black-images-pascal-2026.md`).
-  `--disable-smart-memory` was A/B-verified 2026-11-29: same speed, ~1.5 GB
-  lower peak VRAM, ~4.5 GB lower idle VRAM than smart-memory ON.
+- `D:\py-envs\*-cuda\Scripts\python.exe` are **venv launcher stubs**; the child `Python311\python.exe` owns port 8188. Two `python.exe` processes on 8188 is normal — never kill the child.
+- `/system_stats` → `comfy_package_versions` is a **startup snapshot**, not live. Ground truth for env drift: `<env>\Scripts\python.exe -m pip show <pkg>` + server restart.
+- ComfyUI `/prompt` **caches by input**: identical payload returns in ~2 s. Vary `seed` in A/B timing tests or you measure cache hits.
+- Launch flags live in `scripts/manage-servers.ps1` (`comfyui` service `Args`). Verified: `--vram-headroom 2 --preview-method none --disable-smart-memory --disable-pinned-memory --use-split-cross-attention --force-fp32` (`--force-fp32` added 2026-12-13). Pascal: FP16 = 1/64th FP32; no VAE dtype flag — dtype stays per-model `working_dtypes` (see `docs/knowledge-library/technical/flux-vae-fp16-nan-black-images-pascal-2026.md`). `--disable-smart-memory` A/B-verified 2026-11-29: same speed, ~1.5 GB lower peak VRAM.
 
 ### Tailnet exposure is load-bearing (this workstation)
 
