@@ -8,6 +8,7 @@ exponential backoff. Two lanes (python | node) run concurrently.
 import json
 import os
 import queue
+import random
 import subprocess
 import sys
 import threading
@@ -146,7 +147,7 @@ def run_gate(
         msg = (
             f"TIMED OUT after {timeout:d}s. Gate: {' '.join(argv[1:3])}\n"
             "  If this is a first run, the next one may be warm and pass.\n"
-            "  If it repeats, a stale lock is likely: check %TEMP%\\pytest-of-*."
+            "  If it repeats, a stale lock is likely: check for lock files under %TEMP%."
         )
         return 124, time.time() - start, (body + "\n" + msg) if body else msg
 
@@ -202,7 +203,6 @@ def run_lane(lane_name: str, lane_gates: list[Gate], python, pnpm, shared: dict)
     failed_output (name -> tail), stream, out_file, fail_fast, retry,
     verbose
     """
-    import random
 
     for g in lane_gates:
         if shared["stop"].is_set():
