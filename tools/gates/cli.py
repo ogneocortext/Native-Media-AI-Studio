@@ -130,6 +130,14 @@ def _build_parser() -> argparse.ArgumentParser:
         "file and passed via --changed-from-file to avoid the "
         "OS command-line length limit.",
     )
+    p.add_argument(
+        "--changed-from-file",
+        metavar="PATH",
+        help="read changed file names from a file, one per "
+        "line (used instead of --changed when the list "
+        "is long enough to exceed the OS command-line "
+        "limit); can be combined with --changed",
+    )
     return p
 
 
@@ -401,6 +409,23 @@ def main(argv=None) -> int:
         changed = changed_from_git()  # bare --changed: auto-detect from git
     else:
         changed = set(changed_arg)
+
+    # --changed-from-file: read changed names from a temp file (used by the
+    # pre-push hook when the batch is too long for the OS command line).
+    if args.changed_from_file:
+        try:
+            from_file = {
+                line.strip()
+                for line in Path(args.changed_from_file).read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            }
+        except OSError as e:
+            print(
+                f"could not read --changed-from-file {args.changed_from_file}: {e}",
+                file=sys.stderr,
+            )
+            return 1
+        changed = from_file if changed is None else changed | from_file
 
     run_selected = []
     skipped = []
