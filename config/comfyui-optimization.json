@@ -12,7 +12,7 @@
         "width": 768,
         "height": 768
       },
-      "precision": "fp16",
+      "precision": "fp32",
       "attention_slicing": true,
       "memory_efficient_attention": true,
       "vae_tiling": true,
@@ -39,12 +39,14 @@
       "min": 6.0,
       "max": 8.0
     },
-    "precision_notes": "Pascal has no Tensor Cores and no BF16/FP8 support. Use fp16 only. Flash Attention unavailable.",
+    "precision_notes": "Pascal has no Tensor Cores and no BF16/FP8 support. ComfyUI launches with --force-fp32 so FP16 matmul never runs through FP32 accumulators and FP16 VAE overflow (black images) is avoided. fp16 elementwise ops run at 2x FP32 throughput on regular CUDA cores but matmul-bound workloads (denoise, rerankers) see no FP16 speedup.",
     "launch_args": [
       "--use-cpu-attributes",
       "--lowvram",
-      "--fp16",
-      "--no-half-vae"
+      "--disable-pinned-memory",
+      "--force-fp32",
+      "--disable-smart-memory",
+      "--enable-cors-header"
     ],
     "avoid_models": [
       "flux",

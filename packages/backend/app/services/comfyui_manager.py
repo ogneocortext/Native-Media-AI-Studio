@@ -71,6 +71,8 @@ def _get_venv_python() -> Path:
 
 # Extra args for compatibility with GTX 10-series GPUs
 # --disable-pinned-memory: required on 8GB Pascal (see comfyui-workflows.md).
+# --disable-smart-memory: A/B-verified 2026-11-29 on Pascal — same speed,
+#   ~1.5 GB lower peak VRAM (see AGENTS.md).
 # --force-fp32: Pascal (sm_61, GTX 1070 Ti) has no BF16/Tensor cores, and FP16
 #   matmul on Pascal runs through FP32 accumulators with no Tensor Core
 #   speedup — measured ~14x slower on ComfyUI denoise steps vs fp32, and risks
@@ -79,6 +81,7 @@ def _get_venv_python() -> Path:
 #   or bf16 (unsupported on sm_61, "no kernel image available").
 EXTRA_ARGS = [
     "--disable-pinned-memory",
+    "--disable-smart-memory",
     "--force-fp32",
     # The frontend calls ComfyUI's REST API straight from the browser
     # (services/comfyui.ts -> /system_stats, /object_info, /history/...).
