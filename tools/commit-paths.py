@@ -28,6 +28,9 @@ The commit message is used verbatim as the subject; add a body with
 Co-authored-by trailer — include it in the message. This script also
 pre-validates the trailer so a hook rejection fails fast with a clear
 message instead of a raw hook stderr dump.
+
+Push-related behavior (stream_command, check_message_file, BOM/trailer
+checks) is shared with tools/commit-and-push.py via tools/_push_common.py.
 """
 
 from __future__ import annotations
@@ -35,75 +38,17 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
-import threading
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _gitutil import UTF8_BOM, run_git  # noqa: E402
+from _gitutil import run_git  # noqa: E402
+from _push_common import (  # noqa: E402
+    check_message_file,
+    fail,
+    stream_command,
+)
 
-TRAILER_PREFIX = "Co-authored-by:"
-
-
-def stream_command(cmd: list[str], timeout: float, cwd: str) -> int:
-    """Run cmd, streaming merged stdout+stderr live. Return the exit code.
-
-    Streaming (not capture) is the point: hook output is the only sign of
-    life during a minutes-long pre-commit / pre-push gate run. Bytes are
-    decoded explicitly as UTF-8 so this file passes check-subprocess-encoding.
-    """
-    proc = subprocess.Popen(
-        cmd,
-        cwd=cwd,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-    )
-    assert proc.stdout is not None
-
-    def pump() -> None:
-        for raw in proc.stdout:
-            print(raw.decode("utf-8", "replace").rstrip("\n"), flush=True)
-
-    thread = threading.Thread(target=pump, daemon=True)
-    thread.start()
-    try:
-        return proc.wait(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-        print(f"TIMEOUT after {timeout:.0f}s: {' '.join(cmd)}", flush=True)
-        return 124
-    finally:
-        thread.join(timeout=10)
-
-
-def fail(msg: str) -> int:
-    print(f"FAILED: {msg}", flush=True)
-    return 1
-
-
-def check_message_file(path: Path) -> str | None:
-    """Return an error string, or None when the message file is usable."""
-    if not path.is_file():
-        return f"message file not found: {path}"
-    raw = path.read_bytes()
-    if raw.startswith(UTF8_BOM):
-        return (
-            f"{path} starts with a UTF-8 BOM "
-            "(PowerShell Set-Content wrote it; rewrite without utf-8-sig)"
-        )
-    if b"\x00" in raw:
-        return f"{path} contains NUL bytes (UTF-16?); need plain UTF-8"
-    text = raw.decode("utf-8", "replace")
-    if not text.strip():
-        return f"{path} is empty"
-    lines = text.replace("\r\n", "\n").split("\n")
-    if any(len(line) > 200 for line in lines):
-        print("WARNING: a message line exceeds 200 chars", flush=True)
-    if not any(line.startswith(TRAILER_PREFIX) for line in lines):
-        print(
-            f"WARNING: no '{TRAILER_PREFIX}' trailer; AGENTS.md requires one on every commit",
-            flush=True,
-        )
-    return None
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def main() -> int:
@@ -242,29 +187,9 @@ def main() -> int:
     # leaves every other staged file untouched in the index. Deletions
     # work here once staged: git matches the pathspec against the
     # index entry for a staged deletion.
-    proc = subprocess.Popen(
-        ["git", "commit", "--only", *msg_args, "--", *args.paths],
-        cwd=root,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
+    rc = stream_command(
+        ["git", "commit", "--only", *msg_args, "--", *args.paths], args.timeout, root
     )
-    assert proc.stdout is not None
-
-    def pump() -> None:
-        for raw in proc.stdout:
-            print(raw.decode("utf-8", "replace").rstrip("\n"), flush=True)
-
-    thread = threading.Thread(target=pump, daemon=True)
-    thread.start()
-    try:
-        proc.wait(timeout=args.timeout)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-        print(f"TIMEOUT after {args.timeout:.0f}s: git commit", flush=True)
-        return 124
-    finally:
-        thread.join(timeout=10)
-
     new_head = run_git("rev-parse", "HEAD").strip()
     if new_head == old_head:
         return fail("HEAD unchanged after commit; see hook output above")

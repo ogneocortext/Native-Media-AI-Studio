@@ -34,83 +34,26 @@ output because the working tree was staged wholesale.
 Run:  python tools/commit-and-push.py --message-file <file> --add <path>...
       [--branch main] [--no-push] [--timeout 900]
 Exit 0 = pushed (or committed with --no-push), 1 = any step failed.
+
+Push-related behavior (stream_command, check_message_file, BOM/trailer
+checks) is shared with tools/commit-paths.py via tools/_push_common.py.
 """
 
 from __future__ import annotations
 
 import argparse
-import subprocess
 import sys
-import threading
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _gitutil import run_git  # noqa: E402
+from _push_common import (  # noqa: E402
+    check_message_file,
+    fail,
+    stream_command,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
-TRAILER_PREFIX = "Co-authored-by:"
-
-
-def stream_command(cmd: list[str], timeout: float) -> int:
-    """Run cmd, streaming merged stdout+stderr live. Return the exit code.
-
-    Streaming (not capture) is the point: hook output is the only sign
-    of life during a minutes-long pre-push gate run. Bytes are decoded
-    explicitly as UTF-8 so this file passes check-subprocess-encoding.
-    """
-    proc = subprocess.Popen(
-        cmd,
-        cwd=ROOT,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-    )
-    assert proc.stdout is not None
-
-    def pump() -> None:
-        for raw in proc.stdout:
-            print(raw.decode("utf-8", "replace").rstrip("\n"), flush=True)
-
-    thread = threading.Thread(target=pump, daemon=True)
-    thread.start()
-    try:
-        return proc.wait(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-        print(f"TIMEOUT after {timeout:.0f}s: {' '.join(cmd)}", flush=True)
-        return 124
-    finally:
-        thread.join(timeout=10)
-
-
-def fail(msg: str) -> int:
-    print(f"FAILED: {msg}", flush=True)
-    return 1
-
-
-def check_message_file(path: Path) -> str | None:
-    """Return an error string, or None when the message file is usable."""
-    if not path.is_file():
-        return f"message file not found: {path}"
-    raw = path.read_bytes()
-    if raw.startswith(b"\xef\xbb\xbf"):
-        return (
-            f"{path} starts with a UTF-8 BOM "
-            "(PowerShell Set-Content wrote it; rewrite without utf-8-sig)"
-        )
-    if b"\x00" in raw:
-        return f"{path} contains NUL bytes (UTF-16?); need plain UTF-8"
-    text = raw.decode("utf-8", "replace")
-    if not text.strip():
-        return f"{path} is empty"
-    lines = text.replace("\r\n", "\n").split("\n")
-    if any(len(line) > 200 for line in lines):
-        print("WARNING: a message line exceeds 200 chars", flush=True)
-    if not any(line.startswith(TRAILER_PREFIX) for line in lines):
-        print(
-            f"WARNING: no '{TRAILER_PREFIX}' trailer; AGENTS.md requires one on every commit",
-            flush=True,
-        )
-    return None
 
 
 def main() -> int:
@@ -156,7 +99,7 @@ def main() -> int:
     old_head = run_git("rev-parse", "HEAD").strip()
 
     print(f"--- staging: {args.add} ---", flush=True)
-    rc = stream_command(["git", "add", "--", *args.add], args.timeout)
+    rc = stream_command(["git", "add", "--", *args.add], args.timeout, ROOT)
     if rc != 0:
         return fail(f"git add exited {rc}")
     staged = run_git("diff", "--cached", "--stat").strip()
@@ -165,7 +108,7 @@ def main() -> int:
     print(staged, flush=True)
 
     print("--- committing ---", flush=True)
-    rc = stream_command(["git", "commit", "-F", args.message_file], args.timeout)
+    rc = stream_command(["git", "commit", "-F", args.message_file], args.timeout, ROOT)
     new_head = run_git("rev-parse", "HEAD").strip()
     if new_head == old_head:
         return fail(f"HEAD unchanged after commit (exit {rc}); see hook output above")
@@ -175,7 +118,7 @@ def main() -> int:
         return 0
 
     print(f"--- pushing to origin/{branch} ---", flush=True)
-    rc = stream_command(["git", "push", "origin", branch], args.timeout)
+    rc = stream_command(["git", "push", "origin", branch], args.timeout, ROOT)
     remote = run_git("ls-remote", "origin", branch).split()
     remote_head = remote[0] if remote else ""
     if remote_head != new_head:
