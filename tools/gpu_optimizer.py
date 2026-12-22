@@ -24,18 +24,28 @@ Or from the CLI:
 from __future__ import annotations
 
 import logging
+import re
 import subprocess
 from dataclasses import dataclass, field
 
 logger = logging.getLogger(__name__)
 
 # Pascal driver ceiling — 590.x drops Pascal, Maxwell, Volta support.
-PASCAL_DRIVER_CEILING = "580"
+# 580.x is the last *documented* Pascal branch; 581-589 is an unverified gap
+# (this rig runs 582.78 with working CUDA), 590+ is the confirmed drop.
+PASCAL_DRIVER_LAST_BRANCH = 580
+PASCAL_DRIVER_DROP_MAJOR = 590
 PASCAL_COMPUTE_CAPABILITY = (6, 1)
 
-# Recommended PyTorch version for Pascal (last wheel with sm_61 support).
-RECOMMENDED_TORCH_VERSION = "2.5.0"
-RECOMMENDED_TORCH_CUDA = "cu124"
+# Recommended PyTorch version for Pascal — see
+# packages/backend/requirements-torch.txt (default PyPI wheels dropped
+# sm_61 starting with torch 2.8.0; the cu126 index is the supported path).
+RECOMMENDED_TORCH_VERSION = "2.14.0"
+RECOMMENDED_TORCH_CUDA = "cu126"
+
+# Name-based Pascal fallback for hosts whose default python has a CPU-only
+# torch (compute capability is then undetectable via torch.cuda).
+_PASCAL_NAME_RE = re.compile(r"GTX\s*10\d\d|Quadro\s*P|Tesla\s*P\d", re.IGNORECASE)
 
 
 @dataclass
@@ -49,6 +59,7 @@ class GpuInfo:
     driver_version: str = ""
     is_pascal: bool = False
     driver_exceeds_ceiling: bool = False
+    driver_above_last_branch: bool = False
     torch_available: bool = False
     torch_version: str = ""
     torch_cuda: str = ""
@@ -62,6 +73,7 @@ class OptimizationReport:
     skipped: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    recommendations: list[str] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -76,6 +88,7 @@ def _run_nvidia_smi(query: str) -> str | None:
             ["nvidia-smi", "--query-gpu=" + query, "--format=csv,noheader,nounits"],
             capture_output=True,
             encoding="utf-8",
+            errors="replace",
             timeout=10,
         )
         if result.returncode != 0:
@@ -96,9 +109,11 @@ def detect_gpu() -> GpuInfo:
     driver = _run_nvidia_smi("driver_version")
     if driver:
         info.driver_version = driver
-        # Driver ceiling check: 590.x drops Pascal.
+        # Driver ceiling check: 590.x drops Pascal. 581-589 is above the last
+        # documented Pascal branch (580.x) but below the confirmed drop.
         major = int(driver.split(".")[0])
-        info.driver_exceeds_ceiling = major > 580
+        info.driver_exceeds_ceiling = major >= PASCAL_DRIVER_DROP_MAJOR
+        info.driver_above_last_branch = PASCAL_DRIVER_LAST_BRANCH < major < PASCAL_DRIVER_DROP_MAJOR
 
     vram_total = _run_nvidia_smi("memory.total")
     if vram_total:
@@ -128,6 +143,12 @@ def detect_gpu() -> GpuInfo:
     except ImportError:
         pass
 
+    # Fallback: the default `python` on this machine ships a CPU-only torch,
+    # so compute capability is undetectable. Match the card name instead and
+    # leave compute_capability unset (it stays "unknown", not fabricated).
+    if not info.is_pascal and info.name and _PASCAL_NAME_RE.search(info.name):
+        info.is_pascal = True
+
     return info
 
 
@@ -136,8 +157,13 @@ def detect_gpu() -> GpuInfo:
 # ---------------------------------------------------------------------------
 
 
-def _set_torch_pascal_settings() -> list[str]:
-    """Apply Pascal-appropriate PyTorch runtime settings. Returns applied settings."""
+def _set_torch_pascal_settings() -> tuple[list[str], list[str]]:
+    """Apply Pascal-appropriate PyTorch runtime settings.
+
+    Returns:
+        (applied, recommendations): settings actually changed, and
+        dtype/architecture advice that cannot be applied programmatically.
+    """
     import torch  # type: ignore
 
     applied: list[str] = []
@@ -149,38 +175,51 @@ def _set_torch_pascal_settings() -> list[str]:
 
     # cuDNN autotuner for fixed input sizes.
     torch.backends.cudnn.benchmark = True
-    applied.extend(
-        (
-            "enabled cuDNN benchmark autotuner",
-            "recommended dtype: torch.float16 (2x FP32 on Pascal cores)",
-            "avoid BF16 (bitwise-emulated, ~10x slower than FP16)",
-            "disable torch.compile (Triton requires sm_70+)",
-        )
-    )
+    applied.append("enabled cuDNN benchmark autotuner")
 
-    return applied
+    # These cannot be applied programmatically — report as recommendations.
+    recommendations = [
+        "recommended dtype: torch.float16 (2x FP32 elementwise on Pascal cores; "
+        "FP16 matmul has NO tensor-core speedup on sm_61)",
+        "avoid BF16 (bitwise-emulated, ~10x slower than FP16)",
+        "disable torch.compile (Triton requires sm_70+)",
+        "use SDPA backend: MATH only (no FlashAttention)",
+    ]
+
+    return applied, recommendations
 
 
-def optimize_for_pascal() -> OptimizationReport:
+def optimize_for_pascal(info: GpuInfo | None = None) -> OptimizationReport:
     """Apply Pascal GPU optimizations.
 
-    Detects the GPU, checks the driver ceiling, and applies PyTorch runtime
-    settings if torch is available. Safe to call even without torch installed.
+    Detects the GPU (or reuses a provided :class:`GpuInfo`), checks the
+    driver ceiling, and applies PyTorch runtime settings if torch is
+    available. Safe to call even without torch installed.
     """
+    if info is None:
+        info = detect_gpu()
+
     report = OptimizationReport()
-    info = detect_gpu()
 
     if not info.name:
         report.errors.append("nvidia-smi unavailable - no NVIDIA GPU detected or driver missing")
         return report
 
     report.warnings.append(f"Detected GPU: {info.name}")
-    report.warnings.append(f"Driver: {info.driver_version} (Pascal ceiling: 580.x)")
+    report.warnings.append(
+        f"Driver: {info.driver_version} (Pascal last branch: 580.x, drop at 590+)"
+    )
 
     if info.driver_exceeds_ceiling:
         report.errors.append(
-            f"Driver {info.driver_version} exceeds Pascal ceiling (580.x). "
-            "Roll back to 580.x Studio Driver or CUDA will fail."
+            f"Driver {info.driver_version} is 590+ - Pascal support is dropped. "
+            "Roll back to a 580.x-branch Studio Driver or CUDA will fail."
+        )
+    elif info.driver_above_last_branch:
+        report.warnings.append(
+            f"Driver {info.driver_version} is above the last documented Pascal "
+            "branch (580.x) but below the 590+ drop - CUDA works today, do not "
+            "upgrade further."
         )
 
     if info.compute_capability:
@@ -191,12 +230,18 @@ def optimize_for_pascal() -> OptimizationReport:
     if info.is_pascal:
         report.warnings.append("Pascal (sm_61) detected - applying Pascal-specific optimizations")
 
-        if info.torch_available:
+        if info.torch_available and "+cpu" not in info.torch_version:
             try:
-                applied = _set_torch_pascal_settings()
+                applied, recommendations = _set_torch_pascal_settings()
                 report.applied.extend(applied)
+                report.recommendations.extend(recommendations)
             except Exception as exc:  # noqa: BLE001 — optimize should not crash
                 report.errors.append(f"Failed to apply torch settings: {exc}")
+        elif info.torch_available:
+            report.skipped.append(
+                f"torch {info.torch_version} is CPU-only - CUDA settings not applied "
+                "(use D:\\py-envs\\nma-studio-cuda for GPU work)"
+            )
         else:
             report.skipped.append("torch not installed - runtime settings not applied")
 
@@ -219,9 +264,13 @@ def optimize_for_pascal() -> OptimizationReport:
 # ---------------------------------------------------------------------------
 
 
-def report_gpu_status() -> str:
-    """Return a human-readable GPU status report."""
-    info = detect_gpu()
+def report_gpu_status(info: GpuInfo | None = None) -> str:
+    """Return a human-readable GPU status report.
+
+    If ``info`` is not provided, runs detection internally.
+    """
+    if info is None:
+        info = detect_gpu()
     lines: list[str] = []
 
     lines.extend(
@@ -251,16 +300,24 @@ def report_gpu_status() -> str:
     )
 
     if info.is_pascal and info.torch_available:
+        if "+cpu" in info.torch_version:
+            lines.append(
+                "  NOTE: this interpreter's torch is CPU-only "
+                f"({info.torch_version}) - CUDA settings not applied. "
+                "Use D:\\py-envs\\nma-studio-cuda for GPU work."
+            )
         lines.extend(
             (
                 "",
                 "Recommended settings for Pascal:",
-                "  - dtype: torch.float16 (2x FP32 on regular cores)",
+                "  - dtype: torch.float16 (2x FP32 elementwise on regular cores;",
+                "    FP16 matmul has NO tensor-core speedup on sm_61)",
                 "  - allow_tf32: False (no TF32 units on Pascal)",
                 "  - torch.compile: disabled (Triton requires sm_70+)",
                 "  - SDPA backend: MATH only (no FlashAttention)",
                 "  - quantization: INT8 (TorchAO weight-only or dynamic)",
-                "  - VRAM: use iGPU for display to free ~1.4 GB",
+                "  - VRAM: no iGPU on this rig - desktop burns ~1.4 GB VRAM",
+                "    permanently; use ComfyUI --vram-headroom 2 instead",
             )
         )
 
@@ -274,15 +331,19 @@ def cli_main() -> int:
         print("No NVIDIA GPU detected (nvidia-smi unavailable).")
         return 1
 
-    print(report_gpu_status())
+    print(report_gpu_status(info))
 
     if info.is_pascal:
         print("\nApplying Pascal optimizations...")
-        report = optimize_for_pascal()
+        report = optimize_for_pascal(info)
         if report.applied:
             print("Applied:")
             for item in report.applied:
                 print(f"  OK {item}")
+        if report.recommendations:
+            print("Recommendations:")
+            for item in report.recommendations:
+                print(f"  -> {item}")
         if report.skipped:
             print("Skipped:")
             for item in report.skipped:
