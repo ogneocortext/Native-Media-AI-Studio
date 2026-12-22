@@ -904,13 +904,18 @@ class ComfyUIManager:
                 )
                 return
             try:
-                req = urllib.request.Request(f"{base_url}/system_stats", method="GET")
-                with urllib.request.urlopen(req, timeout=5) as resp:
-                    if resp.status == 200:
-                        self._startup_state = "ready"
-                        self._start_time = time.time()
-                        self._add_startup_log("ComfyUI is ready and accepting requests")
-                        return
+                # urlopen is blocking — run it in a thread so a slow/hung
+                # connect can't freeze the backend event loop for up to 5s.
+                def _probe() -> int:
+                    req = urllib.request.Request(f"{base_url}/system_stats", method="GET")
+                    with urllib.request.urlopen(req, timeout=5) as resp:
+                        return resp.status
+
+                if await asyncio.to_thread(_probe) == 200:
+                    self._startup_state = "ready"
+                    self._start_time = time.time()
+                    self._add_startup_log("ComfyUI is ready and accepting requests")
+                    return
             except (urllib.error.URLError, OSError, ConnectionError):
                 pass  # Not ready yet, keep polling
             except Exception as e:
@@ -1288,23 +1293,26 @@ class ComfyUIManager:
 
         while time.time() < deadline:
             try:
-                req = urllib.request.Request(f"{base_url}/system_stats")
-                with urllib.request.urlopen(req, timeout=5) as resp:
-                    if resp.status == 200:
-                        import json as _json
+                # urlopen is blocking — keep it off the event loop.
+                def _probe():
+                    req = urllib.request.Request(f"{base_url}/system_stats")
+                    with urllib.request.urlopen(req, timeout=5) as resp:
+                        return resp.status, resp.read().decode("utf-8", errors="replace")
 
-                        data = _json.loads(resp.read().decode("utf-8", errors="replace"))
-                        result["success"] = True
-                        result["system_stats"] = {
-                            k: data.get(k)
-                            for k in ("comfyui_version", "python_version")
-                            if k in data
-                        }
-                        logger.info(
-                            "Post-update verification passed: ComfyUI responding on %s",
-                            base_url,
-                        )
-                        return result
+                status, body = await _asyncio.to_thread(_probe)
+                if status == 200:
+                    import json as _json
+
+                    data = _json.loads(body)
+                    result["success"] = True
+                    result["system_stats"] = {
+                        k: data.get(k) for k in ("comfyui_version", "python_version") if k in data
+                    }
+                    logger.info(
+                        "Post-update verification passed: ComfyUI responding on %s",
+                        base_url,
+                    )
+                    return result
             except Exception as e:
                 last_error = str(e)
                 await _asyncio.sleep(2)

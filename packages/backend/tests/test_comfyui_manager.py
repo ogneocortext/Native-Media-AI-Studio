@@ -47,6 +47,10 @@ def test_start_pipes_stderr():
         patch("asyncio.create_task", side_effect=capturing_create_task),
         patch.object(manager, "is_running", return_value=False),
         patch.object(manager, "is_installed", return_value=True),
+        # _wait_for_ready polls http://127.0.0.1:<port>/system_stats in a loop;
+        # without this patch it does real network I/O and, under the fake_sleep
+        # patch below, spins until its 10-minute deadline.
+        patch.object(manager, "_wait_for_ready", new_callable=AsyncMock),
         patch.object(
             manager, "_check_cuda", new_callable=AsyncMock, return_value={"available": True}
         ),
