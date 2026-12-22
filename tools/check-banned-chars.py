@@ -26,10 +26,11 @@ Exit 0 = clean, 1 = at least one violation.
 
 import pathlib
 import re
-import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from _toolutil import tracked_files  # noqa: E402
 
 TEXT_EXTENSIONS = (
     ".ts",
@@ -161,17 +162,6 @@ MOJIBAKE_EXEMPT = {"tools/check-subprocess-encoding.py"}
 ALLOWED_C0 = {0x09, 0x0A, 0x0D}  # tab, LF, CR
 
 
-def tracked_files():
-    proc = subprocess.Popen(
-        ["git", "ls-files"],
-        cwd=ROOT,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-    )
-    out, _ = proc.communicate()
-    return [p for p in out.decode("utf-8", "replace").splitlines() if p.strip()]
-
-
 def check_file(rel):
     """Return list of (line_no, reason) violations."""
     full = ROOT / rel
@@ -210,7 +200,8 @@ def check_file(rel):
 def main():
     verbose = "--verbose" in sys.argv
     bad = []
-    for rel in tracked_files():
+    for rel_path in tracked_files():
+        rel = rel_path.relative_to(ROOT).as_posix()
         if not rel.endswith(TEXT_EXTENSIONS):
             continue
         rel_norm = rel.replace("\\", "/")

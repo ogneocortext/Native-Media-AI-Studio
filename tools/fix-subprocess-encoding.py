@@ -22,6 +22,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _ioutil import write_text_like  # noqa: E402
 from _toolutil import tracked_python_files  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -115,10 +116,11 @@ def fix_file(path: Path) -> int:
     if not edits and not line_edits:
         return 0
 
-    # newline="" disables newline translation. Without it, write_text() maps every
-    # "\n" to "\r\n" on Windows, silently converting an LF file to CRLF and
-    # turning a one-line fix into a whole-file diff (61 files, ~5k lines) that
-    # buries the real change in review.
+    # Read the file back so edits apply against current bytes; write_text_like
+    # then preserves the file's own line endings, so a one-line fix stays a
+    # one-line diff instead of a whole-file CRLF conversion. (The old code
+    # called Path.write_text() directly, which on Windows maps every "\n" to
+    # "\r\n" — exactly the line-ending flip _ioutil exists to prevent.)
     with open(path, encoding="utf-8-sig", newline="") as fh:
         lines = fh.read().splitlines(keepends=True)
 
@@ -128,7 +130,8 @@ def fix_file(path: Path) -> int:
         lines[line_idx] = raw[:col] + payload + raw[col:].rstrip("\r\n") + newline
     for line_idx, payload in sorted(line_edits, reverse=True):
         lines.insert(line_idx, payload)
-    Path(path).write_text("".join(lines), encoding="utf-8", newline="")
+
+    write_text_like(path, "".join(lines))
 
     # Prove the result still parses; a bad edit must not be committed.
     ast.parse(read_source(path), filename=str(path))

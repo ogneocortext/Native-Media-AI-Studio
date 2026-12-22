@@ -36,7 +36,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _gitutil import git_lines  # noqa: E402
+from _toolutil import tracked_files  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -61,10 +61,6 @@ OUT_PRUNE_EXTENSIONS = {
     ".webm",
     ".mp4",  # scratch reports and recordings
 }
-
-
-def tracked_files():
-    return git_lines("ls-files", cwd=ROOT)
 
 
 def dir_size(path):

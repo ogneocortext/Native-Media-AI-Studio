@@ -84,12 +84,17 @@ Exit code: 0 = report printed / coverage check passed, 1 = check failed,
 2 = git or usage error.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import re
-import subprocess
 import sys
 from collections import defaultdict
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _gitutil import run_git  # noqa: E402
 
 # The attribution convention's start date (AGENTS.md standing rule, 2026-09-29).
 CONVENTION_START = "2026-09-29"
@@ -189,18 +194,10 @@ def area_of(path):
     return "Repo root & config"
 
 
-def git(*args):
-    proc = subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8")
-    if proc.returncode != 0:
-        print(f"git error: {proc.stderr.strip()}", file=sys.stderr)
-        sys.exit(2)
-    return proc.stdout
-
-
 def collect(scope_args):
     """Return a list of commit dicts for the given git-log scope arguments."""
     meta = {}
-    out = git(
+    out = run_git(
         "log",
         *scope_args,
         "--format=%H%x1f%an <%ae>%x1f%ad%x1f%s%x1f%P%x1f"
@@ -243,7 +240,7 @@ def collect(scope_args):
             "insertions": 0,
             "deletions": 0,
         }
-    out = git("log", *scope_args, "--numstat", "--format=COMMIT%x1f%H")
+    out = run_git("log", *scope_args, "--numstat", "--format=COMMIT%x1f%H")
     current = None
     for line in out.splitlines():
         if line.startswith("COMMIT\x1f"):
@@ -338,7 +335,7 @@ def report_md(commits, args):
     total = len(commits)
     attributed = total - len(unattributed)
     coverage = (100.0 * attributed / total) if total else 0.0
-    head = git("rev-parse", "--short", "HEAD").strip()
+    head = run_git("rev-parse", "--short", "HEAD").strip()
     lines = [
         "# Agent contribution report",
         "",
