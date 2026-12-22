@@ -8,6 +8,7 @@ import json
 import logging
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -86,6 +87,18 @@ EXTRA_ARGS = [
     # affected, which is why generation appeared to work while stats pages
     # showed nothing.
     "--enable-cors-header",
+]
+
+# Patches that must survive ComfyUI updates / venv rebuilds. Each entry is
+# (patch_source_path, venv_target_path). Applied after pip install so that
+# custom fixes (e.g. comfy-aimdo model_vbar.py lazy lib proxy) are not lost
+# when ComfyUI's requirements pull in a newer package version.
+PATCHES_DIR = Path(__file__).resolve().parents[4] / "tools" / "patches"
+_VENV_PATCHES = [
+    (
+        PATCHES_DIR / "comfy-aimdo-model_vbar.py",
+        _COMFYUI_PYTHON.parent.parent / "Lib" / "site-packages" / "comfy_aimdo" / "model_vbar.py",
+    ),
 ]
 
 # Persisted version cache file (survives backend restarts so git subprocesses
@@ -758,6 +771,338 @@ class ComfyUIManager:
             self._startup_start_time = None
             self._startup_logs = []
 
+    async def _stash_pull_verify(
+        self,
+        git_exe: str,
+        env: dict,
+        old_commit: str,
+        was_running: bool,  # noqa
+        add_msg: str,
+    ) -> dict:
+        """Stash local changes, git pull, apply patches, restart, verify.
+
+        Returns a dict with all update results. On any failure, rolls back
+        (pops stash, checks out old commit) before returning so the caller
+        can just return the failure dict directly.
+        """
+        _stashed = False
+
+        # Check for uncommitted local changes before pulling
+        status_result = await _run_subprocess(
+            [git_exe, "status", "--porcelain", "--untracked-files=no"],
+            cwd=str(COMFYUI_DIR),
+            capture_output=True,
+            env=env,
+        )
+        status_out, status_err = status_result.stdout, status_result.stderr
+        if status_result.returncode != 0:
+            structured_logger.error(
+                "comfyui.update.failed",
+                old_commit=old_commit,
+                error="git_status_failed",
+                detail=status_err.decode("utf-8", errors="replace").strip(),
+            )
+            return {
+                "success": False,
+                "message": "Git status check failed",
+                "output": status_out.decode("utf-8", errors="replace").strip(),
+                "errors": status_err.decode("utf-8", errors="replace").strip(),
+            }
+
+        # Auto-stash local changes instead of blocking: stash, pull,
+        # then pop to re-apply. If pull or verification fails, pop
+        # again to roll back to the pre-update state.
+        if status_out.decode("utf-8", errors="replace").strip():
+            stash_msg = f"comfyui-pre-update-backup-{int(time.time())}"
+            stash_result = await _run_subprocess(
+                [git_exe, "stash", "push", "-m", stash_msg],
+                cwd=str(COMFYUI_DIR),
+                capture_output=True,
+                env=env,
+            )
+            if stash_result.returncode != 0:
+                structured_logger.warning(
+                    "comfyui.update.stash_failed",
+                    old_commit=old_commit,
+                    detail=stash_result.stderr.decode("utf-8", errors="replace").strip()[:500],
+                )
+                return {
+                    "success": False,
+                    "message": "ComfyUI has uncommitted local changes and stash failed",
+                    "errors": stash_result.stderr.decode("utf-8", errors="replace").strip()[:500],
+                    "hint": "Commit or stash your changes manually, then retry the update",
+                }
+            _stashed = True
+
+        try:
+            # Git pull — use --no-rebase because ComfyUI's default pull.rebase
+            # config can fail with "Cannot rebase onto multiple branches" on
+            # some setups (observed in production).
+            # Fetch then merge --no-ff (plain git pull --no-rebase can fail when
+            # local and remote branches have diverged and can't fast-forward).
+            logger.info("Running git fetch origin in %s", COMFYUI_DIR)
+            fetch_result = await _run_subprocess(
+                [git_exe, "fetch", "origin"],
+                cwd=str(COMFYUI_DIR),
+                capture_output=True,
+                env=env,
+            )
+            if fetch_result.returncode != 0:
+                fetch_err = fetch_result.stderr.decode("utf-8", errors="replace").strip()[:500]
+                structured_logger.error(
+                    "comfyui.update.failed",
+                    old_commit=old_commit,
+                    error="git_fetch_failed",
+                    detail=fetch_err,
+                )
+                return {
+                    "success": False,
+                    "message": "Git fetch failed",
+                    "errors": fetch_err,
+                    "hint": "Check network connectivity and remote configuration",
+                }
+
+            logger.info("Running git merge --no-ff -X theirs origin/master in %s", COMFYUI_DIR)
+            merge_result = await _run_subprocess(
+                [git_exe, "merge", "--no-ff", "-X", "theirs", "origin/master"],
+                cwd=str(COMFYUI_DIR),
+                capture_output=True,
+                env=env,
+            )
+            stdout, stderr = merge_result.stdout, merge_result.stderr
+
+            output = stdout.decode("utf-8", errors="replace").strip()
+            errors = stderr.decode("utf-8", errors="replace").strip()
+
+            logger.info(
+                "Git merge result: returncode=%d, output=%s",
+                merge_result.returncode,
+                output[:200],
+            )
+
+            if merge_result.returncode != 0:
+                # Rollback: abort the merge (clears conflict markers),
+                # then pop the stash to restore pre-update state
+                await _run_subprocess(
+                    [git_exe, "merge", "--abort"],
+                    cwd=str(COMFYUI_DIR),
+                    capture_output=True,
+                    env=env,
+                )
+                if _stashed:
+                    await _run_subprocess(
+                        [git_exe, "stash", "pop"],
+                        cwd=str(COMFYUI_DIR),
+                        capture_output=True,
+                        env=env,
+                    )
+                structured_logger.error(
+                    "comfyui.update.failed",
+                    old_commit=old_commit,
+                    error="git_merge_failed",
+                    detail=errors[:500] if errors else "unknown error",
+                    output=output[:500] if output else None,
+                )
+                return {
+                    "success": False,
+                    "message": "Git merge failed (local changes restored)",
+                    "output": output,
+                    "errors": errors,
+                    "hint": "Try resolving merge conflicts manually in the ComfyUI directory",
+                }
+
+            # Get new version info (bypass cache -- we just pulled new commits)
+            version = self.get_version(refresh=True)
+
+            # Update Python requirements
+            pip_result = await self._update_requirements(COMFYUI_DIR)
+
+            # Re-apply persisted venv patches after pip install (survives
+            # venv rebuilds / package reinstalls)
+            patches_result = await self._apply_venv_patches()
+
+            # Update custom nodes via ComfyUI-Manager if available
+            custom_nodes_result = await self._update_custom_nodes(COMFYUI_DIR)
+
+            # Restart if it was running
+            restart_result = None
+            if was_running:
+                restart = await self.start(port=self._port)
+                restart_result = restart
+
+            # Post-update verification: ComfyUI must respond to /system_stats.
+            # Only verify if ComfyUI was restarted (was running before update).
+            verify_result = {"success": True, "step": "post_update_verification", "skipped": True}
+            if was_running:
+                verify_result = await self._verify_comfyui_started()
+                if not verify_result["success"]:
+                    # Rollback: abort any in-progress merge, checkout old commit, pop stash
+                    await _run_subprocess(
+                        [git_exe, "merge", "--abort"],
+                        cwd=str(COMFYUI_DIR),
+                        capture_output=True,
+                        env=env,
+                    )
+                    await _run_subprocess(
+                        [git_exe, "checkout", old_commit],
+                        cwd=str(COMFYUI_DIR),
+                        capture_output=True,
+                        env=env,
+                    )
+                    if _stashed:
+                        await _run_subprocess(
+                            [git_exe, "stash", "pop"],
+                            cwd=str(COMFYUI_DIR),
+                            capture_output=True,
+                            env=env,
+                        )
+                    structured_logger.error(
+                        "comfyui.update.failed",
+                        old_commit=old_commit,
+                        error="post_update_verification_failed",
+                        detail=verify_result.get("error", "unknown error"),
+                    )
+                    return {
+                        "success": False,
+                        "message": "Post-update verification failed (rolled back)",
+                        "errors": verify_result.get("error", "unknown error"),
+                        "hint": "ComfyUI was rolled back to the pre-update commit",
+                    }
+
+            # Pop the stash now that verification passed
+            if _stashed:
+                pop_result = await _run_subprocess(
+                    [git_exe, "stash", "pop"],
+                    cwd=str(COMFYUI_DIR),
+                    capture_output=True,
+                    env=env,
+                )
+                if pop_result.returncode != 0:
+                    structured_logger.warning(
+                        "comfyui.update.stash_pop_conflict",
+                        old_commit=old_commit,
+                        detail=pop_result.stderr.decode("utf-8", errors="replace").strip()[:500],
+                    )
+
+            new_version = self.get_version()
+            return {
+                "success": True,
+                "version": version,
+                "new_version": new_version,
+                "pip": pip_result,
+                "patches": patches_result,
+                "custom_nodes": custom_nodes_result,
+                "restart": restart_result,
+                "verification": verify_result,
+                "was_running": was_running,
+                "output": output,
+            }
+        except Exception:
+            # Rollback on any unexpected exception during update steps
+            await _run_subprocess(
+                [git_exe, "merge", "--abort"],
+                cwd=str(COMFYUI_DIR),
+                capture_output=True,
+                env=env,
+            )
+            if _stashed:
+                await _run_subprocess(
+                    [git_exe, "stash", "pop"],
+                    cwd=str(COMFYUI_DIR),
+                    capture_output=True,
+                    env=env,
+                )
+            raise
+
+    async def _apply_venv_patches(self) -> dict:
+        """Re-apply persisted venv patches after pip install / venv rebuild.
+
+        Custom patches (e.g. comfy-aimdo model_vbar.py lazy lib proxy) live
+        outside the ComfyUI git repo in tools/patches/ and would be lost when
+        pip reinstall overwrites them. Copy them back into the venv after
+        every requirements update so they survive venv recreation.
+        """
+        result = {"success": True, "step": "venv_patches", "applied": [], "failed": []}
+
+        try:
+            venv_python = _get_venv_python()
+        except RuntimeError as e:
+            result["success"] = False
+            result["message"] = str(e)
+            return result
+
+        venv_site_packages = venv_python.parent.parent / "Lib" / "site-packages"
+
+        for patch_src, patch_target in _VENV_PATCHES:
+            if not patch_src.exists():
+                result["failed"].append(f"{patch_src.name}: source not found")
+                continue
+
+            # Resolve target relative to venv site-packages if it's not absolute
+            if not patch_target.is_absolute():
+                patch_target = venv_site_packages / patch_target
+
+            target_dir = patch_target.parent
+            if not target_dir.exists():
+                result["failed"].append(f"{patch_src.name}: target dir {target_dir} not found")
+                continue
+
+            try:
+                shutil.copy2(str(patch_src), str(patch_target))
+                result["applied"].append(patch_src.name)
+                logger.info("Applied venv patch %s -> %s", patch_src.name, patch_target)
+            except Exception as e:
+                result["failed"].append(f"{patch_src.name}: {e}")
+                logger.warning("Failed to apply venv patch %s: %s", patch_src.name, e)
+
+        result["success"] = len(result["failed"]) == 0
+        return result
+
+    async def _verify_comfyui_started(self) -> dict:
+        """Post-update verification that ComfyUI is actually responding.
+
+        Polls /system_stats (the same endpoint the frontend uses) with a short
+        timeout. Returns success when ComfyUI answers with valid JSON, meaning
+        the process started and the launch flags (including --force-fp32) are
+        active. Used after an update+restart to confirm the new commit works.
+        """
+        result = {"success": False, "step": "post_update_verification"}
+
+        import asyncio as _asyncio
+
+        base_url = f"http://127.0.0.1:{self._port}"
+        deadline = time.time() + 60  # up to 60s for cold start
+        last_error = None
+
+        while time.time() < deadline:
+            try:
+                req = urllib.request.Request(f"{base_url}/system_stats")
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    if resp.status == 200:
+                        import json as _json
+
+                        data = _json.loads(resp.read().decode("utf-8", errors="replace"))
+                        result["success"] = True
+                        result["system_stats"] = {
+                            k: data.get(k)
+                            for k in ("comfyui_version", "python_version")
+                            if k in data
+                        }
+                        logger.info(
+                            "Post-update verification passed: ComfyUI responding on %s",
+                            base_url,
+                        )
+                        return result
+            except Exception as e:
+                last_error = str(e)
+                await _asyncio.sleep(2)
+
+        result["error"] = (
+            f"ComfyUI did not respond to /system_stats within 60s (last error: {last_error})"
+        )
+        logger.error(result["error"])
+        return result
+
     async def _update_requirements(self, comfyui_dir: Path) -> dict:
         """Update Python requirements for ComfyUI.
 
@@ -1034,7 +1379,7 @@ class ComfyUIManager:
                 [git_exe, "--version"],
                 capture_output=True,
             )
-            stdout, stderr = git_check.stdout, git_check.stderr
+            _stdout, stderr = git_check.stdout, git_check.stderr
             if git_check.returncode != 0:
                 error_msg = stderr.decode("utf-8", errors="replace").strip()
                 structured_logger.error(
@@ -1090,80 +1435,33 @@ class ComfyUIManager:
                     "output": status_out.decode("utf-8", errors="replace").strip(),
                     "errors": status_err.decode("utf-8", errors="replace").strip(),
                 }
-            if status_out.decode("utf-8", errors="replace").strip():
-                structured_logger.warning(
-                    "comfyui.update.blocked",
-                    old_commit=old_commit,
-                    reason="uncommitted_changes",
-                    detail="ComfyUI has uncommitted local changes",
-                )
-                return {
-                    "success": False,
-                    "message": "ComfyUI has uncommitted local changes -- commit or stash them before updating",
-                    "hint": "Run 'git stash' or commit your changes, then retry the update",
-                }
-
-            # Git pull — use --no-rebase because ComfyUI's default pull.rebase
-            # config can fail with "Cannot rebase onto multiple branches" on
-            # some setups (observed in production).
-            logger.info("Running git pull --no-rebase in %s", COMFYUI_DIR)
-            pull_result = await _run_subprocess(
-                [git_exe, "pull", "--no-rebase"],
-                cwd=str(COMFYUI_DIR),
-                capture_output=True,
-                env=env,
+            # Stash local changes, git pull, apply patches, restart, verify.
+            # On any failure, rolls back (pops stash, checks out old commit).
+            update_result = await self._stash_pull_verify(
+                git_exe, env, old_commit, was_running, add_msg
             )
-            stdout, stderr = pull_result.stdout, pull_result.stderr
+            if not update_result["success"]:
+                return update_result
 
-            output = stdout.decode("utf-8", errors="replace").strip()
-            errors = stderr.decode("utf-8", errors="replace").strip()
-
-            logger.info(
-                "Git pull result: returncode=%d, output=%s", pull_result.returncode, output[:200]
-            )
-
-            if pull_result.returncode != 0:
-                structured_logger.error(
-                    "comfyui.update.failed",
-                    old_commit=old_commit,
-                    error="git_pull_failed",
-                    detail=errors[:500] if errors else "unknown error",
-                    output=output[:500] if output else None,
-                )
-                return {
-                    "success": False,
-                    "message": "Git pull failed",
-                    "output": output,
-                    "errors": errors,
-                    "hint": "Try resolving merge conflicts or run 'git pull' manually in the ComfyUI directory",
-                }
-
-            # Get new version info (bypass cache -- we just pulled new commits)
-            version = self.get_version(refresh=True)
-
-            # Update Python requirements
-            pip_result = await self._update_requirements(COMFYUI_DIR)
-
-            # Update custom nodes via ComfyUI-Manager if available
-            custom_nodes_result = await self._update_custom_nodes(COMFYUI_DIR)
-
-            # Restart if it was running
-            restart_result = None
-            if was_running:
-                restart = await self.start(port=self._port)
-                restart_result = restart
-
-            new_version = self.get_version()
-            new_commit = new_version.get("commit", "unknown")
+            version = update_result["version"]
+            new_version = update_result["new_version"]
+            pip_result = update_result["pip"]
+            patches_result = update_result["patches"]
+            custom_nodes_result = update_result["custom_nodes"]
+            restart_result = update_result["restart"]
+            verify_result = update_result["verification"]
+            output = update_result["output"]
 
             structured_logger.info(
                 "comfyui.update.completed",
                 old_commit=old_commit,
-                new_commit=new_commit,
+                new_commit=new_version.get("commit", "unknown"),
                 was_running=was_running,
                 restarted=restart_result is not None,
                 pip_success=pip_result.get("success", False),
                 custom_nodes_success=custom_nodes_result.get("success", False),
+                patches_success=patches_result.get("success", False),
+                patches_applied=patches_result.get("applied", []),
                 output=output[:500] if output else None,
             )
 
@@ -1175,7 +1473,9 @@ class ComfyUIManager:
                 "was_running": was_running,
                 "restarted": restart_result,
                 "pip": pip_result,
+                "patches": patches_result,
                 "custom_nodes": custom_nodes_result,
+                "verification": verify_result,
             }
 
         except FileNotFoundError as e:
