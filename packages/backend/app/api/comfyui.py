@@ -75,6 +75,20 @@ async def update_comfyui() -> dict:
     return await comfyui_manager.update()
 
 
+@router.post("/rollback")
+async def rollback_comfyui() -> dict:
+    """Roll back ComfyUI to the previous commit.
+
+    Restores ComfyUI to the commit it was at before the last successful
+    update by running ``git checkout <old_commit>``.  Restarts ComfyUI
+    if it was running before rollback.
+
+    Returns:
+        Status dict with rollback details
+    """
+    return await comfyui_manager.rollback()
+
+
 @router.get("/version")
 async def get_version() -> dict:
     """Get ComfyUI version information."""

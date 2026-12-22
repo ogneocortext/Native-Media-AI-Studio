@@ -105,6 +105,10 @@ _VENV_PATCHES = [
 # are not re-spawned on every startup / status poll).
 _VERSION_CACHE_FILE = LOG_DIR / "comfyui_version_cache.json"
 
+# Rollback state file (persists previous commit hash so users can roll back
+# after a bad update without re-running git fetch).
+_ROLLBACK_STATE_FILE = LOG_DIR / "comfyui_rollback_state.json"
+
 # Git executable path (Windows typically installs to C:\Program Files\Git\cmd\git.exe)
 GIT_EXECUTABLE = "git"
 # Common git locations on Windows
@@ -313,6 +317,151 @@ class ComfyUIManager:
             )
         except OSError as e:
             logger.warning("Failed to write ComfyUI version cache: %s", e)
+
+    def _write_rollback_state(self, old_commit: str, new_commit: str) -> None:
+        """Persist rollback state so users can recover after a bad update.
+
+        Stores the previous commit hash and timestamp to disk.  The rollback
+        endpoint reads this file to perform ``git checkout <old_commit>``.
+        """
+        try:
+            _ROLLBACK_STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+            payload = {
+                "old_commit": old_commit,
+                "new_commit": new_commit,
+                "timestamp": time.time(),
+            }
+            _ROLLBACK_STATE_FILE.write_text(
+                json.dumps(payload, indent=2),
+                encoding="utf-8",
+            )
+        except OSError as e:
+            logger.warning("Failed to write ComfyUI rollback state: %s", e)
+
+    def _read_rollback_state(self) -> dict | None:
+        """Read the persisted rollback state from disk.
+
+        Returns None if missing or unreadable.
+        """
+        try:
+            if not _ROLLBACK_STATE_FILE.exists():
+                return None
+            return json.loads(_ROLLBACK_STATE_FILE.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError, ValueError):
+            return None
+
+    def _clear_rollback_state(self) -> None:
+        """Remove the rollback state file after a successful rollback."""
+        try:
+            if _ROLLBACK_STATE_FILE.exists():
+                _ROLLBACK_STATE_FILE.unlink()
+        except OSError as e:
+            logger.warning("Failed to clear ComfyUI rollback state: %s", e)
+
+    async def rollback(self) -> dict:
+        """Roll back ComfyUI to the previous commit.
+
+        Reads the persisted rollback state (written during the last
+        successful update) and runs ``git checkout <old_commit>`` to
+        restore ComfyUI to its pre-update state.  If ComfyUI was running,
+        restarts it after checkout.
+
+        Returns:
+            Status dict with rollback details
+        """
+        state = self._read_rollback_state()
+        if state is None:
+            return {
+                "success": False,
+                "message": "No rollback state available",
+                "hint": "No previous update has been recorded, or the rollback state file is missing",
+            }
+
+        old_commit = state.get("old_commit")
+        new_commit = state.get("new_commit")
+        if not old_commit or old_commit == "unknown":
+            return {
+                "success": False,
+                "message": "Rollback state missing commit hash",
+                "hint": "Cannot roll back without a valid previous commit",
+            }
+
+        logger.info("Rolling back ComfyUI from %s to %s", new_commit, old_commit)
+        was_running = self.is_running()
+
+        # Stop if running
+        if was_running:
+            logger.info("Stopping ComfyUI before rollback")
+            self.stop()
+
+        try:
+            git_exe = _find_git()
+            if git_exe is None:
+                return {
+                    "success": False,
+                    "message": "Git is not available on this system",
+                    "hint": "Install Git to enable rollback",
+                }
+
+            # Build PATH with common git locations for Windows
+            git_path_extra = r";C:\Program Files\Git\cmd;C:\Program Files\Git\mingw64\bin;C:\Program Files (x86)\Git\cmd"
+            env = {**os.environ, "PATH": os.environ.get("PATH", "") + git_path_extra}
+
+            # Checkout the old commit
+            checkout_result = await _run_subprocess(
+                [git_exe, "checkout", old_commit],
+                cwd=str(COMFYUI_DIR),
+                capture_output=True,
+                env=env,
+            )
+            if checkout_result.returncode != 0:
+                checkout_err = checkout_result.stderr.decode("utf-8", errors="replace").strip()[
+                    :500
+                ]
+                structured_logger.error(
+                    "comfyui.rollback.failed",
+                    old_commit=old_commit,
+                    error="git_checkout_failed",
+                    detail=checkout_err,
+                )
+                return {
+                    "success": False,
+                    "message": f"Git checkout of {old_commit} failed",
+                    "errors": checkout_err,
+                    "hint": "Try resolving conflicts manually in the ComfyUI directory",
+                }
+
+            # Restart if it was running
+            restart_result = None
+            if was_running:
+                restart_result = await self.start(port=self._port)
+
+            # Clear the rollback state since we've consumed it
+            self._clear_rollback_state()
+
+            structured_logger.info(
+                "comfyui.rollback.completed",
+                old_commit=new_commit,
+                new_commit=old_commit,
+                was_running=was_running,
+                restarted=restart_result is not None,
+            )
+
+            return {
+                "success": True,
+                "message": f"ComfyUI rolled back from {new_commit} to {old_commit}",
+                "previous_commit": new_commit,
+                "current_commit": old_commit,
+                "was_running": was_running,
+                "restarted": restart_result,
+            }
+        except Exception as e:
+            logger.error("Error rolling back ComfyUI: %s", e, exc_info=True)
+            return {
+                "success": False,
+                "message": f"Rollback failed: {e}",
+                "hint": "Try rolling back manually: git checkout <old-commit> in the ComfyUI directory",
+            }
 
     def get_version(self, *, refresh: bool = False) -> dict:
         """Get ComfyUI version info from git.
@@ -985,6 +1134,9 @@ class ComfyUIManager:
                     )
 
             new_version = self.get_version()
+            new_commit = new_version.get("commit", "unknown")
+            # Persist rollback state so users can recover after a bad update
+            self._write_rollback_state(old_commit, new_commit)
             return {
                 "success": True,
                 "version": version,
