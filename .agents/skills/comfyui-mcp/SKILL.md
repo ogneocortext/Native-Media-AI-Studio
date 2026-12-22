@@ -86,7 +86,9 @@ The backend service at `packages/backend/app/services/comfyui_manager.py` manage
 - **Start/Stop**: Managed via `scripts/start-studio.ps1` or `scripts/manage-servers.ps1`
 - **Location**: `D:\Backup of Important Data for Windows 11 Upgrade\ComfyUI` (sibling to repo)
 - **Python venv**: Uses project venv at `venv/Scripts/python.exe`
-- **VRAM optimization**: `--disable-pinned-memory` flag for GTX 10-series compatibility
+- **VRAM optimization**: `--disable-pinned-memory` and `--disable-smart-memory` flags for GTX 10-series compatibility (~1.5 GB lower peak VRAM verified)
+- **Force FP32**: `--force-fp32` — Pascal has no Tensor Cores; FP16 matmul runs ~14x slower and risks VAE overflow black images
+- **Rollback**: `POST /api/services/comfyui/rollback` restores the previous commit after a bad update, verified via `/system_stats` health check
 
 ## Troubleshooting
 

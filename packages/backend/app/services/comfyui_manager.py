@@ -190,12 +190,14 @@ def _check_installed_versions(venv_python: Path, pins: dict[str, str]) -> list[s
     packages match their pins).
     """
     code = (
-        "import importlib.metadata, json, sys; "
-        "pkgs = " + repr(list(pins.keys())) + "; "
-        "out = {}; "
-        "for p in pkgs: "
-        "  try: out[p] = importlib.metadata.version(p) "
-        "  except Exception: out[p] = None; "
+        "import importlib.metadata as m, json\n"
+        f"pkgs = {list(pins.keys())!r}\n"
+        "out = {}\n"
+        "for p in pkgs:\n"
+        "    try:\n"
+        "        out[p] = m.version(p)\n"
+        "    except Exception:\n"
+        "        out[p] = None\n"
         "print(json.dumps(out))"
     )
     proc = subprocess.run(
@@ -225,6 +227,61 @@ def _check_installed_versions(venv_python: Path, pins: dict[str, str]) -> list[s
         elif actual != pinned:
             mismatches.append(f"{name}: installed {actual}, pinned {pinned}")
     return mismatches
+
+
+# ComfyUI's requirements.txt lists torch/torchvision unpinned, so a plain
+# `pip install -r` resolves them from PyPI — which ships CPU-only builds on
+# Windows (this is how comfyui-cuda ended up on torch 2.8.0+cpu). The
+# Pascal-safe pins live in packages/backend/requirements-torch.txt; re-assert
+# them after any pip install into the ComfyUI venv.
+_TORCH_PIN_FILE = PROJECT_ROOT / "packages" / "backend" / "requirements-torch.txt"
+_TORCH_FAMILY = ("torch", "torchvision", "torchaudio")
+_TORCH_CU126_INDEX = "https://download.pytorch.org/whl/cu126"
+
+
+def _torch_family_pins() -> dict[str, str]:
+    """Pascal-safe torch pins sourced from requirements-torch.txt."""
+    if not _TORCH_PIN_FILE.exists():
+        return {}
+    pins = _parse_requirement_pins(_TORCH_PIN_FILE)
+    return {k: v for k, v in pins.items() if k in _TORCH_FAMILY}
+
+
+async def _ensure_cuda_torch(venv_python: Path) -> str | None:
+    """Re-assert the Pascal-safe torch build after a pip install.
+
+    No-op when the env already matches the pins (the version string carries
+    the +cu126/+cpu suffix, so a CPU build always mismatches). Returns an
+    error string when enforcement fails, else None.
+    """
+    pins = _torch_family_pins()
+    if not pins or not _check_installed_versions(venv_python, pins):
+        return None
+    reqs = [f"{name}=={version}" for name, version in sorted(pins.items())]
+    try:
+        proc = await _run_subprocess(
+            [
+                str(venv_python),
+                "-m",
+                "pip",
+                "install",
+                "--index-url",
+                _TORCH_CU126_INDEX,
+                *reqs,
+            ],
+            capture_output=True,
+            timeout=900,
+        )
+    except Exception as e:
+        return f"torch pin enforcement failed to run: {e}"
+    if proc.returncode != 0:
+        stderr = (
+            proc.stderr.decode("utf-8", errors="replace")
+            if isinstance(proc.stderr, bytes)
+            else (proc.stderr or "")
+        )
+        return f"torch pin enforcement failed: {stderr.strip()[-300:]}"
+    return None
 
 
 class ComfyUIManager:
@@ -1287,15 +1344,7 @@ class ComfyUIManager:
         if pins:
             mismatches = _check_installed_versions(venv_python, pins)
             if not mismatches:
-                result["success"] = True
-                result["message"] = (
-                    "All pinned requirements already satisfied — skipping pip install"
-                )
-                result["skipped"] = True
-                result["python"] = str(venv_python)
-                result["checked_packages"] = len(pins)
-                logger.info("ComfyUI requirements already satisfied — skipping pip install")
-                return result
+                return await self._requirements_already_satisfied(venv_python, pins, result)
             logger.info(
                 "ComfyUI requirements out of sync (%d mismatches) — running pip install",
                 len(mismatches),
@@ -1332,6 +1381,36 @@ class ComfyUIManager:
         except Exception as e:
             result["message"] = str(e)
 
+        if result["success"]:
+            torch_err = await _ensure_cuda_torch(venv_python)
+            if torch_err:
+                result["errors"] = (result.get("errors") or "") + f" | {torch_err}"
+                logger.warning("ComfyUI requirements left non-CUDA torch: %s", torch_err)
+
+        return result
+
+    async def _requirements_already_satisfied(
+        self, venv_python: Path, pins: list, result: dict
+    ) -> dict:
+        """Handle the case where all pinned requirements are already installed.
+
+        Checks that torch is the CUDA build (bare `torch` in requirements.txt
+        is not a == pin), then marks the result as satisfied.
+        """
+        # Bare `torch` in requirements.txt is not a == pin, so the check
+        # above cannot see a CPU-only torch — enforce it here.
+        torch_err = await _ensure_cuda_torch(venv_python)
+        if torch_err:
+            logger.warning(
+                "ComfyUI requirements satisfied but torch is not the CUDA build: %s",
+                torch_err,
+            )
+        result["success"] = True
+        result["message"] = "All pinned requirements already satisfied — skipping pip install"
+        result["skipped"] = True
+        result["python"] = str(venv_python)
+        result["checked_packages"] = len(pins)
+        logger.info("ComfyUI requirements already satisfied — skipping pip install")
         return result
 
     async def _pip_install_node_requirements(
@@ -1347,8 +1426,8 @@ class ComfyUIManager:
         if node_pins:
             node_mismatches = _check_installed_versions(venv_python, node_pins)
             if not node_mismatches:
-                return "skipped", (
-                    f"Custom node {node_name} requirements already satisfied — skipping pip install"
+                return await self._node_requirements_already_satisfied(
+                    venv_python, node_pins, node_name
                 )
             logger.info(
                 "Custom node %s requirements out of sync (%d mismatches) — running pip install",
@@ -1386,7 +1465,25 @@ class ComfyUIManager:
         if pip.returncode != 0:
             return "failed", (f"{node_name}: pip upgrade failed ({pip_stderr or pip_stdout})")
 
+        torch_err = await _ensure_cuda_torch(venv_python)
+        if torch_err:
+            return "failed", f"{node_name}: {torch_err}"
+
         return "installed", ""
+
+    async def _node_requirements_already_satisfied(
+        self, venv_python: Path, node_pins: list, node_name: str
+    ) -> tuple[str, str]:
+        """Handle the case where all pinned node requirements are already installed.
+
+        Checks that torch is the CUDA build, then returns "skipped".
+        """
+        torch_err = await _ensure_cuda_torch(venv_python)
+        if torch_err:
+            return "failed", f"{node_name}: {torch_err}"
+        return "skipped", (
+            f"Custom node {node_name} requirements already satisfied — skipping pip install"
+        )
 
     async def _update_custom_nodes(self, comfyui_dir: Path) -> dict:
         """Update ComfyUI custom nodes directly by iterating git repos."""

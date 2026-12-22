@@ -118,6 +118,12 @@ Push is part of the same unit as the commit when the commits are yours,
 scoped to the task, the scoped gates pass, and the push is a fast-forward
 to `origin/main`. Do not wait for a separate push word.
 
+Use `python tools/commit-paths.py --push` to commit and push in a single
+Python call (no separate `bash git push` confirmation prompt). It stages
+exactly the named paths, commits with `--only`, verifies `ls-remote` that
+`origin/main` advanced to the new HEAD, and carries the `Co-authored-by`
+trailer required by the commit-msg hook.
+
 Hold only when the task explicitly says commit-only or no push, when an
 AGENTS.md approval exception applies (force push, branch deletion,
 another agent's commits, CI or security config, AGENTS.md or gate

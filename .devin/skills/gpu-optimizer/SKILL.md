@@ -32,9 +32,11 @@ VRAM optimization, and quantization strategy.
 | Driver ceiling | 580.x last documented branch | 590+ drops Pascal entirely |
 | PyTorch pin | 2.14.0+cu126 (project pin) | default PyPI wheels dropped sm_61 at 2.8.0 — use the cu126 index |
 
-**Key insight:** FP16 on Pascal is **not slow** — it runs at 2× FP32 throughput
-on regular CUDA cores. The limitation is the absence of Tensor Cores, not
-FP16 itself.
+**Key insight:** FP16 elementwise ops on Pascal run at 2× FP32 throughput on
+regular CUDA cores, but FP16 matmul/GEMM has **no Tensor Core acceleration** —
+compute falls through to FP32 accumulators, so matmul-bound workloads (denoise,
+rerankers) see no FP16 speedup and can be slower due to conversion overhead.
+Don't assume "lower precision = faster" like you would on Ampere+.
 
 ## The Optimization Module
 
@@ -60,14 +62,16 @@ info = detect_gpu()
 print(info.name, info.compute_capability, info.is_pascal)
 
 # Apply optimizations (safe without torch)
-report = optimize_for_pascal()
-for w in report.warnings:
-    print(f"WARN: {w}")
+report = optimize_for_pascal(info)
+for item in report.applied:
+    print(f"OK: {item}")
+for item in report.recommendations:
+    print(f"REC: {item}")
 for e in report.errors:
     print(f"ERROR: {e}")
 
 # Full status report
-print(report_gpu_status())
+print(report_gpu_status(info))
 ```
 
 ## What the Optimizer Does
@@ -79,7 +83,8 @@ print(report_gpu_status())
 4. **Applies Pascal runtime settings:**
    - Disables TF32 (no TF32 units on Pascal)
    - Enables cuDNN benchmark autotuner
-   - Recommends `torch.float16` dtype (2× FP32 throughput)
+   **Recommends** (not applied programmatically):
+   - `torch.float16` dtype (2× FP32 elementwise throughput; FP16 matmul has NO tensor-core speedup on sm_61)
    - Disables torch.compile (Triton requires sm_70+)
    - Avoids BF16 (bitwise-emulated, ~10× slower)
 
