@@ -243,7 +243,7 @@ def test_hardware_limits_have_lane_aware_fields(tmp_path: Path) -> None:
     assert limits.max_concurrent_heavy_cpu_jobs == 1
     assert limits.torch_cuda_arch_list == "6.1"
     assert limits.torch_cuda_alloc_conf == "max_split_size_mb:128,garbage_collection_threshold:0.8"
-    assert limits.comfyui_precision == "fp16"
+    assert limits.comfyui_precision == "fp32"
     assert limits.comfyui_vae_tiling is True
     assert limits.comfyui_attention_slicing is True
     assert limits.ollama_num_gpu == 99

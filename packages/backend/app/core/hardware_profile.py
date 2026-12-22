@@ -97,7 +97,7 @@ class HardwareLimits(BaseModel):
     # CUDA / precision passthrough for service consumers.
     torch_cuda_arch_list: str = "6.1"
     torch_cuda_alloc_conf: str = "max_split_size_mb:128,garbage_collection_threshold:0.8"
-    comfyui_precision: str = "fp16"
+    comfyui_precision: str = "fp32"
     comfyui_vae_tiling: bool = True
     comfyui_attention_slicing: bool = True
     ollama_num_gpu: int = 99
@@ -269,7 +269,7 @@ def _limits_for_gpu(gpus: list[GPUInfo], configured: dict[str, Any]) -> Hardware
             # CUDA / precision passthrough for service consumers.
             "torch_cuda_arch_list": "6.1",
             "torch_cuda_alloc_conf": "max_split_size_mb:64,garbage_collection_threshold:0.8",
-            "comfyui_precision": "fp16",
+            "comfyui_precision": "fp32",
             "comfyui_vae_tiling": True,
             "comfyui_attention_slicing": True,
             "ollama_num_gpu": 99,
@@ -293,7 +293,7 @@ def _limits_for_gpu(gpus: list[GPUInfo], configured: dict[str, Any]) -> Hardware
             # CUDA / precision passthrough for service consumers.
             "torch_cuda_arch_list": "6.1",
             "torch_cuda_alloc_conf": "max_split_size_mb:128,garbage_collection_threshold:0.8",
-            "comfyui_precision": "fp16",
+            "comfyui_precision": "fp32",
             "comfyui_vae_tiling": True,
             "comfyui_attention_slicing": True,
             "ollama_num_gpu": 99,
@@ -317,7 +317,7 @@ def _limits_for_gpu(gpus: list[GPUInfo], configured: dict[str, Any]) -> Hardware
             # CUDA / precision passthrough for service consumers.
             "torch_cuda_arch_list": "8.0",
             "torch_cuda_alloc_conf": "max_split_size_mb:256,garbage_collection_threshold:0.8",
-            "comfyui_precision": "fp16",
+            "comfyui_precision": "fp32",
             "comfyui_vae_tiling": True,
             "comfyui_attention_slicing": True,
             "ollama_num_gpu": 99,

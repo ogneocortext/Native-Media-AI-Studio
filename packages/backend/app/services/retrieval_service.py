@@ -189,18 +189,26 @@ def _get_reranker() -> tuple[object, object] | None:
     try:
         # Auto-detect device: CUDA if available, else CPU.
         # Pascal (GTX 1070 Ti, sm_61) supports CUDA but lacks Tensor Core
-        # int8; FP16 works but with limited benefit vs modern GPUs.
+        # acceleration for FP16 matmul — cross-encoder rerankers are matmul-bound,
+        # so FP16 on Pascal is slower than FP32 with no accuracy benefit.
+        # Use float32 on sm_61; float16 only on sm_70+ (Volta+ Tensor Cores).
         if torch.cuda.is_available():
             _reranker_device = "cuda"
-            logger.info("Reranker device: cuda (GPU detected)")
+            major, _minor = torch.cuda.get_device_capability()
+            _reranker_dtype = torch.float16 if major >= 7 else torch.float32
+            logger.info(
+                "Reranker device: cuda (sm %d.%d, dtype %s)",
+                major,
+                _minor,
+                _reranker_dtype,
+            )
         else:
             _reranker_device = "cpu"
+            _reranker_dtype = torch.float32
             logger.info("Reranker device: cpu")
 
         _reranker_tokenizer = AutoTokenizer.from_pretrained(RERANK_MODEL)
-        model_kwargs: dict = {}
-        if _reranker_device == "cuda":
-            model_kwargs["dtype"] = torch.float16
+        model_kwargs: dict = {"dtype": _reranker_dtype}
         _reranker_model = AutoModelForSequenceClassification.from_pretrained(
             RERANK_MODEL,
             **model_kwargs,

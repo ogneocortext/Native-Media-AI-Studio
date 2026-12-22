@@ -34,12 +34,12 @@ Pascal (sm_61, GP104) predates Tensor Cores and has no native BF16 or TF32. It i
 | torch.compile (eager) | ⚠️ Works | Traces but no kernel fusion — not recommended |
 | BF16 | ❌ Unavailable | Bitwise-emulated, ~10× slower than FP16 |
 | TF32 | ❌ Unavailable | No TF32 units |
-| FP16 | ✅ 2× FP32 throughput | Via regular CUDA cores (not tensor cores) |
+| FP16 | ⚠️ Elementwise 2× FP32 | Via regular CUDA cores (not tensor cores). FP16 GEMM/matmul has NO Tensor Core acceleration — compute falls through to FP32 accumulators, so matmul-bound workloads (denoise, rerankers) see no speedup. |
 | INT8 | ✅ Via TorchAO / llama.cpp | Weight-only and dynamic |
 | vLLM / SGLang / TGI | ❌ No | Require sm_70+ |
 | llama.cpp | ✅ Yes | Build with `-DCMAKE_CUDA_ARCHITECTURES=61` |
 
-**Key insight:** FP16 on Pascal is **not slow** — it runs at 2× FP32 throughput on regular CUDA cores. The limitation is the *absence of Tensor Cores*, not FP16 itself. Use FP16 everywhere precision allows.
+**Key insight:** FP16 elementwise ops on Pascal run at 2× FP32 throughput on regular CUDA cores, but FP16 matmul/GEMM has no Tensor Core acceleration — compute falls through to FP32 accumulators. Matmul-bound workloads (denoise steps, rerankers) see no FP16 speedup and can be slower due to conversion overhead. Don't assume "lower precision = faster" like you would on Ampere+.
 
 ---
 
