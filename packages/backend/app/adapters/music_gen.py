@@ -277,8 +277,9 @@ class MusicGenAdapter(BaseAdapter):
         # Pascal (sm_61) environment hardening -- inherited by the subprocess
         _env = os.environ.copy()
         _env.setdefault("TORCH_CUDA_ARCH_LIST", "6.1")
-        _env.setdefault("PYTORCH_CUDA_ALLOC_CONF", "max_split_size_mb:128")
+        _env.setdefault("PYTORCH_CUDA_ALLOC_CONF", "max_split_size_mb:128,expandable_segments:True")
         _env.setdefault("TORCHINDUCTOR_USE_TRITON", "0")
+        _env.setdefault("NVIDIA_TF32_OVERRIDE", "0")
 
         # Route subprocess output to a log file instead of PIPE. With PIPE and no
         # reader, a chatty subprocess (~64KB on Windows) fills the OS pipe buffer
