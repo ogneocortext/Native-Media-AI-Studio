@@ -101,30 +101,40 @@ async def watch_prompt(kind: str, prompt_id: str, comfyui_url: str) -> None:
                 async for msg in ws:
                     if msg.type != aiohttp.WSMsgType.TEXT:
                         continue
-                    try:
-                        data = json.loads(msg.data)
-                    except ValueError:
-                        continue
-                    mtype = data.get("type")
-                    payload = data.get("data") or {}
-                    if mtype == "progress":
-                        # Older ComfyUI builds omit prompt_id on progress msgs;
-                        # the ws connection is already filtered by prompt_id.
-                        if payload.get("prompt_id") in (None, prompt_id):
-                            update(
-                                kind,
-                                prompt_id,
-                                progress={
-                                    "value": payload.get("value"),
-                                    "max": payload.get("max"),
-                                    "node": payload.get("node"),
-                                },
-                            )
-                    elif mtype == "executing":
-                        if payload.get("prompt_id") == prompt_id and payload.get("node") is None:
-                            return
-                    elif mtype == "execution_error":
-                        if payload.get("prompt_id") == prompt_id:
-                            return
+                    if await _handle_comfyui_ws_message(msg, kind, prompt_id):
+                        return
     except Exception as exc:  # ws drop, ComfyUI restart — phase polling still works
         logger.debug("comfy progress watcher for %s ended: %s", prompt_id, exc)
+
+
+async def _handle_comfyui_ws_message(msg, kind: str, prompt_id: str) -> bool:
+    """Process a single websocket message from ComfyUI progress stream.
+
+    Returns True when watching should stop (prompt finished or errored).
+    """
+    try:
+        data = json.loads(msg.data)
+    except ValueError:
+        return False
+    mtype = data.get("type")
+    payload = data.get("data") or {}
+    if mtype == "progress":
+        # Older ComfyUI builds omit prompt_id on progress msgs;
+        # the ws connection is already filtered by prompt_id.
+        if payload.get("prompt_id") in (None, prompt_id):
+            update(
+                kind,
+                prompt_id,
+                progress={
+                    "value": payload.get("value"),
+                    "max": payload.get("max"),
+                    "node": payload.get("node"),
+                },
+            )
+    elif mtype == "executing":
+        if payload.get("prompt_id") == prompt_id and payload.get("node") is None:
+            return True
+    elif mtype == "execution_error":
+        if payload.get("prompt_id") == prompt_id:
+            return True
+    return False

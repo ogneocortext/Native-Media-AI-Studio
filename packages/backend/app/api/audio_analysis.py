@@ -478,6 +478,43 @@ def _visualization_candidates(
     return candidates
 
 
+def _classify_section(
+    i: int,
+    num_sections: int,
+    norm: float,
+    mean_e: float,
+    od: float,
+    p33: float,
+    p66: float,
+) -> tuple[str, float]:
+    """Classify a section's type and confidence from energy/position features.
+
+    Mirrors the rules in _generate_sections_from_analysis:
+    - First section: intro (high confidence)
+    - Last section: outro (high confidence)
+    - High energy/norm: chorus
+    - Low energy/norm: bridge (mid + low onset density), pre-chorus (high OD),
+      interlude/verse (low OD)
+    - Mid energy: pre-chorus (high OD + interior), verse (otherwise)
+    """
+    if i == 0:
+        return "intro", 0.9
+    if i == num_sections - 1:
+        return "outro", 0.9
+    if norm >= 0.66 or mean_e >= p66:
+        return "chorus", 0.8 + norm * 0.15
+    if norm <= 0.33 or mean_e <= p33:
+        mid_pos = i >= num_sections // 3 and i <= 2 * num_sections // 3
+        if mid_pos and od < 0.4:
+            return "bridge", 0.75
+        if od > 0.6:
+            return "pre-chorus", 0.7
+        return "interlude" if mid_pos else "verse", 0.65
+    if od > 0.65 and 0 < i < num_sections - 1:
+        return "pre-chorus", 0.7
+    return "verse", 0.75
+
+
 def _generate_sections_from_analysis(
     duration: float,
     tempo: float,
@@ -662,35 +699,7 @@ def _generate_sections_from_analysis(
         mean_e = all_energies[i]
         od = onset_densities[i] / max_onset if max_onset > 0 else 0
         norm = (mean_e - emin) / erange  # 0..1 relative to THIS track
-        confidence = 0.75
-
-        if i == 0:
-            typ = "intro"
-            confidence = 0.9
-        elif i == num_sections - 1:
-            typ = "outro"
-            confidence = 0.9
-        elif norm >= 0.66 or mean_e >= p66:
-            typ = "chorus"
-            confidence = 0.8 + norm * 0.15
-        elif norm <= 0.33 or mean_e <= p33:
-            mid_pos = i >= num_sections // 3 and i <= 2 * num_sections // 3
-            if mid_pos and od < 0.4:
-                typ = "bridge"
-                confidence = 0.75
-            elif od > 0.6:
-                typ = "pre-chorus"
-                confidence = 0.7
-            else:
-                typ = "interlude" if mid_pos else "verse"
-                confidence = 0.65
-        else:
-            if od > 0.65 and 0 < i < num_sections - 1:
-                typ = "pre-chorus"
-                confidence = 0.7
-            else:
-                typ = "verse"
-                confidence = 0.75
+        typ, confidence = _classify_section(i, num_sections, norm, mean_e, od, p33, p66)
 
         # Relative energy, capped below 1.0 so a loud track is not a flat
         # 100% plateau (rule 3). Chorus/drop read a touch hotter.
@@ -797,6 +806,43 @@ async def _section_models_installed(default_model: str) -> list[str]:
         return _section_models(default_model)
 
 
+def _validate_llm_sections(secs: list[dict], duration: float) -> list[dict] | None:
+    """Validate and normalize LLM section output.
+
+    Returns a cleaned list of section dicts, or None if validation fails.
+    """
+    valid_types = (
+        "intro",
+        "verse",
+        "chorus",
+        "bridge",
+        "outro",
+        "pre-chorus",
+        "drop",
+    )
+    out: list[dict] = []
+    for s in secs:
+        if not isinstance(s, dict):
+            continue
+        typ = str(s.get("type", "verse")).lower()
+        if typ not in valid_types:
+            typ = "verse"
+        out.append(
+            {
+                "type": typ,
+                "start": round(float(s.get("start", 0)), 2),
+                "end": round(float(s.get("end", duration)), 2),
+                "energy": round(max(0.05, min(1.0, float(s.get("energy", 0.5)))), 3),
+            }
+        )
+    if not out:
+        return None
+    out.sort(key=operator.itemgetter("start"))
+    out[0]["start"] = 0.0
+    out[-1]["end"] = round(duration, 2)
+    return out
+
+
 async def _generate_sections_llm(
     duration: float,
     tempo: float,
@@ -857,37 +903,9 @@ async def _generate_sections_llm(
             parsed = json.loads(strip_code_fences(content))
             secs = parsed.get("sections") if isinstance(parsed, dict) else parsed
             if isinstance(secs, list) and 2 <= len(secs) <= 8:
-                # Validate and clamp
-                out = []
-                for s in secs:
-                    if not isinstance(s, dict):
-                        continue
-                    typ = str(s.get("type", "verse")).lower()
-                    if typ not in (
-                        "intro",
-                        "verse",
-                        "chorus",
-                        "bridge",
-                        "outro",
-                        "pre-chorus",
-                        "drop",
-                    ):
-                        typ = "verse"
-                    out.append(
-                        {
-                            "type": typ,
-                            "start": round(float(s.get("start", 0)), 2),
-                            "end": round(float(s.get("end", duration)), 2),
-                            "energy": round(max(0.05, min(1.0, float(s.get("energy", 0.5)))), 3),
-                        }
-                    )
-                if not out:
-                    continue
-                out.sort(key=operator.itemgetter("start"))
-                # Ensure coverage
-                out[0]["start"] = 0.0
-                out[-1]["end"] = round(duration, 2)
-                return out
+                out = _validate_llm_sections(secs, duration)
+                if out:
+                    return out
         except Exception:
             continue
     return None

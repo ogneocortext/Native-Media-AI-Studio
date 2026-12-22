@@ -910,28 +910,9 @@ class ComfyUIAdapter(
                     raise RuntimeError(f"ComfyUI generation failed: {error_msg}")
 
                 if "outputs" in entry:
-                    for _node_id, output in entry["outputs"].items():
-                        # Check for video/gif output (VideoHelperSuite)
-                        if "gifs" in output:
-                            for gif in output["gifs"]:
-                                filename = gif.get("filename")
-                                subfolder = gif.get("subfolder", "")
-                                if filename:
-                                    return await self._fetch_video(filename, subfolder)
-                        # Some video nodes report their output under "videos"
-                        if "videos" in output:
-                            for vid in output["videos"]:
-                                filename = vid.get("filename")
-                                subfolder = vid.get("subfolder", "")
-                                if filename:
-                                    return await self._fetch_video(filename, subfolder)
-                        # Check for images (fallback - might be frame sequence)
-                        if "images" in output:
-                            for img in output["images"]:
-                                filename = img.get("filename")
-                                if filename and filename.endswith((".gif", ".mp4", ".webm")):
-                                    subfolder = img.get("subfolder", "")
-                                    return await self._fetch_video(filename, subfolder)
+                    video = self._find_video_output(entry["outputs"])
+                    if video:
+                        return await self._fetch_video(*video)
 
             # Not finished yet. Probe the queue on every pass (not just
             # until the deadline is extended): only the queue can tell a
@@ -972,6 +953,36 @@ class ComfyUIAdapter(
                     "history -- it may have been cancelled or rejected"
                 )
             await asyncio.sleep(2)
+
+    def _find_video_output(self, outputs: dict) -> tuple[str, str] | None:
+        """Find video/gif output in a ComfyUI history entry's outputs dict.
+
+        Returns (filename, subfolder) for the first video-like output found,
+        or None if none exists.
+        """
+        for _node_id, output in outputs.items():
+            # Check for video/gif output (VideoHelperSuite)
+            if "gifs" in output:
+                for gif in output["gifs"]:
+                    filename = gif.get("filename")
+                    subfolder = gif.get("subfolder", "")
+                    if filename:
+                        return filename, subfolder
+            # Some video nodes report their output under "videos"
+            if "videos" in output:
+                for vid in output["videos"]:
+                    filename = vid.get("filename")
+                    subfolder = vid.get("subfolder", "")
+                    if filename:
+                        return filename, subfolder
+            # Check for images (fallback - might be frame sequence)
+            if "images" in output:
+                for img in output["images"]:
+                    filename = img.get("filename")
+                    if filename and filename.endswith((".gif", ".mp4", ".webm")):
+                        subfolder = img.get("subfolder", "")
+                        return filename, subfolder
+        return None
 
     async def _fetch_video(self, filename: str, subfolder: str = "") -> str:
         """Fetch a video/gif from ComfyUI and return the local path."""

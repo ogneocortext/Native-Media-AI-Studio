@@ -161,24 +161,30 @@ def _fold_events(events: list[dict[str, Any]]) -> dict[str, Any]:
             if obj is not None:
                 obj["position"] = ev.get("value")
         elif etype == "swapped":
-            other = (ev.get("value") or {}).get("objectId")
-            a, b = state["objects"].get(oid), state["objects"].get(other)
-            if a is not None and b is not None:
-                field = ev.get("field") or "position"
-                if field == "fields":
-                    pa, pb = dict(a), dict(b)
-                    pa.pop("id", None)
-                    pb.pop("id", None)
-                    a.update(pb)
-                    b.update(pa)
-                else:
-                    a["position"], b["position"] = b.get("position"), a.get("position")
-                    a["rotationY"], b["rotationY"] = b.get("rotationY"), a.get("rotationY")
+            _fold_swap(state, oid, ev)
         elif etype == "lightingChanged":
             field = ev.get("field")
             if field:
                 state["lighting"][field] = ev.get("value")
     return state
+
+
+def _fold_swap(state: dict, oid: str, ev: dict) -> None:
+    """Swap two objects' fields or positions (used by _fold_events)."""
+    other = (ev.get("value") or {}).get("objectId")
+    a, b = state["objects"].get(oid), state["objects"].get(other)
+    if a is None or b is None:
+        return
+    field = ev.get("field") or "position"
+    if field == "fields":
+        pa, pb = dict(a), dict(b)
+        pa.pop("id", None)
+        pb.pop("id", None)
+        a.update(pb)
+        b.update(pa)
+    else:
+        a["position"], b["position"] = b.get("position"), a.get("position")
+        a["rotationY"], b["rotationY"] = b.get("rotationY"), a.get("rotationY")
 
 
 # --- Seed: the furnished room (initial state, written as placed events so
@@ -379,6 +385,94 @@ async def get_state() -> dict[str, Any]:
 
 
 @router.post("/op")
+def _apply_place_op(op: RoomOp, objects: dict) -> tuple[Any, Any, dict | None]:
+    """Apply a 'place' op. Returns (prev_value, apply_value, new_obj)."""
+    if op.objectId in objects:
+        raise HTTPException(status_code=422, detail=f"object '{op.objectId}' already exists")
+    if len(objects) >= MAX_OBJECTS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"room is full: maxObjects={MAX_OBJECTS}",
+        )
+    record = dict(op.value) if isinstance(op.value, dict) else {}
+    kind = record.get("kind")
+    position = _normalize_position(record.get("position"))
+    if not isinstance(kind, str) or not kind:
+        raise HTTPException(status_code=422, detail="place requires value.kind")
+    if position is None:
+        raise HTTPException(status_code=422, detail="place requires value.position [x,y,z]")
+    record["position"] = position
+    new_obj = {"id": op.objectId, **record}
+    return None, record, new_obj
+
+
+def _apply_remove_op(op: RoomOp, objects: dict) -> tuple[Any, Any]:
+    """Apply a 'remove' op. Returns (prev_value, apply_value)."""
+    if op.objectId not in objects:
+        raise HTTPException(status_code=422, detail=f"unknown object '{op.objectId}'")
+    prev_value = objects.pop(op.objectId)
+    return prev_value, None
+
+
+def _apply_move_op(op: RoomOp, objects: dict) -> tuple[Any, Any]:
+    """Apply a 'move' op. Returns (prev_value, apply_value)."""
+    obj = objects.get(op.objectId)
+    if obj is None:
+        raise HTTPException(status_code=422, detail=f"unknown object '{op.objectId}'")
+    position = _normalize_position(op.value)
+    if position is None:
+        raise HTTPException(status_code=422, detail="move requires value position [x,y,z]")
+    prev_value = obj.get("position")
+    obj["position"] = position
+    return prev_value, position
+
+
+def _apply_swap_op(op: RoomOp, objects: dict) -> tuple[Any, Any]:
+    """Apply a 'swap' op. Returns (prev_value, apply_value)."""
+    other = op.value.get("objectId") if isinstance(op.value, dict) else None
+    if not other or other == op.objectId:
+        raise HTTPException(
+            status_code=422,
+            detail="swap requires value.objectId naming a different object",
+        )
+    a, b = objects.get(op.objectId), objects.get(other)
+    if a is None or b is None:
+        raise HTTPException(status_code=422, detail="swap target not found")
+    field = op.field or "position"
+    if field == "fields":
+        pa = {k: v for k, v in a.items() if k != "id"}
+        pb = {k: v for k, v in b.items() if k != "id"}
+        prev_value = {"a": pa, "b": pb}
+        for k in set(pa) | set(pb):
+            a.pop(k, None)
+            b.pop(k, None)
+        a.update(pb)
+        b.update(pa)
+    else:
+        prev_value = {
+            "position": [a.get("position"), b.get("position")],
+            "rotationY": [a.get("rotationY"), b.get("rotationY")],
+        }
+        a["position"], b["position"] = b.get("position"), a.get("position")
+        a["rotationY"], b["rotationY"] = b.get("rotationY"), a.get("rotationY")
+    return prev_value, {"objectId": other, "field": field}
+
+
+def _apply_set_light_op(op: RoomOp, lighting: dict) -> tuple[Any, Any, str]:
+    """Apply a 'setLighting' op. Returns (prev_value, apply_value, event_type)."""
+    if not op.field:
+        raise HTTPException(status_code=422, detail="setLighting requires field")
+    if op.field == "state" and op.value not in _VALID_LIGHTING_STATES:
+        raise HTTPException(
+            status_code=422,
+            detail=f"lighting.state must be one of {sorted(_VALID_LIGHTING_STATES)}",
+        )
+    prev_value = lighting.get(op.field)
+    lighting[op.field] = op.value
+    apply_value = op.value
+    return prev_value, apply_value, "lightingChanged"
+
+
 async def submit_op(op: RoomOp) -> dict[str, Any]:
     """Apply one op under optimistic check-and-set.
 
@@ -421,82 +515,17 @@ async def submit_op(op: RoomOp) -> dict[str, Any]:
         prev_value: Any = None
 
         if op.op == "place":
-            if op.objectId in objects:
-                raise HTTPException(
-                    status_code=422, detail=f"object '{op.objectId}' already exists"
-                )
-            if len(objects) >= MAX_OBJECTS:
-                raise HTTPException(
-                    status_code=422,
-                    detail=f"room is full: maxObjects={MAX_OBJECTS}",
-                )
-            record = dict(op.value) if isinstance(op.value, dict) else {}
-            kind = record.get("kind")
-            position = _normalize_position(record.get("position"))
-            if not isinstance(kind, str) or not kind:
-                raise HTTPException(status_code=422, detail="place requires value.kind")
-            if position is None:
-                raise HTTPException(status_code=422, detail="place requires value.position [x,y,z]")
-            record["position"] = position
-            new_obj = {"id": op.objectId, **record}
-            objects[op.objectId] = new_obj
-            prev_value = None
-            apply_value = record
+            prev_value, apply_value, new_obj = _apply_place_op(op, objects)
+            if new_obj is not None:
+                objects[op.objectId] = new_obj
         elif op.op == "remove":
-            if op.objectId not in objects:
-                raise HTTPException(status_code=422, detail=f"unknown object '{op.objectId}'")
-            prev_value = objects.pop(op.objectId)
-            apply_value = None
+            prev_value, apply_value = _apply_remove_op(op, objects)
         elif op.op == "move":
-            obj = objects.get(op.objectId)
-            if obj is None:
-                raise HTTPException(status_code=422, detail=f"unknown object '{op.objectId}'")
-            position = _normalize_position(op.value)
-            if position is None:
-                raise HTTPException(status_code=422, detail="move requires value position [x,y,z]")
-            prev_value = obj.get("position")
-            obj["position"] = position
-            apply_value = position
+            prev_value, apply_value = _apply_move_op(op, objects)
         elif op.op == "swap":
-            other = op.value.get("objectId") if isinstance(op.value, dict) else None
-            if not other or other == op.objectId:
-                raise HTTPException(
-                    status_code=422,
-                    detail="swap requires value.objectId naming a different object",
-                )
-            a, b = objects.get(op.objectId), objects.get(other)
-            if a is None or b is None:
-                raise HTTPException(status_code=422, detail="swap target not found")
-            field = op.field or "position"
-            if field == "fields":
-                pa = {k: v for k, v in a.items() if k != "id"}
-                pb = {k: v for k, v in b.items() if k != "id"}
-                prev_value = {"a": pa, "b": pb}
-                for k in set(pa) | set(pb):
-                    a.pop(k, None)
-                    b.pop(k, None)
-                a.update(pb)
-                b.update(pa)
-            else:
-                prev_value = {
-                    "position": [a.get("position"), b.get("position")],
-                    "rotationY": [a.get("rotationY"), b.get("rotationY")],
-                }
-                a["position"], b["position"] = b.get("position"), a.get("position")
-                a["rotationY"], b["rotationY"] = b.get("rotationY"), a.get("rotationY")
-            apply_value = {"objectId": other, "field": field}
+            prev_value, apply_value = _apply_swap_op(op, objects)
         else:  # setLighting
-            if not op.field:
-                raise HTTPException(status_code=422, detail="setLighting requires field")
-            if op.field == "state" and op.value not in _VALID_LIGHTING_STATES:
-                raise HTTPException(
-                    status_code=422,
-                    detail=f"lighting.state must be one of {sorted(_VALID_LIGHTING_STATES)}",
-                )
-            prev_value = lighting.get(op.field)
-            lighting[op.field] = op.value
-            apply_value = op.value
-            event_type = "lightingChanged"
+            prev_value, apply_value, event_type = _apply_set_light_op(op, lighting)
 
         state["version"] += 1
         event = {

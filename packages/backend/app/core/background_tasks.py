@@ -20,12 +20,15 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 from ..adapters.registry import adapter_registry
+from ..api.integrations_comfyui import _active_3d_prompts, _active_3d_prompts_lock
 from ..core import comfyui_client as _cu
+from ..core.comfyui_client import fetch_history, fetch_queue
 from ..core.event_bus import HealthEventData, event_bus
 from ..core.logging_config import structured_logger
 from ..core.paths import comfyui_output_dir
 from ..diagnostics.health import health_monitor
 from ..queue.manager import queue_manager
+from ..services.vram_manager import vram_manager
 
 logger = logging.getLogger(__name__)
 
@@ -389,27 +392,33 @@ class SupervisedTaskManager:
         """Monitor all tasks and log their status."""
         while self._running:
             try:
-                for name, task in list(self._tasks.items()):
-                    if task.done():
-                        if not self._running:
-                            continue
-                        try:
-                            exc = task.exception()
-                            if exc and not isinstance(exc, asyncio.CancelledError):
-                                config = self._task_configs.get(name, {})
-                                if config.get("restart_on_failure", True):
-                                    logger.warning(
-                                        f"Task {name} finished unexpectedly, will be restarted by supervisor"
-                                    )
-                                    # Task will be restarted by its own loop
-                        except asyncio.CancelledError:
-                            pass
+                await self._check_all_tasks()
                 await asyncio.sleep(10)  # Check every 10 seconds
             except asyncio.CancelledError:
                 break
             except Exception as e:
                 structured_logger.error("supervisor.error", error=str(e))
                 await asyncio.sleep(10)
+
+    async def _check_all_tasks(self):
+        """Check all supervised tasks and restart failed ones."""
+        for name, task in list(self._tasks.items()):
+            if task.done() and self._running:
+                await self._handle_task_done(name, task)
+
+    async def _handle_task_done(self, name: str, task: asyncio.Task) -> None:
+        """Handle a task that has finished."""
+        try:
+            exc = task.exception()
+        except asyncio.CancelledError:
+            return
+        if exc is None or isinstance(exc, asyncio.CancelledError):
+            return
+        config = self._task_configs.get(name, {})
+        if not config.get("restart_on_failure", True):
+            return
+        logger.warning(f"Task {name} finished unexpectedly, will be restarted by supervisor")
+        # Task will be restarted by its own loop
 
     async def stop_all(self):
         """Stop all tasks and the supervisor."""
@@ -582,13 +591,6 @@ async def comfyui_completion_watcher() -> None:
     Thread-safe: ``_active_3d_prompts`` is guarded by its lock because it is
     accessed from both request handlers and this watcher coroutine.
     """
-    from ..api.integrations_comfyui import (
-        _active_3d_prompts,
-        _active_3d_prompts_lock,
-    )
-    from ..core.comfyui_client import fetch_history, fetch_queue
-    from ..services.vram_manager import vram_manager
-
     logger.info("ComfyUI completion watcher started")
     _recovered = False
     while True:
@@ -606,39 +608,7 @@ async def comfyui_completion_watcher() -> None:
                 continue
 
             if not _recovered:
-                # Startup recovery: re-register any prompts still running in
-                # ComfyUI's queue after a backend restart, so the watcher can
-                # track them to completion. If none are running, residents
-                # stay offloaded until the next submission cycle.
-                try:
-                    queue_data = await fetch_queue(base_url, timeout=5)
-                    running = queue_data.get("queue_running", queue_data.get("running", []))
-                    recovered_ids: list[str] = []
-                    for item in running:
-                        item_id = None
-                        if isinstance(item, list) and len(item) > 1:
-                            item_id = item[1]
-                        elif isinstance(item, dict):
-                            item_id = item.get("id") or item.get("prompt_id") or item.get("task_id")
-                        if item_id:
-                            recovered_ids.append(item_id)
-                    if recovered_ids:
-                        async with _active_3d_prompts_lock:
-                            for item_id in recovered_ids:
-                                if item_id not in _active_3d_prompts:
-                                    _active_3d_prompts.add(item_id)
-                                    logger.info(
-                                        "Startup recovery: re-registered running prompt",
-                                        prompt_id=item_id,
-                                    )
-                    async with _active_3d_prompts_lock:
-                        if not _active_3d_prompts:
-                            logger.info(
-                                "Startup recovery: no running 3D prompts; "
-                                "residents stay offloaded until next submission"
-                            )
-                except Exception as exc:
-                    logger.warning("Startup recovery queue check failed: %s", exc)
+                await _startup_3d_recovery(base_url)
                 _recovered = True
                 continue
 
@@ -649,49 +619,7 @@ async def comfyui_completion_watcher() -> None:
 
             for prompt_id in active_ids:
                 try:
-                    # Check queue first - if still running or pending, keep watching
-                    queue_data = await fetch_queue(base_url, timeout=5)
-                    in_queue = _cu.find_queue_entry(queue_data, prompt_id) is not None
-
-                    # Check history - if present, terminal
-                    history = await fetch_history(base_url, prompt_id, timeout=5)
-                    in_history = bool(history)
-
-                    if in_queue:
-                        continue  # Still running or queued
-
-                    if in_history:
-                        # Terminal state in history
-                        await vram_manager.end_3d_generation()
-                        # Write sidecar metadata for image outputs so they
-                        # are model-attributed in the media library.
-                        if base_url:
-                            try:
-                                await asyncio.to_thread(
-                                    _write_comfyui_image_sidecars, prompt_id, base_url
-                                )
-                            except Exception as exc:  # noqa: BLE001
-                                logger.warning(
-                                    "ComfyUI sidecar write failed for %s: %s",
-                                    prompt_id,
-                                    exc,
-                                )
-                        async with _active_3d_prompts_lock:
-                            _active_3d_prompts.discard(prompt_id)
-                        logger.info(
-                            "3D generation complete via watcher",
-                            prompt_id=prompt_id,
-                        )
-                        continue
-
-                    # Not in queue and not in history - vanished, treat as terminal
-                    await vram_manager.end_3d_generation()
-                    async with _active_3d_prompts_lock:
-                        _active_3d_prompts.discard(prompt_id)
-                    logger.warning(
-                        "3D prompt vanished from queue and history, treating as terminal",
-                        prompt_id=prompt_id,
-                    )
+                    await _check_single_3d_prompt(prompt_id, base_url)
                 except Exception as exc:
                     logger.warning("Watcher error for prompt %s: %s", prompt_id, exc)
         except asyncio.CancelledError:
@@ -700,6 +628,87 @@ async def comfyui_completion_watcher() -> None:
         except Exception as exc:
             structured_logger.error("watcher.crashed", error=str(exc))
             await asyncio.sleep(5)
+
+
+async def _startup_3d_recovery(base_url: str) -> None:
+    """Re-register any prompts still running in ComfyUI's queue after restart.
+
+    Idempotent: ``end_3d_generation`` guards against double calls.
+    """
+    try:
+        queue_data = await fetch_queue(base_url, timeout=5)
+        running = queue_data.get("queue_running", queue_data.get("running", []))
+        recovered_ids: list[str] = []
+        for item in running:
+            item_id = None
+            if isinstance(item, list) and len(item) > 1:
+                item_id = item[1]
+            elif isinstance(item, dict):
+                item_id = item.get("id") or item.get("prompt_id") or item.get("task_id")
+            if item_id:
+                recovered_ids.append(item_id)
+        if recovered_ids:
+            async with _active_3d_prompts_lock:
+                for item_id in recovered_ids:
+                    if item_id not in _active_3d_prompts:
+                        _active_3d_prompts.add(item_id)
+                        logger.info(
+                            "Startup recovery: re-registered running prompt",
+                            prompt_id=item_id,
+                        )
+            async with _active_3d_prompts_lock:
+                if not _active_3d_prompts:
+                    logger.info(
+                        "Startup recovery: no running 3D prompts; "
+                        "residents stay offloaded until next submission"
+                    )
+    except Exception as exc:
+        logger.warning("Startup recovery queue check failed: %s", exc)
+
+
+async def _check_single_3d_prompt(prompt_id: str, base_url: str) -> None:
+    """Check one prompt for terminal state and clean up if done."""
+    # Check queue first - if still running or pending, keep watching
+    queue_data = await fetch_queue(base_url, timeout=5)
+    in_queue = _cu.find_queue_entry(queue_data, prompt_id) is not None
+
+    # Check history - if present, terminal
+    history = await fetch_history(base_url, prompt_id, timeout=5)
+    in_history = bool(history)
+
+    if in_queue:
+        return  # Still running or queued
+
+    if in_history:
+        # Terminal state in history
+        await vram_manager.end_3d_generation()
+        # Write sidecar metadata for image outputs so they
+        # are model-attributed in the media library.
+        if base_url:
+            try:
+                await asyncio.to_thread(_write_comfyui_image_sidecars, prompt_id, base_url)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning(
+                    "ComfyUI sidecar write failed for %s: %s",
+                    prompt_id,
+                    exc,
+                )
+        async with _active_3d_prompts_lock:
+            _active_3d_prompts.discard(prompt_id)
+        logger.info(
+            "3D generation complete via watcher",
+            prompt_id=prompt_id,
+        )
+        return
+
+    # Not in queue and not in history - vanished, treat as terminal
+    await vram_manager.end_3d_generation()
+    async with _active_3d_prompts_lock:
+        _active_3d_prompts.discard(prompt_id)
+    logger.warning(
+        "3D prompt vanished from queue and history, treating as terminal",
+        prompt_id=prompt_id,
+    )
 
 
 async def vram_watchdog() -> None:
