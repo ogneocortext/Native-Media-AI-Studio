@@ -460,19 +460,31 @@ def _delete_item_files(relative_path: str) -> None:
     if relative_path.startswith("images/"):
         name = Path(relative_path).name
         if name.startswith("NativeMediaAI_"):
-            from .paths import comfyui_output_dir
+            _delete_comfyui_output_copy(name)
 
-            try:
-                src_dir = comfyui_output_dir()
-                if src_dir.exists():
-                    for src in src_dir.rglob(name):
-                        if src.is_file():
-                            try:
-                                src.unlink()
-                            except OSError:
-                                pass
-            except Exception:
-                pass
+
+def _delete_comfyui_output_copy(name: str) -> None:
+    """Delete a generated image's source copy in the ComfyUI output tree.
+
+    A generated image (``images/NativeMediaAI_*``) also loses its source
+    copy in the ComfyUI output tree: the output sync would otherwise copy
+    it straight back into the library, and purge would not be final.
+    All errors are swallowed so a missing output tree never blocks trash.
+    """
+    from .paths import comfyui_output_dir
+
+    try:
+        src_dir = comfyui_output_dir()
+        if not src_dir.exists():
+            return
+        for src in src_dir.rglob(name):
+            if src.is_file():
+                try:
+                    src.unlink()
+                except OSError:
+                    pass
+    except Exception:
+        pass
 
 
 def trashed_paths() -> set[str]:

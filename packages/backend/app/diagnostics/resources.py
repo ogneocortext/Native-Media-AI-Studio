@@ -535,9 +535,18 @@ class ResourceMonitor:
         Uses nvidia-smi as primary source (works without admin).
         Per-process memory requires NVML accounting mode (admin needed).
         Returns (processes, memory_available)."""
-        processes = []
-        memory_available = False
+        processes = self._get_gpu_processes_from_nvidia_smi()
+        if processes:
+            memory_available = any(p.get("used_mb") is not None for p in processes)
+            return processes, memory_available
 
+        processes = self._get_gpu_processes_from_nvml()
+        memory_available = any(p.get("used_mb") is not None for p in processes)
+        return processes, memory_available
+
+    def _get_gpu_processes_from_nvidia_smi(self) -> list[dict[str, Any]]:
+        """Query nvidia-smi for compute app processes using the GPU."""
+        processes = []
         try:
             import subprocess
 
@@ -555,108 +564,79 @@ class ResourceMonitor:
             )
             if result.returncode == 0 and result.stdout.strip():
                 for line in result.stdout.strip().split("\n"):
-                    parts = [p.strip() for p in line.split(",")]
-                    if len(parts) >= 3:
-                        try:
-                            pid = int(parts[0])
-                            mem_str = parts[1]
-                            name = parts[2] if parts[2] != "[Insufficient Permissions]" else None
-                            mem_mb = None
-                            if mem_str not in ("[N/A]", ""):
-                                try:
-                                    mem_mb = int(mem_str.replace(" MiB", "").strip())
-                                    memory_available = True
-                                except ValueError:
-                                    pass
-                            processes.append(
-                                {
-                                    "pid": pid,
-                                    "used_mb": mem_mb,
-                                    "name": name or "unknown",
-                                    "kind": "compute",
-                                }
-                            )
-                        except ValueError:
-                            pass
+                    proc = self._parse_nvidia_smi_line(line)
+                    if proc is not None:
+                        processes.append(proc)
         except Exception:
             pass
+        return processes
 
-        if not processes and self._nvml_available:
+    def _parse_nvidia_smi_line(self, line: str) -> dict[str, Any] | None:
+        """Parse one line of nvidia-smi --query-compute-apps CSV output.
+
+        Returns a process dict or None if the line can't be parsed.
+        """
+        parts = [p.strip() for p in line.split(",")]
+        if len(parts) < 3:
+            return None
+        try:
+            pid = int(parts[0])
+        except ValueError:
+            return None
+        mem_str = parts[1]
+        name = parts[2] if parts[2] != "[Insufficient Permissions]" else None
+        mem_mb = None
+        if mem_str not in ("[N/A]", ""):
             try:
-                import pynvml
+                mem_mb = int(mem_str.replace(" MiB", "").strip())
+            except ValueError:
+                pass
+        return {"pid": pid, "used_mb": mem_mb, "name": name or "unknown", "kind": "compute"}
 
-                handle = pynvml.nvmlDeviceGetHandleByIndex(0)
-                try:
-                    procs = pynvml.nvmlDeviceGetComputeRunningProcesses_v2(handle)
-                    for p in procs:
-                        mem = p.usedGpuMemory
-                        mem_mb = (mem // (1024 * 1024)) if mem and mem > 0 else None
-                        if mem_mb and mem_mb > 0:
-                            memory_available = True
+    def _get_gpu_processes_from_nvml(self) -> list[dict[str, Any]]:
+        """Query pynvml for GPU processes (compute + graphics)."""
+        processes = []
+        try:
+            import pynvml
+
+            handle = pynvml.nvmlDeviceGetHandleByIndex(0)
+            try:
+                procs = pynvml.nvmlDeviceGetComputeRunningProcesses_v2(handle)
+                for p in procs:
+                    mem = p.usedGpuMemory
+                    mem_mb = (mem // (1024 * 1024)) if mem and mem > 0 else None
+                    processes.append(
+                        {
+                            "pid": p.pid,
+                            "used_mb": mem_mb,
+                            "kind": "compute",
+                        }
+                    )
+                gfx = pynvml.nvmlDeviceGetGraphicsRunningProcesses_v2(handle)
+                for p in gfx:
+                    mem = p.usedGpuMemory
+                    mem_mb = (mem // (1024 * 1024)) if mem and mem > 0 else None
+                    if not any(existing["pid"] == p.pid for existing in processes):
                         processes.append(
                             {
                                 "pid": p.pid,
                                 "used_mb": mem_mb,
-                                "kind": "compute",
+                                "kind": "graphics",
                             }
                         )
-                    gfx = pynvml.nvmlDeviceGetGraphicsRunningProcesses_v2(handle)
-                    for p in gfx:
-                        mem = p.usedGpuMemory
-                        mem_mb = (mem // (1024 * 1024)) if mem and mem > 0 else None
-                        if mem_mb and mem_mb > 0:
-                            memory_available = True
+            except Exception:
+                try:
+                    handle = pynvml.nvmlDeviceGetHandleByIndex(0)
+                    for p in pynvml.nvmlDeviceGetComputeRunningProcesses(handle):
+                        processes.append({"pid": p.pid, "used_mb": None, "kind": "compute"})
+                    for p in pynvml.nvmlDeviceGetGraphicsRunningProcesses(handle):
                         if not any(existing["pid"] == p.pid for existing in processes):
-                            processes.append(
-                                {
-                                    "pid": p.pid,
-                                    "used_mb": mem_mb,
-                                    "kind": "graphics",
-                                }
-                            )
+                            processes.append({"pid": p.pid, "used_mb": None, "kind": "graphics"})
                 except Exception:
-                    try:
-                        import pynvml
-
-                        handle = pynvml.nvmlDeviceGetHandleByIndex(0)
-                        for p in pynvml.nvmlDeviceGetComputeRunningProcesses(handle):
-                            processes.append({"pid": p.pid, "used_mb": None, "kind": "compute"})
-                        for p in pynvml.nvmlDeviceGetGraphicsRunningProcesses(handle):
-                            if not any(existing["pid"] == p.pid for existing in processes):
-                                processes.append(
-                                    {"pid": p.pid, "used_mb": None, "kind": "graphics"}
-                                )
-                    except Exception:
-                        pass
-            except Exception:
-                pass
-
-        if not memory_available:
-            try:
-                import subprocess
-
-                result = subprocess.run(
-                    ["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader"],
-                    encoding="utf-8",
-                    errors="replace",
-                    capture_output=True,
-                    text=True,
-                    timeout=5,
-                )
-                if result.returncode == 0 and result.stdout.strip():
-                    for line in result.stdout.strip().split("\n"):
-                        parts = [p.strip() for p in line.split(",")]
-                        if len(parts) >= 2 and parts[1] not in ("[N/A]", ""):
-                            try:
-                                int(parts[1].replace(" MiB", ""))
-                                memory_available = True
-                                break
-                            except ValueError:
-                                pass
-            except Exception:
-                pass
-
-        return processes, memory_available
+                    pass
+        except Exception:
+            pass
+        return processes
 
     def _enrich_process_names_sync(self, processes: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Add process names via nvidia-smi if not already populated."""
@@ -779,34 +759,9 @@ class ResourceMonitor:
                         # A rate counter's first sample only primes it.
                         time.sleep(0.1)
                         win32pdh.CollectQueryData(hq)
-                    items = win32pdh.GetFormattedCounterArray(hc_mem, win32pdh.PDH_FMT_LONG)
-                    for instance, mem_bytes in items.items():
-                        pid_str = instance.split("_")[1] if "_" in instance else None
-                        if not pid_str:
-                            continue
-                        try:
-                            pid = int(pid_str)
-                        except ValueError:
-                            continue
-                        if mem_bytes <= 0 or mem_bytes >= 2**31:
-                            continue
-                        mem_mb = max(0, mem_bytes // (1024 * 1024))
-                        name = self._get_process_name(pid)
-                        processes.append({"pid": pid, "name": name, "mem_mb": mem_mb})
+                    processes = self._read_gpu_memory_counter_items(hq, hc_mem)
                     if hc_eng is not None:
-                        try:
-                            eng_items = win32pdh.GetFormattedCounterArray(
-                                hc_eng, win32pdh.PDH_FMT_DOUBLE
-                            )
-                            for instance, pct in eng_items.items():
-                                m = _GPU_ENGINE_PID_RE.search(instance)
-                                if not m or pct is None or pct < 0:
-                                    continue
-                                pid = int(m.group(1))
-                                if pct > util_by_pid.get(pid, -1.0):
-                                    util_by_pid[pid] = float(pct)
-                        except Exception as e:
-                            logger.debug(f"GPU engine counter read failed: {e}")
+                        util_by_pid = self._read_gpu_engine_counter_items(hq, hc_eng)
                 finally:
                     win32pdh.RemoveCounter(hc_mem)
                     if hc_eng is not None:
@@ -835,6 +790,51 @@ class ResourceMonitor:
         for p in processes:
             p.setdefault("util_pct", None)
         return processes
+
+    def _read_gpu_memory_counter_items(self, hq, hc_mem) -> list[dict[str, Any]]:
+        """Read GPU Process Memory counter values from a running query.
+
+        Returns a list of process dicts with pid/name/mem_mb.
+        """
+        import win32pdh
+
+        processes = []
+        items = win32pdh.GetFormattedCounterArray(hc_mem, win32pdh.PDH_FMT_LONG)
+        for instance, mem_bytes in items.items():
+            pid_str = instance.split("_")[1] if "_" in instance else None
+            if not pid_str:
+                continue
+            try:
+                pid = int(pid_str)
+            except ValueError:
+                continue
+            if mem_bytes <= 0 or mem_bytes >= 2**31:
+                continue
+            mem_mb = max(0, mem_bytes // (1024 * 1024))
+            name = self._get_process_name(pid)
+            processes.append({"pid": pid, "name": name, "mem_mb": mem_mb})
+        return processes
+
+    def _read_gpu_engine_counter_items(self, hq, hc_eng) -> dict[int, float]:
+        """Read GPU Engine Utilization counter values from a running query.
+
+        Returns a dict mapping pid -> utilization percentage.
+        """
+        import win32pdh
+
+        util_by_pid: dict[int, float] = {}
+        try:
+            eng_items = win32pdh.GetFormattedCounterArray(hc_eng, win32pdh.PDH_FMT_DOUBLE)
+            for instance, pct in eng_items.items():
+                m = _GPU_ENGINE_PID_RE.search(instance)
+                if not m or pct is None or pct < 0:
+                    continue
+                pid = int(m.group(1))
+                if pct > util_by_pid.get(pid, -1.0):
+                    util_by_pid[pid] = float(pct)
+        except Exception as e:
+            logger.debug(f"GPU engine counter read failed: {e}")
+        return util_by_pid
 
     async def _get_ollama_resident_models(self) -> list[dict[str, Any]] | None:
         """Ollama models currently resident, from /api/ps (T-PLT-96).

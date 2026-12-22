@@ -868,17 +868,29 @@ async def _preview_listener_loop(base_url: str) -> None:
             async with session.ws_connect(url, heartbeat=30) as ws:
                 logger.info("ComfyUI preview listener connected: %s", url)
                 async for msg in ws:
-                    if msg.type == aiohttp.WSMsgType.BINARY:
-                        _preview_cache.handle_binary(msg.data)
-                    elif msg.type == aiohttp.WSMsgType.TEXT:
-                        try:
-                            payload = json.loads(msg.data)
-                        except ValueError:
-                            continue
-                        if isinstance(payload, dict):
-                            _preview_cache.handle_text(payload)
+                    if await _handle_preview_ws_message(msg):
+                        return
         except asyncio.CancelledError:
             raise
         except Exception:
             logger.debug("ComfyUI preview listener dropped; reconnecting", exc_info=True)
         await asyncio.sleep(2)
+
+
+async def _handle_preview_ws_message(msg) -> bool:
+    """Handle a single ComfyUI preview websocket message.
+
+    Returns True if the connection should close (CancelledError).
+    """
+    if msg.type == aiohttp.WSMsgType.BINARY:
+        _preview_cache.handle_binary(msg.data)
+        return False
+    if msg.type == aiohttp.WSMsgType.TEXT:
+        try:
+            payload = json.loads(msg.data)
+        except ValueError:
+            return False
+        if isinstance(payload, dict):
+            _preview_cache.handle_text(payload)
+        return False
+    return False

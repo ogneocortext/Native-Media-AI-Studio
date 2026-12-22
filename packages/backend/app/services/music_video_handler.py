@@ -384,6 +384,139 @@ class MusicVideoHandler:
         tmp_path.replace(output_path)
         logger.info("Transcoded GIF result to real MP4: %s", output_path.name)
 
+    async def _build_abstract_ffmpeg_cmd(
+        self,
+        ffmpeg_cmd: str,
+        audio_path: str,
+        output_path: Path,
+        width: int,
+        height: int,
+        fps: int,
+        duration: float,
+        viz_config: dict,
+        vcodec_args: list[str],
+        acodec_args: list[str],
+        duration_args: list[str],
+        job: Job,
+        analysis: dict,
+    ) -> list[str]:
+        """Build FFmpeg command list for the abstract visualization style.
+
+        Palette selection based on style/section/energy; contrast/sat driven
+        by analysis energy.
+        """
+        palettes = {
+            "waveform": "#8b5cf6|#06b6d4",
+            "spectrum": "#ff00ff|#00ffff",
+            "abstract": "#ff00ff|#00ffff|#ffaa00|#ff0000",
+            "particles": "#ff3366|#33ff99|#3366ff",
+            "geometric": "#ffaa00|#ff00aa|#00aaff",
+            "chorus": "#ff0055|#ffaa00|#ffff00",
+            "verse": "#6d28d9|#0ea5e9|#14b8a6",
+            "bridge": "#1e3a8a|#3b82f6|#93c5fd",
+        }
+        # Pick palette by explicit style, else by section energy
+        section = (
+            str(job.params.get("section", "")).lower()
+            if isinstance(job.params.get("section"), str)
+            else ""
+        )
+        if viz_config.get("style") in palettes:
+            palette = palettes[viz_config["style"]]
+        elif section in palettes:
+            palette = palettes[section]
+        else:
+            # Fallback by energy: high->chorus, mid->verse, low->bridge
+            energy_peek = (
+                float(analysis.get("energy_curve", [0.5])[0])
+                if isinstance(analysis.get("energy_curve"), list) and analysis.get("energy_curve")
+                else 0.5
+            )
+            if energy_peek > 0.65:
+                palette = palettes["chorus"]
+            elif energy_peek < 0.35:
+                palette = palettes["bridge"]
+            else:
+                palette = palettes["abstract"]
+
+        energy = (
+            float(analysis.get("energy_curve", [0.5])[0])
+            if isinstance(analysis.get("energy_curve"), list) and analysis.get("energy_curve")
+            else 0.5
+        )
+        # Map 0-1 energy -> 1.2-1.6 contrast, 1.4-1.9 saturation
+        contrast = 1.2 + energy * 0.4
+        saturation = 1.4 + energy * 0.5
+        # Use p2p for full-screen, beat-reactive via energy-driven eq
+        vf_filter = f"[0:a]showwaves=s={width}x{height}:mode=p2p:rate={fps}:colors={palette}:scale=sqrt,format=yuv420p,eq=contrast={contrast:.2f}:saturation={saturation:.2f}:brightness=0.03[vid]"
+        input_args = ["-i", audio_path]
+        return [
+            ffmpeg_cmd,
+            "-y",
+            *input_args,
+            "-filter_complex",
+            vf_filter,
+            "-map",
+            "[vid]",
+            "-map",
+            "0:a",
+            *vcodec_args,
+            *acodec_args,
+            *duration_args,
+            "-shortest",
+            "-movflags",
+            "+faststart",
+            str(output_path),
+        ]
+
+    async def _apply_ai_render_fallback(
+        self,
+        job: Job,
+        audio_path: str,
+        analysis: dict,
+        viz_config: dict,
+        fallback_info: dict[str, str | bool | None],
+        method: str,
+        ai_exc: Exception,
+    ) -> dict[str, str | bool | None]:
+        """Apply deterministic FFmpeg fallback when AI render fails.
+
+        Selects a preset matching genre/energy/bpm/track_name, updates viz_config
+        style accordingly, and returns updated fallback_info.
+        """
+        genre = str(job.params.get("genre", "")).strip() or None
+        track_name = str(job.params.get("track_name", "")).strip() or None
+        energy = analysis.get("energy_mean")
+        if energy is None:
+            envelope = analysis.get("amplitude_envelope") or []
+            try:
+                energy = sum(envelope) / len(envelope) if envelope else None
+            except TypeError:
+                energy = None
+        bpm = analysis.get("tempo_bpm")
+        preset = select_fallback_preset(genre=genre, energy=energy, bpm=bpm, track_name=track_name)
+        logger.warning(
+            "AI render failed for job %s (%s) -- falling back to preset '%s' via FFmpeg: %s",
+            job.id,
+            method,
+            preset,
+            repr(ai_exc),
+        )
+        await self._update_progress(
+            job,
+            0.5,
+            f"ComfyUI unavailable -- using {preset} fallback",
+        )
+        # Override viz_config so the FFmpeg path picks a style that matches
+        # the selected preset (waveform / spectrum / abstract).
+        viz_config = dict(viz_config)
+        viz_config["style"] = _FALLBACK_STYLE_MAP.get(preset, "waveform")
+        return {
+            "degraded": True,
+            "visual_source_used": f"ffmpeg:{preset}",
+            "fallback_reason": str(ai_exc)[:500],
+        }
+
     async def _render_with_ffmpeg(
         self,
         job: Job,
@@ -425,41 +558,11 @@ class MusicVideoHandler:
             except Exception as ai_exc:
                 # AI render failed -- degrade to deterministic FFmpeg visualization
                 # so the job completes instead of erroring out.
-                genre = str(job.params.get("genre", "")).strip() or None
-                track_name = str(job.params.get("track_name", "")).strip() or None
-                energy = analysis.get("energy_mean")
-                if energy is None:
-                    envelope = analysis.get("amplitude_envelope") or []
-                    try:
-                        energy = sum(envelope) / len(envelope) if envelope else None
-                    except TypeError:
-                        energy = None
-                bpm = analysis.get("tempo_bpm")
-                preset = select_fallback_preset(
-                    genre=genre, energy=energy, bpm=bpm, track_name=track_name
+                return self._apply_ai_render_fallback(
+                    job, audio_path, analysis, viz_config, fallback_info, method, ai_exc
                 )
-                logger.warning(
-                    "AI render failed for job %s (%s) -- falling back to preset '%s' via FFmpeg: %s",
-                    job.id,
-                    method,
-                    preset,
-                    repr(ai_exc),
-                )
-                await self._update_progress(
-                    job,
-                    0.5,
-                    f"ComfyUI unavailable -- using {preset} fallback",
-                )
-                # Override viz_config so the FFmpeg path picks a style that matches
-                # the selected preset (waveform / spectrum / abstract).
-                viz_config = dict(viz_config)
-                viz_config["style"] = _FALLBACK_STYLE_MAP.get(preset, "waveform")
-                method = "visualization"
-                fallback_info = {
-                    "degraded": True,
-                    "visual_source_used": f"ffmpeg:{preset}",
-                    "fallback_reason": str(ai_exc)[:500],
-                }
+
+        return fallback_info
 
         # Encoding: use CRF for size/quality (was ultrafast -> 772MB for 4:24)
         # Add -t to respect requested duration (was rendering full 4:24 for every 5s request -> timeout)
@@ -552,71 +655,21 @@ class MusicVideoHandler:
             ]
         else:
             # abstract -- now energy/beat-reactive + genre-aware + efficient
-            # Palette selection based on style/section/energy; contrast/sat driven by analysis energy
-            palettes = {
-                "waveform": "#8b5cf6|#06b6d4",
-                "spectrum": "#ff00ff|#00ffff",
-                "abstract": "#ff00ff|#00ffff|#ffaa00|#ff0000",
-                "particles": "#ff3366|#33ff99|#3366ff",
-                "geometric": "#ffaa00|#ff00aa|#00aaff",
-                "chorus": "#ff0055|#ffaa00|#ffff00",  # high-energy
-                "verse": "#6d28d9|#0ea5e9|#14b8a6",  # mid
-                "bridge": "#1e3a8a|#3b82f6|#93c5fd",  # low/blue
-            }
-            # Pick palette by explicit style, else by section energy
-            section = (
-                str(job.params.get("section", "")).lower()
-                if isinstance(job.params.get("section"), str)
-                else ""
+            cmd = self._build_abstract_ffmpeg_cmd(
+                ffmpeg_cmd=ffmpeg_cmd,
+                audio_path=audio_path,
+                width=width,
+                height=height,
+                fps=fps,
+                duration=duration,
+                viz_config=viz_config,
+                vcodec_args=vcodec_args,
+                acodec_args=acodec_args,
+                duration_args=duration_args,
+                job=job,
+                analysis=analysis,
+                output_path=output_path,
             )
-            if style in palettes:
-                palette = palettes[style]
-            elif section in palettes:
-                palette = palettes[section]
-            else:
-                # Fallback by energy: high->chorus, mid->verse, low->bridge
-                energy_peek = (
-                    float(analysis.get("energy_curve", [0.5])[0])
-                    if isinstance(analysis.get("energy_curve"), list)
-                    and analysis.get("energy_curve")
-                    else 0.5
-                )
-                if energy_peek > 0.65:
-                    palette = palettes["chorus"]
-                elif energy_peek < 0.35:
-                    palette = palettes["bridge"]
-                else:
-                    palette = palettes["abstract"]
-
-            energy = (
-                float(analysis.get("energy_curve", [0.5])[0])
-                if isinstance(analysis.get("energy_curve"), list) and analysis.get("energy_curve")
-                else 0.5
-            )
-            # Map 0-1 energy -> 1.2-1.6 contrast, 1.4-1.9 saturation
-            contrast = 1.2 + energy * 0.4
-            saturation = 1.4 + energy * 0.5
-            # Use p2p for full-screen, beat-reactive via energy-driven eq
-            vf_filter = f"[0:a]showwaves=s={width}x{height}:mode=p2p:rate={fps}:colors={palette}:scale=sqrt,format=yuv420p,eq=contrast={contrast:.2f}:saturation={saturation:.2f}:brightness=0.03[vid]"
-            input_args = ["-i", audio_path]
-            cmd = [
-                ffmpeg_cmd,
-                "-y",
-                *input_args,
-                "-filter_complex",
-                vf_filter,
-                "-map",
-                "[vid]",
-                "-map",
-                "0:a",
-                *vcodec_args,
-                *acodec_args,
-                *duration_args,
-                "-shortest",
-                "-movflags",
-                "+faststart",
-                str(output_path),
-            ]
 
         try:
             # Stream FFmpeg stderr to parse frame progress and update job
