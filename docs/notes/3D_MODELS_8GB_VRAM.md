@@ -1,6 +1,9 @@
 # 3D Generation Models for GTX 1070 Ti (8GB VRAM)
 
-*Research gathered 2026-08-23*
+*Research gathered 2026-08-23. Paths verified 2026-12-22 — where this file
+conflicts with
+`docs/knowledge-library/ai/3d-generation-on-gtx-1070-ti-8gb-pascal-november-2026.md`
+(the consolidated, authoritative doc — it wins), follow that doc.*
 
 ## Best Models for 8GB VRAM
 
@@ -40,12 +43,25 @@
    - Use for music video backgrounds, props, characters
    - GPU render with Cycles CUDA
 
-## Installation Paths
+## Installation Paths (verified 2026-12-22)
 
-- **ComfyUI location**: `<your-comfyui-root>`
-- **Custom nodes**: `<your-comfyui-root>/custom_nodes/` (already has AnimateDiff, WanVideo)
-- **ComfyUI venv with CUDA**: `<your-comfyui-envs>/comfyui-cuda` (PyTorch 2.14.0+cu126)
-- **Project venv**: `<your-project-root>/runtime/venvs/.venvs/venv_backend` (PyTorch 2.14.0+cu126)
+- **ComfyUI root**: `D:\Backup of Important Data for Windows 11 Upgrade\ComfyUI`
+  (sibling checkout — resolved by `packages/backend/app/core/paths.py::comfyui_dir()`,
+  overridable via `COMFYUI_PROJECT_DIR`)
+- **Custom nodes**: maintained in `config/comfyui/` and symlinked into
+  ComfyUI's `custom_nodes/` on startup (see `config/comfyui/bridge.json`)
+- **ComfyUI venv**: `D:\py-envs\comfyui-cuda\Scripts\python.exe` — torch
+  2.14.0+cu126, CUDA verified 2026-12-22 (was briefly on a CPU-only 2.8.0;
+  reinstall torch only from the cu126 index, never plain PyPI)
+- **Backend/GPU venv**: `D:\py-envs\nma-studio-cuda\Scripts\python.exe`
+  (torch 2.14.0+cu126, verified working)
+- **Hunyuan3D-2mini weights already installed** under ComfyUI
+  `models/diffusion_models/hunyuan3d-2mini/` (base/fast/turbo DiT + VAE fp16)
+  plus `hunyuan3d-dit-v2-mv` multi-view and `unet/hunyuan3d-dit-v2-0-fp16` —
+  full workflow JSONs and node wiring are in the November doc
+- **Backend 3D service**: `packages/backend/app/services/gen3d/` has its own
+  backends (TriposR, Stable-Fast-3D, Point-E, Shap-E, Hunyuan3D) — check
+  `gen3d_backends.py` before assuming a model must go through ComfyUI
 
 ## Notes
 
@@ -53,3 +69,5 @@
 - Hunyuan3D-2mini + GP (GPU Poor) profile 4 is the sweet spot
 - ComfyUI-Hunyuan3DWrapper (Kijai) enables full texture pipeline
 - For 8GB: generate shapes locally, use cloud API or CPU fallback for textures
+- Related skills: `comfyui-mcp` (drive ComfyUI), `blender-mcp` (scene/asset
+  integration), `gpu-optimizer` (VRAM settings)

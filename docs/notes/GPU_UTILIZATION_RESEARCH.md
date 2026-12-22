@@ -1,14 +1,32 @@
 # GPU Utilization Research Notes
 
-*Research gathered 2026-08-23 for Native Media AI Studio music video pipeline.*
+*Research gathered 2026-08-23 for Native Media AI Studio music video pipeline.
+Verified/corrected 2026-12-22 — see "Verification addendum" at the bottom;
+where it conflicts with the sections above, the addendum wins.*
 
 ## Hardware Profile
-- **GPU**: NVIDIA GeForce GTX 1070 Ti (8GB VRAM, sm_61, 19 SMs)
-- **CUDA Toolkit**: 12.4 (C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.4)
-- **Driver**: 582.66, CUDA Version: 13.0 supported
-- **PyTorch**: 2.14.0+cu126 (in `runtime/venvs/.venvs/venv_backend`)
-- **Also available**: venv with PyTorch 2.14.0+cu126 (root venv)
-- **Compute capability**: 6.1 (Pascal) — CUDA 13 dropped Pascal support but CUDA 12.4 works
+- **GPU**: NVIDIA GeForce GTX 1070 Ti (8GB VRAM, sm_61, 19 SMs) — sole display
+  adapter, **no iGPU** (verified via `Win32_VideoController` 2026-12-22)
+- **CUDA Toolkit**: 12.4 installed (`C:\Program Files\NVIDIA GPU Computing
+  Toolkit\CUDA\v12.4`, nvcc V12.4.99) — for custom CUDA builds only; torch
+  wheels bundle their own runtime
+- **Driver**: 582.78 (was 582.66 at research time). Above the last documented
+  Pascal branch (580.x) but below the confirmed 590+ drop — CUDA verified
+  working; do **not** upgrade further
+- **PyTorch (backend env)**: 2.14.0+cu126 in `D:\py-envs\nma-studio-cuda`
+  (verified 2026-12-22, `torch.cuda.is_available()=True`)
+- **PyTorch (ComfyUI env)**: `D:\py-envs\comfyui-cuda` — was found on
+  torch 2.8.0+cpu (CUDA unavailable, a regression vs the documented pin);
+  **reinstalled 2026-12-22 to 2.14.0+cu126, `torch.cuda.is_available()=True`,
+  CC (6,1) verified**. Keep it that way: install torch only from the cu126
+  index, never plain PyPI (default wheels dropped sm_61 at 2.8.0)
+- **Authoritative hardware doc**: `config/hardware-profile.json`
+  (reconciled 2026-11-06) — CPU/RAM/storage lanes, Ollama + ComfyUI limits
+- **Compute capability**: 6.1 (Pascal) — CUDA 13 dropped Pascal support but
+  CUDA 12.x works; system driver reports CUDA 13.0 runtime support
+- **Old paths are dead**: `runtime/venvs/.venvs/venv_backend` and
+  `<your-comfyui-envs>/comfyui-cuda` no longer exist — real envs live in
+  `D:\py-envs\` (see `.python-env`)
 
 ## Blender GPU Rendering
 
@@ -141,7 +159,42 @@
 - **Why**: Blender MCP runs bpy API; we generate the bpy code server-side
 - **Animation strategy**: Keyframe insertion at beat timestamps (frame = beat_time * fps)
 - **Rendering**: PNG sequence → FFmpeg H.264/H.265 encoding
-- **Memory management**: 8GB VRAM is sufficient for scene rendering (not AI model inference)
+- **Memory management**: ~~8GB VRAM is sufficient for scene rendering (not
+  AI model inference)~~ **CORRECTED 2026-12-22**: wrong — AI inference does
+  run locally on this card (Ollama, ComfyUI image/video/3D, ACE-Step) with
+  INT8 quantization + CPU offload + batch=1. See
+  `docs/knowledge-library/performance/pascal-gpu-optimization-2026.md` §8–13
+  for the verified VRAM budget and launch flags.
+
+## Verification addendum (2026-12-22)
+
+Live-checked against the machine and the newer knowledge-library docs. The
+August research below is still directionally right (beat-synced Blender
+scenes, GPU audio features, Cycles/EEVEE split) but the operational details
+have moved on:
+
+- **Authoritative sources now**: `config/hardware-profile.json` (hardware +
+  lane limits), `docs/knowledge-library/performance/pascal-gpu-optimization-2026.md`
+  (sm_61 constraints, env vars, ComfyUI Dynamic VRAM), and the November 2026
+  per-topic docs it links (dtype management, KV cache, VAE decode, custom
+  CUDA, FP32 sizing). This file is a research snapshot, not the reference.
+- **Env vars that matter on Pascal** (set before importing torch):
+  `TORCH_CUDA_ARCH_LIST=6.1`, `PYTORCH_CUDA_ALLOC_CONF=max_split_size_mb:128,expandable_segments:True`,
+  `TORCHINDUCTOR_USE_TRITON=0`, `NVIDIA_TF32_OVERRIDE=0`.
+- **FP16 caveat**: 2× throughput applies to elementwise ops only — FP16
+  matmul has no Tensor Core path on sm_61 and can be *slower* than FP32 for
+  matmul-bound work. Don't assume "lower precision = faster".
+- **ComfyUI Dynamic VRAM** (v0.18+): `--lowvram` is ignored; the verified
+  launch set is `--vram-headroom 2 --preview-method none
+  --disable-smart-memory --disable-pinned-memory
+  --use-split-cross-attention --force-fp32` (`--force-fp32` required — FP16
+  VAE decodes to black images on Pascal).
+- **LLM path**: llama.cpp (built `-DCMAKE_CUDA_ARCHITECTURES=61`) remains the
+  only maintainable local LLM runtime; Ollama wraps it but hides the knobs.
+  `ollama-model-ops` skill has the VRAM/timeout budgets.
+- **Tooling**: `python tools/gpu_optimizer.py` now detects Pascal by card
+  name when the interpreter's torch is CPU-only, only errors on driver
+  >= 590, and knows this rig has no iGPU.
 
 ## References
 - Blender Cycles CUDA 13 patch: github.com/blender/cycles/commit/f6d3338

@@ -29,8 +29,8 @@ VRAM optimization, and quantization strategy.
 | No FlashAttention | Requires sm_80+ | SDPA math kernel only |
 | No torch.compile (Triton) | Requires sm_70+ | Disable, use eager backend only |
 | No BF16 / TF32 | Not in hardware | Use FP16 (2x FP32 on regular cores) |
-| Driver ceiling | 580.x last for Pascal | 590+ drops Pascal entirely |
-| PyTorch ceiling | 2.5.0+cu124 last wheel | 2.5.1+ drops sm_61 from wheels |
+| Driver ceiling | 580.x last documented branch | 590+ drops Pascal entirely |
+| PyTorch pin | 2.14.0+cu126 (project pin) | default PyPI wheels dropped sm_61 at 2.8.0 — use the cu126 index |
 
 **Key insight:** FP16 on Pascal is **not slow** — it runs at 2× FP32 throughput
 on regular CUDA cores. The limitation is the absence of Tensor Cores, not
@@ -73,7 +73,8 @@ print(report_gpu_status())
 ## What the Optimizer Does
 
 1. **Detects GPU** via nvidia-smi (name, driver, VRAM, compute capability)
-2. **Checks driver ceiling** — errors if driver > 580.x (Pascal dropped in 590+)
+2. **Checks driver ceiling** — errors if driver >= 590.x (Pascal dropped);
+   warns for 581–589 (above the last documented 580.x branch)
 3. **Detects torch** lazily — import-safe without torch installed
 4. **Applies Pascal runtime settings:**
    - Disables TF32 (no TF32 units on Pascal)
@@ -84,12 +85,14 @@ print(report_gpu_status())
 
 ## VRAM Optimization for 8GB
 
-The single biggest VRAM win is **using the iGPU for display** (BIOS: Primary
-Video Device → igfx). This frees ~1.4 GB of VRAM that the desktop burns.
+**This rig has no iGPU** — the GTX 1070 Ti is the sole display adapter
+(verified 2026-12-22: `Win32_VideoController` lists one adapter). The
+desktop burns ~1.4 GB VRAM permanently; the generic iGPU-offload advice does
+not apply. Mitigate with ComfyUI `--vram-headroom 2` instead.
 
 | Optimization | VRAM Saved | Priority |
 |--------------|------------|----------|
-| iGPU for display | ~1.4 GB | Critical |
+| iGPU for display | ~1.4 GB | N/A — no iGPU on this rig |
 | INT8 quantization | ~2–4 GB | High |
 | CPU offload (DiT/model) | 4–5 GB | High |
 | CPU offload (VAE) | 0.5–1 GB | Medium |
@@ -98,25 +101,31 @@ Video Device → igfx). This frees ~1.4 GB of VRAM that the desktop burns.
 
 ## Driver Management
 
-**Do not upgrade past NVIDIA driver 580.x.** Driver 590+ drops Pascal,
-Maxwell, and Volta support. Use the Studio Driver 580.x branch.
+**Do not upgrade past the 580.x branch.** Driver 590+ drops Pascal,
+Maxwell, and Volta support. This rig runs 582.78 — above the last
+documented Pascal branch but below the confirmed 590+ drop, with CUDA
+verified working; treat it as the ceiling and do not upgrade further.
 
 ```powershell
 # Check current driver
 nvidia-smi --query-gpu=driver_version --format=csv,noheader
 
-# If > 580.x, roll back to 580.x Studio Driver
+# If >= 590.x, roll back to a 580.x-branch Studio Driver
 ```
 
 ## PyTorch Installation for Pascal
 
-Pin `torch==2.5.0+cu124` — the last wheel with sm_61 support:
+Use the project pin — `torch==2.14.0+cu126` from the cu126 wheel index
+(`packages/backend/requirements-torch.txt`). Default PyPI wheels dropped
+sm_61 starting with torch 2.8.0, which is why `comfyui-cuda` must never be
+installed from plain PyPI.
 
 ```powershell
-pip install torch==2.5.0 torchvision==0.20.0 torchaudio==2.5.0 --index-url https://download.pytorch.org/whl/cu124
+pip install torch==2.14.0 torchvision==0.29.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cu126
 ```
 
-From 2.5.1 onward, build from source with `TORCH_CUDA_ARCH_LIST="6.1"`.
+For custom CUDA extensions, build against the CUDA v12.4 toolkit with
+`TORCH_CUDA_ARCH_LIST=6.1` (v13.x toolkits dropped Pascal entirely).
 
 ## LLM Inference on Pascal
 
@@ -143,7 +152,9 @@ llama.cpp or build Ollama from source with flash attention disabled.
 ## Verification
 
 Run the optimizer CLI and confirm:
-- GPU detected as GTX 1070 Ti / sm_61
-- Driver at or below 580.x
-- Torch 2.5.0+cu124 (or 2.14+cu126 per existing doc)
+- GPU detected as GTX 1070 Ti / sm_61 (name-match fallback works even under
+  a CPU-only torch interpreter)
+- Driver below 590.x
+- Torch 2.14.0+cu126 in `D:\py-envs\nma-studio-cuda` (the default `python`
+  may be CPU-only — the tool now says so instead of reporting non-Pascal)
 - No errors reported by `optimize_for_pascal()`
