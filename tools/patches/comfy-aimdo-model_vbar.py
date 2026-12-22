@@ -3,7 +3,6 @@ import logging
 
 from . import control
 
-
 _bindings_done = False
 
 
@@ -51,7 +50,13 @@ def _bind_aimdo(lib):
 
     lib.vbar_free.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
 
-    lib.vbar_fault.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint64, ctypes.c_uint64, ctypes.POINTER(ctypes.c_uint32)]
+    lib.vbar_fault.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        ctypes.c_uint64,
+        ctypes.c_uint64,
+        ctypes.POINTER(ctypes.c_uint32),
+    ]
     lib.vbar_fault.restype = ctypes.c_int
 
     lib.vbar_unpin.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint64, ctypes.c_uint64]
@@ -72,12 +77,18 @@ def _bind_aimdo(lib):
     lib.vbar_get_watermark.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
     lib.vbar_get_watermark.restype = ctypes.c_size_t
 
-    lib.vbar_get_residency.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t]
+    lib.vbar_get_residency.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        ctypes.POINTER(ctypes.c_uint8),
+        ctypes.c_size_t,
+    ]
 
 
 class ModelVBAR:
     def __init__(self, size, device, pageout_callback=None):
         """The optional callback completes writeback before returning, without reentering VBAR APIs."""
+
         def invoke(offset, size):
             try:
                 pageout_callback(offset, size)
@@ -87,7 +98,9 @@ class ModelVBAR:
                 logging.exception("VBAR pageout callback failed")
                 return False
 
-        self._pageout_callback = PageoutCallback(invoke) if pageout_callback is not None else PageoutCallback()
+        self._pageout_callback = (
+            PageoutCallback(invoke) if pageout_callback is not None else PageoutCallback()
+        )
         self._devctx = control.get_devctx(device)
         self._ptr = lib.vbar_allocate(self._devctx, int(size), device, self._pageout_callback)
         if not self._ptr:
@@ -118,7 +131,7 @@ class ModelVBAR:
     def fault(self, alloc, size):
         offset = alloc - self.base_addr
         # +2, one for misalignment and one for rounding
-        signature = (ctypes.c_uint32 * (size // (32 * 1024 ** 2) + 2))()
+        signature = (ctypes.c_uint32 * (size // (32 * 1024**2) + 2))()
         res = lib.vbar_fault(self._devctx, self._ptr, offset, size, signature)
         if res == 0:
             return signature
@@ -206,4 +219,4 @@ def vbars_analyze(device=None):
 
     devctx = control.devctxs[0] if device is None else control.get_devctx(device)
 
-    return lib.vbars_analyze(devctx, False)
+    return lib.vbars_analyze(devctx, False)  # noqa: FBT003
