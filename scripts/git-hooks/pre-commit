@@ -19,6 +19,20 @@
 
 set -e
 
+# --- Cleanup tracking (temp files, lock dir) ---
+_cleanup_temp_files=""
+_cleanup_lock_dir=""
+
+cleanup() {
+    if [ -n "$_cleanup_lock_dir" ] && [ -d "$_cleanup_lock_dir" ]; then
+        rmdir "$_cleanup_lock_dir" 2>/dev/null || true
+    fi
+    for f in $_cleanup_temp_files; do
+        [ -n "$f" ] && [ -f "$f" ] && rm -f "$f" 2>/dev/null || true
+    done
+}
+trap cleanup EXIT INT TERM
+
 repo_root=$(git rev-parse --show-toplevel)
 cd "$repo_root"
 
@@ -55,6 +69,7 @@ if [ "${SKIP_MOVE_GUARD:-0}" != "1" ]; then
     guard_dir=$(git rev-parse --git-dir)
     moved_tmp=$(mktemp "$guard_dir/move-guard-moved.XXXXXX")
     hits_tmp=$(mktemp "$guard_dir/move-guard-hits.XXXXXX")
+    _cleanup_temp_files="$_cleanup_temp_files $moved_tmp $hits_tmp"
     git diff --cached --name-status | awk -F'\t' \
         '$1 == "D" {print $2} $1 ~ /^R/ {print $2}' > "$moved_tmp"
     if [ -s "$moved_tmp" ]; then
@@ -97,8 +112,9 @@ fi
 # docs/knowledge-library/, the map check only concerns the map and directories.
 # Iterate NUL-separated names: word-splitting $staged mangles (or silently
 # drops the match for) any path containing a space.
-staged_tmp=$(mktemp "$(git rev-parse --git-dir)/staged-files.XXXXXX")
-git diff --cached --name-only -z > "$staged_tmp"
+    staged_tmp=$(mktemp "$(git rev-parse --git-dir)/staged-files.XXXXXX")
+    _cleanup_temp_files="$_cleanup_temp_files $staged_tmp"
+    git diff --cached --name-only -z > "$staged_tmp"
 need_lib=0
 need_map=0
 need_layout=0
@@ -193,12 +209,27 @@ head_sha=$(git rev-parse HEAD 2>/dev/null || true)
 tree_sha=$(git write-tree 2>/dev/null || true)
 wt_tries=0
 if [ -n "$head_sha" ] && [ -n "$tree_sha" ]; then
+    # Stale lock detection: if the lock dir is older than 5 minutes, the
+    # previous holder likely died mid-commit. Remove it so we can proceed.
+    if [ -d "$wt_lock" ]; then
+        lock_mtime=$(stat -c %Y "$wt_lock" 2>/dev/null || echo 0)
+        now=$(date +%s)
+        lock_age=$((now - lock_mtime))
+        if [ "$lock_age" -gt 300 ]; then
+            echo "pre-commit: removing stale nma-check-wt lock (${lock_age}s old)" >&2
+            rmdir "$wt_lock" 2>/dev/null || true
+        fi
+    fi
+
     until mkdir "$wt_lock" 2>/dev/null; do
         wt_tries=$((wt_tries + 1))
-        if [ "$wt_tries" -gt 120 ]; then break; fi
+        if [ "$wt_tries" -gt 30 ]; then break; fi
         sleep 1
     done
     if [ -d "$wt_lock" ]; then
+        # Record our PID so a future stale-lock check can tell if we're alive
+        echo $$ > "$wt_lock/pid" 2>/dev/null || true
+        _cleanup_lock_dir="$wt_lock"
         if [ ! -d "$wt_dir" ]; then
             git worktree add --detach "$wt_dir" HEAD >/dev/null 2>&1 || true
         fi
@@ -226,6 +257,7 @@ if [ -n "$head_sha" ] && [ -n "$tree_sha" ]; then
             fi
         fi
         rmdir "$wt_lock" 2>/dev/null || true
+        _cleanup_lock_dir=""
         if [ "$wt_ready" -eq 0 ]; then
             echo "pre-commit: worktree prep failed ($wt_diag)" >&2
         fi
