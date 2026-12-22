@@ -48,8 +48,6 @@ from _push_common import (  # noqa: E402
     stream_command,
 )
 
-ROOT = Path(__file__).resolve().parent.parent
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(
@@ -124,9 +122,10 @@ def main() -> int:
         return 2
 
     # Stage exactly these paths, then show what the commit will contain.
-    # A deletion already staged (e.g. by an earlier --dry-run of this
-    # tool) cannot be re-added by pathspec - git reports it does not
-    # match any files - so exclude those from the add.
+    # `git add <deleted-path>` stages a deletion (removes from index), so
+    # unstaged deletions ARE added here. A deletion already staged (e.g. by
+    # an earlier --dry-run) cannot be re-added by pathspec - git reports it
+    # does not match any files - so exclude those from the add.
     pre_staged = set(run_git("diff", "--cached", "--name-only", "--", *args.paths).splitlines())
     staged_deletions = set(
         run_git(
@@ -138,7 +137,7 @@ def main() -> int:
             *args.paths,
         ).splitlines()
     )
-    to_add = [p for p in args.paths if p not in staged_deletions and p not in deletions]
+    to_add = [p for p in args.paths if p not in staged_deletions]
     if to_add:
         add = subprocess.run(
             ["git", "add", "--", *to_add],
