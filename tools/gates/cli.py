@@ -24,8 +24,6 @@ from .selection import (
 
 # Import test analytics for saving results
 try:
-    import sys
-
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "packages" / "backend"))
     from app.core.database import (
         get_app_version,
@@ -523,6 +521,19 @@ def main(argv=None) -> int:
                 if test_files:
                     g.argv = [a for a in g.argv if a != "tests/unit"] + test_files
 
+            elif g.name == "pytest":
+                # Scope backend pytest to changed test files. Non-test source
+                # changes without changed test files fall through to running
+                # the full suite (kept safe by the cache above on repeat
+                # pushes).
+                test_files = sorted(
+                    os.path.relpath(f, str(g.cwd))
+                    for f in relevant_files
+                    if f.endswith(".py") and "test" in f.lower()
+                )
+                if test_files:
+                    g.argv = g.argv + test_files
+
             if g.name in ("docs", "glsl"):
                 # check-all.py / check-glsl-compile.py scope via --changed.
                 # Write changed paths to a temp file and pass it via
@@ -792,7 +803,7 @@ def main(argv=None) -> int:
                         )
                     elif name == "type":
                         recommendations.append(
-                            f"{name}: Run 'pnpm --filter=native-media-ai-studio-frontend type-check' for detailed TypeScript errors"
+                            f"{name}: Run 'cd packages/frontend && pnpm type-check' for detailed TypeScript errors"
                         )
                     elif name == "lint":
                         recommendations.append(
@@ -847,7 +858,7 @@ def main(argv=None) -> int:
                         print(f"  {name}: Run 'python -m ruff format .' to auto-format Python code")
                     elif name == "type":
                         print(
-                            f"  {name}: Run 'pnpm --filter=native-media-ai-studio-frontend type-check' for detailed TypeScript errors"
+                            f"  {name}: Run 'cd packages/frontend && pnpm type-check' for detailed TypeScript errors"
                         )
                     elif name == "lint":
                         print(
