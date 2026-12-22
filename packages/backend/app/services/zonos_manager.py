@@ -122,7 +122,7 @@ class ZonosManager:
             return False, f"Failed to launch manage-servers.ps1: {e}"
         try:
             out, _ = await asyncio.wait_for(proc.communicate(), timeout=timeout)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             proc.kill()
             return False, f"manage-servers.ps1 {action} timed out after {timeout:.0f}s"
         text = out.decode("utf-8", errors="replace").strip()
