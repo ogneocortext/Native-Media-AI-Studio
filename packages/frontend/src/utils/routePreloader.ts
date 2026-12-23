@@ -32,6 +32,41 @@ export function registerRouteLoader(path: string, loader: RouteLoader) {
 }
 
 /**
+ * Match a registered route pattern (e.g. "/library/:fileType?") against a
+ * concrete path ("/library/video"). A ":name" segment matches any single
+ * segment; a trailing ":name?" segment may also be absent. Returns the
+ * first matching pattern's loader, or undefined when nothing matches.
+ */
+function matchPatternLoader(path: string): RouteLoader | undefined {
+  const pathSegs = path.split("/").filter(Boolean);
+  for (const [pattern, loader] of routeLoaders) {
+    if (!pattern.includes(":")) continue;
+    const patternSegs = pattern.split("/").filter(Boolean);
+    let matched = true;
+    let si = 0;
+    for (let pi = 0; pi < patternSegs.length; pi++) {
+      const seg = patternSegs[pi];
+      if (seg.startsWith(":")) {
+        if (si >= pathSegs.length) {
+          // Only a trailing optional param may be left unmatched.
+          if (!seg.endsWith("?") || pi !== patternSegs.length - 1) matched = false;
+          break;
+        }
+        si++;
+      } else {
+        if (pathSegs[si] !== seg) {
+          matched = false;
+          break;
+        }
+        si++;
+      }
+    }
+    if (matched && si === pathSegs.length) return loader;
+  }
+  return undefined;
+}
+
+/**
  * Preload a route module. Returns a promise that resolves when the module is loaded.
  * Safe to call multiple times - subsequent calls return the cached promise.
  */
@@ -39,7 +74,7 @@ export function preloadRoute(path: string): Promise<unknown> | null {
   const existing = preloadedModules.get(path);
   if (existing) return existing;
 
-  const loader = routeLoaders.get(path);
+  const loader = routeLoaders.get(path) ?? matchPatternLoader(path);
   if (!loader) {
     console.warn(`[routePreloader] No loader registered for ${path}`);
     return null;
