@@ -4,12 +4,17 @@
  * Docs: `docs/guides/FILE_MANAGEMENT.md` covers play, cover art, rename,
  * delete, duplicates, and the selection/bulk bar.
  *
- * This is now a thin wrapper around `MediaLibraryView` scoped to all file
- * types. Dedicated video and audio pages live at `/library/video` and
- * `/library/audio`.
+ * Accepts an optional `defaultFileType` ("all" | "audio" | "video" |
+ * "image") so dedicated pages can reuse the full library UI pre-filtered
+ * to a single media type. When routed via `/library/:fileType`, the route
+ * param takes precedence over the prop.
  */
-import { MediaLibraryView } from "./MediaLibraryView";
+import { useParams } from "react-router-dom";
+import { MediaLibraryView, type MediaLibraryViewProps } from "./MediaLibraryView";
 
-export function MediaLibrary() {
-  return <MediaLibraryView defaultFileType="all" />;
+export function MediaLibrary({
+  defaultFileType = "all",
+}: { defaultFileType?: MediaLibraryViewProps["defaultFileType"] }) {
+  const { fileType } = useParams<{ fileType?: MediaLibraryViewProps["defaultFileType"] }>();
+  return <MediaLibraryView defaultFileType={fileType ?? defaultFileType} />;
 }
