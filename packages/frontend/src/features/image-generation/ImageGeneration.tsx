@@ -13,7 +13,6 @@
  * (port 8188) or Ollama stack. VRAM budget is 8 GB (GTX 1070 Ti, decision-log
  * D7) — only one model task at a time; do not assume a model is resident.
  */
-import type React from "react";
 import { useState, useCallback, useEffect } from "react";
 import {
   ChevronDown,
@@ -25,12 +24,7 @@ import {
   Sparkles,
   Download,
   RefreshCw,
-  Zap,
-  Square,
-  Gem,
-  RectangleVertical,
   RectangleHorizontal,
-  Crown,
   SkipForward,
   StopCircle,
   CheckCircle,
@@ -48,10 +42,7 @@ import * as api from "../../services/api";
 import { startComfyUI } from "../../services/api";
 import { fetchWithTimeout } from "../../services/api/core";
 import { useGeneration } from "../../hooks";
-import type {
-  GenerationPreviewResponse,
-  GenerationResultResponse,
-} from "../../services/api";
+import type { GenerationPreviewResponse, GenerationResultResponse } from "../../services/api";
 import { getGenerationProgress } from "../../services/api";
 import { showToast } from "../../utils/toast";
 import {
@@ -60,6 +51,24 @@ import {
   detectRatingPreset,
   type RatingPreset,
 } from "../../utils/ratingPresets";
+
+import type { GenerationOptions, GenerationPreset } from "./imageGenerationData";
+import {
+  defaultOptions,
+  LORA_STRENGTHS,
+  presets,
+  presetIdForModel,
+  timeToSeconds,
+  getModelInfo,
+  colorMap,
+  DEFAULT_PRESET_COLORS,
+  SCHEDULER_OPTIONS,
+  STEP_OPTIONS,
+  CFG_OPTIONS,
+  CLIP_SKIP_OPTIONS,
+  WIDTH_OPTIONS,
+  HEIGHT_OPTIONS,
+} from "./imageGenerationData";
 
 interface CheckpointModel {
   name: string;
@@ -89,524 +98,6 @@ interface ProgressPollPayload {
 interface ResultPollPayload extends GenerationResultResponse {
   seed?: number;
 }
-
-interface ModelInfo {
-  description: string;
-  type: string;
-  bestFor: string;
-  time: string;
-}
-
-// Convert a human time estimate ("30-60s", "1-3 min", "10-20 min") to
-// seconds for sorting models fastest-first. Midpoint of the range is used;
-// unknown formats fall back to a mid-range value.
-function timeToSeconds(time: string): number {
-  const timeRegex = /^(\d+)(?:-(\d+))?(s|min)$/;
-  const match = timeRegex.exec(time);
-  if (!match) return 180; // unknown -> mid-range
-  const lo = Number(match[1]);
-  const hi = match[2] ? Number(match[2]) : lo;
-  const mid = (lo + hi) / 2;
-  return match[3] === "min" ? mid * 60 : mid;
-}
-
-function getModelInfo(modelName: string): ModelInfo {
-  const baseName = modelName
-    .replace(/\.(safetensors|ckpt|pt|gguf)$/i, "")
-    .toLowerCase();
-  if (baseName.includes("hunyuan3d") || baseName.includes("3d")) {
-    return {
-      description: "3D model generation",
-      type: "3D Generation",
-      bestFor: "3D model creation, mesh generation, assets",
-      time: "2-6 min",
-    };
-  }
-  if (baseName.includes("sd3")) {
-    return {
-      description: baseName.includes("turbo")
-        ? "Stable Diffusion 3.5 Turbo (GGUF) — distilled 4-step model"
-        : "Stable Diffusion 3.5 (GGUF) — high-quality image generation",
-      type: "Image (SD3.5 GGUF)",
-      bestFor: "High-quality images, legible text, photographic detail — GGUF dequant is very slow on 8 GB VRAM",
-      time: baseName.includes("turbo") ? "30-60s" : "2-5 min",
-    };
-  }
-  if (baseName.includes("sdxl") || baseName.includes("xl")) {
-    return {
-      description: "Stable Diffusion XL — high-resolution image generation",
-      type: "Image (SDXL)",
-      bestFor: "High-res images, detailed portraits, landscapes",
-      time: "1-3 min",
-    };
-  }
-  if (baseName.includes("sd") || baseName.includes("v1-5") || baseName.includes("v15")) {
-    return {
-      description: "Stable Diffusion 1.5 — versatile general-purpose image generation",
-      type: "Image (SD 1.5)",
-      bestFor: "General images, portraits, landscapes, concept art",
-      time: "30-60s",
-    };
-  }
-  if (baseName.includes("klein")) {
-    return {
-      description: "FLUX.2 Klein 4B (GGUF) — distilled 4-step model",
-      type: "Image (FLUX.2 Klein GGUF)",
-      bestFor: "Fast general images — distilled, so steps above 8 are clamped and CFG is fixed at 1",
-      time: "2-4 min",
-    };
-  }
-  if (baseName.includes("flux3")) {
-    return {
-      description: "Flux.3 Klein (UNETLoader + Qwen3-VL 4B CLIP + Flux2 VAE) — distilled 8-step model",
-      type: "Image (Flux.3 Klein)",
-      bestFor: "High-quality image generation — UNET-based Flux model, ~1-2 min on GTX 1070 Ti",
-      time: "1-2 min",
-    };
-  }
-  if (baseName.includes("flux")) {
-    return {
-      description: baseName.includes("schnell")
-        ? "Flux.1 schnell (GGUF) — distilled 4-step model"
-        : baseName.includes("dev")
-          ? "Flux.1 dev (GGUF) — full model, needs ~20 steps"
-          : "Flux (GGUF) — high-quality image generation",
-      type: "Image (Flux GGUF)",
-      bestFor: "High-quality images, creative concepts — GGUF dequant is very slow on 8 GB VRAM (~30+ min/image)",
-      time: baseName.includes("schnell") ? "2-4 min" : baseName.includes("dev") ? "10-20 min" : "5-10 min",
-    };
-  }
-  if (baseName.includes("wan")) {
-    return {
-      description: "Wan — video generation model",
-      type: "Video",
-      bestFor: "Video generation, motion synthesis",
-      time: "3-8 min",
-    };
-  }
-  // Generic fallback for any model
-  return {
-    description: `AI model: ${modelName}`,
-    type: "Image/Video",
-    bestFor: "Image and video generation",
-    time: "1-5 min",
-  };
-}
-
-interface GenerationOptions {
-  prompt: string;
-  negativePrompt: string;
-  steps: number;
-  cfgScale: number;
-  width: number;
-  height: number;
-  seed: number;
-  sampler: string;
-  scheduler: string;
-  clipSkip: number;
-  model: string;
-  loraName: string;
-  loraStrength: number;
-  enrichPrompt: boolean;
-  hiresFix: boolean;
-  hiresUpscale: number;
-  hiresDenoise: number;
-  hiresSteps: number;
-}
-
-const defaultOptions: GenerationOptions = {
-  prompt: "",
-  negativePrompt: "",
-  steps: 30,
-  cfgScale: 6.0,
-  width: 768,
-  height: 512,
-  seed: -1,
-  sampler: "DPM++ 2M Karras",
-  scheduler: "karras",
-  clipSkip: 1,
-  model: "",
-  loraName: "",
-  loraStrength: 1.0,
-  enrichPrompt: false,
-  hiresFix: false,
-  hiresUpscale: 1.5,
-  hiresDenoise: 0.45,
-  hiresSteps: 15,
-};
-
-/** Every strength the LoRA control can set (0 to 2 in 0.05 steps). The
- * select renders exactly this list, so the displayed value always exists
- * as an option (the T-PLT-152 rule). */
-const LORA_STRENGTHS: number[] = Array.from({ length: 41 }, (_, i) => (i * 5) / 100);
-
-interface GenerationPreset {
-  id: string;
-  name: string;
-  description: string;
-  icon: React.ReactNode;
-  settings: Pick<
-    GenerationOptions,
-    "steps" | "cfgScale" | "width" | "height" | "sampler" | "scheduler"
-  > & { clipSkip?: number };
-  color: string;
-}
-
-const presets: GenerationPreset[] = [
-  {
-    id: "quick",
-    name: "Quick Preview",
-    description: "Fast iteration, low quality",
-    icon: <Zap size={16} />,
-    settings: {
-      steps: 10,
-      cfgScale: 5,
-      width: 512,
-      height: 512,
-      sampler: "Euler a",
-      scheduler: "normal",
-    },
-    color: "amber",
-  },
-  {
-    id: "standard",
-    name: "Standard",
-    description: "Balanced speed and quality",
-    icon: <Square size={16} />,
-    settings: {
-      steps: 30,
-      cfgScale: 6,
-      width: 768,
-      height: 512,
-      sampler: "DPM++ 2M Karras",
-      scheduler: "karras",
-    },
-    color: "blue",
-  },
-  {
-    id: "quality",
-    name: "High Quality",
-    description: "Detailed, slower generation",
-    icon: <Gem size={16} />,
-    settings: {
-      steps: 40,
-      cfgScale: 6,
-      width: 768,
-      height: 512,
-      sampler: "DPM++ 2M Karras",
-      scheduler: "karras",
-    },
-    color: "purple",
-  },
-  {
-    id: "portrait",
-    name: "Portrait",
-    description: "512 x 768 — vertical images",
-    icon: <RectangleVertical size={16} />,
-    settings: {
-      steps: 25,
-      cfgScale: 7,
-      width: 512,
-      height: 768,
-      sampler: "Euler a",
-      scheduler: "normal",
-    },
-    color: "pink",
-  },
-  {
-    id: "illustrious",
-    name: "Illustrious XL",
-    description: "Tuned for Illustrious XL — lower CFG, portrait",
-    icon: <Sparkles size={16} />,
-    settings: {
-      steps: 30,
-      cfgScale: 4.5,
-      width: 832,
-      height: 1216,
-      sampler: "Euler a",
-      scheduler: "normal",
-    },
-    color: "violet",
-  },
-  {
-    id: "animagine",
-    name: "Animagine XL",
-    description: "Tuned for Animagine XL 4.0 — SDXL anime primary lane",
-    icon: <Sparkles size={16} />,
-    settings: {
-      steps: 28,
-      cfgScale: 5.0,
-      width: 832,
-      height: 1216,
-      sampler: "Euler a",
-      scheduler: "normal",
-    },
-    color: "orange",
-  },
-  {
-    id: "flux-dev",
-    name: "FLUX.1 Dev",
-    description: "Tuned for FLUX.1 dev GGUF — CFG ignored, guidance via FluxGuidance",
-    icon: <Zap size={16} />,
-    settings: {
-      steps: 20,
-      cfgScale: 1.0,
-      width: 1024,
-      height: 1024,
-      sampler: "Euler",
-      scheduler: "simple",
-    },
-    color: "blue",
-  },
-  {
-    id: "flux-schnell",
-    name: "FLUX.1 Schnell",
-    description: "Tuned for FLUX.1 schnell GGUF — distilled, 4 steps",
-    icon: <Zap size={16} />,
-    settings: {
-      steps: 4,
-      cfgScale: 1.0,
-      width: 1024,
-      height: 1024,
-      sampler: "Euler",
-      scheduler: "simple",
-    },
-    color: "green",
-  },
-  {
-    id: "sd35-turbo",
-    name: "SD3.5 Turbo",
-    description: "Tuned for SD3.5 Large Turbo GGUF — distilled, CFG 1.2, 4 steps",
-    icon: <Zap size={16} />,
-    settings: {
-      steps: 4,
-      cfgScale: 1.2,
-      width: 1024,
-      height: 1024,
-      sampler: "Euler",
-      scheduler: "sgm_uniform",
-    },
-    color: "red",
-  },
-  {
-    id: "flux2-klein",
-    name: "FLUX.2 Klein",
-    description: "Tuned for FLUX.2 Klein 4B GGUF — distilled draft lane",
-    icon: <Zap size={16} />,
-    settings: {
-      steps: 4,
-      cfgScale: 1.0,
-      width: 1024,
-      height: 1024,
-      sampler: "Euler",
-      scheduler: "Flux2Scheduler",
-    },
-    color: "indigo",
-  },
-  {
-    id: "flux3-klein",
-    name: "FLUX 3 Klein",
-    description: "Tuned for FLUX 3 Image Klein int8 — editor/multi-ref, 768px",
-    icon: <Zap size={16} />,
-    settings: {
-      steps: 16,
-      cfgScale: 1.0,
-      width: 768,
-      height: 768,
-      sampler: "Euler",
-      scheduler: "simple",
-    },
-    color: "cyan",
-  },
-  {
-    id: "pony",
-    name: "Pony Diffusion V6 XL",
-    description: "Tuned for Pony Diffusion V6 XL — CLIP Skip 2, Danbooru tags",
-    icon: <Zap size={16} />,
-    settings: {
-      steps: 35,
-      cfgScale: 7.5,
-      width: 832,
-      height: 1216,
-      sampler: "DPM++ 2M Karras",
-      scheduler: "karras",
-      clipSkip: 2,
-    },
-    color: "purple",
-  },
-  {
-    id: "landscape",
-    name: "Landscape",
-    description: "768 x 512 — wide images",
-    icon: <RectangleHorizontal size={16} />,
-    settings: {
-      steps: 25,
-      cfgScale: 7,
-      width: 768,
-      height: 512,
-      sampler: "Euler a",
-      scheduler: "normal",
-    },
-    color: "emerald",
-  },
-  {
-    id: "maximum",
-    name: "Maximum",
-    description: "Best quality, very slow",
-    icon: <Crown size={16} />,
-    settings: {
-      steps: 50,
-      cfgScale: 7,
-      width: 1024,
-      height: 1024,
-      sampler: "DPM++ 2M",
-      scheduler: "karras",
-    },
-    color: "red",
-  },
-];
-
-/** The Quick Preset tuned for a model, by filename — the same keyword
- * families getModelInfo classifies by. Selecting a model applies its
- * tuned preset (T-PLT-221): before this, a model click changed only the
- * model name, so the page could sit on SD3.5 Turbo (4 steps, CFG 1.2 by
- * its own preset) while the settings still showed Standard's 30 / 6 and
- * nothing said which values would actually run. Models with no tuned
- * preset return null and leave the settings alone. */
-function presetIdForModel(modelName: string): string | null {
-  const base = modelName
-    .replace(/\.(safetensors|ckpt|pt|gguf)$/i, "")
-    .toLowerCase();
-  if (base.includes("sd3") && base.includes("turbo")) return "sd35-turbo";
-  if (base.includes("illustrious")) return "illustrious";
-  if (base.includes("animagine")) return "animagine";
-  if (base.includes("pony")) return "pony";
-  if (base.includes("flux3")) return "flux3-klein";
-  if (base.includes("flux") && base.includes("klein")) return "flux2-klein";
-  if (base.includes("flux") && base.includes("schnell")) return "flux-schnell";
-  if (base.includes("flux") && base.includes("dev")) return "flux-dev";
-  return null;
-}
-
-interface PresetColors {
-  bg: string;
-  border: string;
-  text: string;
-  ring: string;
-}
-
-const DEFAULT_PRESET_COLORS: PresetColors = {
-  bg: "bg-blue-500/10",
-  border: "border-blue-500/30",
-  text: "text-blue-400",
-  ring: "ring-blue-500/20",
-};
-
-// Scheduler choices mirror the backend's VALID_SCHEDULERS
-// (app/adapters/comfyui_models.py) — anything else falls back to "normal"
-// server-side, so the select only offers names that will actually apply.
-const SCHEDULER_OPTIONS: { value: string; label: string }[] = [
-  { value: "normal", label: "Normal" },
-  { value: "karras", label: "Karras" },
-  { value: "exponential", label: "Exponential" },
-  { value: "sgm_uniform", label: "SGM Uniform" },
-  { value: "simple", label: "Simple" },
-  { value: "ddim_uniform", label: "DDIM Uniform" },
-];
-
-// Fine-Tune choices (T-PLT-183). The lists must include the knowledge
-// library's training-aligned values, not only generic round sizes: the
-// Animagine recipe runs 832x1216 at 32 steps (model-card band 25-28), and
-// before this the selects offered none of 32, 832, or 1216, so the page
-// could not reproduce a single known-good generation on this rig. The
-// dimension list is symmetric so every training-aligned size in the KB
-// resolution table (640/768/832/896/1024/1152/1216/1344/1536, portrait and
-// landscape) is reachable on both axes; the smaller generic sizes stay for
-// the non-SDXL models.
-// Every preset's steps and CFG values must exist in STEP_OPTIONS /
-// CFG_OPTIONS below, or the select displays a different value than the
-// state actually holds (T-PLT-202: the pony preset's 35 steps and CFG
-// 7.5 were missing, so applying it appeared to land on Steps 10 / CFG 5).
-const STEP_OPTIONS: { value: number; label: string }[] = [
-  { value: 4, label: "4 (distilled)" },
-  { value: 10, label: "10 (fast)" },
-  { value: 16, label: "16" },
-  { value: 20, label: "20 (balanced)" },
-  { value: 25, label: "25 (fine)" },
-  { value: 28, label: "28 (Animagine band)" },
-  { value: 30, label: "30 (quality)" },
-  { value: 32, label: "32 (house recipe)" },
-  { value: 35, label: "35 (Pony recipe)" },
-  { value: 40, label: "40 (detailed)" },
-  { value: 50, label: "50 (max)" },
-];
-
-/** Every CFG value a preset or the default can hold (the T-PLT-152 rule,
- * same as STEP_OPTIONS): the select renders exactly this list, so the
- * displayed value always matches state. Covers the distilled lanes
- * (1, 1.2), Illustrious (4.5) and the Pony recipe (7.5, T-PLT-202). */
-const CFG_OPTIONS: { value: number; label: string }[] = [
-  { value: 1, label: "1 (distilled)" },
-  { value: 1.2, label: "1.2 (turbo)" },
-  { value: 4.5, label: "4.5 (Illustrious)" },
-  { value: 5, label: "5 (creative)" },
-  { value: 6, label: "6 (standard)" },
-  { value: 7, label: "7 (balanced)" },
-  { value: 7.5, label: "7.5 (Pony recipe)" },
-  { value: 10, label: "10 (precise)" },
-  { value: 15, label: "15 (strict)" },
-];
-
-/** CLIP skip values the Fine-Tune select offers. 1 = no skip (the
- * backend inserts no node); Pony Diffusion V6 XL requires 2 (T-PLT-202). */
-const CLIP_SKIP_OPTIONS: { value: number; label: string }[] = [
-  { value: 1, label: "1 (off)" },
-  { value: 2, label: "2 (Pony)" },
-  { value: 3, label: "3" },
-  { value: 4, label: "4" },
-];
-
-const WIDTH_OPTIONS: number[] = [
-  432, 512, 576, 640, 768, 832, 896, 1024, 1152, 1216, 1344, 1536,
-];
-
-const HEIGHT_OPTIONS: number[] = [
-  328, 432, 512, 576, 640, 768, 832, 896, 1024, 1152, 1216, 1344, 1536,
-];
-
-const colorMap: Partial<Record<string, PresetColors>> = {
-  amber: {
-    bg: "bg-amber-500/10",
-    border: "border-amber-500/30",
-    text: "text-amber-400",
-    ring: "ring-amber-500/20",
-  },
-  blue: DEFAULT_PRESET_COLORS,
-  purple: {
-    bg: "bg-purple-500/10",
-    border: "border-purple-500/30",
-    text: "text-purple-400",
-    ring: "ring-purple-500/20",
-  },
-  pink: {
-    bg: "bg-pink-500/10",
-    border: "border-pink-500/30",
-    text: "text-pink-400",
-    ring: "ring-pink-500/20",
-  },
-  emerald: {
-    bg: "bg-emerald-500/10",
-    border: "border-emerald-500/30",
-    text: "text-emerald-400",
-    ring: "ring-emerald-500/20",
-  },
-  red: {
-    bg: "bg-red-500/10",
-    border: "border-red-500/30",
-    text: "text-red-400",
-    ring: "ring-red-500/20",
-  },
-};
 
 export function ImageGeneration() {
   const [options, setOptions] = useState<GenerationOptions>(defaultOptions);
@@ -672,9 +163,7 @@ export function ImageGeneration() {
           .catch(() => ({ error: { message: "Failed to submit prompt" } }))) as {
           error?: { message?: string };
         };
-        throw new Error(
-          err.error?.message ?? `Failed to submit prompt (${submitRes.status})`,
-        );
+        throw new Error(err.error?.message ?? `Failed to submit prompt (${submitRes.status})`);
       }
       return (await submitRes.json()) as { prompt_id?: string; output_path?: string | null };
     },
@@ -799,9 +288,7 @@ export function ImageGeneration() {
 
     // Detect if input is a bare model version ID (digits only) or a full URL
     const isVersionId = /^\d+$/.test(input);
-    const body = isVersionId
-      ? { model_version_id: parseInt(input, 10) }
-      : { url: input };
+    const body = isVersionId ? { model_version_id: parseInt(input, 10) } : { url: input };
 
     try {
       const res = await fetch("/api/integrations/comfyui/loras/download", {
@@ -839,9 +326,7 @@ export function ImageGeneration() {
       setOptions((prev) => ({ ...prev, loraName: result.filename }));
     } catch (err) {
       setLoraDownloadStatus("error");
-      setLoraDownloadMessage(
-        err instanceof Error ? err.message : "Download failed",
-      );
+      setLoraDownloadMessage(err instanceof Error ? err.message : "Download failed");
     }
   };
 
@@ -856,9 +341,7 @@ export function ImageGeneration() {
     setOptions((prev) => ({
       ...prev,
       model: modelName,
-      ...(preset
-        ? { ...preset.settings, clipSkip: preset.settings.clipSkip ?? 1 }
-        : {}),
+      ...(preset ? { ...preset.settings, clipSkip: preset.settings.clipSkip ?? 1 } : {}),
     }));
     if (announce && preset) {
       showToast(`${preset.name} settings applied for this model`, "success");
@@ -1016,15 +499,12 @@ export function ImageGeneration() {
   // from the text, like the Quick Presets highlight, so hand edits move it.
   const activeRatingId = detectRatingPreset(options.prompt, options.negativePrompt);
 
-  const handleApplyRating = useCallback(
-    (preset: RatingPreset | null) => {
-      setOptions((prev) => {
-        const next = applyRatingPreset(prev.prompt, prev.negativePrompt, preset);
-        return { ...prev, prompt: next.prompt, negativePrompt: next.negativePrompt };
-      });
-    },
-    [],
-  );
+  const handleApplyRating = useCallback((preset: RatingPreset | null) => {
+    setOptions((prev) => {
+      const next = applyRatingPreset(prev.prompt, prev.negativePrompt, preset);
+      return { ...prev, prompt: next.prompt, negativePrompt: next.negativePrompt };
+    });
+  }, []);
 
   return (
     <div className="p-6 animate-fade-in">
@@ -1036,7 +516,12 @@ export function ImageGeneration() {
           </h1>
           <p className="text-muted mt-1">Create images with AI via ComfyUI</p>
         </div>
-        <button className="btn btn-ghost btn-sm" onClick={handleReset} title="Reset all settings" disabled={generation.isGenerating}>
+        <button
+          className="btn btn-ghost btn-sm"
+          onClick={handleReset}
+          title="Reset all settings"
+          disabled={generation.isGenerating}
+        >
           <RefreshCw size={14} />
           Reset
         </button>
@@ -1091,9 +576,9 @@ export function ImageGeneration() {
 
           <Card>
             <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-            <span className="w-6 h-6 rounded-full bg-destructive/20 text-destructive text-xs flex items-center justify-center font-bold">
-              2
-            </span>
+              <span className="w-6 h-6 rounded-full bg-destructive/20 text-destructive text-xs flex items-center justify-center font-bold">
+                2
+              </span>
               Negative Prompt
             </h3>
             <textarea
@@ -1128,7 +613,11 @@ export function ImageGeneration() {
                       {preset.icon}
                       <span className="text-xs font-semibold">{preset.name}</span>
                     </div>
-                    <p className={`text-[10px] ${isActive ? "text-foreground/90" : "text-muted/80"} leading-tight`}>{preset.description}</p>
+                    <p
+                      className={`text-[10px] ${isActive ? "text-foreground/90" : "text-muted/80"} leading-tight`}
+                    >
+                      {preset.description}
+                    </p>
                     <div className="mt-1.5 flex items-center gap-1 text-[9px] text-muted/80">
                       <span>{preset.settings.steps} steps</span>
                       <span>·</span>
@@ -1145,8 +634,8 @@ export function ImageGeneration() {
           <Card title="Rating Presets" icon={<Sparkles size={18} />}>
             <p className="text-xs text-muted mb-3">
               The Animagine rating dial, from the knowledge library's tag reference. A preset
-              rewrites only the tags it owns in your prompt and negative prompt; your own tags
-              stay where they are. Built for Danbooru-dialect models (Animagine XL, Illustrious XL).
+              rewrites only the tags it owns in your prompt and negative prompt; your own tags stay
+              where they are. Built for Danbooru-dialect models (Animagine XL, Illustrious XL).
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               <button
@@ -1203,207 +692,203 @@ export function ImageGeneration() {
                 className="viz-interactive viz-glass p-1 hover:bg-white/5 rounded"
                 title={fineTuneCollapsed ? "Expand settings" : "Collapse settings"}
               >
-                {fineTuneCollapsed ? (
-                  <ChevronDown size={14} />
-                ) : (
-                  <ChevronUp size={14} />
-                )}
+                {fineTuneCollapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
               </button>
             }
           >
             {!fineTuneCollapsed && (
               <div className="grid grid-2 gap-4">
-              <div>
-                <label className="label">Steps</label>
-                <select
-                  className="select"
-                  value={options.steps}
-                  onChange={(e) => setOptions({ ...options, steps: Number(e.target.value) })}
-                >
-                  {STEP_OPTIONS.map((s) => (
-                    <option key={s.value} value={s.value}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="label">CFG Scale</label>
-                <select
-                  className="select"
-                  value={options.cfgScale}
-                  onChange={(e) => setOptions({ ...options, cfgScale: Number(e.target.value) })}
-                >
-                  {CFG_OPTIONS.map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="label">CLIP Skip</label>
-                <select
-                  className="select"
-                  value={options.clipSkip}
-                  onChange={(e) => setOptions({ ...options, clipSkip: Number(e.target.value) })}
-                >
-                  {CLIP_SKIP_OPTIONS.map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="label">Width</label>
-                <select
-                  className="select"
-                  value={options.width}
-                  onChange={(e) => setOptions({ ...options, width: Number(e.target.value) })}
-                >
-                  {WIDTH_OPTIONS.map((w) => (
-                    <option key={w} value={w}>
-                      {w}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="label">Height</label>
-                <select
-                  className="select"
-                  value={options.height}
-                  onChange={(e) => setOptions({ ...options, height: Number(e.target.value) })}
-                >
-                  {HEIGHT_OPTIONS.map((h) => (
-                    <option key={h} value={h}>
-                      {h}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="label">Sampler</label>
-                <select
-                  className="select"
-                  value={options.sampler}
-                  onChange={(e) => setOptions({ ...options, sampler: e.target.value })}
-                >
-                  <option value="Euler a">Euler a</option>
-                  <option value="Euler">Euler</option>
-                  <option value="DPM++ 2M Karras">DPM++ 2M Karras</option>
-                  <option value="DPM++ 2M">DPM++ 2M</option>
-                  <option value="DPM++ SDE">DPM++ SDE</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="label">Scheduler</label>
-                <select
-                  className="select"
-                  value={options.scheduler}
-                  onChange={(e) => setOptions({ ...options, scheduler: e.target.value })}
-                >
-                  {SCHEDULER_OPTIONS.map((s) => (
-                    <option key={s.value} value={s.value}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="label">Seed (-1 for random)</label>
-                <input
-                  type="number"
-                  className="input"
-                  value={options.seed}
-                  onChange={(e) => setOptions({ ...options, seed: Number(e.target.value) })}
-                />
-              </div>
-
-              {/* Enrich prompt toggle */}
-              <div className="flex items-center gap-2 pt-2 border-t border-border">
-                <input
-                  type="checkbox"
-                  checked={options.enrichPrompt}
-                  onChange={(e) => setOptions({ ...options, enrichPrompt: e.target.checked })}
-                  className="rounded border-gray-600 bg-gray-700 text-violet-500 focus:ring-violet-500"
-                />
-                <label className="text-sm text-foreground">LLM prompt enrichment</label>
-                <span className="text-xs text-muted ml-2">
-                  Uses Ollama to expand your prompt before generation
-                </span>
-              </div>
-
-              {/* Hires fix toggle */}
-              <div className="flex items-center gap-2 pt-2 border-t border-border">
-                <input
-                  type="checkbox"
-                  checked={options.hiresFix}
-                  onChange={(e) => setOptions({ ...options, hiresFix: e.target.checked })}
-                  className="rounded border-gray-600 bg-gray-700 text-violet-500 focus:ring-violet-500"
-                />
-                <label className="text-sm text-foreground">Hires fix (upscale + refine)</label>
-                <span className="text-xs text-muted ml-2">
-                  Upscales 1.5× then refines — adds detail beyond SDXL's native limit
-                </span>
-              </div>
-
-              {/* Hires fix settings */}
-              {options.hiresFix && (
-                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs text-muted">Upscale</label>
-                    <input
-                      type="number"
-                      min="1.2"
-                      max="2.0"
-                      step="0.1"
-                      value={options.hiresUpscale}
-                      onChange={(e) =>
-                        setOptions({ ...options, hiresUpscale: Number(e.target.value) })
-                      }
-                      className="input input-xs"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs text-muted">Denoise</label>
-                    <input
-                      type="number"
-                      min="0.2"
-                      max="0.8"
-                      step="0.05"
-                      value={options.hiresDenoise}
-                      onChange={(e) =>
-                        setOptions({ ...options, hiresDenoise: Number(e.target.value) })
-                      }
-                      className="input input-xs"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs text-muted">Steps</label>
-                    <input
-                      type="number"
-                      min="8"
-                      max="30"
-                      step="1"
-                      value={options.hiresSteps}
-                      onChange={(e) =>
-                        setOptions({ ...options, hiresSteps: Number(e.target.value) })
-                      }
-                      className="input input-xs"
-                    />
-                  </div>
+                <div>
+                  <label className="label">Steps</label>
+                  <select
+                    className="select"
+                    value={options.steps}
+                    onChange={(e) => setOptions({ ...options, steps: Number(e.target.value) })}
+                  >
+                    {STEP_OPTIONS.map((s) => (
+                      <option key={s.value} value={s.value}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              )}
-            </div>
+
+                <div>
+                  <label className="label">CFG Scale</label>
+                  <select
+                    className="select"
+                    value={options.cfgScale}
+                    onChange={(e) => setOptions({ ...options, cfgScale: Number(e.target.value) })}
+                  >
+                    {CFG_OPTIONS.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="label">CLIP Skip</label>
+                  <select
+                    className="select"
+                    value={options.clipSkip}
+                    onChange={(e) => setOptions({ ...options, clipSkip: Number(e.target.value) })}
+                  >
+                    {CLIP_SKIP_OPTIONS.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="label">Width</label>
+                  <select
+                    className="select"
+                    value={options.width}
+                    onChange={(e) => setOptions({ ...options, width: Number(e.target.value) })}
+                  >
+                    {WIDTH_OPTIONS.map((w) => (
+                      <option key={w} value={w}>
+                        {w}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="label">Height</label>
+                  <select
+                    className="select"
+                    value={options.height}
+                    onChange={(e) => setOptions({ ...options, height: Number(e.target.value) })}
+                  >
+                    {HEIGHT_OPTIONS.map((h) => (
+                      <option key={h} value={h}>
+                        {h}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="label">Sampler</label>
+                  <select
+                    className="select"
+                    value={options.sampler}
+                    onChange={(e) => setOptions({ ...options, sampler: e.target.value })}
+                  >
+                    <option value="Euler a">Euler a</option>
+                    <option value="Euler">Euler</option>
+                    <option value="DPM++ 2M Karras">DPM++ 2M Karras</option>
+                    <option value="DPM++ 2M">DPM++ 2M</option>
+                    <option value="DPM++ SDE">DPM++ SDE</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="label">Scheduler</label>
+                  <select
+                    className="select"
+                    value={options.scheduler}
+                    onChange={(e) => setOptions({ ...options, scheduler: e.target.value })}
+                  >
+                    {SCHEDULER_OPTIONS.map((s) => (
+                      <option key={s.value} value={s.value}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="label">Seed (-1 for random)</label>
+                  <input
+                    type="number"
+                    className="input"
+                    value={options.seed}
+                    onChange={(e) => setOptions({ ...options, seed: Number(e.target.value) })}
+                  />
+                </div>
+
+                {/* Enrich prompt toggle */}
+                <div className="flex items-center gap-2 pt-2 border-t border-border">
+                  <input
+                    type="checkbox"
+                    checked={options.enrichPrompt}
+                    onChange={(e) => setOptions({ ...options, enrichPrompt: e.target.checked })}
+                    className="rounded border-gray-600 bg-gray-700 text-violet-500 focus:ring-violet-500"
+                  />
+                  <label className="text-sm text-foreground">LLM prompt enrichment</label>
+                  <span className="text-xs text-muted ml-2">
+                    Uses Ollama to expand your prompt before generation
+                  </span>
+                </div>
+
+                {/* Hires fix toggle */}
+                <div className="flex items-center gap-2 pt-2 border-t border-border">
+                  <input
+                    type="checkbox"
+                    checked={options.hiresFix}
+                    onChange={(e) => setOptions({ ...options, hiresFix: e.target.checked })}
+                    className="rounded border-gray-600 bg-gray-700 text-violet-500 focus:ring-violet-500"
+                  />
+                  <label className="text-sm text-foreground">Hires fix (upscale + refine)</label>
+                  <span className="text-xs text-muted ml-2">
+                    Upscales 1.5× then refines — adds detail beyond SDXL's native limit
+                  </span>
+                </div>
+
+                {/* Hires fix settings */}
+                {options.hiresFix && (
+                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs text-muted">Upscale</label>
+                      <input
+                        type="number"
+                        min="1.2"
+                        max="2.0"
+                        step="0.1"
+                        value={options.hiresUpscale}
+                        onChange={(e) =>
+                          setOptions({ ...options, hiresUpscale: Number(e.target.value) })
+                        }
+                        className="input input-xs"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs text-muted">Denoise</label>
+                      <input
+                        type="number"
+                        min="0.2"
+                        max="0.8"
+                        step="0.05"
+                        value={options.hiresDenoise}
+                        onChange={(e) =>
+                          setOptions({ ...options, hiresDenoise: Number(e.target.value) })
+                        }
+                        className="input input-xs"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs text-muted">Steps</label>
+                      <input
+                        type="number"
+                        min="8"
+                        max="30"
+                        step="1"
+                        value={options.hiresSteps}
+                        onChange={(e) =>
+                          setOptions({ ...options, hiresSteps: Number(e.target.value) })
+                        }
+                        className="input input-xs"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
           </Card>
 
@@ -1475,7 +960,9 @@ export function ImageGeneration() {
                 </span>
               </div>
               {(generation.error ?? progressError) && (
-                <div className="mt-2 text-xs text-destructive">{generation.error ?? progressError}</div>
+                <div className="mt-2 text-xs text-destructive">
+                  {generation.error ?? progressError}
+                </div>
               )}
             </Card>
           )}
@@ -1532,8 +1019,8 @@ export function ImageGeneration() {
           {/* LoRA (optional, T-PLT-153) */}
           <Card title="LoRA (optional)" icon={<Sparkles size={18} />}>
             <p className="text-xs text-muted mb-3">
-              One LoRA on top of the selected model. LoRAs are family-specific: an SDXL LoRA
-              belongs on an SDXL checkpoint, and on GGUF models it may error or do nothing.
+              One LoRA on top of the selected model. LoRAs are family-specific: an SDXL LoRA belongs
+              on an SDXL checkpoint, and on GGUF models it may error or do nothing.
             </p>
             <div className="grid grid-2 gap-4">
               <div>
@@ -1557,9 +1044,7 @@ export function ImageGeneration() {
                   className="select"
                   value={options.loraStrength}
                   disabled={!options.loraName}
-                  onChange={(e) =>
-                    setOptions({ ...options, loraStrength: Number(e.target.value) })
-                  }
+                  onChange={(e) => setOptions({ ...options, loraStrength: Number(e.target.value) })}
                 >
                   {LORA_STRENGTHS.map((s) => (
                     <option key={s} value={s}>
@@ -1577,9 +1062,9 @@ export function ImageGeneration() {
           {/* LoRA download from Civitai */}
           <Card title="Download LoRA from Civitai" icon={<Download size={18} />}>
             <p className="text-xs text-muted mb-3">
-              Paste a Civitai model version ID (digits only) or a full download URL.
-              LoRAs are saved to ComfyUI's loras folder and appear in the picker above.
-              Some creators require login — those will return a 401.
+              Paste a Civitai model version ID (digits only) or a full download URL. LoRAs are saved
+              to ComfyUI's loras folder and appear in the picker above. Some creators require login
+              — those will return a 401.
             </p>
             <div className="space-y-3">
               <div className="grid grid-2 gap-3">
@@ -1644,7 +1129,9 @@ export function ImageGeneration() {
               onClick={() => {
                 void generation.start(options as unknown as Record<string, unknown>);
               }}
-              disabled={generation.isGenerating || !comfyUiStatus?.running || !options.prompt.trim()}
+              disabled={
+                generation.isGenerating || !comfyUiStatus?.running || !options.prompt.trim()
+              }
             >
               {generation.isGenerating ? (
                 <>
@@ -1698,7 +1185,10 @@ export function ImageGeneration() {
                   .finally(() => setQueueing(false));
               }}
               disabled={
-                queueing || generation.isGenerating || !comfyUiStatus?.running || !options.prompt.trim()
+                queueing ||
+                generation.isGenerating ||
+                !comfyUiStatus?.running ||
+                !options.prompt.trim()
               }
             >
               <Clock size={16} />
@@ -1738,7 +1228,9 @@ export function ImageGeneration() {
                     <span>{generation.status}</span>
                   </div>
                   <div className="flex items-center justify-between text-xs text-muted">
-                    <span>{generation.formatElapsed()} · ETA {generation.formatETA()}</span>
+                    <span>
+                      {generation.formatElapsed()} · ETA {generation.formatETA()}
+                    </span>
                   </div>
                   <div className="progress-bar h-2">
                     <div
@@ -1888,79 +1380,78 @@ export function ImageGeneration() {
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {generation.history.filter((e) => e.type === "image").map((entry) => (
-              <div
-                key={entry.id}
-                className="rounded-lg border border-border bg-surface p-3"
-              >
-                {entry.outputPath && (
-                  <a
-                    href={`/output/images/${entry.outputPath.split(/[/\\]/).pop()}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block mb-2"
-                    title="Open full image"
-                  >
-                    <img
-                      src={`/output/images/${entry.outputPath.split(/[/\\]/).pop()}`}
-                      alt={entry.prompt}
-                      loading="lazy"
-                      className="w-full h-40 object-cover rounded-md border border-border bg-background"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = entry.outputPath ?? "";
-                      }}
-                    />
-                  </a>
-                )}
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-medium truncate max-w-[60%]">{entry.prompt}</span>
-                  <StatusBadge status={entry.status} />
-                </div>
-                <div className="flex items-center gap-2 text-xs text-muted mb-2">
-                  <span>{entry.model.split(".")[0]}</span>
-                  <span>·</span>
-                  <span>{entry.type}</span>
-                  {entry.durationSeconds !== undefined && (
-                    <>
-                      <span>·</span>
-                      <span>{entry.durationSeconds.toFixed(0)}s</span>
-                    </>
-                  )}
-                  <span>·</span>
-                  <span>{new Date(entry.createdAt).toLocaleString()}</span>
-                </div>
-                {entry.outputPath && (
-                  <div className="flex gap-2">
+            {generation.history
+              .filter((e) => e.type === "image")
+              .map((entry) => (
+                <div key={entry.id} className="rounded-lg border border-border bg-surface p-3">
+                  {entry.outputPath && (
                     <a
                       href={`/output/images/${entry.outputPath.split(/[/\\]/).pop()}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="btn btn-xs btn-secondary flex-1 flex items-center justify-center gap-1"
+                      className="block mb-2"
+                      title="Open full image"
                     >
-                      <Download size={12} />
-                      Open
+                      <img
+                        src={`/output/images/${entry.outputPath.split(/[/\\]/).pop()}`}
+                        alt={entry.prompt}
+                        loading="lazy"
+                        className="w-full h-40 object-cover rounded-md border border-border bg-background"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = entry.outputPath ?? "";
+                        }}
+                      />
                     </a>
-                    <button
-                      onClick={() => {
-                        setOptions((prev) => ({
-                          ...prev,
-                          prompt: entry.prompt,
-                          model: entry.model,
-                        }));
-                      }}
-                      className="btn btn-xs btn-ghost flex-1 flex items-center justify-center gap-1"
-                      title="Re-run with same settings"
-                    >
-                      <RefreshCw size={12} />
-                      Re-run
-                    </button>
+                  )}
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-medium truncate max-w-[60%]">{entry.prompt}</span>
+                    <StatusBadge status={entry.status} />
                   </div>
-                )}
-                {entry.error && (
-                  <div className="mt-1 text-xs text-destructive">{entry.error}</div>
-                )}
-              </div>
-            ))}
+                  <div className="flex items-center gap-2 text-xs text-muted mb-2">
+                    <span>{entry.model.split(".")[0]}</span>
+                    <span>·</span>
+                    <span>{entry.type}</span>
+                    {entry.durationSeconds !== undefined && (
+                      <>
+                        <span>·</span>
+                        <span>{entry.durationSeconds.toFixed(0)}s</span>
+                      </>
+                    )}
+                    <span>·</span>
+                    <span>{new Date(entry.createdAt).toLocaleString()}</span>
+                  </div>
+                  {entry.outputPath && (
+                    <div className="flex gap-2">
+                      <a
+                        href={`/output/images/${entry.outputPath.split(/[/\\]/).pop()}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-xs btn-secondary flex-1 flex items-center justify-center gap-1"
+                      >
+                        <Download size={12} />
+                        Open
+                      </a>
+                      <button
+                        onClick={() => {
+                          setOptions((prev) => ({
+                            ...prev,
+                            prompt: entry.prompt,
+                            model: entry.model,
+                          }));
+                        }}
+                        className="btn btn-xs btn-ghost flex-1 flex items-center justify-center gap-1"
+                        title="Re-run with same settings"
+                      >
+                        <RefreshCw size={12} />
+                        Re-run
+                      </button>
+                    </div>
+                  )}
+                  {entry.error && (
+                    <div className="mt-1 text-xs text-destructive">{entry.error}</div>
+                  )}
+                </div>
+              ))}
           </div>
         </div>
       )}
