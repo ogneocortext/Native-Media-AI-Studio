@@ -39,6 +39,23 @@ def _yaml_quote(path: Path) -> str:
     return "'" + s.replace("'", "''") + "'"
 
 
+def _default_use_fp16() -> bool:
+    """fp16 only where tensor cores make it faster *and* safer.
+
+    Mirrors ``musetalk_adapter._default_use_float16``: Pascal (sm_61)
+    runs fp16 CUDA at 1/64 rate and fp16 diffusion VAEs can NaN, so the
+    safe default is fp32 unless the GPU is sm_80+. Probe failure -> False.
+    """
+    try:
+        import torch
+
+        if not torch.cuda.is_available():
+            return False
+        return torch.cuda.get_device_capability()[0] > 7
+    except Exception:
+        return False
+
+
 def _write_task_yaml(path: Path, video: Path, audio: Path, output: Path) -> None:
     path.write_text(
         "task_0:\n"
@@ -113,9 +130,18 @@ def main() -> int:
     ap.add_argument("--fps", type=int, default=25)
     # --use_float16 matches the placeholder name config/lipsync.json's
     # {float16_flag} expands to; --no-float16 disables.
-    ap.add_argument("--use_float16", "--float16", dest="float16", action="store_true", default=True)
+    ap.add_argument(
+        "--use_float16",
+        "--float16",
+        dest="float16",
+        action="store_true",
+        default=None,
+        help="Force fp16 (default: auto — fp16 only on sm_80+ GPUs)",
+    )
     ap.add_argument("--no-float16", dest="float16", action="store_false")
     args = ap.parse_args()
+
+    use_fp16 = args.float16 if args.float16 is not None else _default_use_fp16()
 
     root = args.musetalk_root.resolve()
     result_dir = (args.result_dir or args.output.parent / "musetalk_work").resolve()
@@ -144,7 +170,7 @@ def main() -> int:
         "--fps",
         str(args.fps),
     ]
-    if args.float16:
+    if use_fp16:
         cmd.append("--use_float16")
 
     print("MuseTalk wrapper:", " ".join(cmd), flush=True)
