@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import shutil
 import struct
 import subprocess
@@ -200,34 +201,89 @@ def _parse_ebur128(text: str) -> dict[str, Any]:
 
 
 # =============================================================================
-# Waveform (raw PCM -> RMS bucketing)
+# Waveform (raw PCM -> peak + RMS bucketing)
 # =============================================================================
+
+
+def _linear_to_db(linear: float) -> float:
+    """Convert linear amplitude (0..1) to dBFS."""
+    if linear <= 0:
+        return -120.0
+    return 20.0 * math.log10(linear)
+
+
+def _db_to_normalized(db: float, floor_db: float = -60.0) -> float:
+    """Map dBFS to a 0..1 normalized value (floor_db -> 0, 0 dBFS -> 1)."""
+    return max(0.0, min(1.0, (db - floor_db) / (0.0 - floor_db)))
 
 
 async def extract_waveform(
     file_path: str | Path,
     max_points: int = 240,
+    sample_rate: int = 8000,
+    channels: int = 1,
+    silence_threshold_db: float = -50.0,
+    mode: str = "peak_rms",
 ) -> dict[str, Any]:
-    """Return a downsampled amplitude envelope for visualization.
+    """Return a downsampled amplitude envelope for waveform visualization.
 
-    Decodes audio to raw float32 PCM and computes RMS in Python, which is
-    more reliable across formats than parsing ``astats`` log output.
+    Decodes audio to raw float32 PCM and computes per-bucket peak and RMS
+    envelopes. Returns multiple envelope representations so the frontend can
+    choose the best one for its visualization:
+
+    - ``peaks``: linear peak envelope (-1..1), backwards-compatible with the
+      original behaviour.
+    - ``rms``: linear RMS envelope (0..1), matches perceived loudness better
+      than peak alone.
+    - ``db_peaks``: dBFS peaks normalized to 0..1 (-60 dBFS floor), good for
+      logarithmic-displays where quiet passages should remain visible.
+
     Never raises.
     """
     ffmpeg = _find_binary("ffmpeg")
     if not ffmpeg:
-        return {"error": "ffmpeg not found on PATH", "peaks": []}
+        return {
+            "error": "ffmpeg not found on PATH",
+            "peaks": [],
+            "rms": [],
+            "db_peaks": [],
+            "count": 0,
+            "sample_rate": sample_rate,
+            "channels": channels,
+            "duration": None,
+        }
     path = Path(file_path)
     if not path.exists() or not path.is_file():
-        return {"error": "file not found", "peaks": []}
+        return {
+            "error": "file not found",
+            "peaks": [],
+            "rms": [],
+            "db_peaks": [],
+            "count": 0,
+            "sample_rate": sample_rate,
+            "channels": channels,
+            "duration": None,
+        }
 
     if await _go_media_ready():
         try:
-            res = await go_media_client.run("waveform", input=str(path), max_points=max_points)
+            res = await go_media_client.run(
+                "waveform",
+                input=str(path),
+                max_points=max_points,
+                sample_rate=sample_rate,
+                channels=channels,
+            )
             peaks = res.get("peaks") or []
             return {
                 "peaks": [float(p) for p in peaks],
+                "rms": [float(p) for p in (res.get("rms") or [])],
+                "db_peaks": [float(p) for p in (res.get("db_peaks") or [])],
                 "count": int(res.get("count") or len(peaks)),
+                "sample_rate": res.get("sample_rate", sample_rate),
+                "channels": res.get("channels", channels),
+                "duration": res.get("duration"),
+                "error": None,
             }
         except Exception as exc:
             logger.debug("go-media waveform failed for %s, falling back: %s", path, exc)
@@ -243,9 +299,9 @@ async def extract_waveform(
                 "-i",
                 str(path),
                 "-ac",
-                "2",
+                str(channels),
                 "-ar",
-                "22050",
+                str(sample_rate),
                 "-f",
                 "f32le",
                 "-",
@@ -254,57 +310,157 @@ async def extract_waveform(
             timeout=180,
         )
         if proc.returncode != 0:
-            return {"error": "ffmpeg failed to decode audio", "peaks": []}
+            return {
+                "error": "ffmpeg failed to decode audio",
+                "peaks": [],
+                "rms": [],
+                "db_peaks": [],
+                "count": 0,
+                "sample_rate": sample_rate,
+                "channels": channels,
+                "duration": None,
+            }
 
         raw = proc.stdout
         if not raw:
-            return {"peaks": [], "count": 0}
+            return {
+                "peaks": [],
+                "rms": [],
+                "db_peaks": [],
+                "count": 0,
+                "sample_rate": sample_rate,
+                "channels": channels,
+                "duration": None,
+                "error": None,
+            }
 
         sample_size = 4  # float32 = 4 bytes
-        channels = 2
+        total_samples = len(raw) // (sample_size * channels)
+        if total_samples == 0:
+            return {
+                "peaks": [],
+                "rms": [],
+                "db_peaks": [],
+                "count": 0,
+                "sample_rate": sample_rate,
+                "channels": channels,
+                "duration": None,
+                "error": None,
+            }
 
         # GPU-accelerated peak envelope when CUDA is available and enabled;
         # falls through to the CPU struct.unpack loop below otherwise.
-        if config.cuda_enabled:
+        if config.cuda_enabled and channels == 1:
             cuda_result = waveform_peaks_cuda(raw, channels, max_points)
             if cuda_result is not None:
-                peaks, count = cuda_result
-                return {"peaks": peaks, "count": count}
+                peaks_gpu, count_gpu = cuda_result
+                global_peak = max(peaks_gpu) or 1.0
+                # Silence threshold on GPU peaks
+                threshold_linear = 10 ** (silence_threshold_db / 20.0)
+                peaks_gpu = [p if p >= threshold_linear else 0.0 for p in peaks_gpu]
+                # Normalise peaks to -1..1 (backwards-compatible shape)
+                global_peak = max(peaks_gpu) or 1.0
+                peaks = [max(-1.0, min(1.0, (p / global_peak) * 2 - 1)) for p in peaks_gpu]
+                # Approximate RMS from peak magnitude on GPU path
+                rms = [abs(p) for p in peaks]
+                db_peaks = [
+                    _db_to_normalized(_linear_to_db(abs(p) / global_peak)) for p in peaks_gpu
+                ]
+                return {
+                    "peaks": peaks,
+                    "rms": rms,
+                    "db_peaks": db_peaks,
+                    "count": count_gpu,
+                    "sample_rate": sample_rate,
+                    "channels": channels,
+                    "duration": None,
+                    "error": None,
+                }
 
-        total_samples = len(raw) // (sample_size * channels)
-        if total_samples == 0:
-            return {"peaks": [], "count": 0}
-
-        # Target chunk size so we get roughly max_points buckets.
+        # CPU path: compute peak and RMS per bucket in a single pass.
         chunk = max(1, total_samples // max_points)
-        peaks: list[float] = []
-
-        # Process in chunks without unpacking the whole file at once.
+        raw_peaks: list[float] = []
+        raw_rms: list[float] = []
         offset = 0
-        while offset < len(raw) and len(peaks) < max_points:
+        while offset < len(raw) and len(raw_peaks) < max_points:
             end = min(offset + chunk * sample_size * channels, len(raw))
             chunk_bytes = raw[offset:end]
             count = len(chunk_bytes) // (sample_size * channels)
             if count == 0:
                 break
             samples = struct.unpack_from(f"{count * channels}f", chunk_bytes)
-            # Use max amplitude per bucket for a more detailed envelope than RMS.
-            peak = max(abs(s) for s in samples) if samples else 0.0
-            peaks.append(peak)
+            if samples:
+                peak = max(abs(s) for s in samples)
+                sum_sq = sum(s * s for s in samples)
+                rms = math.sqrt(sum_sq / len(samples))
+            else:
+                peak = 0.0
+                rms = 0.0
+            raw_peaks.append(peak)
+            raw_rms.append(rms)
             offset = end
 
-        if not peaks:
-            return {"peaks": [], "count": 0}
+        if not raw_peaks:
+            return {
+                "peaks": [],
+                "rms": [],
+                "db_peaks": [],
+                "count": 0,
+                "sample_rate": sample_rate,
+                "channels": channels,
+                "duration": None,
+                "error": None,
+            }
 
-        # Normalize to -1..1 by the global peak.
-        global_peak = max(peaks) or 1.0
-        normalized = [max(-1.0, min(1.0, (p / global_peak) * 2 - 1)) for p in peaks]
-        return {"peaks": normalized, "count": len(normalized)}
+        # Apply silence threshold to raw values before normalisation.
+        threshold_linear = 10 ** (silence_threshold_db / 20.0)
+        raw_peaks = [p if p >= threshold_linear else 0.0 for p in raw_peaks]
+        raw_rms = [r if r >= threshold_linear else 0.0 for r in raw_rms]
+
+        # Normalise peaks to -1..1 (backwards-compatible behaviour).
+        global_peak = max(raw_peaks) or 1.0
+        peaks = [max(-1.0, min(1.0, (p / global_peak) * 2 - 1)) for p in raw_peaks]
+
+        # Normalise RMS to 0..1 (linear).
+        global_rms = max(raw_rms) or 1.0
+        rms_env = [max(0.0, min(1.0, r / global_rms)) for r in raw_rms]
+
+        # dBFS peaks normalised to 0..1 (-60 dBFS floor).
+        db_peaks = [_db_to_normalized(_linear_to_db(p / global_peak)) for p in raw_peaks]
+
+        return {
+            "peaks": peaks,
+            "rms": rms_env,
+            "db_peaks": db_peaks,
+            "count": len(peaks),
+            "sample_rate": sample_rate,
+            "channels": channels,
+            "duration": None,
+            "error": None,
+        }
     except subprocess.TimeoutExpired:
-        return {"error": "waveform analysis timed out (180s)", "peaks": []}
+        return {
+            "error": "waveform analysis timed out (180s)",
+            "peaks": [],
+            "rms": [],
+            "db_peaks": [],
+            "count": 0,
+            "sample_rate": sample_rate,
+            "channels": channels,
+            "duration": None,
+        }
     except Exception as exc:
         logger.debug("extract_waveform failed for %s: %s", path, exc)
-        return {"error": str(exc), "peaks": []}
+        return {
+            "error": str(exc),
+            "peaks": [],
+            "rms": [],
+            "db_peaks": [],
+            "count": 0,
+            "sample_rate": sample_rate,
+            "channels": channels,
+            "duration": None,
+        }
 
 
 # =============================================================================

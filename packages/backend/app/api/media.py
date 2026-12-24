@@ -141,7 +141,12 @@ class WaveformResponse(BaseModel):
     path: str
     relative_path: str | None = None
     peaks: list[float] = []
+    rms: list[float] = []
+    db_peaks: list[float] = []
     count: int = 0
+    sample_rate: int | None = None
+    channels: int | None = None
+    duration: float | None = None
     error: str | None = None
 
 
@@ -166,7 +171,12 @@ async def waveform(
         path=str(target),
         relative_path=rel,
         peaks=result.get("peaks", []),
+        rms=result.get("rms", []),
+        db_peaks=result.get("db_peaks", []),
         count=int(result.get("count", 0)),
+        sample_rate=result.get("sample_rate"),
+        channels=result.get("channels"),
+        duration=result.get("duration"),
         error=result.get("error"),
     )
 

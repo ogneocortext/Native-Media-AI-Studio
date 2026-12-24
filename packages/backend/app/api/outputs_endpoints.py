@@ -703,7 +703,13 @@ async def _warm_media_metadata(media_path: Path) -> None:
             waveform = await ffmpeg_tools.extract_waveform(str(media_path))
             peaks = waveform.get("peaks") or []
             if peaks:
-                merged["waveform"] = {"amplitude_envelope": peaks}
+                merged["waveform"] = {
+                    "amplitude_envelope": peaks,
+                    "rms": waveform.get("rms", []),
+                    "db_peaks": waveform.get("db_peaks", []),
+                    "sample_rate": waveform.get("sample_rate"),
+                    "channels": waveform.get("channels"),
+                }
         merged["analyzed_mtime"] = mtime
         await asyncio.to_thread(_write_analysis_sidecar, media_path, merged)
         _invalidate_cache()

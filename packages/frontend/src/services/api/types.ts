@@ -1191,7 +1191,11 @@ export interface WaveformResponse {
   path: string;
   relative_path?: string;
   peaks: number[];
+  rms: number[];
+  db_peaks: number[];
   count: number;
+  sample_rate?: number | null;
+  channels?: number | null;
   duration?: number | null;
   error?: string | null;
 }
