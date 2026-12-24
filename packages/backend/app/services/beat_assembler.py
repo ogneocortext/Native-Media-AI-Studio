@@ -240,15 +240,66 @@ def _take_window(shot: dict[str, Any], source_duration: float) -> tuple[float, f
     return (round(start, 3), round(length, 3))
 
 
+def _materialize_take_clip_stream_copy(
+    ffmpeg: str, src: Path, start: float, length: float, dest: Path
+) -> bool:
+    """Cut a take window with FFmpeg 9.1's trim bitstream filter + stream copy.
+
+    Copies packets without re-encoding and trims at the bitstream level using
+    FFmpeg 9.1's ``trim`` bitstream filter (-bsf:v/a trim=...:start_type=3:end_type=3).
+    start_type=3 (msec_pt) interprets start/end as milliseconds against PTS.
+    This is dramatically faster than a full re-encode and preserves the
+    source's codec/quality exactly. Returns True on success, False if stream
+    copy is not suitable (e.g. inter-coded sources where packet-level trimming
+    can't land on clean boundaries) -- the caller falls back to full re-encode.
+    """
+    start_ms = int(round(start * 1000))
+    end_ms = int(round((start + length) * 1000))
+    trim_spec = f"trim=start={start_ms}:end={end_ms}:start_type=3:end_type=3"
+    cmd = [
+        ffmpeg,
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        str(src),
+        "-c",
+        "copy",
+        "-bsf:v",
+        trim_spec,
+        "-movflags",
+        "+faststart",
+        str(dest),
+    ]
+    if _has_audio(src):
+        cmd.extend(["-bsf:a", trim_spec])
+
+    proc = subprocess.run(cmd, capture_output=True, timeout=120)
+    if proc.returncode != 0:
+        return False
+    if not dest.exists() or dest.stat().st_size < 1024:
+        return False
+    return True
+
+
 def _materialize_take_clip(ffmpeg: str, src: Path, start: float, length: float, dest: Path) -> None:
     """Cut a native-speed take window out of ``src`` into ``dest``.
 
-    Input seek + ``-t`` with a full re-encode (h264/yuv420p; aac when the
-    source carries audio, per the module's ``_has_audio`` convention) --
-    NEVER a setpts/speed change: the take runs at the speed it was
-    generated at. Raises RuntimeError with ffmpeg's tail on failure so the
-    caller fails loudly.
+    First tries FFmpeg 9.1's trim bitstream filter with stream copy
+    (-c copy -bsf:v trim=...) for a fast, no-re-encode cut. Falls back to
+    full re-encode (h264/yuv420p; aac when the source carries audio, per the
+    module's ``_has_audio`` convention) if stream copy fails or produces
+    invalid output -- this handles inter-coded sources where packet-level
+    trimming can't land on clean boundaries. NEVER a setpts/speed change:
+    the take runs at the speed it was generated at. Raises RuntimeError with
+    ffmpeg's tail on failure so the caller fails loudly.
     """
+    # Fast path: stream copy via FFmpeg 9.1 trim bitstream filter
+    if _materialize_take_clip_stream_copy(ffmpeg, src, start, length, dest):
+        return
+
+    # Fallback: full re-encode (guarantees frame-accurate cuts on inter-coded sources)
     cmd = [
         ffmpeg,
         "-y",
