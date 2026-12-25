@@ -17,6 +17,7 @@ import re
 import shutil
 import struct
 import subprocess
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +33,10 @@ logger = logging.getLogger(__name__)
 _WAVEFORM_CACHE: dict[tuple, dict[str, Any]] = {}
 _WAVEFORM_CACHE_ORDER: list[tuple] = []
 _WAVEFORM_CACHE_MAX = 128
+
+# Hard cap on one ffmpeg waveform decode. Enforced on the process
+# wait, so it fires even when ffmpeg produces no output at all.
+_WAVEFORM_DECODE_TIMEOUT_S = 180
 
 
 def _waveform_cache_key(
@@ -504,9 +509,16 @@ def _process_waveform_cpu(
         }
     peaks = [max(-1.0, min(1.0, (p / global_peak) * 2 - 1)) for p in raw_peaks]
 
-    # Normalise mono RMS to 0..1 (linear).
+    # Normalise mono RMS to 0..1 (linear). The max can be zero while
+    # global_peak is not: a single spike in a large bucket survives the
+    # silence threshold on peak but its bucket RMS falls below the
+    # threshold and is zeroed, so guard the division.
     global_rms = max(raw_rms)
-    rms_env = [max(0.0, min(1.0, r / global_rms)) for r in raw_rms]
+    rms_env = (
+        [max(0.0, min(1.0, r / global_rms)) for r in raw_rms]
+        if global_rms > 0.0
+        else [0.0] * len(raw_rms)
+    )
 
     # dBFS peaks normalised to 0..1 (-60 dBFS floor).
     db_peaks = [_db_to_normalized(_linear_to_db(p / global_peak)) for p in raw_peaks]
@@ -649,7 +661,11 @@ async def extract_waveform(
             max_points,
             silence_threshold_db,
         )
-        _waveform_cache_put(cache_key, result)
+        # Only cache successes: an ffmpeg failure is usually transient
+        # (busy disk, a file still being written), and caching its error
+        # dict would serve the failure until the file's mtime/size moved.
+        if result.get("error") is None:
+            _waveform_cache_put(cache_key, result)
         return result
     except subprocess.TimeoutExpired:
         return _waveform_empty_result("waveform analysis timed out (180s)", sample_rate, channels)
@@ -668,11 +684,15 @@ def _decode_and_process_waveform(
 ) -> dict[str, Any]:
     """Decode audio via ffmpeg and compute waveform envelopes.
 
-    Uses ``Popen`` with chunked stdout reading so the decode runs
-    non-blocking (the pipe is drained as ffmpeg writes, preventing
-    deadlocks on large outputs) and can be cancelled.  Accumulated PCM
-    is then processed through the existing CPU/GPU helpers which require
-    knowing ``total_samples`` up-front for correct bucket boundaries.
+    Both ffmpeg pipes are drained on threads while the calling thread
+    waits on the process with a 180 s timeout, so the timeout is
+    governed by the process, not by output flow: the previous shape
+    only called ``proc.wait(timeout=...)`` after the stdout read loop
+    hit EOF, so an ffmpeg that hung without closing stdout blocked
+    forever, and its undrained stderr pipe could stall it on a full
+    pipe buffer.  Accumulated PCM is then processed through the
+    existing CPU/GPU helpers which require knowing ``total_samples``
+    up-front for correct bucket boundaries.
 
     For stereo (channels=2) the raw bytes are handed to
     ``_process_waveform_cpu`` which returns separate ``left``/``right``
@@ -704,37 +724,53 @@ def _decode_and_process_waveform(
         bufsize=1024 * 1024,  # 1 MB pipe buffer
     )
     assert proc.stdout is not None
+    assert proc.stderr is not None
 
-    # Stream PCM into a bytearray in 64 KB chunks.  This keeps the pipe
-    # drained (avoiding ffmpeg stalls on large outputs) while still
-    # giving us the full byte buffer needed for correct bucket alignment.
+    # Drain both pipes on threads (keeping them from filling and
+    # stalling ffmpeg) while this thread waits on the process itself,
+    # so the 180 s timeout fires even when ffmpeg produces no output.
     raw_accum = bytearray()
-    try:
+    stderr_accum = bytearray()
+
+    def _drain(stream: Any, sink: bytearray) -> None:
         while True:
-            chunk = proc.stdout.read(65536)
+            chunk = stream.read(65536)
             if not chunk:
                 break
-            raw_accum.extend(chunk)
+            sink.extend(chunk)
 
-        proc.wait(timeout=180)
-        if proc.returncode != 0:
-            stderr = proc.stderr.read() if proc.stderr else b""
-            return _waveform_empty_result(
-                f"ffmpeg failed to decode audio: {stderr.decode('utf-8', 'replace')[-200:]}",
-                sample_rate,
-                channels,
-                stereo=channels == 2,
-            )
+    stdout_thread = threading.Thread(
+        target=_drain, args=(proc.stdout, raw_accum), daemon=True
+    )
+    stderr_thread = threading.Thread(
+        target=_drain, args=(proc.stderr, stderr_accum), daemon=True
+    )
+    stdout_thread.start()
+    stderr_thread.start()
+
+    try:
+        proc.wait(timeout=_WAVEFORM_DECODE_TIMEOUT_S)
     except subprocess.TimeoutExpired:
         proc.kill()
         proc.wait()
-        return _waveform_empty_result("waveform analysis timed out (180s)", sample_rate, channels)
-    finally:
-        if proc.poll() is None:
-            proc.kill()
-            proc.wait()
-        if proc.stderr:
-            proc.stderr.close()
+        return _waveform_empty_result(
+            f"waveform analysis timed out ({_WAVEFORM_DECODE_TIMEOUT_S}s)",
+            sample_rate,
+            channels,
+            stereo=channels == 2,
+        )
+    stdout_thread.join(timeout=10)
+    stderr_thread.join(timeout=10)
+    proc.stdout.close()
+    proc.stderr.close()
+
+    if proc.returncode != 0:
+        return _waveform_empty_result(
+            f"ffmpeg failed to decode audio: {bytes(stderr_accum).decode('utf-8', 'replace')[-200:]}",
+            sample_rate,
+            channels,
+            stereo=channels == 2,
+        )
 
     raw = bytes(raw_accum)
     total_samples = len(raw) // (sample_size * channels)
