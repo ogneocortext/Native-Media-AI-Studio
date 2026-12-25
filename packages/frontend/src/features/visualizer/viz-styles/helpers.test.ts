@@ -8,7 +8,11 @@ import {
 import type { StemAnalysisData } from "../types";
 
 describe("getStemEnergy", () => {
-  const makeStem = (energy_curve: number[], duration: number) => ({
+  const makeStem = (
+    energy_curve: number[],
+    duration: number,
+    overrides: Partial<StemAnalysisData["vocals"]> = {},
+  ) => ({
     file: "test.mp3",
     url: "http://localhost/test.mp3",
     duration,
@@ -19,6 +23,7 @@ describe("getStemEnergy", () => {
     zcr_mean: 0,
     energy_curve,
     energy_curve_points: energy_curve.length,
+    ...overrides,
   });
 
   it("returns zeros when stems is undefined", () => {
@@ -43,6 +48,26 @@ describe("getStemEnergy", () => {
     expect(getStemEnergy(stems, 1).vocals).toBe(0.5);
     // elapsed=2 -> idx 2 (clamped to last) -> 1.0
     expect(getStemEnergy(stems, 2).vocals).toBe(1.0);
+  });
+
+  it("clamps elapsed beyond duration to last curve value", () => {
+    const stems: StemAnalysisData = {
+      vocals: makeStem([0.0, 0.5, 1.0], 2),
+    };
+    // elapsed=3 > duration=2 -> idx clamped to last -> 1.0
+    expect(getStemEnergy(stems, 3).vocals).toBe(1.0);
+    // elapsed=10 > duration=2 -> idx clamped to last -> 1.0
+    expect(getStemEnergy(stems, 10).vocals).toBe(1.0);
+  });
+
+  it("clamps negative elapsed to first curve value", () => {
+    const stems: StemAnalysisData = {
+      vocals: makeStem([0.5, 0.0], 1),
+    };
+    // elapsed=-1 -> idx clamped to 0 -> 0.5
+    expect(getStemEnergy(stems, -1).vocals).toBe(0.5);
+    // elapsed=-10 -> idx clamped to 0 -> 0.5
+    expect(getStemEnergy(stems, -10).vocals).toBe(0.5);
   });
 
   it("clamps energy to [0, 1]", () => {
@@ -146,6 +171,19 @@ describe("setPositionAttribute", () => {
     const attrAfter = geometry.getAttribute("position");
     // Same attribute object is reused (no new BufferAttribute created)
     expect(attrAfter).toBe(attrBefore);
+    expect(geometry.drawRange.count).toBe(2);
+  });
+
+  it("creates new attribute when array reference changes", () => {
+    const geometry = new THREE.BufferGeometry();
+    const values1 = new Float32Array([0, 0, 0, 1, 0, 0]);
+    const values2 = new Float32Array([1, 1, 1, 2, 2, 2]);
+    setPositionAttribute(geometry, values1, 2);
+    const attrBefore = geometry.getAttribute("position");
+    setPositionAttribute(geometry, values2, 2);
+    const attrAfter = geometry.getAttribute("position");
+    // Different array reference -> new BufferAttribute
+    expect(attrAfter).not.toBe(attrBefore);
     expect(geometry.drawRange.count).toBe(2);
   });
 
