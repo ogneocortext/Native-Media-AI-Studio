@@ -35,7 +35,7 @@
     "test:debug": "playwright test --debug",
     "clean": "node -e \"const fs=require('fs');['dist','node_modules/.vite','playwright-report','test-results'].forEach(d=>{try{fs.rmSync(d,{recursive:true,force:true})}catch(e){}})\"",
     "clean:all": "node -e \"const fs=require('fs');['dist','node_modules/.vite','.turbo','playwright-report','test-results'].forEach(d=>{try{fs.rmSync(d,{recursive:true,force:true})}catch(e){}})\"",
-    "prepare": "husky"
+    "prepare": "git config core.hooksPath ../packages/frontend/.husky"
   },
   "dependencies": {
     "@newkrok/three-particles": "^3.0.0",
