@@ -54,15 +54,35 @@ def test_cpu_rms_zero_division_on_spiky_input():
 
 
 def _write_fake_ffmpeg(tmp_path: Path, name: str, body: str, counter: Path) -> Path:
-    script = tmp_path / name
-    script.write_text(
-        "#!/usr/bin/env python3\n"
-        "import sys, time\n"
-        f"open({str(counter)!r}, 'a').write('x\\n')\n"
-        + body,
-        encoding="utf-8",
-    )
-    script.chmod(0o755)
+    """Write a fake ffmpeg executable that runs the given Python body.
+
+    On Windows, writes a .bat wrapper that invokes python.exe, since
+    Windows cannot execute shebang scripts directly (WinError 193).
+    On Unix, writes a shebang script made executable with chmod.
+    The fake ignores all ffmpeg arguments and just runs ``body``.
+    """
+    counter_repr = str(counter)
+    if sys.platform == "win32":
+        # Separate implementation script + .bat launcher
+        impl = tmp_path / f"{name}_impl.py"
+        impl.write_text(
+            f"import sys, time\nopen({counter_repr!r}, 'a').write('x\\n')\n" + body,
+            encoding="utf-8",
+        )
+        script = tmp_path / f"{name}.bat"
+        script.write_text(
+            f'@echo off\n"{sys.executable}" "{impl}" %*\n',
+            encoding="utf-8",
+        )
+    else:
+        script = tmp_path / name
+        script.write_text(
+            "#!/usr/bin/env python3\n"
+            "import sys, time\n"
+            f"open({counter_repr!r}, 'a').write('x\\n')\n" + body,
+            encoding="utf-8",
+        )
+        script.chmod(0o755)
     return script
 
 
@@ -73,9 +93,7 @@ def test_decode_timeout_fires_when_ffmpeg_hangs(tmp_path, monkeypatch):
     media.write_bytes(b"not real audio")
     monkeypatch.setattr(ffmpeg_tools, "_WAVEFORM_DECODE_TIMEOUT_S", 1)
     start = time.monotonic()
-    result = ffmpeg_tools._decode_and_process_waveform(
-        str(fake), media, 1, 8000, 240, -50.0
-    )
+    result = ffmpeg_tools._decode_and_process_waveform(str(fake), media, 1, 8000, 240, -50.0)
     elapsed = time.monotonic() - start
     assert result["error"] is not None
     assert "timed out" in result["error"]
