@@ -11,6 +11,9 @@ import json
 import logging
 import os
 import shutil
+import socket
+import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -102,32 +105,93 @@ def _get_latest_system_resources() -> dict | None:
         return None
 
 
-def _is_ssrf_safe(url: str) -> bool:
-    """Reject URLs that point at localhost, private IP ranges, or file:// schemes.
+def _host_addresses(
+    host: str, port: int
+) -> list[ipaddress.IPv4Address | ipaddress.IPv6Address]:
+    """Resolve a host to IP addresses, or [] when it does not resolve.
 
-    Prevents Server-Side Request Forgery when fetching user-supplied audio URLs.
+    getaddrinfo also normalizes the non-canonical IPv4 spellings the
+    resolver accepts (127.1, 2130706433, 0x7f.0.0.1), so checking the
+    resolved addresses covers literal IPs in any spelling as well as
+    DNS names, including names that resolve to private addresses.
+    An unparseable resolver result fails closed (returns []).
     """
     try:
-        parsed = urllib.request.urlparse(url) if hasattr(urllib.request, "urlparse") else None
+        infos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
+    except (OSError, UnicodeError):
+        return []
+    addresses: list[ipaddress.IPv4Address | ipaddress.IPv6Address] = []
+    for info in infos:
+        try:
+            addresses.append(ipaddress.ip_address(info[4][0]))
+        except ValueError:
+            return []
+    return addresses
+
+
+def _is_ssrf_safe(url: str) -> bool:
+    """Reject URLs that do not resolve entirely to public addresses.
+
+    Prevents Server-Side Request Forgery when fetching user-supplied
+    audio URLs: the scheme must be http/https and every address the
+    host resolves to must be globally routable, so loopback, private,
+    link-local and reserved targets are refused whether the URL spells
+    them as a literal IP (in any resolver-accepted spelling) or hides
+    them behind a DNS name. Resolution failure also refuses.
+    """
+    try:
+        parsed = urllib.parse.urlparse(url)
     except Exception:
-        return False
-    if parsed is None:
         return False
     scheme = parsed.scheme.lower()
     if scheme not in ("http", "https"):
         return False
-    host = parsed.hostname or ""
-    # Reject localhost / loopback
+    host = (parsed.hostname or "").rstrip(".").lower()
+    if not host:
+        return False
+    # Reject localhost / mDNS names outright, before resolution.
     if host in ("localhost", "localhost.localdomain") or host.endswith(".local"):
         return False
     try:
-        ip = ipaddress.ip_address(host)
-        if ip.is_loopback or ip.is_private or ip.is_link_local or ip.is_reserved:
-            return False
+        port = parsed.port or (443 if scheme == "https" else 80)
     except ValueError:
-        # Not a literal IP; assume a public DNS name (best effort)
-        pass
-    return True
+        return False
+    addresses = _host_addresses(host, port)
+    if not addresses:
+        return False
+    return all(ip.is_global for ip in addresses)
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Refuse automatic redirects so each hop can be re-validated."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _fetch_public_url_bytes(url: str, *, timeout: int = 30, max_redirects: int = 5) -> bytes:
+    """Fetch a user-supplied URL, re-validating every redirect hop.
+
+    urllib's default opener follows redirects without re-checking the
+    target, so a public URL could bounce the fetch onto a private
+    address. Redirects are followed manually here and each Location
+    goes through _is_ssrf_safe again before it is fetched. Raises on
+    failure, like urlopen.
+    """
+    opener = urllib.request.build_opener(_NoRedirectHandler)
+    current = url
+    for _ in range(max_redirects + 1):
+        if not _is_ssrf_safe(current):
+            raise ValueError(f"URL failed SSRF validation: {current}")
+        try:
+            with opener.open(current, timeout=timeout) as response:
+                return response.read()
+        except urllib.error.HTTPError as exc:
+            location = exc.headers.get("Location") if exc.headers else None
+            if exc.code not in (301, 302, 303, 307, 308) or not location:
+                raise
+            current = urllib.parse.urljoin(current, location)
+    raise ValueError(f"too many redirects fetching {url}")
 
 
 class TrackAnalysisRequest(BaseModel):
@@ -491,8 +555,9 @@ async def cuda_analyze_audio(body: CudaAnalyzeAudioRequest) -> CudaAudioAnalysis
     audio_url = body.audio_url
     sample_rate = body.sample_rate
 
-    # SSRF guard: refuse localhost / private / file:// URLs
-    if not _is_ssrf_safe(audio_url):
+    # SSRF guard: refuse localhost / private / file:// URLs. Host
+    # resolution is blocking, so the check runs off the event loop.
+    if not await asyncio.to_thread(_is_ssrf_safe, audio_url):
         raise HTTPException(
             status_code=400,
             detail="audio_url must be a public http/https URL (localhost/private IPs rejected)",
@@ -501,11 +566,10 @@ async def cuda_analyze_audio(body: CudaAnalyzeAudioRequest) -> CudaAudioAnalysis
     try:
         import cupy as cp
 
-        # urlopen is blocking with no default timeout -- run it off the event
-        # loop and bound it so a hung/slow URL cannot stall every request.
-        audio_data = await asyncio.to_thread(
-            lambda: urllib.request.urlopen(audio_url, timeout=30).read()
-        )
+        # The fetch is blocking -- run it off the event loop. It goes
+        # through _fetch_public_url_bytes so redirect hops are
+        # re-validated against the SSRF guard instead of followed blind.
+        audio_data = await asyncio.to_thread(_fetch_public_url_bytes, audio_url)
 
         if not audio_data:
             return CudaAudioAnalysisResponse(

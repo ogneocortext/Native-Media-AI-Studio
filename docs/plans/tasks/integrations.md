@@ -34,3 +34,11 @@ by vendor.
   diagnostics link → /system/health. Removed unused Generation3DPage
   import, fixed duplicate ROUTE_TITLES keys. tsc clean, eslint clean,
   891/891 vitest pass.
+
+### T-INT-03 — SSRF guard on the CUDA analyze-audio URL fetch: resolve and re-validate
+- **Status:** done
+- **Goal:** the 2026-12-25 daily review of f370df51 found its `_is_ssrf_safe()` only rejected literal IPs: a DNS name resolving to a private address, non-canonical loopback spellings (127.1, 2130706433, 0x7f.0.0.1), and redirect targets all passed unchecked, so the user-supplied `audio_url` fetch was not actually SSRF-safe.
+- **What changed:** in packages/backend/app/api/integrations_misc.py, the guard now resolves the host with getaddrinfo (which also normalizes the non-canonical spellings to the addresses they mean) and requires every resolved address to be globally routable; resolution failure refuses. The fetch no longer uses urlopen's automatic redirects: `_fetch_public_url_bytes` follows redirects manually (max 5) and re-validates each Location through the guard before fetching it. The endpoint runs the now-blocking check off the event loop via asyncio.to_thread. Residual, stated plainly: a DNS answer could still change between validation and connect (rebinding); closing that needs connect-to-validated-IP plumbing and is out of scope here.
+- **Files:** packages/backend/app/api/integrations_misc.py, packages/backend/tests/test_ssrf_guard.py (new), docs/plans/tasks/integrations.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** new test_ssrf_guard.py passes 9/9 (literal and non-canonical loopback, DNS-to-private, mixed answers, unresolvable, scheme/local-name rejects, redirect-to-private refused before fetch, redirect-to-public followed). Scoped check-all passes on the touched files, nesting gate included.
+- **Last session:** Maya, 2026-12-25 — landed with this commit; fix for the f370df51 finding from the daily review.
