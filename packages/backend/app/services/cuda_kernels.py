@@ -68,8 +68,9 @@ def waveform_peaks_cuda(
     """Compute a max-abs peak envelope from raw float32 PCM on the GPU.
 
     Uses PyTorch CUDA tensor operations (abs + max reduction per chunk).
-    Results are normalised to [-1, 1], matching the CPU path in
-    :mod:`app.services.ffmpeg_tools`.
+    Results are linear max-abs amplitudes; the caller applies the
+    silence threshold and ``-1..1`` normalisation, matching the CPU
+    path in :mod:`app.services.ffmpeg_tools`.
 
     Parameters
     ----------
@@ -83,9 +84,12 @@ def waveform_peaks_cuda(
     Returns
     -------
     tuple[list[float], int] | None
-        ``(peaks, count)`` where peaks are normalised to [-1, 1], or
-        ``None`` when GPU is unavailable or the file is too small to
-        benefit, and the caller should use CPU.
+        ``(peaks, count)`` where peaks are linear max-abs amplitudes
+        (same domain as the CPU path's raw peaks in
+        :mod:`app.services.ffmpeg_tools` -- the caller applies the
+        silence threshold and ``-1..1`` normalisation), or ``None``
+        when GPU is unavailable or the file is too small to benefit,
+        and the caller should use CPU.
     """
     _init_torch_cuda()
     if not _torch_cuda_ready:
@@ -132,12 +136,9 @@ def waveform_peaks_cuda(
         if peaks.numel() > max_points:
             peaks = peaks[:max_points]
 
-        # Normalise to [-1, 1], matching the CPU path in ffmpeg_tools.
-        global_peak = float(peaks.max().item()) if peaks.numel() else 0.0
-        if global_peak > 0.0:
-            peaks = (peaks / global_peak) * 2.0 - 1.0
-            peaks = torch.clamp(peaks, -1.0, 1.0)
-
+        # Return linear peaks. The caller thresholds and normalises to
+        # [-1, 1] exactly like the CPU path; normalising here would put
+        # the values in the wrong domain for that threshold.
         return peaks.cpu().tolist(), int(peaks.numel())
     except Exception as exc:  # pragma: no cover - runtime GPU failure
         logger.debug("PyTorch CUDA waveform peaks failed, CPU fallback: %s", exc)

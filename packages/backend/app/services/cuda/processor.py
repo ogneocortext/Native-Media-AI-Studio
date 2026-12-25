@@ -133,6 +133,72 @@ class CudaAudioAnalyzer:
             return self._analyze_cuda(audio)
         return self._analyze_cpu(audio)
 
+    # Feature names emitted by _spectral_features_cuda, in stack order.
+    # Keep in sync with the CPU path's result dict in _analyze_cpu.
+    _CUDA_FEATURES = (
+        "amplitude_envelope",
+        "rms_energy",
+        "spectral_centroid",
+        "spectral_rolloff",
+        "spectral_bandwidth",
+        "onset_envelope",
+        "spectral_flux",
+    )
+
+    def _spectral_features_cuda(
+        self,
+        magnitude: Any,
+        power: Any,
+        freqs: Any,
+    ) -> tuple[dict[str, list[float]], int]:
+        """Compute per-frame spectral features from GPU STFT tensors.
+
+        Shared by the torchaudio and manual-STFT CUDA paths so both emit
+        the identical feature set. ``magnitude`` is |STFT| and ``power``
+        is |STFT|^2, both shaped (freq_bins, n_frames) on ``_DEVICE``.
+
+        All features are stacked into one (n_features, n_frames) tensor
+        for a single device-to-host transfer. Returns the feature dict
+        (lists of floats) and the frame count.
+        """
+        import torch
+
+        # RMS energy per frame (amplitude envelope), min-max normalised.
+        # All-equal input yields 0/(0+eps) = 0, matching the old
+        # max()>0 branch without a CPU round-trip.
+        rms = torch.sqrt(torch.mean(power, dim=0))
+        rms_normalized = (rms - rms.min()) / (rms.max() - rms.min() + 1e-10)
+
+        # Spectral centroid: sum(f * mag) / sum(mag)
+        mag_sum = magnitude.sum(dim=0).clamp(min=1e-10)
+        centroid = (freqs.unsqueeze(1) * magnitude).sum(dim=0) / mag_sum
+
+        # Spectral rolloff: frequency below which 85% of energy lies
+        cum_energy = torch.cumsum(magnitude, dim=0)
+        total_energy = cum_energy[-1, :].clamp(min=1e-10)
+        rolloff_idx = torch.argmax((cum_energy >= 0.85 * total_energy).float(), dim=0)
+        rolloff = freqs[rolloff_idx]
+
+        # Spectral bandwidth: weighted std-dev of frequencies around centroid
+        deviation = freqs.unsqueeze(1) - centroid.unsqueeze(0)
+        bandwidth = torch.sqrt((deviation**2 * magnitude).sum(dim=0) / mag_sum)
+
+        # Onset envelope: frame-to-frame positive diff of log-magnitude
+        log_mag = torch.log(magnitude + 1e-10)
+        onset = torch.zeros_like(log_mag[0])
+        onset[1:] = torch.clamp(log_mag[:, 1:] - log_mag[:, :-1], min=0).sum(dim=0)
+
+        # Spectral flux: frame-to-frame positive diff of linear magnitude.
+        # Complements onset_envelope (log domain) with an energy-domain
+        # novelty measure -- brighter transients show up here first.
+        flux = torch.zeros_like(magnitude[0])
+        flux[1:] = torch.clamp(magnitude[:, 1:] - magnitude[:, :-1], min=0).sum(dim=0)
+
+        stacked = torch.stack([rms_normalized, rms, centroid, rolloff, bandwidth, onset, flux])
+        arr = stacked.cpu().numpy()
+        features = {name: arr[i].tolist() for i, name in enumerate(self._CUDA_FEATURES)}
+        return features, int(arr.shape[1])
+
     def _analyze_cuda(self, audio: np.ndarray | list[float]) -> dict[str, Any]:
         import torch
 
@@ -143,11 +209,6 @@ class CudaAudioAnalyzer:
 
         try:
             waveform = torch.as_tensor(np.asarray(audio, dtype=np.float32), device=_DEVICE)
-
-            # Cache frequency bins (window is created by torchaudio internally)
-            if self._freqs is None:
-                self._freqs = torch.fft.rfftfreq(self.n_fft, d=1.0 / self.sample_rate).to(_DEVICE)
-            freqs = self._freqs
 
             # Use torchaudio Spectrogram -- tested CUDA path, replaces manual torch.stft.
             # torchaudio 2.x builds the window via window_fn(win_length) with no
@@ -163,69 +224,25 @@ class CudaAudioAnalyzer:
                 center=True,
                 pad_mode="reflect",
             )(waveform)
+            # power=2.0 -> spectrogram is |STFT|^2; sqrt gives magnitude.
             magnitude = torch.sqrt(spectrogram.clamp(min=1e-10))
 
-            # RMS energy per frame (amplitude envelope)
-            rms = torch.sqrt(torch.mean(spectrogram, dim=0))
-            rms_np = rms.cpu().numpy()
-            if rms_np.max() > 0:
-                rms_normalized = (rms_np - rms_np.min()) / (rms_np.max() - rms_np.min() + 1e-10)
-            else:
-                rms_normalized = np.zeros_like(rms_np)
+            if self._freqs is None:
+                self._freqs = torch.fft.rfftfreq(self.n_fft, d=1.0 / self.sample_rate).to(_DEVICE)
 
-            # Spectral centroid: sum(f * mag) / sum(mag)
-            mag_sum = magnitude.sum(dim=0).clamp(min=1e-10)
-            centroid = (freqs.unsqueeze(1) * magnitude).sum(dim=0) / mag_sum
-            centroid_np = centroid.cpu().numpy()
-
-            # Spectral rolloff: frequency below which 85% of energy lies
-            cum_energy = torch.cumsum(magnitude, dim=0)
-            total_energy = cum_energy[-1, :].clamp(min=1e-10)
-            rolloff_threshold = 0.85 * total_energy
-            rolloff_idx = torch.argmax((cum_energy >= rolloff_threshold).float(), dim=0)
-            rolloff = freqs[rolloff_idx]
-            rolloff_np = rolloff.cpu().numpy()
-
-            # Spectral bandwidth: weighted std-dev of frequencies around centroid
-            deviation = freqs.unsqueeze(1) - centroid.unsqueeze(0)
-            bandwidth = torch.sqrt((deviation**2 * magnitude).sum(dim=0) / mag_sum)
-            bandwidth_np = bandwidth.cpu().numpy()
-
-            # Onset envelope: frame-to-frame difference of log-magnitude
-            log_mag = torch.log(magnitude + 1e-10)
-            onset = torch.zeros_like(log_mag[0])
-            onset[1:] = torch.clamp(log_mag[:, 1:] - log_mag[:, :-1], min=0).sum(dim=0)
-            onset_np = onset.cpu().numpy()
+            features, n_frames = self._spectral_features_cuda(magnitude, spectrogram, self._freqs)
 
             # Clean up GPU tensors to free memory
-            del (
-                waveform,
-                spectrogram,
-                magnitude,
-                rms,
-                mag_sum,
-                centroid,
-                cum_energy,
-                total_energy,
-                rolloff,
-                deviation,
-                bandwidth,
-                log_mag,
-                onset,
-            )
+            del waveform, spectrogram, magnitude
             torch.cuda.empty_cache()
 
             return {
-                "amplitude_envelope": rms_normalized.tolist(),
-                "rms_energy": rms_np.tolist(),
-                "spectral_centroid": centroid_np.tolist(),
-                "spectral_rolloff": rolloff_np.tolist(),
-                "spectral_bandwidth": bandwidth_np.tolist(),
-                "onset_envelope": onset_np.tolist(),
-                "n_frames": len(rms_np),
+                **features,
+                "n_frames": n_frames,
                 "duration_seconds": len(audio) / self.sample_rate,
                 "computed_on": "cuda",
             }
+
         except Exception as e:
             logger.warning(f"torchaudio CUDA analysis failed ({e}), falling back to manual STFT")
             return self._analyze_cuda_legacy(audio)
@@ -257,75 +274,21 @@ class CudaAudioAnalyzer:
             magnitude = stft.abs()
             power = magnitude.square()
 
-            # RMS energy per frame (amplitude envelope)
-            rms = torch.sqrt(torch.mean(power, dim=0))
-            rms_np = rms.cpu().numpy()
-            if rms_np.max() > 0:
-                rms_normalized = (rms_np - rms_np.min()) / (rms_np.max() - rms_np.min() + 1e-10)
-            else:
-                rms_normalized = np.zeros_like(rms_np)
-
-            # Frequency bins for spectral features (cached)
-            freqs = self._freqs
-
-            # Spectral centroid: sum(f * mag) / sum(mag)
-            mag_sum = magnitude.sum(dim=0).clamp(min=1e-10)
-            centroid = (freqs.unsqueeze(1) * magnitude).sum(dim=0) / mag_sum
-            centroid_np = centroid.cpu().numpy()
-
-            # Spectral rolloff: frequency below which 85% of energy lies
-            cum_energy = torch.cumsum(magnitude, dim=0)
-            total_energy = cum_energy[-1, :].clamp(min=1e-10)
-            rolloff_threshold = 0.85 * total_energy
-            # Convert bool to float for CUDA argmax compatibility
-            rolloff_idx = torch.argmax((cum_energy >= rolloff_threshold).float(), dim=0)
-            rolloff = freqs[rolloff_idx]
-            rolloff_np = rolloff.cpu().numpy()
-
-            # Spectral bandwidth: weighted std-dev of frequencies around centroid
-            deviation = freqs.unsqueeze(1) - centroid.unsqueeze(0)
-            bandwidth = torch.sqrt((deviation**2 * magnitude).sum(dim=0) / mag_sum)
-            bandwidth_np = bandwidth.cpu().numpy()
-
-            # Onset envelope: frame-to-frame difference of log-magnitude
-            log_mag = torch.log(magnitude + 1e-10)
-            onset = torch.zeros_like(log_mag[0])
-            onset[1:] = torch.clamp(log_mag[:, 1:] - log_mag[:, :-1], min=0).sum(dim=0)
-            onset_np = onset.cpu().numpy()
+            features, n_frames = self._spectral_features_cuda(magnitude, power, self._freqs)
 
             # Clean up GPU tensors to free memory
-            del (
-                waveform,
-                stft,
-                magnitude,
-                power,
-                rms,
-                mag_sum,
-                centroid,
-                cum_energy,
-                total_energy,
-                rolloff,
-                deviation,
-                bandwidth,
-                log_mag,
-                onset,
-            )
+            del waveform, stft, magnitude, power
             torch.cuda.empty_cache()
 
             return {
-                "amplitude_envelope": rms_normalized.tolist(),
-                "rms_energy": rms_np.tolist(),
-                "spectral_centroid": centroid_np.tolist(),
-                "spectral_rolloff": rolloff_np.tolist(),
-                "spectral_bandwidth": bandwidth_np.tolist(),
-                "onset_envelope": onset_np.tolist(),
-                "n_frames": len(rms_np),
+                **features,
+                "n_frames": n_frames,
                 "duration_seconds": len(audio) / self.sample_rate,
                 "computed_on": "cuda",
             }
         except Exception as e:
-            logger.error(f"CUDA analysis failed: {e}")
-            raise
+            logger.warning(f"CUDA legacy STFT failed ({e}), falling back to CPU")
+            return self._analyze_cpu(audio)
 
     def _analyze_cpu(self, audio: np.ndarray | list[float]) -> dict[str, Any]:
         """CPU fallback using librosa-style numpy ops."""
@@ -372,6 +335,11 @@ class CudaAudioAnalyzer:
         if len(centroid) > 1:
             onset[1:] = np.clip(np.diff(log_mag, axis=0), a_min=0, a_max=None).sum(axis=1)
 
+        # Spectral flux: frame-to-frame positive linear-magnitude difference.
+        flux = np.zeros(len(centroid), dtype=np.float64)
+        if stft.shape[0] > 1:
+            flux[1:] = np.clip(np.diff(stft, axis=0), a_min=0, a_max=None).sum(axis=1)
+
         return {
             "amplitude_envelope": rms_normalized.tolist(),
             "rms_energy": rms.tolist(),
@@ -379,6 +347,7 @@ class CudaAudioAnalyzer:
             "spectral_rolloff": rolloff.tolist(),
             "spectral_bandwidth": bandwidth.tolist(),
             "onset_envelope": onset.tolist(),
+            "spectral_flux": flux.tolist(),
             "n_frames": len(rms),
             "duration_seconds": len(y) / self.sample_rate,
             "computed_on": "cpu",
@@ -426,10 +395,15 @@ class CudaImageProcessor:
             import torch
 
             tensor = torch.as_tensor(image, device=_DEVICE, dtype=torch.float32)
-            # HWC -> CHW
-            if tensor.ndim == 3 and tensor.shape[2] in (1, 3, 4):
-                tensor = tensor.permute(2, 0, 1)
-            tensor = tensor.unsqueeze(0)  # add batch dim: (1, C, H, W)
+            if tensor.ndim == 2:
+                # Grayscale (H, W) -> (1, 1, H, W); a bare unsqueeze would
+                # give (1, H, W), which interpolate treats as a 1-D signal.
+                tensor = tensor[None, None]
+            else:
+                # HWC -> CHW
+                if tensor.shape[-1] in (1, 3, 4):
+                    tensor = tensor.permute(2, 0, 1)
+                tensor = tensor.unsqueeze(0)  # add batch dim: (1, C, H, W)
 
             if size is not None:
                 tensor = torch.nn.functional.interpolate(
@@ -465,7 +439,10 @@ class CudaImageProcessor:
             img = np.array(pil, dtype=np.float32) / 255.0
         if normalize == "neg_one":
             img = img * 2.0 - 1.0
-        if channel_first and img.ndim == 3:
+        if img.ndim == 2:
+            # Grayscale: match the GPU path's single-channel output.
+            img = img[None] if channel_first else img[..., None]
+        elif channel_first:
             img = np.transpose(img, (2, 0, 1))
         return img
 
