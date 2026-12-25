@@ -36,8 +36,8 @@ logger = logging.getLogger(__name__)
 # Configuration
 # ---------------------------------------------------------------------------
 
-# Directory for storing transcriptions (project root level, CWD-independent)
-TRANSCRIPT_DIR = PROJECT_ROOT / "transcriptions"
+# Directory for storing transcriptions (output/transcriptions/, CWD-independent)
+TRANSCRIPT_DIR = PROJECT_ROOT / "output" / "transcriptions"
 TRANSCRIPT_DIR.mkdir(parents=True, exist_ok=True)
 
 # Model size: "tiny", "base", "small", "medium", "large-v3", "large-v3-turbo"

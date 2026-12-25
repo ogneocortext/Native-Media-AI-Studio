@@ -123,6 +123,32 @@ for subdir in ["images", "video", "audio", "previews", "logs"]:
 storage_dir = PROJECT_ROOT / "storage"
 storage_dir.mkdir(parents=True, exist_ok=True)
 
+# Validate directory structure to prevent drift: logs, backups, transcriptions
+# and scratch artifacts each have one canonical location. Warn loudly if they
+# appear elsewhere so they can be consolidated before they accumulate.
+_misplaced: list[str] = []
+for misplaced_dir in [
+    PROJECT_ROOT / "logs",
+    PROJECT_ROOT / ".comfyui-backups",
+    PROJECT_ROOT / "transcriptions",
+    PROJECT_ROOT / "output" / "scratch",
+]:
+    if misplaced_dir.exists() and misplaced_dir.is_dir():
+        _misplaced.append(str(misplaced_dir.relative_to(PROJECT_ROOT)))
+
+if _misplaced:
+    structured_logger.warning(
+        "startup.misplaced_directories",
+        message="Misplaced directories found — consolidate to canonical paths to avoid drift",
+        dirs=_misplaced,
+        expected={
+            "logs": "output/logs/",
+            ".comfyui-backups": "storage/backups/comfyui/",
+            "transcriptions": "output/transcriptions/",
+            "output/scratch": "docs/scratch/",
+        },
+    )
+
 # Track when heavy jobs are running for adaptive health monitoring
 
 
