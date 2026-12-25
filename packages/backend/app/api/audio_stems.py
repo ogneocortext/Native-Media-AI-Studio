@@ -599,7 +599,7 @@ async def enhance_stems(body: EnhanceStemsRequest) -> EnhanceStemsResponse:
         sep = await separate_library_file(SeparateFileRequest(filename=filename, model=model))
         if not sep.success or not sep.stems:
             raise HTTPException(status_code=500, detail=sep.error or "Separation failed")
-        first = next(iter(sep.stems.values()))
+        first = next(iter(sep.stems_paths.values()))
         stems_dir = Path(first).parent
 
     if stems_dir is None or not stems_dir.exists():

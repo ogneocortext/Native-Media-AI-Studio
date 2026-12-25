@@ -313,7 +313,7 @@ def _actor_presence(presence: dict[str, Any], actor: str) -> str:
     return "away"
 
 
-# --- Scheira ----------------------------------------------------------------
+# --- Schema ----------------------------------------------------------------
 
 
 class RoomOp(BaseModel):
@@ -500,7 +500,9 @@ async def submit_op(op: RoomOp) -> dict[str, Any]:
 
         if op.op == "place":
             if op.objectId in objects:
-                raise HTTPException(status_code=422, detail=f"object '{op.objectId}' already exists")
+                raise HTTPException(
+                    status_code=422, detail=f"object '{op.objectId}' already exists"
+                )
             if len(objects) >= MAX_OBJECTS:
                 raise HTTPException(
                     status_code=422,
