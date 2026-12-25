@@ -4301,3 +4301,11 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** scripts/check-env-health.ps1, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
 - **Acceptance:** diff is exactly the two lines; scoped check-all passes on the touched files. No pwsh in the VM clone, so the script was not executed here; the fix is the literal removal of the null-assigning pipeline plus a pattern correction visible in the diff.
 - **Last session:** Maya, 2026-12-25 — gate result recorded in the commit message.
+
+### T-PLT-232 — Pre-commit hook: restore Playwright e2e to the commit gate
+- **Status:** done
+- **Goal:** the 2026-12-25 daily review of 99ca82aa found the husky pre-commit hook moved from `npm test` (Playwright e2e) to `pnpm test:unit` (vitest only), silently dropping e2e from the commit gate; the commit subject ("pnpm test") did not disclose the trade-off.
+- **What changed:** packages/frontend/.husky/pre-commit now runs `pnpm test:all`, the package's existing script for `vitest run && playwright test` — unit tests stay in the gate and e2e is back in it. The `prepare` hooksPath change from the same commit is left as is; it was not part of the finding.
+- **Files:** packages/frontend/.husky/pre-commit, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** hook content is the single line `pnpm test:all`; `test:all` exists in packages/frontend/package.json with the claimed expansion. Scoped check-all passes on the touched files. The hook itself was not executed here (a full e2e run is the rig's job, not the VM clone's).
+- **Last session:** Maya, 2026-12-25 — gate result recorded in the commit message.
