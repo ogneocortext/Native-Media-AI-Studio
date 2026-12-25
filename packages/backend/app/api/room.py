@@ -385,25 +385,9 @@ async def get_state() -> dict[str, Any]:
 
 
 @router.post("/op")
-def _apply_place_op(op: RoomOp, objects: dict) -> tuple[Any, Any, dict | None]:
-    """Apply a 'place' op. Returns (prev_value, apply_value, new_obj)."""
-    if op.objectId in objects:
-        raise HTTPException(status_code=422, detail=f"object '{op.objectId}' already exists")
-    if len(objects) >= MAX_OBJECTS:
-        raise HTTPException(
-            status_code=422,
-            detail=f"room is full: maxObjects={MAX_OBJECTS}",
-        )
-    record = dict(op.value) if isinstance(op.value, dict) else {}
-    kind = record.get("kind")
-    position = _normalize_position(record.get("position"))
-    if not isinstance(kind, str) or not kind:
-        raise HTTPException(status_code=422, detail="place requires value.kind")
-    if position is None:
-        raise HTTPException(status_code=422, detail="place requires value.position [x,y,z]")
-    record["position"] = position
-    new_obj = {"id": op.objectId, **record}
-    return None, record, new_obj
+async def submit_op_route(op: RoomOp) -> dict[str, Any]:
+    """Apply one room op under optimistic check-and-set."""
+    return await submit_op(op)
 
 
 def _apply_remove_op(op: RoomOp, objects: dict) -> tuple[Any, Any]:
@@ -515,9 +499,25 @@ async def submit_op(op: RoomOp) -> dict[str, Any]:
         prev_value: Any = None
 
         if op.op == "place":
-            prev_value, apply_value, new_obj = _apply_place_op(op, objects)
-            if new_obj is not None:
-                objects[op.objectId] = new_obj
+            if op.objectId in objects:
+                raise HTTPException(status_code=422, detail=f"object '{op.objectId}' already exists")
+            if len(objects) >= MAX_OBJECTS:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"room is full: maxObjects={MAX_OBJECTS}",
+                )
+            record = dict(op.value) if isinstance(op.value, dict) else {}
+            kind = record.get("kind")
+            position = _normalize_position(record.get("position"))
+            if not isinstance(kind, str) or not kind:
+                raise HTTPException(status_code=422, detail="place requires value.kind")
+            if position is None:
+                raise HTTPException(status_code=422, detail="place requires value.position [x,y,z]")
+            record["position"] = position
+            prev_value = None
+            apply_value = record
+            new_obj = {"id": op.objectId, **record}
+            objects[op.objectId] = new_obj
         elif op.op == "remove":
             prev_value, apply_value = _apply_remove_op(op, objects)
         elif op.op == "move":

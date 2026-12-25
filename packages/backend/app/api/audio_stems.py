@@ -35,7 +35,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from ..core.nsfw import hidden_paths
+from ..core import nsfw
 from ..services import source_separation
 from ..services.source_separation import SEPARATION_DIR, find_stem_dir, source_separator
 
@@ -212,7 +212,7 @@ async def get_stems_status() -> dict:
     if not AUDIO_DIR.exists():
         return {"tracks": tracks}
     try:
-        hidden = hidden_paths()
+        hidden = nsfw.hidden_paths()
         for f in sorted(AUDIO_DIR.rglob("*"), key=lambda x: x.stat().st_mtime, reverse=True):
             if (
                 f.is_file()

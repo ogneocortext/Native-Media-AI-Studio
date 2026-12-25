@@ -390,7 +390,7 @@ class TestEmbeddingSetup:
 
         embeddings: dict[str, dict[str, list[float]]] = {}
 
-        async def fake_raw(model, text, timeout=30):
+        async def fake_raw(model, text, timeout=30, dimensions=None):
             model_map = embeddings.setdefault(model, {})
             if text not in model_map:
                 model_map[text] = [0.1, 0.2, 0.3]
