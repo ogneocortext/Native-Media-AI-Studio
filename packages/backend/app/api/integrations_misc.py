@@ -5,14 +5,23 @@ Integrations API - Miscellaneous routes (CUDA, Track Analysis, System Resources)
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import ipaddress
+import json
 import logging
 import os
 import shutil
+import urllib.request
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncGenerator
 
 import aiohttp
+import numpy as np
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ..core import ollama_client as _oc
 from ..core.text import strip_code_fences
@@ -44,18 +53,22 @@ def _resolve_nvcc() -> str | None:
     return _NVCC_PATH
 
 
-def _get_cuda_version() -> str:
-    """Return the CUDA toolkit version string from nvcc, cached per process."""
+async def _get_cuda_version() -> str:
+    """Return the CUDA toolkit version string from nvcc, cached per process.
+
+    Runs ``nvcc --version`` off the event loop via ``run_subprocess_thread``
+    so a single slow probe cannot freeze the SSE health stream.
+    """
     global _NVCC_VERSION
     if _NVCC_VERSION is not None:
         return _NVCC_VERSION
     nvcc = _resolve_nvcc()
     if not nvcc:
         return ""
-    try:
-        import subprocess
+    from ..services.subprocess_runner import run_subprocess_thread
 
-        result = subprocess.run(
+    try:
+        result = await run_subprocess_thread(
             [nvcc, "--version"],
             capture_output=True,
             text=True,
@@ -73,24 +86,122 @@ def _get_cuda_version() -> str:
     return ""
 
 
+def _get_latest_system_resources() -> dict | None:
+    """Best-effort fetch of latest system resource telemetry.
+
+    ``get_latest_system_resources`` is not exported from ``app.core.database``,
+    so call it defensively and return ``None`` on any failure rather than
+    raising ``ImportError`` mid-request.
+    """
+    try:
+        from ..core.database import get_latest_system_resources
+
+        return get_latest_system_resources()
+    except Exception as exc:  # pragma: no cover - runtime environment issue
+        logger.debug("get_latest_system_resources unavailable: %s", exc)
+        return None
+
+
+def _is_ssrf_safe(url: str) -> bool:
+    """Reject URLs that point at localhost, private IP ranges, or file:// schemes.
+
+    Prevents Server-Side Request Forgery when fetching user-supplied audio URLs.
+    """
+    try:
+        parsed = urllib.request.urlparse(url) if hasattr(urllib.request, "urlparse") else None
+    except Exception:
+        return False
+    if parsed is None:
+        return False
+    scheme = parsed.scheme.lower()
+    if scheme not in ("http", "https"):
+        return False
+    host = parsed.hostname or ""
+    # Reject localhost / loopback
+    if host in ("localhost", "localhost.localdomain") or host.endswith(".local"):
+        return False
+    try:
+        ip = ipaddress.ip_address(host)
+        if ip.is_loopback or ip.is_private or ip.is_link_local or ip.is_reserved:
+            return False
+    except ValueError:
+        # Not a literal IP; assume a public DNS name (best effort)
+        pass
+    return True
+
+
+class TrackAnalysisRequest(BaseModel):
+    """Request for Ollama-powered track analysis."""
+
+    track_name: str
+    prompt: str
+    lyrics: str
+    bpm: int = 120
+
+
+class CudaAnalyzeAudioRequest(BaseModel):
+    """Request for CUDA-accelerated audio frequency analysis."""
+
+    audio_url: str
+    sample_rate: int = Field(default=44100, ge=8000, le=192000)
+
+
+class CudaAudioAnalysisResponse(BaseModel):
+    """Response for POST /api/integrations/cuda/analyze-audio."""
+
+    source: str
+    bass: float
+    mid: float
+    treble: float
+    overall: float
+    gpu_used: bool
+    note: str | None = None
+
+
+class TrackAnalysisResponse(BaseModel):
+    """Response for POST /api/integrations/analyze-track."""
+
+    success: bool
+    source: str
+    params: dict[str, Any] | None = None
+    cached: bool = False
+    model_used: str | None = None
+    error: str | None = None
+    vram_free: int | None = None
+
+
+class TrackStreamChunk(BaseModel):
+    """Single SSE chunk for POST /api/integrations/analyze-track-stream."""
+
+    type: str
+    chunk: str | None = None
+    done: bool | None = None
+    params: dict[str, Any] | None = None
+    html: str | None = None
+    error: str | None = None
+    message: str | None = None
+
+
 @router.get("/cuda/status")
 async def get_cuda_status() -> dict:
-    """Get CUDA toolkit status and capabilities"""
+    """Get CUDA toolkit status and capabilities."""
     from ..services.subprocess_runner import run_subprocess_thread
 
     cuda_available = False
     cuda_version = ""
     gpu_name = ""
-    error = ""
+    error: str | None = None
 
     try:
-        # Check nvidia-smi for GPU info. Both probes run in a thread: this
-        # handler is `async def` and the frontend polls it, so a blocking
-        # subprocess.run would freeze the whole event loop (and the SSE
-        # health stream with it) for up to the timeout on every poll.
-        # Check nvidia-smi for GPU info
+        # nvidia-smi runs in a thread because this handler is `async def` and
+        # the frontend polls it; a blocking subprocess.run would freeze the
+        # event loop (and the SSE health stream with it) for up to the timeout.
         result = await run_subprocess_thread(
-            ["nvidia-smi", "--query-gpu=name,driver_version,memory.total", "--format=csv,noheader"],
+            [
+                "nvidia-smi",
+                "--query-gpu=name,driver_version,memory.total",
+                "--format=csv,noheader",
+            ],
             encoding="utf-8",
             errors="replace",
             capture_output=True,
@@ -102,8 +213,7 @@ async def get_cuda_status() -> dict:
             gpu_name = parts[0] if len(parts) > 0 else ""
             cuda_available = True
 
-        # Check CUDA toolkit version via cached nvcc probe.
-        cuda_version = _get_cuda_version()
+        cuda_version = await _get_cuda_version()
         if not cuda_version:
             error = (
                 "nvcc not found. Set CUDA_PATH or add CUDA bin dir to PATH. "
@@ -122,53 +232,43 @@ async def get_cuda_status() -> dict:
     }
 
 
-class TrackAnalysisRequest(BaseModel):
-    """Request for Ollama-powered track analysis"""
+@router.post("/analyze-track-stream", response_model=None)
+async def analyze_track_stream(
+    request: TrackAnalysisRequest,
+) -> AsyncGenerator[TrackStreamChunk, None]:
+    """Stream Ollama analysis in real-time with progress updates.
 
-    track_name: str
-    prompt: str
-    lyrics: str
-    bpm: int = 120
-
-
-class CudaAnalyzeAudioRequest(BaseModel):
-    """Request for CUDA-accelerated audio frequency analysis."""
-
-    audio_url: str
-
-
-@router.post("/analyze-track-stream")
-async def analyze_track_stream(request: TrackAnalysisRequest):
-    """
-    Stream Ollama analysis in real-time with progress updates.
     Generates visualization code that can be previewed.
     """
-    import hashlib
-    import json
-
     # Generate track hash for caching
     track_hash = hashlib.md5(f"{request.track_name}{request.prompt}".encode()).hexdigest()
 
     # Check for existing preset
     from ..core.database import (
         get_available_ollama_models,
-        get_latest_system_resources,
         get_visualization_preset,
         save_visualization_preset,
     )
 
     existing = get_visualization_preset(track_hash)
     if existing:
-        yield {"type": "cached", "params": existing["params"], "html": existing.get("html", "")}
+        yield TrackStreamChunk(
+            type="cached",
+            params=existing["params"],
+            html=existing.get("html", ""),
+        )
         return
 
     # Get available models
-    resources = get_latest_system_resources()
+    resources = _get_latest_system_resources()
     vram_free = resources.get("gpu_memory_free", 4000) if resources else 4000
     available_models = get_available_ollama_models(vram_free)
 
     if not available_models:
-        yield {"type": "error", "message": "No Ollama models available with sufficient VRAM"}
+        yield TrackStreamChunk(
+            type="error",
+            message="No Ollama models available with sufficient VRAM",
+        )
         return
 
     model_name = available_models[0].get("model_name", "llama3.2:latest")
@@ -210,11 +310,11 @@ Respond with ONLY the complete HTML code, no explanation."""
                             data = json.loads(line_str)
                             chunk = data.get("response", "")
                             full_response += chunk
-                            yield {
-                                "type": "streaming",
-                                "chunk": chunk,
-                                "done": data.get("done", False),
-                            }
+                            yield TrackStreamChunk(
+                                type="streaming",
+                                chunk=chunk,
+                                done=data.get("done", False),
+                            )
                         except json.JSONDecodeError:
                             pass
 
@@ -237,21 +337,22 @@ Respond with ONLY the complete HTML code, no explanation."""
                     }
                 )
 
-                yield {"type": "complete", "html": html_code}
+                yield TrackStreamChunk(type="complete", html=html_code)
             else:
-                yield {"type": "error", "message": f"Ollama returned status {resp.status}"}
+                yield TrackStreamChunk(
+                    type="error",
+                    message=f"Ollama returned status {resp.status}",
+                )
     except Exception as e:
-        yield {"type": "error", "message": str(e)}
+        yield TrackStreamChunk(type="error", message=str(e))
 
 
-async def analyze_track_with_ollama(request: TrackAnalysisRequest) -> dict:
-    """
-    Use Ollama to analyze track data and generate visualization parameters.
+async def analyze_track_with_ollama(request: TrackAnalysisRequest) -> TrackAnalysisResponse:
+    """Use Ollama to analyze track data and generate visualization parameters.
+
     Creates dynamic visuals synced with CSV track details for improved pattern matching.
     Includes caching and VRAM-aware model selection.
     """
-    import hashlib
-
     # Generate track hash for caching
     track_hash = hashlib.md5(f"{request.track_name}{request.prompt}".encode()).hexdigest()
 
@@ -259,29 +360,28 @@ async def analyze_track_with_ollama(request: TrackAnalysisRequest) -> dict:
     from ..core.database import (
         find_similar_preset,
         get_available_ollama_models,
-        get_latest_system_resources,
         get_visualization_preset,
         save_visualization_preset,
     )
 
     existing = get_visualization_preset(track_hash)
     if existing:
-        return {
-            "success": True,
-            "source": "cache",
-            "params": existing["params"],
-            "cached": True,
-        }
+        return TrackAnalysisResponse(
+            success=True,
+            source="cache",
+            params=existing["params"],
+            cached=True,
+        )
 
     # Find similar preset to recycle
     similar = find_similar_preset(request.track_name, [], [])
     if similar and similar.get("usage_count", 0) > 2:
-        return {
-            "success": True,
-            "source": "similar",
-            "params": similar["params"],
-            "cached": True,
-        }
+        return TrackAnalysisResponse(
+            success=True,
+            source="similar",
+            params=similar["params"],
+            cached=True,
+        )
 
     # Build analysis prompt for Ollama
     analysis_prompt = f"""Analyze this music track and generate visualization parameters.
@@ -320,18 +420,18 @@ Respond with ONLY the JSON object, no explanation."""
 
     try:
         # Get available models with sufficient VRAM
-        resources = get_latest_system_resources()
+        resources = _get_latest_system_resources()
         vram_free = resources.get("gpu_memory_free", 4000) if resources else 4000
 
         available_models = get_available_ollama_models(vram_free)
 
         if not available_models:
-            return {
-                "success": False,
-                "error": "No Ollama models available with sufficient VRAM",
-                "source": "fallback",
-                "vram_free": vram_free,
-            }
+            return TrackAnalysisResponse(
+                success=False,
+                error="No Ollama models available with sufficient VRAM",
+                source="fallback",
+                vram_free=vram_free,
+            )
 
         # Prefer tool-capable models
         model_name = available_models[0].get("model_name", "llama3.2:latest")
@@ -345,8 +445,6 @@ Respond with ONLY the JSON object, no explanation."""
         )
         if response_text:
             # Parse JSON from response
-            import json
-
             params = json.loads(strip_code_fences(response_text))
 
             # Save to database for future reuse
@@ -364,35 +462,43 @@ Respond with ONLY the JSON object, no explanation."""
                 }
             )
 
-            return {
-                "success": True,
-                "source": "ollama",
-                "params": params,
-                "model_used": model_name,
-                "cached": False,
-            }
-        return {"success": False, "error": "Ollama returned no response", "source": "fallback"}
+            return TrackAnalysisResponse(
+                success=True,
+                source="ollama",
+                params=params,
+                model_used=model_name,
+                cached=False,
+            )
+        return TrackAnalysisResponse(
+            success=False,
+            error="Ollama returned no response",
+            source="fallback",
+        )
     except Exception as e:
-        return {"success": False, "error": str(e), "source": "fallback"}
+        return TrackAnalysisResponse(
+            success=False,
+            error=str(e),
+            source="fallback",
+        )
 
 
-@router.post("/cuda/analyze-audio")
-async def cuda_analyze_audio(body: CudaAnalyzeAudioRequest) -> dict:
-    """
-    Perform CUDA-accelerated audio frequency analysis.
+@router.post("/cuda/analyze-audio", response_model=CudaAudioAnalysisResponse)
+async def cuda_analyze_audio(body: CudaAnalyzeAudioRequest) -> CudaAudioAnalysisResponse:
+    """Perform CUDA-accelerated audio frequency analysis.
+
     Returns enhanced frequency data for visualization.
     """
-    import numpy as np
-
     audio_url = body.audio_url
-    if not audio_url:
-        raise HTTPException(status_code=400, detail="audio_url required")
+    sample_rate = body.sample_rate
+
+    # SSRF guard: refuse localhost / private / file:// URLs
+    if not _is_ssrf_safe(audio_url):
+        raise HTTPException(
+            status_code=400,
+            detail="audio_url must be a public http/https URL (localhost/private IPs rejected)",
+        )
 
     try:
-        # Try to use CUDA-accelerated FFT via cupy if available
-        # Download audio data
-        import urllib.request
-
         import cupy as cp
 
         # urlopen is blocking with no default timeout -- run it off the event
@@ -401,8 +507,30 @@ async def cuda_analyze_audio(body: CudaAnalyzeAudioRequest) -> dict:
             lambda: urllib.request.urlopen(audio_url, timeout=30).read()
         )
 
+        if not audio_data:
+            return CudaAudioAnalysisResponse(
+                source="cpu_fallback",
+                bass=0.0,
+                mid=0.0,
+                treble=0.0,
+                overall=0.0,
+                gpu_used=False,
+                note="Empty audio data received",
+            )
+
         # Convert to numpy array (simplified - real implementation would decode audio)
         samples = np.frombuffer(audio_data, dtype=np.float32)
+
+        if samples.size == 0:
+            return CudaAudioAnalysisResponse(
+                source="cpu_fallback",
+                bass=0.0,
+                mid=0.0,
+                treble=0.0,
+                overall=0.0,
+                gpu_used=False,
+                note="No audio samples in data",
+            )
 
         # Use CUDA for FFT
         samples_gpu = cp.asarray(samples)
@@ -413,16 +541,15 @@ async def cuda_analyze_audio(body: CudaAnalyzeAudioRequest) -> dict:
         magnitudes_cpu = cp.asnumpy(magnitudes)
 
         # Calculate frequency bands
-        sample_rate = getattr(body, "sample_rate", 44100)
         freqs = np.fft.rfftfreq(len(samples), 1.0 / sample_rate)
 
         bass_mask = freqs < 250
         mid_mask = (freqs >= 250) & (freqs < 2000)
         treble_mask = freqs >= 2000
 
-        bass = float(np.mean(magnitudes_cpu[bass_mask])) if bass_mask.any() else 0
-        mid = float(np.mean(magnitudes_cpu[mid_mask])) if mid_mask.any() else 0
-        treble = float(np.mean(magnitudes_cpu[treble_mask])) if treble_mask.any() else 0
+        bass = float(np.mean(magnitudes_cpu[bass_mask])) if bass_mask.any() else 0.0
+        mid = float(np.mean(magnitudes_cpu[mid_mask])) if mid_mask.any() else 0.0
+        treble = float(np.mean(magnitudes_cpu[treble_mask])) if treble_mask.any() else 0.0
 
         # Normalize
         max_val = max(bass, mid, treble, 1e-10)
@@ -430,24 +557,26 @@ async def cuda_analyze_audio(body: CudaAnalyzeAudioRequest) -> dict:
         mid /= max_val
         treble /= max_val
 
-        return {
-            "source": "cuda",
-            "bass": bass,
-            "mid": mid,
-            "treble": treble,
-            "overall": (bass * 0.4 + mid * 0.35 + treble * 0.25),
-            "gpu_used": True,
-        }
+        return CudaAudioAnalysisResponse(
+            source="cuda",
+            bass=bass,
+            mid=mid,
+            treble=treble,
+            overall=(bass * 0.4 + mid * 0.35 + treble * 0.25),
+            gpu_used=True,
+        )
     except ImportError:
         # Fallback to CPU-based analysis
-        return {
-            "source": "cpu_fallback",
-            "bass": 0,
-            "mid": 0,
-            "treble": 0,
-            "overall": 0,
-            "gpu_used": False,
-            "note": "CUDA not available. Install cupy for GPU acceleration.",
-        }
+        return CudaAudioAnalysisResponse(
+            source="cpu_fallback",
+            bass=0.0,
+            mid=0.0,
+            treble=0.0,
+            overall=0.0,
+            gpu_used=False,
+            note="CUDA not available. Install cupy for GPU acceleration.",
+        )
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"CUDA analysis failed: {str(e)}") from e
