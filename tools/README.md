@@ -121,11 +121,11 @@ MCP server for ComfyUI, enabling natural language control of ComfyUI workflows.
 ### Setup
 
 Per D54, pin the version and run offline. The configured package version is
-`0.52.206` (see `../opencode.json`):
+`1.2.6` (see `../opencode.json`):
 
 ```powershell
-pnpm.cmd add -D comfyui-mcp@0.52.206
-npx.cmd --no --offline comfyui-mcp@0.52.206 --comfyui-url http://127.0.0.1:8188 --force-remote
+pnpm.cmd add -D comfyui-mcp@1.2.6
+npx.cmd --no --offline comfyui-mcp@1.2.6 --comfyui-url http://127.0.0.1:8188 --force-remote
 ```
 
 ComfyUI must be running on port 8188.
