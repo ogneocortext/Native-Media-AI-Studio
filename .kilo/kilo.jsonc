@@ -80,20 +80,20 @@
         "npx",
         "--no",
         "--offline",
-        "comfyui-mcp@0.52.206",
+        "comfyui-mcp@1.2.6",
         "--comfyui-url",
         "http://localhost:8188",
         "--force-remote"
       ],
       "enabled": true,
       "timeout": 300000,
-      "security_note": "Version-pinned MCP server. comfyui-mcp@1.0.0 does not exist; pinned to latest 0.52.206. Pre-install with 'pnpm add -D comfyui-mcp@0.52.206' then run offline. See docs/knowledge-library/technical/npx-best-practices-2026.md."
+      "security_note": "Version-pinned MCP server. comfyui-mcp@1.2.6 installed via npm. Pre-install with 'pnpm add -D comfyui-mcp@1.2.6' then run offline. See docs/knowledge-library/technical/npx-best-practices-2026.md."
     },
     "blender": {
       "type": "local",
       "command": [
         "uvx",
-        "mcp-for-blender@2.5.0"
+        "mcp-for-blender@2.7.0"
       ],
       "environment": {
         "BLENDER_EXECUTABLE": "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe",
@@ -101,14 +101,14 @@
       },
       "enabled": true,
       "timeout": 300000,
-      "security_note": "Version-pinned MCP server (mcp-for-blender@2.5.0). Official PyPI package GPL-3.0-or-later (>=2.4.0; <=2.3.4 was MIT). DISABLE_TELEMETRY=1 disables telemetry. GPU guard protects ComfyUI VRAM sharing. 2.4+ tool surface: look/generate_3d/search_assets+import_asset/get_guide — see docs/knowledge-library/platform/blender-mcp.md."
+      "security_note": "Version-pinned MCP server (mcp-for-blender@2.7.0). Official PyPI package GPL-3.0-or-later (>=2.4.0; <=2.3.4 was MIT). DISABLE_TELEMETRY=1 disables telemetry. GPU guard protects ComfyUI VRAM sharing. 2.4+ tool surface: look/generate_3d/search_assets+import_asset/get_guide — see docs/knowledge-library/platform/blender-mcp.md."
     },
     "playwright": {
       "type": "remote",
       "url": "http://localhost:8931/mcp",
       "enabled": true,
       "timeout": 300000,
-      "security_note": "Playwright MCP server running standalone via HTTP transport. Start with: npx @playwright/mcp@latest --port 8931 --allowed-hosts '*' --env PLAYWRIGHT_MCP_PING_TIMEOUT_MS=300000. Version-pinned to @playwright/mcp@0.0.83. Pre-install with 'pnpm add -D @playwright/mcp@0.0.83' then run offline. See docs/knowledge-library/technical/npx-best-practices-2026.md."
+      "security_note": "Playwright MCP server running standalone via HTTP transport. Start with: npx @playwright/mcp@0.0.88 --port 8931 --allowed-hosts '*' --env PLAYWRIGHT_MCP_PING_TIMEOUT_MS=300000. Version-pinned to @playwright/mcp@0.0.88. Pre-install with 'pnpm add -D @playwright/mcp@0.0.88' then run offline. See docs/knowledge-library/technical/npx-best-practices-2026.md."
     },
     "go-studio": {
       "type": "remote",
