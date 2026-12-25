@@ -4293,3 +4293,11 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/frontend/scripts/clean.js, packages/frontend/scripts/clean-all.js, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
 - **Acceptance:** both scripts executed in a sandbox tree with node: each removed exactly its listed directories (dist, node_modules/.vite, playwright-report, test-results; clean-all also .turbo) with no error. Scoped check-all passes on the touched files.
 - **Last session:** Maya, 2026-12-25 — gate and execution results recorded in the commit message.
+
+### T-PLT-231 — check-env-health.ps1: Tailscale serve check false-WARN fix
+- **Status:** done
+- **Goal:** the 2026-12-25 daily review of ef9cf444 found the serve-status timeout mechanism it added cannot work: `$job = Start-Job -ScriptBlock {...} | Out-Null` assigns $null to $job, so Wait-Job/Receive-Job operate on nothing and the check false-WARNs on both ports. The same hunk's serve-line match pattern put a literal backslash before the interpolated port (`":\$port\s*->"`), so the regex could never match a real serve line either.
+- **What changed:** in ./scripts/check-env-health.ps1, dropped the `| Out-Null` from the Start-Job assignment so $job holds the job object, and corrected the match pattern to `":$port\s*->"` so it matches the documented `tcp <addr>:<port> -> localhost:<port>` lines.
+- **Files:** scripts/check-env-health.ps1, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** diff is exactly the two lines; scoped check-all passes on the touched files. No pwsh in the VM clone, so the script was not executed here; the fix is the literal removal of the null-assigning pipeline plus a pattern correction visible in the diff.
+- **Last session:** Maya, 2026-12-25 — gate result recorded in the commit message.

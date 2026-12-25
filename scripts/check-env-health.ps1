@@ -214,7 +214,7 @@ if (-not $tsSvc) {
         # enforce the timeout without external tools.
         $job = Start-Job -ScriptBlock {
             & tailscale serve status 2>&1
-        } | Out-Null
+        }
         $job | Wait-Job -Timeout 10 | Out-Null
         if ($job.State -eq 'Completed') {
             $serve = $job | Receive-Job | Out-String
@@ -233,7 +233,7 @@ if (-not $tsSvc) {
                 # Match on ":$port ->" so a different address family or an
                 # unexpected bind format still counts as long as the port
                 # is being served.
-                if ($line -match ":\$port\s*->") {
+                if ($line -match ":$port\s*->") {
                     $found = $true
                     break
                 }
