@@ -6,6 +6,9 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
+import shutil
+from pathlib import Path
 
 import aiohttp
 from fastapi import APIRouter, HTTPException
@@ -19,6 +22,55 @@ logger = logging.getLogger(__name__)
 
 # Router without prefix - included by main integrations.py with prefix "/api/integrations"
 router = APIRouter(tags=["Integrations-Misc"])
+
+# Module-level cache for nvcc version. CUDA toolkit version never changes
+# during a server lifetime, so resolve once and reuse.
+_NVCC_PATH: str | None = None
+_NVCC_VERSION: str | None = None
+
+
+def _resolve_nvcc() -> str | None:
+    """Resolve the nvcc executable, preferring CUDA_PATH then PATH."""
+    global _NVCC_PATH
+    if _NVCC_PATH is not None:
+        return _NVCC_PATH
+    cuda_path = os.environ.get("CUDA_PATH")
+    if cuda_path:
+        nvcc = Path(cuda_path) / "bin" / "nvcc.exe"
+        if nvcc.exists():
+            _NVCC_PATH = str(nvcc)
+            return _NVCC_PATH
+    _NVCC_PATH = shutil.which("nvcc")
+    return _NVCC_PATH
+
+
+def _get_cuda_version() -> str:
+    """Return the CUDA toolkit version string from nvcc, cached per process."""
+    global _NVCC_VERSION
+    if _NVCC_VERSION is not None:
+        return _NVCC_VERSION
+    nvcc = _resolve_nvcc()
+    if not nvcc:
+        return ""
+    try:
+        import subprocess
+
+        result = subprocess.run(
+            [nvcc, "--version"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=10,
+        )
+        if result.returncode == 0:
+            for line in result.stdout.split("\n"):
+                if "release" in line.lower():
+                    _NVCC_VERSION = line.strip()
+                    return _NVCC_VERSION
+    except Exception as exc:  # pragma: no cover - runtime environment issue
+        logger.debug("nvcc version probe failed: %s", exc)
+    return ""
 
 
 @router.get("/cuda/status")
@@ -50,20 +102,13 @@ async def get_cuda_status() -> dict:
             gpu_name = parts[0] if len(parts) > 0 else ""
             cuda_available = True
 
-        # Check CUDA toolkit version
-        result = await run_subprocess_thread(
-            ["nvcc", "--version"],
-            encoding="utf-8",
-            errors="replace",
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
-        if result.returncode == 0:
-            for line in result.stdout.split("\n"):
-                if "release" in line.lower():
-                    cuda_version = line.strip()
-                    break
+        # Check CUDA toolkit version via cached nvcc probe.
+        cuda_version = _get_cuda_version()
+        if not cuda_version:
+            error = (
+                "nvcc not found. Set CUDA_PATH or add CUDA bin dir to PATH. "
+                "Install from https://developer.nvidia.com/cuda-downloads"
+            )
     except FileNotFoundError:
         error = "CUDA toolkit not found. Install from https://developer.nvidia.com/cuda-downloads"
     except Exception as e:
