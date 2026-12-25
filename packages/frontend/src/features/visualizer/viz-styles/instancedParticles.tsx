@@ -80,10 +80,6 @@ export function InstancedParticles({
   const meshRef = useRef<THREE.Mesh>(null);
   const stemEnergyRef = useRef({ vocals: 0, drums: 0, bass: 0, other: 0 });
 
-  // TODO: isWebGPU branch for TSL streak material (currently GLSL transpiles to WGSL)
-  // const { gl } = useThree();
-  // const isWebGPU = (gl as any)?.isWebGPURenderer === true;
-
   const state = useMemo<ParticleState>(() => {
     // Seeded PRNG (not Math.random): a remount must reproduce the same field —
     // export/screenshot determinism and snapshot tests depend on it. The same

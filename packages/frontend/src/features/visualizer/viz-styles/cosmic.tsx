@@ -34,7 +34,6 @@ export function OrbitalParticles({
   const sectionHslRef = useRef({ h: 0, s: 0, l: 0 });
   const tintRef = useRef(new THREE.Color("#ffffff"));
 
-  // TODO: add isWebGPU detection when TSL particle material is wired in
   useFrame((_s, delta) => {
     const { bass } = audioData.current;
     const features = getTrackFeatures();
@@ -168,7 +167,6 @@ export function EnergyWaves({
   const sectionHslRef = useRef({ h: 0, s: 0, l: 0 });
   const tintRef = useRef(new THREE.Color("#ffffff"));
 
-  // TODO: add isWebGPU detection when TSL material path is needed
   useFrame((_s, delta) => {
     const { bass, peak, beat, energy } = audioData.current;
     const dt60 = Math.min(delta, 0.1) * 60;
