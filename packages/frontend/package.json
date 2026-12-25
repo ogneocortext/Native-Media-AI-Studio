@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "dev:stable": "set NODE_OPTIONS=--max-old-space-size=4096 && vite",
+    "dev:stable": "$env:NODE_OPTIONS='--max-old-space-size=4096'; vite",
     "dev:clean": "node scripts/start-dev-server.ts --clean",
     "dev:force": "node scripts/start-dev-server.ts --force-reoptimize",
     "dev:full-reset": "node scripts/start-dev-server.ts --clean --force-reoptimize",
@@ -33,8 +33,8 @@
     "test:all": "vitest run && playwright test",
     "test:headed": "playwright test --headed",
     "test:debug": "playwright test --debug",
-    "clean": "node -e \"const fs=require('fs');['dist','node_modules/.vite','playwright-report','test-results'].forEach(d=>{try{fs.rmSync(d,{recursive:true,force:true})}catch(e){}})\"",
-    "clean:all": "node -e \"const fs=require('fs');['dist','node_modules/.vite','.turbo','playwright-report','test-results'].forEach(d=>{try{fs.rmSync(d,{recursive:true,force:true})}catch(e){}})\"",
+    "clean": "node scripts/clean.js",
+    "clean:all": "node scripts/clean-all.js",
     "prepare": "git config core.hooksPath ../packages/frontend/.husky"
   },
   "dependencies": {
