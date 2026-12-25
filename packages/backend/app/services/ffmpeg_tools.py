@@ -26,6 +26,61 @@ from .cuda_kernels import waveform_peaks_cuda
 
 logger = logging.getLogger(__name__)
 
+# In-memory cache for waveform results. Keyed by file identity + decode
+# parameters; value is the result dict. Capped at _WAVEFORM_CACHE_MAX
+# entries to prevent unbounded growth (LRU eviction).
+_WAVEFORM_CACHE: dict[tuple, dict[str, Any]] = {}
+_WAVEFORM_CACHE_ORDER: list[tuple] = []
+_WAVEFORM_CACHE_MAX = 128
+
+
+def _waveform_cache_key(
+    path: Path,
+    max_points: int,
+    sample_rate: int,
+    channels: int,
+    silence_threshold_db: float,
+) -> tuple:
+    """Build a cache key from file identity + decode parameters."""
+    try:
+        st = path.stat()
+        return (
+            str(path.resolve()),
+            st.st_mtime,
+            st.st_size,
+            max_points,
+            sample_rate,
+            channels,
+            round(silence_threshold_db, 2),
+        )
+    except OSError:
+        # If we can't stat the file, don't cache.
+        return (str(path), 0, 0, max_points, sample_rate, channels, round(silence_threshold_db, 2))
+
+
+def _waveform_cache_get(key: tuple) -> dict[str, Any] | None:
+    """Return a cached waveform result, or None if not cached."""
+    result = _WAVEFORM_CACHE.get(key)
+    if result is not None:
+        # Move to end of LRU order.
+        try:
+            _WAVEFORM_CACHE_ORDER.remove(key)
+        except ValueError:
+            pass
+        _WAVEFORM_CACHE_ORDER.append(key)
+    return result
+
+
+def _waveform_cache_put(key: tuple, result: dict[str, Any]) -> None:
+    """Store a waveform result in the cache, evicting LRU if full."""
+    if key in _WAVEFORM_CACHE:
+        _WAVEFORM_CACHE_ORDER.remove(key)
+    elif len(_WAVEFORM_CACHE) >= _WAVEFORM_CACHE_MAX:
+        evict = _WAVEFORM_CACHE_ORDER.pop(0)
+        _WAVEFORM_CACHE.pop(evict, None)
+    _WAVEFORM_CACHE[key] = result
+    _WAVEFORM_CACHE_ORDER.append(key)
+
 
 async def _run(args: list[str], **kwargs: Any) -> subprocess.CompletedProcess:
     """Run a subprocess in a thread to avoid blocking the event loop."""
@@ -222,9 +277,11 @@ def _waveform_empty_result(
     sample_rate: int,
     channels: int,
     count: int = 0,
+    *,
+    stereo: bool = False,
 ) -> dict[str, Any]:
     """Build a standard empty waveform result dict."""
-    return {
+    result: dict[str, Any] = {
         "error": error,
         "peaks": [],
         "rms": [],
@@ -234,6 +291,10 @@ def _waveform_empty_result(
         "channels": channels,
         "duration": None,
     }
+    if stereo:
+        result["left"] = {"peaks": [], "rms": [], "db_peaks": []}
+        result["right"] = {"peaks": [], "rms": [], "db_peaks": []}
+    return result
 
 
 def _process_waveform_gpu(
@@ -328,13 +389,23 @@ def _process_waveform_cpu(
     """CPU waveform processing via struct.unpack per bucket.
 
     Computes peak and RMS per bucket in a single pass over the raw PCM.
+    When ``channels == 2``, also returns separate left/right envelopes
+    under ``left``/``right`` keys for stereo waveform displays.
     Returns a result dict.
     """
     chunk = max(1, total_samples // max_points)
+    is_stereo = channels == 2
+    if is_stereo:
+        raw_l_peaks: list[float] = []
+        raw_l_rms: list[float] = []
+        raw_r_peaks: list[float] = []
+        raw_r_rms: list[float] = []
     raw_peaks: list[float] = []
     raw_rms: list[float] = []
     offset = 0
-    while offset < len(raw) and len(raw_peaks) < max_points:
+    while offset < len(raw) and not (
+        len(raw_peaks) >= max_points and (not is_stereo or len(raw_l_peaks) >= max_points)
+    ):
         end = min(offset + chunk * sample_size * channels, len(raw))
         chunk_bytes = raw[offset:end]
         count = len(chunk_bytes) // (sample_size * channels)
@@ -342,39 +413,85 @@ def _process_waveform_cpu(
             break
         samples = struct.unpack_from(f"{count * channels}f", chunk_bytes)
         if samples:
+            # Mono mix: max abs across all channels, RMS across all channels.
             peak = max(abs(s) for s in samples)
             sum_sq = sum(s * s for s in samples)
             rms = math.sqrt(sum_sq / len(samples))
+            raw_peaks.append(peak)
+            raw_rms.append(rms)
+
+            if is_stereo:
+                # Split interleaved stereo: L = even indices, R = odd indices.
+                left_samples = samples[0::2]
+                right_samples = samples[1::2]
+                if left_samples:
+                    raw_l_peaks.append(max(abs(s) for s in left_samples))
+                    raw_l_rms.append(
+                        math.sqrt(sum(s * s for s in left_samples) / len(left_samples))
+                    )
+                else:
+                    raw_l_peaks.append(0.0)
+                    raw_l_rms.append(0.0)
+                if right_samples:
+                    raw_r_peaks.append(max(abs(s) for s in right_samples))
+                    raw_r_rms.append(
+                        math.sqrt(sum(s * s for s in right_samples) / len(right_samples))
+                    )
+                else:
+                    raw_r_peaks.append(0.0)
+                    raw_r_rms.append(0.0)
         else:
             peak = 0.0
             rms = 0.0
-        raw_peaks.append(peak)
-        raw_rms.append(rms)
+            raw_peaks.append(peak)
+            raw_rms.append(rms)
+            if is_stereo:
+                raw_l_peaks.append(0.0)
+                raw_l_rms.append(0.0)
+                raw_r_peaks.append(0.0)
+                raw_r_rms.append(0.0)
         offset = end
 
     if not raw_peaks:
-        return {
-            "peaks": [],
-            "rms": [],
-            "db_peaks": [],
-            "count": 0,
-            "sample_rate": sample_rate,
-            "channels": channels,
-            "duration": None,
-            "error": None,
-        }
+        return _waveform_empty_result(None, sample_rate, channels, count=0, stereo=is_stereo)
 
     # Apply silence threshold to raw values before normalisation.
     threshold_linear = 10 ** (silence_threshold_db / 20.0)
     raw_peaks = [p if p >= threshold_linear else 0.0 for p in raw_peaks]
     raw_rms = [r if r >= threshold_linear else 0.0 for r in raw_rms]
+    if is_stereo:
+        raw_l_peaks = [p if p >= threshold_linear else 0.0 for p in raw_l_peaks]
+        raw_l_rms = [r if r >= threshold_linear else 0.0 for r in raw_l_rms]
+        raw_r_peaks = [p if p >= threshold_linear else 0.0 for p in raw_r_peaks]
+        raw_r_rms = [r if r >= threshold_linear else 0.0 for r in raw_r_rms]
 
-    # Normalise peaks to -1..1 (backwards-compatible behaviour).
-    # When everything is below the silence threshold, all values are 0
-    # and global_peak would be 0 -> return flat zeros instead of -1.0
-    # (which reads as full-scale negative).
+    # Normalise mono peaks to -1..1 (backwards-compatible behaviour).
     global_peak = max(raw_peaks)
     if global_peak <= 0.0:
+        mono_empty = {
+            "peaks": [0.0] * len(raw_peaks),
+            "rms": [0.0] * len(raw_rms),
+            "db_peaks": [0.0] * len(raw_peaks),
+        }
+        if is_stereo:
+            return {
+                **mono_empty,
+                "left": {
+                    "peaks": [0.0] * len(raw_l_peaks),
+                    "rms": [0.0] * len(raw_l_rms),
+                    "db_peaks": [0.0] * len(raw_l_peaks),
+                },
+                "right": {
+                    "peaks": [0.0] * len(raw_r_peaks),
+                    "rms": [0.0] * len(raw_r_rms),
+                    "db_peaks": [0.0] * len(raw_r_peaks),
+                },
+                "count": len(raw_peaks),
+                "sample_rate": sample_rate,
+                "channels": channels,
+                "duration": None,
+                "error": None,
+            }
         return {
             "peaks": [0.0] * len(raw_peaks),
             "rms": [0.0] * len(raw_rms),
@@ -387,14 +504,14 @@ def _process_waveform_cpu(
         }
     peaks = [max(-1.0, min(1.0, (p / global_peak) * 2 - 1)) for p in raw_peaks]
 
-    # Normalise RMS to 0..1 (linear).
+    # Normalise mono RMS to 0..1 (linear).
     global_rms = max(raw_rms)
     rms_env = [max(0.0, min(1.0, r / global_rms)) for r in raw_rms]
 
     # dBFS peaks normalised to 0..1 (-60 dBFS floor).
     db_peaks = [_db_to_normalized(_linear_to_db(p / global_peak)) for p in raw_peaks]
 
-    return {
+    result: dict[str, Any] = {
         "peaks": peaks,
         "rms": rms_env,
         "db_peaks": db_peaks,
@@ -404,6 +521,44 @@ def _process_waveform_cpu(
         "duration": None,
         "error": None,
     }
+
+    if is_stereo:
+        # Normalise left channel.
+        l_peak = max(raw_l_peaks)
+        if l_peak <= 0.0:
+            l_peaks = [0.0] * len(raw_l_peaks)
+            l_rms_env = [0.0] * len(raw_l_rms)
+            l_db = [0.0] * len(raw_l_peaks)
+        else:
+            l_peaks = [max(-1.0, min(1.0, (p / l_peak) * 2 - 1)) for p in raw_l_peaks]
+            l_rms_global = max(raw_l_rms)
+            l_rms_env = (
+                [max(0.0, min(1.0, r / l_rms_global)) for r in raw_l_rms]
+                if l_rms_global > 0.0
+                else [0.0] * len(raw_l_rms)
+            )
+            l_db = [_db_to_normalized(_linear_to_db(p / l_peak)) for p in raw_l_peaks]
+
+        # Normalise right channel.
+        r_peak = max(raw_r_peaks)
+        if r_peak <= 0.0:
+            r_peaks = [0.0] * len(raw_r_peaks)
+            r_rms_env = [0.0] * len(raw_r_rms)
+            r_db = [0.0] * len(raw_r_peaks)
+        else:
+            r_peaks = [max(-1.0, min(1.0, (p / r_peak) * 2 - 1)) for p in raw_r_peaks]
+            r_rms_global = max(raw_r_rms)
+            r_rms_env = (
+                [max(0.0, min(1.0, r / r_rms_global)) for r in raw_r_rms]
+                if r_rms_global > 0.0
+                else [0.0] * len(raw_r_rms)
+            )
+            r_db = [_db_to_normalized(_linear_to_db(p / r_peak)) for p in raw_r_peaks]
+
+        result["left"] = {"peaks": l_peaks, "rms": l_rms_env, "db_peaks": l_db}
+        result["right"] = {"peaks": r_peaks, "rms": r_rms_env, "db_peaks": r_db}
+
+    return result
 
 
 async def extract_waveform(
@@ -425,6 +580,8 @@ async def extract_waveform(
       than peak alone.
     - ``db_peaks``: dBFS peaks normalized to 0..1 (-60 dBFS floor), good for
       logarithmic-displays where quiet passages should remain visible.
+    - ``left``/``right``: when ``channels=2``, separate per-channel envelopes
+      for stereo waveform displays.
 
     Parameters
     ----------
@@ -451,6 +608,12 @@ async def extract_waveform(
     if not path.exists() or not path.is_file():
         return _waveform_empty_result("file not found", sample_rate, channels)
 
+    # Cache lookup (keyed by file identity + decode parameters).
+    cache_key = _waveform_cache_key(path, max_points, sample_rate, channels, silence_threshold_db)
+    cached = _waveform_cache_get(cache_key)
+    if cached is not None:
+        return cached
+
     if await _go_media_ready():
         try:
             res = await go_media_client.run(
@@ -461,7 +624,7 @@ async def extract_waveform(
                 channels=channels,
             )
             peaks = res.get("peaks") or []
-            return {
+            result = {
                 "peaks": [float(p) for p in peaks],
                 "rms": [float(p) for p in (res.get("rms") or [])],
                 "db_peaks": [float(p) for p in (res.get("db_peaks") or [])],
@@ -471,59 +634,116 @@ async def extract_waveform(
                 "duration": res.get("duration"),
                 "error": None,
             }
+            _waveform_cache_put(cache_key, result)
+            return result
         except Exception as exc:
             logger.debug("go-media waveform failed for %s, falling back: %s", path, exc)
 
     try:
-        proc = await asyncio.to_thread(
-            subprocess.run,
-            [
-                ffmpeg,
-                "-hide_banner",
-                "-loglevel",
-                "error",
-                "-i",
-                str(path),
-                "-ac",
-                str(channels),
-                "-ar",
-                str(sample_rate),
-                "-f",
-                "f32le",
-                "-",
-            ],
-            capture_output=True,
-            timeout=180,
+        result = await asyncio.to_thread(
+            _decode_and_process_waveform,
+            ffmpeg,
+            path,
+            channels,
+            sample_rate,
+            max_points,
+            silence_threshold_db,
         )
+        _waveform_cache_put(cache_key, result)
+        return result
+    except subprocess.TimeoutExpired:
+        return _waveform_empty_result("waveform analysis timed out (180s)", sample_rate, channels)
+    except Exception as exc:
+        logger.debug("extract_waveform failed for %s: %s", path, exc)
+        return _waveform_empty_result(str(exc), sample_rate, channels)
+
+
+def _decode_and_process_waveform(
+    ffmpeg: str,
+    path: Path,
+    channels: int,
+    sample_rate: int,
+    max_points: int,
+    silence_threshold_db: float,
+) -> dict[str, Any]:
+    """Decode audio via ffmpeg and compute waveform envelopes.
+
+    Uses ``Popen`` with chunked stdout reading so the decode runs
+    non-blocking (the pipe is drained as ffmpeg writes, preventing
+    deadlocks on large outputs) and can be cancelled.  Accumulated PCM
+    is then processed through the existing CPU/GPU helpers which require
+    knowing ``total_samples`` up-front for correct bucket boundaries.
+
+    For stereo (channels=2) the raw bytes are handed to
+    ``_process_waveform_cpu`` which returns separate ``left``/``right``
+    envelopes.
+    """
+    sample_size = 4  # float32 = 4 bytes
+    use_gpu = config.cuda_enabled and channels == 1
+
+    cmd = [
+        ffmpeg,
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        str(path),
+        "-ac",
+        str(channels),
+        "-ar",
+        str(sample_rate),
+        "-f",
+        "f32le",
+        "-",
+    ]
+
+    proc = subprocess.Popen(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        bufsize=1024 * 1024,  # 1 MB pipe buffer
+    )
+    assert proc.stdout is not None
+
+    # Stream PCM into a bytearray in 64 KB chunks.  This keeps the pipe
+    # drained (avoiding ffmpeg stalls on large outputs) while still
+    # giving us the full byte buffer needed for correct bucket alignment.
+    raw_accum = bytearray()
+    try:
+        while True:
+            chunk = proc.stdout.read(65536)
+            if not chunk:
+                break
+            raw_accum.extend(chunk)
+
+        proc.wait(timeout=180)
         if proc.returncode != 0:
-            return _waveform_empty_result("ffmpeg failed to decode audio", sample_rate, channels)
-
-        raw = proc.stdout
-        if not raw:
-            return _waveform_empty_result(None, sample_rate, channels)
-
-        sample_size = 4  # float32 = 4 bytes
-        total_samples = len(raw) // (sample_size * channels)
-        if total_samples == 0:
-            return _waveform_empty_result(None, sample_rate, channels)
-
-        # GPU-accelerated path when CUDA is available and enabled;
-        # falls through to the CPU struct.unpack loop otherwise.
-        if config.cuda_enabled and channels == 1:
-            result = _process_waveform_gpu(
-                raw,
-                channels,
-                max_points,
+            stderr = proc.stderr.read() if proc.stderr else b""
+            return _waveform_empty_result(
+                f"ffmpeg failed to decode audio: {stderr.decode('utf-8', 'replace')[-200:]}",
                 sample_rate,
-                silence_threshold_db,
-                sample_size,
-                total_samples,
+                channels,
+                stereo=channels == 2,
             )
-            if result is not None:
-                return result
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+        return _waveform_empty_result("waveform analysis timed out (180s)", sample_rate, channels)
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+        if proc.stderr:
+            proc.stderr.close()
 
-        # CPU path: compute peak and RMS per bucket in a single pass.
-        return _process_waveform_cpu(
+    raw = bytes(raw_accum)
+    total_samples = len(raw) // (sample_size * channels)
+    if total_samples == 0:
+        return _waveform_empty_result(None, sample_rate, channels, stereo=channels == 2)
+
+    # GPU-accelerated path when CUDA is available and enabled (mono only).
+    if use_gpu:
+        result = _process_waveform_gpu(
             raw,
             channels,
             max_points,
@@ -532,11 +752,20 @@ async def extract_waveform(
             sample_size,
             total_samples,
         )
-    except subprocess.TimeoutExpired:
-        return _waveform_empty_result("waveform analysis timed out (180s)", sample_rate, channels)
-    except Exception as exc:
-        logger.debug("extract_waveform failed for %s: %s", path, exc)
-        return _waveform_empty_result(str(exc), sample_rate, channels)
+        if result is not None:
+            return result
+        # GPU unavailable — fall through to CPU.
+
+    # CPU path.
+    return _process_waveform_cpu(
+        raw,
+        channels,
+        max_points,
+        sample_rate,
+        silence_threshold_db,
+        sample_size,
+        total_samples,
+    )
 
 
 # =============================================================================
