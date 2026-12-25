@@ -68,6 +68,10 @@ export function setPositionAttribute(
 ): void {
   const existing = geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
   if (existing?.array === values) {
+    // The caller mutated the shared array in place; without needsUpdate
+    // three.js keeps the first-uploaded buffer and the geometry freezes
+    // at its first-frame positions.
+    existing.needsUpdate = true;
     geometry.setDrawRange(0, count);
     return;
   }

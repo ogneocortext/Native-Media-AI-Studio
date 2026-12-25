@@ -174,6 +174,20 @@ describe("setPositionAttribute", () => {
     expect(geometry.drawRange.count).toBe(2);
   });
 
+  it("flags needsUpdate when the same array is updated in place", () => {
+    const geometry = new THREE.BufferGeometry();
+    const values = new Float32Array([0, 0, 0, 1, 0, 0]);
+    setPositionAttribute(geometry, values, 2);
+    const attr = geometry.getAttribute("position");
+    const versionBefore = attr.version;
+    values[0] = 5;
+    setPositionAttribute(geometry, values, 2);
+    // The same-array branch must bump the attribute version, or three.js
+    // never re-uploads the mutated positions and per-frame callers (the
+    // neural style's connection lines) freeze at first-frame positions.
+    expect(attr.version).toBeGreaterThan(versionBefore);
+  });
+
   it("creates new attribute when array reference changes", () => {
     const geometry = new THREE.BufferGeometry();
     const values1 = new Float32Array([0, 0, 0, 1, 0, 0]);
