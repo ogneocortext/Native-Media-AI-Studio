@@ -312,25 +312,37 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, {"ok": True, "result": result})
 
 
+_tailnet_ip_cache: str | None = None
+
+
 def detect_tailnet_ip():
+    """Detect the machine's Tailscale IPv4 via `tailscale ip -4`.
+
+    Returns the first 100.x.y.z address, or None if Tailscale isn't
+    running / isn't installed / returns no tailnet address.
+    Result is cached for the process lifetime.
+    """
+    global _tailnet_ip_cache
+    if _tailnet_ip_cache is not None:
+        return _tailnet_ip_cache
+
     try:
-        out = (
-            subprocess.run(
-                ["tailscale", "ip", "-4"],
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=10,
-            )
-            .stdout.strip()
-            .splitlines()
+        out = subprocess.run(
+            ["tailscale", "ip", "-4"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=5,
         )
-        for line in out:
-            if line.strip().startswith("100."):
-                return line.strip()
+        for line in out.stdout.splitlines():
+            addr = line.strip()
+            if addr.startswith("100."):
+                _tailnet_ip_cache = addr
+                return addr
     except Exception:
         pass
+    _tailnet_ip_cache = None
     return None
 
 

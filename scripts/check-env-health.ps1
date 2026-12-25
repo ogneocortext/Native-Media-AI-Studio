@@ -209,9 +209,36 @@ if (-not $tsSvc) {
     }
     $tsExe = Get-Command tailscale -ErrorAction SilentlyContinue
     if ($tsExe) {
-        $serve = & tailscale serve status 2>&1 | Out-String
+        # Run `tailscale serve status` with a hard timeout so a wedged
+        # tailscaled cannot block the health check. PowerShell jobs let us
+        # enforce the timeout without external tools.
+        $job = Start-Job -ScriptBlock {
+            & tailscale serve status 2>&1
+        } | Out-Null
+        $job | Wait-Job -Timeout 10 | Out-Null
+        if ($job.State -eq 'Completed') {
+            $serve = $job | Receive-Job | Out-String
+        } else {
+            Stop-Job $job -ErrorAction SilentlyContinue
+            $serve = ""
+            Write-Result 'WARN' 'tailscale serve status timed out (10s) - tailscaled may be wedged'
+        }
+        Remove-Job $job -ErrorAction SilentlyContinue
         foreach ($port in @(8004, 5173)) {
-            if ($serve -match (":$port" + '\b')) {
+            $found = $false
+            foreach ($line in ($serve -split "`n")) {
+                # tailscale serve status emits lines like:
+                #   tcp 100.x.y.z:8004 -> localhost:8004
+                #   tcp 0.0.0.0:5173 -> localhost:5173
+                # Match on ":$port ->" so a different address family or an
+                # unexpected bind format still counts as long as the port
+                # is being served.
+                if ($line -match ":\$port\s*->") {
+                    $found = $true
+                    break
+                }
+            }
+            if ($found) {
                 Write-Result 'PASS' "tailscale serve exposes :$port"
             } else {
                 Write-Result 'WARN' "tailscale serve has no :$port entry - Muse cannot reach that service"

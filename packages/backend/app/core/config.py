@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -51,6 +52,42 @@ def deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]
     return out
 
 
+_tailnet_ipv4_cache: str | None = None
+
+
+def _detect_tailnet_ip_live() -> str | None:
+    """Detect the machine's Tailscale IPv4 via `tailscale ip -4`.
+
+    Returns the first 100.x.y.z address, or None if Tailscale isn't
+    running / isn't installed / returns no tailnet address.
+    Result is cached for the process lifetime.
+    """
+    global _tailnet_ipv4_cache
+    if _tailnet_ipv4_cache is not None:
+        return _tailnet_ipv4_cache
+
+    try:
+        result = subprocess.run(
+            ["tailscale", "ip", "-4"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=5,
+        )
+        if result.returncode == 0:
+            for line in result.stdout.splitlines():
+                addr = line.strip()
+                if addr.startswith("100."):
+                    _tailnet_ipv4_cache = addr
+                    return addr
+    except Exception:  # tailscale not on PATH, not running, etc.
+        pass
+
+    _tailnet_ipv4_cache = None
+    return None
+
+
 def tailnet_config() -> dict[str, str]:
     """Return the machine's tailnet settings (tailscale.ipv4/hostname)."""
     section = load_local_config().get("tailscale", {})
@@ -60,7 +97,17 @@ def tailnet_config() -> dict[str, str]:
 
 
 def tailnet_ipv4() -> str:
-    """The rig's tailnet IPv4, falling back to loopback on a fresh clone."""
+    """The rig's tailnet IPv4, falling back to loopback on a fresh clone.
+
+    Resolution order:
+      1. Live `tailscale ip -4` (most accurate — reflects what tailscaled
+         actually advertises right now)
+      2. config/local.json `tailscale.ipv4` (manual override, machine-local)
+      3. 127.0.0.1 (fresh clone / Tailscale not installed)
+    """
+    live = _detect_tailnet_ip_live()
+    if live:
+        return live
     return tailnet_config().get("ipv4") or "127.0.0.1"
 
 
