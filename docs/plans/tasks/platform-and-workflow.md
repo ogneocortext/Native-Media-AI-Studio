@@ -4285,3 +4285,11 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/frontend/package.json, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
 - **Acceptance:** `tools/check-path-references.py` standalone: clean (2,491 files scanned, 6,000 references checked), exit 0; it exited 1 with 3 findings at HEAD before this change. Scoped check-all passes on the touched files.
 - **Last session:** Maya, 2026-12-25 — gate result recorded in the commit message.
+
+### T-PLT-230 — Frontend clean scripts: convert to ESM so clean/clean:all run
+- **Status:** done
+- **Goal:** the 2026-12-25 daily review of 86b6e8b8 found the new clean.js and clean-all.js under packages/frontend/scripts/ were broken on arrival: they use CommonJS `require("fs")` while packages/frontend/package.json declares `"type": "module"` with no scripts/ override, so `node ./scripts/clean.js` throws `ReferenceError: require is not defined in ES module scope` and `clean`/`clean:all` never run.
+- **What changed:** both scripts now `import fs from "node:fs"` and use the optional catch binding (`catch {`) instead of an unused error variable. The directory lists and rmSync behavior are unchanged.
+- **Files:** packages/frontend/scripts/clean.js, packages/frontend/scripts/clean-all.js, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** both scripts executed in a sandbox tree with node: each removed exactly its listed directories (dist, node_modules/.vite, playwright-report, test-results; clean-all also .turbo) with no error. Scoped check-all passes on the touched files.
+- **Last session:** Maya, 2026-12-25 — gate and execution results recorded in the commit message.
