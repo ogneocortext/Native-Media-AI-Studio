@@ -41,6 +41,27 @@ logger = logging.getLogger(__name__)
 TRANSCRIPT_DIR = PROJECT_ROOT / "output" / "transcriptions"
 TRANSCRIPT_DIR.mkdir(parents=True, exist_ok=True)
 
+# One-time migration for the 2026-12-25 relocation (08de279a moved
+# TRANSCRIPT_DIR here from the project root): transcripts written
+# before the move sit in the legacy dir, and the only reader
+# (get_transcript_path) points at TRANSCRIPT_DIR, so without this
+# they are orphaned. Move any legacy file that does not already exist
+# at the new location -- never overwrite a newer transcript with a
+# legacy one -- then drop the legacy dir once it is empty, which also
+# retires the startup guard's misplaced-directory warning for it.
+_LEGACY_TRANSCRIPT_DIR = PROJECT_ROOT / "transcriptions"
+if _LEGACY_TRANSCRIPT_DIR.is_dir():
+    try:
+        for _legacy_file in _LEGACY_TRANSCRIPT_DIR.iterdir():
+            if _legacy_file.is_file() and not (TRANSCRIPT_DIR / _legacy_file.name).exists():
+                _legacy_file.rename(TRANSCRIPT_DIR / _legacy_file.name)
+    except OSError as exc:
+        logger.warning("legacy transcript migration incomplete: %s", exc)
+    try:
+        _LEGACY_TRANSCRIPT_DIR.rmdir()
+    except OSError:
+        pass  # still holds files (e.g. names already present at the new dir)
+
 # Model size: "tiny", "base", "small", "medium", "large-v3", "large-v3-turbo"
 # "large-v3" is most accurate but needs ~6GB VRAM (fp16)
 # "large-v3-turbo" is near-large quality with 4 decoder layers -- fast (~3GB fp32)

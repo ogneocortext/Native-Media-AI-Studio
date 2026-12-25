@@ -42,3 +42,11 @@ by vendor.
 - **Files:** packages/backend/app/api/integrations_misc.py, packages/backend/tests/test_ssrf_guard.py (new), docs/plans/tasks/integrations.md (this entry), tools/model-reliability/observed.jsonl
 - **Acceptance:** new test_ssrf_guard.py passes 9/9 (literal and non-canonical loopback, DNS-to-private, mixed answers, unresolvable, scheme/local-name rejects, redirect-to-private refused before fetch, redirect-to-public followed). Scoped check-all passes on the touched files, nesting gate included.
 - **Last session:** Maya, 2026-12-25 — landed with this commit; fix for the f370df51 finding from the daily review.
+
+### T-INT-04 — Migrate pre-relocation transcripts into output/transcriptions/
+- **Status:** done
+- **Goal:** 08de279a (2026-12-25 daily review) moved TRANSCRIPT_DIR from the project root to output/transcriptions/ with no migration, so every transcript written before the move became unreadable (the only reader, get_transcript_path, resolves against the new dir) and the new main.py startup guard warns about the leftover legacy directory forever.
+- **What changed:** packages/backend/app/services/transcription.py now migrates at import: any file in the legacy PROJECT_ROOT/transcriptions dir that does not already exist under TRANSCRIPT_DIR is moved over (never overwriting a newer transcript), and the legacy dir is removed once empty, which also retires the startup warning for migrated installs. A failed move logs a warning and never breaks import.
+- **Files:** packages/backend/app/services/transcription.py, packages/backend/tests/test_transcript_migration.py (new), docs/plans/tasks/integrations.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** new test_transcript_migration.py passes (subprocess import with a prepared legacy dir: probe file lands in output/transcriptions/ with content intact, emptied legacy dir removed); the existing transcription suites still pass (23/23 across the migration, language, pairing, and VAD tests). Scoped check-all passes on the touched files.
+- **Last session:** Maya, 2026-12-25 — landed with this commit; fix for the 08de279a finding from the daily review.
