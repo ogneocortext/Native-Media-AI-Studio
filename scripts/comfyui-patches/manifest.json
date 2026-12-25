@@ -1,4 +1,4 @@
-﻿{
+{
   "Timestamp": "2026-12-13T05:17:38.0000000-07:00",
   "Patches": [
     "patch_001_app_logger.py.diff",
