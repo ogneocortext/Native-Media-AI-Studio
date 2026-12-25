@@ -27,6 +27,7 @@ import re
 import threading
 import time
 from pathlib import Path
+from typing import Any
 
 from ..core.config import PROJECT_ROOT
 
@@ -67,7 +68,7 @@ TRANSCRIPT_POLICY_VERSION = 2
 # Lazy-initialized model (loads on first use to avoid startup delay)
 # ---------------------------------------------------------------------------
 
-_model = None
+_model: Any = None
 _model_size: str | None = None
 _model_lock = threading.Lock()
 _model_last_used: float | None = None  # monotonic time of last use
@@ -163,7 +164,12 @@ def _load_model(model_size: str):
     _register_nvidia_dll_dirs()
     device, compute_type = _whisper_device_config()
 
-    logger.info(f"Loading Whisper model '{model_size}' on {device} ({compute_type})")
+    logger.info(
+        "Loading Whisper model '%s' on %s (%s)",
+        model_size,
+        device,
+        compute_type,
+    )
     return WhisperModel(model_size, device=device, compute_type=compute_type)
 
 
@@ -336,7 +342,7 @@ def pair_lyrics_to_beats(
         row: dict = {
             "text": seg.get("text", ""),
             "start": round(start, 3),
-            "end": round(end, 3),
+            "end": round(max(end, start), 3),
             "phraseStart": phrase_start,
             "snapped": snapped,
         }
@@ -383,7 +389,9 @@ def result_to_word_level_lrc(result: dict) -> str:
         [mm:ss.xx]<mm:ss.xx> word1 <mm:ss.xx> word2 ...
     """
     lines = []
-    lines.extend((f"[ti:{result.get('filename', '')}]", ""))
+    lines.extend(
+        (f"[ti:{result.get('filename', '')}]", f"[lang:{result.get('language', 'unknown')}]", "")
+    )
 
     for seg in result["segments"]:
         if not seg["words"]:
