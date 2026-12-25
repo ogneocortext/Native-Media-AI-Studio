@@ -68,7 +68,6 @@ export function setPositionAttribute(
 ): void {
   const existing = geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
   if (existing?.array === values) {
-    existing.needsUpdate = true;
     geometry.setDrawRange(0, count);
     return;
   }
@@ -84,6 +83,19 @@ export function getSectionColor(section: string, meshColor: string): THREE.Color
 /** Get intensity multiplier based on section */
 export function getSectionIntensity(section: string): number {
   return getSectionIntensityHelper(section);
+}
+
+/** Sample a single stem energy curve at a given elapsed time. Hoisted to module
+ *  scope so it isn't recreated on every `getStemEnergy` call (this runs at 60fps
+ *  in every style that has stems wired up). */
+function sampleStemEnergy(curve: number[] | undefined, elapsed: number, duration: number | undefined): number {
+  if (!curve || curve.length === 0 || !Number.isFinite(elapsed) || !duration || duration <= 0)
+    return 0;
+  const idx = Math.min(
+    curve.length - 1,
+    Math.max(0, Math.floor((elapsed / duration) * curve.length)),
+  );
+  return Math.min(1, Math.max(0, curve[idx] ?? 0));
 }
 
 /** Sample per-stem energy at a given elapsed time, with safe fallbacks. */
@@ -104,19 +116,9 @@ export function getStemEnergy(
     return target;
   }
 
-  function sampleOne(curve: number[] | undefined, duration: number | undefined): number {
-    if (!curve || curve.length === 0 || !Number.isFinite(elapsed) || !duration || duration <= 0)
-      return 0;
-    const idx = Math.min(
-      curve.length - 1,
-      Math.max(0, Math.floor((elapsed / duration) * curve.length)),
-    );
-    return Math.min(1, Math.max(0, curve[idx] ?? 0));
-  }
-
-  target.vocals = sampleOne(stems.vocals?.energy_curve, stems.vocals?.duration);
-  target.drums = sampleOne(stems.drums?.energy_curve, stems.drums?.duration);
-  target.bass = sampleOne(stems.bass?.energy_curve, stems.bass?.duration);
-  target.other = sampleOne(stems.other?.energy_curve, stems.other?.duration);
+  target.vocals = sampleStemEnergy(stems.vocals?.energy_curve, elapsed, stems.vocals?.duration);
+  target.drums = sampleStemEnergy(stems.drums?.energy_curve, elapsed, stems.drums?.duration);
+  target.bass = sampleStemEnergy(stems.bass?.energy_curve, elapsed, stems.bass?.duration);
+  target.other = sampleStemEnergy(stems.other?.energy_curve, elapsed, stems.other?.duration);
   return target;
 }
