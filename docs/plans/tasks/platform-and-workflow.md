@@ -4277,3 +4277,11 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/frontend/src/utils/routePreloader.ts, packages/frontend/src/utils/routePreloader.test.ts (new), packages/frontend/src/features/media-library/MediaLibrary.tsx, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
 - **Acceptance:** vitest routePreloader suite 6/6; scoped check-all passes on the touched files; `tsc -b` in the VM clone shows only the 3 pre-existing missing-module errors in untouched files (vite.config.ts, RoomCanvas.tsx) from optional deps absent in this environment, none in the touched files.
 - **Last session:** Maya, 2026-12-23 — gate and test results recorded in the commit message.
+
+### T-PLT-229 — Frontend package.json script paths: spell CWD-relative paths with ./
+- **Status:** done
+- **Goal:** found while gating the 2026-12-25 review fixes: the path-references gate (D39) has been red since 6a70e03c/86b6e8b8. Those commits correctly made the frontend's npm script paths package-relative (npm runs scripts with the package dir as CWD), but a bare `scripts/...` token reads as a repo-root-relative reference to the checker, so every docs-gated commit since has failed `check-path-references.py` on packages/frontend/package.json lines 16/36/37. The references are not stale; they are relative paths spelled like absolute ones.
+- **What changed:** the nine script entries in packages/frontend/package.json that invoke files under the package's own scripts/ dir (dev:clean, dev:force, dev:full-reset, dev:ps, dev:ps:clean, dev:ps:force, dev:ps:full-reset, clean, clean:all) now spell the path `./scripts/...`. Identical resolution under npm/pnpm; the `./` marks the path as CWD-relative, which is what it always was.
+- **Files:** packages/frontend/package.json, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** `tools/check-path-references.py` standalone: clean (2,491 files scanned, 6,000 references checked), exit 0; it exited 1 with 3 findings at HEAD before this change. Scoped check-all passes on the touched files.
+- **Last session:** Maya, 2026-12-25 — gate result recorded in the commit message.
