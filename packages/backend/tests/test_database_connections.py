@@ -15,12 +15,16 @@ without bound:
    persistent, database-wide property.
 """
 
-import os
 import sqlite3
 import sys
 import time
+from pathlib import Path
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+# Same convention as the sibling test modules: the package root is
+# packages/backend (tests/..), NOT packages (tests/../..).
+BACKEND_ROOT = Path(__file__).resolve().parent.parent
+if str(BACKEND_ROOT) not in sys.path:
+    sys.path.insert(0, str(BACKEND_ROOT))
 
 
 def _database_module():
@@ -257,5 +261,8 @@ def test_db_path_env_var_override(tmp_path, monkeypatch):
 
     importlib.reload(conn_module)
     assert conn_module.DB_PATH == custom
-    # Cleanup: remove env so other tests are unaffected.
+    # Restore the default path: the reload above leaves DB_PATH aimed into
+    # tmp_path, and with tmp_path_retention_policy="none" that directory
+    # outlives the test, so later tests would silently write to a stale db.
     monkeypatch.delenv("NMA_DB_PATH", raising=False)
+    importlib.reload(conn_module)

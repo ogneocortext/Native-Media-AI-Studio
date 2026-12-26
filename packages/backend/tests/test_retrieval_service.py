@@ -586,13 +586,27 @@ class TestRerankCaching:
         result2 = await idx.rerank("queue scheduling", candidates)
         assert result1 == result2
 
-    async def test_cache_key_differs_by_query(self, idx):
-        """Different queries produce different cache keys."""
+    async def test_cache_key_differs_by_query(self, idx, monkeypatch):
+        """Different queries must not share a cache entry.
+
+        The old assertion (`result1 != result2 or len(result1) == len(result2)`)
+        was vacuous — it held for every possible outcome. What actually
+        proves the cache key includes the query is that the reranker runs
+        again for a new query but not for a repeat.
+        """
+        calls = {"n": 0}
+
+        def counting_rerank(query, candidates):
+            calls["n"] += 1
+            return [(cid, 1.0) for cid, _ in candidates]
+
+        monkeypatch.setattr("app.services.retrieval_service._rerank_cross_encoder", counting_rerank)
         candidates = [("c1", "The queue manager handles job scheduling.")]
-        result1 = await idx.rerank("queue scheduling", candidates)
-        result2 = await idx.rerank("VRAM guide", candidates)
-        # Different queries may return different orderings/scores
-        assert result1 != result2 or len(result1) == len(result2)
+        await idx.rerank("queue scheduling", candidates)
+        await idx.rerank("queue scheduling", candidates)  # cache hit
+        assert calls["n"] == 1
+        await idx.rerank("VRAM guide", candidates)  # different query -> miss
+        assert calls["n"] == 2
 
 
 # ---------------------------------------------------------------------------
@@ -622,18 +636,35 @@ class TestMMR:
     async def idx(self):
         return _build_index()
 
-    async def test_mmr_returns_top_k(self, idx):
-        """MMR returns at most top_k results."""
-        candidates = [
-            ("c1", "The queue manager handles job scheduling."),
-            ("c2", "Ollama runs local LLMs on the GPU."),
-            ("c3", "GTX 1070 Ti has 8 GB VRAM."),
-        ]
-        result = await idx.rerank("queue", candidates, use_cache=False)
-        # MMR is applied in hybrid_search, not directly in rerank
-        # rerank itself returns all candidates sorted by score
-        assert len(result) == 3
-        assert result[0][0] == "c1"
+    async def test_mmr_diversifies_after_rerank(self, idx, monkeypatch):
+        """MMR must trade relevance for diversity: a near-duplicate of the
+        top hit loses to a less-relevant but dissimilar candidate.
+
+        Embeddings are faked so c1 and c2 are identical (cosine 1.0) and c3
+        is orthogonal (cosine 0.0). With MMR_LAMBDA=0.7:
+          c2: 0.7*0.9 - 0.3*1.0 = 0.33
+          c3: 0.7*0.8 - 0.3*0.0 = 0.56  -> c3 wins the second slot.
+        """
+        import app.services.retrieval_service as rs
+
+        texts = {cid: idx._chunks[cid].text for cid in ("c1", "c2", "c3")}
+
+        async def fake_embed(batch, model=None, **kwargs):
+            out = []
+            for text in batch:
+                if text == texts["c3"]:
+                    out.append([0.0, 1.0])
+                else:
+                    out.append([1.0, 0.0])
+            return out
+
+        monkeypatch.setattr(rs, "embed_text_batch_concurrent", fake_embed)
+
+        ranked = [("c1", 1.0), ("c2", 0.9), ("c3", 0.8)]
+        result = await idx._mmr_rerank("queue", ranked, top_k=2)
+        assert [cid for cid, _ in result] == ["c1", "c3"]
+        # Relevance scores ride along unchanged.
+        assert dict(result)["c3"] == pytest.approx(0.8)
 
 
 # ---------------------------------------------------------------------------

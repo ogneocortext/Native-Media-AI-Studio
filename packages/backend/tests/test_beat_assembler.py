@@ -45,14 +45,13 @@ def test_snap_to_nearest_downbeat():
     assert snaps[1]["snapped"] == pytest.approx(4.0)
 
 
-def test_half_beat_cap_holds_boundary():
-    # Beats every 0.5 s; a boundary 0.4 s from the nearest beat must NOT move.
+def test_boundary_within_half_beat_cap_snaps():
+    # Beats every 0.5 s -> the move cap is half a beat interval = 0.25 s.
+    # A boundary at 0.26 is 0.24 s from beat 0.5 (inside the cap) but
+    # 0.26 s from beat 0.0 (outside it): the nearer in-cap beat wins.
     beats = [0.5 * i for i in range(40)]
-    # Single shot of 0.4 -> boundary at 0.4; nearest beat 0.5 is 0.1 away (ok).
-    # Use 0.26 -> nearest beat 0.5 is 0.24 away (ok) but 0.0 is 0.26 away.
     out = snap_shot_boundaries(_manifest(0.26, 1.0), beats, None)
     sn = out[1]["grid_snap"]
-    # 0.26 -> 0.5 is 0.24 <= 0.25 cap: moves.
     assert sn["snapped"] == pytest.approx(0.5)
 
 
@@ -262,9 +261,6 @@ async def test_all_cut_concat_produces_output(tmp_path):
     with "At least one output file must be specified". Real ffmpeg, tiny
     synthetic clips; skipped where ffmpeg/ffprobe are unavailable.
     """
-    import shutil
-    import subprocess
-
     from app.services import beat_assembler as ba
 
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
@@ -321,8 +317,6 @@ async def test_all_cut_concat_fallback_subprocess_path(tmp_path, monkeypatch):
     here so the path is covered regardless of test order.
     """
     import asyncio as _asyncio
-    import shutil
-    import subprocess
 
     from app.services import beat_assembler as ba
 
@@ -610,8 +604,6 @@ def test_probe_duration_probe_exception_returns_zero(tmp_path, monkeypatch):
     helper's except as a bare pass: dur stayed unbound and the cache
     check below raised NameError on a timeout or unparseable output.
     """
-    import subprocess as sp
-
     from app.services import beat_assembler as ba
 
     ba._PROBE_CACHE.clear()
@@ -620,7 +612,7 @@ def test_probe_duration_probe_exception_returns_zero(tmp_path, monkeypatch):
     monkeypatch.setattr(ba.shutil, "which", lambda name: "/usr/bin/ffprobe")
 
     def boom(*args, **kwargs):
-        raise sp.TimeoutExpired(cmd="ffprobe", timeout=30)
+        raise subprocess.TimeoutExpired(cmd="ffprobe", timeout=30)
 
     monkeypatch.setattr(ba.subprocess, "run", boom)
     assert ba._probe_duration(clip) == 0.0

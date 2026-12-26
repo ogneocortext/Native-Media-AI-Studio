@@ -19,6 +19,37 @@ if str(BACKEND_ROOT) not in sys.path:
 from app.services import vram_manager as vram_module  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def _restore_manager_state():
+    """begin_*/end_* mutate the module-level manager singleton in place.
+
+    monkeypatch only undoes attributes the test patched itself; flags the
+    code under test flips internally (_current_workload, _comfyui_busy,
+    _music_gen_running, ...) would otherwise leak into the next test.
+    Snapshot and restore them around every test in this module.
+    """
+    manager = vram_module.vram_manager
+    attrs = (
+        "_current_workload",
+        "_comfyui_busy",
+        "_ollama_loaded",
+        "_atomic_chat_loaded",
+        "_music_gen_running",
+        "_ollama_model_name",
+        "_atomic_chat_model_name",
+        "_comfyui_models_loaded",
+    )
+    missing = object()
+    saved = {a: getattr(manager, a, missing) for a in attrs}
+    yield
+    for attr, value in saved.items():
+        if value is missing:
+            if hasattr(manager, attr):
+                delattr(manager, attr)
+        else:
+            setattr(manager, attr, value)
+
+
 def _patch_vram_helpers(monkeypatch, name, fake):
     """Patch a vram_adapters helper wherever the code under test looks it up.
 
@@ -143,6 +174,14 @@ async def test_preflight_check_reports_unavailable_when_offload_is_not_enough(mo
     monkeypatch.setattr(manager, "get_vram_status", fake_vram_status)
     _patch_vram_helpers(monkeypatch, "_unload_ollama_models", fake_unload)
     monkeypatch.setattr(manager, "_ollama_loaded", True)
+    # The real poll waits ~8 x VRAM_POLL_INTERVAL for an eviction that the
+    # fake status (always 512MB free) can never show; skip straight to the
+    # insufficient-VRAM verdict this test is about.
+
+    async def _no_poll(required_mb, fallback_free_mb):
+        return fallback_free_mb
+
+    monkeypatch.setattr(manager, "_poll_vram_after_offload", _no_poll)
 
     result = await manager.preflight_check(required_mb=4096)
 

@@ -166,14 +166,9 @@ async def test_check_all_includes_vram_details():
         },
     }
 
-    call_count = 0
-
     async def fake_to_thread(func, *args, **kwargs):
-        nonlocal call_count
-        call_count += 1
-        # First call: check_vram via _check_vram_nvml_sync/_check_vram_gpustat_sync
-        # Second call: _get_gpu_processes_sync
-        # Third call: _enrich_process_names_sync
+        # Dispatch is by function name, not call order: the VRAM check,
+        # the process listing, and the name enrichment each land here.
         if "get_gpu_processes" in str(func):
             return ([{"pid": 1234, "used_mb": 2048, "name": "python.exe", "kind": "compute"}], True)
         if "enrich_process_names" in str(func):
@@ -187,9 +182,6 @@ async def test_check_all_includes_vram_details():
     ):
         warnings = await monitor.check_all()
 
-    vram_warnings = [w for w in warnings if w.get("type") == "vram"]
-    assert len(vram_warnings) == 1
-    assert "processes" in vram_warnings[0].get("details", {})
     vram_warnings = [w for w in warnings if w.get("type") == "vram"]
     assert len(vram_warnings) == 1
     assert "processes" in vram_warnings[0].get("details", {})

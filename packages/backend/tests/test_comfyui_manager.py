@@ -7,6 +7,7 @@ Tests for the high-priority ComfyUI manager fix:
 from __future__ import annotations
 
 import asyncio
+import subprocess
 import sys
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -64,8 +65,6 @@ def test_start_pipes_stderr():
     assert "stderr" in call_kwargs
 
     # stderr must be PIPE so we can read startup errors
-    import subprocess
-
     assert call_kwargs["stderr"] == subprocess.PIPE, (
         f"stderr should be PIPE, got {call_kwargs['stderr']!r}"
     )

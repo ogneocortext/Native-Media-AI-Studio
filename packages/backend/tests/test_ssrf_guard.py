@@ -34,10 +34,7 @@ def _fake_resolver(mapping: dict[str, list[str]]):
     def fake_getaddrinfo(host, port, *args, **kwargs):
         if host not in mapping:
             raise OSError(f"name not known: {host}")
-        return [
-            (socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, port))
-            for ip in mapping[host]
-        ]
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, port)) for ip in mapping[host]]
 
     return fake_getaddrinfo
 
@@ -131,6 +128,44 @@ def test_redirect_to_private_target_refused(monkeypatch, resolver):
         integrations_misc._fetch_public_url_bytes("http://audio.example/audio.wav")
     # The private target was never fetched.
     assert opener.opened == ["http://audio.example/audio.wav"]
+
+
+class _AlwaysRedirectOpener:
+    """Redirects every request to the same Location, forever."""
+
+    def __init__(self, location: str):
+        self._location = location
+        self.calls = 0
+
+    def open(self, url, timeout=None):
+        self.calls += 1
+        raise _redirect_error(url, self._location)
+
+
+def test_relative_redirect_is_joined_and_revalidated(monkeypatch, resolver):
+    resolver({"audio.example": [PUBLIC]})
+    opener = _FakeOpener("/cdn/audio.wav")
+    monkeypatch.setattr(urllib.request, "build_opener", lambda *a, **k: opener)
+    assert (
+        integrations_misc._fetch_public_url_bytes("http://audio.example/audio.wav")
+        == b"audio-bytes"
+    )
+    # urljoin resolves the relative Location against the request URL, and
+    # the joined target is re-validated before it is fetched.
+    assert opener.opened == [
+        "http://audio.example/audio.wav",
+        "http://audio.example/cdn/audio.wav",
+    ]
+
+
+def test_redirect_loop_is_bounded(monkeypatch, resolver):
+    resolver({"audio.example": [PUBLIC], "cdn.example": [PUBLIC]})
+    opener = _AlwaysRedirectOpener("http://cdn.example/again")
+    monkeypatch.setattr(urllib.request, "build_opener", lambda *a, **k: opener)
+    with pytest.raises(ValueError, match="too many redirects"):
+        integrations_misc._fetch_public_url_bytes("http://audio.example/audio.wav")
+    # max_redirects=5 allows 5 hops after the initial fetch: 6 opens total.
+    assert opener.calls == 6
 
 
 def test_redirect_to_public_target_followed(monkeypatch, resolver):
