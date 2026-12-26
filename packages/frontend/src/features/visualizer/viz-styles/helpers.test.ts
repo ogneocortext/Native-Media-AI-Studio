@@ -178,7 +178,7 @@ describe("setPositionAttribute", () => {
     const geometry = new THREE.BufferGeometry();
     const values = new Float32Array([0, 0, 0, 1, 0, 0]);
     setPositionAttribute(geometry, values, 2);
-    const attr = geometry.getAttribute("position");
+    const attr = geometry.getAttribute("position") as THREE.BufferAttribute;
     const versionBefore = attr.version;
     values[0] = 5;
     setPositionAttribute(geometry, values, 2);

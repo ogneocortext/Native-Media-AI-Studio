@@ -739,12 +739,8 @@ def _decode_and_process_waveform(
                 break
             sink.extend(chunk)
 
-    stdout_thread = threading.Thread(
-        target=_drain, args=(proc.stdout, raw_accum), daemon=True
-    )
-    stderr_thread = threading.Thread(
-        target=_drain, args=(proc.stderr, stderr_accum), daemon=True
-    )
+    stdout_thread = threading.Thread(target=_drain, args=(proc.stdout, raw_accum), daemon=True)
+    stderr_thread = threading.Thread(target=_drain, args=(proc.stderr, stderr_accum), daemon=True)
     stdout_thread.start()
     stderr_thread.start()
 

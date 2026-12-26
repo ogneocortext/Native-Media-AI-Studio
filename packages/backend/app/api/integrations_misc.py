@@ -105,9 +105,7 @@ def _get_latest_system_resources() -> dict | None:
         return None
 
 
-def _host_addresses(
-    host: str, port: int
-) -> list[ipaddress.IPv4Address | ipaddress.IPv6Address]:
+def _host_addresses(host: str, port: int) -> list[ipaddress.IPv4Address | ipaddress.IPv6Address]:
     """Resolve a host to IP addresses, or [] when it does not resolve.
 
     getaddrinfo also normalizes the non-canonical IPv4 spellings the
