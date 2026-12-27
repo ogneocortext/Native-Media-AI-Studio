@@ -1,6 +1,6 @@
 # AGENTS.md — Native Media AI Studio
 
-> **Last Updated:** 2026-10-30
+> **Last Updated:** 2026-12-27
 > **Status:** Active Development (Phase 1+2)
 > **Platform:** Windows 11 local development machine
 
@@ -112,9 +112,9 @@
 > `tools/model-reliability/observed.jsonl` -- that observed layer is tracked and
 > is the only handoff state a new agent cannot rebuild for itself.
 >
-> **Finding documentation:** the tree is ~350 markdown files across ~36
-> directories, so searching blind returns the wrong document. Recount with
-> `python -c "import pathlib;print(len(list(pathlib.Path('docs').rglob('*.md'))))"`.)
+> **Finding documentation:** the tree contains ~380 markdown files across
+> ~35 directories (recount: `git ls-files docs/ '*.md' | Measure-Object`),
+> so searching blind returns the wrong document.
 > `docs/README.md`
 > is the index; `docs/knowledge-library/index.md` is the entry point for the
 > research library (count lives in `knowledge-tracker.md`, not here — R3). `docs/source-map.md` is a condensed "where is
@@ -497,7 +497,7 @@ commits, areas and churn, from the trailers). Before pushing a batch, run
 `python tools/agent-contribution-report.py --check` — it fails if any
 unpushed commit names no agent, carries a phantom-credit email, or names
 only a harness with no driving model.
-Once the repo hooks are installed (`bash scripts/install-git-hooks.sh`), a
+Once the repo hooks are installed (`scripts/install-git-hooks.sh` via pwsh), a
 `commit-msg` hook enforces the trailer at commit time, including the
 model rule above.
 
