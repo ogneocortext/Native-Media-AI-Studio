@@ -49,18 +49,24 @@ Recommended: NVIDIA Studio Driver 580.x branch.
 
 ## 2. PyTorch Version Pinning
 
-**torch 2.14.0+cu126 is the last Pascal wheel.** PyTorch 2.15 removes CUDA 12.x wheels entirely and CUDA 13.x drops sm_61. A bare `pip install torch` will get a CUDA 13.x build with **no sm_61 kernels** — every GPU op will fail.
+**torch 2.14.1+cu126 (Sep 2026) is the newest Pascal wheel**; torch 2.14.0+cu126 is also Pascal-safe. PyTorch 2.15 removes CUDA 12.x wheels entirely and CUDA 13.x drops sm_61. A bare `pip install torch` will get a CUDA 13.x build with **no sm_61 kernels** — every GPU op will fail.
 
 ```powershell
 # Verify Pascal support
 python -c "import torch; print(torch.__version__); print(torch.version.cuda); print(torch.cuda.get_device_capability(0))"
-# Expected: 2.14.0+cu126, 12.6, (6, 1)
+# Expected: 2.14.1+cu126 or 2.14.0+cu126, 12.6, (6, 1)
 
 # Install Pascal-compatible wheel
-pip install torch==2.14.0 torchvision==0.29.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cu126
+pip install torch==2.14.1 torchvision==0.29.1 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cu126
 ```
 
 Do not `pip install --upgrade torch` on this machine — it moves to CUDA 13.x and breaks every GPU op. Pin torch in `packages/backend/requirements-torch.txt` and match it.
+
+**uv pip warning:** `uv pip install torch` with `--torch-backend=auto` can select a **cu128 wheel**, which has no sm_61 kernels and fails silently at runtime on Pascal. Always pin explicitly:
+
+```powershell
+uv pip install torch==2.14.1 torchvision==0.29.1 --torch-backend=cu126 --index https://download.pytorch.org/whl/cu126
+```
 
 When torch 2.14 reaches end-of-life: stay on it forever, or build PyTorch from source against CUDA 12.x with `TORCH_CUDA_ARCH_LIST="6.1"`.
 

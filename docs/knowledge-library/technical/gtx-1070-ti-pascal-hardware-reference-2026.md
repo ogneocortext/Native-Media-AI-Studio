@@ -83,7 +83,9 @@ PyTorch 2.15 removes CUDA 12.6 entirely, which drops Maxwell / Pascal / Volta. *
 **Install (pin exactly — a bare `pip install torch` gets the CUDA 13.2 build which has no sm_61 kernels):**
 
 ```powershell
-pip install torch==2.14.0+cu126 torchvision==0.29.0+cu126 torchaudio==2.11.0+cu126 --index-url https://download.pytorch.org/whl/cu126
+# torch 2.14.1+cu126 (Sep 2026) is the newest Pascal wheel; torch 2.14.0+cu126
+# is also Pascal-safe. Pin one version — do not mix.
+pip install torch==2.14.1+cu126 torchvision==0.29.1+cu126 torchaudio==2.11.0+cu126 --index-url https://download.pytorch.org/whl/cu126
 ```
 
 **Verify after install:**
@@ -92,9 +94,15 @@ pip install torch==2.14.0+cu126 torchvision==0.29.0+cu126 torchaudio==2.11.0+cu1
 python -c "import torch; print(torch.__version__, torch.version.cuda); print(torch.cuda.get_device_capability())"
 ```
 
-Expected: `2.14.0+cu126 12.6`, `(6, 1)`.
+Expected: `2.14.1+cu126 12.6`, `(6, 1)` (or `2.14.0+cu126 12.6` if you pinned 2.14.0).
 
 **Do not upgrade blindly:** `pip install --upgrade torch` on this machine moves to a CUDA 13.x wheel and breaks every GPU op. Pin torch in `packages/backend/requirements-torch.txt` and match it; do not "upgrade" to a newer 2.14.x patch without re-verifying sm_61 kernels.
+
+**uv pip warning:** `uv pip install torch` with `--torch-backend=auto` (or no backend specified) can select a **cu128 wheel**, which has **no sm_61 kernels** and will fail silently at runtime on Pascal. Always pin explicitly:
+
+```powershell
+uv pip install torch==2.14.1+cu126 torchvision==0.29.1+cu126 --torch-backend=cu126 --index https://download.pytorch.org/whl/cu126
+```
 
 **After torch 2.14 reaches end-of-life:** stay on 2.14 forever, or build PyTorch from source against CUDA 12.x with `TORCH_CUDA_ARCH_LIST="6.1"`.
 
