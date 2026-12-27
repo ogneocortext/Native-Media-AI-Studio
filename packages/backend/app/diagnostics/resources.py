@@ -1067,12 +1067,16 @@ class ResourceMonitor:
             if not torch.cuda.is_available():
                 return None
             props = torch.cuda.get_device_properties(0)
+            major, minor = torch.cuda.get_device_capability()
             free, total = torch.cuda.mem_get_info(0)
             used = total - free
             smi_draw, smi_limit = _power_from_nvidia_smi()
             return {
                 "available": True,
                 "name": props.name,
+                "torch_version": torch.__version__,
+                "cuda_version": torch.version.cuda,
+                "device_capability": f"{major}.{minor}",
                 "memory_used_mb": used // (1024 * 1024),
                 "memory_free_mb": free // (1024 * 1024),
                 "memory_total_mb": total // (1024 * 1024),

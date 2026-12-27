@@ -152,6 +152,62 @@ if _misplaced:
 # Track when heavy jobs are running for adaptive health monitoring
 
 
+def _verify_torch_cuda_stack() -> None:
+    """Verify the PyTorch CUDA stack is Pascal-compatible before GPU work starts.
+
+    On this workstation (GTX 1070 Ti, sm_61), only torch wheels built against
+    CUDA 12.x carry sm_61 kernels. The default PyPI wheel dropped sm_61 at
+    torch 2.8.0, so a bare `pip install torch` silently installs a CUDA 13.x
+    build that imports fine but fails at the first GPU op with:
+      "CUDA error: no kernel image is available for execution on the device"
+
+    This check is informational: a CPU-only backend is still functional, so
+    we log warnings but never raise. GPU lanes each do their own
+    torch.cuda.is_available() gating and CPU fallback.
+    """
+    try:
+        import torch
+
+        cuda_version = None
+        if hasattr(torch, "version") and hasattr(torch.version, "cuda"):
+            cuda_version = torch.version.cuda
+
+        if not torch.cuda.is_available():
+            logger.warning(
+                "torch CUDA not available -- GPU lanes will use CPU fallback"
+            )
+            return
+
+        major, minor = torch.cuda.get_device_capability()
+        if major < 6 or (major == 6 and minor < 1):
+            logger.warning(
+                "torch CUDA device CC %d.%d is below Pascal sm_61 -- "
+                "GPU acceleration may be degraded or unavailable",
+                major,
+                minor,
+            )
+
+        if cuda_version and not cuda_version.startswith("12"):
+            logger.warning(
+                "torch CUDA runtime %s is not Pascal-safe -- "
+                "expect 'no kernel image' errors on GPU ops. "
+                "Pin torch==2.14.1+cu126 from the cu126 index.",
+                cuda_version,
+            )
+
+        logger.info(
+            "torch CUDA stack: torch=%s cuda=%s device=CC%d.%d",
+            torch.__version__,
+            cuda_version,
+            major,
+            minor,
+        )
+    except ImportError:
+        logger.warning("PyTorch not installed -- GPU lanes will use CPU fallback")
+    except Exception as e:
+        logger.warning("torch CUDA stack check skipped: %s", e)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Starting Native Media AI Studio...")
@@ -165,6 +221,16 @@ async def lifespan(app: FastAPI):
             step=step,
             duration_ms=duration_ms,
         )
+
+    # Verify the PyTorch CUDA stack is Pascal-compatible before any GPU lane
+    # starts. On this workstation (GTX 1070 Ti, sm_61), only torch wheels
+    # built against CUDA 12.x carry sm_61 kernels; the default PyPI wheel
+    # dropped sm_61 at torch 2.8.0, so a bare `pip install torch` silently
+    # installs a CUDA 13.x build that imports fine but fails at the first GPU
+    # op with "CUDA error: no kernel image is available for execution on the
+    # device". This check is informational: a CPU-only backend is still
+    # functional, so we log warnings but never raise.
+    _verify_torch_cuda_stack()
 
     # Single-instance guard: runs before any bind or side effects so a
     # duplicate launch (e.g. `uvicorn app.main:app` bypassing main()'s

@@ -66,7 +66,7 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `video-intro-recipe-schema-2026-10.md`  → `#production`, `#schema`, `#documentation`
 - ✅ `organizational-consistency-2026.md`  → `#production`, `#documentation`, `#knowledge-library`
 
-### 🛠️ Technical Implementation (74/74 completed) ✅
+### 🛠️ Technical Implementation (75/75 completed) ✅
 - ✅ `comfyui-git-config-permission-issues-and-skip-worktree-protection-2026-12.md`  → `#technical`
 - ✅ `visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026.md`  → `#technical`
 - ✅ `retrieval-service-2026.md`  → `#technical`

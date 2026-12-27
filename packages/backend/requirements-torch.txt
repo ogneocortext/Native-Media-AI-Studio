@@ -7,7 +7,7 @@
 # - Do NOT use the default PyPI index for torch on Pascal: default wheels
 #   dropped sm_61 starting with torch 2.8.0.
 #
-# Installed version reference: torch 2.14.0+cu126 / torchvision 0.29.0+cu126 /
+# Installed version reference: torch 2.14.1+cu126 / torchvision 0.29.1+cu126 /
 # torchaudio 2.11.0+cu126 (~2.6 GB download; bundles its own CUDA runtime -
 # no conda, no system CUDA Toolkit, no cuDNN install required).
 #
@@ -34,8 +34,8 @@
 # -----------------------------------------------------------------------------
 # | Package       | Pin                       | Notes                            |
 # |---------------|---------------------------|----------------------------------|
-# | torch        | 2.14.0+cu126              | Pascal-safe cu126 wheel          |
-# | torchvision  | 0.29.0+cu126              | Latest cu126 build for 2.14.x    |
+# | torch        | 2.14.1+cu126              | Pascal-safe cu126 wheel          |
+# | torchvision  | 0.29.1+cu126              | Latest cu126 build for 2.14.x    |
 # | torchaudio   | 2.11.0+cu126              | Latest cu126 build for 2.14.x    |
 #
 # If you need torchvision/torchaudio for a different torch minor, use the
@@ -43,6 +43,6 @@
 # and https://download.pytorch.org/whl/cu126/torchaudio/
 
 --index-url https://download.pytorch.org/whl/cu126
-torch==2.14.0+cu126
-torchvision==0.29.0+cu126
+torch==2.14.1+cu126
+torchvision==0.29.1+cu126
 torchaudio==2.11.0+cu126

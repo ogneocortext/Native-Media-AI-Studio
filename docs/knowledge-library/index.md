@@ -295,7 +295,7 @@ date: 2026-09-30
 || Tag Category | Description | Documents |
 ||--------------|-------------|-----------|
 || `#production/*` | Production workflow & creative guides | 26 documents |
-|| `#technical/*` | System implementation & code | 75 documents |
+|| `#technical/*` | System implementation & code | 76 documents |
 || `#platform/*` | Platform-specific integrations | 18 documents |
 || `#creative/*` | Design, effects & visualization | 45 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
@@ -311,8 +311,8 @@ date: 2026-09-30
 || `#platform-blender` | Blender-specific | 4 documents |
 || `#platform-comfyui` | ComfyUI-specific | 34 documents |
 || `#platform-remotion` | Remotion video compositing | 3 documents |
-|| `#hardware-8gb` | 8GB VRAM constraints | 37 documents |
-|| `#hardware-pascal` | Pascal architecture specifics | 27 documents |
+|| `#hardware-8gb` | 8GB VRAM constraints | 38 documents |
+|| `#hardware-pascal` | Pascal architecture specifics | 28 documents |
 || `#mcp` | Model Context Protocol | 1 document |
 || `#ascii-art` | ASCII art generation, rendering & tools | 1 document |
 || `#testing` | Testing & QA | 6 documents |

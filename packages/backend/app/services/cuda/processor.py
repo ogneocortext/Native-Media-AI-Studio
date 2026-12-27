@@ -29,11 +29,21 @@ try:
     if torch.cuda.is_available():
         _CUDA_AVAILABLE = True
         _DEVICE = torch.device("cuda:0")
+        _major, _minor = torch.cuda.get_device_capability(0)
+        if _major < 6 or (_major == 6 and _minor < 1):
+            logger.warning(
+                "CUDA device CC %d.%d is below Pascal sm_61 -- "
+                "GPU acceleration may be degraded or unavailable",
+                _major,
+                _minor,
+            )
         logger.info(
-            "CUDA enabled: %s (CC %d.%d, %d MB VRAM)",
+            "CUDA enabled: %s (CC %d.%d, %d MB VRAM, torch %s)",
             torch.cuda.get_device_name(0),
-            *torch.cuda.get_device_capability(0),
+            _major,
+            _minor,
             torch.cuda.get_device_properties(0).total_memory // (1024**2),
+            torch.__version__,
         )
     else:
         logger.info("CUDA not available -- using CPU fallback")
