@@ -26,8 +26,8 @@ while nobody is watching.
 2. **Check the agent board** — other live sessions may hold claims on the
    paths you need:
    ```powershell
-   python tools/orchestration/board.py status
-   python tools/orchestration/board.py conflicts --paths "<your paths>"
+   python tools/board.py status
+   python tools/board.py conflicts --paths "<your paths>"
    ```
    Protocol: `docs/plans/orchestration.md`. Claim before editing
    (`board.py claim --agent <id> --paths ... --task T-XXX`), heartbeat at

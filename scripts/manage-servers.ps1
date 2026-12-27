@@ -519,7 +519,7 @@ function Start-StudioService {
             return
         }
         Write-Step 'Starting Pocket TTS'
-        $pocketLauncher = Join-Path $ProjectRoot 'tools\pocket\start-pocket.ps1'
+        $pocketLauncher = Join-Path $ProjectRoot 'tools\scripts\start-pocket.ps1'
         $pocketProc = Start-Process -FilePath 'pwsh' `
             -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$pocketLauncher`"" `
             -WorkingDirectory $ProjectRoot `
@@ -576,7 +576,7 @@ function Start-StudioService {
         $pocketUp = Test-PocketUp
         if (-not $pocketUp) {
             Write-Step 'Pocket TTS not running — launching via start-pocket.ps1'
-            $pocketLauncher = Join-Path $ProjectRoot 'tools\pocket\start-pocket.ps1'
+            $pocketLauncher = Join-Path $ProjectRoot 'tools\scripts\start-pocket.ps1'
             Rotate-ServiceLog -BasePath (Join-Path $LogDir 'pocket.out.log')
             Rotate-ServiceLog -BasePath (Join-Path $LogDir 'pocket.err.log')
             $pocketProc = Start-Process -FilePath 'pwsh' `
