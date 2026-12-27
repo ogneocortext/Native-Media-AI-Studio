@@ -1,6 +1,6 @@
 # Native Media AI Studio — Project Guidelines (v3)
 
-> **Last Updated:** 2026-09-20
+> **Last Updated:** 2026-12-27
 > **Status:** Active Development (Phase 1+2 — Music Video Wizard, 2D/LRC Visualizer, 3D Gen, Unity/Blender/Remotion)
 > **Purpose:** Living specification and implementation guide for the creative production environment.
 
