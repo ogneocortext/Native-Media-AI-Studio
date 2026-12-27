@@ -12,7 +12,7 @@ aliases:
 cssclasses:
   - creative-guide
   - effects-library
-date: 2026-09-29
+date: 2026-12-27
 type: entity
 research_date: 2026-08-29
 sources: 15
@@ -402,10 +402,60 @@ From Blender Artists 2026 profiling:
 
 ## 7. Volumetrics, Fog & Depth
 
-- **Gaussian Splatting (3DGS)**: point-cloud + splat rendering native in Three.js (`@mkkellogg/gaussian-splats-3d`) and Blender — use for photoreal scans, not manual modeling
-- **EEVEE volumetrics**: light probes + volumetrics improved in 5.2; still approximate vs Cycles null-scattering (Blender 5.0) for smoke/fog
-- **WebGPU volumetric mode** (Fosfora): any particle effect → ray-marched fog toggle — same simulation, smoke vs points
-- **Depth tricks**: reversed depth buffer (0–1 in WebGPU, native) for >100k:1 scale; camera-relative rendering + floating origin for space sims
+### 7.1 Gaussian Splatting (3DGS)
+Photoreal point-cloud rendering native in Three.js (`@mkkellogg/gaussian-splats-3d`) and Blender — use for photoreal scans, not manual modeling. Pipeline:
+1. Train splats from photos (COLMAP/SfM → PLY → `.splat` → Three.js `GaussianSplat3D`)
+2. Load into Three.js scene with `gaussianSplatLoader.load()`
+3. For music viz: color splats per-frequency band via vertex attribute `aColor`
+4. Blender: import `.ply` point cloud, apply geometry nodes for per-splat displacement driven by audio
+
+**When to use**: photoreal environments, performer scans, architectural viz. **Not for**: stylized particles, UI overlays, real-time generative forms (compute shaders are cheaper).
+
+### 7.2 EEVEE Volumetrics vs Cycles Null-Scattering
+EEVEE 5.2 improved volumetrics (light probes + volume scatter) but remains approximate — screen-space, no true multiple scattering. Cycles uses null-scattering (Blender 5.0+) for physically accurate smoke/fog/volume.
+
+| Criterion       | EEVEE Volumetrics         | Cycles Null-Scattering   |
+| --------------- | ------------------------- | ------------------------ |
+| Accuracy        | Approximate (screen-space)| Physically correct       |
+| Speed           | Seconds/frame             | Minutes/frame            |
+| Multiple scatter| No                        | Yes                      |
+| Best for        | Real-time viz, previz     | Final frames, hero shots |
+
+Music-vis rule: EEVEE volumetrics for playback scenes, Cycles for static hero renders (album art, cover art).
+
+### 7.3 WebGPU Volumetric Ray-Marching (Fosfora pattern)
+Fosfora's engine toggles any particle effect to ray-marched fog — same simulation, smoke vs points:
+
+```wgsl
+// Volume ray-march through noise texture
+fn marchVolume(ro: vec3<f32>, rd: vec3<f32>, tMin: f32, tMax: f32) -> f32 {
+  var t = tMin;
+  var density = 0.0;
+  var transmittance = 1.0;
+  for (var i = 0u; i < 64u; i++) {
+    const p = ro + rd * t;
+    const n = textureSampleLevel(volumeNoise, p.xzy, 0.0).r;
+    const step = (tMax - tMin) / 64.0;
+    density += n * step * transmittance;
+    transmittance *= 1.0 - n * step * 0.1;
+    t += step;
+    if (transmittance < 0.01) { break; }
+  }
+  return density;
+}
+```
+
+### 7.4 Depth Tricks
+- **Reversed depth buffer** (0–1 in WebGPU, native): >100k:1 scale range without z-fighting. Enable on renderer creation.
+- **Camera-relative rendering + floating origin**: for space sims / large environments, recenter camera to origin when it drifts >10k units.
+- **Fog**: linear fog for distance cue, exponential fog for atmosphere, height fog for ground layering. Three.js `FogExp2` + `fog.color` tied to track palette.
+
+### 7.5 When to Use What
+- **3DGS / Gaussian Splats**: photoreal environments, performer scans
+- **EEVEE volumetrics**: real-time music viz playback, light beams through haze
+- **WebGPU ray-marching**: custom volumetric shaders, stylized smoke/nebula
+- **Cycles null-scattering**: final album art, cover images, hero renders
+- **Three.js Fog**: simple distance cues, UI overlay depth
 
 ---
 
@@ -431,6 +481,23 @@ object.traverse((child) => {
   }
 });
 ```
+
+### 8.1 VRAM Budget by Tier (GTX 1070 Ti, 8 GB)
+
+| Tier        | Particles | Textures | Post-Processing | Total Est. | Headroom |
+| ----------- | --------- | -------- | --------------- | ---------- | -------- |
+| Light       | <100 MB   | <200 MB  | <150 MB         | ~450 MB    | ~7.5 GB  |
+| Mid         | ~300 MB   | ~400 MB  | ~300 MB         | ~1 GB      | ~7 GB    |
+| Heavy       | ~1.5 GB   | ~600 MB  | ~500 MB         | ~2.6 GB    | ~5.4 GB  |
+| Extreme     | ~4 GB     | ~1 GB    | ~1 GB           | ~6 GB      | ~2 GB    |
+
+**Budget rules**:
+
+- Reserve **1.5–2 GB** for OS + browser compositor — never allocate to the viz
+- Music-gen (ACE-Step) needs **~6 GB VRAM** — offload Ollama + idle ComfyUI before launch (see `docs/agent-memory.md` VRAM management)
+- Never exceed **6144 MB** for music generation
+- When running viz + music-gen simultaneously, cap viz at ~2 GB (Heavy tier max) to avoid OOM
+- Monitor via `nvidia-smi` before loading anything over ~2 GB; `OLLAMA_KEEP_ALIVE=5m` keeps models resident but reclaimable
 
 ---
 
