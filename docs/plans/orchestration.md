@@ -1,7 +1,7 @@
 # Agent Board — Multi-Agent Coordination Protocol
 
 **Status:** Active 2026-11-08
-**Tool:** `python tools/orchestration/board.py`
+**Tool:** `python tools/board.py`
 **State:** `storage/agent-board/board.db` (gitignored, per-machine, ephemeral)
 
 ## Why this exists
@@ -42,15 +42,15 @@ succubus, coordinaut — all converged on the same primitives):
 # Fallback is <tool>-<pid> — fine for one-shots, bad for long sessions
 # (a restarted session gets a new id and old claims linger until TTL).
 
-python tools/orchestration/board.py status                    # agents + claims
-python tools/orchestration/board.py status --json             # machine-readable
-python tools/orchestration/board.py claim --agent devin-1 --tool devin `
+python tools/board.py status                    # agents + claims
+python tools/board.py status --json             # machine-readable
+python tools/board.py claim --agent devin-1 --tool devin `
     --paths "packages/frontend/src/features/vst/**" --task T-VIZ-55 --note "chiptune sweep"
-python tools/orchestration/board.py conflicts --paths "packages/frontend/src/features/vst/pages/**"
-python tools/orchestration/board.py check                      # staged files vs foreign claims (pre-commit)
-python tools/orchestration/board.py heartbeat --agent devin-1
-python tools/orchestration/board.py release --agent devin-1    # all claims
-python tools/orchestration/board.py handoff --agent devin-1 --task T-VIZ-55 --note "what the next agent needs"
+python tools/board.py conflicts --paths "packages/frontend/src/features/vst/pages/**"
+python tools/board.py check                      # staged files vs foreign claims (pre-commit)
+python tools/board.py heartbeat --agent devin-1
+python tools/board.py release --agent devin-1    # all claims
+python tools/board.py handoff --agent devin-1 --task T-VIZ-55 --note "what the next agent needs"
 ```
 
 ### Rules

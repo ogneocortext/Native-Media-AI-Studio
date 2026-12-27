@@ -19,13 +19,13 @@ Design rules (do not break):
     heartbeat renews) so a crashed session never blocks a file forever.
 
 Commands:
-  python tools/orchestration/board.py claim --agent ID --paths "glob" ["glob2" ...] --task T-XXX [--ttl 45m] [--note "..."]
-  python tools/orchestration/board.py release --agent ID [--paths ...]
-  python tools/orchestration/board.py heartbeat --agent ID
-  python tools/orchestration/board.py status [--json]
-  python tools/orchestration/board.py conflicts --paths "glob" [...]
-  python tools/orchestration/board.py check --paths "glob" [...]   # pre-commit advisory
-  python tools/orchestration/board.py handoff --agent ID --task T-XXX --note "..."
+  python tools/board.py claim --agent ID --paths "glob" ["glob2" ...] --task T-XXX [--ttl 45m] [--note "..."]
+  python tools/board.py release --agent ID [--paths ...]
+  python tools/board.py heartbeat --agent ID
+  python tools/board.py status [--json]
+  python tools/board.py conflicts --paths "glob" [...]
+  python tools/board.py check --paths "glob" [...]   # pre-commit advisory
+  python tools/board.py handoff --agent ID --task T-XXX --note "..."
 """
 
 from __future__ import annotations

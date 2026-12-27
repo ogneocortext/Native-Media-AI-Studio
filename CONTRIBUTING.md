@@ -70,7 +70,7 @@ lint-staged on staged frontend files if you use husky.
   multi-session work stays coordinated. Read the ledger for your area
   before starting; append status when done.
 - **Agent presence** → if your agent supports the orchestration board,
-  claim files before editing: `python tools/orchestration/board.py claim ...`
+  claim files before editing: `python tools/board.py claim ...`
   (protocol: `docs/plans/orchestration.md`).
 
 ## Platform notes for agents

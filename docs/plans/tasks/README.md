@@ -106,7 +106,7 @@ steps, files, and the decisions, made once, in writing. The
 ## Multi-agent claims
 
 When more than one agent session is live, coordinate through
-`tools/orchestration/board.py` — claim path globs before editing,
+`tools/board.py` — claim path globs before editing,
 heartbeat during long work, release or `handoff` when done. Protocol:
 `docs/plans/orchestration.md`. Claims are advisory and ephemeral; this
 file remains the durable plan/handoff layer.

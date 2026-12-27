@@ -66,7 +66,7 @@ reproduction, or measurement behind it.
   audit work, or by **disjoint path set** for implementation work.
   Workers are stateless: give each a path set that does not overlap
   another worker's, or claim the union on the agent board first
-  (`tools/orchestration/board.py`, protocol in
+  (`tools/board.py`, protocol in
   `docs/plans/orchestration.md`).
 - Each card states: title, path set, acceptance criteria (a check that
   can pass or fail), timebox, tier requirement (from
