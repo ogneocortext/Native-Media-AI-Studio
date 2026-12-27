@@ -757,12 +757,15 @@ class ComfyUIAdapter(
         Split out so the waiter's cleanup wrapper does not deepen this loop
         (report-nesting regression).
         """
-        # The deadline our own prompt must meet. It is extended once, if the
-        # prompt turns out to be sitting in the queue rather than executing,
-        # because then the elapsed time is waiting on other people's work and
-        # timing out would cancel a job that was never given a chance to run.
+        # The deadline our own prompt must meet, measured against EXECUTION
+        # time only: while the prompt sits in ComfyUI's queue behind other
+        # work, each queued poll pushes the deadline out by the poll interval
+        # (up to _QUEUE_BACKLOG_TIMEOUT of accumulated queue wait). The old
+        # code extended once on the first queue sighting -- which is every
+        # submission -- so a genuinely stuck prompt held for the full 30 min
+        # regardless of the requested timeout.
         deadline = start + timeout
-        extended = False
+        queue_wait = 0.0
         while True:
             if time.monotonic() > deadline:
                 raise TimeoutError(
@@ -792,28 +795,21 @@ class ComfyUIAdapter(
                             if str(filename).lower().endswith((".mp4", ".webm", ".gif")):
                                 continue
                             return await self._fetch_image(filename, img.get("subfolder", ""))
-            # Not finished yet. If the prompt is still sitting in the queue
-            # behind other work, the budget is being spent waiting on someone
-            # else's job, so extend once rather than time out and cancel.
-            # A transient queue-fetch failure must not decide the matter --
-            # treat it as "still here" so a dead /queue endpoint cannot
-            # cancel a healthy job.
-            if not extended:
-                try:
-                    entry_now = await self._get_queue_status(prompt_id)
-                except Exception:
-                    entry_now = {"prompt_id": prompt_id}  # don't abort on probe error
-                if entry_now is not None:
-                    extended = True
-                    if timeout < _QUEUE_BACKLOG_TIMEOUT:
-                        deadline = start + _QUEUE_BACKLOG_TIMEOUT
-                        logger.warning(
-                            "ComfyUI prompt %s is queued behind other work; "
-                            "extending the wait to %ds so a queued job is not "
-                            "cancelled before it ever runs",
-                            prompt_id,
-                            _QUEUE_BACKLOG_TIMEOUT,
-                        )
+            # Not finished yet. Probe the queue every pass: only the queue
+            # can tell a slow job apart from a lost one. While the prompt is
+            # queued, the wait is other people's work -- exclude it from our
+            # budget (bounded by _QUEUE_BACKLOG_TIMEOUT). A transient
+            # queue-fetch failure must not decide the matter -- treat it as
+            # "still here" so a dead /queue endpoint cannot cancel a healthy
+            # job.
+            try:
+                entry_now = await self._get_queue_status(prompt_id)
+            except Exception:
+                entry_now = {"prompt_id": prompt_id}  # don't abort on probe error
+            if entry_now is not None:
+                queue_wait += 2.0  # matches asyncio.sleep(2) below
+                if queue_wait <= _QUEUE_BACKLOG_TIMEOUT:
+                    deadline += 2.0
             await asyncio.sleep(2)
 
     async def _fetch_image(self, filename: str, subfolder: str = "") -> str:
@@ -849,8 +845,8 @@ class ComfyUIAdapter(
 
         The timeout is measured against *our own* prompt only, and the prompt is
         cancelled on any exit that is not success. If the prompt is merely queued
-        behind other work, the deadline is extended once so a queued job is not
-        cancelled before it ever runs.
+        behind other work, queue wait is excluded from the deadline (bounded by
+        _QUEUE_BACKLOG_TIMEOUT) so a queued job is not cancelled before it runs.
         """
         start = time.monotonic()
         try:
@@ -878,12 +874,11 @@ class ComfyUIAdapter(
     async def _poll_video_result(self, prompt_id: str, timeout: int, start: float) -> str | None:
         """Polling body for :meth:`_wait_for_video_result` (see it for the why)."""
 
-        # The deadline our own prompt must meet. It is extended once, if the
-        # prompt turns out to be sitting in the queue rather than executing,
-        # because then the elapsed time is waiting on other people's work and
-        # timing out would cancel a job that was never given a chance to run.
+        # Same queue-wait exclusion as the image poller: time spent queued
+        # behind other work does not burn the execution budget, bounded by
+        # _QUEUE_BACKLOG_TIMEOUT of accumulated queue wait.
         deadline = start + timeout
-        extended = False
+        queue_wait = 0.0
         while True:
             elapsed = time.monotonic() - start
             if time.monotonic() > deadline:
@@ -914,12 +909,11 @@ class ComfyUIAdapter(
                     if video:
                         return await self._fetch_video(*video)
 
-            # Not finished yet. Probe the queue on every pass (not just
-            # until the deadline is extended): only the queue can tell a
-            # slow job apart from a lost one. Two outcomes:
-            # - still queued: the budget is being spent waiting on someone
-            #   else's work, so extend the deadline once rather than time
-            #   out and cancel a job that never ran;
+            # Not finished yet. Probe the queue on every pass: only the queue
+            # can tell a slow job apart from a lost one. Two outcomes:
+            # - still queued: exclude the wait from our budget (bounded by
+            #   _QUEUE_BACKLOG_TIMEOUT of accumulated queue time) rather than
+            #   timing out and cancelling a job that never ran;
             # - gone from BOTH queue and history past the 60s pickup
             #   grace period: cancelled or rejected -- fail fast instead
             #   of polling to the full timeout.
@@ -931,17 +925,9 @@ class ComfyUIAdapter(
             except Exception:
                 entry_now = {"prompt_id": prompt_id}  # don't abort on probe error
             if entry_now is not None:
-                if not extended:
-                    extended = True
-                    if timeout < _QUEUE_BACKLOG_TIMEOUT:
-                        deadline = start + _QUEUE_BACKLOG_TIMEOUT
-                        logger.warning(
-                            "ComfyUI video prompt %s is queued behind other work; "
-                            "extending the wait to %ds so a queued job is not "
-                            "cancelled before it ever runs",
-                            prompt_id,
-                            _QUEUE_BACKLOG_TIMEOUT,
-                        )
+                queue_wait += 2.0  # matches asyncio.sleep(2) below
+                if queue_wait <= _QUEUE_BACKLOG_TIMEOUT:
+                    deadline += 2.0
             elif elapsed > 60:
                 logger.warning(
                     "Prompt %s not in queue or history after %ds -- may have been cancelled",

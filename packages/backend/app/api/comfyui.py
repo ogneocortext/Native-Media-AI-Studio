@@ -45,8 +45,9 @@ async def stop_comfyui() -> dict:
     Returns:
         Status dict with success/failure info
     """
-    # stop() can block up to ~15s waiting for graceful shutdown
-    return await asyncio.to_thread(comfyui_manager.stop)
+    # stop() blocks up to ~15s; stop_async holds the lifecycle lock and
+    # runs it off the event loop.
+    return await comfyui_manager.stop_async()
 
 
 @router.post("/restart")
@@ -59,8 +60,7 @@ async def restart_comfyui(port: int = 8188) -> dict:
     Returns:
         Status dict with success/failure info
     """
-    await asyncio.to_thread(comfyui_manager.stop)
-    return await comfyui_manager.start(port=port)
+    return await comfyui_manager.restart(port=port)
 
 
 @router.post("/update")

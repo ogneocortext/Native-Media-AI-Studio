@@ -430,7 +430,9 @@ async def _upload_media(
     input_dir.mkdir(parents=True, exist_ok=True)
 
     dest = input_dir / path.name
-    shutil.copy2(path, dest)
+    # copy2 of a multi-GB video/audio file blocks for seconds -- keep it off
+    # the event loop (this function is async but previously had no await).
+    await asyncio.to_thread(shutil.copy2, path, dest)
 
     return {"name": path.name, "path": str(dest), "type": media_type}
 
@@ -792,15 +794,25 @@ class PreviewStreamCache:
         entry["updated_at"] = time.monotonic()
         self._evict_stale()
 
+    def _fresh(self, entry: dict[str, Any]) -> bool:
+        """Entries older than the TTL must not be served.
+
+        ``_evict_stale`` only runs when a binary frame arrives, so without
+        this check ``get_frame`` could return an arbitrarily old frame for a
+        prompt that never produced new previews.
+        """
+        updated = entry.get("updated_at")
+        return updated is None or (time.monotonic() - float(updated)) <= self._ttl
+
     def get_frame(self, prompt_id: str) -> dict[str, Any] | None:
         entry = self._frames.get(prompt_id)
-        if not entry or "image" not in entry:
+        if not entry or "image" not in entry or not self._fresh(entry):
             return None
         return entry
 
     def get_progress(self, prompt_id: str) -> tuple[int, int] | None:
         entry = self._frames.get(prompt_id)
-        if not entry or not entry.get("total_steps"):
+        if not entry or not entry.get("total_steps") or not self._fresh(entry):
             return None
         return int(entry.get("step") or 0), int(entry["total_steps"])
 
@@ -841,12 +853,12 @@ def ensure_preview_listener(base_url: str) -> None:
     the loop reconnects on its own for the life of the backend process.
     """
     global _preview_listener_task, _preview_listener_base
-    if (
-        _preview_listener_task is not None
-        and not _preview_listener_task.done()
-        and _preview_listener_base == base_url
-    ):
-        return
+    if _preview_listener_task is not None and not _preview_listener_task.done():
+        if _preview_listener_base == base_url:
+            return
+        # base_url changed: the old loop would keep reconnecting to the
+        # previous ComfyUI forever -- cancel it before starting the new one.
+        _preview_listener_task.cancel()
     try:
         loop = asyncio.get_running_loop()
     except RuntimeError:

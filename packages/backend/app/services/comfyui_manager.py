@@ -58,6 +58,10 @@ class ComfyUIManager:
         self._startup_logs: list[str] = []
         self._version_cache: dict | None = None
         self._version_cache_time: float = 0.0
+        # Serializes start/stop/update/rollback: without it a /start racing a
+        # /update can interleave git ops and process control, and two starts
+        # can both pass the is_running() check and spawn competing processes.
+        self._lifecycle_lock = asyncio.Lock()
 
     def is_installed(self) -> bool:
         """Check if ComfyUI is installed."""
@@ -74,6 +78,12 @@ class ComfyUIManager:
             self._process = None
             self._start_time = None
             self._stderr_task = None
+            # A dead process must not keep reporting startup_state="ready"
+            # (or "starting") forever -- /status would show running:false
+            # next to a stale ready state.
+            if self._startup_state in ("starting", "ready"):
+                self._startup_state = "stopped"
+                self._startup_start_time = None
 
         # Also check if a ComfyUI port is open (external process). Probe both
         # the manager's port and the port in config.comfyui_url - an
@@ -174,6 +184,11 @@ class ComfyUIManager:
             logger.warning("Failed to clear ComfyUI rollback state: %s", e)
 
     async def rollback(self) -> dict:
+        """Roll back ComfyUI to the previous commit under the lifecycle lock."""
+        async with self._lifecycle_lock:
+            return await self._rollback_impl()
+
+    async def _rollback_impl(self) -> dict:
         """Roll back ComfyUI to the previous commit.
 
         Reads the persisted rollback state (written during the last
@@ -202,12 +217,23 @@ class ComfyUIManager:
             }
 
         logger.info("Rolling back ComfyUI from %s to %s", new_commit, old_commit)
-        was_running = self.is_running()
+        was_running = await asyncio.to_thread(self.is_running)
+        # Only a manager-spawned process can be stopped/restarted; an
+        # external ComfyUI is left running (checkout still applies to the
+        # files, but the live process keeps the old code until restarted).
+        managed_running = self._process is not None and self._process.poll() is None
+        external_running = was_running and not managed_running
 
-        # Stop if running
+        # Stop if running (off the event loop -- stop() can block ~15s)
         if was_running:
             logger.info("Stopping ComfyUI before rollback")
-            self.stop()
+            stop_result = await asyncio.to_thread(self.stop)
+            if managed_running and not stop_result.get("success"):
+                return {
+                    "success": False,
+                    "message": "Could not stop ComfyUI before rollback",
+                    "stop_result": stop_result,
+                }
 
         try:
             git_exe = _find_git()
@@ -246,10 +272,15 @@ class ComfyUIManager:
                     "hint": "Try resolving conflicts manually in the ComfyUI directory",
                 }
 
-            # Restart if it was running
+            # Restart if it was running (managed instance only)
             restart_result = None
-            if was_running:
-                restart_result = await self.start(port=self._port)
+            if managed_running:
+                restart_result = await self._start_impl(port=self._port)
+            elif external_running:
+                restart_result = {
+                    "success": False,
+                    "skipped": "external ComfyUI instance cannot be restarted by the manager",
+                }
 
             # Clear the rollback state since we've consumed it
             self._clear_rollback_state()
@@ -268,6 +299,7 @@ class ComfyUIManager:
                 "previous_commit": new_commit,
                 "current_commit": old_commit,
                 "was_running": was_running,
+                "external_running": external_running,
                 "restarted": restart_result,
             }
         except Exception as e:
@@ -471,6 +503,13 @@ class ComfyUIManager:
             }
 
     async def start(self, port: int = DEFAULT_PORT, extra_args: list[str] | None = None) -> dict:
+        """Start ComfyUI under the lifecycle lock (see :meth:`_start_impl`)."""
+        async with self._lifecycle_lock:
+            return await self._start_impl(port=port, extra_args=extra_args)
+
+    async def _start_impl(
+        self, port: int = DEFAULT_PORT, extra_args: list[str] | None = None
+    ) -> dict:
         """Start ComfyUI headlessly in the background.
 
         Args:
@@ -486,7 +525,9 @@ class ComfyUIManager:
                 "message": f"ComfyUI not installed at {COMFYUI_DIR}",
             }
 
-        if self.is_running():
+        # is_running() does a blocking TCP probe (up to ~4s across both
+        # candidate ports) -- keep it off the event loop.
+        if await asyncio.to_thread(self.is_running):
             pid = self._process.pid if self._process else "unknown"
             return {
                 "success": False,
@@ -740,12 +781,29 @@ class ComfyUIManager:
             self._startup_start_time = None
             self._startup_logs = []
 
+    async def stop_async(self) -> dict:
+        """Stop ComfyUI under the lifecycle lock.
+
+        ``stop()`` blocks up to ~15s waiting for graceful shutdown, so async
+        callers must go through this wrapper (or ``asyncio.to_thread``)
+        instead of calling it directly on the event loop.
+        """
+        async with self._lifecycle_lock:
+            return await asyncio.to_thread(self.stop)
+
+    async def restart(self, port: int = DEFAULT_PORT) -> dict:
+        """Stop then start ComfyUI atomically under the lifecycle lock."""
+        async with self._lifecycle_lock:
+            stop_result = await asyncio.to_thread(self.stop)
+            start_result = await self._start_impl(port=port)
+            return {"stop": stop_result, "start": start_result}
+
     async def _stash_pull_verify(
         self,
         git_exe: str,
         env: dict,
         old_commit: str,
-        was_running: bool,  # noqa
+        was_running: bool,  # noqa: FBT001 - positional bool matches callers
         add_msg: str,
     ) -> dict:
         """Stash local changes, git pull, apply patches, restart, verify.
@@ -881,7 +939,7 @@ class ComfyUIManager:
                 }
 
             # Get new version info (bypass cache -- we just pulled new commits)
-            version = self.get_version(refresh=True)
+            version = await asyncio.to_thread(self.get_version, refresh=True)
 
             # Update Python requirements
             pip_result = await self._update_requirements(COMFYUI_DIR)
@@ -893,10 +951,12 @@ class ComfyUIManager:
             # Update custom nodes via ComfyUI-Manager if available
             custom_nodes_result = await self._update_custom_nodes(COMFYUI_DIR)
 
-            # Restart if it was running
+            # Restart if it was running (managed instance only -- callers
+            # pass was_running=False for externally-started ComfyUI, which
+            # this manager cannot restart).
             restart_result = None
             if was_running:
-                restart = await self.start(port=self._port)
+                restart = await self._start_impl(port=self._port)
                 restart_result = restart
 
             # Post-update verification: ComfyUI must respond to /system_stats.
@@ -953,7 +1013,7 @@ class ComfyUIManager:
                         detail=pop_result.stderr.decode("utf-8", errors="replace").strip()[:500],
                     )
 
-            new_version = self.get_version()
+            new_version = await asyncio.to_thread(self.get_version)
             new_commit = new_version.get("commit", "unknown")
             # Persist rollback state so users can recover after a bad update
             self._write_rollback_state(old_commit, new_commit)
@@ -1332,6 +1392,17 @@ class ComfyUIManager:
 
     async def update(self) -> dict:
         """Update ComfyUI via git pull.
+
+        Serialized under the lifecycle lock. A managed running instance is
+        stopped before git/pip touch the install; an externally-started
+        ComfyUI cannot be stopped or restarted by this manager, so the file
+        update still proceeds but restart+verify are skipped with a warning.
+        """
+        async with self._lifecycle_lock:
+            return await self._update_impl()
+
+    async def _update_impl(self) -> dict:
+        """Update ComfyUI via git pull.
         Uses ComfyUI's own git repository for updates.
 
         Returns:
@@ -1352,12 +1423,36 @@ class ComfyUIManager:
                 "message": f"ComfyUI not installed at {COMFYUI_DIR}",
             }
 
-        was_running = self.is_running()
-        logger.info("ComfyUI was_running=%s", was_running)
+        was_running = await asyncio.to_thread(self.is_running)
+        # Only a process this manager spawned can be stopped/restarted.
+        # git merge + pip install against a live install race file locks on
+        # Windows, and the post-update verify would probe the OLD process --
+        # so a managed instance is stopped first, while an external one is
+        # left alone (the update still lands on disk; restart is manual).
+        managed_running = self._process is not None and self._process.poll() is None
+        logger.info("ComfyUI was_running=%s managed=%s", was_running, managed_running)
 
         # Capture current version before updating for audit logging
-        old_version = self.get_version()
+        # (get_version spawns git subprocesses -- keep it off the loop).
+        old_version = await asyncio.to_thread(self.get_version)
         old_commit = old_version.get("commit", "unknown")
+
+        if managed_running:
+            stop_result = await asyncio.to_thread(self.stop)
+            if not stop_result.get("success"):
+                structured_logger.error(
+                    "comfyui.update.failed",
+                    old_commit=old_commit,
+                    error="stop_before_update_failed",
+                    detail=str(stop_result),
+                )
+                return {
+                    "success": False,
+                    "message": "Could not stop ComfyUI before update",
+                    "stop_result": stop_result,
+                }
+
+        external_running = was_running and not managed_running
 
         structured_logger.info(
             "comfyui.update.started",
@@ -1366,9 +1461,13 @@ class ComfyUIManager:
             comfyui_dir=str(COMFYUI_DIR),
         )
 
-        # Stop if running
-        if was_running:
+        # Restart+verify only apply to a managed instance we stopped above;
+        # an external ComfyUI keeps running the old code until restarted
+        # by hand, so say so instead of implying a restart happened.
+        if managed_running:
             add_msg = " (was running, will restart)"
+        elif external_running:
+            add_msg = " (external ComfyUI left running -- restart it manually)"
         else:
             add_msg = ""
 
@@ -1452,8 +1551,10 @@ class ComfyUIManager:
                 }
             # Stash local changes, git pull, apply patches, restart, verify.
             # On any failure, rolls back (pops stash, checks out old commit).
+            # was_running=managed_running: only a managed instance is
+            # restarted and verified; external ComfyUI is left running.
             update_result = await self._stash_pull_verify(
-                git_exe, env, old_commit, was_running, add_msg
+                git_exe, env, old_commit, managed_running, add_msg
             )
             if not update_result["success"]:
                 return update_result
@@ -1486,6 +1587,8 @@ class ComfyUIManager:
                 "output": output,
                 "version": version,
                 "was_running": was_running,
+                "managed_running": managed_running,
+                "external_running": external_running,
                 "restarted": restart_result,
                 "pip": pip_result,
                 "patches": patches_result,
@@ -1706,6 +1809,12 @@ class ComfyUIManager:
                 )
                 if result is not None:
                     return result
+            # Same contract as the adapter waiters: an abandoned prompt keeps
+            # occupying ComfyUI's FIFO queue, so cancel it on the way out.
+            try:
+                await _cu.cancel_prompt(base_url, prompt_id, session=session)
+            except Exception as e:
+                logger.warning("Could not cancel timed-out ComfyUI prompt %s: %s", prompt_id, e)
             logger.error("ComfyUI generation timed out")
             return None
         except Exception as e:

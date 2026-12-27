@@ -34,6 +34,12 @@ BRIDGE_CUSTOM_NODES_DIR = Path("custom_nodes")
 BRIDGE_WORKFLOWS_DIR = Path("workflows")
 BRIDGE_MODELS_DIR = Path("models")
 
+# Written inside custom-node dirs that were COPY-fallback installed (no
+# symlink privilege). link/unlink may rmtree a target dir only when it is a
+# symlink or carries this marker -- a real directory that happens to share
+# the node's name is user data, not ours to delete.
+_COPY_MARKER = ".nma-bridge-copy"
+
 
 class ComfyUIBridgeError(Exception):
     """Raised when bridge operations fail."""
@@ -141,6 +147,29 @@ class ComfyUIBridge:
         target = self.comfyui_custom_nodes_dir / node_name
         return target.exists()
 
+    def _clear_target(self, target: Path, action: str) -> bool:
+        """Remove whatever the bridge previously installed at `target`.
+
+        `action` is the verb used in the refusal log ("replace"/"remove").
+        Returns False when target is a real directory that is neither a
+        symlink nor a marked bridge copy -- that is user data, not ours
+        to delete.
+        """
+        if target.is_symlink() or target.is_file():
+            target.unlink()
+            return True
+        if target.is_dir():
+            if (target / _COPY_MARKER).exists():
+                shutil.rmtree(target)
+                return True
+            logger.error(
+                "Refusing to %s %s: real directory, not a bridge link or copy",
+                action,
+                target,
+            )
+            return False
+        return True
+
     def link_node(self, node_name: str) -> bool:
         """Symlink a custom node from bridge to ComfyUI's custom_nodes/.
 
@@ -153,14 +182,8 @@ class ComfyUIBridge:
             logger.error("Custom node source not found: %s", source)
             return False
 
-        # Remove existing link/directory if present
-        if target.exists() or target.is_symlink():
-            if target.is_symlink():
-                target.unlink()
-            elif target.is_dir():
-                shutil.rmtree(target)
-            elif target.is_file():
-                target.unlink()
+        if not self._clear_target(target, "replace"):
+            return False
 
         try:
             # Create symlink (Windows requires admin for symlinks, fallback to copy)
@@ -171,6 +194,10 @@ class ComfyUIBridge:
                 # Fall back to copying the directory
                 if source.is_dir():
                     shutil.copytree(source, target)
+                    (target / _COPY_MARKER).write_text(
+                        "copied by comfyui_bridge (symlink unavailable)\n",
+                        encoding="utf-8",
+                    )
                 else:
                     shutil.copy2(source, target)
             logger.info("Linked custom node: %s -> %s", source, target)
@@ -188,12 +215,8 @@ class ComfyUIBridge:
             return True  # Already not linked
 
         try:
-            if target.is_symlink():
-                target.unlink()
-            elif target.is_dir():
-                shutil.rmtree(target)
-            elif target.is_file():
-                target.unlink()
+            if not self._clear_target(target, "remove"):
+                return False
             logger.info("Unlinked custom node: %s", target)
             if node_name in self._linked_nodes:
                 self._linked_nodes.remove(node_name)
