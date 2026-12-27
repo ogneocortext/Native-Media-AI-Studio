@@ -22,7 +22,7 @@ type: tracker
 
 ## Migration Summary
 
-**Documents in library:** 123 content docs (`docs/knowledge-library/*.md`, excluding `index.md`, `README.md`, and the six other meta files per R4 of `organizational-consistency-2026.md`; count corrected 2026-12-16)
+**Documents in library:** 124 content docs (`docs/knowledge-library/*.md`, excluding `index.md`, `README.md`, and the six other meta files per R4 of `organizational-consistency-2026.md`; count corrected 2026-12-27)
 **Migrated:** all tagged (100%)
 **Remaining:** 0
 
@@ -83,6 +83,7 @@ maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
 - ✅ `best-utilizing-torch-2-14-cu126-on-gtx-1070-ti-pascal-8gb-november-2026.md`  → `#technical`
 - ✅ `custom-cuda-gpu-accelerated-waveform-peaks-for-audio-dsp-november-2026.md`  → `#technical`
 - ✅ `gpu-compute-avenues-for-gtx-1070-ti-pascal-8gb-scoped-to-current-stack-november-2026.md`  → `#technical`
+- ✅ `gtx-1070-ti-pascal-hardware-reference-2026.md`  → `#technical`
 - ✅ `custom-cuda-work-possible-on-gtx-1070-ti-pascal-8gb-november-2026.md`  → `#technical`
 - ✅ `comfyui-dtype-management-on-gtx-1070-ti-pascal-8gb-november-2026.md`  → `#technical`
 - ✅ `loras-beneficial-for-current-models-on-gtx-1070-ti-8gb-pascal-november-2026.md`  → `#technical`

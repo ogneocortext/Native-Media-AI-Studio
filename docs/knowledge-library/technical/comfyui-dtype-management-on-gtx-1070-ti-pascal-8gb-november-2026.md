@@ -27,20 +27,9 @@ Dtype (the numerical precision each tensor uses) is the single most common sourc
 
 On a GTX 1070 Ti (Pascal, sm_61) dtype is not a cosmetic preference. Pascal has **no BF16 arithmetic, no FP8 support, and FP16 runs at 1/64th FP32 throughput** on GP104 (your 1070 Ti chip). Choosing the wrong dtype is the difference between a working render and a silent black frame.
 
-## Pascal dtype capabilities (GTX 1070 Ti, sm_61)
+## Pascal dtype capabilities
 
-| Format | Pascal support | Notes for your card |
-|--------|---------------|---------------------|
-| FP32 | ✅ Native | Safe, correct, slowest |
-| FP16 | ⚠️ Native but slow | GP104 FP16 throughput is 1/64th FP32; cuBLAS reads FP16, computes in FP32, writes FP16 |
-| BF16 | ❌ No arithmetic | PyTorch treats BF16 as storage only; matmuls run through magma_sgemmEx (read BF16, compute FP32); ~half FP32 rate for matmuls, ~1/5 for convolutions |
-| FP8 | ❌ No support | Not available on Pascal at all |
-
-**Measured (Tesla P40, same Pascal sm_60/61 class, PyTorch 2.6 + CUDA 12.4):**
-- FP16 denoising step: 63.8 s vs FP32: 4.7 s (~14× slower on one model)
-- FP16 convolution: 3.5 s vs FP32: 1.8 s for VAE decode (1024×1024)
-- BF16 matmul: ~half FP32 rate; BF16 conv: ~1/5 FP32 rate; no efficient attention kernel → falls back to math backend, materializes full attention matrix
-- BF16 VAE decode (1024×1024): 3.3 s vs FP32: 1.8 s — and decoded cleanly (0.03/255 avg diff from FP32)
+[[gtx-1070-ti-pascal-hardware-reference-2026]] is the authoritative source for Pascal precision capabilities (FP32 native, FP16 at 1/64th FP32 throughput, no BF16 arithmetic, no FP8 support, no tensor cores). This doc covers **ComfyUI-specific dtype behavior** — which flags ComfyUI offers, what `should_use_fp16()` does on Windows vs Linux, and how `--force-fp32` interacts with per-component flags.
 
 **Bottom line for Pascal:** FP32 is often *faster* than FP16 on your card, and BF16 is storage-only (no speed win). Don't assume "lower precision = faster" like you would on Ampere+.
 

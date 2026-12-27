@@ -20,7 +20,7 @@ type: synthesis
 
 ## Framing: one card, five lanes, one arbiter
 
-The 1070 Ti is shared by everything in this studio, so "GPU compute" here is not a menu of independent options. It is five lanes competing for ~6.6 GB of effective VRAM (after the Windows WDDM reservation), arbitrated by the backend's `vram_manager`, which evicts and offloads between Ollama and ComfyUI so generation does not OOM. A new GPU workload joins an existing lane and inherits its caps; it does not get its own budget.
+The 1070 Ti is shared by everything in this studio, so "GPU compute" here is not a menu of independent options. It is five lanes competing for the card's effective VRAM (see [[gtx-1070-ti-pascal-hardware-reference-2026]] for the ~6.6 GB effective budget after WDDM reservation and the no-iGPU display overhead), arbitrated by the backend's `vram_manager`, which evicts and offloads between Ollama and ComfyUI so generation does not OOM. A new GPU workload joins an existing lane and inherits its caps; it does not get its own budget.
 
 ## The lanes
 

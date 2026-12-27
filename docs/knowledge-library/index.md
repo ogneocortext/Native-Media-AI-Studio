@@ -207,6 +207,7 @@ date: 2026-09-30
 - [[comfyui-pascal-gpu-performance-guide-november-2026|Pascal ComfyUI]] — ComfyUI Pascal GPU Performance Guide (November 2026)
 
 - [[pascal-gpu-optimization-2026|🐴 Pascal GPU Optimization 2026]] — GTX 1070 Ti / sm_61 constraints: torch version, SDPA backends, torch.compile limits, VRAM optimization stack for ACE-Step Tier 3
+- [[gtx-1070-ti-pascal-hardware-reference-2026|🖥️ GTX 1070 Ti Pascal Hardware Reference]] — Master hardware reference: specs, precision, VRAM budget, torch pinning, driver ceiling, diagnostic commands (NEW 2026-12-27)
 - [[pascal-3d-budget-discipline-2026|🎮 Pascal 3D Budget Discipline 2026]] — Real-time render budgets for the 1070 Ti: draw calls, per-role triangle/texture caps, LOD + impostors, baked lighting, CPU-side frame rules — the render-side companion to Pascal GPU Optimization (NEW 2026-11-06)
 - [[ryzen-5500-cpu-playbook-2026|🧮 Ryzen 5 5500 CPU Playbook 2026]] — Thread budgets and concurrency lanes for the 6C/12T Zen 3: Demucs/faster-whisper/llama.cpp caps, Blender decimate parallelism, NVENC-vs-x264 encode rule, PCIe 3.0 platform facts (NEW 2026-11-06)
 - [[hardware-verified-models|🖥️ Hardware-Verified Models]] — 8GB VRAM model matrix

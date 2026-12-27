@@ -18,28 +18,11 @@ type: synthesis
 
 ---
 
-## GTX 1070 Ti hardware baseline
+## Hardware baseline
 
-| Spec | Value | Implication for AI inference |
-|------|-------|------------------------------|
-| Architecture | Pascal (GP104) | No Tensor Cores, no BF16, no FP8 |
-| Compute capability | sm_61 | CUDA 12.x max; CUDA 13 drops support |
-| CUDA cores | 2,432 | All AI math runs on CUDA cores |
-| FP32 throughput | 8.2 TFLOPS | Native, fastest precision on this card |
-| FP16 throughput | 128 GFLOPS (1:64 vs FP32) | Storage OK, compute slow |
-| Memory | 8 GB GDDR5 | ~6.6 GB effective after WDDM reservation |
-| Memory bandwidth | 256.3 GB/s | Binds token generation speed |
-| TDP | 180 W | Desktop card, adequate cooling |
+[[gtx-1070-ti-pascal-hardware-reference-2026]] is the authoritative source for GTX 1070 Ti hardware specs, precision capabilities (FP32 native, FP16 at 1/64th FP32 throughput, no BF16/FP8/tensor cores), VRAM budget (~6.6 GB effective), driver ceiling (580.x), and torch pinning (torch 2.14+cu126).
 
-**Key Pascal precision facts:**
-
-- **FP32 is native and fastest.** On consumer GP104, FP16 arithmetic runs at 1/64th FP32 throughput. cuBLAS mitigates this for matrix multiplies (reads FP16, computes FP32, writes FP16), but attention and other ops degrade dramatically — measured up to 25× slower than FP32 on Tesla P40 (same Pascal class). For most workloads on this card, **FP32 is the practical default.**
-- **No BF16 arithmetic.** BF16 is storage-only on Pascal; any runtime using it falls back to FP32 compute with no speed benefit.
-- **No FP8.** Not supported at all.
-- **No tensor cores.** No WMMA, no mma.sync, no ldmatrix. All GEMM-equivalent work uses scalar math (F16×F16→F32 on Pascal, or F32×F32→F32).
-- **INT8 `__dp4a`** is available and runs at FP32 throughput — the fast-lane optimization target if you ever write custom kernels.
-
----
+**Bottom line for Pascal:** FP32 is often *faster* than FP16 on your card, and BF16 is storage-only (no speed win). Don't assume "lower precision = faster" like you would on Ampere+.
 
 ## Why FP32 matters on this stack
 

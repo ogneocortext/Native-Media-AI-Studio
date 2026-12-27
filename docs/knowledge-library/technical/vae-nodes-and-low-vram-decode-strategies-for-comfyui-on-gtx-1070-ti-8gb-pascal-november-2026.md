@@ -22,11 +22,8 @@ type: synthesis
 
 The VAE is usually a small model file, but it wants the **whole latent resident at once**. On a consumer card that is often the actual bottleneck at the end of a long generation: the sampler finishes every step cleanly, then `VAE Decode` throws CUDA out of memory on the very last operation. This is the failure mode every node below exists to fix.
 
-Your hardware constraints (see [[pascal-gpu-optimization-2026|Pascal GPU Optimization 2026]]):
-
-- **~6.6 GB effective VRAM** after Windows WDDM reservation.
-- **No Tensor Cores, no BF16, no TF32, no FlashAttention.** All inference on CUDA cores at FP16/FP32.
-- **Driver ceiling 580.x**; PyTorch 2.14 is the last Pascal wheel.
+Your hardware constraints (see [[gtx-1070-ti-pascal-hardware-reference-2026]] for the master hardware reference):
+- [[gtx-1070-ti-pascal-hardware-reference-2026]] covers specs, precision (~6.6 GB effective VRAM after WDDM reservation, no iGPU, no BF16/FP8/tensor cores), driver ceiling (580.x), and torch pinning (torch 2.14+cu126).
 - ComfyUI 0.43.0 enables **DynamicVRAM by default**, which makes `--lowvram` a no-op on NVIDIA GPUs (it does nothing when DynamicVRAM is active). Use `--vram-headroom 2` instead to hold back ~2 GB for the OS — `--reserve-vram` predates DynamicVRAM and conflicts with it (see [[comfyui-pascal-gpu-performance-guide-november-2026]] §2).
 
 ## Built-in ComfyUI nodes (no custom node install)

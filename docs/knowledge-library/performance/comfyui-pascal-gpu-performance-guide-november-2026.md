@@ -24,14 +24,11 @@ type: concept
 
 ---
 
-### No iGPU Available (Single GTX 1070 Ti)
+### Hardware baseline
 
-This rig has **no integrated GPU** — the GTX 1070 Ti is the sole display adapter. The desktop display burns ~1.4 GB VRAM that cannot be freed via iGPU offload. This makes VRAM even tighter:
+[[gtx-1070-ti-pascal-hardware-reference-2026]] is the authoritative source for GTX 1070 Ti hardware specs: ~6.6 GB effective VRAM after WDDM reservation (no iGPU — this rig's GTX 1070 Ti is the sole display adapter, burning ~1.4 GB permanently), 580.x driver ceiling, torch 2.14+cu126 pinning, and precision capabilities (FP32 native, FP16 at 1/64th FP32).
 
-- **Effective available VRAM:** ~6.6 GB (8 GB - 1.4 GB display)
-- **Mitigation:** Use `--vram-headroom 2` (already in launch flags) to reserve space for the display + OS
-- **Alternative:** If a second low-end GPU (e.g., GT 710) is available, install it for display output only — this frees the full 8 GB for inference
-- **Reduce display overhead:** Lower desktop resolution, disable transparency effects, close browser tabs before generating
+This doc covers **ComfyUI-specific** behavior on that hardware: Dynamic VRAM semantics, launch flags, and dtype discipline.
 
 Since ComfyUI 0.43.0 (Oct 2026; the VAE guide dates default-on DynamicVRAM to that release), **Dynamic VRAM is enabled by default** on this stack — verified against the installed source: `comfy/cli_args.py::enables_dynamic_vram()` returns `True` unless `--disable-dynamic-vram`, `--highvram`, `--gpu-only`, `--novram` or `--cpu` is passed. (Two docs carry different version anchors for when it became default — `v0.16.0 / March 2026` here vs `0.43.0` in the VAE guide — but the behavior is verified on the installed 0.48.x: `--lowvram`'s own help text says "Doesn't do anything if dynamic vram is enabled".) This fundamentally changes how launch flags work:
 
