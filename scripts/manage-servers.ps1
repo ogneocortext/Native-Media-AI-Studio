@@ -339,7 +339,7 @@ function Test-ServiceHealthPulseLoop {
 
 function Test-PocketUp {
     # Pocket TTS health check. /health requires the Bearer token that
-    # tools/pocket/start-pocket.ps1 writes to pocket-token.txt on every
+    # tools/scripts/start-pocket.ps1 writes to pocket-token.txt on every
     # launch (the backend reads the same file via pocket.token_file), and
     # Pocket may bind 127.0.0.1 or the Tailscale IP depending on tailnet
     # availability — so probe both addresses with the token. If the token

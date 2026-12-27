@@ -74,7 +74,7 @@ Record which step discriminates before changing anything else (repo rule: measur
 
 **Concept:** the character as layered alpha planes (base body, head, front hair, arm L, arm R) on a small bone rig in Blender 5.3 (installed on the rig 2026-11-10). Pose/animation is keyframed once per move and re-rendered by Eevee in seconds at 720x1280 for Shorts. Unlike every neural lane, the rig cannot melt her ears.
 
-**Starter:** `tools/blender-rig/maya_cutout_rig.py` builds the scene (planes + materials from a layer folder, armature with root/spine/head/hair/arm bones, ortho camera, Eevee, transparent-film render settings) and saves a `.blend`. **Status: written in the sandbox, NOT yet run in Blender -- first rig run is a verification step, not a formality.**
+**Starter:** `tools/maya_cutout_rig.py` builds the scene (planes + materials from a layer folder, armature with root/spine/head/hair/arm bones, ortho camera, Eevee, transparent-film render settings) and saves a `.blend`. **Status: written in the sandbox, NOT yet run in Blender -- first rig run is a verification step, not a formality.**
 
 **Layer prep (manual, one-time):** cut the five layers from a calm-hair sticker master or the avatar cut in any image editor, keeping a shared 1024x1024 canvas so registration is free. A single-image mode in the script (whole character on one plane, head pivot only) works as a smoke test before the layer cutting is done.
 
