@@ -38,7 +38,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tools.lib.cli_base import CLIError, Progress, json_print, setup_logging  # noqa: E402
-from tools.lib.paths import output_dir
+from tools.lib.paths import add_backend_to_path, output_dir  # noqa: E402
+
+add_backend_to_path()
 
 setup_logging()
 logger = logging.getLogger(__name__)

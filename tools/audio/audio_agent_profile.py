@@ -6,7 +6,7 @@ or processing raw samples themselves.
 
 This module is intentionally standalone — it only depends on librosa and
 numpy, both already required by the project. It can run directly:
-    python tools/audio_agent_profile.py path/to/track.mp3
+    python tools/audio/audio_agent_profile.py path/to/track.mp3
 
 Or be imported and called programmatically:
     from tools.audio.audio_agent_profile import profile_for_file

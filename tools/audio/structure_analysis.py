@@ -1,5 +1,13 @@
 """Enhanced music structure analysis.
 
+.. deprecated:: 2026-12
+    Use :mod:`tools.audio.audio_agent_profile` instead. That module covers
+    the same key detection, section detection, mood/genre classification,
+    and tempo analysis with a simpler synchronous function API
+    (``profile_for_file``) and no async requirement. This module is kept
+    only because :mod:`tools.import.batch_process` still imports
+    ``structure_analyzer``.
+
 Provides advanced section detection, key/chord estimation, and mood/genre
 classification for auto-style selection in the music video pipeline.
 
@@ -19,11 +27,12 @@ logger = logging.getLogger(__name__)
 STRUCTURE_DIR = Path(__file__).resolve().parent.parent / "output" / "structure"
 STRUCTURE_DIR.mkdir(parents=True, exist_ok=True)
 
-# Ensure project root is on sys.path so we can import the shared audio core
-if str(Path(__file__).resolve().parent.parent) not in sys.path:
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+# Ensure the backend package and tools root are importable from this script
+from tools.lib.paths import add_backend_to_path  # noqa: E402
 
-from tools.lib.audio import analyze_beats, load_audio  # type: ignore[import]  # noqa: E402
+add_backend_to_path()
+
+from tools.lib.audio import analyze_beats, load_audio  # noqa: E402
 
 
 @dataclass

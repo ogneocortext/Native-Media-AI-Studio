@@ -21,7 +21,9 @@ from pathlib import Path
 from typing import Any
 
 from tools.lib.audio import load_audio
-from tools.lib.paths import output_dir
+from tools.lib.paths import add_backend_to_path, output_dir
+
+add_backend_to_path()
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
