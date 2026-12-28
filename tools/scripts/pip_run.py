@@ -3,7 +3,7 @@
 import subprocess
 import sys
 
-STUDIO_PY = r"D:\py-envs\nma-studio-cuda\Scripts\python.exe"
+STUDIO_PY = sys.executable
 
 proc = subprocess.run(
     [STUDIO_PY, "-m", "pip", *sys.argv[1:]],

@@ -4,9 +4,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-STEM_DIR = Path(
-    r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio"
-    r"\output\stems\htdemucs\SunoV6Mini-Human-in-the-Loop-V2"
+STEM_DIR = (
+    Path(__file__).resolve().parents[2]
+    / "output"
+    / "stems"
+    / "htdemucs"
+    / "SunoV6Mini-Human-in-the-Loop-V2"
 )
 
 total_wav = total_mp3 = 0

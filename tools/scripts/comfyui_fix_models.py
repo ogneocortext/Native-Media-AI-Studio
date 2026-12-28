@@ -14,11 +14,10 @@ Actions (idempotent, safe to re-run):
 import hashlib
 import os
 import sys
+from pathlib import Path
 
-COMFY = r"D:\Backup of Important Data for Windows 11 Upgrade\ComfyUI"
-LEGACY = (
-    r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\stable-diffusion"
-)
+COMFY = Path(__file__).resolve().parents[3] / "ComfyUI"
+LEGACY = Path(__file__).resolve().parents[2] / "stable-diffusion"
 
 JUNK = [
     os.path.join(COMFY, "models", "checkpoints", "triposr.safetensors"),

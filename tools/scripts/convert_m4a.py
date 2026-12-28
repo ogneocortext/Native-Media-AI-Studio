@@ -4,8 +4,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-SRC = Path(
-    r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\output\audio\Suno-V6-Mini\SunoV6Mini-Human-in-the-Loop-V2.mp4"
+SRC = (
+    Path(__file__).resolve().parents[2]
+    / "output"
+    / "audio"
+    / "Suno-V6-Mini"
+    / "SunoV6Mini-Human-in-the-Loop-V2.mp4"
 )
 DST = SRC.with_suffix(".m4a")
 

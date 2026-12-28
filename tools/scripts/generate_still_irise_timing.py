@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-ROOT = Path(r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio")
+ROOT = Path(__file__).resolve().parents[2]
 src = json.loads(
     (ROOT / "output" / "test-still-i-rise-analysis.json").read_text(encoding="utf-8-sig")
 )
