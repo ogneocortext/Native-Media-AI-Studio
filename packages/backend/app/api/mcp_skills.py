@@ -35,10 +35,7 @@ router = APIRouter(tags=["MCP Skills"])
 _CANDIDATE_SKILLS_DIRS = [
     PROJECT_ROOT / "tools" / "mcp" / "skills",
     Path(__file__).resolve().parents[5] / "tools" / "mcp" / "skills",
-    Path(r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio")
-    / "tools"
-    / "mcp"
-    / "skills",
+    Path(__file__).resolve().parents[4] / "tools" / "mcp" / "skills",
 ]
 
 _SKILLS_DIR = None

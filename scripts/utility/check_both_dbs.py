@@ -3,12 +3,8 @@ from pathlib import Path
 
 # Check both databases
 db_paths = [
-    Path(
-        r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\packages\backend\storage\studio.db"
-    ),
-    Path(
-        r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\storage\studio.db"
-    ),
+    Path(__file__).resolve().parents[2] / "packages" / "backend" / "storage" / "studio.db",
+    Path(__file__).resolve().parents[2] / "storage" / "studio.db",
 ]
 
 for db_path in db_paths:

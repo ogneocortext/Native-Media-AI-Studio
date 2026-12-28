@@ -48,7 +48,7 @@ def generate_test_image():
     img = Image.new("RGB", (512, 512), (100, 150, 200))
     draw = ImageDraw.Draw(img)
     draw.ellipse([156, 156, 356, 356], fill=(255, 200, 100))
-    img_path = r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\output\test_input.png"
+    img_path = pathlib.Path(__file__).resolve().parents[3] / "output" / "test_input.png"
     img.save(img_path)
     return img_path
 

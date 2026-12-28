@@ -1,9 +1,7 @@
 import sqlite3
 from pathlib import Path
 
-DB_PATH = Path(
-    r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\packages\backend\storage\studio.db"
-)
+DB_PATH = Path(__file__).resolve().parents[2] / "packages" / "backend" / "storage" / "studio.db"
 
 
 def fix_database():

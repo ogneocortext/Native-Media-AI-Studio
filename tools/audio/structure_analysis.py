@@ -17,7 +17,6 @@ for robust structural analysis.
 
 import json
 import logging
-import sys
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path

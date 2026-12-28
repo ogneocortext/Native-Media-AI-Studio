@@ -5,13 +5,15 @@ This script runs in the comfyui-cuda conda environment.
 
 import os
 
+from pathlib import Path
+
 import torch
 
 # Low VRAM settings
 os.environ["CUDA_VISIBLE_DEVICES"] = "0"
 
 model_path = r"D:\Backup of Important Data for Windows 11 Upgrade\ComfyUI\models\diffusion_models\hunyuan3d-2mini"
-output_path = r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\output\generated_3d\test_shrimp.glb"
+output_path = Path(__file__).resolve().parents[3] / "output" / "generated_3d" / "test_shrimp.glb"
 
 print(f"Model path: {model_path}")
 print(f"Output path: {output_path}")

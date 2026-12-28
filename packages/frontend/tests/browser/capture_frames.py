@@ -3,9 +3,7 @@ from pathlib import Path
 
 from playwright.async_api import async_playwright
 
-OUT_DIR = Path(
-    r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\packages\frontend\tests\browser\out"
-)
+OUT_DIR = Path(__file__).resolve().parent / "out"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 

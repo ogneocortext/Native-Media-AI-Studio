@@ -4,7 +4,7 @@
 import os
 import pathlib
 
-BASE = r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\projects/hyperframes-built-this-from-a-dream"
+BASE = pathlib.Path(__file__).resolve().parent
 V3_BASE = os.path.join(BASE, "v3")
 
 # ─── Root project ────────────────────────────────────────────────────────────
