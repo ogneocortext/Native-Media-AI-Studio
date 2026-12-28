@@ -1,225 +1,71 @@
-# Tools
+# tools/ — Repo Tooling
 
-This directory contains scripts, MCP bridges, and demo utilities for the
-Native Media AI Studio. It is **not** just the Unity MCP bridge — see the
-sections below for everything in here.
+This directory holds all standalone Python tooling for the Native Media AI Studio:
+gates, probes, audits, reports, imports, conversions, and one-off helpers.
 
-## What's in this directory
+## Directory convention: `tools/` vs `scripts/`
 
-| Subdirectory / file | Purpose |
-|---------------------|---------|
-| `mcp/` | MCP server bridges (Unity, Vision, Ollama Tools, Blender, HyperFrames) — see `mcp/README.md` |
-| `qwen_subagent/` | Local Qwen sub-agent harness (`config.py`, `subagent.py`, `tools.py`) |
-| `model-reliability/` | Model scoring (`score.py`), tier roster (`roster.md`), observed outcomes (`observed.jsonl`) |
-| `blender_mcp_addon.py` | Blender MCP addon source (v1.5, protocol 4) |
-| `analyze_and_sync.py` | Audio analysis + beat-synced JSON generation |
-| `audio_analysis_demo.py` | GPU-accelerated analysis demo (CUDA) |
-| `demos/` | Feature demonstration scripts |
-| `maya_face_composite.py` | CPU cross-fade composite of an inpainted face onto a reference still (bit-exact outside the mask ellipse) |
-| `music-gen/` | ACE-Step music generation service (isolated venv) |
-| `fix-subprocess-encoding.py`, `check-path-references.py`, etc. | Repo hygiene and validation scripts |
+| Directory | Purpose | How it's used | Importable? |
+|-----------|---------|---------------|-------------|
+| `tools/` | Importable Python modules | `from tools.lib.audio import load_audio` | Yes — modules and packages with `__init__.py` |
+| `scripts/` | Standalone executables | `pwsh scripts/start-services.ps1` or `python scripts/ai-test-analyzer.py` | No — run directly, never imported |
 
-## MCP servers
+**Rule:** If a file is ever `import`ed by another Python module, it lives in `tools/`. If it's only ever executed directly (CLI, PowerShell, etc.), it lives in `scripts/`. Never cross the boundary without updating all import sites.
 
-The OpenCode project config is `../opencode.json`; other clients have their own
-configs. See the client map in `../AGENTS.md` before adding a server. Paths in a
-client config must follow that client's working-directory rules; on Windows,
-prefer absolute paths for executable and script entries.
+## `tools/` subdirectory layout
 
-Per D54, when a server is launched with `npx`, pin the package version and run
-offline (`npx --no --offline <pkg>@<version>`), never `npx -y <pkg>@latest`.
-Pre-install the pinned package with `pnpm.cmd add -D <pkg>@<version>` from the repo
-root.
+| Subdir | Contents | Example |
+|--------|----------|---------|
+| `tools/lib/` | Shared library code used by many tools (`audio`, `cli_base`, `paths`) | `tools.lib.audio.analyze_beats` |
+| `tools/local_rag/` | Local-first hybrid RAG for the docs corpus | `tools.local_rag.search` |
+| `tools/qwen_subagent/` | Qwen-based subagent harness | `tools.qwen_subagent.subagent` |
+| `tools/gates/` | Gate runners for `check-all.py` (`interpreter`, `gates`, `executor`, `selection`, `timing`, `output`, `cli`) | `tools.gates.gates` |
+| `tools/hooks/` | Pre-commit / pre-push hook scripts | `tools.hooks.check_exec_command` |
+| `tools/mcp/` | MCP bridge servers (JavaScript `.mjs` files) | N/A |
+| `tools/audio-analysis/` | Audio analysis probes and comparisons | `tools.audio-analysis.analyze` |
+| `tools/blender/` | Blender scene-building tooling | `tools.blender.builder` |
+| `tools/characters/` | Character rigging and animation tools | `tools.characters.house_rig` |
+| `tools/demos/` | Demo composition scripts | `tools.demos.demo_all_features` |
+| `tools/model-reliability/` | Model reliability scoring and benchmarking | `tools.model_reliability.score` |
+| `tools/pascal-sage/` | Pascal CUDA / DP4A SageAttention shim | `tools.pascal_sage.pascal_sage` |
+| `tools/chip-bindings/` | Chip audio bindings (nuked-opl3, etc.) — vendored setup.py files | N/A |
+| `tools/evals/` | Skill routing evals | `tools.evals.run_skill_routing_evals` |
+| `tools/hooks/` | Git hook implementations | `tools.hooks.check_exec_command` |
+| `tools/pocket/` | Pocket assistant startup script | N/A |
+| `tools/skill-evals/` | Skill evaluation harness | `tools.skill_evals.skill_evals` |
+| `tools/tests/` | Tool-specific test suite | `tools.tests.unit.test_check_claims` |
+| `tools/rig-executor/` | Rig execution harness | `tools.rig_executor.rig_executor` |
 
-## Unity MCP Bridge
+## Root-level `tools/*.py`
 
-Local MCP server that wraps Unity's REST API for Kilo Code integration.
+Root-level files are importable modules. They fall into loose domains:
 
-### How It Works
+- **Audio:** `analyze_and_sync.py`, `audio_export.py`, `audio_fingerprinting.py`, `audio_agent_profile.py`, `audio_analysis_agent.py`, `audio_analysis_demo.py`, `beat_grid_ab.py`, `deduplicate-audio-uploads.py`, `musetalk_run.py`, `normalize_audio_filenames.py`, `rename-analysis-cache.py`, `repair-audio-db.py`
+- **ComfyUI / media:** `comfyui-queue-report.py`, `comfyui-mcp-addon.py`, `blender_mcp_addon.py`, `blender_mv_client.py`, `update-comfyui-doc.py`, `export_spectral_timeline.py`, `gen3d-texture.py`, `ingest-texture.py`
+- **Validation / gates:** `check-*.py`, `validate-knowledge-tags.py`
+- **Reports:** `report-*.py`, `agent-contribution-report.py`
+- **Imports / conversions:** `convert_blend_to_glb.py`, `batch_process.py`, `frame-sequence.py`
+- **Utility:** `clean-caches.py`, `fix-subprocess-encoding.py`, `fix-hunyuan3d-dinov2-keys.py`, `list_tools.py`, `maintenance_daily.py`, `probe-ollama.py`, `prune-*.py`, `preview-tri-budget.py`, `presence-seat.py`, `repair-audio-db.py`, `sync-*.py`, `task-ledger-summary.py`, `test-insights.py`, `test_watch.py`, `test-all-ollama-models.py`, `verify-nesting-gate.py`
+- **Private helpers (`_*.py`):** `_gitutil.py`, `_ioutil.py`, `_kb_links.py`, `_kb_markdown.py`, `_kb_tokens.py`, `_push_common.py`, `_toolutil.py` — not imported outside `tools/`; implementation details of other tools.
 
-1. Reads Unity's port descriptor (`Library/Pipeline/.unity-pipeline-port`) for auth token and port
-2. Registers Unity commands as MCP tools
-3. Translates MCP tool calls → Unity REST API (`POST /api/exec`)
-4. Returns Unity responses as MCP tool results
+## Running tools
 
-### Setup
-
-```powershell
-pnpm.cmd install
-```
-
-The workspace package and its MCP SDK dependencies are declared in
-`package.json`; install workspace dependencies from the repository root.
-
-### Usage
-
-Configured in the OpenCode project file at `../opencode.json` (other clients
-use their own configuration files).
-
-### Tools Provided
-
-- `unity_command` — Generic proxy for any Unity command
-- `create_gameobject` — Create primitives
-- `add_component` — Add components
-- `capture_scene_view` — Screenshot Scene view
-- `editor_status` — Get Editor state
-- `create_scene` — Create new scenes
-- `create_animation_clip` — Create animation clips
-
-## Authentication
-
-The bridge auto-reads the bearer token from Unity's port descriptor file. No manual token management needed.
-
-## Headless Unity runtime
+All tools are run from the repo root:
 
 ```powershell
-pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\start-unity-headless.ps1
-pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\start-unity-headless.ps1 -Status
-pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\start-unity-headless.ps1 -Stop
+# Run a gate
+python tools/check-all.py --only <name>
+
+# Run a standalone tool
+python tools/audio/analyze_and_sync.py <args>
+
+# Import a tool module (from anywhere in the repo)
+from tools.lib.audio import analyze_beats
 ```
 
-Run these commands from the repository root.
+## Adding a new tool
 
-The launcher uses the installed Unity Editor executable, launches `unity-project-mcp` in persistent `-batchmode` with GPU rendering enabled, invokes `NativeMediaStudio.HeadlessPipelineBootstrap.Start`, and waits for `Library/Pipeline/.unity-pipeline-port`. The project remains in Edit mode so shader/material authoring commands are available to the custom frontend. The process remains alive so the frontend can use `/unity` or the backend `/api/unity/command` route.
-
-## Blender MCP
-
-Connects Blender to an MCP client. The `blender_mcp_addon.py` source is v1.5,
-protocol 4; install and start the addon in Blender before using this bridge.
-
-### Setup
-
-```text
-# Install addon in Blender: Edit -> Preferences -> Add-ons -> Install
-# Start MCP Server in Blender sidebar: BlenderMCP tab -> Start MCP Server
-```
-
-Per D54, do **not** use `npx -y comfyui-mcp` — pin the configured version and
-run it offline instead. The Remotion MCP server is deprecated (D58).
-
-### Tools Provided
-
-- Scene management, object creation/manipulation, materials, animation, lighting, camera, rendering
-- 3D model generation via Hunyuan3D-2mini
-- Asset downloads from Poly Haven and Sketchfab
-
-#### Sketchfab Setup (offline, replaces banger.show Sketchfab import)
-
-```powershell
-# 1. Free token from sketchfab.com/settings/password
-setx BLENDERMCP_SKETCHFAB_API_KEY "your_token_here"
-# also add to repo .env (gitignored) for future shells
-Add-Content .env "BLENDERMCP_SKETCHFAB_API_KEY=your_token_here"
-```
-
-See `../.kilo/skills/blender-mcp/SKILL.md` and `../docs/knowledge-library/platform/blender-mcp.md` for full documentation.
-
-## ComfyUI MCP
-
-MCP server for ComfyUI, enabling natural language control of ComfyUI workflows.
-
-### Setup
-
-Per D54, pin the version and run offline. The configured package version is
-`1.2.6` (see `../opencode.json`):
-
-```powershell
-pnpm.cmd add -D comfyui-mcp@1.2.6
-npx.cmd --no --offline comfyui-mcp@1.2.6 --comfyui-url http://127.0.0.1:8188 --force-remote
-```
-
-ComfyUI must be running on port 8188.
-
-## Remotion rendering
-
-The Remotion MCP server is deprecated (D58). Programmatic rendering uses the
-Remotion CLI service in `../packages/backend/app/services/remotion_cli.py`, exposed
-through `GET /api/audio/remix/remotion/status` and
-`POST /api/audio/remix/remotion/render`. See D58 in
-`../docs/architecture/decision-log.md` for the integration details.
-
-## Audio Analysis & Beat Sync
-
-### Scripts
-
-- `analyze_and_sync.py` — Analyze audio and generate Unity beat-synced animation data (JSON with tempo, beat_times, keyframes)
-- `audio_analysis_demo.py` — GPU-accelerated analysis demo using CUDA
-- `demos/demo_all_features.py` — Full feature demonstration
-- `demos/demo_audio_analysis.py` — Audio analysis demo
-
-### Usage
-
-```powershell
-D:\py-envs\nma-studio-cuda\Scripts\python.exe tools/analyze_and_sync.py <audio_file> [--output <json_file>] [--fps 24]
-```
-
-## Testing
-
-- `pnpm.cmd --filter tools test` — syntax checks for the MCP bridge entry points; this does not exercise live tools
-- `tests/test_vision_mcp.mjs` and `tests/smoke_mcp_v2.mjs` — ad hoc protocol probes. They expect root-level image fixtures (`threejs-studio-initial.png` and `viewport-check.png`) that are absent from this checkout, plus a local vision model.
-- `validate-knowledge-tags.py` — Validate knowledge-library frontmatter, the tag taxonomy, `index.md` counts, and the migration tracker.
-
-```powershell
-D:\py-envs\nma-studio-cuda\Scripts\python.exe tools/validate-knowledge-tags.py
-```
-
-- `tests/test_doc_checkers.py` — Self-tests for the doc checkers.
-- `check-all.py` — All doc/repo checks. This is what the pre-commit hook invokes.
-
-## Doc and repo checks
-
-One command runs every documentation and repository-hygiene check:
-
-```powershell
-D:\py-envs\nma-studio-cuda\Scripts\python.exe tools/check-all.py
-D:\py-envs\nma-studio-cuda\Scripts\python.exe tools/check-all.py -v
-```
-
-The broader project gates (backend lint, frontend type/lint, unit tests, and
-other checks) run through `run-gates.py`; see `../AGENTS.md` for the scoped
-gate policy.
-
-### Skill mirrors
-
-`.claude/skills/` is the single canonical skill set (52 skills). Two sync
-commands propagate it, and two gates verify it:
-
-| Command | Writes | Gate |
-|---------|--------|------|
-| `python tools/sync-skill-mirrors.py` | repo mirrors `.kilo/`, `.devin/`, `.agents/` (+ `packages/frontend/` subset with `--with-frontend`) | `python tools/check-skill-mirrors.py` |
-| `python tools/sync-user-skills.py` | home-level hosts (`~/.claude`, `~/.codex`, `~/.gemini`, `~/.copilot`, `~/.continue`, `~/.factory`, `~/.openclaw`, `~/.kilocode`, `~/.kilo`, `~/.codeium/windsurf`, `~/.gemini/antigravity`) | `python tools/sync-user-skills.py --check` |
-
-Both gates run inside `check-all.py`, so a mirror that drifts from canonical
-fails the docs gate. Add a skill by writing `.claude/skills/<name>/SKILL.md`,
-then run both sync commands — never copy by hand.
-
-## Git Hooks
-
-This repo has **no CI** (D10 in `../docs/architecture/decision-log.md`). Hook
-sources are versioned under `../scripts/git-hooks/`; installed hooks live in
-`.git/hooks` and are local to each clone. Check hook installation rather than
-assuming hooks are active in a fresh clone.
-
-`../scripts/git-hooks/pre-commit` runs applicable docs/repo checks against
-the staged tree: it materializes the index in a dedicated linked worktree
-(`.git/nma-check-wt`, lock-serialized across concurrent commits, with a
-working-tree fallback) so another agent's uncommitted WIP can neither fail
-nor mask this commit's gates;
-`../scripts/git-hooks/pre-push` runs the fast project gates (docs, ruff, type,
-lint, vitest, and the tools' own unit tests — including the exec-guard matrix)
-and checks agent attribution. Hook installation is local to each clone; see
-`../AGENTS.md` and `check-hooks-installed.py` for the Windows workflow and
-current state. `check-hooks-installed.py` also reports whether the PreToolUse
-exec guard (`hooks/check-exec-command.py`) is registered in
-`.claude/settings.json` and `.devin/hooks.v1.json`.
-The installer (`../scripts/install-git-hooks.sh`) is idempotent, backs up any
-hook it replaces, preserves a pre-existing hook across re-installs, and preserves
-a pre-existing `pre-commit`. Do not run bare `bash` in PowerShell on this
-machine; it resolves to the WSL launcher.
-- Bypass for a deliberate one-off: `git commit --no-verify`.
-
-> [!note] Git LFS hooks
-> `.git/hooks` also contains four Git LFS hooks (`pre-push`, `post-commit`,
-> `post-merge`, `post-checkout`) that currently track nothing (D11). They exit
-> non-zero if `git-lfs` is missing from PATH, which would block commits. The
-> installer lists unmanaged hooks on each run.
+1. If it's importable library code → `tools/lib/` or a domain subdir with `__init__.py`
+2. If it's a standalone script → `tools/` root (or a domain subdir if it fits one)
+3. If it's a shell/PowerShell script → `scripts/`
+4. Never import from `scripts/`; never place an importable module in `scripts/`

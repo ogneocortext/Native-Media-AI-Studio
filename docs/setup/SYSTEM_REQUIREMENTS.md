@@ -52,7 +52,7 @@ What this machine ran on 2026-10-28, kept as history. These rows are not require
 
 | Package | Constraint | Notes |
 |---------|-----------|-------|
-| `bpy` / `mathutils` | Ships **only** inside Blender | Backend `gen3d/*.py` and `tools/blender_mcp_addon.py` must run via `blender --python <script>`, not the studio venv |
+| `bpy` / `mathutils` | Ships **only** inside Blender | Backend `gen3d/*.py` and `tools/comfyui/blender_mcp_addon.py` must run via `blender --python <script>`, not the studio venv |
 | `faster-whisper` | pip-installable, CUDA optional | **Installed** in `nma-studio-cuda` (1.2.1). On Windows, CTranslate2 also needs the `nvidia-cublas-cu12` / `nvidia-cudnn-cu12` pip packages; `transcription.py` registers their DLL dirs automatically. GPU compute type is capability-aware: sm_70+ → float16, Pascal (sm_61) → float32, no CUDA → CPU int8. Default model `large-v3-turbo` (override: `WHISPER_MODEL_SIZE`). |
 | `torch` | Pinned in `requirements-torch.txt` (cu126) | **Not** in the default `requirements.txt`. GPU/VRAM paths silently degrade without it. **CRITICAL FOR PASCAL GPUs (GTX 1070 Ti):** Stay on PyTorch 2.14 or earlier. PyTorch 2.15 drops CUDA 12.6 binaries, ending prebuilt support for Pascal (sm_60). From 2.15+, Pascal requires compile-from-source against CUDA 12.x. |
 | `torchvision` / `torchaudio` | Pinned in `requirements-torch.txt` | **Not directly imported** in backend code. Present for torch ecosystem compatibility; can be removed if install size is a concern. |

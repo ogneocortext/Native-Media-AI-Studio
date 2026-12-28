@@ -1,6 +1,6 @@
 """Tests for the retrieval evaluation harness.
 
-`tools/kb-eval.py` is the thing that decides whether the chunking is worth
+`tools/kb/kb-eval.py` is the thing that decides whether the chunking is worth
 its shape, so its own correctness matters: a metric that is stuck at a
 constant regardless of the configuration measures an artifact, not
 retrieval. These tests pin the pieces that could go wrong silently.

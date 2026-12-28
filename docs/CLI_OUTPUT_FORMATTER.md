@@ -155,9 +155,9 @@ paths are gitignored local state.
 Aggregate them with:
 
 ```powershell
-python tools/report-self-metrics.py          # last 30 days, ASCII report
-python tools/report-self-metrics.py --days 7 --suite vitest
-python tools/report-self-metrics.py --json   # machine-readable
+python tools/reports/report-self-metrics.py          # last 30 days, ASCII report
+python tools/reports/report-self-metrics.py --days 7 --suite vitest
+python tools/reports/report-self-metrics.py --json   # machine-readable
 ```
 
 The report shows per-suite pass rates, fail streaks, error-code

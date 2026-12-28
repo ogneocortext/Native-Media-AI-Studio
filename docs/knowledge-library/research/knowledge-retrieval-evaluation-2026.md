@@ -17,7 +17,7 @@ type: source
 
 > [!info] Purpose
 > What the retrieval stack over this knowledge library actually does, measured
-> rather than assumed. Produced by `tools/kb-eval.py` against the written
+> rather than assumed. Produced by `tools/kb/kb-eval.py` against the written
 > question set in `kb-eval-questions.json`.
 >
 > This exists because the 2026 literature says retrieval is the bottleneck and
@@ -254,16 +254,16 @@ and MRR.
 ## 5. Reproducing
 
 ```bash
-python tools/kb-eval.py --questions docs/knowledge-library/kb-eval-questions.json --dense
-python tools/kb-eval.py --questions docs/knowledge-library/kb-eval-questions.json --enrich --dense
-python tools/kb-eval.py --questions docs/knowledge-library/kb-eval-questions.json --sweep
-python tools/kb-eval.py --generate-questions     # rewrite the question set
+python tools/kb/kb-eval.py --questions docs/knowledge-library/kb-eval-questions.json --dense
+python tools/kb/kb-eval.py --questions docs/knowledge-library/kb-eval-questions.json --enrich --dense
+python tools/kb/kb-eval.py --questions docs/knowledge-library/kb-eval-questions.json --sweep
+python tools/kb/kb-eval.py --generate-questions     # rewrite the question set
 # measure a different embedding model against this corpus (see §7):
-python tools/kb-eval.py --questions docs/knowledge-library/kb-eval-questions.json \
+python tools/kb/kb-eval.py --questions docs/knowledge-library/kb-eval-questions.json \
     --dense --enrich --rerank --target 200 --k 8 --embed-model embeddinggemma-2:270m
 ```
 
-`tools/kb-retrieval.py` is the serving side: BM25, the dense index, RRF
+`tools/kb/kb-retrieval.py` is the serving side: BM25, the dense index, RRF
 fusion, and the chunk enrichments.
 
 ---
@@ -329,7 +329,7 @@ where its strengths live.
 model can be measured against this corpus without editing code:
 
 ```bash
-python tools/kb-eval.py --questions docs/knowledge-library/kb-eval-questions.json \
+python tools/kb/kb-eval.py --questions docs/knowledge-library/kb-eval-questions.json \
     --dense --enrich --rerank --target 200 --k 8 --embed-model embeddinggemma-2:270m
 ```
 - The rag-eval experiment (Apr 2026) — hybrid + MS-MARCO cross-encoder

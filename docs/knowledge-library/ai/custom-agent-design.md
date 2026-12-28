@@ -227,9 +227,9 @@ The agent works alongside existing repo tooling:
 
 | Tool | Purpose |
 |------|---------|
-| `tools/agent-contribution-report.py` | Per-agent commit attribution |
+| `tools/reports/agent-contribution-report.py` | Per-agent commit attribution |
 | `tools/run-gates.py` | All project gates (docs, ruff, type, lint, pytest) |
-| `tools/check-import-cycles.py` | Import cycle detection |
+| `tools/validation/check-import-cycles.py` | Import cycle detection |
 | `tools/snapshot-audio-routes.py` | Route registration check |
 | `tools/model-reliability/score.py` | Model reliability scoring |
 
@@ -243,7 +243,7 @@ All agent commits must carry the `Co-authored-by` trailer:
 Co-authored-by: NMA Agent <nma-agent@native-media-ai.studio>
 ```
 
-Pre-commit hooks enforce this. Use `python tools/agent-contribution-report.py --check` before pushing.
+Pre-commit hooks enforce this. Use `python tools/reports/agent-contribution-report.py --check` before pushing.
 
 ---
 

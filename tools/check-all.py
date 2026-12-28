@@ -13,8 +13,8 @@ Checks, in order of cost (cheapest first, so a fast failure surfaces early):
   5. tools/check-banned-chars.py        - control/invisible/mojibake chars
   6. tools/validate-knowledge-tags.py   - frontmatter, tags, tracker, index
   7. tools/check-consistency.py         - R1-R4 task-block/library consistency
-  8. tools/check-skill-mirrors.py       - every host's skills == .claude/skills
-  8b. tools/sync-user-skills.py --check - home-level hosts carry the full set
+  8. tools/validation/check-skill-mirrors.py       - every host's skills == .claude/skills
+  8b. tools/util/sync-user-skills.py --check - home-level hosts carry the full set
   8c. tools/check-line-endings.py       - no file flips line endings vs HEAD
   8d. tools/check-doc-facts.py          - AGENTS.md facts still match the repo
   9. tools/check-repo-layout.py         - generated output, duplicates, collisions
@@ -69,50 +69,50 @@ ROOT = Path(__file__).resolve().parent.parent
 # skipped unless the runner passes -v, at which point they are still labelled
 # [SKIP] rather than [PASS] so nobody mistakes "not run" for "ran clean".
 CHECKS = [
-    ("docs map", "check-docs-map.py", [], False),
+    ("docs map", "validation/check-docs-map.py", [], False),
     # The decision log is ~190 KB, so AGENTS.md and the log header route agents
     # to its 98-line Quick index instead. That index is only useful while it
     # lists every entry, and nothing else would notice a decision added without
     # its line — the exact drift the index exists to prevent.
-    ("decision index", "check-decision-index.py", [], False),
-    ("text encoding", "check-text-encoding.py", [], False),
-    ("subprocess encoding", "check-subprocess-encoding.py", [], False),
+    ("decision index", "validation/check-decision-index.py", [], False),
+    ("text encoding", "validation/check-text-encoding.py", [], False),
+    ("subprocess encoding", "validation/check-subprocess-encoding.py", [], False),
     # Control/invisible/mojibake characters: C-escape accidents (BEL for 'a',
     # BS for 'b', ESC for 'e') and cp1252 mojibake have both shipped to main.
-    ("banned chars", "check-banned-chars.py", [], False),
+    ("banned chars", "validation/check-banned-chars.py", [], False),
     # Concrete tailnet addresses are machine-local (gitignored
     # config/local.json): tracked files carry placeholders only, so a
     # stranger cloning the repo never sees the owner's tailnet identity.
-    ("no tailnet", "check-no-tailnet.py", [], False),
-    ("knowledge tags", "validate-knowledge-tags.py", [], False),
+    ("no tailnet", "validation/check-no-tailnet.py", [], False),
+    ("knowledge tags", "validation/validate-knowledge-tags.py", [], False),
     # R1-R4 organizational consistency (task-block format, one category per
     # doc, meta-file class). Hard gate since the 2026-11-06 census reached
     # zero - drift now fails instead of accumulating (T-LIB-06).
-    ("consistency", "check-consistency.py", [], False),
+    ("consistency", "validation/check-consistency.py", [], False),
     # Canonical .claude/skills vs the .kilo/.devin/.agents mirrors: a skill
     # that exists in only one mirror means agents on different tools load
     # different instructions. Mirrors are gitignored, so drift is invisible
     # to git — this is the only check that sees it.
-    ("skill mirrors", "check-skill-mirrors.py", [], False),
+    ("skill mirrors", "validation/check-skill-mirrors.py", [], False),
     # Home-level hosts (~/.claude, ~/.codex, ...) read their own skills dir
     # and never see the repo. Without this they only carry the few skills
     # someone copied there by hand, so every agent gets a different set.
-    ("user skills", "sync-user-skills.py", ["--check"], False),
+    ("user skills", "util/sync-user-skills.py", ["--check"], False),
     # A tool that rewrites an LF file with CRLF endings (what
     # Path.write_text does on Windows) turns a one-line edit into a
     # whole-file diff. Six files were repaired by hand on 2026-11-21 for
     # exactly this; nothing caught it.
-    ("line endings", "check-line-endings.py", [], False),
+    ("line endings", "validation/check-line-endings.py", [], False),
     # AGENTS.md is loaded into every agent request, so a stale fact there
     # costs a tool call to discover and misdirects whoever trusts it. Found
     # 2026-11-21: doc count claimed 197/13 (actual 293/27) and the model
     # table was missing an installed 4.7 GB model entirely.
-    ("doc facts", "check-doc-facts.py", [], False),
-    ("repo layout", "check-repo-layout.py", [], False),
+    ("doc facts", "validation/check-doc-facts.py", [], False),
+    ("repo layout", "validation/check-repo-layout.py", [], False),
     # Dangling repo-relative path references: the moved-file signature
     # (target gone, same basename still tracked elsewhere). The only
     # check that catches documentation pointing at files that moved.
-    ("path references", "check-path-references.py", [], False),
+    ("path references", "validation/check-path-references.py", [], False),
     # Fails if a function's control-flow nesting got deeper than the committed
     # baseline. Deep nesting is a proxy for "hard to navigate", and this is the
     # only check that stops it coming back. Re-baseline deliberately:
@@ -120,16 +120,16 @@ CHECKS = [
     #       tools/nesting-baseline.json packages/backend/app
     (
         "nesting",
-        "report-nesting.py",
+        "reports/report-nesting.py",
         ["--baseline", "tools/nesting-baseline.json", "packages/backend/app"],
         False,
     ),
     # DB + secrets + staging guards: cheap scans for failure modes the
     # content checks cannot see (corrupt backups, leaked keys, scratch
     # files swept up by `git add -A`).
-    ("db integrity", "check-db-integrity.py", [], False),
-    ("secrets scan", "check-secrets.py", [], False),
-    ("staged hygiene", "check-staged-hygiene.py", [], False),
+    ("db integrity", "validation/check-db-integrity.py", [], False),
+    ("secrets scan", "validation/check-secrets.py", [], False),
+    ("staged hygiene", "validation/check-staged-hygiene.py", [], False),
     # Report-only: exits 0 by design, so it cannot fail the run. Kept here so
     # one command gives the whole picture, including the outside-library view.
     ("docs triage (report)", "docs-triage.py", [], True),
@@ -147,25 +147,25 @@ CHECKS = [
     # do not fail: scratch clones used for hook E2E tests legitimately have
     # none. The 2026-10-22 trailerless-commit escape happened on a clone
     # missing commit-msg; run this directly to see the live state.
-    ("hooks installed (report)", "check-hooks-installed.py", [], True),
+    ("hooks installed (report)", "validation/check-hooks-installed.py", [], True),
 ]
 
 # Per-check timeouts in seconds. None means the checker's own default.
 CHECK_TIMEOUTS = {
-    "check-subprocess-encoding.py": 60,
-    "check-banned-chars.py": 120,
-    "check-no-tailnet.py": 60,
-    "validate-knowledge-tags.py": 60,
-    "check-repo-layout.py": 60,
-    "check-path-references.py": 120,
-    "report-nesting.py": 60,
-    "check-db-integrity.py": 90,  # WAL read can stall behind the live backend under gate concurrency
-    "check-secrets.py": 60,
-    "check-staged-hygiene.py": 30,
-    "check-skill-mirrors.py": 60,
-    "sync-user-skills.py": 120,
-    "check-line-endings.py": 60,
-    "check-doc-facts.py": 60,
+    "validation/check-subprocess-encoding.py": 60,
+    "validation/check-banned-chars.py": 120,
+    "validation/check-no-tailnet.py": 60,
+    "validation/validate-knowledge-tags.py": 60,
+    "validation/check-repo-layout.py": 60,
+    "validation/check-path-references.py": 120,
+    "reports/report-nesting.py": 60,
+    "validation/check-db-integrity.py": 90,  # WAL read can stall behind the live backend under gate concurrency
+    "validation/check-secrets.py": 60,
+    "validation/check-staged-hygiene.py": 30,
+    "validation/check-skill-mirrors.py": 60,
+    "util/sync-user-skills.py": 120,
+    "validation/check-line-endings.py": 60,
+    "validation/check-doc-facts.py": 60,
 }
 
 # Max concurrent check workers. Checks are independent read-only scans, so
@@ -343,48 +343,48 @@ def _check_relevant(script: str, changed: set[str]) -> bool:
         f.startswith("packages/backend/app/") and f.endswith(".py") for f in changed
     )
 
-    if script == "check-subprocess-encoding.py":
+    if script == "validation/check-subprocess-encoding.py":
         # A locale-decoding bug can only be introduced in a Python file.
         return py_changed
-    if script == "check-banned-chars.py":
+    if script == "validation/check-banned-chars.py":
         # Any tracked text file can carry a bad character.
         return text_changed
-    if script == "validate-knowledge-tags.py":
+    if script == "validation/validate-knowledge-tags.py":
         # Cross-refs span the library, but only knowledge-library edits can
         # break them.
         return kl_changed
-    if script == "check-docs-map.py":
+    if script == "validation/check-docs-map.py":
         return docs_changed
-    if script == "check-consistency.py":
+    if script == "validation/check-consistency.py":
         # Scopes are docs/plans/tasks/ + docs/knowledge-library/ - both
         # under docs/.
         return docs_changed
-    if script in ("check-skill-mirrors.py", "sync-user-skills.py"):
+    if script in ("validation/check-skill-mirrors.py", "util/sync-user-skills.py"):
         # Only canonical skills or the checker itself can change the verdict;
         # mirrors are gitignored so they never appear in a changed list.
         return any(
             f.startswith(
-                (".claude/skills/", "tools/check-skill-mirrors.py", "tools/sync-user-skills.py")
+                (".claude/skills/", "tools/validation/check-skill-mirrors.py", "tools/util/sync-user-skills.py")
             )
             for f in changed
         )
-    if script == "check-text-encoding.py":
+    if script == "validation/check-text-encoding.py":
         return text_changed
-    if script == "check-repo-layout.py":
+    if script == "validation/check-repo-layout.py":
         # Structural (duplicates, collisions, ignores) - keep running when
         # the docs gate is selected; cheap enough and catches layout drift.
         return True
-    if script == "check-path-references.py":
+    if script == "validation/check-path-references.py":
         # Catches moved-file signatures; keep running when docs gate on.
         return True
-    if script == "report-nesting.py":
+    if script == "reports/report-nesting.py":
         # Control-flow nesting of backend app code only.
         return backend_app_changed
     if script in (
         "docs-triage.py",
         "docs-tracker.py",
         "report-path-orphans.py",
-        "check-hooks-installed.py",
+        "validation/check-hooks-installed.py",
     ):
         # Report-only: only worth running when docs were touched.
         return docs_changed

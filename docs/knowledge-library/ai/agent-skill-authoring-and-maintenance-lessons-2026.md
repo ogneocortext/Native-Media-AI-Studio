@@ -31,8 +31,8 @@ means it triggers and then misleads. This repo keeps 52 canonical skills in
 `.devin/`, `.agents/`) and to every home-level host (`~/.claude`, `~/.codex`,
 `~/.gemini`, `~/.copilot`, `~/.continue`, `~/.factory`, `~/.openclaw`,
 `~/.kilocode`, `~/.kilo`, `~/.codeium/windsurf`,
-`~/.gemini/antigravity`). Two gates enforce it: `tools/check-skill-mirrors.py`
-(repo mirrors, pre-commit) and `tools/sync-user-skills.py --check` (home
+`~/.gemini/antigravity`). Two gates enforce it: `tools/validation/check-skill-mirrors.py`
+(repo mirrors, pre-commit) and `tools/util/sync-user-skills.py --check` (home
 hosts, wired into `tools/check-all.py`). The audit combined the agentskills.io
 spec, Anthropic's skill authoring guidance, and a line-by-line read of the
 skills exercised in one real multi-hour session.
@@ -83,7 +83,7 @@ kind of thing only a real incident teaches:
 
 ## Checklist for the next skill audit
 
-1. `python tools/check-skill-mirrors.py` — mirrors must be byte-identical.
+1. `python tools/validation/check-skill-mirrors.py` — mirrors must be byte-identical.
 2. Scan frontmatter: name matches dir + hyphen rule, description length and
    imperative phrasing (a throwaway script over `.claude/skills/*/SKILL.md`
    works — see the audit approach in git history of this doc's session).
@@ -93,8 +93,8 @@ kind of thing only a real incident teaches:
 4. Every claim in a skill should be verifiable in-repo — if it names a
    port, file, or command, check it still exists.
 5. After editing canonical `.claude/skills/<name>/SKILL.md`, run
-   `python tools/sync-skill-mirrors.py` (repo mirrors) **and**
-   `python tools/sync-user-skills.py` (home-level hosts), then re-run both
+   `python tools/util/sync-skill-mirrors.py` (repo mirrors) **and**
+   `python tools/util/sync-user-skills.py` (home-level hosts), then re-run both
    checks before committing. Never copy by hand.
 
 ## Related

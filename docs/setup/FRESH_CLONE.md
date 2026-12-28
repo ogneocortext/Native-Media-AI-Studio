@@ -56,7 +56,7 @@ owner's agents on this machine know the real addresses. Copy
 `config/local.example.json` to `config/local.json` and fill in your own
 tailnet values to enable tailnet access (Vite allowed-hosts, backend
 TrustedHost, Pocket TTS bind, service-launcher origins). Without it
-everything still runs on loopback; `tools/check-no-tailnet.py` (docs
+everything still runs on loopback; `tools/validation/check-no-tailnet.py` (docs
 gate) fails any tracked file that gains a concrete tailnet address.
 
 ## 4. Auto-created at runtime (no action needed)

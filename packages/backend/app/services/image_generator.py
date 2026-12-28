@@ -165,7 +165,7 @@ class ImageGenerationHandler:
 
         Split out of `save_output` because keeping it inline pushed that
         function's control-flow nesting from 2 to 4, which
-        `tools/report-nesting.py` fails on (it compares against a committed
+        `tools/reports/report-nesting.py` fails on (it compares against a committed
         baseline; re-baselining to hide it would defeat the check).
 
         Two things it exists to get right:

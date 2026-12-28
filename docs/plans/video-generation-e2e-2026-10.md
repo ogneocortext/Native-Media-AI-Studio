@@ -174,7 +174,7 @@ V2 and V3 can run in parallel after V1 lands.
 | LTX integration test | Manual: generate a 25f clip with LTX, verify output                                                |
 | Frontend build       | `pnpm build` in `packages/frontend`                                                                |
 | E2E test             | `pnpm exec playwright test music-video-generation.spec.ts`                                         |
-| Knowledge docs       | `python tools/validate-knowledge-tags.py`                                                          |
+| Knowledge docs       | `python tools/validation/validate-knowledge-tags.py`                                                          |
 
 ---
 

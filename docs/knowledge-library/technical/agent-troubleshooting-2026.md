@@ -177,7 +177,7 @@ Waiters raising on timeout and **leaving the prompt running inside ComfyUI** —
 
 ### Fix
 ```bash
-python tools/comfyui-queue-report.py
+python tools/comfyui/comfyui-queue-report.py
 ```
 - Reports duration min/median/max from `/history`, live queue depth, and whether pending ids appear in our logs
 - Any exit that is not success must call `_cu.cancel_prompt`
@@ -330,7 +330,7 @@ You need to interact with the browser but aren't sure whether to write a Playwri
 
 ### Decision
 
-| Use **Playwright Test** (`pnpm exec playwright test`) when... | Use the **browser-automation skill CLI / `tools/playwright_helper.py`** when... |
+| Use **Playwright Test** (`pnpm exec playwright test`) when... | Use the **browser-automation skill CLI / `tools/playwright/playwright_helper.py`** when... |
 |---------------------------------------------------------------|-----------------------------------------------------------|
 | You want a repeatable, committed test in `packages/frontend/tests/` | You need one-off DOM inspection, a screenshot, or a click |
 | The check should run in CI / gates | You're debugging a live page interactively |

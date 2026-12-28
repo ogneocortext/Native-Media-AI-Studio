@@ -95,7 +95,7 @@ records what was evaluated so the evaluation is not redone.
 
 Executor-ready work item: **T-PLT-08** in
 `docs/plans/tasks/platform-and-workflow.md` (convention text in the
-task-file rules + a pilot script, `tools/task-ledger-summary.py`).
+task-file rules + a pilot script, `tools/util/task-ledger-summary.py`).
 
 ## References
 

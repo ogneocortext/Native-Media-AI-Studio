@@ -1,6 +1,6 @@
 """Chiptune API — tracker-pattern chip-music renderer (T-MUS-06).
 
-Wraps tools/chiptune.py: .chip pattern in, WAV + piano-roll preview out
+Wraps packages/backend/app/api/chiptune.py: .chip pattern in, WAV + piano-roll preview out
 under output/audio/ (Media Library contract). PREVIEW-FIRST is enforced
 by offering a roll-only mode before the full render.
 """
@@ -34,12 +34,12 @@ _chip = None
 
 
 def _load():
-    """Lazy-import tools.chiptune (repo-root module, numpy/scipy deps)."""
+    """Lazy-import tools.chiptune.chiptune (tools/chiptune/ module, numpy/scipy deps)."""
     global _chip
     if _chip is not None:
         return _chip
     try:
-        import tools.chiptune as chip
+        import tools.chiptune.chiptune as chip
     except ImportError as e:
         raise HTTPException(
             status_code=503,

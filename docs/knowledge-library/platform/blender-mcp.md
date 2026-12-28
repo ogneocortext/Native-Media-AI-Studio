@@ -38,13 +38,13 @@ type: entity
 | Setting          | Value         |
 | ---------------- | ------------- |
 | Blender Version  | 5.3.0        |
-| Addon Version    | 1.5 (repo fork `tools/blender_mcp_addon.py`) |
+| Addon Version    | 1.5 (repo fork `tools/comfyui/blender_mcp_addon.py`) |
 | Protocol Version | 4 (fork) / 15 (upstream GUI addon) |
 | Transport        | WebSocket (9876) / raw TCP via `tools/mcp/blender-mcp-bridge.mjs` |
 | MCP Server       | `blender-mcp` (fork) / `mcp-for-blender` (upstream PyPI) |
 
 > [!note] Two different "Blender MCP" stacks share port 9876 — never run both.
-> The **repo fork** (`tools/blender_mcp_addon.py` + `blender-mcp-bridge.mjs`,
+> The **repo fork** (`tools/comfyui/blender_mcp_addon.py` + `blender-mcp-bridge.mjs`,
 > addon v1.5, protocol 4) is what `BlenderAdapter`/`BlenderService` and all
 > `blender_*` tool examples on this page use. The **upstream**
 > `mcp-for-blender` PyPI package (formerly `blender-mcp`, renamed at 2.0;
@@ -180,11 +180,11 @@ animation/rigging/retopology; the MCP keeps only what Python can't do.
 > [!info] Setup — free, no paid plan
 >
 > 1. Free account at `sketchfab.com` (Epic Games login works) → `Settings → Password → API Token`
-> 2. Persistent key (priority `Prefs → Scene → env` `tools/blender_mcp_addon.py:338`):
+> 2. Persistent key (priority `Prefs → Scene → env` `tools/comfyui/blender_mcp_addon.py:338`):
 >    - **Env (recommended):** `setx BLENDERMCP_SKETCHFAB_API_KEY "<token>"` + repo `.env:1` `BLENDERMCP_SKETCHFAB_API_KEY=...` (`.gitignore:76` ignores `.env`)
->    - **Blender UI:** `N-panel → BlenderMCP → Use assets from Sketchfab` + paste in `Addon Preferences → sketchfab_api_key` `tools/blender_mcp_addon.py:3184` and `Scene.blendermcp_sketchfab_api_key` `tools/blender_mcp_addon.py:3508`, then `bpy.ops.wm.save_userpref()`
-> 3. Verify: `blender_get_sketchfab_status()` → `Logged in as: <user>` (`Data API v3` `/v3/me` `tools/blender_mcp_addon.py:2302`). Free `basic` account suffices; `Pro` only adds private models/500MB uploads/viewer white-label.
-> 4. Search is public (no key); **Download API** `/v3/models/{uid}/download` `tools/blender_mcp_addon.py:2518` requires that free token (`Authorization: Token <key>` → `glTF/GLB/USDZ`, not source `FBX/OBJ`).
+>    - **Blender UI:** `N-panel → BlenderMCP → Use assets from Sketchfab` + paste in `Addon Preferences → sketchfab_api_key` `tools/comfyui/blender_mcp_addon.py:3184` and `Scene.blendermcp_sketchfab_api_key` `tools/comfyui/blender_mcp_addon.py:3508`, then `bpy.ops.wm.save_userpref()`
+> 3. Verify: `blender_get_sketchfab_status()` → `Logged in as: <user>` (`Data API v3` `/v3/me` `tools/comfyui/blender_mcp_addon.py:2302`). Free `basic` account suffices; `Pro` only adds private models/500MB uploads/viewer white-label.
+> 4. Search is public (no key); **Download API** `/v3/models/{uid}/download` `tools/comfyui/blender_mcp_addon.py:2518` requires that free token (`Authorization: Token <key>` → `glTF/GLB/USDZ`, not source `FBX/OBJ`).
 
 > [!note] 3D Model Download (offline after download — no 10/day limit vs banger.show)
 >

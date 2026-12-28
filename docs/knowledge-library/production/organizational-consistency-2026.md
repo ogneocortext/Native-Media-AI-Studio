@@ -116,7 +116,7 @@ drift incident.
 
 ## Enforcement
 
-`tools/check-consistency.py` (landed with this doc) mechanically checks
+`tools/validation/check-consistency.py` (landed with this doc) mechanically checks
 R1, R2, R4, and frontmatter presence, and prints the census. The cleanup is
 tracked as task items: **T-LIB-04** normalizes the task blocks to R1,
 **T-LIB-05** reconciles the three library ledgers to R2–R4 (including the

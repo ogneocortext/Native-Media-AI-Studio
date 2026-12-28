@@ -13,7 +13,7 @@
 - **Path:** `D:\py-envs\nma-studio-cuda\Scripts\python.exe`
 - **Python:** 3.11.9 (standalone venv, decoupled from `space-analyzer-cuda`)
 - **PyTorch:** `2.14.0+cu126` (Pascal/sm_61-safe)
-- **Use for:** Backend server, `tools/analyze_and_sync.py`, CUDA processor, any script that imports `app.*`, `torch`, or `librosa`
+- **Use for:** Backend server, `tools/audio/analyze_and_sync.py`, CUDA processor, any script that imports `app.*`, `torch`, or `librosa`
 
 ### ComfyUI Runtime (`comfyui-cuda`)
 - **Path:** `D:\py-envs\comfyui-cuda\Scripts\python.exe`
@@ -26,16 +26,16 @@
 - **Python:** 3.14.x (pyvenv.cfg says 3.14.7 — it records the *creation*-time base; `C:\Python314` has been upgraded since, so the env actually runs 3.14.10. Cosmetic, not drift.)
 - **Use for:** Pure-tooling scripts that do **not** import backend/CUDA/ComfyUI code:
   - `tools/lib/paths.py`
-  - `tools/convert_blend_to_glb.py`
+  - `tools/import/convert_blend_to_glb.py`
   - `tools/blender/builder.py`
   - `tools/blender/lyrics_sync.py`
-  - `tools/blender_mv_client.py`
+  - `tools/comfyui/blender_mv_client.py`
   - `tools/design-feedback/design_feedback.py`
   - `scripts/utility/convert_lyrics_csv.py`
   - Various test/debug scripts
 - **Dependencies:** see `tools/requirements-standalone.txt`
 
-> [!note] Backend-dependent scripts (`tools/batch_process.py`, `tools/analyze_and_sync.py`, `tools/demos/*.py`, `scripts/run-coding-benchmark.py`, etc.) must continue to use `nma-studio-cuda`.
+> [!note] Backend-dependent scripts (`tools/import/batch_process.py`, `tools/audio/analyze_and_sync.py`, `tools/demos/*.py`, `scripts/run-coding-benchmark.py`, etc.) must continue to use `nma-studio-cuda`.
 
 ### Fallback (CPU-only)
 - **Path:** `D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\venv\Scripts\python.exe`

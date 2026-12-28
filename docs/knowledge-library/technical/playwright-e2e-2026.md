@@ -454,7 +454,7 @@ every browser and forces a full re-download.
 
 The morning of 2026-12-19 the cache was aligned on **1255**
 (Playwright 1.65.2 + `@playwright/mcp` 0.0.86, whose bundled
-playwright-core alpha also resolves to 1255; `tools/playwright_helper.py`
+playwright-core alpha also resolves to 1255; `tools/playwright/playwright_helper.py`
 launches that build's `chrome.exe` directly). The same evening a
 dependency sweep bumped `@playwright/test`/`playwright` to `^1.66.0`,
 which resolves to Playwright 1.66.0 — Chromium revision **1259** — and
@@ -470,7 +470,7 @@ to revision 1260):
   `playwright` **1.66.0**, `@playwright/mcp` **0.0.88** — 0.0.88
   bundles playwright/playwright-core `1.67.0-alpha-2026-12-17`, which
   also lands on revision 1259.
-- `tools/playwright_helper.py` points at `chromium-1259`.
+- `tools/playwright/playwright_helper.py` points at `chromium-1259`.
 - The global Kilo config pin moves to `@playwright/mcp@0.0.88`.
 - `@playwright/mcp@0.0.88` and its bundled alphas sit inside the
   workspace's 7-day minimum-release-age gate, so they are listed in
@@ -487,7 +487,7 @@ to revision 1260):
   Playwright MCP `browser_*` tool — main, post-restart, fresh delegated,
   and fresh after the owner's full app restart. The alignment is proven;
   a live MCP tool call inside Kilo is not, and stays unproven until Kilo
-  surfaces the tools. In Kilo, use `tools/playwright_helper.py` or the
+  surfaces the tools. In Kilo, use `tools/playwright/playwright_helper.py` or the
   browser-automation skill CLI; do not spend a session re-checking the
   MCP config.
 

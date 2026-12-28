@@ -2,7 +2,7 @@
 
 Moved out of `AGENTS.md` on 2026-11-21. This table changes whenever a model is
 pulled or pruned, so it is checked against `ollama list` by
-`tools/check-doc-facts.py` and kept here rather than in the file every agent
+`tools/validation/check-doc-facts.py` and kept here rather than in the file every agent
 loads. Trust tiers - which model may be given which work - live separately in
 `tools/model-reliability/roster.md`.
 

@@ -25,7 +25,7 @@ The free, local analysis stage. Takes an audio file, emits a JSON shot plan: tem
 
 - **Analysis backends (decided — D3):** librosa (CPU) + CUDA-accelerated FFT with CPU fallback; **madmom-infer + sonara** already wired as working backends. Don't regress `audio_analyzer.py`.
 - **Stems + transcription (decided — D4):** **Demucs 4.1.0** + **faster-whisper 1.2.1** (`large-v3-turbo`). Already exposed as `POST /api/audio/separate` and `POST /api/audio/transcribe`. Backend must invoke via `sys.executable -m demucs`, never the PATH binary (D2).
-- **Existing producer:** `tools/analyze_and_sync.py` already emits beat-synced JSON — the music brain extends this contract into the full shot plan, it doesn't replace it.
+- **Existing producer:** `tools/audio/analyze_and_sync.py` already emits beat-synced JSON — the music brain extends this contract into the full shot plan, it doesn't replace it.
 - Output contract: `shot-plan.json` — the manifest A2/A3/A6 consume.
 
 Related: [[audio-reactive-production]], [[hyperframes-audio-reactive-2026]]

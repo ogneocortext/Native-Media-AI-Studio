@@ -10,7 +10,7 @@ that returns whatever it finds first and cannot say *why* a lookup failed.
 
 This module replaces that with an explicit, ordered, testable policy. It is pure
 (no filesystem, no JSON) so the whole resolution order is unit-testable;
-`tools/audit-analysis-store.py` applies it to the real store.
+`tools/audit/audit-analysis-store.py` applies it to the real store.
 
 Resolution order (first match wins)
 ------------------------------------

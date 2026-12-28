@@ -549,7 +549,7 @@ async def get_spectral_timeline(
     y, sr_loaded = await asyncio.to_thread(load_audio, str(audio_path), sr)
     raw_frames = await asyncio.to_thread(analyze_audio_bands, y, sr_loaded, hop_length, n_fft)
 
-    from tools.export_spectral_timeline import resample_timeline_to_fps
+    from tools.audio.export_spectral_timeline import resample_timeline_to_fps
 
     timeline = await asyncio.to_thread(
         resample_timeline_to_fps, raw_frames, sr_loaded, hop_length, fps

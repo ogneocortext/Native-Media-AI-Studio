@@ -1,6 +1,6 @@
 """Tests for the dense and hybrid retrieval layer.
 
-`tools/kb-retrieval.py` is what will serve retrieval, so its pieces are
+`tools/kb/kb-retrieval.py` is what will serve retrieval, so its pieces are
 pinned here: the fusion arithmetic, the chunk enrichment, the cosine
 similarity, and the nomic task prefixes (which are easy to omit and
 quietly degrade retrieval).

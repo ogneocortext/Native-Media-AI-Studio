@@ -2,7 +2,7 @@
 /**
  * Blender MCP Bridge
  *
- * Wraps the Blender MCP addon (tools/blender_mcp_addon.py) as a local MCP
+ * Wraps the Blender MCP addon (tools/comfyui/blender_mcp_addon.py) as a local MCP
  * server. The addon runs inside Blender and listens on a raw TCP socket
  * (default localhost:9876). This bridge translates MCP tool calls into the
  * addon's JSON command protocol so the studio can drive Blender without
@@ -298,7 +298,7 @@ async function executeBlenderTool(name, args) {
     logRequest(reqId, name, "blender-unreachable");
     return textResponse(
       "Blender MCP addon is not reachable at " + BLENDER_HOST + ":" + BLENDER_PORT + ". " +
-        "Open Blender, install/enable tools/blender_mcp_addon.py, and start the BlenderMCP server.",
+        "Open Blender, install/enable tools/comfyui/blender_mcp_addon.py, and start the BlenderMCP server.",
       true
     );
   }

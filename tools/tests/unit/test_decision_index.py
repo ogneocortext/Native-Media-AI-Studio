@@ -1,4 +1,4 @@
-"""Tests for tools/check-decision-index.py.
+"""Tests for tools/validation/check-decision-index.py.
 
 The Quick index is the navigation layer for a 190 KB decision log: AGENTS.md and
 the log header both send agents to it instead of the whole file. It only works

@@ -226,7 +226,7 @@ Execute any Unity Editor command. Prefer specific tools when available.
 }
 ```
 
-- **errors**: `beat_data.json not found. Run: python tools/analyze_and_sync.py <audio_file>`
+- **errors**: `beat_data.json not found. Run: python tools/audio/analyze_and_sync.py <audio_file>`
 
 ### 2.9 `create_beat_animation`
 

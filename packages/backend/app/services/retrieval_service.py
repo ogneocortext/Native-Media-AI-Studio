@@ -23,7 +23,7 @@ and OS overhead -- comfortable on 8 GB VRAM.
 
 Cross-encoder note: the reranker scores each (query, passage) pair *jointly*
 using HuggingFace ``transformers`` (AutoModelForSequenceClassification), the
-same pattern used by ``tools/kb-retrieval.py``. Ollama's ``/api/embed``
+same pattern used by ``tools/kb/kb-retrieval.py``. Ollama's ``/api/embed``
 endpoint is a dual-encoder (embeddings per input, cosine-scored) and cannot
 produce cross-encoder relevance logits, so it is *not* used for reranking.
 """
@@ -104,7 +104,7 @@ MMR_LAMBDA = 0.7
 # Cross-encoder reranker (lazy, in-process via transformers)
 # ---------------------------------------------------------------------------
 #
-# Architecture follows the pattern proven in tools/kb-retrieval.py's
+# Architecture follows the pattern proven in tools/kb/kb-retrieval.py's
 # CrossEncoderReranker, with production best practices from
 # sentence-transformers cross-encoder efficiency docs and BGE documentation:
 #

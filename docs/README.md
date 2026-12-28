@@ -43,7 +43,7 @@ Generated exports (the knowledge-library EPUB in `exports/`, registry JSONs, `co
 - `README.md` (this file) — map of the documentation tree
 - Knowledge library EPUB: `../exports/Native-Media-AI-Studio-Knowledge-Library-2026-12-01.epub` — generated export of the knowledge library (2026-12-01); a reading copy, not a source document. Kept outside `docs/` so it is never browsed as a source
 - `agents/retrieval-cookbook.md` — worked Python/HTTP for the retrieval subsystem (moved out of AGENTS.md 2026-11-21)
-- `agents/local-model-inventory.md` — installed models, VRAM budgets, download rules (checked against `ollama list` by `tools/check-doc-facts.py`)
+- `agents/local-model-inventory.md` — installed models, VRAM budgets, download rules (checked against `ollama list` by `tools/validation/check-doc-facts.py`)
 - `agent-code-navigation.md` — task-to-source discovery workflow; distinguishes docs search from source search
 - `agent-shell-cheatsheet.md` — **the shell/command reference for agents on the owner's Windows machine**: correct interpreters, which commands exist, the WSL trap. Read before running commands
 - `knowledge-library/index.md` — library navigation and tag counts

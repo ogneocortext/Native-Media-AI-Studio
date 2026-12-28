@@ -65,7 +65,7 @@ line here is an incomplete decision.
 - `D36` **Ollama 0.40.1: Windows-only serving fixes, no surface change** (2026-10-08) — Adopt by upgrade only; no code or doc-surface change.
 - `D37` **Vision routing: gemma4 primary, qwen3-vl family pruned** (2026-10-10) — `gemma4:e2b-it-qat` is the vision primary for **every** analysis mode in `tools/vision/analyze.mjs` (`MODE_MODEL`); qwen3-vl is reachable only via…
 - `D38` **3D visualizations share one 2026-grade motion vocabulary** (2026-10-11) — A new pure module `viz-styles/vizMotion.ts` owns the shared primitives — `attackRelease` (frame-rate-independent envelope), `beatSnap` (quantizes…
-- `D39` **Stale path references fail a gate** (2026-10-13) — New checker `tools/check-path-references.py` scans tracked text files for repo-relative path references (`packages/…`, `tools/…`, `docs/…`,…
+- `D39` **Stale path references fail a gate** (2026-10-13) — New checker `tools/validation/check-path-references.py` scans tracked text files for repo-relative path references (`packages/…`, `tools/…`, `docs/…`,…
 - `D40` **`motion/` is live; the "dead code" removal is struck** (2026-10-13) — The removal is struck and the modules stay.
 - `D41` **The audible remix preview mixes server-side, from the build's own core** (2026-10-13) — The preview is a server render through the same mix core as `/build`: `stem_remixer._mix_recipe` now serves both, the preview truncating the recipe…
 - `D43` **Ollama 0.40.5: catalog-drift pass, no API change** (2026-10-17) — Treat 0.40.5 as a doc-measurement pass, not a code change.
@@ -105,20 +105,20 @@ line here is an incomplete decision.
 - `D77` **Chip emulator adapter pattern for maintainable upstream integration** (2026-11-07) — Adapter pattern in `packages/backend/app/adapters/chips/`: - Base `ChipAdapter` class with unified interface: `write_register()`, `generate()`,…
 - `D78` **Promote all type-aware ESLint rules from warn to error after T-LINT-01 zero-warning sweep** (2026-11-08) — Six parallel subagents eliminated every warning by root cause (typed fetch/JSON/SSE boundaries, honest optionals, dead-check removal, promise…
 - `D79` **NSFW is a per-item tag plus a server-enforced visibility gate** (2026-11-20) — The flag is the existing `nsfw` **tag** — no schema change and no second store of item metadata.
-- `D80` **One canonical skill set for every agent host, repo and home** (2026-11-21) — `.claude/skills/` (52 skills) is the only canonical set; `tools/sync-skill-mirrors.py` writes the repo mirrors and `tools/sync-user-skills.py` writes every home-level host, with both as hard docs gates.
+- `D80` **One canonical skill set for every agent host, repo and home** (2026-11-21) — `.claude/skills/` (52 skills) is the only canonical set; `tools/util/sync-skill-mirrors.py` writes the repo mirrors and `tools/util/sync-user-skills.py` writes every home-level host, with both as hard docs gates.
 - `D81` **Ollama 0.40.17: tools are validated against capabilities, tool schema keywords survive** (2026-11-21) — Adopt by upgrade plus one probe fix; `/api/chat` now 400s on `tools` for a model without the capability.
-- `D82` **Never flip a text file's line endings; write through `tools/_ioutil.write_text_like()`** (2026-11-21) — `Path.write_text` on Windows turns LF into CRLF and turns a one-line edit into a whole-file diff; new gate `tools/check-line-endings.py`.
-- `D83` **Stated facts in AGENTS.md are checked, not trusted** (2026-11-21) — new gate `tools/check-doc-facts.py` fails when a number or model in AGENTS.md no longer matches the repo.
+- `D82` **Never flip a text file's line endings; write through `tools/_ioutil.write_text_like()`** (2026-11-21) — `Path.write_text` on Windows turns LF into CRLF and turns a one-line edit into a whole-file diff; new gate `tools/validation/check-line-endings.py`.
+- `D83` **Stated facts in AGENTS.md are checked, not trusted** (2026-11-21) — new gate `tools/validation/check-doc-facts.py` fails when a number or model in AGENTS.md no longer matches the repo.
 - `D84` **AGENTS.md stays a router, not a library** (2026-11-21) — reference material moved to `docs/agents/`; ~3.0k tokens/request saved, zero lines lost.
 - `D85` **Ollama 0.40.18: engine-level bumps only, no surface change** (2026-11-24) — Adopt by upgrade; llama.cpp b12651 + MLX/Inkling work are off this Windows build's path, verified live with probe + 10/10 live tests.
 - `D86` **TypeScript 7 side-by-side: typescript6 API alias + @typescript/native tsc** (2026-11-26) — `typescript` catalog aliases `@typescript/typescript6` (TS6 JS API for typescript-eslint <6.1.0); `@typescript/native` is typescript@7 and owns the `tsc` binary. Same-commit dep refresh: remotion 4.0.547, vite 8.4.0, playwright 1.65.1, eslint 10.15.0.
 - `D87` **go-watcher output/ listener + ffmpeg_tools offload through go-media** (2026-11-28) — Sixth go-studio listener (:3852) watches `output/` via fsnotify and pushes settled file events to `POST /api/outputs/watch-event`, which rebroadcasts `outputs_changed` over SSE; `ffmpeg_tools.py` routes probe/loudness/waveform/thumbnail through go-media `POST /run` with in-process fallback.
 - `D88` **go-mcp: native MCP tool server as seventh go-studio listener** (2026-11-28) — `mcp.go` on :3853 serves the official `modelcontextprotocol/go-sdk` streamable HTTP endpoint (`POST /mcp`, stateless + JSONResponse) exposing `studio_status`, `list_media`, `media_probe`, `media_waveform`, `media_loudness`, `port_check` so MCP-capable agents call Go capabilities directly.
 - `D89` **Local model roster refresh: bonsai-2 adopted, granite removed, vision fallback restored** (2026-11-29) — `bonsai-2:9b`/`:4b` (Prism ML ternary) pulled and verified; `ibm/granite4.2:3b` removed as do-not-re-pull; `qwen3-vl:4b-instruct` wired as `vision.py` fallback; all 8 chat-capable locals verified into the AI Tools picker.
-- `D90` **Tailnet addresses are agent-local only** (2026-12-09) — The rig's tailnet IPv4/hostname and the cloud agent's tailnet IP live ONLY in gitignored `config/local.json`; tracked files carry `${TAILSCALE_IPV4}`/`${MAYA_CLIENT_IPV4}`/`<tailnet-hostname>` placeholders, resolved at startup by backend (`core/config.py`), Vite, and `manage-servers.ps1`. `tailscale serve` mappings stay in tailscaled state (load-bearing, ACL-gated). Enforced by `tools/check-no-tailnet.py`; history rewrite via `tools/rewrite-tailnet-history.py` (dry-run proven, force-push still needs the owner's explicit go + fleet window).
+- `D90` **Tailnet addresses are agent-local only** (2026-12-09) — The rig's tailnet IPv4/hostname and the cloud agent's tailnet IP live ONLY in gitignored `config/local.json`; tracked files carry `${TAILSCALE_IPV4}`/`${MAYA_CLIENT_IPV4}`/`<tailnet-hostname>` placeholders, resolved at startup by backend (`core/config.py`), Vite, and `manage-servers.ps1`. `tailscale serve` mappings stay in tailscaled state (load-bearing, ACL-gated). Enforced by `tools/validation/check-no-tailnet.py`; history rewrite via `tools/rewrite-tailnet-history.py` (dry-run proven, force-push still needs the owner's explicit go + fleet window).
 - `D91` **A generation is an immutable root; everything after it is a child** (2026-12-10) — A keeper generation never re-rolls the same way, so the captured generation is never overwritten or risked; master passes, remixes, edits, and video cuts branch off it as children, and quality is maximized through the children.
 - `D92` **Startup waits on readiness, not artificial timers** (2026-12-11) — `Wait-ForPort` ends on port-listen or spawned-process exit; no deadline cap (slow cold starts are not failures, crashes fail fast). Timing lines land in `output/logs/<service>.startup.log`; previous logs rotate to `.bak` (keep 5) before spawn.
-- `D93` **Route-snapshot gate guards the API surface** (2026-12-11) — `tools/check-route-snapshot.py` diffs the live OpenAPI surface against committed `tools/route-snapshot.txt` in the gate suite; dropped decorators (invisible to imports/types/arch) fail the gate, intentional changes regenerate the snapshot in the same commit.
+- `D93` **Route-snapshot gate guards the API surface** (2026-12-11) — `tools/validation/check-route-snapshot.py` diffs the live OpenAPI surface against committed `tools/route-snapshot.txt` in the gate suite; dropped decorators (invisible to imports/types/arch) fail the gate, intentional changes regenerate the snapshot in the same commit.
 - `D94` **VRAM residency flags are truthful per backend** (2026-12-11) — Offload sites clear `_ollama_loaded`/`_atomic_chat_loaded` only when that backend's unload actually returned models; Atomic Chat on native llama-server (no unload API) keeps its flag set while resident.
 - `D95` **Ollama 0.40.22: patch-level, verified live, no surface change** (2026-12-11) — Adopt by upgrade; smoke-verified on this rig (embed dims 768×2, licenses/capabilities intact, Pascal sm_61 chat works). EmbeddingGemma 2 image-embedding budget change does not touch this repo's text-only path.
 - `D96` **Thinking budgets inflate ×4/floor 1024, retry once on empty-at-length** (2026-12-12) — Reasoning spends from the caller's output budget, so tight budgets return empty content with `done_reason="length"` and no error. Both local adapters inflate explicit budgets to `max(requested×4, 1024)` when thinking is on (`BaseAdapter._thinking_budget`) and retry once at double budget (floor 2048) when content is empty but thinking consumed the budget; supersedes the flat +200 headroom (T-MOD-04).
@@ -239,7 +239,7 @@ line here is an incomplete decision.
 ### D10 — No GitHub Actions; local pre-commit hook for library validation
 
 - **Status:** Decided
-- **Context:** `tools/validate-knowledge-tags.py` guards the knowledge-library
+- **Context:** `tools/validation/validate-knowledge-tags.py` guards the knowledge-library
   tag taxonomy (primary tag first, no mojibake, tracker/index agreement, LF line
   endings, vocabulary drift). It runs locally and passes, but nothing invoked it
   automatically. The repo has no `.github/` directory.
@@ -282,7 +282,7 @@ line here is an incomplete decision.
 - **Status:** Decided
 - **Context:** `docs/knowledge/` holds 8 git-tracked documents outside the
   knowledge library, 7 of them with no frontmatter at all, so every tag check
-  in `tools/validate-knowledge-tags.py` has ignored them. They initially looked
+  in `tools/validation/validate-knowledge-tags.py` has ignored them. They initially looked
   like an unfinished part of the tag migration. They are not: they are live
   application content.
 - **Decision:** **Treat them as a separate doc set, not migration debt.** Do not
@@ -320,8 +320,8 @@ line here is an incomplete decision.
   verified.** Restructuring 146 files would break `docs.py`
   (`DOCS_ROOT.rglob("*.md")`), the frontend Docs page, and every `[[wiki-link]]`,
   for a problem that an index solves. `docs/README.md` is now that index, and
-  `tools/check-docs-map.py` fails the pre-commit hook when it drifts.
-- **Consequences:** Run `python tools/check-docs-map.py` after adding or removing
+  `tools/validation/check-docs-map.py` fails the pre-commit hook when it drifts.
+- **Consequences:** Run `python tools/validation/check-docs-map.py` after adding or removing
   a documentation directory; the pre-commit hook runs it automatically whenever
   anything under `docs/` is staged. Gitignored directories that may be absent on
   a fresh clone (`screenshots/`, `archive/`, `output/`) are allowed to be listed
@@ -448,7 +448,7 @@ line here is an incomplete decision.
   `get_db()` call sites, since it is a persistent database-wide property that can
   itself fail with "database is locked" while readers are active;
   `synchronous=NORMAL` and `wal_autocheckpoint` are applied per connection.
-  `tools/report-db-size.py` attributes the size (it works without the `dbstat`
+  `tools/reports/report-db-size.py` attributes the size (it works without the `dbstat`
   vtab, which the bundled sqlite3 lacks) and `tools/compact-studio-db.py`
   applies the policy. The latter uses `VACUUM INTO` + verify + swap rather than
   an in-place `VACUUM`, so an interrupted run cannot leave a truncated database.
@@ -520,7 +520,7 @@ line here is an incomplete decision.
 ### D20 — Nesting depth is measured, and the worst offenders are flattened by duplication
 
 - **Status:** Decided
-- **Context:** `tools/report-nesting.py` measures real control-flow nesting depth
+- **Context:** `tools/reports/report-nesting.py` measures real control-flow nesting depth
   per function by AST: **118 functions** in `packages/backend/app` sit at depth ≥ 4,
   the worst at 9. Deep nesting is a proxy for "hard to navigate", and it is
   measurable, so the candidates can be chosen by number rather than taste.
@@ -552,7 +552,7 @@ line here is an incomplete decision.
   vacuously when the baseline matched no functions; it passed when a file failed
   to parse, because skipping an unparseable file _lowered_ the score; and its
   keys were path-dependent, so a relative and an absolute root disagreed about
-  the same tree. `tools/verify-nesting-gate.py` exists so the gate is proven able
+  the same tree. `tools/util/verify-nesting-gate.py` exists so the gate is proven able
   to fail. This is the same lesson as the VACUUM and missing-import bugs:
   **a check must be shown to fail before its passing means anything.**
 
@@ -579,7 +579,7 @@ line here is an incomplete decision.
      channel for the next agent, whatever model it runs.
   4. Checker/guard scripts are the model-agnostic enforcement layer — they
      verify work regardless of which model produced it. Precedents: the
-     encoding guard, the route-surface snapshot, `tools/check-docs-map.py`,
+     encoding guard, the route-surface snapshot, `tools/validation/check-docs-map.py`,
      the nesting gate (`report-nesting.py --baseline` in `check-all.py`). A
      new model is onboarded by running the checkers, not by re-learning the
      repo.
@@ -604,7 +604,7 @@ line here is an incomplete decision.
   D20 because it had **no tests at all**, and D20's own lesson was that
   behaviour-preserving claims need evidence rather than a clean diff.
 - **Decision:** Characterise first, against a real server, then refactor.
-  `tools/probe-ollama.py` observes behaviour; `tests/test_ollama_live.py` pins it
+  `tools/util/probe-ollama.py` observes behaviour; `tests/test_ollama_live.py` pins it
   and skips when no server is reachable.
 - **Consequences:** The contract the adapter actually relies on is now written
   down rather than assumed. `think=False` **omits** the `thinking` key rather
@@ -809,7 +809,7 @@ line here is an incomplete decision.
   - **The repeated `_last_model` reads collapsed** into one `_resolve_last_model()`
     that never raises, so a broken provider degrades to the default model instead of
     failing a VRAM reload.
-- **Now enforced:** `tools/check-import-cycles.py`, registered as the `arch` gate
+- **Now enforced:** `tools/validation/check-import-cycles.py`, registered as the `arch` gate
   between `ruff` and `type`. It reports **0 cycles / 0 inversions** over 122
   modules and 267 edges. Verified by mutation, not by inspection: re-adding the
   `vram_manager -> queue.manager` edge makes it exit 1 with the exact cycle, and
@@ -937,7 +937,7 @@ line here is an incomplete decision.
   `chroma_frames` in the analyzer output.
 - **What the spec got wrong:** it assumed `analysis.json` already carried
   `key_confidence_r` and `key_runner_up`. There are **two** analyzers, and only
-  `tools/audio-analysis/analyze.py` emitted those fields; `tools/audio_agent_profile.py`
+  `tools/audio-analysis/analyze.py` emitted those fields; `tools/audio/audio_agent_profile.py`
   — which produced the committed sample files — emitted a clamped
   `key_confidence` and no runner-up at all. That analyzer and the
   `GET /api/audio/analysis/by-filename/{filename}` response were aligned to emit
@@ -1002,7 +1002,7 @@ line here is an incomplete decision.
 - 2026-09-29: D10 recorded — no GitHub Actions. Knowledge-library validation runs via a local pre-commit hook (`scripts/git-hooks/pre-commit`, installed by `scripts/install-git-hooks.sh`) instead. Do not add CI workflows to this repo.
 - 2026-09-29: D11 recorded — the four Git LFS hooks in `.git/hooks` are installed but track nothing (no `filter=lfs`, no pointer files). Left in place; note they block commits/pushes if `git-lfs` is ever missing from PATH. The hook installer now preserves and calls any pre-existing `pre-commit` rather than overwriting it, and is idempotent across re-runs.
 - 2026-09-29: D12 recorded — `docs/knowledge/` is application-served content (`docs.py` rglobs all of `docs/`, and the frontend Docs page displays and searches each document's `tags`), not unfinished migration debt. `tools/docs-triage.py` groups the 65 untagged markdown files outside the library by disposition, so the decision is six group rules rather than 65 per-file calls.
-- 2026-09-29: D13 recorded — the 146-file `docs/` tree keeps its layout (88 of those files are the knowledge library); `docs/README.md` is the documentation index and `tools/check-docs-map.py` fails the pre-commit hook when it drifts. The map previously listed two directories that do not exist, omitted `plans/`, ignored the library's 9 JSON data files, and was not pointed to from `AGENTS.md`.
+- 2026-09-29: D13 recorded — the 146-file `docs/` tree keeps its layout (88 of those files are the knowledge library); `docs/README.md` is the documentation index and `tools/validation/check-docs-map.py` fails the pre-commit hook when it drifts. The map previously listed two directories that do not exist, omitted `plans/`, ignored the library's 9 JSON data files, and was not pointed to from `AGENTS.md`.
 
 ### D27 — A 404 from the analysis endpoint is a state, not an error
 
@@ -1328,7 +1328,7 @@ line here is an incomplete decision.
   `/v1/systemone` in 0.35.0.
 - **Decision:** Adopt the introspection surface; ignore the
   engine change.
-  - `tools/probe-ollama.py` (the repo's characterization
+  - `tools/util/probe-ollama.py` (the repo's characterization
     instrument) now records `capabilities` and
     `details.runner` per model from `/api/tags` and probes
     `/api/show` for the probed model's `thinking` controls
@@ -1390,7 +1390,7 @@ line here is an incomplete decision.
   guidance, `typical_p` never sent) stands unmodified. Docs that
   anchored on "0.40.0" are updated to "0.40.1" as a version fact,
   not a behaviour change.
-- **Consequences:** Re-run `tools/probe-ollama.py` output remains
+- **Consequences:** Re-run `tools/util/probe-ollama.py` output remains
   the record of what the server serves; the D35 instruction to
   re-probe after any upgrade is satisfied by the 0.40.1 live
   verification above. No model re-pulls needed (same GGUF quants
@@ -1513,7 +1513,7 @@ line here is an incomplete decision.
   broken-link checking, codebase-cartographer's MAP.md)
   converged on: verify references against the tree, and report
   only what the tree can decide.
-- **Decision:** New checker `tools/check-path-references.py`
+- **Decision:** New checker `tools/validation/check-path-references.py`
   scans tracked text files for repo-relative path references
   (`packages/…`, `tools/…`, `docs/…`, `scripts/…`, `shared/…`,
   `config/…`, `unity-project-mcp/…`, `unity-visualizer/…`,
@@ -1682,7 +1682,7 @@ line here is an incomplete decision.
   branch still carries the historical `llamacpp:94c2d4e5` row — kept because
   removing it would be a behavior change for a key no current model hits,
   and it is now documented as historical.
-  No adapter, route, or option changed. `tools/probe-ollama.py` output is the
+  No adapter, route, or option changed. `tools/util/probe-ollama.py` output is the
   authoritative record; re-run it after any future Ollama upgrade.
 
 ### D42 — Local lip-sync via MuseTalk; no lip-sync APIs, ever (2026-10-16)
@@ -1872,7 +1872,7 @@ line here is an incomplete decision.
 - **Context:** `storage/studio.db` ran on a long-lived home server with no way to relocate it, no bounding PRAGMAs for WAL/cache/mmap, and no WAL checkpoint on shutdown — so the `-wal` file grew unboundedly between restarts and the DB path was baked into code.
 - **Decision:** (1) `DB_PATH` is configurable via `NMA_DB_PATH` env var, defaulting to `<PROJECT_ROOT>/storage/studio.db`. (2) Every connection gets `temp_store=MEMORY`, `cache_size=-20000` (~20 MB), `mmap_size=268435456` (256 MB), `journal_size_limit=67108864` (64 MB cap) in addition to existing `foreign_keys`, `busy_timeout`, `synchronous=NORMAL`, `wal_autocheckpoint`. `journal_mode=WAL` remains set once in `init_db` (D17 pattern — persistent, database-wide, not re-issued per connection). (3) `checkpoint_wal(mode="TRUNCATE")` added; called on shutdown so `-wal` does not grow between restarts. (4) `close_pooled_connections()` called on shutdown to release Windows file handles. (5) `search_audio_by_analysis()` and `get_audio_analysis_field()` use SQLite JSON1 (`json_extract`, `json_array_length`) to filter/query inside `analysis_result` TEXT without loading every row into Python. (6) Circular import between `connection.py` and `database.py` eliminated — `DB_PATH` now lives in `connection.py` only; `database.py` re-exports it.
 - **Files:** `packages/backend/app/core/connection.py` (rewritten), `packages/backend/app/core/database.py` (re-export shim updated), `packages/backend/app/main.py` (shutdown checkpoint + close), `packages/backend/tests/test_database_connections.py` (2 new tests + PRAGMA assertions).
-- **Consequences:** Home-server operators can move `studio.db` to a different drive via `NMA_DB_PATH` without code changes. WAL is bounded at runtime (64 MB) and truncated on shutdown. JSON1 queries avoid deserializing thousands of analysis blobs in Python. Zero new cycles — `tools/check-import-cycles.py` reports 0 cycles / 0 inversions.
+- **Consequences:** Home-server operators can move `studio.db` to a different drive via `NMA_DB_PATH` without code changes. WAL is bounded at runtime (64 MB) and truncated on shutdown. JSON1 queries avoid deserializing thousands of analysis blobs in Python. Zero new cycles — `tools/validation/check-import-cycles.py` reports 0 cycles / 0 inversions.
 
 
 ### D50 — Zero deferred imports in the app package (2026-10-27)
@@ -1881,7 +1881,7 @@ line here is an incomplete decision.
 - **Context:** Function-local imports (deferred imports) were being used to paper over circular import patterns. D32 removed two real cycles but left deferred imports in place; these hide cycles from static analysis and cause subtle runtime failures when the deferred module's state isn't ready.
 - **Decision:** Promote all deferred imports to top level across `packages/backend/app/`. Zero `from . import` / `from .. import` statements remain inside function bodies. (1) `migrations.py`: `from . import database as _database_module` removed; `DB_PATH` imported from `connection.py` directly; `init_db(db_path=None)` added so tests can pass a path explicitly. (2) `remix_prompt.py`: `list_stem_sources` added to the top-level `from .stem_remixer import ...`; two deferred `from . import stem_remixer` removed. (3) `musetalk_adapter.py`: `from ..vram_manager import vram_manager` promoted to top level; deferred import inside `lipsync()` removed.
 - **Files:** `packages/backend/app/core/migrations.py`, `packages/backend/app/services/remix_prompt.py`, `packages/backend/app/services/lipsync/musetalk_adapter.py`.
-- **Consequences:** `tools/check-import-cycles.py` still reports 0 cycles / 0 inversions, but now with zero deferred imports hiding anything. `init_db` accepts an optional `db_path` for testability. No runtime behavior change — all import graphs were already acyclic; deferred imports were removed as a hygiene measure per the D32 principle ("Do not 'fix' a cycle by adding another deferred import").
+- **Consequences:** `tools/validation/check-import-cycles.py` still reports 0 cycles / 0 inversions, but now with zero deferred imports hiding anything. `init_db` accepts an optional `db_path` for testability. No runtime behavior change — all import graphs were already acyclic; deferred imports were removed as a hygiene measure per the D32 principle ("Do not 'fix' a cycle by adding another deferred import").
 
 
 ### D51 — Add ACE-Step isolation layer (provider updates are config-only) (2026-10-27)
@@ -2215,7 +2215,7 @@ line here is an incomplete decision.
 ### D76 — Nuked-OPN2 cycle-accurate YM2612 FM synthesis with EG state machine fixes (2026-11-07)
 
 - **Status:** Decided
-- **Context:** The behavioral FM synthesizer in `tools/chiptune.py` was a
+- **Context:** The behavioral FM synthesizer in `packages/backend/app/api/chiptune.py` was a
   simplified algorithmic approximation. For hardware-accurate Genesis/Mega Drive
   sound, we integrated the die-shot-based Nuked-OPN2 emulator (v1.0.12,
   `tools/nuked-opn2/`). Two critical bugs in the upstream EG state machine
@@ -2237,7 +2237,7 @@ line here is an incomplete decision.
   `packages/backend/app/adapters/chips/` for maintainability. (5) Removed
   workaround dummy prime cycle from `_render_fm_nuked_opn2()` — first key-on
   now works correctly.
-- **Files:** `tools/nuked-opn2/` (source + C extension), `tools/chiptune.py`
+- **Files:** `tools/nuked-opn2/` (source + C extension), `packages/backend/app/api/chiptune.py`
   (adapter-based renderer), `packages/backend/app/core/chiptune_hardware.py`
   (core field), `packages/backend/app/adapters/chips/nuked_opn2.py`,
   `packages/backend/app/adapters/chips/__init__.py`
@@ -2348,10 +2348,10 @@ line here is an incomplete decision.
   smaller `hyperframes` and `media-use`).
 - **Decision:** One canonical set in `.claude/skills/` (now 52 skills), owned
   by the repo and version-controlled. Two sync commands propagate it and two
-  gates enforce it: `tools/sync-skill-mirrors.py` writes the repo mirrors
+  gates enforce it: `tools/util/sync-skill-mirrors.py` writes the repo mirrors
   (`.kilo/`, `.devin/`, `.agents/`, plus the deliberate `packages/frontend/`
-  Remotion subset) and `tools/sync-user-skills.py` writes every home-level
-  host. `tools/check-skill-mirrors.py` and `tools/sync-user-skills.py --check`
+  Remotion subset) and `tools/util/sync-user-skills.py` writes every home-level
+  host. `tools/validation/check-skill-mirrors.py` and `tools/util/sync-user-skills.py --check`
   both run as hard checks in `tools/check-all.py`. Copy rule is newest-wins:
   a host copy newer than canonical is adopted into canonical rather than
   silently overwritten. Host-local skills that are not canonical
@@ -2359,8 +2359,8 @@ line here is an incomplete decision.
   `browseros-neo`) are left untouched — they are host features, not shared
   skills.
 - **Files:** .claude/skills/ (12 promoted: hyperframes x9, media-use,
-  game-development, frontend-design), tools/sync-user-skills.py (new),
-  tools/sync-skill-mirrors.py, tools/check-skill-mirrors.py,
+  game-development, frontend-design), tools/util/sync-user-skills.py (new),
+  tools/util/sync-skill-mirrors.py, tools/validation/check-skill-mirrors.py,
   tools/check-all.py, AGENTS.md.
 - **Consequences:** Adding or changing a skill is now two commands and no hand
   copying; `check-all.py` fails if any mirror drifts, and it was verified to
@@ -2368,7 +2368,7 @@ line here is an incomplete decision.
   keeps its deliberate Remotion-only subset, so an agent launched inside
   `packages/frontend` still sees only what is relevant there. The home-level
   sync is machine-local and never committed — a fresh machine runs
-  `python tools/sync-user-skills.py` once. See T-AGT-14.
+  `python tools/util/sync-user-skills.py` once. See T-AGT-14.
 
 ### D81 — Ollama 0.40.17: tools are validated against capabilities, tool schema keywords survive (2026-11-21)
 
@@ -2400,7 +2400,7 @@ line here is an incomplete decision.
   path is unreachable from the app. Two **callers** were not correct,
   because both selected the smallest local text model — `moondream`,
   which is vision-only — and then sent `tools` to it:
-  `tools/probe-ollama.py` (a working characterization script became a
+  `tools/util/probe-ollama.py` (a working characterization script became a
   traceback) and `packages/backend/tests/test_ollama_live.py`
   (`test_tool_call_arguments_arrive_as_a_dict` failed with HTTP 400; the
   other nine live tests were unaffected). Both now select the smallest
@@ -2408,7 +2408,7 @@ line here is an incomplete decision.
   the probe additionally records a 400 as a finding rather than raising.
   No adapter, route, or schema change is required; (b) is a strict
   improvement that needs no caller change.
-- **Files:** tools/probe-ollama.py (capability-aware tool probe, `post_or_report`),
+- **Files:** tools/util/probe-ollama.py (capability-aware tool probe, `post_or_report`),
   packages/backend/tests/test_ollama_live.py (`tool_model` fixture),
   config/hardware-profile.json (`_ollama_0.40_notes.notes_0.40_17`),
   packages/backend/app/core/ollama_client.py (0.40.17 compatibility note),
@@ -2424,7 +2424,7 @@ line here is an incomplete decision.
   in the parameter description is redundant and can drift. The 0.40.14
   sampler note stands (this repo calls native `/api/chat` and
   `/api/generate`, never the OpenAI-compatible routes). Re-run
-  `tools/probe-ollama.py` after the next upgrade; it is the record of what
+  `tools/util/probe-ollama.py` after the next upgrade; it is the record of what
   the server actually serves. No model re-pulls: same GGUF quants,
   `details.runner` still `ggml`/`llamacpp`.
 
@@ -2465,11 +2465,11 @@ line here is an incomplete decision.
   `.gitattributes` now also pins `docs/plans/tasks/*.md` to LF: the task ledgers
   are the one file class every agent writes to, and the census found 3 of the
   21 mixed-EOL files there.
-- **Files:** tools/_ioutil.py (new), tools/check-line-endings.py (new),
+- **Files:** tools/_ioutil.py (new), tools/validation/check-line-endings.py (new),
   tools/check-all.py (gate registration), tools/combine_hook.py (now uses the
   helper **and** gained a `main()` guard — importing it previously executed the
-  codegen and rewrote a tracked file), tools/check-docs-map.py,
-  tools/verify-nesting-gate.py, .gitattributes, AGENTS.md.
+  codegen and rewrote a tracked file), tools/validation/check-docs-map.py,
+  tools/util/verify-nesting-gate.py, .gitattributes, AGENTS.md.
 - **Consequences:** A flip is a defect and fails the docs gate; a CRLF file is
   merely a CRLF file and is not. Tools that rewrite tracked text import
   `write_text_like` instead of calling `write_text`. The three mixed task
@@ -2502,7 +2502,7 @@ line here is an incomplete decision.
   same class of defect kept reappearing.
 
 - **Decision:** Fix the three facts, then make the class checkable.
-  `tools/check-doc-facts.py` is a new hard gate in `check-all.py`. It verifies
+  `tools/validation/check-doc-facts.py` is a new hard gate in `check-all.py`. It verifies
   only claims that can be checked mechanically, so it cannot cry wolf: the
   doc-tree numbers against a live count (approximate claims like "~290" are
   allowed a 10% tolerance, because the point is to catch an order-of-magnitude
@@ -2517,7 +2517,7 @@ line here is an incomplete decision.
   reason stated inline and a command to recount it, so the next drift is a
   one-line fix rather than an investigation.
 
-- **Files:** tools/check-doc-facts.py (new), tools/check-all.py (gate
+- **Files:** tools/validation/check-doc-facts.py (new), tools/check-all.py (gate
   registration), AGENTS.md (stale count, model table rebuilt, missing models
   added), docs/knowledge-library/ai/custom-agent-design.md (broken relative link).
 - **Consequences:** A wrong fact in AGENTS.md now fails the docs gate instead of
@@ -2552,9 +2552,9 @@ line here is an incomplete decision.
   retrieval, and the three rules that are expensive to violate (never download
   without verifying, one heavy model at a time, embeddings are cheap) for models.
   A compact `### Services` block keeps the six `scripts/*.ps1` references that
-  `tools/check-repo-layout.py` extracts from this file as its source of truth.
+  `tools/validation/check-repo-layout.py` extracts from this file as its source of truth.
 
-  `tools/check-doc-facts.py` now follows the pointer: it reads the model table
+  `tools/validation/check-doc-facts.py` now follows the pointer: it reads the model table
   from `docs/agents/local-model-inventory.md` when AGENTS.md defers to it, and
   reports a missing table or a broken pointer as a failure rather than silently
   skipping the check.
@@ -2565,7 +2565,7 @@ line here is an incomplete decision.
   the reflow moved text, it did not delete any.
 
 - **Files:** AGENTS.md, docs/agents/retrieval-cookbook.md (new),
-  docs/agents/local-model-inventory.md (new), tools/check-doc-facts.py,
+  docs/agents/local-model-inventory.md (new), tools/validation/check-doc-facts.py,
   docs/README.md.
 - **Consequences:** An agent that needs the retrieval API or the VRAM budget reads
   one extra file, but only when it needs it - the common case (decide what to do,
@@ -2585,7 +2585,7 @@ line here is an incomplete decision.
   and Inkling 2 decode/prefill work (Apple-Silicon path — this build
   reports `details.runner` `ggml`/`llamacpp`). No endpoint, field, or
   capability change. Characterised against the live server rather than
-  the changelog (D22): `tools/probe-ollama.py` exits 0 (capability
+  the changelog (D22): `tools/util/probe-ollama.py` exits 0 (capability
   list, `think=false` chat, tool-call round-trip via `llama3.2:3b`,
   404/empty-message handling all unchanged) and
   `packages/backend/tests/test_ollama_live.py` passes 10/10.
@@ -2604,7 +2604,7 @@ line here is an incomplete decision.
   .claude/skills/ollama-model-ops/SKILL.md (+ mirrors),
   docs/plans/tasks/local-models-and-vision-loop.md (T-MOD-14).
 - **Consequences:** None for callers — the integration surface is
-  identical to 0.40.17. Re-run `tools/probe-ollama.py` after the next
+  identical to 0.40.17. Re-run `tools/util/probe-ollama.py` after the next
   upgrade; it remains the record of what the server actually serves.
 
 ### D86 — TypeScript 7 side-by-side: typescript6 API alias + @typescript/native tsc (2026-11-26)
@@ -2637,9 +2637,9 @@ line here is an incomplete decision.
 - **Files:** pnpm-workspace.yaml, package.json,
   packages/frontend/package.json, packages/video-editor/package.json,
   packages/frontend/src/features/visualizer/webgpu/WebGPURendererDetector.ts,
-  tools/check-deps.py (npm:-alias-aware catalog checks + --fix guard).
+  tools/validation/check-deps.py (npm:-alias-aware catalog checks + --fix guard).
 - **Consequences:** `tsc`/`tsc -b` are now the native compiler; editors
-  and API consumers still see TS6. `tools/check-deps.py` resolves
+  and API consumers still see TS6. `tools/validation/check-deps.py` resolves
   `npm:` alias specs before comparing versions. Revisit when
   typescript-eslint ships TS7 support (experimental tsgo backend needs
   TS >=7.1 nightly today).
@@ -2792,7 +2792,7 @@ line here is an incomplete decision.
      resolved in `logging_settings.py`). Vite and
      `scripts/manage-servers.ps1` read the same file. Fresh clones
      fall back to loopback/no tailnet hosts and still run.
-  3. **Enforced by a gate** — `tools/check-no-tailnet.py` (docs gate)
+  3. **Enforced by a gate** — `tools/validation/check-no-tailnet.py` (docs gate)
      reads the banned literals from `local.json` at runtime (so the
      checker itself contains none) plus a generic `.ts.net` / CGNAT
      backstop.
@@ -2881,7 +2881,7 @@ line here is an incomplete decision.
   imports, types, arch and ruff all stay green when a decorator line
   disappears — the route simply stops existing. Only a hand-rolled
   before/after OpenAPI diff (525 → 523 operations) exposed it, twice.
-- **Decision:** `tools/check-route-snapshot.py` runs in the gate suite
+- **Decision:** `tools/validation/check-route-snapshot.py` runs in the gate suite
   (`route-snapshot` gate, after `routes`): it dumps the sorted
   `METHOD path` rows from `app.openapi()` and diffs them against the
   committed `tools/route-snapshot.txt`. Intentional API changes

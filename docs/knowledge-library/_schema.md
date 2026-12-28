@@ -109,7 +109,7 @@ Untyped `[[slug]]` defaults to `:see-also`. Agents should prefer typed links whe
 
 ---
 
-## 6. Health Rules (enforced by `tools/validate-knowledge-tags.py`)
+## 6. Health Rules (enforced by `tools/validation/validate-knowledge-tags.py`)
 
 1. **No orphan pages** — every document (except `index.md`) must have at least one inbound `[[wiki-link]]` from another document.
 2. **No dangling links** — every `[[slug]]` must resolve to an existing file.
@@ -118,7 +118,7 @@ Untyped `[[slug]]` defaults to `:see-also`. Agents should prefer typed links whe
 5. **Tracker/index sync** — `knowledge-tracker.md` and `index.md` must list every document exactly once with correct counts.
 6. **No index gaps** — every `[[slug]]` in `index.md` must resolve to a real document.
 
-Run `python tools/validate-knowledge-tags.py` before committing any change to this directory.
+Run `python tools/validation/validate-knowledge-tags.py` before committing any change to this directory.
 
 ---
 
@@ -130,14 +130,14 @@ markdown primitive set (`tools/_kb_markdown.py`), so they cannot disagree
 about how a link is spelled, how long a document is, or what a table is.
 | Tool | What it does |
 |------|--------------|
-| `tools/validate-knowledge-tags.py` | The gate. Frontmatter, taxonomy, tracker/index sync, orphans, dangling links, index gaps. Exits non-zero on a problem. |
-| `tools/kb-add.py` | Scaffolds a new document: frontmatter, auto-linked related documents, registration in `index.md` / `knowledge-tracker.md` / `log.md`, then validation. Implements §7 below. |
-| `tools/kb-graph.py` | The link graph: `outline`, `graph` (DOT), `orphans`, `dangling`, `typed`, `untyped`, `suggest`, `apply` (with `--dry-run`), and `audit`. |
-| `tools/kb-context.py` | Exports the vault as agent context: `text`, `json`, `paths`, `summary`, `index`, with `--category` / `--type` / `--tag` / `--file` filters, `--neighborhood`, `--limit` and `--budget`. |
-| `tools/kb-tokens.py` | Token accounting and context-window sizing: how big the library is, for which model, and which models can hold it. |
-| `tools/kb-chunk.py` | Structure-aware chunking: headings first, code fences and tables atomic, sentences never split, no overlap by default. Emits a JSONL chunk index. |
-| `tools/kb-retrieval.py` | The retrievers: BM25, dense (`nomic-embed-text` via the local Ollama), and their Reciprocal Rank Fusion. Also chunk enrichment — heading-path prefix, and contextual document summaries. |
-| `tools/kb-eval.py` | The evaluation harness: cloze probes, LLM-written question sets, and the measured comparison of every retrieval configuration. |
+| `tools/validation/validate-knowledge-tags.py` | The gate. Frontmatter, taxonomy, tracker/index sync, orphans, dangling links, index gaps. Exits non-zero on a problem. |
+| `tools/kb/kb-add.py` | Scaffolds a new document: frontmatter, auto-linked related documents, registration in `index.md` / `knowledge-tracker.md` / `log.md`, then validation. Implements §7 below. |
+| `tools/kb/kb-graph.py` | The link graph: `outline`, `graph` (DOT), `orphans`, `dangling`, `typed`, `untyped`, `suggest`, `apply` (with `--dry-run`), and `audit`. |
+| `tools/kb/kb-context.py` | Exports the vault as agent context: `text`, `json`, `paths`, `summary`, `index`, with `--category` / `--type` / `--tag` / `--file` filters, `--neighborhood`, `--limit` and `--budget`. |
+| `tools/kb/kb-tokens.py` | Token accounting and context-window sizing: how big the library is, for which model, and which models can hold it. |
+| `tools/kb/kb-chunk.py` | Structure-aware chunking: headings first, code fences and tables atomic, sentences never split, no overlap by default. Emits a JSONL chunk index. |
+| `tools/kb/kb-retrieval.py` | The retrievers: BM25, dense (`nomic-embed-text` via the local Ollama), and their Reciprocal Rank Fusion. Also chunk enrichment — heading-path prefix, and contextual document summaries. |
+| `tools/kb/kb-eval.py` | The evaluation harness: cloze probes, LLM-written question sets, and the measured comparison of every retrieval configuration. |
 
 **`kb-context.py --format index` is the entry point for an agent.** It
 prints a routing table — title, type, category, tags and an estimated token
@@ -163,9 +163,9 @@ model) and estimate transparently when it is not — and `kb-tokens.py
 because one number cannot serve every model.
 
 ```bash
-python tools/kb-tokens.py                  # totals, per category and type
-python tools/kb-tokens.py --format models  # per-model sizing, live context windows
-python tools/kb-chunk.py --format stats    # the chunking plan
+python tools/kb/kb-tokens.py                  # totals, per category and type
+python tools/kb/kb-tokens.py --format models  # per-model sizing, live context windows
+python tools/kb/kb-chunk.py --format stats    # the chunking plan
 ```
 
 Measured on this vault: **329,670 tokens** under gemma-4's tokenizer
@@ -195,12 +195,12 @@ The manual procedure:
 4. Add the document to `index.md` under its primary category.
 5. Update tag counts in `index.md`'s Tags Index.
 6. Append an entry to `log.md` with an ISO 8601 date heading.
-7. Run `python tools/validate-knowledge-tags.py` to verify.
+7. Run `python tools/validation/validate-knowledge-tags.py` to verify.
 
-`tools/kb-add.py` does all seven:
+`tools/kb/kb-add.py` does all seven:
 
 ```bash
-python tools/kb-add.py --title "My New Doc" --category technical --type entity \
+python tools/kb/kb-add.py --title "My New Doc" --category technical --type entity \
   --alias "My New Doc" --cross-tag testing
 ```
 

@@ -133,7 +133,7 @@ quality.
 | `use_saved_coord` / `--saved_coord` | Reuse face bbox pickle | Speed only; coords already fine after detector patch. |
 | `bbox_shift` | Mouth openness shift | **v1 only** — v15 forces 0. Not available to us. |
 
-Wrapper gap: `tools/musetalk_run.py` currently forwards only
+Wrapper gap: `tools/audio/musetalk_run.py` currently forwards only
 `--batch-size`, `--fps`, and the fp16 flag. `parsing_mode`, `extra_margin`,
 cheek widths, and audio padding require either wrapper args or a direct
 `scripts.inference` call. `config/lipsync.json` → `inference.command` is the
@@ -184,7 +184,7 @@ Key sourced facts:
 ## Recommended paths (decision input, not a commitment)
 
 **A. Cheap A/B on the current stack (next render, ~1× render time).**
-After Ollama is shut down: extend `tools/musetalk_run.py` with
+After Ollama is shut down: extend `tools/audio/musetalk_run.py` with
 `--parsing-mode/--extra-margin/--audio-padding-left/--audio-padding-right/--left-cheek-width/--right-cheek-width`
 passthrough, run one render with `extra_margin=20`, `audio_padding_length_left=3`
 (one-frame later onset), fp16 kept, then the tested USM pass

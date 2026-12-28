@@ -10,13 +10,13 @@
  * decision-log D12).
  *
  * Docs map note: docs/README.md is the authoritative directory index and is
- * verified by tools/check-docs-map.py (pre-commit hook). Do not restructure the
+ * verified by tools/validation/check-docs-map.py (pre-commit hook). Do not restructure the
  * docs tree without updating that map — docs.py, the Docs page, and every
  * [[wiki-link]] resolve by path.
  *
  * Non-authoritative dirs: docs/notes/ and docs/scratch/ are not authoritative
  * (D12). The knowledge library (docs/knowledge-library/) is tag-validated by
- * tools/validate-knowledge-tags.py.
+ * tools/validation/validate-knowledge-tags.py.
  */
 import { useState, useEffect, useCallback } from "react";
 import { MarkdownView } from "./components/DocViews";

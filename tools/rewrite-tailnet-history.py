@@ -2,7 +2,7 @@
 """Rewrite git history to remove concrete tailnet addresses (Decision C).
 
 The working tree no longer contains any tailnet IP/hostname (see
-tools/check-no-tailnet.py), but old commits still do -- a stranger who
+tools/validation/check-no-tailnet.py), but old commits still do -- a stranger who
 clones this repo could read them from history. This tool scrubs them
 from history with git-filter-repo's --replace-text.
 

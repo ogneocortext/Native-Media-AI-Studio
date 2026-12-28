@@ -27,7 +27,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Status:** done
 - **Goal:** vram_manager.py imports enums, provider infra, resident cache, monitor and adapter functions from its already-extracted siblings (vram_types, vram_providers, vram_config, vram_monitor, vram_adapters) instead of defining them twice; keeps only the VRAMManager orchestration class, the `vram_manager` singleton, and the re-exports callers/tests depend on.
 - **Files:** packages/backend/app/services/vram_manager.py
-- **Acceptance:** vram_manager.py contains no duplicated enum/provider/adapters/monitor definitions; `ruff check` clean; `tools/check-import-cycles.py` reports 0 cycles; `pytest test_vram_manager.py test_vram_comfyui.py test_vram_leak.py test_audio_vram_handover.py test_timing_and_resource_protocols.py test_lipsync.py` passes.
+- **Acceptance:** vram_manager.py contains no duplicated enum/provider/adapters/monitor definitions; `ruff check` clean; `tools/validation/check-import-cycles.py` reports 0 cycles; `pytest test_vram_manager.py test_vram_comfyui.py test_vram_leak.py test_audio_vram_handover.py test_timing_and_resource_protocols.py test_lipsync.py` passes.
 - **Last session:** Kilo, 2026-10-30 — consolidated vram_manager.py onto extracted vram_* modules; removed duplicated enums/providers/resident-cache/adapter/monitor definitions (~1200 lines); kept VRAMManager class, `vram_manager` singleton and caller/test re-exports. `ruff check` baseline-parity (2 pre-existing TC003), `check-import-cycles.py` clean, 40/42 VRAM tests pass (2 failures are pre-existing/environmental: confirmed failing on unmodified baseline).
 
 ### T-MOD-02 — Set atomic_chat_enabled based on the A/B result
@@ -428,19 +428,19 @@ Rules: `docs/plans/tasks/README.md`
     keywords were dropped at unmarshal time (upstream #17142).
   - `/api/embed` -> 768-dim (unchanged); `/api/show` capabilities and
     `details.runner` (`ggml`/`llamacpp`) unchanged; `/api/health` still 404.
-- **Changes:** tools/probe-ollama.py crashed on 0.40.17 (it sent `tools` to
+- **Changes:** tools/util/probe-ollama.py crashed on 0.40.17 (it sent `tools` to
   `moondream`, the smallest local text model, which is vision-only). It now
   selects the smallest local model whose `capabilities` include `tools`
   (`llama3.2:3b` here) and records a 400 as a finding via a new
   `post_or_report` helper instead of raising. The backend adapter needed no
   change — `ollama_adapter._supports_tools` already gates tools on
   `capabilities`.
-- **Files:** tools/probe-ollama.py, config/hardware-profile.json
+- **Files:** tools/util/probe-ollama.py, config/hardware-profile.json
   (`_ollama_0.40_notes.notes_0.40_17`), packages/backend/app/core/ollama_client.py
   (0.40.17 note), docs/architecture/provider-notes.md,
   .claude/skills/ollama-model-ops/SKILL.md (+ mirrors), CHANGELOG.md,
   docs/architecture/decision-log.md (D81).
-- **Acceptance:** `python tools/probe-ollama.py` exits 0 against 0.40.17 and
+- **Acceptance:** `python tools/util/probe-ollama.py` exits 0 against 0.40.17 and
   reports the tool-call result; D81 indexed; `check-decision-index.py`
   PASS; docs gate green.
 - **Last session:** Kilo, 2026-11-21 — measured live, fixed the probe,
@@ -455,7 +455,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Measured (2026-11-24, live at 127.0.0.1:11434):**
   - `GET /api/version` -> `{"version":"0.40.18"}`; same 15-model inventory
     (10 local, 5 `:cloud` proxies).
-  - `tools/probe-ollama.py` exits 0: capabilities, `think=false` chat,
+  - `tools/util/probe-ollama.py` exits 0: capabilities, `think=false` chat,
     tool-call round-trip via `llama3.2:3b` (the 0.40.17 capability rule
     still routes around `moondream`), 404/empty-message handling all
     unchanged.

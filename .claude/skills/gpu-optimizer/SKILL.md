@@ -55,7 +55,7 @@ available. Exits non-zero if the driver exceeds the Pascal ceiling.
 ### Python API
 
 ```python
-from tools.gpu_optimizer import detect_gpu, optimize_for_pascal, report_gpu_status
+from tools.gpu.gpu_optimizer import detect_gpu, optimize_for_pascal, report_gpu_status
 
 # Just inspect
 info = detect_gpu()

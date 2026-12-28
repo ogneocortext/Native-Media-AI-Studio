@@ -359,10 +359,10 @@ def analyze_audio(audio_path: str | Path, fps: int = 24) -> dict[str, Any]:
     """Analyze audio and return beat data for animation.
 
     This is the canonical implementation used by:
-    - tools/analyze_and_sync.py
-    - tools/audio_analysis_demo.py
-    - tools/batch_process.py
-    - tools/audio_export.py
+    - tools/audio/analyze_and_sync.py
+    - tools/audio/audio_analysis_demo.py
+    - tools/import/batch_process.py
+    - tools/audio/audio_export.py
 
     Args:
         audio_path: Path to an audio file.

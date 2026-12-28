@@ -219,7 +219,7 @@ not a candidate.
   client-facing addition: `/api/show` now returns a `licenses` field
   (0.40.21). No endpoint removals, no capability changes, no breaking
   behaviour on this Windows `ggml`/`llamacpp` build.
-  `tools/probe-ollama.py` now records `licenses` alongside `thinking`
+  `tools/util/probe-ollama.py` now records `licenses` alongside `thinking`
   and `capabilities`.
   **0.40.22-0.40.25 changes (verified live 2026-12-19, against
   server 0.40.25):** engine-level only on this Windows `ggml`/
@@ -228,7 +228,7 @@ not a candidate.
   headless-Linux signin handling. No endpoint, field, or capability
   changes relevant to this repo's native `/api/chat`, `/api/generate`,
   `/api/embed`, `/api/show`, `/api/tags`, `/api/ps` surface.
-  `tools/probe-ollama.py` exits 0 against 0.40.25: `licenses`,
+  `tools/util/probe-ollama.py` exits 0 against 0.40.25: `licenses`,
   `thinking.values`/`thinking.default`, and per-model `capabilities`
   all present in `/api/show` and `/api/tags` entries; `think: false`,
   capability-gating, and tool-keyword preservation all unchanged. The
@@ -283,6 +283,6 @@ not a candidate.
 - **Cost / access notes:** local, free, no network
   egress for local models. `:cloud` entries in
   `/api/tags` proxy to ollama.com and return HTTP 402
-  without a paid key — `tools/probe-ollama.py` skips
+  without a paid key — `tools/util/probe-ollama.py` skips
   them. VRAM managed by the backend's VRAM manager
   (D7): `keep_alive 5m`, manual offload/reload.

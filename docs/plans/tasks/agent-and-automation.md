@@ -255,19 +255,19 @@ Code: `packages/backend/app/agents/`
 - **Plan:** (1) Scope v1 to task-file Last session lines + commit
   messages over a named commit range; evidence is the range's diffs
   and any check runs the report names. (2) Implement
-  `tools/check-claims.py` in the consistency family's style:
+  `tools/validation/check-claims.py` in the consistency family's style:
   per-claim verdicts with the evidence line for each; report-only
   (exits 0 in v1 — shadow mode before any enforcement, per the
   gateway lesson in the Cobus doc §3). (3) Trial on three past
   executor sessions with known outcomes; append precision notes to
   the Cobus doc §2.
-- **Files:** tools/check-claims.py,
+- **Files:** tools/validation/check-claims.py,
   docs/knowledge-library/research/cobus-harness-engineering-2026.md
 - **Acceptance:** Checker runs on the current tree and produces a
   readable per-claim report for a named commit range; trial results
   recorded in the Cobus doc; no existing gate behavior changed.
 - **Last session:** Maya, 2026-12-08 — Tool landed in 13f65356
-  (Kilo seat): tools/check-claims.py, report-only shadow mode.
+  (Kilo seat): tools/validation/check-claims.py, report-only shadow mode.
   Trial run by Maya the same day against three past executor
   sessions with known outcomes (ERNIE 2026-12-06, Devin
   T-VIZ-73, Cline/Nemotron cae993ac): the checker runs and its
@@ -281,7 +281,7 @@ Code: `packages/backend/app/agents/`
   (Cobus follow-up 1).
 - **Follow-on:** 2026-12-08, Maya — the extraction fix landed
   in 1506e4f3: conventional-prefix stripping plus word-boundary negative
-  hints in tools/check-claims.py, unit tests in
+  hints in tools/validation/check-claims.py, unit tests in
   tools/tests/unit/test_check_claims.py. Re-running the trial
   ranges gives commit-message recall 8 of 8 (was 0 of 8), all
   classified admission; the task-file channel is unchanged.
@@ -471,21 +471,21 @@ Code: `packages/backend/app/agents/`
 - **Plan:** (1) Promote the 12 user-level-only skills into
   `.claude/skills/` (newest version wins: hyperframes x9, media-use,
   game-development, frontend-design). (2) Grow the repo mirrors so they carry
-  all 52. (3) Add `tools/sync-user-skills.py` to write the canonical set into
+  all 52. (3) Add `tools/util/sync-user-skills.py` to write the canonical set into
   every home-level host's `skills/` dir, with `--check` as the CI gate. (4)
   Wire the new gate into `tools/check-all.py` as a hard check. (5) Leave
   host-local non-canonical skills (`.codex`'s `.system`/`codex-primary-runtime`,
   `.copilot`'s `browseros-neo`) untouched — they are not ours to move.
-- **Files:** .claude/skills/ (12 new), tools/sync-user-skills.py (new),
+- **Files:** .claude/skills/ (12 new), tools/util/sync-user-skills.py (new),
   tools/check-all.py, AGENTS.md
-- **Acceptance:** `python tools/sync-user-skills.py --check` exits 0 with
-  "52 skills x 12 hosts, 0 drifted"; `python tools/check-skill-mirrors.py`
+- **Acceptance:** `python tools/util/sync-user-skills.py --check` exits 0 with
+  "52 skills x 12 hosts, 0 drifted"; `python tools/validation/check-skill-mirrors.py`
   exits 0 with "52 canonical skills x 3 mirrors ... all byte-identical";
   `check-all.py` reports `[PASS] user skills`.
 - **Last session:** Kilo, 2026-11-21 — promoted 12 skills into canonical
   (hyperframes, hyperframes-animation/audio/cli/core/creative/keyframes/
   registry/studio, media-use, game-development, frontend-design); grew repo
-  mirrors to 52 each; wrote tools/sync-user-skills.py and wired it into
+  mirrors to 52 each; wrote tools/util/sync-user-skills.py and wired it into
   check-all.py as a hard gate (verified it fails on injected drift, exit 1,
   and repairs to 0). Final state: 52 skills across 12 home hosts + 3 repo
   mirrors, all byte-identical; `check-all.py` all passed.
@@ -508,15 +508,15 @@ Code: `packages/backend/app/agents/`
   one-line fix. The model table is rebuilt from `ollama list`: 10 unique rows,
   Bonsai added, `deepseek-v4.1-flash:cloud` added to the cloud list, duplicates
   removed. The link is corrected to `../../AGENTS.md`.
-- **New gate:** tools/check-doc-facts.py, wired into check-all.py as a hard check.
+- **New gate:** tools/validation/check-doc-facts.py, wired into check-all.py as a hard check.
   Verifies the doc-tree numbers against a live count (approximate claims get 10%
   tolerance) and the model table against `ollama list` in both directions, plus
   duplicate rows. Skips the ollama half when the binary is absent, so the doc
   checks always run. Runs in ~0.3 s.
-- **Files:** tools/check-doc-facts.py (new), tools/check-all.py, AGENTS.md,
+- **Files:** tools/validation/check-doc-facts.py (new), tools/check-all.py, AGENTS.md,
   docs/knowledge-library/ai/custom-agent-design.md,
   docs/architecture/decision-log.md (D83).
-- **Acceptance:** `python tools/check-doc-facts.py --verbose` exits 0 and reports
+- **Acceptance:** `python tools/validation/check-doc-facts.py --verbose` exits 0 and reports
   "10 models + doc count verified"; `check-all.py` shows `[PASS] doc facts`.
 - **Last session:** Kilo, 2026-11-21 - audited, fixed, gated. Verified the gate
   catches each original defect: stale count -> exit 1 naming the real 293/27;
@@ -536,9 +536,9 @@ Code: `packages/backend/app/agents/`
   the machine" and "Ollama must be running"; for models, the three rules that are
   expensive to violate (never download without verifying, one heavy model at a
   time, embeddings are cheap). A compact `### Services` block keeps the six
-  `scripts/*.ps1` references that `tools/check-repo-layout.py` extracts from this
+  `scripts/*.ps1` references that `tools/validation/check-repo-layout.py` extracts from this
   file.
-- **Gate change:** `tools/check-doc-facts.py` now follows the pointer - it reads
+- **Gate change:** `tools/validation/check-doc-facts.py` now follows the pointer - it reads
   the model table from `docs/agents/local-model-inventory.md` when AGENTS.md
   defers to it, and reports a missing table or broken pointer as a failure rather
   than silently skipping the check. It caught my own first attempt (table moved,
@@ -548,9 +548,9 @@ Code: `packages/backend/app/agents/`
   Verified line-by-line that all 749 original content lines still exist in
   AGENTS.md or a new doc - nothing was deleted, only relocated.
 - **Files:** AGENTS.md, docs/agents/retrieval-cookbook.md (new),
-  docs/agents/local-model-inventory.md (new), tools/check-doc-facts.py,
+  docs/agents/local-model-inventory.md (new), tools/validation/check-doc-facts.py,
   docs/README.md, docs/architecture/decision-log.md (D84).
-- **Acceptance:** `python tools/check-doc-facts.py --verbose` reads the table from
+- **Acceptance:** `python tools/validation/check-doc-facts.py --verbose` reads the table from
   docs/agents/local-model-inventory.md and exits 0; `check-all.py` 17/17 pass;
   the 749-line content audit reports 0 missing.
 - **Last session:** Kilo, 2026-11-21 - measured, moved, gated, verified. The

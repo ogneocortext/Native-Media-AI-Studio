@@ -26,7 +26,7 @@ type: concept
 
 The budget doc sets hard rules — scene textures ≤ 1 GB VRAM, KTX2
 mandatory for shipped textures, hero surfaces ≤ 2048², background ≤
-1024² — and `tools/check-asset-budget.py` enforces them after the fact.
+1024² — and `tools/validation/check-asset-budget.py` enforces them after the fact.
 This document covers the *authoring* side: how a texture gets from a
 generator's raw output (Hunyuan3D/TripoSR ship large uncompressed PNG/JPG
 maps) to a budget-compliant KTX2 set that the material library and
@@ -98,14 +98,14 @@ For each generated or authored asset:
    sRGB for `_c`, linear for `_n`/`_r`.
 5. **Place + reference** — `assets/materials/`, wire into
    `config/material-library.json` as `mat-<id>`.
-6. **Validate** — `python tools/check-asset-budget.py <asset.glb>` must
+6. **Validate** — `python tools/validation/check-asset-budget.py <asset.glb>` must
    pass before the asset is considered ingested.
 
 ## Current tooling status
 
 | Piece | Status |
 |---|---|
-| Budget config + validator | ✅ `config/asset-budgets.json`, `tools/check-asset-budget.py` |
+| Budget config + validator | ✅ `config/asset-budgets.json`, `tools/validation/check-asset-budget.py` |
 | Material library spec | ✅ `docs/plans/scene-vocabulary-material-library-2026-11.md` (design) |
 | KTX2 ingest script | ✅ `tools/ingest-texture.py` — `glb` mode (gltf-transform resize → etc1s/uastc → validate) and `map` mode (Pillow downscale → toktx → `assets/materials/<name>_{c,n,r}.ktx2`) |
 | KTX-Software binaries | ✅ vendored at `tools/vendor/ktx-software-bin/` (v4.4.2, gitignored — re-extract from the KhronosGroup release if wiped) |

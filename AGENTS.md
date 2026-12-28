@@ -82,16 +82,16 @@
 > mirror set covers hosts launched from the home directory (`~/.claude`,
 > `~/.codex`, `~/.gemini`, `~/.copilot`, `~/.continue`, `~/.factory`,
 > `~/.openclaw`, `~/.kilocode`, `~/.kilo`, `~/.codeium/windsurf`,
-> `~/.gemini/antigravity`): `tools/sync-user-skills.py` writes the canonical
+> `~/.gemini/antigravity`): `tools/util/sync-user-skills.py` writes the canonical
 > set into each host's own `skills/` dir, because those hosts never see the
 > repo. Host-local skills that are not canonical (`.codex`'s `.system` /
 > `codex-primary-runtime`, `.copilot`'s `browseros-neo`) are left untouched.
 > **Add a skill by writing `.claude/skills/<name>/SKILL.md`, then run
-> `python tools/sync-skill-mirrors.py` (repo mirrors) AND
-> `python tools/sync-user-skills.py` (home hosts) — never copy by hand.** A
+> `python tools/util/sync-skill-mirrors.py` (repo mirrors) AND
+> `python tools/util/sync-user-skills.py` (home hosts) — never copy by hand.** A
 > skill that exists in any mirror but not in canonical, or whose bytes differ,
-> is a docs-gate failure (`tools/check-skill-mirrors.py` for repo mirrors,
-> `tools/sync-user-skills.py --check` for home hosts). Key ones:
+> is a docs-gate failure (`tools/validation/check-skill-mirrors.py` for repo mirrors,
+> `tools/util/sync-user-skills.py --check` for home hosts). Key ones:
 > `autonomous-session` (unattended-operation protocol + skill-chaining
 > router — load for multi-step work), `vision-page-analysis` (screenshot →
 > vision-analyze → research → improve → re-verify loop), `gates-commit-push`
@@ -130,7 +130,7 @@
 > then `aliases:`/`cssclasses:`/`date:`/`type:`), auto-links related docs,
 > registers the file in `index.md` + `knowledge-tracker.md` + `log.md`,
 > and runs the validator. Hand-rolled frontmatter gets rejected at commit
-> by `tools/validate-knowledge-tags.py` (primary-tag-first rule, required
+> by `tools/validation/validate-knowledge-tags.py` (primary-tag-first rule, required
 > fields, tracker/index count sync). The full contract is
 > `docs/knowledge-library/_schema.md`; tag taxonomy is `tagging-guide.md`.
 > Editing an existing article's frontmatter? Keep the same invariants —
@@ -163,7 +163,7 @@ Native-Media-AI-Studio/
 - Scratch artifacts → `docs/scratch/` or `packages/frontend/tests/browser/out/`.
 - Agent screenshots → `packages/frontend/tests/browser/out/` (gitignored; it was
   not always, so some older scratch output may still be tracked — see
-  `tools/check-repo-layout.py`).
+  `tools/validation/check-repo-layout.py`).
 - **Every audio selector reads one store** (D16): `useAudioLibrary()` from
   `hooks/useAudioLibrary`, backed by `state/audioLibraryStore.ts`. Do **not** call
   `listAudioFiles()` from a component — it now has exactly one caller (the
@@ -199,7 +199,7 @@ Native-Media-AI-Studio/
   default. Top-level routers are registered in `main.py`; register a new
   one there or its routes vanish silently. Two guards watch the surface:
   `tools/snapshot-audio-routes.py --check` (live server, audio routes) and
-  the static `route-snapshot` gate (`tools/check-route-snapshot.py` vs the
+  the static `route-snapshot` gate (`tools/validation/check-route-snapshot.py` vs the
   committed `tools/route-snapshot.txt`, T-PLT-130) which catches dropped
   decorators across the whole API — but neither runs a handler body, so
   after moving code under `app/api/`, call the endpoints.
@@ -326,7 +326,7 @@ Never send generic prompts like "describe this image"; use mode-specific prompts
 ## Backend Layering: `services`/`adapters` Must Never Import `api`
 
 The dependency direction is **api -> services -> adapters**, and only downward.
-`python tools/check-import-cycles.py` is the `arch` gate and fails on any import
+`python tools/validation/check-import-cycles.py` is the `arch` gate and fails on any import
 cycle anywhere under `packages/backend/app`, plus any upward edge into `app.api`.
 
 It was written because both defects it guards were invisible by reading: each was
@@ -370,7 +370,7 @@ State the evidence: name the command, measured value, or `file:line`. "Verified"
 ### Character hygiene: ASCII punctuation in source, always
 
 Write only the characters the content actually needs. Specifically banned
-in every tracked text file (enforced by `tools/check-banned-chars.py`, a
+in every tracked text file (enforced by `tools/validation/check-banned-chars.py`, a
 hard gate in `tools/check-all.py`):
 
 - **Control characters** — BEL/BS/ESC and friends. Root cause found
@@ -411,7 +411,7 @@ costs a downstream agent a discovery cycle.
   prose is a deadline, not a fact.
 - **When you touch a table of installed things, re-derive it** from the source
   (`ollama list`, `git ls-files`, the ports file) instead of editing a row.
-- **`tools/check-doc-facts.py` enforces both** and runs in ~0.3 s, so it is not
+- **`tools/validation/check-doc-facts.py` enforces both** and runs in ~0.3 s, so it is not
   a reason to skip a gate run.
 
 The wider principle, from the 2026-11 measurement literature: an agent's cost is
@@ -470,7 +470,7 @@ write_text_like(path, new_text)  # preserves the file's own style
 write_text_like(path, new_text, style="lf")  # force a style (new files)
 ```
 
-**`tools/check-line-endings.py` is a hard gate** in `check-all.py`: it fails
+**`tools/validation/check-line-endings.py` is a hard gate** in `check-all.py`: it fails
 when a changed text file's dominant style differs from HEAD, and `--fix`
 restores HEAD's bytes (byte-perfect when only the endings changed). It was
 verified to catch a flip in both directions (LF file → CRLF, CRLF file → LF)
@@ -492,16 +492,16 @@ Where the harness matters it follows the model after "via"
 only a harness (e.g. `Co-authored-by: Kilo`) is a convention miss: the
 checker below fails it and the commit-msg hook rejects it.
 
-Measure it with `python tools/agent-contribution-report.py` (per-agent
+Measure it with `python tools/reports/agent-contribution-report.py` (per-agent
 commits, areas and churn, from the trailers). Before pushing a batch, run
-`python tools/agent-contribution-report.py --check` — it fails if any
+`python tools/reports/agent-contribution-report.py --check` — it fails if any
 unpushed commit names no agent, carries a phantom-credit email, or names
 only a harness with no driving model.
 Once the repo hooks are installed (`scripts/install-git-hooks.sh` via pwsh), a
 `commit-msg` hook enforces the trailer at commit time, including the
 model rule above.
 
-Finding an agent's commits: use `python tools/agent-contribution-report.py
+Finding an agent's commits: use `python tools/reports/agent-contribution-report.py
 --agent <name>` (window it with `--since`). Do **not** use `git log
 --author`: every local agent commits as `ogneocortext`, so author search
 finds none of their work, and it misstates Orion's -- 88 commits by author
@@ -536,7 +536,7 @@ Devin bot: 3 more) -- not from those parties' work. Rule: use exactly
 the trailer in the table; a new agent gets a name-only trailer, or an
 email on a project domain (native-media-ai.studio, hatch.local). Never
 a vendor or bot noreply address. The `commit-msg` hook rejects the
-account-bound emails, and `tools/agent-contribution-report.py` flags
+account-bound emails, and `tools/reports/agent-contribution-report.py` flags
 them in reports and fails `--check` on them. The historical commits
 keep their trailers -- published history is not rewritten, so the
 phantom display is the accepted cost.
@@ -626,12 +626,12 @@ do unsupervised): propose replacement text in the session report and wait
 for Nate's ruling, relayed through Maya.
 
 **Moving or renaming a file:** update every reference to it in the
-same commit. `tools/check-path-references.py` (in check-all, decision
+same commit. `tools/validation/check-path-references.py` (in check-all, decision
 D39) finds references to moved files; once the hooks are installed, the
 pre-commit move guard blocks a deletion/rename commit that leaves any
 behind, naming the referencing files (historical surfaces -- CHANGELOG,
 scratch, the decision log -- are exempt). References to files that
-never existed are listed, report-only, by `tools/report-path-orphans.py`
+never existed are listed, report-only, by `tools/reports/report-path-orphans.py`
 in check-all.
 
 ### Services: start once, then leave them alone
@@ -694,7 +694,7 @@ was for about a year — it was not. Measure what ComfyUI's own `/history` says 
 durations were, and whether the backlog is even ours:
 
 ```bash
-python tools/comfyui-queue-report.py
+python tools/comfyui/comfyui-queue-report.py
 ```
 
 That reports duration min/median/max from `/history`, the live queue depth, and
@@ -737,8 +737,8 @@ aesthetic:
   `encoding=` decodes with the locale codec (cp1252), and a leading BOM becomes
   `"..."` rather than `U+FEFF`, so BOM-stripping silently does nothing. This
   produced a confidently wrong "commit is missing" verdict during the checkpoint
-  work. `tools/check-subprocess-encoding.py` rejects the pattern (it runs in the
-  `docs` gate); `tools/fix-subprocess-encoding.py` applies the fix. For git use
+  work. `tools/validation/check-subprocess-encoding.py` rejects the pattern (it runs in the
+  `docs` gate); `tools/util/fix-subprocess-encoding.py` applies the fix. For git use
   `tools/_gitutil.py` rather than a private wrapper.
 - Piping a **large** stream into a subprocess (`git patch-id`,
   `git cat-file --batch-check`) deadlocks the reader thread on Windows and
@@ -811,7 +811,7 @@ dies, remote access dies silently. Rules for agents:
   never in tracked files. Tracked code/docs use `${TAILSCALE_IPV4}` /
   `<tailnet-hostname>` placeholders; backend, Vite and the service
   launcher resolve the real values from `local.json` at startup, and
-  `tools/check-no-tailnet.py` (docs gate) fails if a concrete tailnet
+  `tools/validation/check-no-tailnet.py` (docs gate) fails if a concrete tailnet
   address appears in a tracked file.
 - Serve config persists in tailscaled state across reboots; verify with
   `tailscale serve status`.
@@ -822,7 +822,7 @@ dies, remote access dies silently. Rules for agents:
 
 **The inventory table, size/VRAM budgets and download rules are in
 `docs/agents/local-model-inventory.md`.** It is checked against `ollama list` by
-`tools/check-doc-facts.py`, so read it rather than trusting a copy here. Trust
+`tools/validation/check-doc-facts.py`, so read it rather than trusting a copy here. Trust
 tiers - which model may be given which work - are in
 `tools/model-reliability/roster.md`.
 
@@ -845,7 +845,7 @@ Full inventory, per-model selection criteria and the VRAM budget table:
 
 ## Music Video Pipeline
 
-1. `tools/analyze_and_sync.py` for audio analysis + beat-synced JSON
+1. `tools/audio/analyze_and_sync.py` for audio analysis + beat-synced JSON
 2. Unity MCP for 3D scenes
 3. AutoCapture.cs for frame renders (360 frames = 15s @ 24fps)
 4. Blender MCP for high-quality renders
@@ -907,7 +907,7 @@ Individual gates, for iterating on one area: `pnpm test:unit` (frontend unit, vi
 
 Standalone utilities (not gates): `python tools/clean-caches.py --dry-run` (disk-hygiene sweep), `python tools/commit-paths.py -m "subject" <paths>` (commit exactly the named paths — add `--push` to commit and push in one call, avoiding a separate bash `git push` confirmation).
 
-Auto-fix where supported: `python tools/run-gates.py --only ruff lint --fix` runs ruff `--fix` and eslint `--fix` to correct violations in place before reporting. Individual checkers also support `--fix`: `python tools/validate-knowledge-tags.py --fix` (CRLF → LF) and `python tools/check-path-references.py --fix` (replace dangling path refs with suggested new paths).
+Auto-fix where supported: `python tools/run-gates.py --only ruff lint --fix` runs ruff `--fix` and eslint `--fix` to correct violations in place before reporting. Individual checkers also support `--fix`: `python tools/validation/validate-knowledge-tags.py --fix` (CRLF → LF) and `python tools/validation/check-path-references.py --fix` (replace dangling path refs with suggested new paths).
 
 ## Quick Reference
 

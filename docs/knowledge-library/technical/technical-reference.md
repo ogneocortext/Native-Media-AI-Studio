@@ -452,7 +452,7 @@ GET http://localhost:8004/api/health/gpu
 | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
 | **Part 2.5 Asynchronous Execution + 4.2 CUDA Graphs + 4.3 Stream-Ordered Allocator** | Biggest win: `processor.py:92` is sync per-call (`as_tensor` → `stft` → `.cpu()`). Overlapping `CudaAudioAnalyzer` + `CudaImageProcessor` with `torch.cuda.Stream()` and capturing repeated `analyze()` in `CUDAGraph` would cut batch latency. PyTorch already uses stream-ordered alloc internally. | `app/services/cuda/processor.py:77`                     |
 | **Part 2.6 / 4.1 Unified Memory + 5.2 Environment Variables**                        | Debug OOM without code change: `CUDA_VISIBLE_DEVICES=0`, `CUDA_LAUNCH_BLOCKING=1`, `compute-sanitizer`. Complements `vram_manager.py:80` + `GET /api/health/gpu`.                                                                                                                                     | `app/services/vram_manager.py:80`                       |
-| **Part 1 Programming Model + 5.1 Compute Capabilities**                              | Explains occupancy/memory model behind librosa→torch port. Confirms Pascal limits.                                                                                                                                                                                                                    | `tools/analyze_and_sync.py:44` (still CPU `beat_track`) |
+| **Part 1 Programming Model + 5.1 Compute Capabilities**                              | Explains occupancy/memory model behind librosa→torch port. Confirms Pascal limits.                                                                                                                                                                                                                    | `tools/audio/analyze_and_sync.py:44` (still CPU `beat_track`) |
 | **Part 2.2 Intro to CUDA Python**                                                    | More relevant than C++ Ch.2.1 if you port beat-tracking beyond PyTorch (`numba`/`cupy`).                                                                                                                                                                                                              | —                                                       |
 | **Part 3.5 Tour of Features → Nsight Systems**                                       | System-level timeline for the full pipeline (`analyze_and_sync.py` + ComfyUI). Installed: `Nsight Systems 2026.1.3` — see below.                                                                                                                                                                      | —                                                       |
 
@@ -497,7 +497,7 @@ Trace: `output/logs/torch-prof-trace.json` (10 MB, open in `chrome://tracing` or
 **Findings applied to `app/services/cuda/processor.py`:**
 
 - Hotspot is _not_ `torch.stft` — it's the downstream `abs`/`pow`/`hann_window` chain. Caching `hann_window` and fusing `magnitude ** 2` would shave ~30 ms.
-- `n_frames=1292` for 30s @ 22050/512 matches librosa; pipeline spends ~24s wall in `tools/analyze_and_sync.py:44` (`librosa.beat.beat_track` on CPU) — GPU STFT saves <0.5s there. Biggest win is parallelizing beat tracking or batching multiple files with `torch.cuda.Stream` + `CUDAGraph`, not micro-optimizing STFT.
+- `n_frames=1292` for 30s @ 22050/512 matches librosa; pipeline spends ~24s wall in `tools/audio/analyze_and_sync.py:44` (`librosa.beat.beat_track` on CPU) — GPU STFT saves <0.5s there. Biggest win is parallelizing beat tracking or batching multiple files with `torch.cuda.Stream` + `CUDAGraph`, not micro-optimizing STFT.
 - `CudaImageProcessor` `aten::_upsample_bilinear2d_aa` 12 ms — `antialias=True` costs; drop if not needed.
 
 To get full `nsys` CUDA timeline (requires Admin):
@@ -505,7 +505,7 @@ To get full `nsys` CUDA timeline (requires Admin):
 ```powershell
 # Run PowerShell as Administrator, then:
 nsys profile --trace=cuda,nvtx --force-overwrite=true -o output/logs/nsys-audio-admin `
-  .\venv\Scripts\python.exe tools/analyze_and_sync.py output/audio/796d0367-65fa-4c60-a720-9e0ed6f56b51.wav
+  .\venv\Scripts\python.exe tools/audio/analyze_and_sync.py output/audio/796d0367-65fa-4c60-a720-9e0ed6f56b51.wav
 nsys stats --report cuda_api_sum output/logs/nsys-audio-admin.nsys-rep
 # Or open .nsys-rep in nsys-ui.exe
 ```

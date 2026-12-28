@@ -828,7 +828,7 @@ Module map: `docs/architecture/visualizer.md` (D14). Never touch
   context. The visualizer-owned graph in `useAudioGraph` remains the
   canonical owner for playback routing.
   Tier 2 chroma: `tools/audio-analysis/analyze.py` and
-  `tools/audio_agent_profile.py` emit bounded `chroma_frames` (~2 fps,
+  `tools/audio/audio_agent_profile.py` emit bounded `chroma_frames` (~2 fps,
   normalized 12-bin pitch-class vectors + per-frame confidence) with
   `chroma_times`/`chroma_frame_hz`; `audio.py` passes the field through
   on both analysis response builders. Frontend: `chromaHueAtTime` in
@@ -842,7 +842,7 @@ Module map: `docs/architecture/visualizer.md` (D14). Never touch
   features/visualizer/{useKeyPalette,keyPalette,shaders,ShaderVisualizer}.ts(x),
   features/visualizer/components/{ShaderCanvas,useStemMixer}.tsx,
   professionalMixer/useProfessionalMixer.ts, utils/audioProbe.ts,
-  tools/audio-analysis/analyze.py, tools/audio_agent_profile.py,
+  tools/audio-analysis/analyze.py, tools/audio/audio_agent_profile.py,
   api/audio.py, keyPalette.test.ts, docs/architecture/chroma-hue-mapping.md.
 - **Verification:** vitest keyPalette.test.ts 38/38 pass (dominant
   pitch-class mapping, empty windows, confidence thresholds, out-of-range

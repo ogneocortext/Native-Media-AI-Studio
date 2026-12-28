@@ -23,7 +23,7 @@ Quick reference for shells used by agents in this repo. Full detail: `AGENTS.md`
 
 ## Exit codes / encoding
 - Run gates via `python tools/run-gates.py` (owns UTF-8 + exit codes).
-- Subprocess calls must pass `encoding="utf-8"`; `tools/check-subprocess-encoding.py` enforces this.
+- Subprocess calls must pass `encoding="utf-8"`; `tools/validation/check-subprocess-encoding.py` enforces this.
 
 ## Common commands
 - Gates: `python tools/run-gates.py` (or `--only type lint`).
@@ -34,4 +34,4 @@ Quick reference for shells used by agents in this repo. Full detail: `AGENTS.md`
 ## Where to look
 - Index: `docs/README.md`. Decisions: `docs/architecture/decision-log.md`.
 - Knowledge library: `docs/knowledge-library/index.md`.
-- Attribution tool: `python tools/agent-contribution-report.py`.
+- Attribution tool: `python tools/reports/agent-contribution-report.py`.

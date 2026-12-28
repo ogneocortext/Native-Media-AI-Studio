@@ -41,7 +41,7 @@ const DURATION_SECONDS = STILL_I_RISE_DURATION_SECONDS; // 234.12s from analysis
 const DURATION_FRAMES = Math.ceil(FPS * DURATION_SECONDS);
 
 // ─── Embedded timing contract for Still I Rise ───
-// Generated from the real GPU audio analysis (tools/analyze_and_sync.py) —
+// Generated from the real GPU audio analysis (tools/audio/analyze_and_sync.py) —
 // see src/lib/stillIRiseTiming.ts. (Replaces the earlier hand-guessed
 // inline contract with empty beats/energyCurve.)
 

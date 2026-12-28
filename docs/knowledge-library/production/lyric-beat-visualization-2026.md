@@ -34,7 +34,7 @@ type: concept
   - Frequency band energies (8–16 bands: sub-bass, bass, low-mid, mid, upper-mid, presence, brilliance, air)
   - Onset strength curve (for vocal / lyric line detection if LRC is missing)
 - **Repo tools that already do this:**
-  - `tools/analyze_and_sync.py` → `tools/lib/audio.py` → `beat_data.json`
+  - `tools/audio/analyze_and_sync.py` → `tools/lib/audio.py` → `beat_data.json`
   - `packages/backend/app/services/audio_analyzer.py` → `AudioAnalysisResult`
   - `extract_amplitude_envelope_simple()` → 60-point envelope
 

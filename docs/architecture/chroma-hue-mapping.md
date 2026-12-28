@@ -17,7 +17,7 @@ analysis is unavailable.
 | `tempo_bpm` | float | Already feeds the beat clock via `u_beat` |
 
 > **Two analyzers, one schema.** `tools/audio-analysis/analyze.py` and
-> `tools/audio_agent_profile.py` both compute Krumhansl/Pearson key detection,
+> `tools/audio/audio_agent_profile.py` both compute Krumhansl/Pearson key detection,
 > and they did **not** originally agree: only `analyze.py` emitted
 > `key_confidence_r`, while `audio_agent_profile.py` emitted a clamped
 > `key_confidence` and no runner-up at all. Since most committed analysis files

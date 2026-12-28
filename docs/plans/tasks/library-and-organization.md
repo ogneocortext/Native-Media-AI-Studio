@@ -61,7 +61,7 @@ Rules: `docs/plans/tasks/README.md`
   the three `T-PLT-XX` placeholder blocks are numbered or converted to
   plain backlog lines. Formatting only — no task content changes.
 - **Files:** docs/plans/tasks/*.md
-- **Acceptance:** `python tools/check-consistency.py` reports zero R1
+- **Acceptance:** `python tools/validation/check-consistency.py` reports zero R1
   violations, and an independent recount finds the same tasks with the
   same statuses as before the sweep (nothing lost, nothing invented).
 - **Last session:** Orion, 2026-11-06 — census measured the drift (43
@@ -87,7 +87,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** docs/knowledge-library/index.md,
   docs/knowledge-library/knowledge-tracker.md, frontmatter of affected
   docs
-- **Acceptance:** `tools/check-consistency.py` R2/R4 census is clean;
+- **Acceptance:** `tools/validation/check-consistency.py` R2/R4 census is clean;
   the docs gate's knowledge-tags check passes (the `#research says 20,
   actual 21` class of failure is gone); every printed count in the three
   ledgers is reproducible from the files.
@@ -108,7 +108,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Status:** done
 - **Goal:** `tools/check-all.py` runs the consistency checker so format
   and ledger drift fail the gate instead of accumulating silently.
-- **Files:** tools/check-all.py, tools/check-consistency.py
+- **Files:** tools/check-all.py, tools/validation/check-consistency.py
 - **Acceptance:** A check-all run shows a consistency section; the gate
   passes with it included. Land only after T-LIB-04 and T-LIB-05 bring
   the census to zero (or wire it report-only first, by owner decision).

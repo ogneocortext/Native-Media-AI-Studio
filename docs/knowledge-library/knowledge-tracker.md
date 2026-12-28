@@ -31,7 +31,7 @@ outside the library, so it appears in a section but is not one of the 118.
 
 Every document carries exactly one primary category as its **first** tag. The
 per-section counts below are derived from the documents' actual frontmatter, not
-maintained by hand; `tools/validate-knowledge-tags.py` enforces this.
+maintained by hand; `tools/validation/validate-knowledge-tags.py` enforces this.
 
 ---
 
@@ -334,7 +334,7 @@ No documents remain to migrate. Done since this tracker was first written:
 - Four documents exceeded the guide's 5-tag target; three are now within it.
   `dark-ui-color-system-2026.md` keeps 7 because its tags each describe a
   distinct concern (OKLCH, dark mode, contrast, a11y, CSS).
-- The primary-tag rule is enforced by `tools/validate-knowledge-tags.py`, which
+- The primary-tag rule is enforced by `tools/validation/validate-knowledge-tags.py`, which
   also checks mojibake, tracker membership, index counts, line endings, and
   vocabulary drift in both directions. A pre-commit hook runs it automatically
   for changes to this directory (see D10 in the decision log); there is no CI.

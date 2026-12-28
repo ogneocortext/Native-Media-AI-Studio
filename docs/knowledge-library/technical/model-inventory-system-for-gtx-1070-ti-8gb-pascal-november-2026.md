@@ -94,7 +94,7 @@ The Admin Dashboard → Model Sizes tab shows:
 
 ## Model Dedupe Script
 
-`tools/model-dedupe-scan.py` scans ComfyUI model directories and reports:
+`tools/model/model-dedupe-scan.py` scans ComfyUI model directories and reports:
 
 - **Exact duplicates** (same SHA-256 hash)
 - **Same size, different content** (possible different models)
@@ -102,7 +102,7 @@ The Admin Dashboard → Model Sizes tab shows:
 
 Run with:
 ```bash
-python tools/model-dedupe-scan.py "D:/path/to/ComfyUI/models"
+python tools/model/model-dedupe-scan.py "D:/path/to/ComfyUI/models"
 ```
 
 ## Migration

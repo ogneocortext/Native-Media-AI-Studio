@@ -5,7 +5,7 @@ FastAPI backend for Native Media AI Studio with modular structure.
 
 ## Critical Dependency Rule (D32)
 **Never reverse the dependency direction**: `api -> services -> adapters` only.
-- `python tools/check-import-cycles.py` is the `arch` gate
+- `python tools/validation/check-import-cycles.py` is the `arch` gate
 - Fails on any import cycle under `packages/backend/app`, plus any upward edge into `app.api`
 - Baseline: 0 cycles, 0 inversions, 122 modules, 267 edges
 - Two real cycles were removed via `services/vram_manager.py` - fix was to pass state in (`set_queue_provider`, `set_last_model_provider`) and wire in `main.py`
@@ -54,7 +54,7 @@ The `/api/audio` endpoint is **four modules, not one**:
 
 ## Quick Commands
 - Run all gates: `python tools/run-gates.py`
-- Check import cycles: `python tools/check-import-cycles.py`
+- Check import cycles: `python tools/validation/check-import-cycles.py`
 - Backend health: `curl -s http://127.0.0.1:8004/api/health`
 
 ## Related Knowledge Library Articles

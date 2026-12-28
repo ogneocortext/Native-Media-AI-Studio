@@ -64,7 +64,7 @@ These tags describe specific technologies, platforms, or constraints that apply 
 
 The tags below were already in use across the library when the guide was first
 written. They are documented here so the taxonomy matches what documents
-actually carry; `tools/validate-knowledge-tags.py` checks the frontmatter but
+actually carry; `tools/validation/validate-knowledge-tags.py` checks the frontmatter but
 does not require a tag to appear in this table.
 
 | Tag | Description |
@@ -125,7 +125,7 @@ use typed relations (see `_schema.md` §3): `:cites`, `:extends`, `:implements`,
 `:compares-to`, `:part-of`, `:see-also`. Example:
 `[[comfyui-workflows]]:implements` or `[[tempo-estimation-octave-errors-2026]]:cites`.
 
-This table is kept honest by `tools/validate-knowledge-tags.py`, which warns when
+This table is kept honest by `tools/validation/validate-knowledge-tags.py`, which warns when
 a document uses a tag that is not listed here. It is not the reverse: a tag can
 be dropped from a document and become dead vocabulary, so prefer reusing an
 existing tag over inventing a near-synonym. The pairs that had already drifted
@@ -249,7 +249,7 @@ When updating existing documents to the new tagging system:
 - [ ] Verify the document appears in the correct section of `index.md`
 - [ ] Test that wiki-links still work correctly
 
-Then run `python tools/validate-knowledge-tags.py`, which checks the first-tag
+Then run `python tools/validation/validate-knowledge-tags.py`, which checks the first-tag
 rule, the required frontmatter keys, mojibake, tracker membership, index counts,
 and line endings.
 

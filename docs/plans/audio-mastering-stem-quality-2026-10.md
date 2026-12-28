@@ -145,7 +145,7 @@ Rationale:
 | Integration test | `POST /api/audio/master` on a real library track, verify output file + QC report |
 | Frontend build | `pnpm build` in `packages/frontend` |
 | Playwright smoke | `pnpm exec playwright test mastering.spec.ts` (new spec) |
-| Knowledge docs | `python tools/validate-knowledge-tags.py` |
+| Knowledge docs | `python tools/validation/validate-knowledge-tags.py` |
 
 ---
 

@@ -172,5 +172,5 @@ names, so the filter is visible rather than silent.
 ## Verification
 
 - `ruff check` clean on all six modules
-- `tools/check-import-cycles.py`: 0 cycles
+- `tools/validation/check-import-cycles.py`: 0 cycles
 - `pytest tests/test_remix_prompt.py`: 65/65 pass

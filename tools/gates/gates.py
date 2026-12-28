@@ -73,25 +73,25 @@ def gates(*, fix: bool = False, verbose: bool = False) -> list[Gate]:
         Gate("ruff_format", ruff_format_argv, ROOT, desc="Python code formatting with ruff format"),
         Gate(
             "arch",
-            [PY, "tools/check-import-cycles.py"],
+            [PY, "tools/validation/check-import-cycles.py"],
             ROOT,
             desc="backend import cycles and layer inversions (api->services->adapters)",
         ),
         Gate(
             "routes",
-            [PY, "tools/check-duplicate-routes.py"],
+            [PY, "tools/validation/check-duplicate-routes.py"],
             ROOT,
             desc="duplicate FastAPI route handlers (shadowing detection)",
         ),
         Gate(
             "route-snapshot",
-            [PY, "tools/check-route-snapshot.py"],
+            [PY, "tools/validation/check-route-snapshot.py"],
             ROOT,
             desc="OpenAPI surface vs committed snapshot (lost-decorator detection)",
         ),
         Gate(
             "glsl",
-            [PY, "tools/check-glsl-compile.py"],
+            [PY, "tools/validation/check-glsl-compile.py"],
             ROOT,
             desc="GLSL compile-check for embedded frontend shaders "
             "(glslangValidator, GLSL ES 1.00)",

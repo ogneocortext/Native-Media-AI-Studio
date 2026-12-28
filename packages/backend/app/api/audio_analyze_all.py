@@ -453,7 +453,7 @@ async def get_agent_profile(filename: str):
             stored_path = AUDIO_DIR / stored_path
         if stored_path.exists():
             try:
-                from tools.audio_agent_profile import profile_for_file
+                from tools.audio.audio_agent_profile import profile_for_file
 
                 return profile_for_file(str(stored_path))
             except Exception as exc:

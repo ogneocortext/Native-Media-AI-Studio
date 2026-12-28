@@ -21,7 +21,7 @@ type: concept
 
 ## 2026-11-24: 0.40.18 — Engine-level bumps only, no API surface change
 
-Server moved 0.40.17 → 0.40.18 (released 2026-11-24). Upstream delta is llama.cpp b12651 (jetpack5 removed), MLX runner tensor helpers, and Inkling 2 decode — all engine paths this Windows `ggml`/`llamacpp` build does not use. Verified live: `tools/probe-ollama.py` exits 0, `test_ollama_live.py` 10/10, capability-validation (0.40.17) and schema-keyword behaviour unchanged. Every measurement below still stands.
+Server moved 0.40.17 → 0.40.18 (released 2026-11-24). Upstream delta is llama.cpp b12651 (jetpack5 removed), MLX runner tensor helpers, and Inkling 2 decode — all engine paths this Windows `ggml`/`llamacpp` build does not use. Verified live: `tools/util/probe-ollama.py` exits 0, `test_ollama_live.py` 10/10, capability-validation (0.40.17) and schema-keyword behaviour unchanged. Every measurement below still stands.
 
 ## 2026-11-26: 0.40.19 — Engine-level only, no API surface change
 
@@ -33,7 +33,7 @@ llama-server bump only. No endpoint, field, or capability change relevant to thi
 
 ## 2026-12-04: 0.40.21 — `licenses` field in `/api/show`, engine bumps
 
-- **`/api/show` now includes a `licenses` field** (documented in this release) — the only client-facing API-surface addition since 0.40.18 that this repo could use. `tools/probe-ollama.py` records it alongside `thinking` and `capabilities`.
+- **`/api/show` now includes a `licenses` field** (documented in this release) — the only client-facing API-surface addition since 0.40.18 that this repo could use. `tools/util/probe-ollama.py` records it alongside `thinking` and `capabilities`.
 - Qwen4-35B-A3B model now available in the Ollama library (cloud model; not pulled locally — 8 GB VRAM budget).
 - llama.cpp bump b12973, `sm120` added to CUDA WOA preset (Blackwell GPUs; not relevant to GTX 1070 Ti sm_61).
 - No breaking changes: `think: false`, capability-gating, tool-keyword preservation, and all `format`/`structured output` guidance below is unchanged.
@@ -65,7 +65,7 @@ false` guidance is unchanged. Decision-log D36 records the adoption.
 ## 2026-10-06: measured on Ollama 0.40.0
 
 Server upgraded from 0.35.0 to 0.40.0 and re-measured with
-`tools/probe-ollama.py` (now records the new fields). What
+`tools/util/probe-ollama.py` (now records the new fields). What
 changed that matters to this repo:
 
 - **`/api/show` advertises thinking controls and capabilities**

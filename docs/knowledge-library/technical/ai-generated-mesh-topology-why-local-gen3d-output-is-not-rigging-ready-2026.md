@@ -83,7 +83,7 @@ conversion #117; ComfyUI RemeshMesh clipping #17516).
 `generate → decimate → texture → KTX2 → budget` treats every GLB the
 same. Collapse decimation *reduces* count but has no anatomical
 awareness — it makes chaotic topology worse around thin limbs and
-joints. `tools/check-asset-budget.py` checks triangle/texture/LOD/bone
+joints. `tools/validation/check-asset-budget.py` checks triangle/texture/LOD/bone
 budgets but **not** manifoldness, boundary edges, component count, or
 deformation readiness.
 
@@ -220,4 +220,4 @@ output — blockouts/thumbnails/texture references/props only.
 - Tripo P2/rig docs: developers.tripo3d.ai · Meshy: docs.meshy.ai (models/remesh), meshy.ai remesh-vs-smart-topology blog · Rodin: scenario.com/models/rodin-gen-25 · Hunyuan PolyGen/Auto-Rigging: tencentcloud.com docs
 - CharacterGen: charactergen.github.io, arxiv.org/abs/2402.17214 · PartCrafter: github.com/wgsxm/PartCrafter, arxiv.org/html/2506.05573 · UniRig: github.com/VAST-AI-Research/UniRig · Make-It-Animatable: github.com/jasongzy/Make-It-Animatable
 - Cleanup/retopo: github.com/elalish/manifold, meshlib.io, Blender 3D Print Toolbox, tyFlow docs, instant-meshes, QRemeshify, requad, quadwild-bimdf, exoside.com/quadremesher, RetopoFlow
-- Repo: `packages/backend/app/services/gen3d/gen3d_service.py`, `decimate_glb.py`, `tools/check-asset-budget.py`, `config/asset-budgets.json`, `docs/plans/tasks/visualizer.md` (T-VIZ-54)
+- Repo: `packages/backend/app/services/gen3d/gen3d_service.py`, `decimate_glb.py`, `tools/validation/check-asset-budget.py`, `config/asset-budgets.json`, `docs/plans/tasks/visualizer.md` (T-VIZ-54)

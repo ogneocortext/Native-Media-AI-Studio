@@ -54,7 +54,7 @@ until the storyboard gate (T-VID-03) lands. Local-platform work only.
      `packages/video-editor/public/branding/sting-v1.wav` (versioned
      path, served via staticFile — the schema's determinism rule wants
      immutable sources). Measure the sting with
-     `tools/analyze_and_sync.py` — MEASURED beat grid only, never
+     `tools/audio/analyze_and_sync.py` — MEASURED beat grid only, never
      inherited BPM metadata (ledger rule). Set sting.fade_in_sec /
      fade_out_sec / gain_db and motion.logo_dwell_sec so the logo is
      fully visible on a downbeat and the 5.0 s duration ends on a beat
@@ -101,7 +101,7 @@ until the storyboard gate (T-VID-03) lands. Local-platform work only.
   packages/video-editor/src/Root.tsx (register composition);
   packages/frontend/public/logo.svg +
   packages/frontend/public/branding/sting-v1.wav (new);
-  tools/analyze_and_sync.py (existing — beat-grid measurement);
+  tools/audio/analyze_and_sync.py (existing — beat-grid measurement);
   output/intros/neocortext-v1.mp4 (local render artifact, gitignored)
 - **Acceptance:** Ledger §3.5 intro items pass: (a) an intro renders
   from a recipe at 3–7 s; (b) sting synced to the measured beat grid
@@ -116,7 +116,7 @@ until the storyboard gate (T-VID-03) lands. Local-platform work only.
   every schema validation rule (5.0 s ∈ [3,7]; phases 0.627+3.473+0.8
   = 4.9 ≤ 5.0; scale 0.4; opacity 1.0; gain 0.0 dB; all hex colors).
   Sting: `packages/video-editor/public/branding/sting-v1.wav`, 4.90 s,
-  measured via `tools/analyze_and_sync.py` — 184.6 BPM, 14 beats, first
+  measured via `tools/audio/analyze_and_sync.py` — 184.6 BPM, 14 beats, first
   beat 0.65 s; intro ramp completes at 0.627 s ≈ first downbeat, outro
   fade spans 4.1–4.9 s across the final beats. Logo path resolved:
   `packages/video-editor/public/branding/logo.svg` is byte-identical
@@ -296,7 +296,7 @@ until the storyboard gate (T-VID-03) lands. Local-platform work only.
   requirements, impostor-card rule for far; scene caps incl. draw calls,
   1.5M tris/frame, 1 GB textures, 40 materials, 3 dynamic lights, 64
   bones/skin, ≤8 skinned meshes, instancing ≥4); the doc now mirrors the
-  config with a pointer block. `tools/check-asset-budget.py` (stdlib-only)
+  config with a pointer block. `tools/validation/check-asset-budget.py` (stdlib-only)
   inspects .glb/.gltf and reports triangles, texture MB/dimensions, KTX2
   count, materials, skins, LOD nodes vs role caps — verified live:
   triposr GLB 30K tris PASS-cap/WARN-LOD; `stage.glb` correctly FAILs as
@@ -319,12 +319,12 @@ until the storyboard gate (T-VID-03) lands. Local-platform work only.
   flat per-backend `target_faces` as the decimation ceiling (no role →
   legacy target unchanged); `tools/ingest-texture.py glb --role <r>
   --codec etc1s --out <same>` runs in place (non-fatal on failure,
-  reported under `texture_ingest`); `tools/check-asset-budget.py --json`
+  reported under `texture_ingest`); `tools/validation/check-asset-budget.py --json`
   re-validates the final asset and lands under `budget` in the result.
   Verified: `_role_budget` returns role caps; `check-asset-budget --json`
   stdout parses (nonzero exit on FAIL is expected and handled);
   ruff clean on both touched files. 2026-11-07 addendum: owner asked for
-  a way to *see* triangle counts vs the ceiling — `tools/preview-tri-budget.py`
+  a way to *see* triangle counts vs the ceiling — `tools/util/preview-tri-budget.py`
   + `tools/blender/tri_ladder.py` landed: re-imports the GLB per level,
   COLLAPSE-decimates to each target, auto-frames a 3/4 camera, renders
   640px PNGs (Eevee→Workbench fallback), and PIL-assembles a labeled

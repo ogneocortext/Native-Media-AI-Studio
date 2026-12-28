@@ -52,7 +52,7 @@ fail_under = 40
 # Fast-gate profile for sub-10s development feedback:
 #   python tools/test_insights.py --fast-gate
 # Watch mode for TDD Red-Green-Refactor cycle:
-#   python tools/test_watch.py
+#   python tools/util/test_watch.py
 # Full suite with historical reporting:
 #   python tools/test_insights.py --html --json
 # CI gate (fast, fail-fast):

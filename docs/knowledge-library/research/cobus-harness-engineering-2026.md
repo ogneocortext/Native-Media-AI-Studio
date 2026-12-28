@@ -127,7 +127,7 @@ starting, with the planner resolving them — cheaper than discovering
 them mid-run.
 
 **Trial of the mechanical claim-scorer (T-AGT-08, run 2026-12-08 by
-Maya).** `tools/check-claims.py` (landed 13f65356, shadow mode) was
+Maya).** `tools/validation/check-claims.py` (landed 13f65356, shadow mode) was
 run against three past executor sessions with independently graded
 outcomes: ERNIE's four Kilo commits of 2026-12-06 (62b76036,
 8941d747, 3826ae28, d6488b37; graded pass, claims match diffs),

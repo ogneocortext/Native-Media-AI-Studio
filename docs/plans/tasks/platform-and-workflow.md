@@ -81,7 +81,7 @@ Rules: `docs/plans/tasks/README.md`
 ### T-PLT-07 — Correct package and tools README navigation
 - **Status:** done
 - **Goal:** Ensure the staged package/tool READMEs identify real package locations, current setup commands, active integrations, and existing test files.
-- **Files:** packages/README.md, tools/README.md, tools/mcp/README.md, AGENTS.md, tools/agent-contribution-report.py, docs/plans/tasks/platform-and-workflow.md, docs/plans/focus-areas-and-behavior-ledgers-2026-10.md
+- **Files:** packages/README.md, tools/README.md, tools/mcp/README.md, AGENTS.md, tools/reports/agent-contribution-report.py, docs/plans/tasks/platform-and-workflow.md, docs/plans/focus-areas-and-behavior-ledgers-2026-10.md
 - **Plan:** Check each README claim against the live tree, workspace manifests, decision log, routes, and hook scripts. Correct stale paths, unsupported schema ownership, outdated Remotion MCP and install guidance, missing bridge coverage, and test references. Register the GPT-6 trailer in the attribution table and normalizer because earlier local navigation commits are in the push range. Run the docs gate and attribution check; stage intended files and commit before pushing.
 - **Acceptance:** All mentioned paths exist or are explicitly described as absent/local; install and integration guidance matches the current workspace/configuration; test references point to existing files; docs gate and attribution check pass.
 - **Last session:** GPT-6, 2026-11-01 — Corrected root `shared/` location and endpoint-specific Pydantic model ownership; repaired relative paths and Windows workspace commands; removed obsolete Remotion MCP setup and generated-file lists absent from this checkout; fixed smoke-test paths/fixture caveats and documented actual hooks. Registered the GPT-6 trailer because two prior local commits are included in this push range. Docs gate passed.
@@ -101,7 +101,7 @@ Rules: `docs/plans/tasks/README.md`
   the path named in the summary); stable prefix (AGENTS.md, task
   files, roster are amended in place or appended to, never reshuffled
   as a side effect of task work). (2) Build the pilot,
-  `tools/task-ledger-summary.py`: parse every task block in
+  `tools/util/task-ledger-summary.py`: parse every task block in
   `docs/plans/tasks/*.md` (excluding `template.md` and `README.md`),
   print per-area counts by status plus the open items (todo / doing /
   blocked) with IDs and titles; a `--json` flag emits the full parse
@@ -109,16 +109,16 @@ Rules: `docs/plans/tasks/README.md`
   explicit `encoding="utf-8"` (see the subprocess-encoding rule in
   AGENTS.md). (3) Verify the printed totals against a hand count of
   the nine task files and record both numbers in Last session.
-- **Files:** docs/plans/tasks/README.md, tools/task-ledger-summary.py,
+- **Files:** docs/plans/tasks/README.md, tools/util/task-ledger-summary.py,
   docs/plans/tasks/platform-and-workflow.md
 - **Acceptance:** The task-file rules carry the batched-execution
-  section; `python tools/task-ledger-summary.py` prints per-area and
+  section; `python tools/util/task-ledger-summary.py` prints per-area and
   total counts matching a hand count of the nine task files; the
   script's default output is a summary, not file dumps.
 - **Last session:** Kilo, 2026-11-01 — Adopted programmatic batch
   execution: added the "Batched execution" section to
   docs/plans/tasks/README.md (script the batch; summary in/raw out;
-  stable prefix) and built tools/task-ledger-summary.py (stdlib,
+  stable prefix) and built tools/util/task-ledger-summary.py (stdlib,
   explicit utf-8 reads, --json flag). Verified by hand count matching
   the script exactly: platform-and-workflow.md todo=1 doing=1 done=6
   blocked=1 total=9; grand totals across nine files todo=4 doing=1
@@ -133,7 +133,7 @@ Rules: `docs/plans/tasks/README.md`
   > You are executing task T-PLT-08 in the Native Media AI Studio
   > repo. Work only on this item. Repo state you should find after
   > pulling: main at or past 686d8c1; T-PLT-08 is `todo` in this
-  > file; `tools/task-ledger-summary.py` does not exist yet;
+  > file; `tools/util/task-ledger-summary.py` does not exist yet;
   > `docs/plans/tasks/README.md` has no "Batched execution"
   > section. If any of that does not match, stop and report the
   > mismatch instead of improvising.
@@ -159,7 +159,7 @@ Rules: `docs/plans/tasks/README.md`
   >    raw out; stable prefix), in the README's existing voice.
   >    Done when: the section exists, no other README section was
   >    reordered or reworded.
-  > 3. Write `tools/task-ledger-summary.py` per the Plan: Python,
+  > 3. Write `tools/util/task-ledger-summary.py` per the Plan: Python,
   >    stdlib only, every file read with explicit
   >    `encoding="utf-8"`. It parses every task block in
   >    `docs/plans/tasks/*.md` except `template.md` and
@@ -168,7 +168,7 @@ Rules: `docs/plans/tasks/README.md`
   >    per-file counts by status, then the open items (todo /
   >    doing / blocked) with IDs and titles. `--json` emits the
   >    full parse instead.
-  >    Done when: `python tools/task-ledger-summary.py` exits 0
+  >    Done when: `python tools/util/task-ledger-summary.py` exits 0
   >    and prints all nine task files.
   > 4. Verify: hand-count one file (this one,
   >    `platform-and-workflow.md`) from the raw text and compare
@@ -251,7 +251,7 @@ Rules: `docs/plans/tasks/README.md`
   or a gitignored local tools location; if it is absent, the
   checker prints the exact install source and **fails
   closed** — a missing compiler is a failed check, never a
-  silent pass. (2) Build `tools/check-glsl-compile.py`
+  silent pass. (2) Build `tools/validation/check-glsl-compile.py`
   (Python, stdlib only, explicit UTF-8 throughout). Corpus
   for v0: GLSL embedded in frontend TS/TSX —
   `fragmentShader` / `vertexShader` template literals under
@@ -280,7 +280,7 @@ Rules: `docs/plans/tasks/README.md`
   the first full-corpus pass and record the baseline in
   Last session as findings — shaders that already fail are
   reported, not fixed under this item.
-- **Files:** tools/check-glsl-compile.py, tools/run-gates.py,
+- **Files:** tools/validation/check-glsl-compile.py, tools/run-gates.py,
   packages/frontend/src (read-only corpus)
 - **Acceptance:** The checker runs on the Windows clone and
   fails closed without the compiler; the three smoke
@@ -1083,7 +1083,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Goal:** Stop agents shipping control chars, invisible chars, and
   mojibake into tracked files; repair the corruption already on main.
 - **What changed:**
-  - New `tools/check-banned-chars.py` — hard gate in `check-all.py`
+  - New `tools/validation/check-banned-chars.py` — hard gate in `check-all.py`
     (12th active check). Bans C0 controls (excl TAB/LF/CR), DEL, C1,
     U+FFFD, zero-width/format chars, soft hyphen, mid-file BOM, and
     cp1252-mojibake bigrams (table generated from real chars, source
@@ -1097,9 +1097,9 @@ Rules: `docs/plans/tasks/README.md`
     `repair-audio-db.py` 5 mojibake em-dashes → real '—'.
   - `AGENTS.md` gained a "Character hygiene" rule so agents see the
     convention before the gate does.
-- **Files:** tools/check-banned-chars.py, tools/check-all.py,
+- **Files:** tools/validation/check-banned-chars.py, tools/check-all.py,
   AGENTS.md, docs/architecture/decision-log.md,
-  packages/video-editor/README.md, tools/repair-audio-db.py.
+  packages/video-editor/README.md, tools/audio/repair-audio-db.py.
 - **Acceptance:** `check-banned-chars.py` exits 0 on the repaired
   corpus; a planted BEL byte fails it (verified during dev); all
   check-all gates pass.
@@ -1618,7 +1618,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** tools/hooks/check-exec-command.py,
   tools/hooks/test-check-exec-command.py,
   tools/tests/unit/test_exec_guard.py (new),
-  tools/check-hooks-installed.py, scripts/install-git-hooks.sh,
+  tools/validation/check-hooks-installed.py, scripts/install-git-hooks.sh,
   scripts/git-hooks/pre-push, docs/powershell-command-sheet.md, tools/README.md
 - **Acceptance:** `git commit --message "a\nb"` blocks (was a gap);
   `python -m pytest tools/tests/unit/test_exec_guard.py` = 92 passed;
@@ -1699,7 +1699,7 @@ Rules: `docs/plans/tasks/README.md`
   TMElyralab/MuseTalk @ 0a89dec at D:\MuseTalk, weights ~7.2 GB under
   models/, dedicated venv D:\venvs\musetalk (torch 2.0.1+cu118,
   mmcv 2.0.1, mmdet 3.1.0, mmpose 1.1.0, numpy 1.26.4 — numpy 2.x and
-  pandas 3.x are incompatible, pinned down). tools/musetalk_run.py
+  pandas 3.x are incompatible, pinned down). tools/audio/musetalk_run.py
   wraps scripts.inference's YAML-task CLI; config/lipsync.json now
   carries the real command + weights_dir. LIVE REAL INFERENCE PASS:
   direct scripts.inference run AND full adapter path (check_installation
@@ -2203,7 +2203,7 @@ Rules: `docs/plans/tasks/README.md`
   via `core/config.py::tailnet_config()` (TrustedHost, Pocket bind, TTS
   `${TAILSCALE_IPV4}`, presence `${MAYA_CLIENT_IPV4}`), Vite
   `loadTailnetHosts()` and `manage-servers.ps1`. New hard gate
-  `tools/check-no-tailnet.py` (docs) reads banned literals from
+  `tools/validation/check-no-tailnet.py` (docs) reads banned literals from
   `local.json` so it contains none itself. The partial in-tree migration
   found at session start was broken (vite.config syntax, main.py
   use-before-define, manage-servers `PUBLIC_ORIGINS` structure,
@@ -2323,7 +2323,7 @@ Rules: `docs/plans/tasks/README.md`
   skill file references updated from `references/memory.md` →
   `docs/agent-memory.md` (canonical `.kilo/skills/media-use/SKILL.md` + mirrors
   synced).
-- **Files:** docs/scratch/browser_character_studio_research.md (moved), tools/analyze_mcp.py (moved), tools/find_context.py (moved), tools/list_tools.py (moved), tools/check-chiptune.mjs (moved), two root baseline files deleted (older artifact + duplicate of tools/nesting-baseline.json), memory.md moved to docs/agent-memory.md (untracked from root), .gitignore updated, .kilo/skills/media-use/SKILL.md + mirrors updated (references/memory.md → docs/agent-memory.md), docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Files:** docs/scratch/browser_character_studio_research.md (moved), tools/analyze_mcp.py (moved), tools/find_context.py (moved), tools/util/list_tools.py (moved), tools/check-chiptune.mjs (moved), two root baseline files deleted (older artifact + duplicate of tools/nesting-baseline.json), memory.md moved to docs/agent-memory.md (untracked from root), .gitignore updated, .kilo/skills/media-use/SKILL.md + mirrors updated (references/memory.md → docs/agent-memory.md), docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Verification:** check-path-references.py clean; report-nesting.py runs against tools/nesting-baseline.json; git ls-files | grep -v "/" shows root free of moved files and deleted baselines; check-all.py --changed passes apart from pre-existing nuked-opn2 reference in decision-log.md.
 - **Acceptance:** satisfied — root listing free of scratch files and stale baselines; no dangling references; nesting gate unaffected.
 - **Last session:** Kilo, 2026-11-25 — landed in this commit.
@@ -3038,9 +3038,9 @@ Rules: `docs/plans/tasks/README.md`
 - **Priority:** P2
 - **Estimate:** S
 - **Depends on:** T-PLT-97 (the workshop check-in: the attestation pattern this extends)
-- **Goal:** The header presence pill for the Kilo seat carried its model name as a hand-edited `label` in config/logging.json ("the model currently loaded in Kilo"). Every rotation made the pill a lie until someone edited the file: on 2026-12-06 ERNIE drove the seat for hours and expired that evening while the config still named another model, and the owner ruled the pills must adapt to whatever model is actually working. Measured first: commit trailers cannot carry the model (47 of the last 100 commits sign the identical `Kilo <kilo@native-media-ai.studio>` trailer regardless of which model drove), and tools/model-reliability/observed.jsonl is a per-session handoff log, not a live signal. So the seat attests, on the workshop pattern: `POST /api/logs/presence/seat` (loopback callers only; remote callers arrive with their real peer IP and are refused) records {model, updated_ts} in a file-backed store (LOG_DIR/presence-seat.json, survives backend restarts). While the attestation is inside the seat's `seat_window_seconds` (14400 for Kilo), compute_presence labels the pill with the model; past the window, or after a clear, the pill falls back to the seat name + role. The config label for Kilo is now the seat name itself, so no stale model string remains anywhere. `python tools/presence-seat.py kilo "<model>"` is the one-command rotation step on the rig (`--clear` to drop it). Activity/state stay commit-derived: the attestation moves the label only, never the dot.
-- **Files:** packages/backend/app/core/presence.py, packages/backend/app/api/logs.py, config/logging.json (version 1.5 -> 1.6; Kilo person gains seat/seat_window_seconds, label becomes the seat name), packages/frontend/src/features/presence/Presence.tsx (header comment only; rendering already reads the API label), tools/presence-seat.py (new), packages/backend/tests/test_presence_seat.py (new), docs/plans/tasks/platform-and-workflow.md (this entry)
-- **Acceptance:** the six new seat tests pass alongside the existing presence suites (14/14 in Maya's sandbox venv: seat 6, workshop 5, commit-active 3); compute_presence against the real config returns version 1.6 with the Kilo entry at label "Kilo" / sublabel "Engineer" / seat_model null while no attestation exists (the honest fallback, verified in the sandbox run). Live confirmation rides the owner's next pull: run `python tools/presence-seat.py kilo "Nemotron 3.5 Super VL"` on the rig and the pill shows that model; let the window lapse or `--clear` and it returns to "Kilo". This item reopens if the live pill disagrees.
+- **Goal:** The header presence pill for the Kilo seat carried its model name as a hand-edited `label` in config/logging.json ("the model currently loaded in Kilo"). Every rotation made the pill a lie until someone edited the file: on 2026-12-06 ERNIE drove the seat for hours and expired that evening while the config still named another model, and the owner ruled the pills must adapt to whatever model is actually working. Measured first: commit trailers cannot carry the model (47 of the last 100 commits sign the identical `Kilo <kilo@native-media-ai.studio>` trailer regardless of which model drove), and tools/model-reliability/observed.jsonl is a per-session handoff log, not a live signal. So the seat attests, on the workshop pattern: `POST /api/logs/presence/seat` (loopback callers only; remote callers arrive with their real peer IP and are refused) records {model, updated_ts} in a file-backed store (LOG_DIR/presence-seat.json, survives backend restarts). While the attestation is inside the seat's `seat_window_seconds` (14400 for Kilo), compute_presence labels the pill with the model; past the window, or after a clear, the pill falls back to the seat name + role. The config label for Kilo is now the seat name itself, so no stale model string remains anywhere. `python tools/util/presence-seat.py kilo "<model>"` is the one-command rotation step on the rig (`--clear` to drop it). Activity/state stay commit-derived: the attestation moves the label only, never the dot.
+- **Files:** packages/backend/app/core/presence.py, packages/backend/app/api/logs.py, config/logging.json (version 1.5 -> 1.6; Kilo person gains seat/seat_window_seconds, label becomes the seat name), packages/frontend/src/features/presence/Presence.tsx (header comment only; rendering already reads the API label), tools/util/presence-seat.py (new), packages/backend/tests/test_presence_seat.py (new), docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Acceptance:** the six new seat tests pass alongside the existing presence suites (14/14 in Maya's sandbox venv: seat 6, workshop 5, commit-active 3); compute_presence against the real config returns version 1.6 with the Kilo entry at label "Kilo" / sublabel "Engineer" / seat_model null while no attestation exists (the honest fallback, verified in the sandbox run). Live confirmation rides the owner's next pull: run `python tools/util/presence-seat.py kilo "Nemotron 3.5 Super VL"` on the rig and the pill shows that model; let the window lapse or `--clear` and it returns to "Kilo". This item reopens if the live pill disagrees.
 - **Last session:** Maya, 2026-12-06 — built and verified as above. Endpoint follows the T-PLT-97 check-in route pattern (declared before the `/{log_name}` catch-all; seat path added to the presence self-path exclusions so attesting never makes a traffic identity look present). Frontend needed no logic change: Presence.tsx and the Voice Live pill both render the API label, so the fix lands entirely in the backend + config.
 
 ### T-PLT-109—HyperFrames page: status/examples endpoints hang — stale node_modules rebuilt, CI=true on CLI subprocesses
@@ -3115,7 +3115,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Priority:** P2
 - **Estimate:** S
 - **Depends on:** none
-- **Goal:** Owner asked that machine-assigned secrets cannot leak to clones. Audit found the tracked tree already clean (tools/check-secrets.py: 2144 files, 0 hits) and root .env plus probes/scratch already ignored, but .gitignore only covered `.env` and `.env.local` literally - `.env.production`-style variants and common credential file types were trackable.
+- **Goal:** Owner asked that machine-assigned secrets cannot leak to clones. Audit found the tracked tree already clean (tools/validation/check-secrets.py: 2144 files, 0 hits) and root .env plus probes/scratch already ignored, but .gitignore only covered `.env` and `.env.local` literally - `.env.production`-style variants and common credential file types were trackable.
 - **What changed:** .gitignore gained a secrets block: `.env.*` (with `!.env.example` negation so templates stay tracked), `*.pem`, `*.key`, `*.pfx`, `*.p12`, `*.keystore`, `*.jks`, `id_rsa*`, `id_ed25519*`, `*.ppk`, `.netrc`/`_netrc`, `credentials*.json`, `secrets*.json`, `*.secret`. Verified via git check-ignore that each pattern fires and the example negation works; no tracked file matches any new pattern.
 - **Files:** .gitignore, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Verification:** git check-ignore confirms .env.production, config/secrets.json, certs/server.pem, id_rsa, deploy/credentials.json all ignored and .env.example not; git status shows only .gitignore modified; check-secrets.py clean.
@@ -3262,11 +3262,11 @@ Rules: `docs/plans/tasks/README.md`
 - **Goal:** Fix three defects that became obvious during the T-PLT-119/120/121/122 sessions, so the next agent does not pay for them again.
 - **What changed:**
   - Gates (dedicated commit, rule change stated there): `tools/gates/selection.py` — `gate_relevant_files`/`gate_all_relevant_files` now filter out paths that no longer exist in the working tree (`_existing`). Previously `changed_from_git` listed deletions and the scoped ruff/eslint/vitest argv included the deleted path, failing pre-push with an io-error nobody could fix by editing code (hit on T-PLT-122's comfyui_workflows.py deletion; pushed via the hook's documented one-off --no-verify). Relevance (`gate_relevant`) still sees deletions, so a deletion-only batch runs gates unscoped instead of skipping them. Regression tests in tools/tests/unit/test_gate_selection.py. Also pyproject.toml: ".git" added to ruff exclude (custom exclude list had replaced defaults, so a scratch check worktree at .git/nma-check-wt was being linted and failing gates on a stale copy).
-  - `tools/commit-paths.py`: tracked deletions are now accepted (existence check consults HEAD), staging tolerates already-staged deletions, and --dry-run unstages exactly what it staged (previously dry-run left the index dirty, which then broke the real run's re-add). Regression tests in tools/tests/unit/test_commit_paths.py (temp git repo; uses its own TemporaryDirectory because a nested git repo under pytest's tmp_path breaks pytest basetemp cleanup on Windows).
-  - `tools/check-deps.py`: `pnpm outdated` now runs with `--recursive` — at the root it only reported the root package's deps (sharp/node/pnpm), so direct dependencies of workspace packages were invisible to the audit (the reason animejs/lucide drift went unseen).
+  - `tools/ci/commit-paths.py`: tracked deletions are now accepted (existence check consults HEAD), staging tolerates already-staged deletions, and --dry-run unstages exactly what it staged (previously dry-run left the index dirty, which then broke the real run's re-add). Regression tests in tools/tests/unit/test_commit_paths.py (temp git repo; uses its own TemporaryDirectory because a nested git repo under pytest's tmp_path breaks pytest basetemp cleanup on Windows).
+  - `tools/validation/check-deps.py`: `pnpm outdated` now runs with `--recursive` — at the root it only reported the root package's deps (sharp/node/pnpm), so direct dependencies of workspace packages were invisible to the audit (the reason animejs/lucide drift went unseen).
   - Drive-by: import sort in music_prompts.py (T-MUS-11 left ruff red on HEAD).
   - Backend restart hang investigated, no code defect found: manage-servers restart is bounded (180s port wait by design for slow cold starts); the observed "hang" was the agent shell piping through Select-Object (buffered) under a 300s cap. Procedural fix recorded here: run restarts via background_process monitor with port readiness, not piped through Select-Object.
-- **Files:** tools/gates/selection.py, pyproject.toml, tools/commit-paths.py, tools/check-deps.py, tools/tests/unit/test_gate_selection.py (new), tools/tests/unit/test_commit_paths.py (new), packages/backend/app/api/music_prompts.py, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Files:** tools/gates/selection.py, pyproject.toml, tools/ci/commit-paths.py, tools/validation/check-deps.py, tools/tests/unit/test_gate_selection.py (new), tools/tests/unit/test_commit_paths.py (new), packages/backend/app/api/music_prompts.py, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** met — run-gates --only ruff tools-pytest green (229 existing + 5 new tools tests); new tests proven red/green by construction (deleted-path filtering, commit-paths deletion flow in a temp repo); check-deps --json now lists workspace deps (verified @vitejs/devtools-vitest/three/vite surface, animejs/lucide correctly absent at latest).
 - **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-10 — three scoped commits (gates dedicated first per enforcement-layer rule); hashes in commit bodies.
 
@@ -3284,10 +3284,10 @@ Rules: `docs/plans/tasks/README.md`
 - **Status:** done
 - **Goal:** Make the manual before/after OpenAPI diff used in T-PLT-120 (which caught two silently dropped route decorators, 525 -> 523) a permanent gate, so future refactors cannot lose a route unnoticed.
 - **What changed:**
-  - `tools/check-route-snapshot.py` (new): imports the app, dumps sorted `METHOD path` rows from `app.openapi()`, compares byte-for-byte to committed `tools/route-snapshot.txt` (526 operations at adoption — includes T-MUS-11's craft endpoint vs the 525 captured pre-split). --write refreshes the snapshot deliberately; mismatch prints +/- lines with regeneration instructions.
+  - `tools/validation/check-route-snapshot.py` (new): imports the app, dumps sorted `METHOD path` rows from `app.openapi()`, compares byte-for-byte to committed `tools/route-snapshot.txt` (526 operations at adoption — includes T-MUS-11's craft endpoint vs the 525 captured pre-split). --write refreshes the snapshot deliberately; mismatch prints +/- lines with regeneration instructions.
   - `tools/gates/gates.py`: new `route-snapshot` gate in the python lane after `routes`.
   - Investigated .git/nma-check-wt (flagged in T-PLT-128): not a leak — scripts/git-hooks/pre-commit materializes the staged tree there by design (persistent, lock-serialized, reused across commits). No change needed beyond T-PLT-128's ruff .git exclude, which already keeps it out of lint scope.
-- **Files:** tools/check-route-snapshot.py (new), tools/route-snapshot.txt (new), tools/gates/gates.py, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Files:** tools/validation/check-route-snapshot.py (new), tools/route-snapshot.txt (new), tools/gates/gates.py, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** met — gate passes (526 operations, ~17s incl. app import); mutation-proven: appending a fake route to the snapshot makes the checker exit 1 naming the line, restored snapshot passes again; ruff clean on the new tool and gates.py.
 - **Last session:** Kilo (meta/muse-ember-1.1:free), 2026-12-10 — dedicated gates commit first (enforcement-layer rule), this entry with it via the following docs commit.
 
@@ -4224,16 +4224,16 @@ Rules: `docs/plans/tasks/README.md`
 - **Status:** done
 - **Goal:** the owner, 2026-12-19, after the same convention miss was reported to him twice in one day (7d35d26c and eaaf29af, both carrying `Co-authored-by: Kilo` for model-driven work): stop reporting it and fix the mechanism. Root cause: the repo taught and accepted the harness-only form — the AGENTS.md attribution table listed "Kilo" as a trailer identity with no rows for the models that drive through it, the commit-msg hook's own example message used the Kilo trailer, and `agent-contribution-report.py --check` only failed on missing trailers and phantom-credit emails, so a harness-only trailer passed every gate.
 - **What changed:** the AGENTS.md attribution section now states the model rule (the trailer names the driving model; the harness follows after "via") and its table replaces the Kilo row with rows for Nemotron 3.5 Super VL (Nemo), ERNIE 5.5 Flash, and Muse Ember 1.1, with Ling 3.1 Flash updated to the same via form. The checker gains ALIASES for those models (via and bare spellings tally together) and a HARNESS_ONLY set: `--check` fails any commit whose trailers name only a harness, printing the correct form. The commit-msg hook gains the same rejection at commit time and its no-trailer example now shows a model trailer. Report mode and historical tallies are unchanged; published history is not rewritten.
-- **Files:** AGENTS.md, tools/agent-contribution-report.py, scripts/git-hooks/commit-msg, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Files:** AGENTS.md, tools/reports/agent-contribution-report.py, scripts/git-hooks/commit-msg, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** `--check` fails the range containing eaaf29af naming that commit, and passes a clean range; the hook rejects a Kilo-only message, accepts a model-via-Kilo message, still rejects a trailer-less message, and accepts a message naming a model alongside Kilo.
 - **Last session:** Maya, 2026-12-19 — verification: `--check --range 27767cdd..eaaf29af` FAILs on eaaf29af alone with the corrective form printed; `--check --range eaaf29af..HEAD` PASSes; hook exercised on four message shapes with the expected exit codes (1/0/1/0). AGENTS.md is CRLF throughout, so its edit went through `tools/_ioutil.write_text_like` per D82. One remainder outside this commit: the hook only bites where it is installed — the rig's clone needs `bash scripts/install-git-hooks.sh` re-run to pick up the new hook copy.
 
 ### T-PLT-223 — Playwright realignment forward onto chromium-1259
 - **Status:** done — repo side 2026-12-19; rig side completed and verified 2026-12-20
-- **Goal:** the owner's dependency sweep in eaaf29af bumped `@playwright/test`/`playwright` to ^1.66.0 (Playwright 1.66.0, chromium-1259), quietly re-splitting the one-aligned-build state established that morning (MCP 0.0.86 and `tools/playwright_helper.py` on chromium-1255). The owner ruled the same evening: realign forward on 1259 in one pass, and Playwright cache builds moving forward need no deletion-impact report (versioned, self-contained, re-downloadable).
-- **What changed:** catalog entries are exact pins now — `@playwright/test` 1.66.0, `playwright` 1.66.0, `@playwright/mcp` 0.0.88 (verified on npm: it bundles playwright/playwright-core 1.67.0-alpha-2026-12-17, which also lands on chromium-1259; the caret is what let the sweep drift, and 1.66.1 already rolls Chromium to 1260). The MCP and its bundled alphas are inside the 7-day minimum-release-age gate, so they are listed in `minimumReleaseAgeExclude` as a deliberate owner-directed adoption in the established style. `pnpm-lock.yaml` regenerated with pnpm 12.22.0 `--lockfile-only` (17 lines changed, only the MCP swap and its alphas). `tools/playwright_helper.py` points at chromium-1259 with its header comment updated to the current state. KB `playwright-e2e-2026.md` §8.5 records the realignment, the three-way-match lesson, and the no-impact-report ruling; its operative keep-only lines now name 1259.
-- **Rig steps (completed 2026-12-20, Kilo on the rig, relayed and read back by Maya):** global Kilo config pin confirmed at `@playwright/mcp@0.0.88` (kilo.jsonc line 30, enabled); rig pulled to a9370bb0 and `pnpm install` synced node_modules (@playwright/mcp 0.0.86 → 0.0.88); chromium-1259 installed via the pinned Playwright 1.66.0 and verified — `tools/playwright_helper.py` launched its chrome.exe with a full page render and screenshot; chromium-1255 and chromium_headless_shell-1255 deleted (17 orphaned Playwright browser processes from the old build were holding file locks and were stopped first; the cache now holds only the 1259 set plus ffmpeg-1013 and winldd-1007); Kilo restarted (kilo.exe respawned). **One caveat, Kilo-side and separate from this alignment:** no Playwright MCP browser tools are exposed in any Kilo agent session (checked in the main session, the post-restart session, a fresh delegated session, and a fresh session after the owner's own full app restart) — the MCP package itself resolves and runs standalone via npx (RC=0), but its tools never attach to Kilo's agent tool surface, and Kilo's own vision_take_screenshot fails with a "browser is not defined" bug. The fleet's working in-Kilo browser route is the helper script, now aligned on 1259; a live MCP tool call inside Kilo stays unproven until Kilo exposes the tools.
-- **Files:** pnpm-workspace.yaml, pnpm-lock.yaml, tools/playwright_helper.py, docs/knowledge-library/technical/playwright-e2e-2026.md, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Goal:** the owner's dependency sweep in eaaf29af bumped `@playwright/test`/`playwright` to ^1.66.0 (Playwright 1.66.0, chromium-1259), quietly re-splitting the one-aligned-build state established that morning (MCP 0.0.86 and `tools/playwright/playwright_helper.py` on chromium-1255). The owner ruled the same evening: realign forward on 1259 in one pass, and Playwright cache builds moving forward need no deletion-impact report (versioned, self-contained, re-downloadable).
+- **What changed:** catalog entries are exact pins now — `@playwright/test` 1.66.0, `playwright` 1.66.0, `@playwright/mcp` 0.0.88 (verified on npm: it bundles playwright/playwright-core 1.67.0-alpha-2026-12-17, which also lands on chromium-1259; the caret is what let the sweep drift, and 1.66.1 already rolls Chromium to 1260). The MCP and its bundled alphas are inside the 7-day minimum-release-age gate, so they are listed in `minimumReleaseAgeExclude` as a deliberate owner-directed adoption in the established style. `pnpm-lock.yaml` regenerated with pnpm 12.22.0 `--lockfile-only` (17 lines changed, only the MCP swap and its alphas). `tools/playwright/playwright_helper.py` points at chromium-1259 with its header comment updated to the current state. KB `playwright-e2e-2026.md` §8.5 records the realignment, the three-way-match lesson, and the no-impact-report ruling; its operative keep-only lines now name 1259.
+- **Rig steps (completed 2026-12-20, Kilo on the rig, relayed and read back by Maya):** global Kilo config pin confirmed at `@playwright/mcp@0.0.88` (kilo.jsonc line 30, enabled); rig pulled to a9370bb0 and `pnpm install` synced node_modules (@playwright/mcp 0.0.86 → 0.0.88); chromium-1259 installed via the pinned Playwright 1.66.0 and verified — `tools/playwright/playwright_helper.py` launched its chrome.exe with a full page render and screenshot; chromium-1255 and chromium_headless_shell-1255 deleted (17 orphaned Playwright browser processes from the old build were holding file locks and were stopped first; the cache now holds only the 1259 set plus ffmpeg-1013 and winldd-1007); Kilo restarted (kilo.exe respawned). **One caveat, Kilo-side and separate from this alignment:** no Playwright MCP browser tools are exposed in any Kilo agent session (checked in the main session, the post-restart session, a fresh delegated session, and a fresh session after the owner's own full app restart) — the MCP package itself resolves and runs standalone via npx (RC=0), but its tools never attach to Kilo's agent tool surface, and Kilo's own vision_take_screenshot fails with a "browser is not defined" bug. The fleet's working in-Kilo browser route is the helper script, now aligned on 1259; a live MCP tool call inside Kilo stays unproven until Kilo exposes the tools.
+- **Files:** pnpm-workspace.yaml, pnpm-lock.yaml, tools/playwright/playwright_helper.py, docs/knowledge-library/technical/playwright-e2e-2026.md, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** every pin in the repo names a version resolving to chromium-1259; the lockfile diff touches only the MCP and its bundled alphas; the helper's path matches; the KB's operative lines match the repo.
 - **Last session:** Maya, 2026-12-20 — rig-side close-out via Kilo on the owner's machine: pull, pnpm install, chromium-1259 install, helper launch verification, 1255 deletion, Kilo restart, and the MCP-tool-exposure finding, each read back from Kilo's own report in the relay tab. Repo-side session (2026-12-19): npm registry read for @playwright/mcp@0.0.88's bundled versions; lockfile regen diff inspected line by line (17/17, MCP-only).
 
@@ -4283,7 +4283,7 @@ Rules: `docs/plans/tasks/README.md`
 - **Goal:** found while gating the 2026-12-25 review fixes: the path-references gate (D39) has been red since 6a70e03c/86b6e8b8. Those commits correctly made the frontend's npm script paths package-relative (npm runs scripts with the package dir as CWD), but a bare `scripts/...` token reads as a repo-root-relative reference to the checker, so every docs-gated commit since has failed `check-path-references.py` on packages/frontend/package.json lines 16/36/37. The references are not stale; they are relative paths spelled like absolute ones.
 - **What changed:** the nine script entries in packages/frontend/package.json that invoke files under the package's own scripts/ dir (dev:clean, dev:force, dev:full-reset, dev:ps, dev:ps:clean, dev:ps:force, dev:ps:full-reset, clean, clean:all) now spell the path `./scripts/...`. Identical resolution under npm/pnpm; the `./` marks the path as CWD-relative, which is what it always was.
 - **Files:** packages/frontend/package.json, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
-- **Acceptance:** `tools/check-path-references.py` standalone: clean (2,491 files scanned, 6,000 references checked), exit 0; it exited 1 with 3 findings at HEAD before this change. Scoped check-all passes on the touched files.
+- **Acceptance:** `tools/validation/check-path-references.py` standalone: clean (2,491 files scanned, 6,000 references checked), exit 0; it exited 1 with 3 findings at HEAD before this change. Scoped check-all passes on the touched files.
 - **Last session:** Maya, 2026-12-25 — gate result recorded in the commit message.
 
 ### T-PLT-230 — Frontend clean scripts: convert to ESM so clean/clean:all run

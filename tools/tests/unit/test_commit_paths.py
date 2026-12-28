@@ -1,4 +1,4 @@
-"""Regression tests for tools/commit-paths.py deletion handling.
+"""Regression tests for tools/ci/commit-paths.py deletion handling.
 
 The tool originally rejected any path missing from the working tree,
 so committing a file deletion through it was impossible (T-PLT-122).
@@ -22,7 +22,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-TOOL = Path(__file__).resolve().parents[2] / "commit-paths.py"
+TOOL = Path(__file__).resolve().parents[2] / "ci" / "commit-paths.py"
 
 
 def _force_remove(func, path, _exc_info):

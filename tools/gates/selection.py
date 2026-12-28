@@ -129,7 +129,7 @@ def gate_relevant(gate: Gate, changed: set[str]) -> bool:
         # GLSL compile-check: relevant when frontend shader source changes
         # (new/modified embedded GLSL) or the checker itself changes.
         is_relevant = (ts_changed and frontend_src) or any(
-            f == "tools/check-glsl-compile.py" for f in changed
+            f == "tools/validation/check-glsl-compile.py" for f in changed
         )
         reason = (
             "relevant to frontend shader changes" if is_relevant else "no frontend shader changes"

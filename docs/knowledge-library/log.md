@@ -27,7 +27,7 @@ type: tracker
 - Added `docs/knowledge-library/comfyui-rife-frame-interpolation-8gb-pascal-2026.md` → `#technical`, `#platform-comfyui`, `#performance`, `#music-video`, `#video` — RIFE frame interpolation setup: built-in vs Fannovel16 nodes, model files, FPS math `(N-1)×m+1`, workflow node chain, Pascal VRAM guidance.
 - Added `docs/knowledge-library/comfyui-codeformer-face-restore-8gb-pascal-2026.md` → `#technical`, `#platform-comfyui`, `#performance`, `#music-video`, `#ai` — mav-rik/facerestore_cf CodeFormer setup: manual model placement (`codeformer.pth` 376 MB downloaded), fidelity dial (0–1), face detector selection, pixel-space workflow placement.
 - Added `docs/knowledge-library/comfyui-animatediff-evolved-8gb-pascal-2026.md` → `#technical`, `#platform-comfyui`, `#performance`, `#music-video`, `#video` — Kosinkadink/ComfyUI-AnimateDiff-Evolved setup: motion module placement (`mm_sd_v15_v2`), Motion LoRA camera controls, keyframe scheduling, frame-count limits (v1=24/v2=32), Pascal VRAM guidance.
-- Index and tracker entries added in the same commit; `tools/validate-knowledge-tags.py` passes with zero problems on the new documents.
+- Index and tracker entries added in the same commit; `tools/validation/validate-knowledge-tags.py` passes with zero problems on the new documents.
 
 
 - `ollama-structured-output-pattern.md` merged into `ollama-thinking-structured-outputs.md` as the "Client-side validation pattern" section, per the 2026-12-01 docs rearrangement map: the two pages overlapped on `think`/`format` behavior and agents landed on either. The thinking page is now the single canonical page for Ollama structured outputs and carries the retired page's title as an alias.
@@ -189,7 +189,7 @@ Rationale: documents the locally-loaded Nemotron model on Atomic Chat so cloud m
   typed wiki-link relations (`:cites`/`:extends`/`:implements`/`:compares-to`/`:part-of`/`:see-also`),
   file-naming rules, special-file roles, and health rules.
 - Added `docs/knowledge-library/log.md` — this append-only operations log.
-- Enhanced `tools/validate-knowledge-tags.py` with:
+- Enhanced `tools/validation/validate-knowledge-tags.py` with:
   - `type:` field presence check (warning, not yet required).
   - Orphan-page detection (documents with no inbound wiki-links).
   - Dangling-link detection (`[[slug]]` pointing to a non-existent file).

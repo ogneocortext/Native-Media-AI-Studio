@@ -30,7 +30,7 @@ interchangeable**:
 2. **Two different MCP stacks share TCP port 9876** and must not both
    bind it:
    - *Repo-local*: `tools/mcp/blender-mcp-bridge.mjs` → raw TCP JSON →
-     `tools/blender_mcp_addon.py` (custom fork, protocol 4). Consumed
+     `tools/comfyui/blender_mcp_addon.py` (custom fork, protocol 4). Consumed
      by `BlenderAdapter`/`BlenderService`.
    - *Upstream*: `mcp-for-blender` in `opencode.json` — pinned
      `@2.5.0` since 2026-12-14 (was `@2.0.0`; env `nma-studio-cuda` also
@@ -124,7 +124,7 @@ session is a debugging/preview surface, not the source of truth.
   pronation, fist, deep squat, high knee, head ±70°, jaw+blink).
 
 **Phase 3 — Reproducible export (headless):** `.blend` →
-`tools/convert_blend_to_glb.py hero_dj.blend --public` (Y-up, apply,
+`tools/import/convert_blend_to_glb.py hero_dj.blend --public` (Y-up, apply,
 animation baking, Media Library + `/models/blends/`). Better: author
 the whole build as one committed bpy script runnable identically via
 `blender -b -P` and MCP `execute_code` — matches the repo's
@@ -164,6 +164,6 @@ spec→bpy-script philosophy.
 
 ## Sources
 
-- Repo: `tools/mcp/blender-mcp-bridge.mjs`, `tools/blender_mcp_addon.py`, `packages/backend/app/adapters/blender_adapter.py`, `packages/backend/app/services/gen3d/{decimate_glb,texture_glb,apply_chrome}.py`, `tools/convert_blend_to_glb.py`, `tools/blender/{builder,frame_package,tri_ladder}.py`, `packages/backend/app/api/native_open.py`
+- Repo: `tools/mcp/blender-mcp-bridge.mjs`, `tools/comfyui/blender_mcp_addon.py`, `packages/backend/app/adapters/blender_adapter.py`, `packages/backend/app/services/gen3d/{decimate_glb,texture_glb,apply_chrome}.py`, `tools/import/convert_blend_to_glb.py`, `tools/blender/{builder,frame_package,tri_ladder}.py`, `packages/backend/app/api/native_open.py`
 - Blender 5.0/5.1/5.2 release notes (slotted actions, compositor, GN API, `gpu.init()`), Blender glTF exporter 5.0 API listing
 - Upstream `mcp-for-blender` (PyPI; `opencode.json` + `nma-studio-cuda` env on 2.5.0, latest 2.5.3), ahujasid/blender-mcp addon protocol history; 2.4.0 "Blockout to Video" + tool consolidation + GPL relicense per mcp-for-blender.com changelog

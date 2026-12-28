@@ -465,7 +465,7 @@ survive Demucs' auto-rescale (know whether clamp or rescale is in effect).
 | Visualizer specs | `pnpm exec playwright test canvas2d.spec.ts lrc-visualizer.spec.ts` (in `packages/frontend`) |
 | Live endpoints | direct calls to `/api/audio/separate`, `/api/audio/master`, `spectral-timeline` (real paths — D15) |
 | Browser evidence | re-run the audit's capture script; compare vs this session's shots in `compare` mode |
-| Knowledge docs | `python tools/validate-knowledge-tags.py` |
+| Knowledge docs | `python tools/validation/validate-knowledge-tags.py` |
 | Handoff | append session line to `tools/model-reliability/observed.jsonl` |
 
 **Suggested order:** Phase 0 (same day) → 1.1/1.2/1.3 → 3.1 (measurable user

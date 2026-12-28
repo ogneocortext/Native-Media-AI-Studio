@@ -10,7 +10,7 @@ Modes:
   glb <file.glb> --role ROLE [--codec etc1s|uastc] [--out PATH]
       Resize textures to the role cap (aspect-preserving, downscale-only)
       via @gltf-transform/cli, Basis-compress to KTX2, then validate with
-      tools/check-asset-budget.py.
+      tools/validation/check-asset-budget.py.
 
   map <input.(png|jpg|jpeg|webp)> --name NAME --role ROLE
       --map {color,normal,roughness} [--codec etc1s|uastc]

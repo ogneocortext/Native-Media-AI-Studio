@@ -310,7 +310,7 @@ Rules: `docs/plans/tasks/README.md`
 - **What changed:**
   - ``audio_analyzer.py``: new ``_key_and_chroma_features`` (Krumhansl/
     Schneider key templates + 0.5 s dominant-pitch-class frames, same
-    algorithm as ``tools/audio_agent_profile.py``) wired into all three
+    algorithm as ``tools/audio/audio_agent_profile.py``) wired into all three
     ``AudioAnalysisResult`` construction sites (sonara, madmom,
     ``analyze_from_audio``/librosa+CUDA); new ``key_analysis`` dataclass
     field; failures degrade to None rather than sinking the analysis.

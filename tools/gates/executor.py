@@ -23,7 +23,7 @@ GATES_JSONL = ROOT / "tools" / "self-metrics" / "gates.jsonl"
 
 def _record_gate_metric(record: dict) -> None:
     """Append one JSONL line per finished gate for trend analysis
-    (tools/report-self-metrics.py). Never raises — metrics must not break
+    (tools/reports/report-self-metrics.py). Never raises — metrics must not break
     the gate run that produced them. NMA_METRICS=off disables."""
     if os.environ.get("NMA_METRICS", "").lower() in ("off", "0", "false"):
         return

@@ -16,7 +16,7 @@
  *
  * ComfyUI debugging: a deep ComfyUI queue plus a 300s timeout looks like
  * "ComfyUI is broken" but usually is not. Check ComfyUI's /history durations
- * (tools/comfyui-queue-report.py) before concluding ComfyUI is wedged.
+ * (tools/comfyui/comfyui-queue-report.py) before concluding ComfyUI is wedged.
  */
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Card, StatusBadge, LoadingSpinner } from "../../components/common";

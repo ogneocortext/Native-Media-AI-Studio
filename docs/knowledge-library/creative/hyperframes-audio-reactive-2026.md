@@ -120,7 +120,7 @@ the data HyperFrames needs:
 
 | Tool                                                                | Output                                                                    | Use for HyperFrames                   |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------- |
-| `tools/analyze_and_sync.py` → `beat_data.json`                      | `beat_times`, `bpm`, `duration`, `energy_curve`                           | Beat grid, section timing             |
+| `tools/audio/analyze_and_sync.py` → `beat_data.json`                      | `beat_times`, `bpm`, `duration`, `energy_curve`                           | Beat grid, section timing             |
 | `packages/backend/app/services/audio_analyzer.py`                   | `AudioAnalysisResult` with `beat_times`, `downbeat_times`, `energy_curve` | Same, via API                         |
 | `packages/frontend/src/features/visualizer/audioAnalysis.worker.ts` | Real-time `bass`, `mid`, `treble`, `beat`, `drumType`, `perceptualBands`  | Live preview only (not deterministic) |
 
@@ -155,7 +155,7 @@ Output format:
 The extractor gives per-frame bands. For beat-synced visuals, also extract:
 
 ```bash
-python tools/analyze_and_sync.py input.mp3 -o beat_data.json
+python tools/audio/analyze_and_sync.py input.mp3 -o beat_data.json
 ```
 
 Then merge:
@@ -414,7 +414,7 @@ burstFrames.forEach((burst, idx) => {
 
 ```
 Audio file
-  → tools/analyze_and_sync.py → beat_data.json
+  → tools/audio/analyze_and_sync.py → beat_data.json
   → tools/scripts/build_hyperframes_audio_payload.py → hyperframes-audio.json
   → embedded in HyperFrames index.html
   → hyperframes render → output video
@@ -714,7 +714,7 @@ To make HyperFrames audio-reactive renders a first-class output of the studio:
 - [x] Add `GET /api/audio/hyperframes-payload/{filename}` endpoint — implemented in `packages/backend/app/api/audio.py` via `services/storyboard_hyperframes.py`
 - [x] Merge `audio_analyzer` output + `analyze_and_sync` beat grid + optional
       lyrics into `hyperframes-audio.json` format — implemented in `build_hyperframes_audio_payload()`
-- [ ] Add `--hyperframes` flag to `tools/analyze_and_sync.py` that outputs the
+- [ ] Add `--hyperframes` flag to `tools/audio/analyze_and_sync.py` that outputs the
       merged payload directly
 - [ ] Cache payloads in `output/audio/` so repeated renders are instant
 
@@ -792,7 +792,7 @@ npx hyperframes render --quality high --output output/video/song.mp4
 | Tool                        | Role                                           | Notes                                |
 | --------------------------- | ---------------------------------------------- | ------------------------------------ |
 | `extract-audio-data.py`     | Per-frame band extraction                      | Bundled with HyperFrames skill       |
-| `tools/analyze_and_sync.py` | Beat grid + sections + lyrics                  | Project-specific, Python             |
+| `tools/audio/analyze_and_sync.py` | Beat grid + sections + lyrics                  | Project-specific, Python             |
 | `audio_analyzer.py`         | Multi-backend analysis (librosa/madmom/sonara) | Backend API                          |
 | `madmom-infer`              | BLSTM beat/downbeat tracking                   | Most accurate for 4/4                |
 | `sonara`                    | Rust beat tracking, fast                       | Fallback when madmom slow            |
@@ -811,7 +811,7 @@ npx hyperframes render --quality high --output output/video/song.mp4
 - [[3d-visualization-best-practices-2026]] — R3F perf rules, audio-driven 3D
 - [[2d-visualization-2026]] — PixiJS 8, p5.js, Canvas2D alternatives
 - `C:\Users\Aomega Imaging\.kilocode\skills\hyperframes-creative\references\audio-reactive.md` — HyperFrames audio-reactive animation reference
-- `tools/analyze_and_sync.py` — Beat grid + section extraction
+- `tools/audio/analyze_and_sync.py` — Beat grid + section extraction
 - `packages/backend/app/services/audio_analyzer.py` — Multi-backend analysis service
 
 ---

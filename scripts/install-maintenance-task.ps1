@@ -1,7 +1,7 @@
 # Install/remove the daily maintenance scheduled task.
 #
 # Registers "NativeMediaAIStudio-Maintenance": runs
-# tools/maintenance_daily.py once a day (default 04:00 local) so the
+# tools/util/maintenance_daily.py once a day (default 04:00 local) so the
 # non-GPU upkeep loop - metrics digest, model-catalog refresh, dangling-
 # commit check, doc drift, backup rotation, history pruning, dedup probe -
 # happens without anyone remembering.
@@ -32,7 +32,7 @@ if ($Uninstall) {
 
 $Action = New-ScheduledTaskAction `
     -Execute 'pwsh.exe' `
-    -Argument "-NoProfile -WindowStyle Hidden -Command `"Set-Location '$RepoRoot'; & '$Python' tools/maintenance_daily.py`""
+    -Argument "-NoProfile -WindowStyle Hidden -Command `"Set-Location '$RepoRoot'; & '$Python' tools/util/maintenance_daily.py`""
 
 $Trigger = New-ScheduledTaskTrigger -Daily -At $Time
 

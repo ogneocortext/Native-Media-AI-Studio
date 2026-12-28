@@ -101,7 +101,7 @@ Scene spec objects may carry `"asset"` instead of `type`:
 ```
 
 - **Admission ticket:** an asset enters the vocabulary only with a
-  passing `tools/check-asset-budget.py` report for its declared role
+  passing `tools/validation/check-asset-budget.py` report for its declared role
   (T-VID-12) — budget report is part of the asset manifest, not a
   suggestion.
 - **Characters** use `character-asset/v1` (T-VID-16) — mesh + rig +

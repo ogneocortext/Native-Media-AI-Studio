@@ -226,7 +226,7 @@ Rationale:
 
 | Gate | Command |
 | --- | --- |
-| Knowledge docs | `python tools/validate-knowledge-tags.py` (for O1 output) |
+| Knowledge docs | `python tools/validation/validate-knowledge-tags.py` (for O1 output) |
 | Frontend build | `pnpm build` in `packages/frontend` |
 | Onboarding E2E | `pnpm exec playwright test onboarding.spec.ts` (new spec) |
 | UX docs review | Manual review of O2 and O4 documents by owner |

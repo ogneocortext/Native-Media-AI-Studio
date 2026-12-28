@@ -29,7 +29,7 @@ load it. A bad description means the skill never fires (false negative) or
 fires on unrelated work (false positive). Today we have 52 project skills in
 `.claude/skills` (tracked canonical), mirrored byte-identical to the repo
 hosts (`.kilo`/`.devin`/`.agents`) and to the home-level hosts
-(`tools/sync-user-skills.py`), and no way to measure whether any of them
+(`tools/util/sync-user-skills.py`), and no way to measure whether any of them
 triggers correctly. Descriptions were
 written ad hoc; five shipped with none at all.
 
@@ -49,7 +49,7 @@ investment.
 ```
 tools/skill-evals/
 ├── SPEC.md                  # this file
-├── skill_evals.py           # runner (stdlib only, like tools/check-deps.py)
+├── skill_evals.py           # runner (stdlib only, like tools/validation/check-deps.py)
 ├── queries.json             # trigger-query bank, one entry per skill
 └── results/                 # gitignored run output
 ```
@@ -57,8 +57,8 @@ tools/skill-evals/
 `.claude/skills/<name>/` stays the tracked canonical copy;
 `.kilo` / `.devin` / `.agents` (repo) and every home-level host remain
 byte-identical mirrors (verified by hash — the runner asserts this, see
-below). `tools/sync-skill-mirrors.py` writes the repo mirrors and
-`tools/sync-user-skills.py` writes the home-level hosts.
+below). `tools/util/sync-skill-mirrors.py` writes the repo mirrors and
+`tools/util/sync-user-skills.py` writes the home-level hosts.
 
 ## Query bank format (`queries.json`)
 
@@ -186,7 +186,7 @@ our banks are small enough that 3-run stochasticity is the dominant noise.
 3. Mode 2 `route` — needs the Ollama chat call; reuse patterns from
    `tools/vision/vision-common.mjs` (model resolution, warm-up) ported to
    Python or kept in Node — decide at build time; Python preferred for
-   consistency with `tools/check-deps.py`.
+   consistency with `tools/validation/check-deps.py`.
 4. Mode 3 `live` — only after a real activation-observation path exists.
 
 ## Open questions

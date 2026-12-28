@@ -161,7 +161,7 @@ no precision header). The studio consumes WebGL1 ES 1.00 (`main()`,
 `iTime → u_time`, `iResolution → u_resolution`, add precision header, drop
 `#version` — but it is a per-shader adapter step, and any library function
 using ES 3.00-only features needs a down-check. The repo's
-`tools/check-glsl-compile.py` gate wraps embedded frontend shaders as ESSL
+`tools/validation/check-glsl-compile.py` gate wraps embedded frontend shaders as ESSL
 1.00 and compiles them with Khronos glslang; the shader-skills library's own
 ES 3.00 CI does not prove that a down-adapted shader compiles as ES 1.00.
 Run the repo gate after adaptation, then check the shader in the browser's

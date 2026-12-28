@@ -385,7 +385,7 @@ server.registerTool(
             text: JSON.stringify(
               {
                 error:
-                  "beat_data.json not found. Run: python tools/analyze_and_sync.py <audio_file>",
+                  "beat_data.json not found. Run: python tools/audio/analyze_and_sync.py <audio_file>",
               },
               null,
               2,
@@ -431,7 +431,7 @@ server.registerTool(
         content: [
           {
             type: "text",
-            text: "beat_data.json not found. Run: python tools/analyze_and_sync.py <audio_file>",
+            text: "beat_data.json not found. Run: python tools/audio/analyze_and_sync.py <audio_file>",
           },
         ],
       };

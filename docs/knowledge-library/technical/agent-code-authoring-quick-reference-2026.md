@@ -49,7 +49,7 @@ api -> services -> adapters
 - **`app/services/`** — Business logic, external integrations
 - **`app/adapters/`** — Third-party API clients (Ollama, ComfyUI, Unity, Blender)
 
-Services and adapters must **never** import `api`. Use deferred (function-local) imports only as a last resort — they hide cycles. Run `python tools/check-import-cycles.py` to verify.
+Services and adapters must **never** import `api`. Use deferred (function-local) imports only as a last resort — they hide cycles. Run `python tools/validation/check-import-cycles.py` to verify.
 
 #### Example: A minimal new API endpoint
 
@@ -142,7 +142,7 @@ app.include_router(my_feature_router)
    - Writes schema-compliant frontmatter (primary tag first, then `aliases:`, `cssclasses:`, `date:`, `type:`)
    - Auto-links related docs, registers in `index.md` + `knowledge-tracker.md` + `log.md`
    - Runs the validator
-2. **Never hand-roll frontmatter** — `tools/validate-knowledge-tags.py` rejects it at commit (primary-tag-first rule, required fields, tracker/index count sync)
+2. **Never hand-roll frontmatter** — `tools/validation/validate-knowledge-tags.py` rejects it at commit (primary-tag-first rule, required fields, tracker/index count sync)
 3. Full contract: `docs/knowledge-library/_schema.md`; tag taxonomy: `docs/knowledge-library/tagging-guide.md`
 
 ---

@@ -21,7 +21,7 @@
 
 When adding a document, follow `tagging-guide.md`: give it a primary category as
 the **first** tag, then 2-4 cross-cutting tags from the tables there. Run
-`python tools/validate-knowledge-tags.py` before committing - a pre-commit hook
+`python tools/validation/validate-knowledge-tags.py` before committing - a pre-commit hook
 does this for you once `bash scripts/install-git-hooks.sh` has been run (see D10
 in the decision log; there is no CI for this repo). Note: the hook installer is
 a `sh` script — the one sanctioned exception to the pwsh-only shell rule, since

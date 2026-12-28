@@ -66,7 +66,7 @@ they read the separate byte-identical copy Vite serves from
   3. `docs/knowledge-library/knowledge-tracker.md` — the tracker
      lists `../ux-audit/audit-report.md` (and discusses it at line
      28); update both mentions.
-- **Verify:** `python tools/validate-knowledge-tags.py` — all checks
+- **Verify:** `python tools/validation/validate-knowledge-tags.py` — all checks
   passed (the tracker path is validator-checked, so a missed update
   fails loudly). Effort: S.
 
@@ -147,7 +147,7 @@ Checked during the survey; each looks anomalous and is deliberate:
    its own commit so a bad move reverts cleanly.
 2. **Owner decisions required:** C1 (a vs b), C3 (a vs b), C4
    (which copy is canonical). C2 and C5 are mechanical once started.
-3. **Gates:** `python tools/validate-knowledge-tags.py` after C2 and
+3. **Gates:** `python tools/validation/validate-knowledge-tags.py` after C2 and
    after any C5 promotion; the full `tools/run-gates.py` on Windows
    before pushing, per repo practice.
 4. **Out of scope:** the wider repo reorganization in
