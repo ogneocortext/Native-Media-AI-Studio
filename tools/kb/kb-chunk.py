@@ -61,6 +61,7 @@ if hasattr(sys.stdout, "reconfigure"):
     except Exception:
         pass
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 try:
     from _kb_links import SPECIAL_FILES
     from _kb_markdown import (
@@ -82,7 +83,7 @@ try:
     )
     from _toolutil import REPO
 except ImportError:  # pragma: no cover
-    REPO = Path(__file__).resolve().parent.parent
+    REPO = Path(__file__).resolve().parents[2]
     SPECIAL_FILES = ("index.md", "README.md", "_schema.md", "log.md")
     PRACTICAL_CHUNK_CEILING = 8_000
     humanize_tokens = str

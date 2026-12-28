@@ -36,10 +36,11 @@ if hasattr(sys.stdout, "reconfigure"):
     except Exception:
         pass
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 try:  # tools/ is on sys.path when run as ``python tools/kb/kb-add.py``.
-    from _toolutil import REPO
+    from _toolutil import REPO  # noqa: E402
 except ImportError:  # pragma: no cover - fallback for other invocation styles.
-    REPO = Path(__file__).resolve().parent.parent
+    REPO = Path(__file__).resolve().parents[2]
 
 BASE = REPO / "docs" / "knowledge-library"
 INDEX = BASE / "index.md"

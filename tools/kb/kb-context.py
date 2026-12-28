@@ -48,12 +48,13 @@ if hasattr(sys.stdout, "reconfigure"):
     except Exception:
         pass
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 try:
     from _kb_links import SPECIAL_FILES, extract_slugs
     from _kb_tokens import resolve_counter
     from _toolutil import REPO
 except ImportError:  # pragma: no cover
-    REPO = Path(__file__).resolve().parent.parent
+    REPO = Path(__file__).resolve().parents[2]
     SPECIAL_FILES = ("index.md", "README.md", "_schema.md", "log.md")
     extract_slugs = None
     resolve_counter = None

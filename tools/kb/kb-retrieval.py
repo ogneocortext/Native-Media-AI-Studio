@@ -65,10 +65,11 @@ if hasattr(sys.stdout, "reconfigure"):
     except Exception:
         pass
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 try:
     from _toolutil import REPO
 except ImportError:  # pragma: no cover
-    REPO = Path(__file__).resolve().parent.parent
+    REPO = Path(__file__).resolve().parents[2]
 
 BASE = REPO / "docs" / "knowledge-library"
 CACHE_DIR = REPO / "output" / "kb-embed-cache"
