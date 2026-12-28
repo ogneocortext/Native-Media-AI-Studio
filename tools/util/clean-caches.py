@@ -35,10 +35,10 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _toolutil import tracked_files  # noqa: E402
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = Path(__file__).resolve().parents[2]
 
 # Agent screenshot scratch (AGENTS.md "Critical Directories"): every screenshot
 # here proved something about a UI state at a moment in time. Left alone it

@@ -40,7 +40,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _gitutil import run_git  # noqa: E402
 from _push_common import (  # noqa: E402
     check_message_file,

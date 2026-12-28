@@ -75,7 +75,7 @@ from pathlib import Path
 import numpy as np
 
 # Import the new hardware profiles
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import operator
 
 from packages.backend.app.core.chiptune_hardware import (
@@ -83,7 +83,7 @@ from packages.backend.app.core.chiptune_hardware import (
     get_system_spec,
 )
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 OUT_DIR = REPO / "output" / "audio"
 
 SR = 44100  # internal render rate; systems bandlimit on top

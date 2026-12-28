@@ -4,7 +4,7 @@
 import sqlite3
 from pathlib import Path
 
-DB = Path("storage/studio.db")
+DB = Path(__file__).resolve().parents[2] / "storage" / "studio.db"
 conn = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
 tables = [
     r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")

@@ -21,11 +21,11 @@ import ast
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _ioutil import write_text_like  # noqa: E402
 from _toolutil import tracked_python_files  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 RUNNERS = {"run", "Popen", "check_output", "check_call", "call"}
 
 

@@ -54,7 +54,7 @@ from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "packages" / "backend"))
 
 from app.core.config import PROJECT_ROOT  # noqa: E402
