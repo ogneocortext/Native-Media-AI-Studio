@@ -25,7 +25,7 @@ HOST = "127.0.0.1"
 PORT = 9876
 
 TOOLS_DIR = Path(__file__).resolve().parent
-PROJECT_DIR = TOOLS_DIR.parent
+PROJECT_DIR = Path(__file__).resolve().parents[2]
 BEAT_DATA_PATH = PROJECT_DIR / "output" / "beat_data.json"
 OUTPUT_DIR = PROJECT_DIR / "output" / "take-the-crown-mv"
 FRAMES_DIR = OUTPUT_DIR / "frames"

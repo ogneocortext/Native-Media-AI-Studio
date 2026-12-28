@@ -32,7 +32,7 @@ from collections import Counter
 from pathlib import Path
 
 DEFAULT_URL = "http://127.0.0.1:8188"
-LOG_DIR = Path(__file__).resolve().parent.parent / "output" / "logs"
+LOG_DIR = Path(__file__).resolve().parents[2] / "output" / "logs"
 
 #: Node classes that mean "this is a video render", which takes minutes rather
 #: than seconds and therefore dominates a queue's wall-clock.

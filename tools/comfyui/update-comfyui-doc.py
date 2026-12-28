@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 
-import pathlib
+from pathlib import Path
 
-path = r"D:\Backup of Important Data for Windows 11 Upgrade\Native Media AI Studio\docs\knowledge-library\technical\comfyui-workflows.md"
+path = Path(__file__).resolve().parents[2] / "docs" / "knowledge-library" / "technical" / "comfyui-workflows.md"
 
-content = pathlib.Path(path).read_bytes()
+content = Path(path).read_bytes()
 
 # Update date
 old = b"2026-09-09 \xe2\x80\x94"
@@ -97,6 +97,6 @@ This design ensures that:
 """
         content = content[:idx_marker] + new_sections + content[idx_marker:]
 
-    pathlib.Path(path).write_bytes(content)
+    Path(path).write_bytes(content)
 
     print("Successfully updated " + path)
