@@ -8,8 +8,9 @@ Run: python tools/validation/check-model-inventory.py
 import json
 from pathlib import Path
 
-# ComfyUI root (external install)
-COMFYUI_ROOT = Path(r"D:\Backup of Important Data for Windows 11 Upgrade\ComfyUI")
+# ComfyUI root (external install) — default relative to repo root, overridable
+# with --comfyui-root. Never hardcode a user-specific absolute path here.
+COMFYUI_ROOT = Path(__file__).resolve().parents[2] / "ComfyUI"
 
 # Known model requirements from trends doc + local knowledge
 REQUIRED_MODELS = {
