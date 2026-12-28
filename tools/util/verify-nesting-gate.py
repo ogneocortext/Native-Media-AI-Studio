@@ -13,10 +13,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _ioutil import write_text_like  # noqa: E402
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 TARGET = REPO / "packages" / "backend" / "app" / "api" / "docs.py"
 FUNC = "def _parse_frontmatter"
 
