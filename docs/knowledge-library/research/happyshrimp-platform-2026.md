@@ -20,6 +20,7 @@ Lyria brief libraries. Distilled from public sources and the owner's
 own runs (private study; nothing here is copied source text). Filed
 2026-11-07 when HappyShrimp 1.1 appeared in the owner's app and a
 GitHub sweep for 1.1 material came back empty (see Provenance).
+Refreshed 2026-12-28 with the 2.0 field data (T-MUS-12).
 
 ## What it is
 
@@ -50,6 +51,12 @@ GitHub sweep for 1.1 material came back empty (see Provenance).
   explicitly (for example: verse intimate, chorus opens into a
   climax, bridge strips back, final chorus at full power), because
   the default arc is the model's choice, not the brief's.
+- **Tempo rule (owner field data, twice-verified):** state the BPM
+  as an explicit number in the brief. A brief without one defaults
+  to the model's pace, which drags — the owner's first run in
+  September 2026 and again on 2026-12-28 (see the 2.0 field data
+  below). If a take still drags, raise the stated BPM as the single
+  changed variable.
 
 ## Owner field data (first-party, outranks any guide)
 
@@ -78,6 +85,42 @@ GitHub sweep for 1.1 material came back empty (see Provenance).
 - Working rule until a changelog surfaces: assume the 1.0 interface
   contract above; 1.1 credit pricing is unverified, so read the
   confirm screen before firing.
+- Superseded 2026-12-25 by the 2.0 release; the live surface is
+  V2.0 and the field data below outranks this section.
+
+## The 2.0 surface (owner field data, December 2026)
+
+- **Release:** HS V2.0, released 2026-12-25; a free-plan 2.0 trial
+  window ran 2026-12-25 to 2026-12-31 on the owner's account.
+- **Credit math (verified on the owner's account, 2026-12-27):**
+  daily grant 120 credits; **20 credits per song plain, 40 per
+  song with a reference track attached**; song count is selectable
+  per generation (the owner cut a run from 2 songs to 1 himself).
+- **Reference tracks:** up to 3 clips with assigned roles.
+  Reference mode is high-fidelity to a fault: a 2026-12-27
+  recreation of a Suno keeper, briefed for maximum fidelity, came
+  back almost identical to the reference (owner's verdict:
+  practically a waste of credits). Settle the intent — faithful
+  copy vs. new take — BEFORE attaching a reference; a faithful
+  recreation yields a duplicate plus its .lrc, not a new render.
+- **Segment editing:** a single line or segment can be changed
+  without regenerating the whole song.
+- **Timed lyrics:** line-level .lrc accompanies songs — the
+  platform's standout deliverable for the Studio's lyric-timing
+  work.
+- **Output:** 10 s to 10 min at 44.1 kHz, MP3 + WAV.
+- **Tempo rule re-verified the hard way (2026-12-28):** "Nothing
+  Due Today" was fired with a brief that stated duration and mood
+  but no BPM; both takes (2:45) came back "a little slow" (owner's
+  verdict) — the September mitigation above, re-bought. A Grok
+  consult the same day put sample-led Memphis phonk at 132–136 BPM
+  (consult-grade, consistent with the house craft research).
+- **Balance display quirk (2026-12-28, unresolved):** two readings
+  an hour apart showed 160 after a 40-credit spend, then 200
+  again. A fresh grant landing is the obvious candidate but was
+  not observed; do not treat a single balance reading as settled.
+- **Still unverified:** whether consumer downloads carry a spoken
+  AI-disclosure tag.
 
 ## Studio usage rules
 
@@ -103,6 +146,11 @@ GitHub sweep for 1.1 material came back empty (see Provenance).
   the official @happyshrimpai tutorial summary (mode flow, Custom
   Lyrics, two-song generations).
 - Owner run log: 2026-09-23 session (credit cost, balance, verdict).
+- 2.0 refresh (2026-12-28): owner runs 2026-12-27 (One More Stop
+  reference recreation, credit costs verified on the live Create
+  form) and 2026-12-28 (Nothing Due Today, two takes at 2:45,
+  tempo verdict), plus the Grok consult of 2026-12-28. Filed under
+  T-MUS-12.
 - GitHub sweep: repository search API, queries `happyshrimp`,
   `happy shrimp alibaba`, and the Chinese name, 2026-11-07 — no
   relevant results.
