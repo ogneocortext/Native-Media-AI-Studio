@@ -5,7 +5,7 @@ Provides GPU-accelerated audio analysis, image preprocessing, and
 visualization FFT via PyTorch CUDA. Falls back to CPU (librosa/numpy)
 when CUDA is unavailable.
 
-Target hardware: GTX 1070 Ti (8GB VRAM, sm_61, 19 SMs) with PyTorch 2.14.0+cu126.
+Target hardware: GTX 1070 Ti (8GB VRAM, sm_61, 19 SMs) with PyTorch 2.14.1+cu126.
 """
 
 from __future__ import annotations
@@ -61,7 +61,7 @@ def device():
     return _DEVICE
 
 
-def resample_audio_gpu(y, orig_sr: int, target_sr: int):
+def resample_audio_gpu(y, orig_sr: int, target_sr: int) -> np.ndarray:
     """Resample 1-D mono audio, preferring GPU via torchaudio.
 
     The single GPU-resample implementation for the backend (moved
@@ -87,7 +87,7 @@ def resample_audio_gpu(y, orig_sr: int, target_sr: int):
         if torch.cuda.is_available():
             import torchaudio.functional as _taf
 
-            tensor = torch.as_tensor(audio, device="cuda:0")
+            tensor = torch.as_tensor(audio, device=_DEVICE)
             out = _taf.resample(tensor, orig_freq=orig_sr, new_freq=target_sr)
             return out.cpu().numpy().astype(np.float32)
     except Exception:
@@ -525,7 +525,10 @@ def prepare_image_for_comfyui(
         target_w, target_h = max(1, round(src_w * height / src_h)), height
 
     arr = np.asarray(img.convert("RGB"))
-    out = cuda_image.preprocess(
+    # CudaImageProcessor is stateless (no GPU state cached in __init__), so a
+    # local instance avoids the forward-reference to the module-level
+    # cuda_image singleton defined at the bottom of this file.
+    out = CudaImageProcessor().preprocess(
         arr,
         normalize="zero_one",
         channel_first=False,
@@ -673,7 +676,7 @@ def track_band_frames(
     if samples.size == 0 or sr <= 0:
         return []
     fft = CudaVisualizationFFT(fft_size=fft_size, num_bands=num_bands)
-    total_frames = max(1, int(len(samples) / sr * fps) + 1)
+    total_frames = max(1, int(len(samples) / sr * fps))
     hop = sr / float(fps)
     half = fft_size // 2
     frames: list[list[float]] = []
