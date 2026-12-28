@@ -93,7 +93,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _gitutil import run_git  # noqa: E402
 
 # The attribution convention's start date (AGENTS.md standing rule, 2026-09-29).

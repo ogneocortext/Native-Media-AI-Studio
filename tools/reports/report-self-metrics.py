@@ -30,8 +30,7 @@ from pathlib import Path
 from statistics import median
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-
+sys.path.insert(0, str(ROOT / "scripts"))
 from cli_output import CLIOutput, safe_print  # noqa: E402
 
 METRICS_DIR = ROOT / "tools" / "self-metrics"

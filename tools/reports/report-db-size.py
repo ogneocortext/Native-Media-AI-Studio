@@ -22,7 +22,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _toolutil import DEFAULT_DB  # noqa: E402
 
 # Tables that accumulate over time and are therefore expected to dominate.
