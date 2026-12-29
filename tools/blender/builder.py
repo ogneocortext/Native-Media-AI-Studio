@@ -38,19 +38,19 @@ class BlenderSceneBuilder:
             import bpy
             bpy.ops.object.select_all(action='SELECT')
             bpy.ops.object.delete(use_global=False)
-            for block in bpy.data.meshes:
+            for block in list(bpy.data.meshes):
                 bpy.data.meshes.remove(block)
-            for block in bpy.data.materials:
+            for block in list(bpy.data.materials):
                 bpy.data.materials.remove(block)
-            for block in bpy.data.cameras:
+            for block in list(bpy.data.cameras):
                 bpy.data.cameras.remove(block)
-            for block in bpy.data.lights:
+            for block in list(bpy.data.lights):
                 bpy.data.lights.remove(block)
-            for block in bpy.data.armatures:
+            for block in list(bpy.data.armatures):
                 bpy.data.armatures.remove(block)
-            for block in bpy.data.actions:
+            for block in list(bpy.data.actions):
                 bpy.data.actions.remove(block)
-            for block in bpy.data.objects:
+            for block in list(bpy.data.objects):
                 if block.type not in {'CAMERA', 'LIGHT'}:
                     bpy.data.objects.remove(block, do_unlink=True)
             bpy.ops.outliner.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
