@@ -17,9 +17,17 @@ const BASE = "/api/database";
 
 /**
  * Get database overview (size, tables, WAL, reclaimable space).
+ *
+ * Set ``includeCounts`` to compute exact ``SELECT COUNT(*)`` for every table.
+ * This is slow on large databases (30s+ on tables with hundreds of thousands
+ * of rows) and is opt-in so the page loads without a long spinner; table row
+ * counts show as ``—`` until explicitly requested.
  */
-export async function getDatabaseOverview(): Promise<DatabaseOverview> {
-  return getJson<DatabaseOverview>(`${BASE}/overview`, { timeout: 30000 });
+export async function getDatabaseOverview(
+  options: { includeCounts?: boolean } = {},
+): Promise<DatabaseOverview> {
+  const query = options.includeCounts ? "?include_counts=true" : "";
+  return getJson<DatabaseOverview>(`${BASE}/overview${query}`, { timeout: 30000 });
 }
 
 /**
@@ -70,6 +78,7 @@ export const DEFAULT_KEEP_DAYS: Record<string, number> = {
   "prune-logs": 30,
   "prune-telemetry": 14,
   "prune-resources": 7,
+  "prune-test-results": 30,
 };
 
 /**

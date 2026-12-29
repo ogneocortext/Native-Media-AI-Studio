@@ -1026,7 +1026,7 @@ export interface DatabaseMaintenanceResult {
 }
 
 export type DatabaseMaintenanceAction =
-  "vacuum" | "wal-checkpoint" | "analyze" | "prune-logs" | "prune-telemetry" | "prune-resources";
+  "vacuum" | "wal-checkpoint" | "analyze" | "prune-logs" | "prune-telemetry" | "prune-resources" | "prune-test-results";
 
 // ============================================================================
 // GPU / 3D Types

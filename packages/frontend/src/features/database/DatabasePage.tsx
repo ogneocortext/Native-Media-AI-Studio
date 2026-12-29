@@ -52,6 +52,7 @@ const ACTIONS: DatabaseMaintenanceAction[] = [
   "prune-logs",
   "prune-telemetry",
   "prune-resources",
+  "prune-test-results",
 ];
 
 const ACTION_LABELS: Record<DatabaseMaintenanceAction, string> = {
@@ -61,6 +62,7 @@ const ACTION_LABELS: Record<DatabaseMaintenanceAction, string> = {
   "prune-logs": "Prune logs",
   "prune-telemetry": "Prune telemetry",
   "prune-resources": "Prune resources",
+  "prune-test-results": "Prune test results",
 };
 
 const ACTION_HINTS: Record<DatabaseMaintenanceAction, string> = {
@@ -70,6 +72,7 @@ const ACTION_HINTS: Record<DatabaseMaintenanceAction, string> = {
   "prune-logs": "Delete log rows older than the retention window",
   "prune-telemetry": "Delete telemetry rows older than the retention window",
   "prune-resources": "Delete stale resource samples",
+  "prune-test-results": "Delete stale test-result rows",
 };
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
@@ -102,6 +105,23 @@ export function DatabasePage() {
     try {
       const [nextOverview, nextSchema] = await Promise.all([
         getDatabaseOverview(),
+        getDatabaseSchema(),
+      ]);
+      setOverview(nextOverview);
+      setSchema(nextSchema);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const loadWithCounts = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [nextOverview, nextSchema] = await Promise.all([
+        getDatabaseOverview({ includeCounts: true }),
         getDatabaseSchema(),
       ]);
       setOverview(nextOverview);
@@ -220,6 +240,16 @@ export function DatabasePage() {
           {loading ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}
           {loading ? "Refreshing…" : "Refresh"}
         </button>
+        {overview && (
+          <button
+            className="btn btn-outline btn-sm"
+            onClick={() => void loadWithCounts()}
+            disabled={loading}
+            title="Compute exact row counts for every table (slow on large databases)"
+          >
+            Count rows
+          </button>
+        )}
       </div>
 
       {error && (
@@ -258,6 +288,17 @@ export function DatabasePage() {
               />
             </div>
             <div className="mt-3 text-xs text-muted font-mono break-all">{overview.path}</div>
+            {Object.entries(overview.last_activity).some(([, v]) => v !== null) && (
+              <div className="mt-2 text-xs text-muted font-mono break-all">
+                Last activity:
+                <span className="text-xs font-mono text-gray-400">
+                  {Object.entries(overview.last_activity)
+                    .filter(([, v]) => v !== null)
+                    .map(([k, v]) => `${k}: ${v}`)
+                    .join("  •  ")}
+                </span>
+              </div>
+            )}
           </>
         ) : (
           <div className="text-sm text-muted">No overview loaded</div>
