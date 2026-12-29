@@ -276,7 +276,10 @@ async def get_cuda_status() -> dict:
             cuda_available = True
 
         cuda_version = await _get_cuda_version()
-        if not cuda_version:
+        if not cuda_version and not cuda_available:
+            # Only report the missing toolkit when no GPU answered either:
+            # when nvidia-smi succeeded the driver/GPU are present, and an
+            # absent nvcc is not an error in the CUDA status.
             error = (
                 "nvcc not found. Set CUDA_PATH or add CUDA bin dir to PATH. "
                 "Install from https://developer.nvidia.com/cuda-downloads"
