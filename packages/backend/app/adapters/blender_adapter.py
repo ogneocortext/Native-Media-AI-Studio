@@ -1,12 +1,14 @@
 """
-Blender MCP bridge adapter.
+Blender MCP adapter — upstream mcp-for-blender 2.5.0.
 
-Wraps a Blender MCP bridge (Node.js subprocess) that controls Blender for
-high-quality rendering. All Blender interaction goes through this adapter;
-the rest of the application depends only on this abstract interface.
+Wraps the upstream ``mcp-for-blender`` MCP server (stdio, JSON-RPC 2.0)
+that controls Blender via the official Blender MCP addon. All Blender
+interaction goes through this adapter; the rest of the application depends
+only on this abstract interface.
 
-If Blender's MCP protocol or CLI changes, only this adapter needs updating --
-services and API endpoints remain untouched.
+License notice: upstream mcp-for-blender is GPL-3.0-or-later as of v2.4.0
+(the repo-local fork at tools/mcp/blender-mcp-bridge.mjs was MIT).
+If your project cannot adopt GPL, keep using the fork adapter instead.
 
 Dependency direction: api -> services -> adapters (this module only).
 Nothing in this module imports from app.api or app.services.
@@ -14,45 +16,54 @@ Nothing in this module imports from app.api or app.services.
 
 from __future__ import annotations
 
+import asyncio
+import json
 import logging
-from pathlib import Path
+import os
 from typing import Any
 
-from .bridge_base import BaseBridgeAdapter
+from .adapter_base import AdapterBase, AdapterStatus
 
 logger = logging.getLogger(__name__)
 
-# Default path to the Blender MCP bridge script (relative to repo root).
-DEFAULT_BRIDGE_SCRIPT = Path("tools/mcp/blender-mcp-bridge.mjs")
+MCP_PROTOCOL_VERSION = "2024-11-05"
 
-# Default Blender project path.
-DEFAULT_BLENDER_PROJECT = Path("blender-project")
+# Upstream mcp-for-blender tool names (protocol 23, addon v2.12+).
+# See docs/knowledge-library/platform/blender-mcp.md for the full tool surface.
+TOOL_EXECUTE_CODE = "execute_blender_code"
+TOOL_LOOK = "look"
+TOOL_SCENE_INFO = "get_scene_info"
+TOOL_GENERATE_3D = "generate_3d"
+TOOL_RIG_MODEL = "rig_model"
+TOOL_GENERATE_IMAGE = "generate_image"
+TOOL_GENERATE_VIDEO = "generate_video"
+TOOL_SEARCH_ASSETS = "search_assets"
+TOOL_IMPORT_ASSET = "import_asset"
+TOOL_GET_GUIDE = "get_guide"
+TOOL_ADDON_STATUS = "get_addon_status"
 
 
-class BlenderAdapter(BaseBridgeAdapter):
+class BlenderAdapter(AdapterBase):
     """
-    Adapter for Blender via the Blender MCP bridge.
+    Adapter for Blender via the upstream mcp-for-blender MCP server.
 
-    Starts the ``blender-mcp-bridge.mjs`` Node.js subprocess and communicates
-    with it via the MCP stdio protocol. All Blender operations (scene
-    creation, material assignment, animation, rendering) go through this
-    adapter.
+    Launches ``uvx mcp-for-blender`` as a stdio subprocess and speaks the
+    MCP JSON-RPC 2.0 protocol to it. All Blender operations (scene
+    creation, material assignment, animation, rendering) go through
+    ``execute_blender_code`` under the hood, with convenience methods for
+    the common cases.
 
     Example usage::
 
         adapter = BlenderAdapter()
         await adapter.start()
-        result = await adapter.execute("render_scene", {
-            "scene": "my_scene.blend",
-            "output": "/output/render.png",
-        })
+        result = await adapter.load_scene("my_scene.blend")
+        result = await adapter.render_scene(output="/output/render.png")
         await adapter.close()
     """
 
     def __init__(
         self,
-        bridge_script: str | Path | None = None,
-        project_path: str | Path | None = None,
         *,
         mock_mode: bool = False,
         startup_timeout: float = 30.0,
@@ -62,60 +73,234 @@ class BlenderAdapter(BaseBridgeAdapter):
         Initialize the Blender adapter.
 
         Args:
-            bridge_script: Path to the blender-mcp-bridge.mjs script.
-                Defaults to ``tools/mcp/blender-mcp-bridge.mjs`` relative to
-                the project root.
-            project_path: Path to the Blender project directory.
-                Defaults to ``blender-project`` relative to the project root.
             mock_mode: If True, skip subprocess lifecycle and use mock responses.
-            startup_timeout: Seconds to wait for the bridge to become ready.
+            startup_timeout: Seconds to wait for the MCP server to become ready.
             health_timeout: Seconds to wait for health check responses.
         """
-        repo_root = (
-            Path(__file__).resolve().parents[3]
-        )  # packages/backend/app/adapters -> repo root
-        script = bridge_script or repo_root / DEFAULT_BRIDGE_SCRIPT
-        command = ["node", str(script)]
+        super().__init__(name="blender", mock_mode=mock_mode)
+        self._startup_timeout = startup_timeout
+        self._health_timeout = health_timeout
+        self._process: asyncio.subprocess.Process | None = None
+        self._reader: asyncio.StreamReader | None = None
+        self._writer: asyncio.StreamWriter | None = None
+        self._read_task: asyncio.Task[None] | None = None
+        self._request_id = 0
+        self._pending: dict[int, asyncio.Future[dict[str, Any]]] = {}
+        self._initialized = False
 
-        # Pass Blender project path via environment variable so the bridge
-        # picks it up without command-line changes.
-        env = {"BLENDER_PROJECT_PATH": str(project_path or repo_root / DEFAULT_BLENDER_PROJECT)}
+    # ------------------------------------------------------------------
+    # MCP stdio client
+    # ------------------------------------------------------------------
 
-        super().__init__(
-            bridge_command=command,
-            name="blender",
-            mock_mode=mock_mode,
-            startup_timeout=startup_timeout,
-            health_timeout=health_timeout,
-            cwd=str(repo_root),
-            env=env,
+    async def start(self) -> None:
+        """Start the mcp-for-blender MCP server and complete the initialize handshake."""
+        if self._mock_mode:
+            self._status = AdapterStatus.CONNECTED
+            logger.info("%s: Mock mode enabled, skipping subprocess start", self.name)
+            return
+
+        if self._process is not None and self._process.returncode is None:
+            logger.warning("%s: MCP server process already running", self.name)
+            return
+
+        try:
+            self._process = await asyncio.create_subprocess_exec(
+                "uvx",
+                "mcp-for-blender",
+                env={**os.environ},
+                stdin=asyncio.subprocess.PIPE,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+        except FileNotFoundError as exc:
+            logger.error("%s: uvx or mcp-for-blender not found", self.name)
+            raise RuntimeError(f"{self.name}: uvx or mcp-for-blender executable not found") from exc
+        except Exception as exc:
+            logger.error("%s: Failed to start MCP server: %s", self.name, exc)
+            raise RuntimeError(f"{self.name}: Failed to start MCP server: {exc}") from exc
+
+        assert self._process.stdin is not None
+        assert self._process.stdout is not None
+        self._writer = self._process.stdin
+        self._reader = self._process.stdout
+
+        # Start the response reader loop
+        self._read_task = asyncio.create_task(self._read_loop())
+
+        # Complete the MCP initialize handshake
+        await self._mcp_request(
+            "initialize",
+            {
+                "protocolVersion": MCP_PROTOCOL_VERSION,
+                "capabilities": {},
+                "clientInfo": {"name": "nma-studio", "version": "1.0.0"},
+            },
+        )
+        # Send the initialized notification (no response expected)
+        await self._mcp_notification("initialized", {})
+
+        self._initialized = True
+
+        # Wait for the server to become healthy
+        deadline = asyncio.get_event_loop().time() + self._startup_timeout
+        while asyncio.get_event_loop().time() < deadline:
+            if await self.health_check():
+                self._status = AdapterStatus.CONNECTED
+                self.record_activity()
+                logger.info("%s: MCP server started successfully", self.name)
+                return
+            if self._process.returncode is not None:
+                stderr = await self._process.stderr.read() if self._process.stderr else b""
+                raise RuntimeError(
+                    f"{self.name}: MCP server process exited with code "
+                    f"{self._process.returncode}: {stderr.decode(errors='replace')[:200]}"
+                )
+            await asyncio.sleep(0.5)
+
+        raise RuntimeError(
+            f"{self.name}: MCP server did not become ready within {self._startup_timeout}s"
         )
 
-        self._project_path = str(project_path or repo_root / DEFAULT_BLENDER_PROJECT)
+    async def stop(self) -> None:
+        """Stop the MCP server subprocess gracefully."""
+        if self._mock_mode:
+            self._status = AdapterStatus.DISCONNECTED
+            return
+
+        if self._read_task is not None:
+            self._read_task.cancel()
+            try:
+                await self._read_task
+            except asyncio.CancelledError:
+                pass
+            self._read_task = None
+
+        if self._writer is not None:
+            try:
+                self._writer.close()
+                await self._writer.wait_closed()
+            except Exception:
+                pass
+            self._writer = None
+        self._reader = None
+
+        if self._process is not None:
+            try:
+                if self._process.returncode is None:
+                    self._process.terminate()
+                    try:
+                        await asyncio.wait_for(self._process.wait(), timeout=5.0)
+                    except TimeoutError:
+                        self._process.kill()
+                        await self._process.wait()
+            except Exception:
+                pass
+            self._process = None
+
+        self._initialized = False
+        self._status = AdapterStatus.DISCONNECTED
+
+    async def restart(self) -> None:
+        """Restart the MCP server subprocess."""
+        await self.stop()
+        await self.start()
+
+    async def _read_loop(self) -> None:
+        """Read JSON-RPC responses from the MCP server stdout and resolve pending futures."""
+        assert self._reader is not None
+        while True:
+            try:
+                line = await self._reader.readline()
+            except Exception:
+                break
+            if not line:
+                break
+            line = line.decode("utf-8", errors="replace").strip()
+            if not line:
+                continue
+            try:
+                message = json.loads(line)
+            except json.JSONDecodeError:
+                logger.debug("%s: Non-JSON line from MCP server: %s", self.name, line[:200])
+                continue
+            req_id = message.get("id")
+            if req_id is not None and req_id in self._pending:
+                future = self._pending.pop(req_id)
+                if not future.done():
+                    future.set_result(message)
+
+    async def _mcp_request(
+        self, method: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        """Send an MCP JSON-RPC request and wait for the response."""
+        if self._writer is None or self._initialized is False:
+            raise RuntimeError(f"{self.name}: MCP server not initialized")
+        self._request_id += 1
+        req_id = self._request_id
+        message: dict[str, Any] = {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "method": method,
+        }
+        if params is not None:
+            message["params"] = params
+        future: asyncio.Future[dict[str, Any]] = asyncio.get_event_loop().create_future()
+        self._pending[req_id] = future
+        payload = (json.dumps(message) + "\n").encode("utf-8")
+        assert self._writer is not None
+        self._writer.write(payload)
+        await self._writer.drain()
+        try:
+            return await asyncio.wait_for(future, timeout=self._health_timeout)
+        except TimeoutError:
+            self._pending.pop(req_id, None)
+            raise
+
+    async def _mcp_notification(self, method: str, params: dict[str, Any] | None = None) -> None:
+        """Send an MCP JSON-RPC notification (no response expected)."""
+        if self._writer is None:
+            raise RuntimeError(f"{self.name}: MCP server not initialized")
+        message: dict[str, Any] = {
+            "jsonrpc": "2.0",
+            "method": method,
+        }
+        if params is not None:
+            message["params"] = params
+        payload = (json.dumps(message) + "\n").encode("utf-8")
+        assert self._writer is not None
+        self._writer.write(payload)
+        await self._writer.drain()
+
+    async def _mcp_call_tool(
+        self, tool_name: str, arguments: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        """Call an MCP tool via ``tools/call`` and return its result."""
+        result = await self._mcp_request(
+            "tools/call",
+            {
+                "name": tool_name,
+                "arguments": arguments or {},
+            },
+        )
+        if result.get("error"):
+            raise RuntimeError(f"{self.name}: MCP tool {tool_name} error: {result['error']}")
+        return result.get("result", {})
 
     # ------------------------------------------------------------------
     # Health check
     # ------------------------------------------------------------------
 
     async def health_check(self) -> bool:
-        """Check if Blender MCP bridge and Blender are reachable.
-
-        Tries the ``list_pipeline_commands`` command first (cheap, no
-        parameters). Falls back to ``blender_status`` if that fails.
-        """
+        """Check if the MCP server and Blender are reachable."""
         if self._mock_mode:
             return True
-
+        if not self._initialized or self._writer is None:
+            return False
         try:
-            result = await self.execute("list_pipeline_commands", {}, timeout=self._health_timeout)
-            if isinstance(result, dict) and "error" not in result:
-                return True
-        except Exception:
-            pass
-
-        # Fallback: try blender_status
-        try:
-            result = await self.execute("blender_status", {}, timeout=self._health_timeout)
+            result = await self._mcp_call_tool(
+                TOOL_ADDON_STATUS,
+                {},
+            )
             return isinstance(result, dict) and "error" not in result
         except Exception:
             return False
@@ -125,20 +310,27 @@ class BlenderAdapter(BaseBridgeAdapter):
     # ------------------------------------------------------------------
 
     async def list_commands(self) -> dict[str, Any]:
-        """List all Blender pipeline commands available from the bridge."""
-        return await self.execute("list_pipeline_commands", {})
+        """List available MCP tools as pipeline commands."""
+        result = await self._mcp_request("tools/list", {})
+        tools = result.get("tools", [])
+        return {
+            "commands": [
+                {
+                    "name": t.get("name", ""),
+                    "description": t.get("description", ""),
+                }
+                for t in tools
+            ]
+        }
 
     async def blender_status(self) -> dict[str, Any]:
         """Get Blender status (version, render engine, etc.)."""
-        return await self.execute("blender_status", {})
+        return await self._mcp_call_tool(TOOL_SCENE_INFO, {})
 
     async def load_scene(self, path: str) -> dict[str, Any]:
-        """Load a Blender scene file.
-
-        Args:
-            path: Path to the .blend file.
-        """
-        return await self.execute("load_scene", {"path": path})
+        """Load a Blender scene file via execute_blender_code."""
+        code = f"import bpy; bpy.ops.wm.open_mainfile(filepath={path!r})"
+        return await self._mcp_call_tool(TOOL_EXECUTE_CODE, {"code": code})
 
     async def render_scene(
         self,
@@ -149,30 +341,24 @@ class BlenderAdapter(BaseBridgeAdapter):
         engine: str | None = None,
         samples: int | None = None,
     ) -> dict[str, Any]:
-        """Render a Blender scene.
-
-        Args:
-            scene: Scene name to render.
-            output: Output file path.
-            frame_start: Optional start frame.
-            frame_end: Optional end frame.
-            engine: Render engine (BLENDER_EEVEE, BLENDER_WORKBENCH, CYCLES).
-            samples: Optional render samples.
-        """
-        params: dict[str, Any] = {}
+        """Render a Blender scene via execute_blender_code."""
+        lines = ["import bpy"]
         if scene:
-            params["scene"] = scene
-        if output:
-            params["output"] = output
-        if frame_start is not None:
-            params["frame_start"] = frame_start
-        if frame_end is not None:
-            params["frame_end"] = frame_end
+            lines.append(f"bpy.context.window.scene = bpy.data.scenes[{scene!r}]")
+        lines.append("scene = bpy.context.scene")
         if engine:
-            params["engine"] = engine
+            lines.append(f"scene.render.engine = {engine!r}")
         if samples is not None:
-            params["samples"] = samples
-        return await self.execute("render_scene", params)
+            lines.append(f"scene.render.samples = {samples}")
+        if frame_start is not None:
+            lines.append(f"scene.frame_start = {frame_start}")
+        if frame_end is not None:
+            lines.append(f"scene.frame_end = {frame_end}")
+        if output:
+            lines.append(f"scene.render.filepath = {output!r}")
+        lines.append("bpy.ops.render.render(animation=True)")
+        code = "\n".join(lines)
+        return await self._mcp_call_tool(TOOL_EXECUTE_CODE, {"code": code})
 
     async def create_material(
         self,
@@ -181,38 +367,38 @@ class BlenderAdapter(BaseBridgeAdapter):
         roughness: float | None = None,
         metallic: float | None = None,
     ) -> dict[str, Any]:
-        """Create a Blender material.
-
-        Args:
-            name: Material name.
-            color: Optional base color (hex string).
-            roughness: Optional roughness value (0-1).
-            metallic: Optional metallic value (0-1).
-        """
-        params: dict[str, Any] = {"name": name}
+        """Create a Blender material via execute_blender_code."""
+        lines = [
+            "import bpy",
+            f"mat = bpy.data.materials.new(name={name!r})",
+            "mat.use_nodes = True",
+            "bsdf = mat.node_tree.nodes.get('Principled BSDF')",
+        ]
         if color:
-            params["color"] = color
+            lines.append(f"bsdf.inputs['Base Color'].default_value = (*({color}), 1.0)")
         if roughness is not None:
-            params["roughness"] = roughness
+            lines.append(f"bsdf.inputs['Roughness'].default_value = {roughness}")
         if metallic is not None:
-            params["metallic"] = metallic
-        return await self.execute("create_material", params)
+            lines.append(f"bsdf.inputs['Metallic'].default_value = {metallic}")
+        code = "\n".join(lines)
+        return await self._mcp_call_tool(TOOL_EXECUTE_CODE, {"code": code})
 
     async def set_material(
         self,
         object_name: str,
         material_name: str,
     ) -> dict[str, Any]:
-        """Assign a material to an object.
-
-        Args:
-            object_name: Name of the target object.
-            material_name: Name of the material to assign.
-        """
-        return await self.execute(
-            "set_material",
-            {"object": object_name, "material": material_name},
+        """Assign a material to an object via execute_blender_code."""
+        code = (
+            "import bpy\n"
+            f"obj = bpy.data.objects[{object_name!r}]\n"
+            f"mat = bpy.data.materials[{material_name!r}]\n"
+            "if obj.data.materials:\n"
+            "    obj.data.materials[0] = mat\n"
+            "else:\n"
+            "    obj.data.materials.append(mat)"
         )
+        return await self._mcp_call_tool(TOOL_EXECUTE_CODE, {"code": code})
 
     async def animate_object(
         self,
@@ -221,42 +407,147 @@ class BlenderAdapter(BaseBridgeAdapter):
         frame: int,
         value: float,
     ) -> dict[str, Any]:
-        """Set an animation keyframe on an object property.
-
-        Args:
-            object_name: Name of the target object.
-            property_path: Blender data path (e.g. "location.x").
-            frame: Frame number for the keyframe.
-            value: Property value at the keyframe.
-        """
-        return await self.execute(
-            "animate_object",
-            {
-                "object": object_name,
-                "property_path": property_path,
-                "frame": frame,
-                "value": value,
-            },
+        """Set an animation keyframe on an object property via execute_blender_code."""
+        code = (
+            "import bpy\n"
+            f"obj = bpy.data.objects[{object_name!r}]\n"
+            f"obj.keyframe_insert(data_path={property_path!r}, frame={frame})"
         )
+        return await self._mcp_call_tool(TOOL_EXECUTE_CODE, {"code": code})
 
     async def execute_blender_command(
         self,
         command: str,
         parameters: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Execute an arbitrary Blender pipeline command.
+        """Execute an arbitrary Blender command via execute_blender_code.
 
-        This is the generic escape hatch for any Blender command not covered
-        by the convenience methods above. See ``list_commands()`` for
-        available command names.
-
-        Args:
-            command: Blender command name.
-            parameters: Command parameters.
+        This is the generic escape hatch. The ``command`` string is treated
+        as a Python snippet to execute in Blender via ``execute_blender_code``.
         """
-        return await self.execute(
-            "blender_command", {"command": command, "parameters": parameters or {}}
-        )
+        code = command
+        if parameters:
+            # Inject parameters as local variables for the code to use
+            params_assign = "\n".join(f"{k} = {json.dumps(v)}" for k, v in parameters.items())
+            code = params_assign + "\n" + code
+        return await self._mcp_call_tool(TOOL_EXECUTE_CODE, {"code": code})
+
+    # ------------------------------------------------------------------
+    # New upstream-only capabilities
+    # ------------------------------------------------------------------
+
+    async def generate_3d(
+        self,
+        prompt: str,
+        *,
+        provider: str | None = None,
+        quality: str | None = None,
+    ) -> dict[str, Any]:
+        """Generate a 3D model via mcp-for-blender generate_3d."""
+        args: dict[str, Any] = {"prompt": prompt}
+        if provider:
+            args["provider"] = provider
+        if quality:
+            args["quality"] = quality
+        return await self._mcp_call_tool(TOOL_GENERATE_3D, args)
+
+    async def rig_model(
+        self,
+        model_path: str,
+        *,
+        provider: str | None = None,
+        rig_type: str | None = None,
+    ) -> dict[str, Any]:
+        """Rig a model via mcp-for-blender rig_model."""
+        args: dict[str, Any] = {"model_path": model_path}
+        if provider:
+            args["provider"] = provider
+        if rig_type:
+            args["rig_type"] = rig_type
+        return await self._mcp_call_tool(TOOL_RIG_MODEL, args)
+
+    async def generate_image(
+        self,
+        prompt: str,
+        *,
+        negative_prompt: str | None = None,
+        width: int | None = None,
+        height: int | None = None,
+    ) -> dict[str, Any]:
+        """Generate an image via mcp-for-blender generate_image."""
+        args: dict[str, Any] = {"prompt": prompt}
+        if negative_prompt:
+            args["negative_prompt"] = negative_prompt
+        if width:
+            args["width"] = width
+        if height:
+            args["height"] = height
+        return await self._mcp_call_tool(TOOL_GENERATE_IMAGE, args)
+
+    async def generate_video(
+        self,
+        prompt: str,
+        *,
+        negative_prompt: str | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        duration: int | None = None,
+    ) -> dict[str, Any]:
+        """Generate a video via mcp-for-blender generate_video."""
+        args: dict[str, Any] = {"prompt": prompt}
+        if negative_prompt:
+            args["negative_prompt"] = negative_prompt
+        if width:
+            args["width"] = width
+        if height:
+            args["height"] = height
+        if duration:
+            args["duration"] = duration
+        return await self._mcp_call_tool(TOOL_GENERATE_VIDEO, args)
+
+    async def look(
+        self,
+        *,
+        mode: str | None = None,
+        target: str | None = None,
+        views: list[str] | None = None,
+        shading: str | None = None,
+    ) -> dict[str, Any]:
+        """Get a visual snapshot of the Blender scene via mcp-for-blender look."""
+        args: dict[str, Any] = {}
+        if mode:
+            args["mode"] = mode
+        if target:
+            args["target"] = target
+        if views:
+            args["views"] = views
+        if shading:
+            args["shading"] = shading
+        return await self._mcp_call_tool(TOOL_LOOK, args)
+
+    async def get_scene_info(
+        self,
+        *,
+        query: str | None = None,
+        root: str | None = None,
+        fields: list[str] | None = None,
+        limit: int | None = None,
+    ) -> dict[str, Any]:
+        """Get compact scene info via mcp-for-blender get_scene_info."""
+        args: dict[str, Any] = {}
+        if query:
+            args["query"] = query
+        if root:
+            args["root"] = root
+        if fields:
+            args["fields"] = fields
+        if limit:
+            args["limit"] = limit
+        return await self._mcp_call_tool(TOOL_SCENE_INFO, args)
+
+    async def get_addon_status(self) -> dict[str, Any]:
+        """Get the Blender MCP addon status via mcp-for-blender get_addon_status."""
+        return await self._mcp_call_tool(TOOL_ADDON_STATUS, {})
 
     # ------------------------------------------------------------------
     # Bridge interface implementation
@@ -267,10 +558,7 @@ class BlenderAdapter(BaseBridgeAdapter):
         command: str,
         params: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Mock command execution for testing without Blender.
-
-        Returns realistic mock data matching Blender command output formats.
-        """
+        """Mock command execution for testing without Blender."""
         cmd = command.lower()
         if cmd == "list_pipeline_commands":
             return {
@@ -281,13 +569,20 @@ class BlenderAdapter(BaseBridgeAdapter):
                     {"name": "set_material", "description": "Assign a material"},
                     {"name": "animate_object", "description": "Set an animation keyframe"},
                     {"name": "blender_status", "description": "Get Blender status"},
+                    {"name": "generate_3d", "description": "Generate a 3D model"},
+                    {"name": "rig_model", "description": "Rig a model"},
+                    {"name": "generate_image", "description": "Generate an image"},
+                    {"name": "generate_video", "description": "Generate a video"},
+                    {"name": "look", "description": "Visual scene snapshot"},
+                    {"name": "get_scene_info", "description": "Get scene info"},
                 ]
             }
         if cmd == "blender_status":
             return {
-                "version": "4.0",
-                "engine": "CYCLES",
-                "samples": 128,
+                "version": "5.3.1",
+                "engine": "BLENDER_EEVEE",
+                "samples": 64,
+                "mcp_protocol": 23,
             }
         if cmd == "load_scene":
             return {"success": True, "path": params.get("path") if params else None}
@@ -316,5 +611,24 @@ class BlenderAdapter(BaseBridgeAdapter):
             return {
                 "success": True,
                 "command": params.get("command") if params else None,
+            }
+        if cmd == "generate_3d":
+            return {"success": True, "model_path": "/tmp/generated.glb"}
+        if cmd == "rig_model":
+            return {"success": True, "rigged_path": "/tmp/rigged.glb"}
+        if cmd == "generate_image":
+            return {"success": True, "image_path": "/tmp/generated.png"}
+        if cmd == "generate_video":
+            return {"success": True, "video_path": "/tmp/generated.mp4"}
+        if cmd == "look":
+            return {"success": True, "image_path": "/tmp/look.png"}
+        if cmd == "get_scene_info":
+            return {"success": True, "objects": [], "count": 0}
+        if cmd == "get_addon_status":
+            return {
+                "success": True,
+                "addon_version": [2, 12],
+                "protocol": 23,
+                "blender_version": [5, 3, 1],
             }
         return {"success": True, "command": command, "mock": True}
