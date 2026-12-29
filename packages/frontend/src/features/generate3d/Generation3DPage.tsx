@@ -194,10 +194,10 @@ export function Generation3DPage() {
                     <div className="mt-3 bg-gray-900/50 rounded-lg border border-gray-700 p-2">
                       <div className="flex items-center justify-between text-xs text-gray-300 mb-1">
                         <span>VRAM</span>
-                          <span>
-                            {vram.memory_used_mb.toFixed(0)}MB /{" "}
-                            {vram.memory_total_mb.toFixed(0)}MB
-                          </span>
+                        <span>
+                          {vram.memory_used_mb.toFixed(0)}MB /{" "}
+                          {vram.memory_total_mb.toFixed(0)}MB
+                        </span>
                       </div>
                       <div className="w-full bg-gray-700 rounded-full h-2 overflow-hidden">
                         <div

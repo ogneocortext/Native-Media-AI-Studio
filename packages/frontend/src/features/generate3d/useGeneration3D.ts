@@ -355,6 +355,10 @@ export function useGeneration3D(navigate: ReturnType<typeof useNavigate>): UseGe
         }
         setRefFile(file);
         setRefPreviewUrl(URL.createObjectURL(file));
+      }).catch(() => {
+        if (seq === sniffSeq.current) {
+          setRefError("Failed to read image file.");
+        }
       });
     },
     [refPreviewUrl],
@@ -581,7 +585,7 @@ export function useGeneration3D(navigate: ReturnType<typeof useNavigate>): UseGe
     MODEL_ESTIMATE_SEC[model] ??
     Math.round(
       (steps <= 10 ? 90 : steps <= 15 ? 150 : steps <= 20 ? 210 : 300) *
-        (MODEL_SPEED_FACTOR[model] ?? 1),
+        (MODEL_SPEED_FACTOR[model]),
     );
 
   const resultModelPath = (result as { model_path?: string } | null)?.model_path;

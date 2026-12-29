@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState, Component, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, Component, type ReactNode } from "react";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { OrbitControls, Environment } from "@react-three/drei";
 import * as THREE from "three";
@@ -33,10 +33,11 @@ function ModelView({ url, onLoading }: { url: string; onLoading?: (v: boolean) =
   // GLBs from the backend carry KTX2/Basis-compressed textures
   // (KHR_texture_basisu). useGLTF's bare GLTFLoader can't decode them, so
   // we load through a shared loader that has a KTX2Loader attached
-  // (transcoder at /basis/, see utils/gltfLoader.ts). getGLTFLoader caches
+  // (transcoder at /basis/, see utils/gltfLoader). getGLTFLoader caches
   // per renderer, so useLoader's [loader, url] cache key stays stable.
   const gl = useThree((s) => s.gl);
-  const { scene } = useLoader(getGLTFLoader(gl), url);
+  const loader = useMemo(() => getGLTFLoader(gl), [gl]);
+  const { scene } = useLoader(loader, url);
   const outerGroupRef = useRef<THREE.Group>(null);
   const [cloned, setCloned] = useState<THREE.Object3D | null>(null);
   const [ready, setReady] = useState(false);
