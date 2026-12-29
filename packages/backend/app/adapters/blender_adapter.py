@@ -42,6 +42,27 @@ TOOL_IMPORT_ASSET = "import_asset"
 TOOL_GET_GUIDE = "get_guide"
 TOOL_ADDON_STATUS = "get_addon_status"
 
+# Studio boundary (owner ruling, 2026-12-29): a cloud generation
+# endpoint may be present in the Studio only when the provider API
+# has a recurring free tier; one-time signup credits do not count.
+# Audited 2026-12-29 against that line: none of the mcp-for-blender
+# cloud generation routes qualify. The Tripo API price list is
+# pay-as-you-go (the free plan's monthly credits are a Studio/MCP
+# allowance, and free output is public and non-commercial); Meshy
+# and Hyper3D Rodin both gate API access behind paid plans; the
+# Gemini image API lists no free tier for image output; the
+# MiniMax video API is prepaid per second; Tencent Hunyuan shows
+# no recurring free API tier; and the upstream Premium route is
+# itself a paid credit product. The four cloud passthrough methods
+# below therefore refuse instead of calling out. Local generation
+# lives in the ComfyUI adapter. Re-enable a route only with fresh
+# evidence that its API gained a recurring free tier.
+_CLOUD_GENERATION_DISABLED = (
+    "cloud generation is disabled in the Studio: {capability} has no "
+    "recurring free-tier API access (owner boundary ruling, 2026-12-29). "
+    "Use the local ComfyUI generation routes instead."
+)
+
 
 class BlenderAdapter(AdapterBase):
     """
@@ -444,6 +465,17 @@ class BlenderAdapter(AdapterBase):
     # New upstream-only capabilities
     # ------------------------------------------------------------------
 
+    def _reject_cloud_generation(self, capability: str) -> None:
+        """Refuse a cloud generation call under the Studio boundary.
+
+        See the _CLOUD_GENERATION_DISABLED note at module level for the
+        audit behind this gate (owner ruling, 2026-12-29).
+        """
+        raise RuntimeError(
+            f"{self.name}: "
+            + _CLOUD_GENERATION_DISABLED.format(capability=capability)
+        )
+
     async def generate_3d(
         self,
         prompt: str,
@@ -468,6 +500,9 @@ class BlenderAdapter(AdapterBase):
         Returns:
             Result dictionary from Blender, including the generated model path.
         """
+        self._reject_cloud_generation(
+            "mcp-for-blender generate_3d (Tripo/Hunyuan3D/Hyper3D Rodin/Meshy)"
+        )
         args: dict[str, Any] = {"prompt": prompt}
         if provider:
             args["provider"] = provider
@@ -496,6 +531,9 @@ class BlenderAdapter(AdapterBase):
         Returns:
             Result dictionary from Blender, including the rigged model path.
         """
+        self._reject_cloud_generation(
+            "mcp-for-blender rig_model (Tripo/Meshy rigging services)"
+        )
         args: dict[str, Any] = {"model_path": model_path}
         if provider:
             args["provider"] = provider
@@ -526,6 +564,9 @@ class BlenderAdapter(AdapterBase):
         Returns:
             Result dictionary from Blender, including the image path.
         """
+        self._reject_cloud_generation(
+            "mcp-for-blender generate_image (Nano Banana via the Gemini API)"
+        )
         args: dict[str, Any] = {"prompt": prompt}
         if negative_prompt:
             args["negative_prompt"] = negative_prompt
@@ -560,6 +601,9 @@ class BlenderAdapter(AdapterBase):
         Returns:
             Result dictionary from Blender, including the video path.
         """
+        self._reject_cloud_generation(
+            "mcp-for-blender generate_video (MiniMax H3 via the MiniMax API)"
+        )
         args: dict[str, Any] = {"prompt": prompt}
         if negative_prompt:
             args["negative_prompt"] = negative_prompt
@@ -635,10 +679,6 @@ class BlenderAdapter(AdapterBase):
                     {"name": "set_material", "description": "Assign a material"},
                     {"name": "animate_object", "description": "Set an animation keyframe"},
                     {"name": "blender_status", "description": "Get Blender status"},
-                    {"name": "generate_3d", "description": "Generate a 3D model"},
-                    {"name": "rig_model", "description": "Rig a model"},
-                    {"name": "generate_image", "description": "Generate an image"},
-                    {"name": "generate_video", "description": "Generate a video"},
                     {"name": "look", "description": "Visual scene snapshot"},
                     {"name": "get_scene_info", "description": "Get scene info"},
                 ]
@@ -678,14 +718,11 @@ class BlenderAdapter(AdapterBase):
                 "success": True,
                 "command": params.get("command") if params else None,
             }
-        if cmd == "generate_3d":
-            return {"success": True, "model_path": "/tmp/generated.glb"}
-        if cmd == "rig_model":
-            return {"success": True, "rigged_path": "/tmp/rigged.glb"}
-        if cmd == "generate_image":
-            return {"success": True, "image_path": "/tmp/generated.png"}
-        if cmd == "generate_video":
-            return {"success": True, "video_path": "/tmp/generated.mp4"}
+        if cmd in ("generate_3d", "rig_model", "generate_image", "generate_video"):
+            return {
+                "success": False,
+                "error": _CLOUD_GENERATION_DISABLED.format(capability=cmd),
+            }
         if cmd == "look":
             return {"success": True, "image_path": "/tmp/look.png"}
         if cmd == "get_scene_info":
