@@ -233,7 +233,10 @@ class BlenderAdapter(AdapterBase):
         self, method: str, params: dict[str, Any] | None = None
     ) -> dict[str, Any]:
         """Send an MCP JSON-RPC request and wait for the response."""
-        if self._writer is None or self._initialized is False:
+        if self._writer is None or (self._initialized is False and method != "initialize"):
+            # "initialize" is the handshake itself: start() sends it while
+            # _initialized is still False and only sets the flag after the
+            # handshake completes, so it must be allowed through.
             raise RuntimeError(f"{self.name}: MCP server not initialized")
         self._request_id += 1
         req_id = self._request_id
