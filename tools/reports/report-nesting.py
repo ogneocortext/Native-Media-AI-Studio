@@ -31,7 +31,9 @@ from __future__ import annotations
 
 import argparse
 import ast
+import fnmatch
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -45,6 +47,26 @@ NESTING_NODES = (
     ast.AsyncWith,
     ast.Match,
 )
+
+
+class Pattern:
+    """A compiled glob pattern for matching file paths."""
+
+    def __init__(self, root: Path, glob_pattern: str):
+        self.root = root.resolve()
+        self.pattern = glob_pattern
+        # Compile the glob into a regex, anchored to the root
+        regex = fnmatch.translate(glob_pattern)
+        self._regex = re.compile(regex)
+
+    def match(self, path: Path) -> bool:
+        """Return True if `path` matches this glob pattern."""
+        abs_path = path.resolve()
+        try:
+            rel = abs_path.relative_to(self.root)
+        except ValueError:
+            return False
+        return bool(self._regex.match(str(rel)))
 
 
 def measure(fn: ast.AST) -> tuple[int, int]:
@@ -101,8 +123,16 @@ def find_bare_excepts(fn: ast.AST) -> list[int]:
 
 
 def _except_handles_error(handler: ast.ExceptHandler) -> bool:
-    """True if the except handler re-raises, logs, or otherwise handles the error."""
+    """True if the except handler re-raises, logs, or otherwise handles the error.
+
+    Stops at nested function/class boundaries so logging inside a nested
+    function doesn't cause a false positive for the outer handler.
+    """
     for child in ast.walk(handler):
+        # Don't descend into nested function/class definitions - logging
+        # inside a nested function doesn't mean this handler handles errors.
+        if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            continue
         # Re-raise: bare `raise` or `raise exc`
         if isinstance(child, ast.Raise):
             return True
@@ -123,13 +153,26 @@ def _except_handles_error(handler: ast.ExceptHandler) -> bool:
 
 
 def find_try_in_loop(fn: ast.AST) -> list[int]:
+    """Find try statements inside loops, excluding nested functions/classes.
+
+    A try inside a nested function inside a loop is not directly in the loop
+    body, so nested function/class boundaries stop the traversal.
+    """
     out: list[int] = []
-    for node in ast.walk(fn):
-        if isinstance(node, (ast.For, ast.AsyncFor, ast.While)):
-            for inner in ast.walk(node):
-                if isinstance(inner, ast.Try) and inner is not node:
-                    out.append(inner.lineno)
-                    break
+
+    def walk(node: ast.AST) -> None:
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, ast.Try) and child is not node:
+                out.append(child.lineno)
+            elif isinstance(child, (ast.For, ast.AsyncFor, ast.While)):
+                walk(child)
+            elif isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                # Don't descend into nested function/class definitions
+                continue
+            else:
+                walk(child)
+
+    walk(fn)
     return out
 
 
@@ -198,6 +241,19 @@ def main() -> int:
     ap.add_argument("root", nargs="?", default="packages/backend/app")
     ap.add_argument("--min-depth", type=int, default=4)
     ap.add_argument("--top", type=int, default=25)
+    ap.add_argument(
+        "--exclude",
+        action="append",
+        default=[],
+        help="Glob pattern to exclude (repeatable, e.g. --exclude '**/test_*.py')",
+    )
+    ap.add_argument(
+        "--format",
+        type=str,
+        default="text",
+        choices=["text", "json"],
+        help="Output format (text or json)",
+    )
     ap.add_argument("--baseline", type=Path, help="fail if nesting got worse than this")
     ap.add_argument("--write-baseline", type=Path, help="write the baseline and exit")
     args = ap.parse_args()
@@ -207,7 +263,21 @@ def main() -> int:
         print(f"not a directory: {root}")
         return 1
 
+    # Compile exclude patterns
+    root_path = Path(args.root)
+    exclude_globs = [Pattern(root_path, p) for p in args.exclude] if args.exclude else []
+
+    def excluded(path: Path) -> bool:
+        for pat in exclude_globs:
+            if pat.match(path):
+                return True
+        return False
+
     rows, flagged, unparsed = collect(root)
+    # Filter out excluded paths
+    rows = [r for r in rows if not excluded(Path(r[4]))]
+    flagged = [f for f in flagged if not excluded(Path(f[0]))]
+
     rows.sort(key=lambda r: (-r[0], -r[1]))
 
     if unparsed and (args.baseline or args.write_baseline):
@@ -256,6 +326,39 @@ def main() -> int:
         return 0
 
     over = [r for r in rows if r[0] >= args.min_depth]
+
+    if args.format == "json":
+        import json as _json
+        result = {
+            "root": str(root),
+            "min_depth": args.min_depth,
+            "function_count": len(rows),
+            "functions_over_depth": len(over),
+            "flagged_count": len(flagged),
+            "functions": [
+                {
+                    "depth": depth,
+                    "deep_returns": nret,
+                    "function": name,
+                    "file": path,
+                    "line": ln,
+                    "deepest_line": dline,
+                }
+                for depth, nret, ln, name, path, dline in over[: args.top]
+            ],
+            "flagged": [
+                {
+                    "file": fname,
+                    "function": fnname,
+                    "line": line,
+                    "reason": why,
+                }
+                for fname, fnname, line, why in flagged[: args.top]
+            ],
+        }
+        print(_json.dumps(result, indent=2))
+        return 0
+
     print(f"root: {root}")
     print(f"functions with nesting depth >= {args.min_depth}: {len(over)}")
     print()
