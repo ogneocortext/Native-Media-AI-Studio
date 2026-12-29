@@ -448,7 +448,23 @@ class BlenderAdapter(AdapterBase):
         provider: str | None = None,
         quality: str | None = None,
     ) -> dict[str, Any]:
-        """Generate a 3D model via mcp-for-blender generate_3d."""
+        """Generate a 3D model via mcp-for-blender generate_3d.
+
+        This is a mcp-for-blender cloud tool (Tripo/Hunyuan3D/Hyper3D Rodin/Meshy
+        via mcp-for-blender's provider network). For local 3D generation using
+        ComfyUI custom nodes (Stable Fast 3D, Point-E, Shap-E, TripoSR) that run
+        on this machine's GPU, use the ComfyUIAdapter's
+        ``generate_3d_stable_fast_3d``/``generate_3d_point_e``/
+        ``generate_3d_shap_e``/``generate_3d_triposr`` methods instead.
+
+        Args:
+            prompt: Text description of the model to generate.
+            provider: Optional generator provider (Tripo, Hunyuan3D, Hyper3D Rodin, Meshy).
+            quality: Optional quality setting ("standard" or "high").
+
+        Returns:
+            Result dictionary from Blender, including the generated model path.
+        """
         args: dict[str, Any] = {"prompt": prompt}
         if provider:
             args["provider"] = provider
@@ -463,7 +479,20 @@ class BlenderAdapter(AdapterBase):
         provider: str | None = None,
         rig_type: str | None = None,
     ) -> dict[str, Any]:
-        """Rig a model via mcp-for-blender rig_model."""
+        """Rig a model via mcp-for-blender rig_model.
+
+        This is a mcp-for-blender cloud tool (Tripo/Meshy rigging services).
+        For local rigging, generate the mesh locally via ComfyUI 3D nodes and
+        rig it in Blender via execute_blender_code.
+
+        Args:
+            model_path: Path to the model file to rig.
+            provider: Optional rigging provider (Tripo, Meshy, or Blender-side).
+            rig_type: Optional rig type (biped, quadruped, etc.).
+
+        Returns:
+            Result dictionary from Blender, including the rigged model path.
+        """
         args: dict[str, Any] = {"model_path": model_path}
         if provider:
             args["provider"] = provider
@@ -479,7 +508,21 @@ class BlenderAdapter(AdapterBase):
         width: int | None = None,
         height: int | None = None,
     ) -> dict[str, Any]:
-        """Generate an image via mcp-for-blender generate_image."""
+        """Generate an image via mcp-for-blender generate_image.
+
+        This is a mcp-for-blender cloud tool (Nano Banana via mcp-for-blender's
+        provider network). For local image generation, use the ComfyUIAdapter's
+        ``generate`` method instead.
+
+        Args:
+            prompt: Text description of the image to generate.
+            negative_prompt: Optional negative prompt.
+            width: Optional image width in pixels.
+            height: Optional image height in pixels.
+
+        Returns:
+            Result dictionary from Blender, including the image path.
+        """
         args: dict[str, Any] = {"prompt": prompt}
         if negative_prompt:
             args["negative_prompt"] = negative_prompt
@@ -498,7 +541,22 @@ class BlenderAdapter(AdapterBase):
         height: int | None = None,
         duration: int | None = None,
     ) -> dict[str, Any]:
-        """Generate a video via mcp-for-blender generate_video."""
+        """Generate a video via mcp-for-blender generate_video.
+
+        This is a mcp-for-blender cloud tool (MiniMax H3 Max via mcp-for-blender's
+        provider network). For local video generation, use the ComfyUIAdapter's
+        ``generate`` method (LTX, Wan, AnimateDiff) instead.
+
+        Args:
+            prompt: Text description of the video to generate.
+            negative_prompt: Optional negative prompt.
+            width: Optional video width in pixels.
+            height: Optional video height in pixels.
+            duration: Optional video duration in seconds.
+
+        Returns:
+            Result dictionary from Blender, including the video path.
+        """
         args: dict[str, Any] = {"prompt": prompt}
         if negative_prompt:
             args["negative_prompt"] = negative_prompt

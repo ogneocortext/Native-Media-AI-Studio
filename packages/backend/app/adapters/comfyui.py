@@ -17,6 +17,7 @@ import aiohttp
 from ..core import comfyui_client as _cu
 from ..core.model_tiers import classify_model_variant, is_wan_8gb_model
 from .base import AdapterStatus, BaseAdapter
+from .comfyui_3d_workflows import ComfyUI3DWorkflowMixin
 from .comfyui_image_workflows import ComfyUIImageWorkflowMixin
 from .comfyui_ltx_workflows import ComfyUILtxWorkflowMixin
 from .comfyui_models import (  # re-exported for compatibility (see __all__)
@@ -87,6 +88,7 @@ class ComfyUIAdapter(
     ComfyUIVideoWorkflowMixin,
     ComfyUIWanWorkflowMixin,
     ComfyUILtxWorkflowMixin,
+    ComfyUI3DWorkflowMixin,
     BaseAdapter,
 ):
     """
@@ -94,6 +96,9 @@ class ComfyUIAdapter(
 
     Supports:
     - Text-to-image generation via ComfyUI workflow
+    - Image-to-video and text-to-video via ComfyUI workflow
+    - Local 3D generation via ComfyUI custom nodes (Stable Fast 3D, Point-E,
+      Shap-E, TripoSR) — all models run locally, no cloud API calls
     - Queue-based prompt execution
     - Image retrieval from ComfyUI history
     """
@@ -699,6 +704,135 @@ class ComfyUIAdapter(
                                 "info": "Generation completed",
                             }
         return {"status": "pending"}
+
+    # ------------------------------------------------------------------
+    # Local 3D generation (ComfyUI custom nodes, all models run locally)
+    # ------------------------------------------------------------------
+
+    async def generate_3d_stable_fast_3d(
+        self,
+        image_path: str,
+        *,
+        model_name: str = "stable-fast-3d",
+        resolution: int = 512,
+        mesh_format: str = "glb",
+        filename_prefix: str = "3d/stable_fast_3d",
+    ) -> str:
+        """Generate a 3D mesh from an image using Stable Fast 3D (local).
+
+        Args:
+            image_path: Path to the input image (relative to ComfyUI input dir).
+            model_name: SF3D model checkpoint name under checkpoints/.
+            resolution: Output mesh resolution.
+            mesh_format: Output format ("glb" or "obj").
+            filename_prefix: Output filename prefix.
+
+        Returns:
+            ComfyUI prompt ID.
+        """
+        workflow = self.build_stable_fast_3d_workflow(
+            image_path,
+            model_name=model_name,
+            resolution=resolution,
+            mesh_format=mesh_format,
+            filename_prefix=filename_prefix,
+        )
+        return await self._submit_prompt(workflow)
+
+    async def generate_3d_point_e(
+        self,
+        prompt: str,
+        *,
+        seed: int = 0,
+        guidance_scale: float = 3.0,
+        num_inference_steps: int = 64,
+        smoothing: bool = True,
+        filename_prefix: str = "3d/point_e",
+    ) -> str:
+        """Generate a 3D mesh from text using Point-E (local).
+
+        Args:
+            prompt: Text description of the 3D model.
+            seed: Random seed.
+            guidance_scale: Classifier-free guidance scale.
+            num_inference_steps: Diffusion steps.
+            smoothing: Apply marching cubes smoothing.
+            filename_prefix: Output filename prefix.
+
+        Returns:
+            ComfyUI prompt ID.
+        """
+        workflow = self.build_point_e_workflow(
+            prompt,
+            seed=seed,
+            guidance_scale=guidance_scale,
+            num_inference_steps=num_inference_steps,
+            smoothing=smoothing,
+            filename_prefix=filename_prefix,
+        )
+        return await self._submit_prompt(workflow)
+
+    async def generate_3d_shap_e(
+        self,
+        prompt: str,
+        *,
+        seed: int = 0,
+        guidance_scale: float = 15.0,
+        num_inference_steps: int = 64,
+        resolution: int = 256,
+        threshold: float = 0.0,
+        filename_prefix: str = "3d/shap_e",
+    ) -> str:
+        """Generate a 3D mesh from text using Shap-E (local).
+
+        Args:
+            prompt: Text description of the 3D model.
+            seed: Random seed.
+            guidance_scale: Classifier-free guidance scale.
+            num_inference_steps: Diffusion steps.
+            resolution: Mesh extraction resolution.
+            threshold: Marching cubes threshold.
+            filename_prefix: Output filename prefix.
+
+        Returns:
+            ComfyUI prompt ID.
+        """
+        workflow = self.build_shap_e_workflow(
+            prompt,
+            seed=seed,
+            guidance_scale=guidance_scale,
+            num_inference_steps=num_inference_steps,
+            resolution=resolution,
+            threshold=threshold,
+            filename_prefix=filename_prefix,
+        )
+        return await self._submit_prompt(workflow)
+
+    async def generate_3d_triposr(
+        self,
+        image_path: str,
+        *,
+        filename_prefix: str = "3d/triposr",
+    ) -> str:
+        """Generate a 3D mesh from an image using TripoSR (local).
+
+        Args:
+            image_path: Path to the input image (relative to ComfyUI input dir).
+            filename_prefix: Output filename prefix.
+
+        Returns:
+            ComfyUI prompt ID.
+
+        Note: TripoSR node class names vary by ComfyUI-Flowty-TripoSR pack
+        version. The workflow builder uses typical names (TSRLoader, TSRGenerate,
+        ExportMeshGLB); if the pack exposes different class types, the workflow
+        will be rejected by ComfyUI and should be adjusted.
+        """
+        workflow = self.build_triposr_workflow(
+            image_path,
+            filename_prefix=filename_prefix,
+        )
+        return await self._submit_prompt(workflow)
 
     async def _get_history(self, prompt_id: str) -> dict[str, Any]:
         """Get ComfyUI history for a prompt (shared client helper)."""
