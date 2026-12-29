@@ -40,8 +40,6 @@ Examples:
 from __future__ import annotations
 
 import json
-import os
-import subprocess
 import sys
 from pathlib import Path
 
@@ -534,7 +532,7 @@ def json_output() -> None:
 
 
 def open_file(name: str) -> None:
-    """Open a file in the default editor/editor."""
+    """Display the contents of a file or directory listing for an agent to read."""
     # Try to find the file across all domains
     found_paths: list[Path] = []
 
@@ -569,23 +567,59 @@ def open_file(name: str) -> None:
             if candidate.exists():
                 found_paths.append(candidate)
 
+    # Search within feature directories for matching filename
+    if not found_paths:
+        features_dir = ROOT / "packages/frontend/src/features"
+        if features_dir.exists():
+            for subdir in features_dir.iterdir():
+                if subdir.is_dir():
+                    name_stem = Path(name).stem
+                    for ext in [".tsx", ".ts", ".py"]:
+                        candidate = subdir / f"{name_stem}{ext}"
+                        if candidate.exists():
+                            found_paths.append(candidate)
+                        # Also try case-insensitive match
+                        for existing in subdir.iterdir():
+                            if existing.name.lower() == f"{name_stem.lower()}{ext}":
+                                found_paths.append(existing)
+
     if not found_paths:
         print(f"Could not find '{name}' in any domain")
         return
 
-    # Open the first match (or the first existing one)
+    # Display the first existing match
     for path in found_paths:
         if path.exists():
-            try:
-                if os.name == "nt":
-                    os.startfile(str(path))
-                else:
-                    subprocess.run(["open", str(path)], check=False)
-                print(f"Opened: {path}")
-                return
-            except Exception as exc:
-                print(f"Could not open {path}: {exc}")
-                return
+            print(f"## {path}")
+            print(f"  Path: {path}")
+            print(f"  Exists: {path.exists()}")
+            print()
+
+            if path.is_dir():
+                children = sorted(
+                    [p for p in path.iterdir() if not p.name.startswith("__")]
+                )
+                print(f"  Contents ({len(children)}):")
+                for child in children[:50]:
+                    size = ""
+                    if child.is_file():
+                        try:
+                            size = f" ({child.stat().st_size:,} bytes)"
+                        except OSError:
+                            size = ""
+                    print(f"    - {child.name}{size}")
+                if len(children) > 50:
+                    print(f"    ... and {len(children) - 50} more")
+            elif path.is_file():
+                try:
+                    content = path.read_text(encoding="utf-8", errors="replace")
+                    print(f"  Size: {path.stat().st_size:,} bytes")
+                    print("  Content:")
+                    print()
+                    print(content)
+                except Exception as exc:
+                    print(f"  Could not read {path}: {exc}")
+            return
 
     print(f"No existing file found for '{name}'")
 
