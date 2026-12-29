@@ -51,6 +51,8 @@ Generated exports (the knowledge-library EPUB in `exports/`, registry JSONs, `co
 - `knowledge-library/technical/playwright-e2e-2026.md` — the Playwright E2E suite: layout, helper vocabulary, and current Playwright practices
 - `architecture/decision-log.md` — decisions and open questions (start at the
   Quick index at the top; it is one line per decision)
+- `architecture/system-map.md` — Mermaid system communication map: systems,
+  protocols, ports, MCP bridges, and key data-flow paths
 - `architecture/visualizer.md` — visualizer module map and refactor rules (D14)
 - `architecture/browser-support.md` — the single-engine target: modern Chromium (D44)
 - `setup/SYSTEM_REQUIREMENTS.md` — Hardware and software requirements
