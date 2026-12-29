@@ -329,6 +329,7 @@ def main() -> int:
 
     if args.format == "json":
         import json as _json
+
         result = {
             "root": str(root),
             "min_depth": args.min_depth,
