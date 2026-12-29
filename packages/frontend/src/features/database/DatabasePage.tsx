@@ -31,6 +31,7 @@ import {
   type DatabaseTableDetail,
 } from "../../services/api/database";
 import {
+  AlertTriangle,
   Check,
   ChevronDown,
   ChevronRight,
@@ -98,6 +99,7 @@ export function DatabasePage() {
   const [detail, setDetail] = useState<DatabaseTableDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const pendingTable = useRef<string | null>(null);
+  const [confirmDestructive, setConfirmDestructive] = useState<DatabaseMaintenanceAction | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -153,12 +155,20 @@ export function DatabasePage() {
     }
   };
 
+  const isDestructiveAction = (action: DatabaseMaintenanceAction) =>
+    action === "vacuum" || action.startsWith("prune-");
+
   const runMaintenance = async (action: DatabaseMaintenanceAction) => {
+    if (isDestructiveAction(action) && confirmDestructive !== action) {
+      setConfirmDestructive(action);
+      return;
+    }
     setRunning(action);
     try {
       const keepDays = DEFAULT_KEEP_DAYS[action];
       const result = await runDatabaseMaintenance(action, keepDays ? { keepDays } : {});
       setLastRun(result);
+      setConfirmDestructive(null);
       const label = ACTION_LABELS[action];
       showToast(
         result.freed_bytes > 0
@@ -167,7 +177,7 @@ export function DatabasePage() {
         "success",
       );
       // VACUUM and the pruners change the numbers on screen.
-      await load();
+      await loadWithCounts();
     } catch (e) {
       showToast(e instanceof Error ? e.message : `${ACTION_LABELS[action]} failed`, "error");
     } finally {
@@ -219,10 +229,20 @@ export function DatabasePage() {
   }
 
   const pruned = lastRun
-    ? (maintenanceDetailNumber(lastRun.detail, "deleted") ??
-      maintenanceDetailNumber(lastRun.detail, "deleted_rows") ??
-      maintenanceDetailNumber(lastRun.detail, "pruned"))
+    ? [
+        maintenanceDetailNumber(lastRun.detail, "deleted"),
+        maintenanceDetailNumber(lastRun.detail, "deleted_rows"),
+        maintenanceDetailNumber(lastRun.detail, "pruned"),
+        maintenanceDetailNumber(lastRun.detail, "vacuumed"),
+      ].find((v) => v !== null) ?? null
     : null;
+
+  const handleConfirmDestructive = () => {
+    const action = confirmDestructive;
+    if (!action) return;
+    setConfirmDestructive(null);
+    void runMaintenance(action);
+  };
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -407,6 +427,8 @@ export function DatabasePage() {
                   className={`btn btn-sm ${action === "vacuum" ? "btn-primary" : "btn-secondary"}`}
                   onClick={() => void runMaintenance(action)}
                   disabled={running !== null}
+                  aria-label={ACTION_LABELS[action]}
+                  aria-disabled={running !== null}
                   title={
                     keepDays
                       ? `${ACTION_HINTS[action]} (keeps ${keepDays} days)`
@@ -423,8 +445,7 @@ export function DatabasePage() {
             <div className="text-xs text-muted">
               Last run:{" "}
               <span className="text-white">
-                {(ACTION_LABELS as Record<string, string | undefined>)[lastRun.action] ??
-                  lastRun.action}
+                {ACTION_LABELS[lastRun.action as DatabaseMaintenanceAction]}
               </span>{" "}
               in {lastRun.duration_ms} ms
               {lastRun.freed_bytes > 0 && <> · freed {formatBytes(lastRun.freed_bytes)}</>}
@@ -440,6 +461,32 @@ export function DatabasePage() {
           )}
         </div>
       </Card>
+
+      {confirmDestructive && (
+        <Card title="Confirm destructive action" icon={<AlertTriangle size={18} />}>
+          <div className="space-y-3">
+            <p className="text-sm text-red-300">
+              {confirmDestructive === "vacuum"
+                ? "VACUUM rewrites the entire database file. This can take several minutes and locks the database while running."
+                : `Pruning will permanently delete rows outside the retention window (${DEFAULT_KEEP_DAYS[confirmDestructive]} days).`}
+            </p>
+            <div className="flex gap-2">
+              <button
+                onClick={handleConfirmDestructive}
+                className="btn btn-destructive btn-sm"
+              >
+                Yes, proceed
+              </button>
+              <button
+                onClick={() => setConfirmDestructive(null)}
+                className="btn btn-secondary btn-sm"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </Card>
+      )}
 
       <Card title="Tables" icon={<Table2 size={18} />}>
         {overview ? (
