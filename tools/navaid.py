@@ -12,18 +12,36 @@ Usage:
     python tools/navaid.py services                  # List all backend services
     python tools/navaid.py docs                      # List documentation directories
     python tools/navaid.py tools                     # List tooling directories
+    python tools/navaid.py all                       # List everything across all domains
     python tools/navaid.py feature <name>            # Deep-dive into a frontend feature
     python tools/navaid.py api <name>                # Deep-dive into a backend API route
     python tools/navaid.py service <name>            # Deep-dive into a backend service
     python tools/navaid.py doc <name>                # Deep-dive into a docs directory
+    python tools/navaid.py tool <name>               # Deep-dive into a tooling directory
     python tools/navaid.py find <keyword>            # Search across frontend/backend/docs
+    python tools/navaid.py find <keyword> --category api  # Filter search by category
     python tools/navaid.py related <name>            # Show related frontend/backend pairs
+    python tools/navaid.py open <name>               # Open a file in the default editor
     python tools/navaid.py --json                    # JSON output for programmatic use
+    python tools/navaid.py --raw                     # Just paths, no descriptions
+    python tools/navaid.py --help                    # Show this help
+
+Short aliases:
+    f  = features,  a = api,  s = services,  d = docs,  t = tools
+
+Examples:
+    python tools/navaid.py feature generate3d
+    python tools/navaid.py api comfyui
+    python tools/navaid.py find audio --category api
+    python tools/navaid.py open generate3d
+    python tools/navaid.py --json | jq '.frontend_features["generate3d"]'
 """
 
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -343,6 +361,22 @@ RELATED_PAIRS: dict[str, str] = {
     "threestudio": "packages/backend/app/api/threestudio.py + packages/backend/app/services/gen3d/",
 }
 
+DOMAIN_MAP: dict[str, tuple[dict[str, str], Path]] = {
+    "features": (FRONTEND_FEATURES, ROOT / "packages/frontend/src/features"),
+    "api": (BACKEND_API, ROOT / "packages/backend/app/api"),
+    "services": (BACKEND_SERVICES, ROOT / "packages/backend/app/services"),
+    "docs": (DOCS_DIRS, ROOT / "docs"),
+    "tools": (TOOLS_DIRS, ROOT / "tools"),
+}
+
+SHORT_ALIASES: dict[str, str] = {
+    "f": "features",
+    "a": "api",
+    "s": "services",
+    "d": "docs",
+    "t": "tools",
+}
+
 
 def header() -> None:
     print("=" * 70)
@@ -359,18 +393,27 @@ def header() -> None:
     print("  tools/      — Tooling and scripts")
     print()
     print("Usage: navaid.py <domain> [sub-name]")
-    print("       navaid.py find <keyword>")
+    print("       navaid.py find <keyword> [--category <domain>]")
     print("       navaid.py related <name>")
+    print("       navaid.py open <name>")
+    print("       navaid.py --json [--raw]")
+    print()
+    print("Short aliases: f=features, a=api, s=services, d=docs, t=tools")
 
 
-def list_domain(title: str, items: dict[str, str]) -> None:
+def list_domain(title: str, items: dict[str, str], *, raw: bool = False) -> None:
     print(f"## {title}")
     for name, desc in sorted(items.items()):
-        print(f"  {name:<40} {desc}")
+        if raw:
+            print(name)
+        else:
+            print(f"  {name:<40} {desc}")
     print()
 
 
-def deep_dive(domain: str, name: str, items: dict[str, str], base: Path) -> None:
+def deep_dive(
+    domain: str, name: str, items: dict[str, str], base: Path, *, raw: bool = False
+) -> None:
     key = name.lower()
     if key not in items:
         print(f"Unknown {domain}: '{name}'")
@@ -386,35 +429,71 @@ def deep_dive(domain: str, name: str, items: dict[str, str], base: Path) -> None
     print(f"  Path: {full_path}")
     print(f"  Exists: {full_path.exists()}")
 
-    if full_path.is_dir():
-        children = sorted([p.name for p in full_path.iterdir() if not p.name.startswith("__")])
-        print(f"  Contents ({len(children)}):")
-        for child in children[:30]:
-            print(f"    - {child}")
-        if len(children) > 30:
-            print(f"    ... and {len(children) - 30} more")
+    if full_path.exists():
+        if full_path.is_dir():
+            children = sorted([p for p in full_path.iterdir() if not p.name.startswith("__")])
+            print(f"  Contents ({len(children)}):")
+            for child in children[:30]:
+                size = ""
+                if child.is_file():
+                    try:
+                        size = f" ({child.stat().st_size:,} bytes)"
+                    except OSError:
+                        size = ""
+                print(f"    - {child.name}{size}")
+            if len(children) > 30:
+                print(f"    ... and {len(children) - 30} more")
+        elif full_path.is_file():
+            try:
+                size = full_path.stat().st_size
+                mtime = full_path.stat().st_mtime
+                import datetime
+
+                mtime_str = datetime.datetime.fromtimestamp(mtime).strftime("%Y-%m-%d %H:%M")
+                print(f"  Size: {size:,} bytes")
+                print(f"  Modified: {mtime_str}")
+            except OSError:
+                pass
     print()
 
 
-def find(keyword: str) -> None:
+def find(keyword: str, category: str | None = None, *, raw: bool = False) -> None:
     kw = keyword.lower()
     matches: list[tuple[str, str, str]] = []
 
-    for name, desc in FRONTEND_FEATURES.items():
-        if kw in name.lower() or kw in desc.lower():
-            matches.append(("frontend feature", name, desc))
-    for name, desc in BACKEND_API.items():
-        if kw in name.lower() or kw in desc.lower():
-            matches.append(("backend API", name, desc))
-    for name, desc in BACKEND_SERVICES.items():
-        if kw in name.lower() or kw in desc.lower():
-            matches.append(("backend service", name, desc))
-    for name, desc in DOCS_DIRS.items():
-        if kw in name.lower() or kw in desc.lower():
-            matches.append(("docs dir", name, desc))
-    for name, desc in TOOLS_DIRS.items():
-        if kw in name.lower() or kw in desc.lower():
-            matches.append(("tools dir", name, desc))
+    domains_to_search: dict[str, dict[str, str]] = {
+        "frontend feature": FRONTEND_FEATURES,
+        "backend API": BACKEND_API,
+        "backend service": BACKEND_SERVICES,
+        "docs dir": DOCS_DIRS,
+        "tools dir": TOOLS_DIRS,
+    }
+
+    if category:
+        # Normalize category name
+        cat_map = {
+            "frontend feature": "frontend feature",
+            "frontend": "frontend feature",
+            "backend api": "backend API",
+            "api": "backend API",
+            "backend service": "backend service",
+            "service": "backend service",
+            "docs dir": "docs dir",
+            "docs": "docs dir",
+            "tools dir": "tools dir",
+            "tools": "tools dir",
+        }
+        cat = cat_map.get(category.lower(), category.lower())
+        if cat not in domains_to_search:
+            print(f"Unknown category: '{category}'")
+            print(f"Available categories: {', '.join(sorted(domains_to_search))}")
+            return
+        domains_to_search = {cat: domains_to_search[cat]}
+
+    for cat_name, items in domains_to_search.items():
+        for name, desc in items.items():
+            if kw in name.lower() or kw in desc.lower():
+                matches.append((cat_name, name, desc))
 
     if not matches:
         print(f"No matches for '{keyword}'")
@@ -422,7 +501,10 @@ def find(keyword: str) -> None:
 
     print(f"## Matches for '{keyword}' ({len(matches)})")
     for category, name, desc in matches:
-        print(f"  [{category}] {name:<35} {desc}")
+        if raw:
+            print(name)
+        else:
+            print(f"  [{category}] {name:<35} {desc}")
     print()
 
 
@@ -451,6 +533,63 @@ def json_output() -> None:
     print(json.dumps(data, indent=2))
 
 
+def open_file(name: str) -> None:
+    """Open a file in the default editor/editor."""
+    # Try to find the file across all domains
+    found_paths: list[Path] = []
+
+    for name_key, _desc in FRONTEND_FEATURES.items():
+        if name_key == name.lower():
+            found_paths.append(ROOT / "packages/frontend/src/features" / name_key)
+
+    for name_key, _desc in BACKEND_API.items():
+        if name_key.lower() == name.lower():
+            found_paths.append(ROOT / "packages/backend/app/api" / name_key)
+
+    for name_key, _desc in BACKEND_SERVICES.items():
+        if name_key.lower() == name.lower():
+            found_paths.append(ROOT / "packages/backend/app/services" / name_key)
+
+    for name_key, _desc in DOCS_DIRS.items():
+        if name_key.lower() == name.lower():
+            found_paths.append(ROOT / "docs" / name_key)
+
+    for name_key, _desc in TOOLS_DIRS.items():
+        if name_key.lower() == name.lower():
+            found_paths.append(ROOT / "tools" / name_key)
+
+    # Also try exact match with .py extension
+    if not found_paths:
+        for root_dir in [
+            ROOT / "packages/backend/app/api",
+            ROOT / "packages/backend/app/services",
+            ROOT / "packages/frontend/src/features",
+        ]:
+            candidate = root_dir / f"{name}.py"
+            if candidate.exists():
+                found_paths.append(candidate)
+
+    if not found_paths:
+        print(f"Could not find '{name}' in any domain")
+        return
+
+    # Open the first match (or the first existing one)
+    for path in found_paths:
+        if path.exists():
+            try:
+                if os.name == "nt":
+                    os.startfile(str(path))
+                else:
+                    subprocess.run(["open", str(path)], check=False)
+                print(f"Opened: {path}")
+                return
+            except Exception as exc:
+                print(f"Could not open {path}: {exc}")
+                return
+
+    print(f"No existing file found for '{name}'")
+
+
 def main() -> None:
     args = sys.argv[1:]
 
@@ -458,61 +597,100 @@ def main() -> None:
         header()
         return
 
-    if args[0] == "--json":
+    # Parse global flags
+    raw = False
+    json_output_flag = False
+    filtered_args = []
+
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        if arg == "--json":
+            json_output_flag = True
+        elif arg == "--raw":
+            raw = True
+        else:
+            filtered_args.append(arg)
+        i += 1
+
+    args = filtered_args
+
+    if json_output_flag:
         json_output()
         return
 
-    domain = args[0].lower()
+    domain = args[0].lower() if args else None
     sub = args[1] if len(args) > 1 else None
 
+    # Resolve short aliases
+    if domain and domain in SHORT_ALIASES:
+        domain = SHORT_ALIASES[domain]
+
     if domain == "features":
-        list_domain("Frontend Features", FRONTEND_FEATURES)
+        list_domain("Frontend Features", FRONTEND_FEATURES, raw=raw)
     elif domain == "api":
-        list_domain("Backend API Routes", BACKEND_API)
+        list_domain("Backend API Routes", BACKEND_API, raw=raw)
     elif domain == "services":
-        list_domain("Backend Services", BACKEND_SERVICES)
+        list_domain("Backend Services", BACKEND_SERVICES, raw=raw)
     elif domain == "docs":
-        list_domain("Documentation Directories", DOCS_DIRS)
+        list_domain("Documentation Directories", DOCS_DIRS, raw=raw)
     elif domain == "tools":
-        list_domain("Tools Directories", TOOLS_DIRS)
+        list_domain("Tools Directories", TOOLS_DIRS, raw=raw)
+    elif domain == "all":
+        list_domain("Frontend Features", FRONTEND_FEATURES, raw=raw)
+        list_domain("Backend API Routes", BACKEND_API, raw=raw)
+        list_domain("Backend Services", BACKEND_SERVICES, raw=raw)
+        list_domain("Documentation Directories", DOCS_DIRS, raw=raw)
+        list_domain("Tools Directories", TOOLS_DIRS, raw=raw)
     elif domain == "feature":
         if not sub:
             print("Usage: navaid.py feature <name>")
             return
-        deep_dive("feature", sub, FRONTEND_FEATURES, ROOT / "packages/frontend/src/features")
+        deep_dive(
+            "feature", sub, FRONTEND_FEATURES, ROOT / "packages/frontend/src/features", raw=raw
+        )
     elif domain == "api":
         if not sub:
             print("Usage: navaid.py api <name>")
             return
-        deep_dive("API", sub, BACKEND_API, ROOT / "packages/backend/app/api")
+        deep_dive("API", sub, BACKEND_API, ROOT / "packages/backend/app/api", raw=raw)
     elif domain == "service":
         if not sub:
             print("Usage: navaid.py service <name>")
             return
-        deep_dive("service", sub, BACKEND_SERVICES, ROOT / "packages/backend/app/services")
+        deep_dive("service", sub, BACKEND_SERVICES, ROOT / "packages/backend/app/services", raw=raw)
     elif domain == "doc":
         if not sub:
             print("Usage: navaid.py doc <name>")
             return
-        deep_dive("doc", sub, DOCS_DIRS, ROOT / "docs")
+        deep_dive("doc", sub, DOCS_DIRS, ROOT / "docs", raw=raw)
     elif domain == "tool":
         if not sub:
             print("Usage: navaid.py tool <name>")
             return
-        deep_dive("tool", sub, TOOLS_DIRS, ROOT / "tools")
+        deep_dive("tool", sub, TOOLS_DIRS, ROOT / "tools", raw=raw)
     elif domain == "find":
         if not sub:
-            print("Usage: navaid.py find <keyword>")
+            print("Usage: navaid.py find <keyword> [--category <domain>]")
             return
-        find(sub)
+        # Check for --category flag
+        category = None
+        if len(args) > 2 and args[2] == "--category" and len(args) > 3:
+            category = args[3]
+        find(sub, category, raw=raw)
     elif domain == "related":
         if not sub:
             print("Usage: navaid.py related <name>")
             return
         related(sub)
+    elif domain == "open":
+        if not sub:
+            print("Usage: navaid.py open <name>")
+            return
+        open_file(sub)
     else:
         print(f"Unknown domain: {domain}")
-        print("Available domains: features, api, services, docs, tools, find, related")
+        print("Available domains: features, api, services, docs, tools, find, related, open, all")
         print("Use 'navaid.py --help' for full usage.")
 
 
