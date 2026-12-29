@@ -103,12 +103,18 @@ def _make_cone_mesh(name, vertices, radius1, radius2, depth):
         for i in range(vertices):
             ang = 2 * math.pi * i / vertices
             verts.append((radius2 * math.cos(ang), radius2 * math.sin(ang), h))
-    for i in range(vertices):
-        n = (i + 1) % vertices
-        faces.append([i, n, n + vertices, i + vertices])
-    faces.append(list(range(vertices - 1, -1, -1)))  # base cap
-    if radius2 > 0:
+        for i in range(vertices):
+            n = (i + 1) % vertices
+            faces.append([i, n, n + vertices, i + vertices])
         faces.append(list(range(vertices, 2 * vertices)))  # top cap
+    else:
+        # A true cone has no top ring: one apex vertex, fanned by triangles.
+        apex = len(verts)
+        verts.append((0.0, 0.0, h))
+        for i in range(vertices):
+            n = (i + 1) % vertices
+            faces.append([i, n, apex])
+    faces.append(list(range(vertices - 1, -1, -1)))  # base cap
     mesh.from_pydata(verts, [], faces)
     mesh.update()
     return mesh
