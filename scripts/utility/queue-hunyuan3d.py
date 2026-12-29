@@ -2,14 +2,15 @@
 Queue a Hunyuan3D workflow via ComfyUI API.
 """
 
-from pathlib import Path
-
 import json
 import time
 import urllib.request
+from pathlib import Path
 
 COMFYUI_URL = "http://127.0.0.1:8188"
-WORKFLOW_PATH = Path(__file__).resolve().parents[2] / "output" / "workflows" / "hunyuan3d-mesh-gen.json"
+WORKFLOW_PATH = (
+    Path(__file__).resolve().parents[2] / "output" / "workflows" / "hunyuan3d-mesh-gen.json"
+)
 LOG_PATH = Path(__file__).resolve().parents[2] / "output" / "logs" / "3d-gen-queue.log"
 
 

@@ -692,7 +692,9 @@ def main(argv: list[str] | None = None) -> int:
     # Validate.
     if args.no_validate:
         print("\nSkipped validation (--no-validate).")
-        print("\nRemember: run `python tools/validation/validate-knowledge-tags.py` before committing.")
+        print(
+            "\nRemember: run `python tools/validation/validate-knowledge-tags.py` before committing."
+        )
         return 0
 
     print("\nRunning validate-knowledge-tags.py ...")

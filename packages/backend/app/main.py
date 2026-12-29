@@ -173,9 +173,7 @@ def _verify_torch_cuda_stack() -> None:
             cuda_version = torch.version.cuda
 
         if not torch.cuda.is_available():
-            logger.warning(
-                "torch CUDA not available -- GPU lanes will use CPU fallback"
-            )
+            logger.warning("torch CUDA not available -- GPU lanes will use CPU fallback")
             return
 
         major, minor = torch.cuda.get_device_capability()

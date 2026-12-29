@@ -1114,8 +1114,9 @@ class BlenderMCPServer:
 
             method = "offscreen"
             try:
-                import gpu
                 import numpy as np
+
+                import gpu
 
                 r3d = space.region_3d
                 src_w, src_h = region.width, region.height

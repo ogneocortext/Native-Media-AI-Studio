@@ -1,9 +1,7 @@
 import pathlib
 import re
 
-content = (
-    pathlib.Path(__file__).resolve().parent / "app" / "adapters" / "comfyui.py"
-).read_text()
+content = (pathlib.Path(__file__).resolve().parent / "app" / "adapters" / "comfyui.py").read_text()
 
 count = content.count('"""')
 print(f"Triple quotes: {count}")

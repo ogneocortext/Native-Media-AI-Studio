@@ -551,22 +551,22 @@ for light_name, power, color in [
     eval_node = nodes.new("ShaderNodeLightEvaluation")
     eval_node.location = (0, -200 if light_name == "KeyLight" else -500)
     eval_node.mode = "DIFFUSE"
-    
+
     ramp = nodes.new("ShaderNodeValToRGB")
     ramp.location = (200, -200 if light_name == "KeyLight" else -500)
     ramp.color_ramp.interpolation = "CONSTANT"
-    ramp.color_ramp.elements[0].color = (0.15, 0.15, 0.2, 1.0)   # shadow band
-    ramp.color_ramp.elements[1].color = color + (1.0,)           # lit band
-    
+    ramp.color_ramp.elements[0].color = (0.15, 0.15, 0.2, 1.0)  # shadow band
+    ramp.color_ramp.elements[1].color = color + (1.0,)  # lit band
+
     mix = nodes.new("ShaderNodeMix")
     mix.location = (200, 0 if light_name == "KeyLight" else -300)
     mix.data_type = "RGBA"
     mix.inputs["Factor"].default_value = 1.0
     mix.blend_type = "MULTIPLY"
-    
+
     light_info = nodes.new("ShaderNodeLightInfo")
     light_info.location = (0, -300 if light_name == "KeyLight" else -600)
-    
+
     links.new(eval_node.outputs["Factor"], ramp.inputs["Fac"])
     links.new(ramp.outputs["Color"], mix.inputs["A"])
     links.new(light_info.outputs["Color"], mix.inputs["B"])

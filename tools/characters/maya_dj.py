@@ -52,13 +52,21 @@ MAT = {
 # operators that are fragile in headless / --background mode).
 # ---------------------------------------------------------------------------
 
+
 def _make_cube_mesh(name, size):
     mesh = bpy.data.meshes.new(name + "_Mesh")
     s = size / 2
-    verts = [(-s, -s, -s), (s, -s, -s), (s, s, -s), (-s, s, -s),
-             (-s, -s, s), (s, -s, s), (s, s, s), (-s, s, s)]
-    faces = [[0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [1, 5, 6, 2],
-             [2, 6, 7, 3], [3, 7, 4, 0]]
+    verts = [
+        (-s, -s, -s),
+        (s, -s, -s),
+        (s, s, -s),
+        (-s, s, -s),
+        (-s, -s, s),
+        (s, -s, s),
+        (s, s, s),
+        (-s, s, s),
+    ]
+    faces = [[0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]]
     mesh.from_pydata(verts, [], faces)
     mesh.update()
     return mesh

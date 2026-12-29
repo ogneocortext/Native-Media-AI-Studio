@@ -4,7 +4,6 @@ This script runs in the comfyui-cuda conda environment.
 """
 
 import os
-
 from pathlib import Path
 
 import torch

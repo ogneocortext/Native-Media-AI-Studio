@@ -2,7 +2,13 @@
 
 from pathlib import Path
 
-path = Path(__file__).resolve().parents[2] / "docs" / "knowledge-library" / "technical" / "comfyui-workflows.md"
+path = (
+    Path(__file__).resolve().parents[2]
+    / "docs"
+    / "knowledge-library"
+    / "technical"
+    / "comfyui-workflows.md"
+)
 
 content = Path(path).read_bytes()
 

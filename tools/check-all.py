@@ -364,7 +364,11 @@ def _check_relevant(script: str, changed: set[str]) -> bool:
         # mirrors are gitignored so they never appear in a changed list.
         return any(
             f.startswith(
-                (".claude/skills/", "tools/validation/check-skill-mirrors.py", "tools/util/sync-user-skills.py")
+                (
+                    ".claude/skills/",
+                    "tools/validation/check-skill-mirrors.py",
+                    "tools/util/sync-user-skills.py",
+                )
             )
             for f in changed
         )

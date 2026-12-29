@@ -84,9 +84,7 @@ def clean_scene():
         for block in list(collection):
             collection.remove(block)
     try:
-        bpy.ops.outliner.orphans_purge(
-            do_local_ids=True, do_linked_ids=True, do_recursive=True
-        )
+        bpy.ops.outliner.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
     except Exception:
         pass  # older Blender: orphans are harmless
 
@@ -230,9 +228,7 @@ def main():
 
     # Drop any stray data blocks so a second run in the same session is clean.
     try:
-        bpy.ops.outliner.orphans_purge(
-            do_local_ids=True, do_linked_ids=True, do_recursive=True
-        )
+        bpy.ops.outliner.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
     except Exception:
         pass
 

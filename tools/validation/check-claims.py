@@ -31,8 +31,8 @@ from pathlib import Path
 from _gitutil import git_lines
 
 # Ensure tools/ is on path for _gitutil
-TOOLS_DIR = Path(__file__).resolve().parent          # tools/validation/
-REPO = TOOLS_DIR.parent.parent                      # repo root
+TOOLS_DIR = Path(__file__).resolve().parent  # tools/validation/
+REPO = TOOLS_DIR.parent.parent  # repo root
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 if str(REPO) not in sys.path:

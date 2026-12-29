@@ -11,4 +11,11 @@ from . import builder, frame_package, lyrics_sync, tri_ladder
 from .builder import BlenderSceneBuilder
 from .lyrics_sync import LyricsSyncMapper
 
-__all__ = ["BlenderSceneBuilder", "LyricsSyncMapper", "builder", "frame_package", "lyrics_sync", "tri_ladder"]
+__all__ = [
+    "BlenderSceneBuilder",
+    "LyricsSyncMapper",
+    "builder",
+    "frame_package",
+    "lyrics_sync",
+    "tri_ladder",
+]
