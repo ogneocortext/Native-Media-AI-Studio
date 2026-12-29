@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback } from "react";
-import { CpuIcon, MemoryStick, Activity, Thermometer, RefreshCw } from "lucide-react";
+import { CpuIcon, MemoryStick, Activity, Thermometer, RefreshCw, Settings } from "lucide-react";
 import { Card } from "../../components/common";
 import { useHealthStore } from "../../state/healthStore";
 import { usePolling } from "../../hooks";
 import { getApiBaseUrl } from "../../services/portConfig";
 import type { GPUSnapshot } from "../../services/api";
 import { getUsageColor, getUsageTextColor } from "./utils";
+import { getVramSettings, updateVramSettings, type VramSettings } from "../../services/api/vram-settings";
 
 const WORKLOAD_LABELS: Record<string, string> = {
   idle: "Idle",
@@ -33,6 +34,13 @@ export function GPUCard() {
   const fetchVRAM = useHealthStore((s) => s.fetchVRAMStatus);
   const granular = useHealthStore((s) => s.granular);
 
+  // VRAM settings (editable thresholds/headroom)
+  const [vramSettings, setVramSettingsState] = useState<VramSettings | null>(null);
+  const [vramSettingsLoading, setVramSettingsLoading] = useState(false);
+  const [vramSettingsSaving, setVramSettingsSaving] = useState(false);
+  const [vramSettingsError, setVramSettingsError] = useState<string | null>(null);
+  const [vramSettingsSaved, setVramSettingsSaved] = useState(false);
+
   // Shared poller: pauses when the tab is hidden/offline, backs off on
   // failure, and elects one leader tab — instead of a raw setInterval.
   usePolling(fetchGPUData, { intervalMs: 10000, leaderChannel: "health-gpu-card" });
@@ -41,6 +49,25 @@ export function GPUCard() {
     const snapshot = granular.gpu.snapshot;
     if (snapshot) setGpu(snapshot);
   }, [granular.gpu.snapshot]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      setVramSettingsLoading(true);
+      try {
+        const data = await getVramSettings();
+        if (!cancelled) setVramSettingsState(data.vram_settings);
+      } catch {
+        /* ignore - VRAM settings are optional enhancement */
+      } finally {
+        if (!cancelled) setVramSettingsLoading(false);
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const manager = granular.manager ?? null;
   const hasManager = manager != null && Object.keys(manager).length > 0;
@@ -66,6 +93,24 @@ export function GPUCard() {
       /* ignore */
     }
   }, [fetchVRAM]);
+
+  const handleSaveVramSettings = useCallback(async () => {
+    if (!vramSettings) return;
+    setVramSettingsSaving(true);
+    setVramSettingsError(null);
+    setVramSettingsSaved(false);
+    try {
+      const result = await updateVramSettings(vramSettings);
+      setVramSettingsSaved(true);
+      setVramSettingsState(result.vram_settings);
+    } catch (err: unknown) {
+      setVramSettingsError(
+        err instanceof Error ? err.message : "Failed to save VRAM settings",
+      );
+    } finally {
+      setVramSettingsSaving(false);
+    }
+  }, [vramSettings]);
 
   const workload = (manager?.current_workload ?? "idle") as string;
   const hasWorkload = hasManager && manager.current_workload != null;
@@ -106,6 +151,99 @@ export function GPUCard() {
         />
         <ModelPill label="Music Gen" loaded={manager.music_gen_running === true} hasData />
       </div>
+
+      {/* VRAM thresholds configuration */}
+      {vramSettings && (
+        <div className="mt-4 pt-3 border-t border-white/5">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-muted flex items-center gap-1">
+              <Settings size={12} /> VRAM Thresholds
+            </span>
+            {vramSettingsLoading ? (
+              <span className="text-[10px] text-amber-400">Loading…</span>
+            ) : vramSettingsSaved ? (
+              <span className="text-[10px] text-emerald-400">Saved</span>
+            ) : null}
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <VramSettingField
+              label="Warning threshold (%)"
+              value={vramSettings.VRAM_WARNING}
+              onChange={(v) =>
+                setVramSettingsState({ ...vramSettings, VRAM_WARNING: v })
+              }
+              min={50}
+              max={99}
+              step={1}
+            />
+            <VramSettingField
+              label="Critical threshold (%)"
+              value={vramSettings.VRAM_CRITICAL}
+              onChange={(v) =>
+                setVramSettingsState({ ...vramSettings, VRAM_CRITICAL: v })
+              }
+              min={60}
+              max={99}
+              step={1}
+            />
+            <VramSettingField
+              label="Available threshold (%)"
+              value={vramSettings.VRAM_AVAILABLE}
+              onChange={(v) =>
+                setVramSettingsState({ ...vramSettings, VRAM_AVAILABLE: v })
+              }
+              min={10}
+              max={80}
+              step={1}
+            />
+            <VramSettingField
+              label="ComfyUI headroom (MB)"
+              value={vramSettings.COMFYUI_ADDON_HEADROOM_MB}
+              onChange={(v) =>
+                setVramSettingsState({
+                  ...vramSettings,
+                  COMFYUI_ADDON_HEADROOM_MB: v,
+                })
+              }
+              min={0}
+              max={4096}
+              step={256}
+            />
+            <VramSettingField
+              label="KV cache headroom (MB)"
+              value={vramSettings.KV_CACHE_HEADROOM_MB}
+              onChange={(v) =>
+                setVramSettingsState({
+                  ...vramSettings,
+                  KV_CACHE_HEADROOM_MB: v,
+                })
+              }
+              min={64}
+              max={2048}
+              step={64}
+            />
+          </div>
+          <div className="flex items-center gap-3 mt-2">
+            <button
+              onClick={() => void handleSaveVramSettings()}
+              disabled={vramSettingsSaving}
+              className={
+                vramSettingsSaving
+                  ? "px-3 py-1 text-xs font-medium rounded border bg-gray-600 text-gray-400 cursor-not-allowed"
+                  : "px-3 py-1 text-xs font-medium rounded border bg-violet-500/20 text-violet-400 border-violet-500/30 hover:bg-violet-500/30 hover:text-violet-300"
+              }
+            >
+              {vramSettingsSaving ? "Saving…" : "Save VRAM settings"}
+            </button>
+            {vramSettingsError && (
+              <span className="text-[10px] text-red-400">{vramSettingsError}</span>
+            )}
+            {vramSettingsSaved && (
+              <span className="text-[10px] text-emerald-400">Changes applied live</span>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   ) : null;
 
@@ -354,6 +492,44 @@ function ModelPill({ label, loaded, busy, hasData, onOffload, onReload }: ModelP
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+interface VramSettingFieldProps {
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+  min: number;
+  max: number;
+  step: number;
+}
+
+function VramSettingField({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  step,
+}: VramSettingFieldProps) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label className="text-[10px] text-muted">{label}</label>
+      <div className="relative">
+        <input
+          type="number"
+          value={value}
+          onChange={(e) => {
+            const v = parseFloat(e.target.value);
+            if (!isNaN(v) && v >= min && v <= max) onChange(v);
+          }}
+          min={min}
+          max={max}
+          step={step}
+          className="w-full px-2 py-1 text-xs text-gray-300 bg-gray-900 border border-gray-700 rounded focus:border-violet-500 focus:outline-none"
+        />
+      </div>
     </div>
   );
 }

@@ -33,22 +33,8 @@ from .vram_adapters import (
     _unload_ollama_models,
 )
 from .vram_config import (
-    COMFYUI_ADDON_HEADROOM_MB,
-    KV_CACHE_DEFAULT_QUANT,
-    KV_CACHE_HEADROOM_MB,
     KV_CACHE_MODEL_SPECS,
-    MAX_SYSTEM_RAM_PERCENT,
-    MIN_SYSTEM_RAM_FOR_OFFLOAD,
-    MIN_VRAM_FOR_3D,
-    MIN_VRAM_FOR_AUDIO,
-    MIN_VRAM_FOR_LIPSYNC,
-    MIN_VRAM_FOR_MUSIC,
-    MIN_VRAM_FOR_VOICE,
-    VRAM_AVAILABLE,
-    VRAM_CRITICAL,
-    VRAM_POLL_INTERVAL,
-    VRAM_WAIT_TIMEOUT,
-    VRAM_WARNING,
+    get_vram_config,
 )
 from .vram_monitor import (
     _fetch_atomic_chat_resident_models,
@@ -192,27 +178,27 @@ class VRAMManager(
 
     def _init_thresholds(self) -> None:
         # Thresholds and per-workload budgets for the GTX 1070 Ti (8GB VRAM).
-        # Constants live in vram_config.py; instance attributes mirror them so
-        # tests can override (test_timing_and_resource_protocols).
+        # Read from vram_config.py at runtime so overrides via
+        # POST /config/vram-settings take effect without restart.
         self.thresholds = {
-            "vram_warning": VRAM_WARNING,  # Start considering offload
-            "vram_critical": VRAM_CRITICAL,  # Must offload immediately
-            "vram_available": VRAM_AVAILABLE,  # Safe to reload Ollama
+            "vram_warning": get_vram_config("VRAM_WARNING"),
+            "vram_critical": get_vram_config("VRAM_CRITICAL"),
+            "vram_available": get_vram_config("VRAM_AVAILABLE"),
         }
 
-        self.MIN_VRAM_FOR_3D = MIN_VRAM_FOR_3D  # 4GB for Hunyuan3D-2mini
-        self.MIN_VRAM_FOR_MUSIC = MIN_VRAM_FOR_MUSIC  # ACE-Step needs 6 GB
-        self.MIN_VRAM_FOR_AUDIO = MIN_VRAM_FOR_AUDIO  # CUDA audio spectral pass
-        self.MIN_VRAM_FOR_LIPSYNC = MIN_VRAM_FOR_LIPSYNC  # MuseTalk v1.5 D42
-        self.MIN_VRAM_FOR_VOICE = MIN_VRAM_FOR_VOICE  # F5-TTS v1 Base fp32
+        self.MIN_VRAM_FOR_3D = get_vram_config("MIN_VRAM_FOR_3D")
+        self.MIN_VRAM_FOR_MUSIC = get_vram_config("MIN_VRAM_FOR_MUSIC")
+        self.MIN_VRAM_FOR_AUDIO = get_vram_config("MIN_VRAM_FOR_AUDIO")
+        self.MIN_VRAM_FOR_LIPSYNC = get_vram_config("MIN_VRAM_FOR_LIPSYNC")
+        self.MIN_VRAM_FOR_VOICE = get_vram_config("MIN_VRAM_FOR_VOICE")
 
         # Safety margins for system stability
-        self.MIN_SYSTEM_RAM_FOR_OFFLOAD = MIN_SYSTEM_RAM_FOR_OFFLOAD
-        self.MAX_SYSTEM_RAM_PERCENT = MAX_SYSTEM_RAM_PERCENT
+        self.MIN_SYSTEM_RAM_FOR_OFFLOAD = get_vram_config("MIN_SYSTEM_RAM_FOR_OFFLOAD")
+        self.MAX_SYSTEM_RAM_PERCENT = get_vram_config("MAX_SYSTEM_RAM_PERCENT")
         # Wait up to this long for VRAM to free up naturally
-        self.VRAM_WAIT_TIMEOUT = VRAM_WAIT_TIMEOUT  # 2 minutes
+        self.VRAM_WAIT_TIMEOUT = get_vram_config("VRAM_WAIT_TIMEOUT")
         # Poll interval when waiting
-        self.VRAM_POLL_INTERVAL = VRAM_POLL_INTERVAL  # 5 seconds
+        self.VRAM_POLL_INTERVAL = get_vram_config("VRAM_POLL_INTERVAL")
         self._init_gpu_monitoring()
 
     def _init_gpu_monitoring(self):
@@ -271,7 +257,9 @@ class VRAMManager(
         )
 
         elements_per_token = 2 * cached_layers * kv_heads * head_dim  # K + V
-        bytes_per_element = 1 if (quant or KV_CACHE_DEFAULT_QUANT) == "q8_0" else 2
+        bytes_per_element = (
+            1 if (quant or get_vram_config("KV_CACHE_DEFAULT_QUANT")) == "q8_0" else 2
+        )
         bytes_per_token = elements_per_token * bytes_per_element
 
         return int((bytes_per_token * effective_context) // (1024 * 1024))
@@ -346,12 +334,12 @@ class VRAMManager(
             kv_cache_mb = self.estimate_kv_cache_mb(resident_model, context_tokens)
 
         # Total requirement = workload budget + KV cache headroom.
-        total_required = required_mb + kv_cache_mb + KV_CACHE_HEADROOM_MB
+        total_required = required_mb + kv_cache_mb + get_vram_config("KV_CACHE_HEADROOM_MB")
         # When ComfyUI models are resident, reserve headroom for addon models
         # (IP-Adapter, RIFE, CodeFormer, AnimateDiff motion module) that load
         # into ComfyUI's VRAM space.
         if self._comfyui_models_loaded:
-            total_required += COMFYUI_ADDON_HEADROOM_MB
+            total_required += get_vram_config("COMFYUI_ADDON_HEADROOM_MB")
 
         result: dict[str, Any] = {
             "available": True,
@@ -398,7 +386,7 @@ class VRAMManager(
         result["available"] = False
         result["message"] = (
             f"Insufficient VRAM: {result['free_mb']}MB free, {total_required}MB required "
-            f"(workload {required_mb}MB + KV cache {kv_cache_mb}MB + headroom {KV_CACHE_HEADROOM_MB}MB)"
+            f"(workload {required_mb}MB + KV cache {kv_cache_mb}MB + headroom {get_vram_config('KV_CACHE_HEADROOM_MB')}MB)"
         )
         return result
 
@@ -698,12 +686,14 @@ class VRAMManager(
             logger.warning("VRAM reservation from queue unavailable: %s", exc)
 
         # Total = workload + queued jobs + KV cache + headroom.
-        total_required = required_mb + queued_reservation + kv_cache_mb + KV_CACHE_HEADROOM_MB
+        total_required = (
+            required_mb + queued_reservation + kv_cache_mb + get_vram_config("KV_CACHE_HEADROOM_MB")
+        )
         # When ComfyUI models are resident, reserve headroom for addon models
         # (IP-Adapter, RIFE, CodeFormer, AnimateDiff motion module) that load
         # into ComfyUI's VRAM space.
         if self._comfyui_models_loaded:
-            total_required += COMFYUI_ADDON_HEADROOM_MB
+            total_required += get_vram_config("COMFYUI_ADDON_HEADROOM_MB")
         result: dict[str, Any] = {
             "available": True,
             "free_mb": free_mb,
@@ -753,7 +743,7 @@ class VRAMManager(
         result["available"] = False
         result["message"] = (
             f"Insufficient VRAM: {result['free_mb']}MB free, {total_required}MB required "
-            f"(workload {required_mb}MB + queued {queued_reservation}MB + KV cache {kv_cache_mb}MB + headroom {KV_CACHE_HEADROOM_MB}MB)"
+            f"(workload {required_mb}MB + queued {queued_reservation}MB + KV cache {kv_cache_mb}MB + headroom {get_vram_config('KV_CACHE_HEADROOM_MB')}MB)"
         )
         return result
 
@@ -790,8 +780,8 @@ class VRAMManager(
         resident_model = self._ollama_model_name or self._atomic_chat_model_name
         kv_cache_info = {
             "model_specs": KV_CACHE_MODEL_SPECS,
-            "default_quant": KV_CACHE_DEFAULT_QUANT,
-            "headroom_mb": KV_CACHE_HEADROOM_MB,
+            "default_quant": get_vram_config("KV_CACHE_DEFAULT_QUANT"),
+            "headroom_mb": get_vram_config("KV_CACHE_HEADROOM_MB"),
         }
         if resident_model:
             kv_cache_info["resident_model"] = resident_model

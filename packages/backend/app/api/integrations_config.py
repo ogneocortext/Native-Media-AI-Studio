@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from ..adapters.registry import adapter_registry
 from ..core.config import PROJECT_ROOT, config
 from ..core.urls import backend_events_url, backend_ws_url, go_dashboard_url, port_from_url
+from ..services.vram_config import get_all_vram_config, set_vram_config
 
 logger = logging.getLogger(__name__)
 
@@ -650,6 +651,55 @@ async def get_settings() -> dict:
         "blender_exe": str(config.blender_exe) if config.blender_exe else "",
         "comfyui_output_dir": (str(config.comfyui_output_dir) if config.comfyui_output_dir else ""),
     }
+
+
+class VRAMSettingsUpdateRequest(BaseModel):
+    """Request to update VRAM configuration values at runtime."""
+
+    VRAM_WARNING: float | None = None
+    VRAM_CRITICAL: float | None = None
+    VRAM_AVAILABLE: float | None = None
+    MIN_VRAM_FOR_3D: float | None = None
+    MIN_VRAM_FOR_MUSIC: float | None = None
+    MIN_VRAM_FOR_AUDIO: float | None = None
+    MIN_VRAM_FOR_LIPSYNC: float | None = None
+    MIN_VRAM_FOR_VOICE: float | None = None
+    MIN_SYSTEM_RAM_FOR_OFFLOAD: float | None = None
+    MAX_SYSTEM_RAM_PERCENT: float | None = None
+    VRAM_WAIT_TIMEOUT: float | None = None
+    VRAM_POLL_INTERVAL: float | None = None
+    KV_CACHE_HEADROOM_MB: float | None = None
+    COMFYUI_ADDON_HEADROOM_MB: float | None = None
+    KV_CACHE_DEFAULT_QUANT: str | None = None
+
+
+@router.get("/config/vram-settings")
+async def get_vram_settings() -> dict:
+    """Get current VRAM configuration values.
+
+    Returns both the effective value (runtime override or default) for each
+    configurable VRAM key. Changes made via POST take effect immediately
+    without restart.
+    """
+    return {"vram_settings": get_all_vram_config()}
+
+
+@router.post("/config/vram-settings")
+async def update_vram_settings(req: VRAMSettingsUpdateRequest) -> dict:
+    """Update VRAM configuration values at runtime.
+
+    Only the provided fields are updated. Changes take effect immediately
+    for code that reads via get_vram_config() (vram_manager, vram_monitor,
+    etc.). Values are type-checked against each key's expected type.
+    """
+    updates: dict[str, float | str] = {}
+    for field_name in req.model_fields:
+        value = getattr(req, field_name)
+        if value is None:
+            continue
+        set_vram_config(field_name, value)
+        updates[field_name] = value
+    return {"updated": updates, "vram_settings": get_all_vram_config()}
 
 
 def _display_output_dir() -> str:

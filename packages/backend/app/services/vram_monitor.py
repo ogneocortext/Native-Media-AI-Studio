@@ -14,7 +14,7 @@ import urllib.request
 from typing import Any
 
 from ..core.urls import atomic_chat_url, ollama_url
-from .vram_config import VRAM_CRITICAL, VRAM_WARNING
+from .vram_config import get_vram_config
 from .vram_types import GPUState
 
 logger = logging.getLogger(__name__)
@@ -295,9 +295,9 @@ async def _get_vram_nvml() -> dict[str, Any]:
 
 def _determine_state(percent: float) -> str:
     """Determine GPU state based on VRAM usage percentage."""
-    if percent >= VRAM_CRITICAL:
+    if percent >= get_vram_config("VRAM_CRITICAL"):
         return GPUState.CRITICAL.value
-    elif percent >= VRAM_WARNING:
+    elif percent >= get_vram_config("VRAM_WARNING"):
         return GPUState.BUSY.value
     return GPUState.AVAILABLE.value
 

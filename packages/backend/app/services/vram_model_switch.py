@@ -18,9 +18,7 @@ from .vram_adapters import (
     _unload_atomic_chat_models,
     _unload_ollama_models,
 )
-from .vram_config import (
-    KV_CACHE_HEADROOM_MB,
-)
+from .vram_config import get_vram_config
 
 logger = logging.getLogger(__name__)
 
@@ -192,7 +190,7 @@ class VramModelSwitchMixin:
         kv_cache_mb = self.estimate_kv_cache_mb(model, context_tokens)
         vram = await self.get_vram_status()
         free_mb = vram.get("free_mb", 0)
-        needed = kv_cache_mb + KV_CACHE_HEADROOM_MB
+        needed = kv_cache_mb + get_vram_config("KV_CACHE_HEADROOM_MB")
         if free_mb < needed:
             logger.warning(
                 "VRAM Manager: Target model %s needs ~%dMB KV cache at %d tokens "

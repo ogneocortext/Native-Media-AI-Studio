@@ -1,8 +1,13 @@
 """
-VRAM configuration constants.
+VRAM configuration constants and runtime overrides.
 
 Extracted from vram_manager.py. Contains thresholds, minimums and safety
 margins for VRAM orchestration on an 8 GB GTX 1070 Ti.
+
+Module-level constants are the *defaults*. Call :func:`get_vram_config` /
+:func:`set_vram_config` to read/write values at runtime — those are what the
+backend services actually use, so changes take effect immediately (no restart
+required).
 """
 
 from __future__ import annotations
@@ -67,6 +72,65 @@ KV_CACHE_HEADROOM_MB = 512
 COMFYUI_ADDON_HEADROOM_MB = 1024
 
 
+# ---------------------------------------------------------------------------
+# Runtime overrides (mutable without restart)
+# ---------------------------------------------------------------------------
+
+_VRAM_CONFIG_OVERRIDES: dict[str, float | str] = {}
+
+# Keys that are safe to override at runtime and what they affect.
+_ALLOWED_KEYS = {
+    "VRAM_WARNING": float,
+    "VRAM_CRITICAL": float,
+    "VRAM_AVAILABLE": float,
+    "MIN_VRAM_FOR_3D": float,
+    "MIN_VRAM_FOR_MUSIC": float,
+    "MIN_VRAM_FOR_AUDIO": float,
+    "MIN_VRAM_FOR_LIPSYNC": float,
+    "MIN_VRAM_FOR_VOICE": float,
+    "MIN_SYSTEM_RAM_FOR_OFFLOAD": float,
+    "MAX_SYSTEM_RAM_PERCENT": float,
+    "VRAM_WAIT_TIMEOUT": float,
+    "VRAM_POLL_INTERVAL": float,
+    "KV_CACHE_HEADROOM_MB": float,
+    "COMFYUI_ADDON_HEADROOM_MB": float,
+    "KV_CACHE_DEFAULT_QUANT": str,
+}
+
+
+def get_vram_config(key: str) -> float | str | None:
+    """Return the effective value for a config key.
+
+    Returns the runtime override if one was set, otherwise the module-level
+    default constant.
+    """
+    if key in _VRAM_CONFIG_OVERRIDES:
+        return _VRAM_CONFIG_OVERRIDES[key]
+    return globals().get(key)
+
+
+def set_vram_config(key: str, value: float | str) -> None:
+    """Set a runtime override for a config key.
+
+    Only keys in ``_ALLOWED_KEYS`` may be overridden. Values are type-checked
+    against the key's expected type. Changes take effect immediately for code
+    that reads via :func:`get_vram_config` (vram_manager, vram_monitor, etc.).
+    """
+    if key not in _ALLOWED_KEYS:
+        raise KeyError(f"Unknown or read-only VRAM config key: {key}")
+    expected = _ALLOWED_KEYS[key]
+    if not isinstance(value, expected):
+        raise TypeError(
+            f"Config key '{key}' expects {expected.__name__}, got {type(value).__name__}"
+        )
+    _VRAM_CONFIG_OVERRIDES[key] = value
+
+
+def get_all_vram_config() -> dict[str, float | str]:
+    """Return every configurable key with its effective (override or default) value."""
+    return {key: get_vram_config(key) for key in _ALLOWED_KEYS}
+
+
 __all__ = [
     "VRAM_WARNING",
     "VRAM_CRITICAL",
@@ -83,4 +147,8 @@ __all__ = [
     "KV_CACHE_MODEL_SPECS",
     "KV_CACHE_DEFAULT_QUANT",
     "KV_CACHE_HEADROOM_MB",
+    "COMFYUI_ADDON_HEADROOM_MB",
+    "get_vram_config",
+    "set_vram_config",
+    "get_all_vram_config",
 ]
