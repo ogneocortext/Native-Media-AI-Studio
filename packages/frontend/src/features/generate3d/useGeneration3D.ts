@@ -141,6 +141,7 @@ const MODEL_SPEED_FACTOR: Record<string, number> = {
 // so it gets a flat estimate instead of the steps-scaled formula.
 const MODEL_ESTIMATE_SEC: Record<string, number> = {
   triposr: 60,
+  stable_fast_3d: 60,
 };
 
 // Magic-byte check mirroring the backend's _sniff_image_type — file.type is
@@ -528,6 +529,33 @@ export function useGeneration3D(navigate: ReturnType<typeof useNavigate>): UseGe
       desc: "Single-pass image→mesh • vertex colors • fastest",
       color: "text-sky-400",
       available: healthAvailable("triposr", false),
+    },
+    {
+      id: "stable_fast_3d",
+      name: "Stable Fast 3D",
+      vram: "6GB",
+      time: "~1 min",
+      desc: "Image→mesh with UVs • local ComfyUI node",
+      color: "text-cyan-400",
+      available: healthAvailable("stable_fast_3d", false),
+    },
+    {
+      id: "point_e",
+      name: "Point-E",
+      vram: "5GB",
+      time: "2-4 min",
+      desc: "Text→point-cloud diffusion • MIT • lightweight",
+      color: "text-purple-400",
+      available: healthAvailable("point_e", false),
+    },
+    {
+      id: "shap_e",
+      name: "Shap-E",
+      vram: "7GB",
+      time: "3-6 min",
+      desc: "Text→implicit mesh • MIT • higher quality",
+      color: "text-fuchsia-400",
+      available: healthAvailable("shap_e", false),
     },
     {
       id: "hunyuan3d-2",
