@@ -53,7 +53,7 @@ type: entity
 
 ---
 
-## Upstream `mcp-for-blender` 2.4+ — Blockout to Video
+## Upstream `mcp-for-blender` 2.4+ — Tool Consolidation & New Pipelines
 
 > [!info] Verified 2026-12-14 against PyPI (`mcp-for-blender` 2.4.0–2.5.3)
 > and mcp-for-blender.com docs. The `nma-studio-cuda` env and the
@@ -66,7 +66,7 @@ type: entity
 | ------- | ------ |
 | 2.0.0   | Package renamed `blender-mcp` → `mcp-for-blender` (old name still works); safe mode `BLENDER_MCP_SAFE_MODE=1`; `export_scene` (GLB/FBX); `describe_node_type`/`bpy_api_lookup`; `--host`/`--port` flags; Docker image |
 | 2.1.x   | One-command install (`uvx mcp-for-blender setup`); addon self-update check on startup + sidebar update |
-| **2.4.0** | **Blockout to Video** — `generate_image` + `generate_video`; tool surface consolidated to ~12 tools; **license changed MIT → GPL-3.0-or-later** (≤2.3.4 stays MIT) |
+| **2.4.0** | **Tool surface consolidated to ~12 tools** — AI now writes Blender Python itself for modelling, layout, materials, animation, rigging and retopology; MCP keeps only what Python can't do. `generate_image`/`generate_video` added (Nano Banana + MiniMax H3 Max blockout-to-video). License changed MIT → GPL-3.0-or-later (≤2.3.4 stays MIT) |
 | 2.5.x   | Latest is 2.5.3 (PyPI, released 2026-12-14); pinned/installed here is 2.5.0 |
 
 ### 2.4.0 tool consolidation (breaking for prompts/scripts by name)
@@ -82,37 +82,35 @@ animation/rigging/retopology; the MCP keeps only what Python can't do.
 | `generate_hyper3d_*`, `generate_hunyuan3d_*`, `generate_tripo_*` + `poll_*`/`import_generated_asset*` | `generate_3d` (Tripo/Hunyuan3D/Hyper3D Rodin; Premium generators tried first) |
 | `export_scene`, `describe_node_type`, `bpy_api_lookup` | `execute_blender_code` |
 | — | `get_guide`: workflow guides (`bpy`, scene building, level design, animation, rigging, retopology, materials), also `guide://` resources |
-| — | `get_scene_info` is now a compact one-line-per-object summary with `root`/`query` drill-down |
+| — | `rig_model`: rig a mesh with skeleton + skin weights (Tripo/Meshy services for their own models; Blender-side for anything else) |
+| — | `generate_image`/`generate_video`: concept art and blockout-to-video (Nano Banana + MiniMax H3 Max) |
+
+### Recommended agentic pipeline (Dec-2026)
+
+Current best practice for character work via Blender MCP, validated across multiple Dec-2026 sources:
+
+1. **Generate the base mesh first** with `generate_3d` (Tripo/Hunyuan3D/Hyper3D Rodin/Meshy) or import via `search_assets`/`import_asset` (Sketchfab/Poly Haven). **Do not model from primitives** — that's the slowest, least reliable path.
+2. **Load a guide** with `get_guide` before rigging, retopology, animation, level design, scene building, or materials work.
+3. **Build/refine with `execute_blender_code`** — the AI writes `bpy` Python in small steps.
+4. **Check each meaningful change with `look`** — viewport, camera, angles (auto-framed multi-view sheet), or frames (animation strip).
+5. **Rig with `rig_model`** — for complex/stylized characters, pair with the **afk-rig** sidecar MCP server (Dec-2026): it uploads a GLB, returns a rigged GLB with skin weights + animations in ~1 minute, then Blender MCP places it in the scene and plays a clip.
+6. **Retopologize generated meshes** — raw AI meshes can be 700k+ tris; decimate/remesh to ≤20k tris for stylized characters.
+
+### Character reference sheet (consistency)
+
+Before any Blender work, design a **character reference sheet**: one image with four views (front, side, three-quarter, face close-up) on a white background with studio lighting and a neutral outfit. Description fields that remove per-generation guesswork: age, ethnicity, body type, hairstyle, hair color, eye color, expression, outfit, overall look. Use `--cref`/`--cw` in Midjourney or upload the whole sheet to Nano Banana for image-to-image consistency. Never use text-to-video for character scenes — generate a still per scene, then image-to-video from that still.
 
 ### `generate_image` / `generate_video` — turn a blockout into a realistic video
 
-- **`generate_image`**: images via Google's **Nano Banana** (concept art,
-  references for `generate_3d`, or the shot through the scene camera
-  finished into a realistic still keeping layout). Saved as PNG.
-- **`generate_video`**: renders the scene camera's animation as a quick
-  flat-shaded layout video (≤15 s of scene frame range) and has **MiniMax
-  H3 Max** turn it into a realistic MP4, keeping camera/motion/timing/
-  placement. Up to 8 reference images (style frame + key frames).
-- **Auth**: Premium (no key; images on every plan, videos need Pro/Studio/
-  Max) **or** your own `fal.ai` key (`BLENDERMCP_FAL_API_KEY` env or addon
-  prefs). Enable under **3D Blockout to Video** in the N-panel sidebar;
-  requires addon + server ≥ 2.4.0.
-- **Workflow**: block out shot → `look` review → approve style frame →
-  approve 2–4 key frames → pick resolution → `generate_video` (job handle,
-  several minutes; repeat call resumes the same job).
-- **Files**: saved to a `generated/` folder next to the `.blend` (temp dir
-  until the .blend is saved); nothing is added to the scene.
-- **Costs** (2026-12): Premium — image 15 credits; video 480p/768p/1080p =
-  135/180/290 credits. Own fal.ai key — image at fal price (Nano Banana Pro
-  default or Nano Banana 2); video ≈ $0.75–1.25 / $0.90–1.70 / $1.30–2.90
-  ($0.50/request + $0.05/s, billed 5–15 s). Failed generations are free.
-- **Params**: `generate_image(prompt, images[≤6], frame, aspect_ratio,
-  name, job)` — `images` may include `"camera"` for the scene-camera shot.
-  `generate_video(prompt, references[≤8], frame_start, frame_end,
-  resolution, name, job)` — resolution `480p|768p|1080p`.
-- **Limits**: scene needs a camera; video is 1–15 s; H3 keeps layout/motion
-  but not exact geometry; layout render + images are uploaded (fal.ai or
-  Premium server); chat-attached images can't be passed — use file paths/URLs.
+- **`generate_image`**: images via Google's **Nano Banana** (concept art, references for `generate_3d`, or the shot through the scene camera finished into a realistic still keeping layout). Saved as PNG.
+- **`generate_video`**: renders the scene camera's animation as a quick flat-shaded layout video (≤15 s of scene frame range) and has **MiniMax H3 Max** turn it into a realistic MP4, keeping camera/motion/timing/placement. Up to 8 reference images (style frame + key frames).
+- **Auth**: Premium (no key; images on every plan, videos need Pro/Studio/Max) **or** your own `fal.ai` key (`BLENDERMCP_FAL_API_KEY` env or addon prefs). Enable under **3D Blockout to Video** in the N-panel sidebar; requires addon + server ≥ 2.4.0.
+- **Workflow**: block out shot → `look` review → approve style frame → approve 2–4 key frames → pick resolution → `generate_video` (job handle, several minutes; repeat call resumes the same job).
+- **Files**: saved to a `generated/` folder next to the `.blend` (temp dir until the .blend is saved); nothing is added to the scene.
+- **Costs** (2026-12): Premium — image 15 credits; video 480p/768p/1080p = 135/180/290 credits. Own fal.ai key — image at fal price (Nano Banana Pro default or Nano Banana 2); video ≈ $0.75–1.25 / $0.90–1.70 / $1.30–2.90 ($0.50/request + $0.05/s, billed 5–15 s). Failed generations are free.
+- **Params**: `generate_image(prompt, images[≤6], frame, aspect_ratio, name, job)` — `images` may include `"camera"` for the scene-camera shot. `generate_video(prompt, references[≤8], frame_start, frame_end, resolution, name, job)` — resolution `480p|768p|1080p`.
+- **Limits**: scene needs a camera; video is 1–15 s; H3 keeps layout/motion but not exact geometry; layout render + images are uploaded (fal.ai or Premium server); chat-attached images can't be passed — use file paths/URLs.
+
 
 ### Updating upstream
 
@@ -524,7 +522,77 @@ add_light("Fill", 200, 3, (4.2, -3.2, 0.8), (81, 0, 53), target)
 add_light("Rim", 2500, 0.8, (1.2, 4.2, 2.6), (62, 0, 164), target)
 ```
 
-### 5. EEVEE Next quality for detail (Blender 5.3)
+### 4b. Blender 5.3 EEVEE lighting nodes for stylized / toon shading
+
+Blender 5.3 EEVEE added **Light Evaluation**, **Light Accumulation**, **Light Info**, and **Shadow Raycast** nodes. These enable per-light toon/cel shading in EEVEE where each light can be controlled independently within a single material — ideal for stylized characters like `hero_dj`. This replaces the old Shader-to-RGB + ColorRamp approach for precise control.
+
+```python
+import bpy
+
+mat = bpy.data.materials.new("ToonCharacter")
+mat.use_nodes = True
+nodes = mat.node_tree.nodes
+links = mat.node_tree.links
+nodes.clear()
+
+out = nodes.new("ShaderNodeOutputMaterial")
+out.location = (800, 0)
+
+# Light Accumulation hub — sums all lights into one shader
+acc = nodes.new("ShaderNodeLightAccumulation")
+acc.location = (400, 0)
+links.new(acc.outputs["Shader"], out.inputs["Surface"])
+
+# Per-light chain
+for light_name, power, color in [
+    ("KeyLight", 5.0, (1.0, 0.95, 0.85)),
+    ("FillLight", 1.0, (0.9, 0.95, 1.0)),
+]:
+    eval_node = nodes.new("ShaderNodeLightEvaluation")
+    eval_node.location = (0, -200 if light_name == "KeyLight" else -500)
+    eval_node.mode = "DIFFUSE"
+    
+    ramp = nodes.new("ShaderNodeValToRGB")
+    ramp.location = (200, -200 if light_name == "KeyLight" else -500)
+    ramp.color_ramp.interpolation = "CONSTANT"
+    ramp.color_ramp.elements[0].color = (0.15, 0.15, 0.2, 1.0)   # shadow band
+    ramp.color_ramp.elements[1].color = color + (1.0,)           # lit band
+    
+    mix = nodes.new("ShaderNodeMix")
+    mix.location = (200, 0 if light_name == "KeyLight" else -300)
+    mix.data_type = "RGBA"
+    mix.inputs["Factor"].default_value = 1.0
+    mix.blend_type = "MULTIPLY"
+    
+    light_info = nodes.new("ShaderNodeLightInfo")
+    light_info.location = (0, -300 if light_name == "KeyLight" else -600)
+    
+    links.new(eval_node.outputs["Factor"], ramp.inputs["Fac"])
+    links.new(ramp.outputs["Color"], mix.inputs["A"])
+    links.new(light_info.outputs["Color"], mix.inputs["B"])
+    links.new(mix.outputs["Result"], acc.inputs["Diffuse Light"])
+
+    # Diffuse color
+    diffuse_color = nodes.new("ShaderNodeValue")
+    diffuse_color.location = (-200, -100 if light_name == "KeyLight" else -400)
+    diffuse_color.outputs[0].default_value = 0.85
+    links.new(diffuse_color.outputs[0], acc.inputs["Diffuse Color"])
+```
+
+**Key nodes:**
+- **Light Evaluation** — measures how one light meets the surface (`Factor` = shading, `Mask` = fade at light reach, `Direction` = surface→light, `Distance` = falloff). Set `Mode` to `Diffuse` for body color or `Glossy` for highlights.
+- **Light Accumulation** — sums all lights into one shader output. Has Diffuse/Glossy/Transmission pairs.
+- **Light Info** — per-light color and power.
+- **Shadow Raycast** — shadow mask; set `Softness` to 0.0 for crisp cel shadows.
+
+**Color Ramp** with `Constant` interpolation creates hard toon bands — each stop becomes one flat tone. Use `Shader to RGB` before the ramp if you need to convert a BSDF output to color values.
+
+**Shadow line placement:** With one Sun light and a ColorRamp stop at 0.50 in Blender 5.3:
+- Sun strength 1 → completely in shadow tone
+- Sun strength 2 → shadow starts ~39° from the lit point
+- Sun strength 3.14 → shadow starts at 60° (fully lit white surface = brightness 1.0)
+- Sun strength 5 → shadow starts at 72° (narrower shadow)
+
 
 ```python
 import bpy

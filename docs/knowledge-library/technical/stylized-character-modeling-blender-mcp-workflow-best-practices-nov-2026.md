@@ -93,6 +93,17 @@ and the Blender MCP ecosystem docs. Consensus is strong across sources.
   a silent no-op. Author clips via `rotation_quaternion` +
   `Euler(...).to_quaternion()`, or normalize `rotation_mode` first.
 
+- **Dec-2026 pipeline shift:** Generate the base mesh with Blender MCP
+  `generate_3d` (Tripo/Hunyuan3D/Hyper3D Rodin/Meshy) or import via
+  `search_assets`/`import_asset` (Sketchfab/Poly Haven) rather than
+  modelling from primitives — the latter is the slowest, least reliable
+  path. For complex/stylized characters, pair Blender MCP `rig_model`
+  with the **afk-rig** sidecar MCP server: uploads a GLB, returns a
+  rigged GLB with skin weights + animations in ~1 minute, then Blender
+  MCP places it in the scene and plays a clip. Always load the relevant
+  guide with `get_guide` before each domain (bpy, scene building,
+  animation, rigging, retopology, materials).
+
 ## Applied to hero_dj (T-VIZ-55 follow-up)
 
 The "underdeveloped" read traced to **geometry**, not shading: 690 verts of

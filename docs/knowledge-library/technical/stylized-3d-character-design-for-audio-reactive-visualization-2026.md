@@ -42,7 +42,12 @@ scene on a GTX 1070 Ti-class GPU.
   (`NearestFilter` — linear filtering blurs the bands) is cheaper than
   PBR AND more stylized. `flatShading` on low-poly geometry is nearly
   free NPR. Outlines: inverted hull at small scale, or distance-faded
-  post-process edges.
+  post-process edges. **Blender 5.3 EEVEE toon:** use `Light Evaluation`
+  + `Color Ramp` (Constant interpolation) + `Light Accumulation` nodes
+  for per-light toon shading — see [[blender-mcp]] §"Blender 5.3 EEVEE
+  lighting nodes for stylized / toon shading" for a complete node-chain
+  recipe. A Sun strength of 3.14 with a ColorRamp stop at 0.50 places
+  the shadow at exactly 60° from the lit point.
 - **Rim light** beats outlines for separating the character from the
   background — one back `directionalLight`/`spotLight` or a fresnel
   term.
@@ -94,19 +99,33 @@ AFTER `mixer.update(dt)`. `SkeletonUtils.clone()` for clones (plain
 `.clone()` breaks skeleton binding); `SkeletonUtils.retargetClip` for
 cross-rig clips. LOD unnecessary at fixed visualizer camera distances.
 
-## 4. Recommended pipeline (solo dev)
+## 4. Recommended pipeline (solo dev, Dec-2026)
 
-1. **Mesh**: author in Blender (4–5 heads tall, T-pose, ≤20k tris,
-   single atlas) OR start from VRoid Studio / Ready Player Me / Meshy+
-   retopo. Avoid raw AI meshes without retopo (700k+ tris).
-2. **Rig**: FBX → Mixamo auto-rig (~65 bones) → download 4–8 clips
-   (`idle`, `groove`, `wave`, `hit`, `walk`) → merge into one GLB.
-3. **Runtime**: `useGLTF` + `AnimationMixer` crossfades; per-frame
+1. **Character sheet first** — one image with four views (front, side,
+   three-quarter, face close-up) on a white background with studio
+   lighting. Description fields: age, ethnicity, body type, hairstyle,
+   hair color, eye color, expression, outfit, overall look. This is the
+   source of truth; every scene is a placement problem from here.
+2. **Mesh**: generate the base with Blender MCP `generate_3d`
+   (Tripo/Hunyuan3D/Hyper3D Rodin/Meshy) or import via
+   `search_assets`/`import_asset` (Sketchfab/Poly Haven). **Do not model
+   from primitives** — that's the slowest, least reliable path. Target
+   ≤20k tris, T-pose, single atlas. Retopo raw AI meshes (700k+ tris
+   is common from generators).
+3. **Rig**: Mixamo auto-rig (~65 bones) → 4–8 clips → merge into one
+   GLB. For complex/stylized characters, pair Blender MCP `rig_model`
+   with the **afk-rig** sidecar MCP server — uploads a GLB, returns a
+   rigged GLB with skin weights + animations in ~1 minute, then Blender
+   MCP places it in the scene and plays a clip.
+4. **Runtime**: `useGLTF` + `AnimationMixer` crossfades; per-frame
    additive bone-space offsets from the audio feature bus; spring
    damping for follow-through (~100–300 lines — this is where "alive"
    comes from; clips alone look like a mannequin).
-4. **Look**: toon material + rim light + 1 K atlas; verify silhouette
-   at final camera distance BEFORE adding detail.
+5. **Look**: toon material + rim light + 1 K atlas; verify silhouette
+   at final camera distance BEFORE adding detail. Blender 5.3 EEVEE
+   toon: `Light Evaluation` + `Color Ramp` (Constant) +
+   `Light Accumulation` nodes — see [[blender-mcp]] §"Blender 5.3 EEVEE
+   lighting nodes for stylized / toon shading".
 
 ## 5. 2026–2027 trends
 
