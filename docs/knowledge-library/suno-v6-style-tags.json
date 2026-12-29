@@ -145,13 +145,6 @@
   {
     "category": "genre_mood",
     "confidence": "community-verified",
-    "effect": "Sets environmental/spatial context, e.g. [Atmosphere: Dreamy], [Atmosphere: Cyberpunk], [Atmosphere: Medieval]. HIGH-confidence colon-syntax family.",
-    "source": "2suno-band-manager metatag-reference.md",
-    "tag": "[Atmosphere: ...]"
-  },
-  {
-    "category": "genre_mood",
-    "confidence": "community-verified",
     "effect": "Standalone mood tag; works as a bare bracket without the [Mood: ...] prefix (HIGH).",
     "source": "2suno-band-manager metatag-reference.md",
     "tag": "[Dreamy]"
@@ -161,7 +154,8 @@
     "confidence": "community-verified",
     "effect": "Standalone energy tag; works as a bare bracket without the [Energy: ...] prefix (HIGH). Pairs with the style descriptor 'driving' (forward momentum, energetic basslines).",
     "source": "2suno-band-manager metatag-reference.md",
-    "tag": "[Driving]"
+    "tag": "[Driving]",
+    "note": "Metatag form; plain 'driving' is the Style-box descriptor for the same idea."
   },
   {
     "category": "genre_mood",
@@ -187,23 +181,9 @@
   {
     "category": "genre_mood",
     "confidence": "community-verified",
-    "effect": "Parameterized mood direction, global (top) or local (before a section). The reference warns vivid, visceral words beat polite ones: [Mood: dark, haunting] outperforms [Mood: festive] or [Mood: celebratory].",
-    "source": "2suno-band-manager metatag-reference.md",
-    "tag": "[Mood: ...]"
-  },
-  {
-    "category": "genre_mood",
-    "confidence": "community-verified",
     "effect": "Standalone mood tag; works as a bare bracket without the [Mood: ...] prefix (HIGH).",
     "source": "2suno-band-manager metatag-reference.md",
     "tag": "[Triumphant]"
-  },
-  {
-    "category": "genre_mood",
-    "confidence": "community-verified",
-    "effect": "Overall vibe/feel direction — similar to Mood but more production-oriented. HIGH-confidence colon-syntax family.",
-    "source": "2suno-band-manager metatag-reference.md",
-    "tag": "[Vibe: Cinematic]"
   },
   {
     "category": "genre_mood",
@@ -224,7 +204,8 @@
     "confidence": "community-verified",
     "effect": "Community-confirmed descriptor effect: forward momentum, energetic basslines.",
     "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
-    "tag": "driving"
+    "tag": "driving",
+    "note": "Style-box descriptor; '[Driving]' is the bracketed metatag form."
   },
   {
     "category": "genre_mood",
@@ -296,13 +277,6 @@
     "effect": "Guitar-focused solo section, typically 10-25 sec. Note: Suno also adds unscripted guitar solos regularly in rock/metal even when not requested.",
     "source": "2suno-band-manager metatag-reference.md",
     "tag": "[Guitar Solo]"
-  },
-  {
-    "category": "instruments",
-    "confidence": "documented",
-    "effect": "Parameterized per-section instrument direction, e.g. [Instrument: solo piano] placed before a section.",
-    "source": "2suno-band-manager metatag-reference.md",
-    "tag": "[Instrument: ...]"
   },
   {
     "category": "instruments",
@@ -582,21 +556,8 @@
     "confidence": "community-verified",
     "effect": "Digital degradation / 8-bit sound. Part of the HIGH-confidence [Effect: ...] colon-syntax family.",
     "source": "2suno-band-manager metatag-reference.md",
-    "tag": "[Effect: Bitcrusher]"
-  },
-  {
-    "category": "production",
-    "confidence": "community-verified",
-    "effect": "Pumping volume effect, common in House. Part of the HIGH-confidence [Effect: ...] colon-syntax family, which supports nested specificity.",
-    "source": "2suno-band-manager metatag-reference.md",
-    "tag": "[Effect: Sidechain]"
-  },
-  {
-    "category": "production",
-    "confidence": "community-verified",
-    "effect": "Parameterized texture control, e.g. [Texture: Grainy], [Texture: Velvet]. HIGH-confidence colon-syntax family.",
-    "source": "2suno-band-manager metatag-reference.md",
-    "tag": "[Texture: ...]"
+    "tag": "[Effect: Bitcrusher]",
+    "note": "Concrete parameterized-form tag: the Studio craft translator emits this exact string, so it stays in the tag list."
   },
   {
     "category": "production",
@@ -990,9 +951,16 @@
   {
     "category": "rhythm_pacing",
     "confidence": "documented",
-    "effect": "High-speed rap delivery tags.",
+    "effect": "High-speed rap delivery tag.",
     "source": "2suno-band-manager metatag-reference.md",
-    "tag": "[Double Time] / [Fast Rap]"
+    "tag": "[Double Time]"
+  },
+  {
+    "category": "rhythm_pacing",
+    "confidence": "documented",
+    "effect": "High-speed rap delivery tag.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Fast Rap]"
   },
   {
     "category": "rhythm_pacing",
@@ -1064,9 +1032,9 @@
   {
     "category": "rhythm_pacing",
     "confidence": "documented",
-    "effect": "Suno glossary tempo/rhythm terms that reliably move the output.",
+    "effect": "Suno glossary tempo/rhythm term that reliably moves the output.",
     "source": "Suno User Guide §5.7",
-    "tag": "groove / pocket"
+    "tag": "groove"
   },
   {
     "category": "rhythm_pacing",
@@ -1083,6 +1051,13 @@
     "effect": "Tested on v5: functions as both a genre descriptor and a rhythmic-looseness instruction (swing, syncopation, playing around the beat); note 'NOLA funk swing' lands as syncopation, not true swing. Re-test on v6.",
     "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
     "tag": "NOLA funk groove"
+  },
+  {
+    "category": "rhythm_pacing",
+    "confidence": "documented",
+    "effect": "Suno glossary tempo/rhythm term that reliably moves the output; the pocket is the rhythm section’s locked-in feel.",
+    "source": "Suno User Guide §5.7",
+    "tag": "pocket"
   },
   {
     "category": "rhythm_pacing",
@@ -1117,7 +1092,15 @@
     "category": "structure",
     "confidence": "verified",
     "effect": "Parenthetical backing/ad-lib lines on their own line — adds call-and-response without new lead lyrics.",
-    "tag": "(ooh) / (yeah) backing lines",
+    "tag": "(ooh) backing lines",
+    "use": "Lyrics box, own line"
+  },
+  {
+    "antiBlend": false,
+    "category": "structure",
+    "confidence": "verified",
+    "effect": "Parenthetical backing/ad-lib lines on their own line — adds call-and-response without new lead lyrics.",
+    "tag": "(yeah) backing lines",
     "use": "Lyrics box, own line"
   },
   {
@@ -1135,22 +1118,6 @@
     "effect": "Quiet verse cue that makes a loud chorus land harder by contrast.",
     "tag": "[Verse] (whispered, close-mic)",
     "use": "Lyrics box, after [Verse]"
-  },
-  {
-    "antiBlend": false,
-    "category": "structure",
-    "confidence": "community",
-    "effect": "Hyphenate a phrase for clipped, staccato delivery — pacing control inside the lyric itself.",
-    "tag": "do-not-call-me-back (hyphenated staccato)",
-    "use": "Lyrics box, inside a line"
-  },
-  {
-    "antiBlend": false,
-    "category": "structure",
-    "confidence": "community",
-    "effect": "Spell a sustain into open vowels once or twice per section — v6 holds the note instead of clipping it.",
-    "tag": "lo-o-ove (sustain spelling)",
-    "use": "Lyrics box, inside a line"
   },
   {
     "category": "structure_metatags",
@@ -1213,23 +1180,10 @@
   {
     "category": "structure_metatags",
     "confidence": "community-verified",
-    "effect": "Production-tested across multiple generations: works for gradual intensity increase, consistently.",
-    "source": "2suno-band-manager metatag-reference.md",
-    "tag": "[Energy: building]"
-  },
-  {
-    "category": "structure_metatags",
-    "confidence": "community-verified",
     "effect": "Production-tested across multiple generations: tends to add full band weight, consistently.",
     "source": "2suno-band-manager metatag-reference.md",
-    "tag": "[Energy: massive]"
-  },
-  {
-    "category": "structure_metatags",
-    "confidence": "community-verified",
-    "effect": "Production-tested across multiple generations: tends to reduce instrumentation, consistently.",
-    "source": "2suno-band-manager metatag-reference.md",
-    "tag": "[Energy: stripped, minimal]"
+    "tag": "[Energy: massive]",
+    "note": "Concrete parameterized-form tag: the Studio craft translator emits this exact string, so it stays in the tag list."
   },
   {
     "category": "structure_metatags",
@@ -1311,13 +1265,6 @@
     "tag": "[Unresolved tension]"
   },
   {
-    "category": "structure_metatags",
-    "confidence": "documented",
-    "effect": "Put functional direction (tempo, dynamics, vocal style, mood, energy) inside section tags — Suno interprets it. Narrative labels like [VERSE 1 — THE ROOM] carry no generation signal and may be sung.",
-    "source": "2suno-band-manager metatag-reference.md",
-    "tag": "[Verse 1: hushed, tense] (parameterized section tags)"
-  },
-  {
     "category": "vocals",
     "confidence": "community-verified",
     "effect": "Explicit backing vocal layer, distinct from the parentheses technique (marked HIGH).",
@@ -1385,14 +1332,16 @@
     "confidence": "anecdotal",
     "effect": "High, airy vocal register — but LOW reliability: sometimes delivered, sometimes ignored entirely. The reference recommends style-prompt phrasing ('natural falsetto, airy high register, effortless') for consistency.",
     "source": "2suno-band-manager metatag-reference.md",
-    "tag": "[Falsetto]"
+    "tag": "[Falsetto]",
+    "note": "Bracketed form is anecdotal-tier and unreliable; plain 'falsetto' is the documented, more consistent route."
   },
   {
     "category": "vocals",
     "confidence": "community-verified",
     "effect": "Gospel-style choir (marked HIGH).",
     "source": "2suno-band-manager metatag-reference.md",
-    "tag": "[Gospel Choir]"
+    "tag": "[Gospel Choir]",
+    "note": "Metatag form; plain 'gospel choir' is the Style-box descriptor."
   },
   {
     "category": "vocals",
@@ -1407,6 +1356,13 @@
     "effect": "Multi-voice harmony layering. MEDIUM reliability tier in HookGenius testing.",
     "source": "2suno-band-manager metatag-reference.md",
     "tag": "[Harmonies]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "documented",
+    "effect": "One syllable carried across multiple notes; also a Suno glossary vocal term.",
+    "source": "2suno-band-manager metatag-reference.md; Suno User Guide §5.7",
+    "tag": "[Melisma]"
   },
   {
     "category": "vocals",
@@ -1460,23 +1416,9 @@
   {
     "category": "vocals",
     "confidence": "documented",
-    "effect": "Extended note runs across syllables; melisma is also a Suno glossary vocal term.",
+    "effect": "Extended note runs across syllables.",
     "source": "2suno-band-manager metatag-reference.md; Suno User Guide §5.7",
-    "tag": "[Vocal Run] / [Melisma]"
-  },
-  {
-    "category": "vocals",
-    "confidence": "community-verified",
-    "effect": "Production finding: the sweet spot for dual-vocalist work — blends both voices naturally without pushing into scream territory or losing grit, unlike [Vocal Style: gritty] (screams) or [Vocal Style: clean] (strips character).",
-    "source": "2suno-band-manager metatag-reference.md",
-    "tag": "[Vocal Style: harmonized]"
-  },
-  {
-    "category": "vocals",
-    "confidence": "community-verified",
-    "effect": "More consistently quiet than alternatives like [Vocal Style: clean, distant] across observed generations; the preferred go-to for quiet sections.",
-    "source": "2suno-band-manager metatag-reference.md",
-    "tag": "[Vocal Style: whispered]"
+    "tag": "[Vocal Run]"
   },
   {
     "category": "vocals",
@@ -1536,7 +1478,8 @@
     "confidence": "documented",
     "effect": "Suno glossary vocal term; the guide's vocal-style axis cites 'breathy female falsetto' as a working descriptor.",
     "source": "Suno User Guide §5.1/§5.7",
-    "tag": "falsetto"
+    "tag": "falsetto",
+    "note": "Documented descriptor form; '[Falsetto]' is the anecdotal bracketed metatag form."
   },
   {
     "antiBlend": true,
@@ -1568,7 +1511,8 @@
     "confidence": "verified",
     "effect": "Full choir harmonies and call-and-response lifts; huge, communal finish.",
     "tag": "gospel choir",
-    "use": "Style box"
+    "use": "Style box",
+    "note": "Style-box descriptor; '[Gospel Choir]' is the bracketed metatag form."
   },
   {
     "antiBlend": true,

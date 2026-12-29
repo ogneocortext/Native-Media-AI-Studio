@@ -1,0 +1,100 @@
+{
+  "description": "Reference material split out of suno-v6-style-tags.json in the 2026-12-29 cleanup: parameterized tag templates and lyric-writing techniques. These are patterns to instantiate or apply, not pickable tags, so they no longer travel inside the tag list.",
+  "templates": [
+    {
+      "category": "genre_mood",
+      "confidence": "community-verified",
+      "effect": "Sets environmental/spatial context, e.g. [Atmosphere: Dreamy], [Atmosphere: Cyberpunk], [Atmosphere: Medieval]. HIGH-confidence colon-syntax family.",
+      "source": "2suno-band-manager metatag-reference.md",
+      "tag": "[Atmosphere: ...]"
+    },
+    {
+      "category": "genre_mood",
+      "confidence": "community-verified",
+      "effect": "Parameterized mood direction, global (top) or local (before a section). The reference warns vivid, visceral words beat polite ones: [Mood: dark, haunting] outperforms [Mood: festive] or [Mood: celebratory].",
+      "source": "2suno-band-manager metatag-reference.md",
+      "tag": "[Mood: ...]"
+    },
+    {
+      "category": "genre_mood",
+      "confidence": "community-verified",
+      "effect": "Overall vibe/feel direction — similar to Mood but more production-oriented. HIGH-confidence colon-syntax family.",
+      "source": "2suno-band-manager metatag-reference.md",
+      "tag": "[Vibe: Cinematic]"
+    },
+    {
+      "category": "instruments",
+      "confidence": "documented",
+      "effect": "Parameterized per-section instrument direction, e.g. [Instrument: solo piano] placed before a section.",
+      "source": "2suno-band-manager metatag-reference.md",
+      "tag": "[Instrument: ...]"
+    },
+    {
+      "category": "production",
+      "confidence": "community-verified",
+      "effect": "Pumping volume effect, common in House. Part of the HIGH-confidence [Effect: ...] colon-syntax family, which supports nested specificity.",
+      "source": "2suno-band-manager metatag-reference.md",
+      "tag": "[Effect: Sidechain]"
+    },
+    {
+      "category": "production",
+      "confidence": "community-verified",
+      "effect": "Parameterized texture control, e.g. [Texture: Grainy], [Texture: Velvet]. HIGH-confidence colon-syntax family.",
+      "source": "2suno-band-manager metatag-reference.md",
+      "tag": "[Texture: ...]"
+    },
+    {
+      "category": "structure_metatags",
+      "confidence": "community-verified",
+      "effect": "Production-tested across multiple generations: works for gradual intensity increase, consistently.",
+      "source": "2suno-band-manager metatag-reference.md",
+      "tag": "[Energy: building]"
+    },
+    {
+      "category": "structure_metatags",
+      "confidence": "community-verified",
+      "effect": "Production-tested across multiple generations: tends to reduce instrumentation, consistently.",
+      "source": "2suno-band-manager metatag-reference.md",
+      "tag": "[Energy: stripped, minimal]"
+    },
+    {
+      "category": "structure_metatags",
+      "confidence": "documented",
+      "effect": "Put functional direction (tempo, dynamics, vocal style, mood, energy) inside section tags — Suno interprets it. Narrative labels like [VERSE 1 — THE ROOM] carry no generation signal and may be sung.",
+      "source": "2suno-band-manager metatag-reference.md",
+      "tag": "[Verse 1: hushed, tense] (parameterized section tags)"
+    },
+    {
+      "category": "vocals",
+      "confidence": "community-verified",
+      "effect": "Production finding: the sweet spot for dual-vocalist work — blends both voices naturally without pushing into scream territory or losing grit, unlike [Vocal Style: gritty] (screams) or [Vocal Style: clean] (strips character).",
+      "source": "2suno-band-manager metatag-reference.md",
+      "tag": "[Vocal Style: harmonized]"
+    },
+    {
+      "category": "vocals",
+      "confidence": "community-verified",
+      "effect": "More consistently quiet than alternatives like [Vocal Style: clean, distant] across observed generations; the preferred go-to for quiet sections.",
+      "source": "2suno-band-manager metatag-reference.md",
+      "tag": "[Vocal Style: whispered]"
+    }
+  ],
+  "techniques": [
+    {
+      "antiBlend": false,
+      "category": "structure",
+      "confidence": "community",
+      "effect": "Hyphenate a phrase for clipped, staccato delivery — pacing control inside the lyric itself.",
+      "tag": "do-not-call-me-back (hyphenated staccato)",
+      "use": "Lyrics box, inside a line"
+    },
+    {
+      "antiBlend": false,
+      "category": "structure",
+      "confidence": "community",
+      "effect": "Spell a sustain into open vowels once or twice per section — v6 holds the note instead of clipping it.",
+      "tag": "lo-o-ove (sustain spelling)",
+      "use": "Lyrics box, inside a line"
+    }
+  ]
+}
