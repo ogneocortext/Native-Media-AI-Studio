@@ -288,6 +288,11 @@ export function DatabasePage() {
                 value={formatBytes(overview.wal_bytes)}
                 hint="Uncheckpointed writes"
               />
+              {overview.wal_checkpoint_needed && (
+                <div className="bg-red-500/20 border border-red-500/40 rounded p-2 text-xs text-red-300">
+                  ⚠ WAL checkpoint recommended — checkpoint is over 64 MB or &gt;10% of database size
+                </div>
+              )}
               <Stat label="SHM" value={formatBytes(overview.shm_bytes)} hint="WAL index" />
               <Stat
                 label="Reclaimable"

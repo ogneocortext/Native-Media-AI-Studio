@@ -72,6 +72,8 @@ class OverviewResponse(BaseModel):
     page_count: int
     freelist_count: int
     reclaimable_bytes: int
+    """Free pages times page size. Approximation: freelist includes trunk pages,
+    so this slightly overestimates bytes VACUUM would reclaim."""
     file_bytes: int
     wal_bytes: int
     shm_bytes: int
@@ -80,6 +82,9 @@ class OverviewResponse(BaseModel):
     index_count: int
     tables: list[TableSummary]
     last_activity: dict[str, str | None]
+    wal_checkpoint_needed: bool
+    """True when the WAL file is larger than 10% of the main database or
+    larger than 64 MB, suggesting a WAL checkpoint would help."""
 
 
 class ColumnInfo(BaseModel):
@@ -317,40 +322,67 @@ def database_overview(*, include_counts: bool = False) -> OverviewResponse:
     """
     sizes = _db_sizes()
     exists = db.DB_PATH.exists()
-    with db.get_db() as conn:
-        page_size = int(conn.execute("PRAGMA page_size").fetchone()[0])
-        page_count = int(conn.execute("PRAGMA page_count").fetchone()[0])
-        freelist_count = int(conn.execute("PRAGMA freelist_count").fetchone()[0])
-        journal_mode = str(conn.execute("PRAGMA journal_mode").fetchone()[0])
-        schema_version = db.get_schema_version(conn)
-        inventory = _inventory(conn)
-        tables = [
-            TableSummary(
-                name=name,
-                type=kind,
-                rows=(_count_rows(conn, name) if kind == "table" and include_counts else -1),
-            )
-            for name, kind in inventory
-        ]
-        index_count = _count_indexes(conn)
-        last_activity = _last_activity(conn)
+
+    page_size = page_count = freelist_count = journal_mode = None
+    schema_version = None
+    inventory: list[tuple[str, str]] = []
+    index_count = -1
+    last_activity: dict[str, str | None] = {}
+    wal_checkpoint_needed = False
+    tables: list[TableSummary] = []
+
+    try:
+        with db.get_db() as conn:
+            page_size = int(conn.execute("PRAGMA page_size").fetchone()[0] or 0)
+            page_count = int(conn.execute("PRAGMA page_count").fetchone()[0] or 0)
+            freelist_count = int(conn.execute("PRAGMA freelist_count").fetchone()[0] or 0)
+            journal_mode = str(conn.execute("PRAGMA journal_mode").fetchone()[0] or "")
+            schema_version = db.get_schema_version(conn)
+            inventory = _inventory(conn)
+            index_count = _count_indexes(conn)
+            last_activity = _last_activity(conn)
+
+            # WAL checkpoint needed if WAL > 10% of DB or > 64 MB
+            wal_bytes = sizes.get("wal_bytes", 0)
+            file_bytes = sizes.get("file_bytes", 0)
+            if wal_bytes > 0 and (
+                wal_bytes > 64 * 1024 * 1024 or (file_bytes > 0 and wal_bytes > file_bytes * 0.10)
+            ):
+                wal_checkpoint_needed = True
+
+            # Build table list with row counts inside the connection context
+            tables = [
+                TableSummary(
+                    name=name,
+                    type=kind,
+                    rows=(_count_rows(conn, name) if kind == "table" and include_counts else -1),
+                )
+                for name, kind in inventory
+            ]
+    except Exception as exc:  # pragma: no cover - database corruption is rare
+        logger.exception("Database overview query failed: %s", exc)
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to read database overview: {exc}",
+        ) from exc
 
     return OverviewResponse(
         path=str(db.DB_PATH),
         exists=exists,
-        schema_version=schema_version,
+        schema_version=schema_version or 0,
         target_schema_version=db.SCHEMA_VERSION,
-        journal_mode=journal_mode,
-        page_size=page_size,
-        page_count=page_count,
-        freelist_count=freelist_count,
-        reclaimable_bytes=freelist_count * page_size,
+        journal_mode=journal_mode or "",
+        page_size=page_size or 0,
+        page_count=page_count or 0,
+        freelist_count=freelist_count or 0,
+        reclaimable_bytes=(freelist_count or 0) * (page_size or 0),
         **sizes,
         table_count=sum(1 for _, kind in inventory if kind == "table"),
         view_count=sum(1 for _, kind in inventory if kind == "view"),
-        index_count=index_count,
+        index_count=max(index_count, 0),
         tables=tables,
         last_activity=last_activity,
+        wal_checkpoint_needed=wal_checkpoint_needed,
     )
 
 

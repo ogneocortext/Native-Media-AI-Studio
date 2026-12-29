@@ -962,6 +962,9 @@ export interface DatabaseOverview {
   index_count: number;
   tables: DatabaseTableSummary[];
   last_activity: Record<string, string | null>;
+  wal_checkpoint_needed: boolean;
+  /** True when WAL is larger than 10% of the DB or 64 MB, suggesting a
+   *  checkpoint would help. */
 }
 
 export interface DatabaseTableSummary {
