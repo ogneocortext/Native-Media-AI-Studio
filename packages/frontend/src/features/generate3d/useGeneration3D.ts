@@ -142,6 +142,8 @@ const MODEL_SPEED_FACTOR: Record<string, number> = {
 const MODEL_ESTIMATE_SEC: Record<string, number> = {
   triposr: 60,
   stable_fast_3d: 60,
+  point_e: 240,
+  shap_e: 360,
 };
 
 // Magic-byte check mirroring the backend's _sniff_image_type — file.type is
@@ -677,7 +679,7 @@ export function useGeneration3D(navigate: ReturnType<typeof useNavigate>): UseGe
     const start = Date.now();
     let serverTiming: ServerGenTiming | null = null;
     try {
-      const data = await generate3DFromImage(refFile, { steps, model });
+      const data = await generate3DFromImage(refFile, { steps, model, seed });
       serverTiming = (data as { timing?: ServerGenTiming }).timing ?? null;
       setResult(data as unknown as Record<string, unknown>);
       if ((data as { success?: boolean }).success === false) {

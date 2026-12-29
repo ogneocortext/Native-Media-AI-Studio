@@ -164,7 +164,7 @@ export async function generate3D(request: Generate3DRequest): Promise<Generate3D
  */
 export async function generate3DFromImage(
   file: File,
-  opts?: { steps?: number; output_name?: string; model?: string },
+  opts?: { steps?: number; output_name?: string; model?: string; seed?: number },
 ): Promise<Generate3DResponse> {
   const base = getApiBase();
   const form = new FormData();
@@ -173,6 +173,7 @@ export async function generate3DFromImage(
   if (opts?.steps) params.set("steps", String(opts.steps));
   if (opts?.output_name) params.set("output_name", opts.output_name);
   if (opts?.model) params.set("model", opts.model);
+  if (opts?.seed !== undefined) params.set("seed", String(opts.seed));
   return postForm<Generate3DResponse>(`${base}${BASE_3D}/generate-image?${params.toString()}`, form, {
     timeout: 600000,
   });

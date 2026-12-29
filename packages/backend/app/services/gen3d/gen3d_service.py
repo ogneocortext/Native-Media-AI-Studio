@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 import logging
 import operator
+import random
 import shutil
 import time
 import urllib.error
@@ -258,39 +259,38 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
         if not self.available:
             return {"success": False, "error": "3D generation service not available"}
 
-        import random as _rand
-        import time as _time
-
         # ensure unique, filesystem-safe name -- previous truncated to 30 chars caused 4 identical prefixes
         base = self._sanitize_name(output_name or prompt[:40]) or "gen3d"
         # add seed + timestamp nonce to avoid Collisions when same prompt reused with same seed
-        nonce = f"{seed}_{int(_time.time()) % 10000}_{_rand.randint(100, 999)}"
+        nonce = f"{seed}_{int(time.time()) % 10000}_{random.randint(100, 999)}"
         output_name = f"{base}_{nonce}"
-
+        vram_started = False
         try:
             # VRAM Management: Offload Ollama before 3D generation
             from ..vram_manager import vram_manager
 
             vram_result = await vram_manager.begin_3d_generation()
+            vram_started = True
             logger.info("VRAM pre-3d generation: %s", vram_result)
 
-            try:
-                # Build workflow for text-to-3D via Kijai Wrapper
-                workflow = self._build_text23d_workflow(prompt, output_name, steps, seed, cfg)
-                result = await self._submit_workflow(workflow, role=role)
-                return result
-            finally:
-                # VRAM Management: Reload Ollama after 3D generation
-                vram_cleanup = await vram_manager.end_3d_generation()
-                logger.info("VRAM post-3d generation: %s", vram_cleanup)
+            # Build workflow for text-to-3D via Kijai Wrapper
+            workflow = self._build_text23d_workflow(prompt, output_name, steps, seed, cfg)
+            result = await self._submit_workflow(workflow, role=role)
+            return result
 
         except Exception as e:
             logger.error("3D generation failed: %s", e, exc_info=True)
             # Ensure Ollama is reloaded even on error
             from ..vram_manager import vram_manager
 
-            await vram_manager.end_3d_generation()
+            if vram_started:
+                await vram_manager.end_3d_generation()
+                vram_started = False
             return {"success": False, "error": str(e)}
+
+        finally:
+            if vram_started:
+                await vram_manager.end_3d_generation()
 
     async def generate_from_image(
         self,
@@ -327,41 +327,44 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
 
         output_name = output_name or f"img3d_{Path(image_path).stem}"
 
+        vram_started = False
         try:
             # VRAM Management: Offload Ollama before 3D generation
             from ..vram_manager import vram_manager
 
             vram_result = await vram_manager.begin_3d_generation()
+            vram_started = True
             logger.info("VRAM pre-3d generation: %s", vram_result)
 
-            try:
-                # _build_image23d_workflow stages the upload via blocking
-                # urllib — keep it off the event loop.
-                import asyncio as _aio
+            # _build_image23d_workflow stages the upload via blocking
+            # urllib — keep it off the event loop.
+            import asyncio as _aio
 
-                workflow = await _aio.to_thread(
-                    self._build_image23d_workflow, image_path, output_name, steps, seed
-                )
-                # The reference image doubles as the T1 concept image for the
-                # texture stage (docs/knowledge-library/texture-generation-stage-...).
-                result = await self._submit_workflow(
-                    workflow,
-                    role=role,
-                    concept_path=str(Path(image_path).resolve()),
-                )
-                return result
-            finally:
-                # VRAM Management: Reload Ollama after 3D generation
-                vram_cleanup = await vram_manager.end_3d_generation()
-                logger.info("VRAM post-3d generation: %s", vram_cleanup)
+            workflow = await _aio.to_thread(
+                self._build_image23d_workflow, image_path, output_name, steps, seed
+            )
+            # The reference image doubles as the T1 concept image for the
+            # texture stage (docs/knowledge-library/texture-generation-stage-...).
+            result = await self._submit_workflow(
+                workflow,
+                role=role,
+                concept_path=str(Path(image_path).resolve()),
+            )
+            return result
 
         except Exception as e:
             logger.error("Image-to-3D generation failed: %s", e, exc_info=True)
             # Ensure Ollama is reloaded even on error
             from ..vram_manager import vram_manager
 
-            await vram_manager.end_3d_generation()
+            if vram_started:
+                await vram_manager.end_3d_generation()
+                vram_started = False
             return {"success": False, "error": str(e)}
+
+        finally:
+            if vram_started:
+                await vram_manager.end_3d_generation()
 
     def _sanitize_name(self, name: str) -> str:
         """Return a filesystem/prefix-safe token (alphanumeric, '-', '_')."""
