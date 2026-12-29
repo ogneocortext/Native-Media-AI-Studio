@@ -414,5 +414,5 @@ for AI agents.
 ## 2026-12-14 — Knowledge library additions
 - Added `docs/knowledge-library/ai/uncensored-anime-image-models-on-this-rig-2026.md` → `#ai`
 ## 2026-12-29 — Knowledge library additions
-- Added `docs/knowledge-library/minimax-music-3-platform-2026.md` → `#research`
+- Added `docs/knowledge-library/research/minimax-music-3-platform-2026.md` → `#research`
 
