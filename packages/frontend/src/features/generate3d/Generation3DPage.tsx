@@ -26,6 +26,7 @@ export function Generation3DPage() {
   // ~2s-fresh nvidia-smi ring buffer without blocking the Python event loop.
   const [vram, setVram] = useState<GPUSnapshot | null>(null);
   const [vramInterval, setVramInterval] = useState<ReturnType<typeof setInterval> | null>(null);
+  const [vramPollIntervalMs, setVramPollIntervalMs] = useState(2000);
 
   useEffect(() => {
     if (!hook.generating) {
@@ -48,14 +49,14 @@ export function Generation3DPage() {
     };
 
     void poll();
-    const iv = setInterval(() => void poll(), 2000);
+    const iv = setInterval(() => void poll(), vramPollIntervalMs);
     setVramInterval(iv);
 
     return () => {
       cancelled = true;
       clearInterval(iv);
     };
-  }, [hook.generating]);
+  }, [hook.generating, vramPollIntervalMs]);
 
   const handleCharacterTemplate = (_prompt: string, bible: string, label: string) => {
     hook.setCharNotes(bible);
@@ -193,23 +194,38 @@ export function Generation3DPage() {
                     <div className="mt-3 bg-gray-900/50 rounded-lg border border-gray-700 p-2">
                       <div className="flex items-center justify-between text-xs text-gray-300 mb-1">
                         <span>VRAM</span>
-                        <span>
-                          {vram.memory_used_mb?.toFixed(0)}MB /{" "}
-                          {vram.memory_total_mb?.toFixed(0)}MB
-                        </span>
+                          <span>
+                            {vram.memory_used_mb.toFixed(0)}MB /{" "}
+                            {vram.memory_total_mb.toFixed(0)}MB
+                          </span>
                       </div>
                       <div className="w-full bg-gray-700 rounded-full h-2 overflow-hidden">
                         <div
                           className="h-full bg-violet-500 rounded-full transition-all duration-1000"
                           style={{
-                            width: `${Math.min(100, vram.memory_percent ?? 0)}%`,
+                            width: `${Math.min(100, vram.memory_percent)}%`,
                           }}
                         />
                       </div>
-                      <div className="flex justify-between text-[10px] text-gray-500 mt-1">
+                      <div className="flex items-center gap-4 text-[10px] text-gray-500 mt-1">
                         <span>{vram.temperature_c != null ? `${vram.temperature_c}°C` : "—"}</span>
                         <span>
                           {vram.gpu_utilization != null ? `${vram.gpu_utilization}% util` : "—"}
+                        </span>
+                        <span>
+                          Poll:{" "}
+                          <select
+                            value={vramPollIntervalMs}
+                            onChange={(e) =>
+                              setVramPollIntervalMs(Number(e.target.value))
+                            }
+                            className="bg-gray-800 border border-gray-600 rounded px-1 py-0.5 text-[10px] text-gray-200 focus:ring-1 focus:ring-violet-500"
+                          >
+                            <option value={1000}>1s</option>
+                            <option value={2000}>2s</option>
+                            <option value={3000}>3s</option>
+                            <option value={5000}>5s</option>
+                          </select>
                         </span>
                       </div>
                     </div>
