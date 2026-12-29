@@ -47,6 +47,87 @@ MAT = {
 }
 
 
+# ---------------------------------------------------------------------------
+# Direct-API mesh creation (avoids context-dependent bpy.ops.mesh.primitive_*
+# operators that are fragile in headless / --background mode).
+# ---------------------------------------------------------------------------
+
+def _make_cube_mesh(name, size):
+    mesh = bpy.data.meshes.new(name + "_Mesh")
+    s = size / 2
+    verts = [(-s, -s, -s), (s, -s, -s), (s, s, -s), (-s, s, -s),
+             (-s, -s, s), (s, -s, s), (s, s, s), (-s, s, s)]
+    faces = [[0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [1, 5, 6, 2],
+             [2, 6, 7, 3], [3, 7, 4, 0]]
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    return mesh
+
+
+def _make_cylinder_mesh(name, vertices, radius, depth):
+    mesh = bpy.data.meshes.new(name + "_Mesh")
+    h = depth / 2
+    verts, faces = [], []
+    for i in range(vertices):
+        ang = 2 * math.pi * i / vertices
+        verts.append((radius * math.cos(ang), radius * math.sin(ang), -h))
+    for i in range(vertices):
+        ang = 2 * math.pi * i / vertices
+        verts.append((radius * math.cos(ang), radius * math.sin(ang), h))
+    for i in range(vertices):
+        n = (i + 1) % vertices
+        faces.append([i, n, n + vertices, i + vertices])
+    faces.append(list(range(vertices - 1, -1, -1)))  # bottom cap
+    faces.append(list(range(vertices, 2 * vertices)))  # top cap
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    return mesh
+
+
+def _make_cone_mesh(name, vertices, radius1, radius2, depth):
+    mesh = bpy.data.meshes.new(name + "_Mesh")
+    h = depth / 2
+    verts, faces = [], []
+    for i in range(vertices):
+        ang = 2 * math.pi * i / vertices
+        verts.append((radius1 * math.cos(ang), radius1 * math.sin(ang), -h))
+    if radius2 > 0:
+        for i in range(vertices):
+            ang = 2 * math.pi * i / vertices
+            verts.append((radius2 * math.cos(ang), radius2 * math.sin(ang), h))
+    for i in range(vertices):
+        n = (i + 1) % vertices
+        faces.append([i, n, n + vertices, i + vertices])
+    faces.append(list(range(vertices - 1, -1, -1)))  # base cap
+    if radius2 > 0:
+        faces.append(list(range(vertices, 2 * vertices)))  # top cap
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    return mesh
+
+
+def _make_uv_sphere_mesh(name, segments, ring_count, radius):
+    mesh = bpy.data.meshes.new(name + "_Mesh")
+    verts, faces = [], []
+    for i in range(ring_count + 1):
+        lat = math.pi * (-0.5 + i / ring_count)
+        r = radius * math.cos(lat)
+        y = radius * math.sin(lat)
+        for j in range(segments):
+            lon = 2 * math.pi * j / segments
+            verts.append((r * math.cos(lon), y, r * math.sin(lon)))
+    for i in range(ring_count):
+        for j in range(segments):
+            v1 = i * segments + j
+            v2 = i * segments + (j + 1) % segments
+            v3 = (i + 1) * segments + (j + 1) % segments
+            v4 = (i + 1) * segments + j
+            faces.append([v1, v2, v3, v4])
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    return mesh
+
+
 def _load_house_rig():
     src = Path(__file__).with_name("house_rig.py").read_text(encoding="utf-8")
     ns: dict = {"__name__": "house_rig_module"}
@@ -74,17 +155,17 @@ def make_mat(
 def spawn(kind: str, name: str, loc, scale, mat: str, rot=None, smooth: bool = True):  # noqa: FBT002, FBT003
     """Create a primitive mesh object. scale may be uniform or (x,y,z)."""
     if kind == "uv":
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=1.0)
+        mesh = _make_uv_sphere_mesh(name, 24, 16, 1.0)
     elif kind == "cube":
-        bpy.ops.mesh.primitive_cube_add(size=1.0)
+        mesh = _make_cube_mesh(name, 1.0)
     elif kind == "cyl":
-        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=1.0, depth=1.0)
+        mesh = _make_cylinder_mesh(name, 16, 1.0, 1.0)
     elif kind == "cone":
-        bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=1.0, radius2=0.0, depth=1.0)
+        mesh = _make_cone_mesh(name, 4, 1.0, 0.0, 1.0)
     else:
         raise ValueError(kind)
-    obj = bpy.context.active_object
-    obj.name = name
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
     if isinstance(scale, (int, float)):
         obj.scale = (scale, scale, scale)
     else:
