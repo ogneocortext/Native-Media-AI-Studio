@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { CpuIcon, MemoryStick, Activity, Thermometer, RefreshCw, Settings } from "lucide-react";
 import { Card } from "../../components/common";
 import { useHealthStore } from "../../state/healthStore";
@@ -40,6 +40,7 @@ export function GPUCard() {
   const [vramSettingsSaving, setVramSettingsSaving] = useState(false);
   const [vramSettingsError, setVramSettingsError] = useState<string | null>(null);
   const [vramSettingsSaved, setVramSettingsSaved] = useState(false);
+  const [vramSettingsErrors, setVramSettingsErrors] = useState<Record<string, string>>({});
 
   // Shared poller: pauses when the tab is hidden/offline, backs off on
   // failure, and elects one leader tab — instead of a raw setInterval.
@@ -68,6 +69,13 @@ export function GPUCard() {
       cancelled = true;
     };
   }, []);
+
+  // Reset "saved" indicator when user makes a change, so the badge doesn't
+  // linger after edits.
+  useEffect(() => {
+    setVramSettingsSaved(false);
+    setVramSettingsError(null);
+  }, [vramSettings]);
 
   const manager = granular.manager ?? null;
   const hasManager = manager != null && Object.keys(manager).length > 0;
@@ -99,6 +107,24 @@ export function GPUCard() {
     setVramSettingsSaving(true);
     setVramSettingsError(null);
     setVramSettingsSaved(false);
+    setVramSettingsErrors({});
+
+    // Cross-field validation: thresholds must be ordered
+    const errors: Record<string, string> = {};
+    const { VRAM_WARNING, VRAM_CRITICAL, VRAM_AVAILABLE } = vramSettings;
+    if (VRAM_AVAILABLE >= VRAM_WARNING) {
+      errors.VRAM_AVAILABLE = "Available threshold must be below warning threshold";
+    }
+    if (VRAM_WARNING >= VRAM_CRITICAL) {
+      errors.VRAM_WARNING = "Warning threshold must be below critical threshold";
+      errors.VRAM_CRITICAL = "Critical threshold must be above warning threshold";
+    }
+    if (Object.keys(errors).length > 0) {
+      setVramSettingsErrors(errors);
+      setVramSettingsSaving(false);
+      return;
+    }
+
     try {
       const result = await updateVramSettings(vramSettings);
       setVramSettingsSaved(true);
@@ -167,36 +193,43 @@ export function GPUCard() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <VramSettingField
+              id="vram-warning-threshold"
               label="Warning threshold (%)"
               value={vramSettings.VRAM_WARNING}
               onChange={(v) =>
                 setVramSettingsState({ ...vramSettings, VRAM_WARNING: v })
               }
+              error={vramSettingsErrors.VRAM_WARNING}
               min={50}
               max={99}
               step={1}
             />
             <VramSettingField
+              id="vram-critical-threshold"
               label="Critical threshold (%)"
               value={vramSettings.VRAM_CRITICAL}
               onChange={(v) =>
                 setVramSettingsState({ ...vramSettings, VRAM_CRITICAL: v })
               }
+              error={vramSettingsErrors.VRAM_CRITICAL}
               min={60}
               max={99}
               step={1}
             />
             <VramSettingField
+              id="vram-available-threshold"
               label="Available threshold (%)"
               value={vramSettings.VRAM_AVAILABLE}
               onChange={(v) =>
                 setVramSettingsState({ ...vramSettings, VRAM_AVAILABLE: v })
               }
+              error={vramSettingsErrors.VRAM_AVAILABLE}
               min={10}
               max={80}
               step={1}
             />
             <VramSettingField
+              id="vram-comfyui-headroom"
               label="ComfyUI headroom (MB)"
               value={vramSettings.COMFYUI_ADDON_HEADROOM_MB}
               onChange={(v) =>
@@ -210,6 +243,7 @@ export function GPUCard() {
               step={256}
             />
             <VramSettingField
+              id="vram-kv-cache-headroom"
               label="KV cache headroom (MB)"
               value={vramSettings.KV_CACHE_HEADROOM_MB}
               onChange={(v) =>
@@ -503,6 +537,8 @@ interface VramSettingFieldProps {
   min: number;
   max: number;
   step: number;
+  id: string;
+  error?: string;
 }
 
 function VramSettingField({
@@ -512,23 +548,58 @@ function VramSettingField({
   min,
   max,
   step,
+  id,
+  error,
 }: VramSettingFieldProps) {
+  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Clear pending debounce on unmount so we don't call setState on unmounted
+  useEffect(() => {
+    return () => {
+      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    };
+  }, []);
+
   return (
     <div className="flex flex-col gap-1">
-      <label className="text-[10px] text-muted">{label}</label>
+      <label htmlFor={id} className="text-[10px] text-muted">
+        {label}
+      </label>
       <div className="relative">
         <input
+          id={id}
           type="number"
           value={value}
           onChange={(e) => {
             const v = parseFloat(e.target.value);
-            if (!isNaN(v) && v >= min && v <= max) onChange(v);
+            if (!isNaN(v) && v >= min && v <= max) {
+              if (debounceTimer.current) clearTimeout(debounceTimer.current);
+              debounceTimer.current = setTimeout(() => onChange(v), 300);
+            }
+          }}
+          onBlur={() => {
+            // Commit immediately on blur so the final value is always saved
+            const v = parseFloat(
+              (document.getElementById(id) as HTMLInputElement | null)?.value ?? "",
+            );
+            if (!isNaN(v) && v >= min && v <= max) {
+              if (debounceTimer.current) clearTimeout(debounceTimer.current);
+              onChange(v);
+            }
           }}
           min={min}
           max={max}
           step={step}
-          className="w-full px-2 py-1 text-xs text-gray-300 bg-gray-900 border border-gray-700 rounded focus:border-violet-500 focus:outline-none"
+          className={
+            "w-full px-2 py-1 text-xs bg-gray-900 rounded focus:border-violet-500 focus:outline-none " +
+            (error
+              ? "text-red-400 border-red-500/50"
+              : "text-gray-300 border-gray-700")
+          }
         />
+        {error && (
+          <span className="text-[10px] text-red-400 mt-0.5">{error}</span>
+        )}
       </div>
     </div>
   );
