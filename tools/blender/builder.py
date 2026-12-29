@@ -84,9 +84,17 @@ class BlenderSceneBuilder:
                 print("Cycles CUDA rendering configured")
             elif '{engine}' == 'BLENDER_EEVEE':
                 scene.eevee.taa_render_samples = {samples}
-                scene.eevee.use_gtao = True
-                scene.eevee.use_bloom = True
-                scene.eevee.use_ssr = True
+                if hasattr(scene.eevee, "use_fast_gi"):
+                    scene.eevee.use_fast_gi = True
+                    scene.eevee.fast_gi_method = 'GLOBAL_ILLUMINATION'
+                if hasattr(scene.eevee, "use_gtao"):
+                    scene.eevee.use_gtao = True
+                if hasattr(scene.eevee, "use_bloom"):
+                    scene.eevee.use_bloom = True
+                if hasattr(scene.eevee, "use_screen_space_reflections"):
+                    scene.eevee.use_screen_space_reflections = True
+                if hasattr(scene.eevee, "ray_tracing_method"):
+                    scene.eevee.ray_tracing_method = 'SCREEN'
                 print("EEVEE rendering configured")
         """)
 
