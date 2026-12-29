@@ -1,4 +1,4 @@
-import { Cpu, Sliders, CheckCircle, Clock } from "lucide-react";
+import { Cpu, Sliders, CheckCircle, Clock, Sparkles } from "lucide-react";
 import type { UseGeneration3DReturn } from "./useGeneration3D";
 
 interface ModelSelectorProps {
@@ -6,7 +6,7 @@ interface ModelSelectorProps {
 }
 
 export function ModelSelector({ hook }: ModelSelectorProps) {
-  const { models, model, setModel, steps, setSteps, estimatedSec } = hook;
+  const { models, model, setModel, steps, setSteps, estimatedSec, vizParams, setVizParams } = hook;
 
   return (
     <div className="bg-gray-800 rounded-xl p-5 border border-gray-700">
@@ -49,6 +49,46 @@ export function ModelSelector({ hook }: ModelSelectorProps) {
             </div>
           </button>
         ))}
+      </div>
+      <div className="mt-4">
+        <label className="text-xs text-gray-400 flex items-center justify-between mb-2">
+          <span className="flex items-center gap-1">
+            <Sparkles size={12} /> Quality preset
+          </span>
+        </label>
+        <div className="flex gap-2">
+          {[
+            { label: "Fast", steps: 8, cfg: 5, desc: "Quick drafts" },
+            { label: "Balanced", steps: 16, cfg: 7, desc: "Good detail" },
+            { label: "Quality", steps: 28, cfg: 9, desc: "Best detail" },
+          ].map((preset) => {
+            const active = steps === preset.steps && vizParams.cfg === preset.cfg;
+            return (
+              <button
+                key={preset.label}
+                onClick={() => {
+                  setSteps(preset.steps);
+                  setVizParams({ ...vizParams, cfg: preset.cfg });
+                }}
+                disabled={!model}
+                className={`flex-1 py-2 rounded-lg border text-xs font-medium transition-all ${
+                  active
+                    ? "bg-violet-500 border-violet-500 text-white"
+                    : "bg-gray-800 border-gray-700 hover:border-gray-600 text-gray-300"
+                }`}
+              >
+                <div className="flex justify-between items-center">
+                  <span>{preset.label}</span>
+                  <span className="text-[10px]">{preset.desc}</span>
+                </div>
+                <div className="flex items-center gap-1 text-[10px]">
+                  <span>Steps: {preset.steps}</span>
+                  <span>CFG: {preset.cfg}</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </div>
       <div className="mt-4">
         <label className="text-xs text-gray-400 flex items-center justify-between">

@@ -1,4 +1,4 @@
-import { Wand2, Loader2 } from "lucide-react";
+import { Wand2, Loader2, XCircle } from "lucide-react";
 import { comfyStatusLabel } from "../../hooks/useComfyActiveProgress";
 import type { UseGeneration3DReturn } from "./useGeneration3D";
 
@@ -11,6 +11,7 @@ export function GenerateButton({ hook }: GenerateButtonProps) {
     generating,
     handleGenerate,
     handleGenerateFromReference,
+    cancelGenerate,
     genMode,
     comfyRunning,
     elapsed,
@@ -61,11 +62,17 @@ export function GenerateButton({ hook }: GenerateButtonProps) {
               }}
             />
           </div>
-          <p className="text-xs text-gray-500 mt-1">
-            VRAM will offload Ollama, then reload. Do not close tab.
-          </p>
-        </div>
-      )}
+    <p className="text-xs text-gray-500 mt-1">
+      VRAM will offload Ollama, then reload. Do not close tab.
+    </p>
+    <button
+      onClick={() => void cancelGenerate()}
+      className="w-full py-2 bg-red-500 hover:bg-red-600 disabled:bg-gray-700 disabled:text-gray-400 text-white rounded-xl font-medium flex items-center justify-center gap-2 mt-2"
+    >
+      <XCircle size={14} /> Cancel generation
+    </button>
+  </div>
+)}
     </>
   );
 }

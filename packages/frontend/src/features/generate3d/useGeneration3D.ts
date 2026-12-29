@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import type { useNavigate } from "react-router-dom";
-import { generate3D, generate3DFromImage, get3DStatus, updateMCPContext } from "../../services/api";
+import { generate3D, generate3DFromImage, get3DStatus, interruptComfyUI, updateMCPContext } from "../../services/api";
 import {
   useComfyActiveProgress,
   type ComfyActiveProgress,
@@ -270,6 +270,7 @@ export interface UseGeneration3DReturn {
   loadHistory: () => Promise<void>;
   handleGenerate: () => Promise<void>;
   handleGenerateFromReference: () => Promise<void>;
+  cancelGenerate: () => Promise<void>;
   models: readonly ModelInfo[];
   navigate: ReturnType<typeof useNavigate>;
 }
@@ -705,6 +706,17 @@ export function useGeneration3D(navigate: ReturnType<typeof useNavigate>): UseGe
     }
   };
 
+  const cancelGenerate = useCallback(async () => {
+    try {
+      await interruptComfyUI();
+    } catch {
+      /* interrupt may fail if nothing is running — that's fine */
+    } finally {
+      setGenerating(false);
+      setError("Generation cancelled");
+    }
+  }, []);
+
   return {
     prompt,
     setPrompt,
@@ -754,6 +766,7 @@ export function useGeneration3D(navigate: ReturnType<typeof useNavigate>): UseGe
     loadHistory,
     handleGenerate,
     handleGenerateFromReference,
+    cancelGenerate,
     models,
     navigate,
     genTiming,
