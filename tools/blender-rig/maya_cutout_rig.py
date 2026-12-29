@@ -65,16 +65,30 @@ def parse_args():
 
 
 def clean_scene():
+    """Remove every object and data block so a second run in the same session
+    starts from a clean slate (no orphan materials, images, armatures…)."""
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
-    for _ in (
-        bpy.data.meshes,
-        bpy.data.curves,
+    # Removal order matters: objects -> materials -> images -> textures ->
+    # armatures -> actions -> cameras -> lights. Each step unrefs the next.
+    for collection in (
+        bpy.data.materials,
+        bpy.data.images,
+        bpy.data.textures,
         bpy.data.armatures,
+        bpy.data.actions,
         bpy.data.cameras,
         bpy.data.lights,
+        bpy.data.meshes,
     ):
-        pass  # orphaned datablocks are purged on save/reload; harmless here
+        for block in list(collection):
+            collection.remove(block)
+    try:
+        bpy.ops.outliner.orphans_purge(
+            do_local_ids=True, do_linked_ids=True, do_recursive=True
+        )
+    except Exception:
+        pass  # older Blender: orphans are harmless
 
 
 def make_material(name, image_path):
@@ -99,15 +113,31 @@ def make_material(name, image_path):
     return mat, img
 
 
+def make_plane_mesh(name, size, aspect):
+    """Create a plane mesh centered at origin, sized to `size` tall with the
+    given aspect ratio. Returns the bpy.types.Mesh."""
+    mesh = bpy.data.meshes.new(name + "_Mesh")
+    half_w = 0.5 * size * aspect
+    half_h = 0.5 * size
+    verts = [
+        (-half_w, -half_h, 0.0),
+        (half_w, -half_h, 0.0),
+        (half_w, half_h, 0.0),
+        (-half_w, half_h, 0.0),
+    ]
+    faces = [[0, 1, 2, 3]]
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    return mesh
+
+
 def make_plane(name, image_path, size, z_offset):
     mat, img = make_material(name, image_path)
     aspect = img.size[0] / img.size[1] if img.size[1] else 1.0
-    bpy.ops.mesh.primitive_plane_add(size=1.0)
-    plane = bpy.context.active_object
-    plane.name = "LYR_" + name
-    plane.dimensions = (size * aspect, size, 0.0)
+    mesh = make_plane_mesh(name, size, aspect)
+    plane = bpy.data.objects.new("LYR_" + name, mesh)
+    bpy.context.scene.collection.objects.link(plane)
     plane.location = (0.0, z_offset, size / 2.0)
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     plane.data.materials.append(mat)
     return plane
 
@@ -115,7 +145,7 @@ def make_plane(name, image_path, size, z_offset):
 def make_armature():
     arm_data = bpy.data.armatures.new("MayaRig")
     arm = bpy.data.objects.new("MayaRig", arm_data)
-    bpy.context.collection.objects.link(arm)
+    bpy.context.scene.collection.objects.link(arm)
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.mode_set(mode="EDIT")
     # (name, head, tail, parent) -- character faces -Y, up is +Z.
@@ -178,7 +208,7 @@ def main():
     cam = bpy.data.objects.new("Camera", cam_data)
     cam.location = (0.0, -5.0, args.size / 2.0)
     cam.rotation_euler = (1.5707963, 0.0, 0.0)
-    bpy.context.collection.objects.link(cam)
+    bpy.context.scene.collection.objects.link(cam)
     bpy.context.scene.camera = cam
 
     scene = bpy.context.scene
@@ -197,6 +227,15 @@ def main():
         bpy.ops.wm.save_as_mainfile(filepath=out_path)
         print("Saved rig:", out_path)
     print("Rig built:", len(planes), "layer plane(s), bones:", ", ".join(BONES))
+
+    # Drop any stray data blocks so a second run in the same session is clean.
+    try:
+        bpy.ops.outliner.orphans_purge(
+            do_local_ids=True, do_linked_ids=True, do_recursive=True
+        )
+    except Exception:
+        pass
+
     return 0
 
 
