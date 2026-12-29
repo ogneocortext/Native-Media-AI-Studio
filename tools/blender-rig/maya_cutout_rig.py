@@ -8,11 +8,11 @@ render settings sized for Shorts (720x1280, transparent film).
 
 Usage (from the repo root, on the rig):
 
-    blender --background --python tools/maya_cutout_rig.py -- \
+    blender --background --python tools/blender-rig/maya_cutout_rig.py -- \
         --layers-dir path/to/layers --out path/to/maya_rig.blend
 
     # smoke test with a single full-character image instead:
-    blender --background --python tools/maya_cutout_rig.py -- \
+    blender --background --python tools/blender-rig/maya_cutout_rig.py -- \
         --single path/to/sticker.png --out path/to/maya_rig.blend
 
 Layer contract: every layer is a PNG on the SAME canvas size
