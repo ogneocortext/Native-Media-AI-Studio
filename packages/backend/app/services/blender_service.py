@@ -270,23 +270,29 @@ class BlenderService:
             metallic=0.7,
         )
 
-        # Assign the material to an object
+        # Ensure a target object exists for animation
+        await self._ensure_audio_object()
+
+        # Assign the material to the object
         await self.assign_material(object_name="AudioObject", material_name="AudioReactive")
 
-        # Animate the material based on audio
+        # Batch all keyframes into a single MCP round-trip for efficiency
         frame_start = 0
-        frame_end = int((bpm or 120) * 2)  # 2 seconds per beat at given BPM
+        frame_end = int((bpm or 120) * 2)  # 2 frames per beat at 24 fps
+        code_lines = ["import bpy", 'obj = bpy.data.objects["AudioObject"]']
         for frame in range(frame_start, frame_end + 1):
             value = 0.5 + 0.5 * ((frame % 24) / 24.0)  # Simple pulse
-            await self.animate_object(
-                object_name="AudioObject",
-                property_path="material_slots[0].material.use_nodes",
-                frame=frame,
-                value=value,
+            code_lines.extend(
+                (
+                    f"obj.scale = ({value:.6f}, {value:.6f}, {value:.6f})",
+                    f'obj.keyframe_insert(data_path="scale", frame={frame})',
+                )
             )
+        code = "\n".join(code_lines)
+        await self.execute_command(code)
 
         # Render the animation
-        return await self._adapter.render_scene(
+        return await self.render_scene(
             scene=scene_path,
             output=output_path,
             frame_start=frame_start,
@@ -294,6 +300,20 @@ class BlenderService:
             engine="CYCLES",
             samples=128,
         )
+
+    async def _ensure_audio_object(self) -> None:
+        """Ensure an ``AudioObject`` exists for audio-reactive animation."""
+        # Check if the object already exists via scene info
+        result = await self.execute_command(
+            "obj = bpy.data.objects.get('AudioObject'); print('EXISTS' if obj else 'MISSING')"
+        )
+        output = str(result)
+        if "MISSING" in output:
+            await self.execute_command(
+                "import bpy\n"
+                "bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 0))\n"
+                "bpy.context.active_object.name = 'AudioObject'"
+            )
 
     # ------------------------------------------------------------------
     # Generic escape hatch
@@ -317,3 +337,152 @@ class BlenderService:
             Result dictionary from Blender.
         """
         return await self._adapter.execute_blender_command(command, parameters)
+
+    # ------------------------------------------------------------------
+    # New upstream mcp-for-blender capabilities (2.4.0+)
+    # ------------------------------------------------------------------
+
+    async def generate_3d(
+        self,
+        prompt: str,
+        *,
+        provider: str | None = None,
+        quality: str | None = None,
+    ) -> dict[str, Any]:
+        """Generate a 3D model via mcp-for-blender ``generate_3d``.
+
+        Args:
+            prompt: Text description of the model to generate.
+            provider: Optional generator provider (Tripo, Hunyuan3D, Hyper3D Rodin, Meshy).
+            quality: Optional quality setting ("standard" or "high").
+
+        Returns:
+            Result dictionary from Blender, including the generated model path.
+        """
+        logger.info("Blender service: Generating 3D model: %s", prompt)
+        return await self._adapter.generate_3d(prompt=prompt, provider=provider, quality=quality)
+
+    async def rig_model(
+        self,
+        model_path: str,
+        *,
+        provider: str | None = None,
+        rig_type: str | None = None,
+    ) -> dict[str, Any]:
+        """Rig a model with skeleton and skin weights via ``rig_model``.
+
+        Args:
+            model_path: Path to the model file to rig.
+            provider: Optional rigging provider (Tripo, Meshy, or Blender-side).
+            rig_type: Optional rig type (biped, quadruped, etc.).
+
+        Returns:
+            Result dictionary from Blender, including the rigged model path.
+        """
+        logger.info("Blender service: Rigging model: %s", model_path)
+        return await self._adapter.rig_model(
+            model_path=model_path, provider=provider, rig_type=rig_type
+        )
+
+    async def generate_image(
+        self,
+        prompt: str,
+        *,
+        negative_prompt: str | None = None,
+        width: int | None = None,
+        height: int | None = None,
+    ) -> dict[str, Any]:
+        """Generate an image via mcp-for-blender ``generate_image`` (Nano Banana).
+
+        Args:
+            prompt: Text description of the image to generate.
+            negative_prompt: Optional negative prompt.
+            width: Optional image width in pixels.
+            height: Optional image height in pixels.
+
+        Returns:
+            Result dictionary from Blender, including the image path.
+        """
+        logger.info("Blender service: Generating image: %s", prompt)
+        return await self._adapter.generate_image(
+            prompt=prompt,
+            negative_prompt=negative_prompt,
+            width=width,
+            height=height,
+        )
+
+    async def generate_video(
+        self,
+        prompt: str,
+        *,
+        negative_prompt: str | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        duration: int | None = None,
+    ) -> dict[str, Any]:
+        """Generate a video via mcp-for-blender ``generate_video`` (MiniMax H3 Max).
+
+        Args:
+            prompt: Text description of the video to generate.
+            negative_prompt: Optional negative prompt.
+            width: Optional video width in pixels.
+            height: Optional video height in pixels.
+            duration: Optional video duration in seconds.
+
+        Returns:
+            Result dictionary from Blender, including the video path.
+        """
+        logger.info("Blender service: Generating video: %s", prompt)
+        return await self._adapter.generate_video(
+            prompt=prompt,
+            negative_prompt=negative_prompt,
+            width=width,
+            height=height,
+            duration=duration,
+        )
+
+    async def look(
+        self,
+        *,
+        mode: str | None = None,
+        target: str | None = None,
+        views: list[str] | None = None,
+        shading: str | None = None,
+    ) -> dict[str, Any]:
+        """Get a visual snapshot of the Blender scene via ``look``.
+
+        Args:
+            mode: View mode ("viewport", "camera", "angles", "frames").
+            target: Optional object names to frame.
+            views: Optional list of view angles.
+            shading: Optional shading mode ("rendered", "material", "solid", "wireframe", "xray").
+
+        Returns:
+            Result dictionary from Blender, including the snapshot image path.
+        """
+        logger.info("Blender service: Taking scene snapshot")
+        return await self._adapter.look(mode=mode, target=target, views=views, shading=shading)
+
+    async def get_scene_info(
+        self,
+        *,
+        query: str | None = None,
+        root: str | None = None,
+        fields: list[str] | None = None,
+        limit: int | None = None,
+    ) -> dict[str, Any]:
+        """Get compact scene info via mcp-for-blender ``get_scene_info``.
+
+        Args:
+            query: Optional name filter across all objects.
+            root: Optional object whose hierarchy to list.
+            fields: Optional fields to show per object.
+            limit: Maximum object lines.
+
+        Returns:
+            Result dictionary from Blender with scene object details.
+        """
+        logger.info("Blender service: Getting scene info")
+        return await self._adapter.get_scene_info(
+            query=query, root=root, fields=fields, limit=limit
+        )

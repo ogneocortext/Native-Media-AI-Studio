@@ -408,9 +408,14 @@ class BlenderAdapter(AdapterBase):
         value: float,
     ) -> dict[str, Any]:
         """Set an animation keyframe on an object property via execute_blender_code."""
+        parts = property_path.split(".")
         code = (
             "import bpy\n"
             f"obj = bpy.data.objects[{object_name!r}]\n"
+            f"target = obj\n"
+            f"for part in {parts[:-1]!r}:\n"
+            f"    target = getattr(target, part)\n"
+            f"setattr(target, {parts[-1]!r}, {value})\n"
             f"obj.keyframe_insert(data_path={property_path!r}, frame={frame})"
         )
         return await self._mcp_call_tool(TOOL_EXECUTE_CODE, {"code": code})
