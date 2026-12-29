@@ -730,14 +730,29 @@ class ComfyUIAdapter(
         Returns:
             ComfyUI prompt ID.
         """
-        workflow = self.build_stable_fast_3d_workflow(
-            image_path,
-            model_name=model_name,
-            resolution=resolution,
-            mesh_format=mesh_format,
-            filename_prefix=filename_prefix,
-        )
-        return await self._submit_prompt(workflow)
+        vram_started = False
+        try:
+            from ..vram_manager import vram_manager
+
+            await vram_manager.begin_3d_generation()
+            vram_started = True
+            workflow = self.build_stable_fast_3d_workflow(
+                image_path,
+                model_name=model_name,
+                resolution=resolution,
+                mesh_format=mesh_format,
+                filename_prefix=filename_prefix,
+            )
+            return await self._submit_prompt(workflow)
+        except Exception:
+            from ..vram_manager import vram_manager
+
+            if vram_started:
+                await vram_manager.end_3d_generation()
+            raise
+        finally:
+            if vram_started:
+                await vram_manager.end_3d_generation()
 
     async def generate_3d_point_e(
         self,
@@ -762,15 +777,30 @@ class ComfyUIAdapter(
         Returns:
             ComfyUI prompt ID.
         """
-        workflow = self.build_point_e_workflow(
-            prompt,
-            seed=seed,
-            guidance_scale=guidance_scale,
-            num_inference_steps=num_inference_steps,
-            smoothing=smoothing,
-            filename_prefix=filename_prefix,
-        )
-        return await self._submit_prompt(workflow)
+        vram_started = False
+        try:
+            from ..vram_manager import vram_manager
+
+            await vram_manager.begin_3d_generation()
+            vram_started = True
+            workflow = self.build_point_e_workflow(
+                prompt,
+                seed=seed,
+                guidance_scale=guidance_scale,
+                num_inference_steps=num_inference_steps,
+                smoothing=smoothing,
+                filename_prefix=filename_prefix,
+            )
+            return await self._submit_prompt(workflow)
+        except Exception:
+            from ..vram_manager import vram_manager
+
+            if vram_started:
+                await vram_manager.end_3d_generation()
+            raise
+        finally:
+            if vram_started:
+                await vram_manager.end_3d_generation()
 
     async def generate_3d_shap_e(
         self,
@@ -797,16 +827,31 @@ class ComfyUIAdapter(
         Returns:
             ComfyUI prompt ID.
         """
-        workflow = self.build_shap_e_workflow(
-            prompt,
-            seed=seed,
-            guidance_scale=guidance_scale,
-            num_inference_steps=num_inference_steps,
-            resolution=resolution,
-            threshold=threshold,
-            filename_prefix=filename_prefix,
-        )
-        return await self._submit_prompt(workflow)
+        vram_started = False
+        try:
+            from ..vram_manager import vram_manager
+
+            await vram_manager.begin_3d_generation()
+            vram_started = True
+            workflow = self.build_shap_e_workflow(
+                prompt,
+                seed=seed,
+                guidance_scale=guidance_scale,
+                num_inference_steps=num_inference_steps,
+                resolution=resolution,
+                threshold=threshold,
+                filename_prefix=filename_prefix,
+            )
+            return await self._submit_prompt(workflow)
+        except Exception:
+            from ..vram_manager import vram_manager
+
+            if vram_started:
+                await vram_manager.end_3d_generation()
+            raise
+        finally:
+            if vram_started:
+                await vram_manager.end_3d_generation()
 
     async def generate_3d_triposr(
         self,
@@ -828,11 +873,26 @@ class ComfyUIAdapter(
         ExportMeshGLB); if the pack exposes different class types, the workflow
         will be rejected by ComfyUI and should be adjusted.
         """
-        workflow = self.build_triposr_workflow(
-            image_path,
-            filename_prefix=filename_prefix,
-        )
-        return await self._submit_prompt(workflow)
+        vram_started = False
+        try:
+            from ..vram_manager import vram_manager
+
+            await vram_manager.begin_3d_generation()
+            vram_started = True
+            workflow = self.build_triposr_workflow(
+                image_path,
+                filename_prefix=filename_prefix,
+            )
+            return await self._submit_prompt(workflow)
+        except Exception:
+            from ..vram_manager import vram_manager
+
+            if vram_started:
+                await vram_manager.end_3d_generation()
+            raise
+        finally:
+            if vram_started:
+                await vram_manager.end_3d_generation()
 
     async def _get_history(self, prompt_id: str) -> dict[str, Any]:
         """Get ComfyUI history for a prompt (shared client helper)."""

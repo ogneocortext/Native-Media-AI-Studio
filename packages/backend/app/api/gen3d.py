@@ -96,10 +96,27 @@ async def gen3d_status() -> dict:
     import asyncio
 
     from ..services.gen3d.gen3d_service import gen3d_service
+    from ..services.vram_manager import vram_manager
 
     # get_status makes blocking ComfyUI HTTP calls (system_stats,
     # object_info) — keep them off the event loop.
-    return await asyncio.to_thread(gen3d_service.get_status)
+    status = await asyncio.to_thread(gen3d_service.get_status)
+
+    # Add VRAM context so the frontend can show Ollama offload status
+    # during 3D generation.
+    try:
+        vram = await vram_manager.get_vram_status()
+        status["vram"] = {
+            "available": vram.get("available", False),
+            "free_mb": vram.get("free_mb", vram.get("memory_free_mb", 0)),
+            "total_mb": vram.get("total_mb", vram.get("memory_total_mb", 0)),
+            "memory_percent": vram.get("percent", vram.get("memory_percent", 0)),
+        }
+    except Exception as exc:
+        logger.debug("gen3d status: VRAM fetch failed: %s", exc)
+        status["vram"] = {"available": False}
+
+    return status
 
 
 @router.get("/models")

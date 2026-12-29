@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useGeneration3D } from "./useGeneration3D";
 import { PageHeader } from "./PageHeader";
@@ -14,10 +15,47 @@ import { GeneratedHistoryCard } from "./GeneratedHistoryCard";
 import { RenderingGuideCard } from "./RenderingGuideCard";
 import { PipelineCard } from "./PipelineCard";
 import { ConfigurationSummary } from "./ConfigurationSummary";
+import { getGoGpuSnapshot } from "../../services/api/gpu-3d";
+import type { GPUSnapshot } from "../../services/api/types";
 
 export function Generation3DPage() {
   const navigate = useNavigate();
   const hook = useGeneration3D(navigate);
+
+  // VRAM monitoring during 3D generation — polls go-gpu (:3854) which keeps a
+  // ~2s-fresh nvidia-smi ring buffer without blocking the Python event loop.
+  const [vram, setVram] = useState<GPUSnapshot | null>(null);
+  const [vramInterval, setVramInterval] = useState<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    if (!hook.generating) {
+      if (vramInterval) {
+        clearInterval(vramInterval);
+        setVramInterval(null);
+      }
+      return;
+    }
+
+    let cancelled = false;
+
+    const poll = async () => {
+      try {
+        const snapshot = await getGoGpuSnapshot();
+        if (!cancelled) setVram(snapshot);
+      } catch {
+        // go-gpu briefly unreachable — keep last known snapshot.
+      }
+    };
+
+    void poll();
+    const iv = setInterval(() => void poll(), 2000);
+    setVramInterval(iv);
+
+    return () => {
+      cancelled = true;
+      clearInterval(iv);
+    };
+  }, [hook.generating]);
 
   const handleCharacterTemplate = (_prompt: string, bible: string, label: string) => {
     hook.setCharNotes(bible);
@@ -151,6 +189,31 @@ export function Generation3DPage() {
                     Ready to render. Keep this tab open; VRAM swapping may pause Ollama while the
                     model loads.
                   </p>
+                  {vram && (
+                    <div className="mt-3 bg-gray-900/50 rounded-lg border border-gray-700 p-2">
+                      <div className="flex items-center justify-between text-xs text-gray-300 mb-1">
+                        <span>VRAM</span>
+                        <span>
+                          {vram.memory_used_mb?.toFixed(0)}MB /{" "}
+                          {vram.memory_total_mb?.toFixed(0)}MB
+                        </span>
+                      </div>
+                      <div className="w-full bg-gray-700 rounded-full h-2 overflow-hidden">
+                        <div
+                          className="h-full bg-violet-500 rounded-full transition-all duration-1000"
+                          style={{
+                            width: `${Math.min(100, vram.memory_percent ?? 0)}%`,
+                          }}
+                        />
+                      </div>
+                      <div className="flex justify-between text-[10px] text-gray-500 mt-1">
+                        <span>{vram.temperature_c != null ? `${vram.temperature_c}°C` : "—"}</span>
+                        <span>
+                          {vram.gpu_utilization != null ? `${vram.gpu_utilization}% util` : "—"}
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <div className="p-5 space-y-4">
                   <GenerateButton hook={hook} />
