@@ -1,1 +1,1676 @@
-[{"category":"vocals","confidence":"community-verified","effect":"Rough, textured vocal. HIGH reliability in HookGenius 300+ tag testing.","source":"2suno-band-manager metatag-reference.md","tag":"[Raspy]"},{"category":"vocals","confidence":"community-verified","effect":"Airy, breath-heavy vocal. HIGH reliability in HookGenius testing.","source":"2suno-band-manager metatag-reference.md","tag":"[Breathy]"},{"category":"vocals","confidence":"community-verified","effect":"Full-force, emotional delivery. HIGH reliability in HookGenius testing.","source":"2suno-band-manager metatag-reference.md","tag":"[Powerful]"},{"category":"vocals","confidence":"community-verified","effect":"Spoken rather than sung delivery. HIGH reliability in HookGenius testing.","source":"2suno-band-manager metatag-reference.md","tag":"[Spoken Word]"},{"category":"vocals","confidence":"community-verified","effect":"Full choir sound. HIGH reliability in HookGenius testing.","source":"2suno-band-manager metatag-reference.md","tag":"[Choir]"},{"category":"vocals","confidence":"community-verified","effect":"Gritty, rough vocal tone (marked HIGH). Caution: combined with high energy and high Weirdness it can produce screaming even when Exclude Styles blocks it.","source":"2suno-band-manager metatag-reference.md","tag":"[Gritty]"},{"category":"vocals","confidence":"community-verified","effect":"Flat, monotone delivery (marked HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Monotone]"},{"category":"vocals","confidence":"community-verified","effect":"Breathless, urgent delivery (marked HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Breathless]"},{"category":"vocals","confidence":"community-verified","effect":"Dense layered harmonies (marked HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Stacked Harmonies]"},{"category":"vocals","confidence":"community-verified","effect":"Explicit backing vocal layer, distinct from the parentheses technique (marked HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Backing Vocals]"},{"category":"vocals","confidence":"community-verified","effect":"Gospel-style choir (marked HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Gospel Choir]"},{"category":"vocals","confidence":"community-verified","effect":"Narration voice, distinct from [Spoken Word] (marked HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Narrator]"},{"category":"vocals","confidence":"community-verified","effect":"Production finding: the sweet spot for dual-vocalist work — blends both voices naturally without pushing into scream territory or losing grit, unlike [Vocal Style: gritty] (screams) or [Vocal Style: clean] (strips character).","source":"2suno-band-manager metatag-reference.md","tag":"[Vocal Style: harmonized]"},{"category":"vocals","confidence":"community-verified","effect":"More consistently quiet than alternatives like [Vocal Style: clean, distant] across observed generations; the preferred go-to for quiet sections.","source":"2suno-band-manager metatag-reference.md","tag":"[Vocal Style: whispered]"},{"category":"vocals","confidence":"documented","effect":"Powerful, full-voice, high-energy singing.","source":"2suno-band-manager metatag-reference.md","tag":"[Belted]"},{"category":"vocals","confidence":"documented","effect":"Soft, intimate jazz-style singing.","source":"2suno-band-manager metatag-reference.md","tag":"[Crooning]"},{"category":"vocals","confidence":"documented","effect":"Extended note runs across syllables; melisma is also a Suno glossary vocal term.","source":"2suno-band-manager metatag-reference.md; Suno User Guide §5.7","tag":"[Vocal Run] / [Melisma]"},{"category":"vocals","confidence":"documented","effect":"Back-and-forth vocal pattern; also listed in Suno's glossary vocal terms.","source":"2suno-band-manager metatag-reference.md; Suno User Guide §5.7","tag":"[Call and Response]"},{"category":"vocals","confidence":"documented","effect":"Robotic/synthesized vocal effect.","source":"2suno-band-manager metatag-reference.md","tag":"[Vocoder]"},{"category":"vocals","confidence":"documented","effect":"Distortion effect applied to the voice.","source":"2suno-band-manager metatag-reference.md","tag":"[Distorted Vocals]"},{"category":"vocals","confidence":"documented","effect":"Lo-fi phone-quality vocal.","source":"2suno-band-manager metatag-reference.md","tag":"[Telephone Effect]"},{"category":"vocals","confidence":"documented","effect":"Suno glossary vocal term; the guide's vocal-style axis cites 'breathy female falsetto' as a working descriptor.","source":"Suno User Guide §5.1/§5.7","tag":"falsetto"},{"category":"vocals","confidence":"documented","effect":"Suno glossary vocal term for unaccompanied singing. Note the metatag [Vocal Style: acapella] only sometimes works — Suno may add light instrumentation anyway.","source":"Suno User Guide §5.7; 2suno-band-manager metatag-reference.md","tag":"a cappella"},{"category":"vocals","confidence":"anecdotal","effect":"Soft, breathy, intimate delivery. MEDIUM reliability tier: reliable but reduces overall track energy.","source":"2suno-band-manager metatag-reference.md","tag":"[Whispered]"},{"category":"vocals","confidence":"anecdotal","effect":"Multi-voice harmony layering. MEDIUM reliability tier in HookGenius testing.","source":"2suno-band-manager metatag-reference.md","tag":"[Harmonies]"},{"category":"vocals","confidence":"anecdotal","effect":"Tested on v5: key phrasing for gritty-but-not-screaming vocals; overcorrects less than 'clean singing with grit on peaks'. Re-test on v6.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"raw melodic singing"},{"category":"vocals","confidence":"anecdotal","effect":"High, airy vocal register — but LOW reliability: sometimes delivered, sometimes ignored entirely. The reference recommends style-prompt phrasing ('natural falsetto, airy high register, effortless') for consistency.","source":"2suno-band-manager metatag-reference.md","tag":"[Falsetto]"},{"category":"vocals","confidence":"anecdotal","effect":"Two distinct voices alternating — unreliable alone: voices swap roles or collapse into one timbre. Per-line [Male]/[Female] gender contrast is the only reliable duet technique in the reference.","source":"2suno-band-manager metatag-reference.md","tag":"[Duet]"},{"category":"rhythm_pacing","confidence":"community-verified","effect":"Rhythm noun: locks a double-time driving drum feel far more reliably than BPM numbers or tempo adjectives, which Suno cannot interpret as specific drum patterns.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"double-time driving"},{"category":"rhythm_pacing","confidence":"community-verified","effect":"Rhythm noun: locks a half-time drum feel reliably; the reliable way to get a halftime feel at a fixed underlying tempo.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"halftime groove"},{"category":"rhythm_pacing","confidence":"community-verified","effect":"Rhythm noun naming a specific drum pattern Suno can interpret, unlike tempo adjectives.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"breakbeat"},{"category":"rhythm_pacing","confidence":"community-verified","effect":"Rhythm noun naming a specific drum pattern Suno can interpret, unlike tempo adjectives.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"shuffle"},{"category":"rhythm_pacing","confidence":"community-verified","effect":"Perceived-tempo lever (production-confirmed across multiple tracks): Suno delivers one steady BPM, and felt tempo comes from the lyrics — packed lines feel faster, short fragmented lines feel slower.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"dense lyric packing"},{"category":"rhythm_pacing","confidence":"community-verified","effect":"Rhythmic shift changing perceived tempo (marked HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Metric Modulation]"},{"category":"rhythm_pacing","confidence":"community-verified","effect":"Gradual speed-up signal (marked HIGH). Note: the strategies doc's production testing found Suno renders tempo-feel shifts as arrangement-density changes, not true BPM changes.","source":"2suno-band-manager metatag-reference.md; suno-band-manager (zarlor) model-prompt-strategies.md","tag":"[Accelerando]"},{"category":"rhythm_pacing","confidence":"community-verified","effect":"Gradual slow-down signal (marked HIGH); subject to the same arrangement-density caveat as [Accelerando].","source":"2suno-band-manager metatag-reference.md; suno-band-manager (zarlor) model-prompt-strategies.md","tag":"[Ritardando]"},{"category":"rhythm_pacing","confidence":"documented","effect":"Suno glossary tempo/rhythm term that reliably moves the output.","source":"Suno User Guide §5.7","tag":"syncopation"},{"category":"rhythm_pacing","confidence":"documented","effect":"Suno glossary tempo/rhythm term that reliably moves the output.","source":"Suno User Guide §5.7","tag":"polyrhythm"},{"category":"rhythm_pacing","confidence":"documented","effect":"Suno glossary tempo/rhythm terms that reliably move the output.","source":"Suno User Guide §5.7","tag":"groove / pocket"},{"category":"rhythm_pacing","confidence":"documented","effect":"Suno glossary tempo term: fast. The guide's worked example combines tempo + genre ('upbeat allegro synth-pop').","source":"Suno User Guide §5.7","tag":"allegro"},{"category":"rhythm_pacing","confidence":"documented","effect":"Suno glossary tempo term: very fast.","source":"Suno User Guide §5.7","tag":"presto"},{"category":"rhythm_pacing","confidence":"documented","effect":"Suno glossary tempo term: walking pace.","source":"Suno User Guide §5.7","tag":"andante"},{"category":"rhythm_pacing","confidence":"documented","effect":"Suno glossary tempo term: slow.","source":"Suno User Guide §5.7","tag":"adagio"},{"category":"rhythm_pacing","confidence":"documented","effect":"High-speed rap delivery tags.","source":"2suno-band-manager metatag-reference.md","tag":"[Double Time] / [Fast Rap]"},{"category":"rhythm_pacing","confidence":"documented","effect":"Trap-style cadence with hi-hat patterns.","source":"2suno-band-manager metatag-reference.md","tag":"[Trap Flow]"},{"category":"rhythm_pacing","confidence":"documented","effect":"Classic hip-hop rhythmic delivery.","source":"2suno-band-manager metatag-reference.md","tag":"[Boom Bap Flow]"},{"category":"rhythm_pacing","confidence":"anecdotal","effect":"Tested on v5: functions as both a genre descriptor and a rhythmic-looseness instruction (swing, syncopation, playing around the beat); note 'NOLA funk swing' lands as syncopation, not true swing. Re-test on v6.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"NOLA funk groove"},{"category":"instruments","confidence":"community-verified","effect":"Community-confirmed descriptor effect: more specific and effective than the generic word 'piano'.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"vintage Rhodes"},{"category":"instruments","confidence":"community-verified","effect":"Community-confirmed descriptor effect: 80s-style drum processing.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"gated drums"},{"category":"instruments","confidence":"community-verified","effect":"Synthesizer solo section, typically 10-25 sec (marked HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Synth Solo]"},{"category":"instruments","confidence":"community-verified","effect":"Violin solo section, typically 10-25 sec (marked HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Violin Solo]"},{"category":"instruments","confidence":"community-verified","effect":"Percussion-only break section; strips everything except drums (marked HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Drum Break]"},{"category":"instruments","confidence":"community-verified","effect":"Sudden heavy bass entry, EDM style, typically 5-15 sec (marked HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Bass Drop]"},{"category":"instruments","confidence":"community-verified","effect":"Strings gradually build/swell, typically 8-20 sec (marked HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Strings Rise]"},{"category":"instruments","confidence":"documented","effect":"Guitar-focused solo section, typically 10-25 sec. Note: Suno also adds unscripted guitar solos regularly in rock/metal even when not requested.","source":"2suno-band-manager metatag-reference.md","tag":"[Guitar Solo]"},{"category":"instruments","confidence":"documented","effect":"Piano-focused solo section, typically 10-25 sec.","source":"2suno-band-manager metatag-reference.md","tag":"[Piano Solo]"},{"category":"instruments","confidence":"documented","effect":"Saxophone solo section, typically 10-25 sec.","source":"2suno-band-manager metatag-reference.md","tag":"[Sax Solo]"},{"category":"instruments","confidence":"documented","effect":"Bass-focused solo section, typically 8-20 sec.","source":"2suno-band-manager metatag-reference.md","tag":"[Bass Solo]"},{"category":"instruments","confidence":"documented","effect":"Drum-focused solo section, typically 8-20 sec.","source":"2suno-band-manager metatag-reference.md","tag":"[Drum Solo]"},{"category":"instruments","confidence":"documented","effect":"Parameterized per-section instrument direction, e.g. [Instrument: solo piano] placed before a section.","source":"2suno-band-manager metatag-reference.md","tag":"[Instrument: ...]"},{"category":"instruments","confidence":"anecdotal","effect":"Tested on v5: effective, with 'crushing', for pushing rock toward metal weight. Re-test on v6.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"down-tuned"},{"category":"instruments","confidence":"anecdotal","effect":"Tested on v5: effective, with 'down-tuned', for pushing rock toward metal weight. Re-test on v6.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"crushing"},{"category":"production","confidence":"community-verified","effect":"Community-confirmed descriptor effect: reverb, space, ambient pads.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"atmospheric"},{"category":"production","confidence":"community-verified","effect":"Community-confirmed descriptor effect: reverb/space on vocals.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"airy"},{"category":"production","confidence":"community-verified","effect":"Community-confirmed descriptor effect: vintage character, low-pass filtering.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"lo-fi warmth"},{"category":"production","confidence":"community-verified","effect":"Community-confirmed descriptor effect: clean, modern, commercial mix.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"polished radio-ready"},{"category":"production","confidence":"community-verified","effect":"Community-confirmed: less processed, natural room ambience. Use this (or 'natural room ambience') instead of 'raw live recording' — see the caution list.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"unpolished room sound"},{"category":"production","confidence":"community-verified","effect":"Community-confirmed descriptor effect: layered pads, dense production.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"lush"},{"category":"production","confidence":"community-verified","effect":"Community-confirmed descriptor effect: low-end presence, tight transients.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"punchy"},{"category":"production","confidence":"community-verified","effect":"Community-confirmed descriptor effect: spatial separation.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"wide stereo"},{"category":"production","confidence":"community-verified","effect":"HookGenius 1000+ prompt analysis: a universal quality modifier that consistently elevates production quality across every tested genre. It is a texture modifier, not a genre; in guitar/bass-led arrangements it can pull keyboard/synth into the mix.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"cinematic"},{"category":"production","confidence":"community-verified","effect":"From a community-tested mix-balance block for heavy material (one poster after many A/B generations, one confirming tester): upfront vocal presence with tight vocal compression and a vocal-focused midrange space, described as relationships in the mix, never numbers.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"In-Your-Face Vocals"},{"category":"production","confidence":"community-verified","effect":"From the same community-tested mix-balance block: tight cohesive low end with defined kick attack and controlled low-end.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"Punchy Kick and Bass Locked Together"},{"category":"production","confidence":"community-verified","effect":"From the same community-tested mix-balance block: separation between instruments in the mix.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"Clear Instrument Separation"},{"category":"production","confidence":"community-verified","effect":"Pumping volume effect, common in House. Part of the HIGH-confidence [Effect: ...] colon-syntax family, which supports nested specificity.","source":"2suno-band-manager metatag-reference.md","tag":"[Effect: Sidechain]"},{"category":"production","confidence":"community-verified","effect":"Digital degradation / 8-bit sound. Part of the HIGH-confidence [Effect: ...] colon-syntax family.","source":"2suno-band-manager metatag-reference.md","tag":"[Effect: Bitcrusher]"},{"category":"production","confidence":"community-verified","effect":"Parameterized texture control, e.g. [Texture: Grainy], [Texture: Velvet]. HIGH-confidence colon-syntax family.","source":"2suno-band-manager metatag-reference.md","tag":"[Texture: ...]"},{"category":"production","confidence":"documented","effect":"Guide's texture-contrast prompting move: specify texture per section for contrast.","source":"Suno User Guide §5.7","tag":"sparse verse, dense wall-of-sound chorus"},{"category":"production","confidence":"documented","effect":"Suno glossary production FX term that reliably moves the output.","source":"Suno User Guide §5.7","tag":"reverb"},{"category":"production","confidence":"documented","effect":"Suno glossary production FX term that reliably moves the output.","source":"Suno User Guide §5.7","tag":"filter sweep"},{"category":"production","confidence":"documented","effect":"Suno glossary production FX term that reliably moves the output.","source":"Suno User Guide §5.7","tag":"distortion"},{"category":"production","confidence":"documented","effect":"Suno glossary production FX term that reliably moves the output.","source":"Suno User Guide §5.7","tag":"sidechain-style pumping"},{"category":"genre_mood","confidence":"community-verified","effect":"Parameterized mood direction, global (top) or local (before a section). The reference warns vivid, visceral words beat polite ones: [Mood: dark, haunting] outperforms [Mood: festive] or [Mood: celebratory].","source":"2suno-band-manager metatag-reference.md","tag":"[Mood: ...]"},{"category":"genre_mood","confidence":"community-verified","effect":"Standalone mood tag; works as a bare bracket without the [Mood: ...] prefix (HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Haunting]"},{"category":"genre_mood","confidence":"community-verified","effect":"Standalone mood tag; works as a bare bracket without the [Mood: ...] prefix (HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Euphoric]"},{"category":"genre_mood","confidence":"community-verified","effect":"Standalone mood tag; works as a bare bracket without the [Mood: ...] prefix (HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Dreamy]"},{"category":"genre_mood","confidence":"community-verified","effect":"Standalone mood tag; works as a bare bracket without the [Mood: ...] prefix (HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Triumphant]"},{"category":"genre_mood","confidence":"community-verified","effect":"Standalone mood tag; works as a bare bracket without the [Mood: ...] prefix (HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Anxious]"},{"category":"genre_mood","confidence":"community-verified","effect":"Overall vibe/feel direction — similar to Mood but more production-oriented. HIGH-confidence colon-syntax family.","source":"2suno-band-manager metatag-reference.md","tag":"[Vibe: Cinematic]"},{"category":"genre_mood","confidence":"community-verified","effect":"Sets environmental/spatial context, e.g. [Atmosphere: Dreamy], [Atmosphere: Cyberpunk], [Atmosphere: Medieval]. HIGH-confidence colon-syntax family.","source":"2suno-band-manager metatag-reference.md","tag":"[Atmosphere: ...]"},{"category":"genre_mood","confidence":"community-verified","effect":"Standalone energy tag; works as a bare bracket without the [Energy: ...] prefix (HIGH). Pairs with the style descriptor 'driving' (forward momentum, energetic basslines).","source":"2suno-band-manager metatag-reference.md","tag":"[Driving]"},{"category":"genre_mood","confidence":"community-verified","effect":"Standalone energy tag; works as a bare bracket without the [Energy: ...] prefix (HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Explosive]"},{"category":"genre_mood","confidence":"community-verified","effect":"Community-confirmed descriptor effect: forward momentum, energetic basslines.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"driving"},{"category":"genre_mood","confidence":"documented","effect":"Suno glossary harmony term: bright.","source":"Suno User Guide §5.7","tag":"major key"},{"category":"genre_mood","confidence":"documented","effect":"Suno glossary harmony term: darker.","source":"Suno User Guide §5.7","tag":"minor key"},{"category":"genre_mood","confidence":"documented","effect":"Suno glossary harmony term: key change.","source":"Suno User Guide §5.7","tag":"modulation"},{"category":"genre_mood","confidence":"documented","effect":"Suno glossary harmony/melody term that reliably moves the output.","source":"Suno User Guide §5.7","tag":"counterpoint"},{"category":"genre_mood","confidence":"documented","effect":"Suno glossary harmony move: dissonance resolving to resolution.","source":"Suno User Guide §5.7","tag":"dissonance to resolution"},{"category":"genre_mood","confidence":"anecdotal","effect":"Tested on v5: with Exclude Styles blocking screaming, it got heavy without full scream. Re-test on v6.","source":"suno-band-manager (zarlor) model-prompt-strategies.md","tag":"heavy swamp metal"},{"category":"structure_metatags","confidence":"community-verified","effect":"Instrumental-only opening; more reliable than bare [Intro] for ensuring no vocals (HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Instrumental Intro]"},{"category":"structure_metatags","confidence":"community-verified","effect":"Explicit instrumental mid-song break; clearer intent than [Break] alone (HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Instrumental Break]"},{"category":"structure_metatags","confidence":"community-verified","effect":"Rising energy section; shorthand for [Build-Up], confirmed on v5 (HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Build]"},{"category":"structure_metatags","confidence":"community-verified","effect":"Grand climactic ending section (HIGH); also works as a dynamic/ending tag.","source":"2suno-band-manager metatag-reference.md","tag":"[Big Finish]"},{"category":"structure_metatags","confidence":"community-verified","effect":"Repeats the chorus twice without rewriting lyrics (HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Chorus x2]"},{"category":"structure_metatags","confidence":"community-verified","effect":"Avoids tonic resolution; ends on a suspended chord (HIGH). Part of the best ending combo found in production testing: [Final Verse] + [Unresolved tension] + [End].","source":"2suno-band-manager metatag-reference.md","tag":"[Unresolved tension]"},{"category":"structure_metatags","confidence":"community-verified","effect":"Signals a key change, usually upward for a lift (HIGH).","source":"2suno-band-manager metatag-reference.md","tag":"[Key Change]"},{"category":"structure_metatags","confidence":"community-verified","effect":"Production-tested across multiple generations: works for gradual intensity increase, consistently.","source":"2suno-band-manager metatag-reference.md","tag":"[Energy: building]"},{"category":"structure_metatags","confidence":"community-verified","effect":"Production-tested across multiple generations: tends to reduce instrumentation, consistently.","source":"2suno-band-manager metatag-reference.md","tag":"[Energy: stripped, minimal]"},{"category":"structure_metatags","confidence":"community-verified","effect":"Production-tested across multiple generations: tends to add full band weight, consistently.","source":"2suno-band-manager metatag-reference.md","tag":"[Energy: massive]"},{"category":"structure_metatags","confidence":"community-verified","effect":"Production testing (2026-04): use instead of [Outro] to avoid conclusion behavior and long instrumental tails — [Outro] tells Suno to play it out.","source":"2suno-band-manager metatag-reference.md","tag":"[Final Verse]"},{"category":"structure_metatags","confidence":"documented","effect":"Put functional direction (tempo, dynamics, vocal style, mood, energy) inside section tags — Suno interprets it. Narrative labels like [VERSE 1 — THE ROOM] carry no generation signal and may be sung.","source":"2suno-band-manager metatag-reference.md","tag":"[Verse 1: hushed, tense] (parameterized section tags)"},{"category":"structure_metatags","confidence":"documented","effect":"Creates a genuine tension/lift build before the chorus — Suno adds percussion, harmony layers, and vocal intensity. Keep short, 2-4 lines; without the tag, transitional lyrics may be sung awkwardly as an extra verse line.","source":"2suno-band-manager metatag-reference.md","tag":"[Pre-Chorus]"},{"category":"structure_metatags","confidence":"documented","effect":"Creates an extension or cooldown after the chorus (repeated chant, vocal chops, instrumental hook, or response line). Very effective in pop/EDM; may blend with the chorus in rock/metal.","source":"2suno-band-manager metatag-reference.md","tag":"[Post-Chorus]"},{"category":"structure_metatags","confidence":"documented","effect":"Something NEW: new chords, melody, potentially a different key; repositions the song's narrative and emotional angle. Distinct from [Breakdown] (something LESS).","source":"2suno-band-manager metatag-reference.md","tag":"[Bridge]"},{"category":"structure_metatags","confidence":"documented","effect":"Something LESS: subtractive arrangement that strips instruments (typically drums and/or bass) while spotlighting vocals or a single motif; in metal/metalcore it forces a tempo drop and heavy rhythm. Maximum contrast before a high-energy section.","source":"2suno-band-manager metatag-reference.md","tag":"[Breakdown]"},{"category":"structure_metatags","confidence":"documented","effect":"Sudden energy release section (EDM/electronic), typically 10-20 sec.","source":"2suno-band-manager metatag-reference.md","tag":"[Drop]"},{"category":"structure_metatags","confidence":"documented","effect":"Hard stop; the most reliable single ending tag, though it may still produce 5-15 seconds of trailing instrumental.","source":"2suno-band-manager metatag-reference.md","tag":"[End]"},{"category":"structure_metatags","confidence":"documented","effect":"Brief moment of silence.","source":"2suno-band-manager metatag-reference.md","tag":"[Silence]"},{"category":"structure_metatags","confidence":"documented","effect":"Building volume/intensity; also a Suno glossary dynamics term — the guide's worked move is 'crescendo into an anthemic chorus'.","source":"2suno-band-manager metatag-reference.md; Suno User Guide §5.7","tag":"[Crescendo]"},{"category":"structure_metatags","confidence":"documented","effect":"Gradual volume decrease at the end.","source":"2suno-band-manager metatag-reference.md","tag":"[Fade Out]"},{"category":"structure_metatags","confidence":"documented","effect":"Short catchy phrase or repeated motif, distinct from a full chorus.","source":"2suno-band-manager metatag-reference.md","tag":"[Hook]"},{"category":"structure_metatags","confidence":"documented","effect":"Transitional palette cleanser between major sections; defaults to instrumental and neutralizes energy rather than dramatically shifting it. Chaining [Interlude] with [Solo] is effective for changing movement or tone.","source":"2suno-band-manager metatag-reference.md","tag":"[Interlude]"}]
+[
+  {
+    "antiBlend": false,
+    "category": "genre",
+    "confidence": "verified",
+    "effect": "Era anchor: Juno pads, gated drums, polished pop vocal.",
+    "tag": "80s synth-pop",
+    "use": "Style box, first tag"
+  },
+  {
+    "antiBlend": false,
+    "category": "genre",
+    "confidence": "verified",
+    "effect": "Era-locked alt rock — distorted guitars, live drums, raspy lead.",
+    "tag": "90s alternative rock",
+    "use": "Style box, first tag"
+  },
+  {
+    "antiBlend": true,
+    "category": "genre",
+    "confidence": "studio",
+    "effect": "South African log-drum house groove — genre carries rhythm + bass type.",
+    "tag": "amapiano",
+    "use": "Style box, first tag"
+  },
+  {
+    "antiBlend": true,
+    "category": "genre",
+    "confidence": "studio",
+    "effect": "Orchestra + trap 808s — trailer scale with street drums.",
+    "tag": "cinematic trap",
+    "use": "Style box, first tag"
+  },
+  {
+    "antiBlend": true,
+    "category": "genre",
+    "confidence": "verified",
+    "effect": "Hazy guitar wash + buried vocals — mood/genre fused anchor.",
+    "tag": "dream pop shoegaze",
+    "use": "Style box, first tag"
+  },
+  {
+    "antiBlend": true,
+    "category": "genre",
+    "confidence": "verified",
+    "effect": "Fast breakbeat genre anchor (~170 BPM native) — pace is built into the genre.",
+    "tag": "drum and bass",
+    "use": "Style box, first tag"
+  },
+  {
+    "antiBlend": true,
+    "category": "genre",
+    "confidence": "verified",
+    "effect": "Maximalist internet pop — pitched vocals, glitch, blown-out loudness.",
+    "tag": "hyperpop",
+    "use": "Style box, first tag"
+  },
+  {
+    "antiBlend": false,
+    "category": "genre",
+    "confidence": "studio",
+    "effect": "Fingerpicked, harmony-rich folk — storytelling over spectacle.",
+    "tag": "indie folk Americana",
+    "use": "Style box, first tag"
+  },
+  {
+    "antiBlend": true,
+    "category": "genre",
+    "confidence": "studio",
+    "effect": "Cold EBM/darkwave — sequenced pulse, metallic percussion, detached vocal.",
+    "tag": "industrial darkwave",
+    "use": "Style box, first tag"
+  },
+  {
+    "antiBlend": true,
+    "category": "genre",
+    "confidence": "studio",
+    "effect": "Dembow + trap fusion — Spanish/Spanglish hooks read naturally here.",
+    "tag": "latin trap reggaeton",
+    "use": "Style box, first tag"
+  },
+  {
+    "antiBlend": false,
+    "category": "genre",
+    "confidence": "verified",
+    "effect": "Dusty beats + jazz samples — study/focus bed, usually instrumental.",
+    "tag": "lo-fi hip-hop chillhop",
+    "use": "Style box, first tag"
+  },
+  {
+    "antiBlend": true,
+    "category": "genre",
+    "confidence": "studio",
+    "effect": "Specific phonk subgenre anchor — far stronger than 'phonk' alone for v6 drift tracks.",
+    "tag": "Memphis drift phonk",
+    "use": "Style box, first tag"
+  },
+  {
+    "antiBlend": true,
+    "category": "genre",
+    "confidence": "verified",
+    "effect": "Groove-first soul/funk — Rhodes, live bass, pocket drums.",
+    "tag": "neo-soul modern funk",
+    "use": "Style box, first tag"
+  },
+  {
+    "antiBlend": true,
+    "category": "genre",
+    "confidence": "studio",
+    "effect": "Jazzy house — Rhodes/sax over four-floor, sophisticated groove.",
+    "tag": "nu-jazz house",
+    "use": "Style box, first tag"
+  },
+  {
+    "antiBlend": true,
+    "category": "genre",
+    "confidence": "studio",
+    "effect": "Long-build melodic trance — pairs with four-on-the-floor + supersaws.",
+    "tag": "progressive trance",
+    "use": "Style box, first tag"
+  },
+  {
+    "antiBlend": true,
+    "category": "genre",
+    "confidence": "studio",
+    "effect": "Retro driving synthwave — night-drive, arps, gated drums.",
+    "tag": "synthwave outrun",
+    "use": "Style box, first tag"
+  },
+  {
+    "antiBlend": true,
+    "category": "genre",
+    "confidence": "studio",
+    "effect": "Melodic UK rap/drill blend — piano loops, 2-step/drill drums, autotune hook.",
+    "tag": "UK melodic rap",
+    "use": "Style box, first tag"
+  },
+  {
+    "category": "genre_mood",
+    "confidence": "community-verified",
+    "effect": "Standalone mood tag; works as a bare bracket without the [Mood: ...] prefix (HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Anxious]"
+  },
+  {
+    "category": "genre_mood",
+    "confidence": "community-verified",
+    "effect": "Sets environmental/spatial context, e.g. [Atmosphere: Dreamy], [Atmosphere: Cyberpunk], [Atmosphere: Medieval]. HIGH-confidence colon-syntax family.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Atmosphere: ...]"
+  },
+  {
+    "category": "genre_mood",
+    "confidence": "community-verified",
+    "effect": "Standalone mood tag; works as a bare bracket without the [Mood: ...] prefix (HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Dreamy]"
+  },
+  {
+    "category": "genre_mood",
+    "confidence": "community-verified",
+    "effect": "Standalone energy tag; works as a bare bracket without the [Energy: ...] prefix (HIGH). Pairs with the style descriptor 'driving' (forward momentum, energetic basslines).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Driving]"
+  },
+  {
+    "category": "genre_mood",
+    "confidence": "community-verified",
+    "effect": "Standalone mood tag; works as a bare bracket without the [Mood: ...] prefix (HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Euphoric]"
+  },
+  {
+    "category": "genre_mood",
+    "confidence": "community-verified",
+    "effect": "Standalone energy tag; works as a bare bracket without the [Energy: ...] prefix (HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Explosive]"
+  },
+  {
+    "category": "genre_mood",
+    "confidence": "community-verified",
+    "effect": "Standalone mood tag; works as a bare bracket without the [Mood: ...] prefix (HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Haunting]"
+  },
+  {
+    "category": "genre_mood",
+    "confidence": "community-verified",
+    "effect": "Parameterized mood direction, global (top) or local (before a section). The reference warns vivid, visceral words beat polite ones: [Mood: dark, haunting] outperforms [Mood: festive] or [Mood: celebratory].",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Mood: ...]"
+  },
+  {
+    "category": "genre_mood",
+    "confidence": "community-verified",
+    "effect": "Standalone mood tag; works as a bare bracket without the [Mood: ...] prefix (HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Triumphant]"
+  },
+  {
+    "category": "genre_mood",
+    "confidence": "community-verified",
+    "effect": "Overall vibe/feel direction — similar to Mood but more production-oriented. HIGH-confidence colon-syntax family.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Vibe: Cinematic]"
+  },
+  {
+    "category": "genre_mood",
+    "confidence": "documented",
+    "effect": "Suno glossary harmony/melody term that reliably moves the output.",
+    "source": "Suno User Guide §5.7",
+    "tag": "counterpoint"
+  },
+  {
+    "category": "genre_mood",
+    "confidence": "documented",
+    "effect": "Suno glossary harmony move: dissonance resolving to resolution.",
+    "source": "Suno User Guide §5.7",
+    "tag": "dissonance to resolution"
+  },
+  {
+    "category": "genre_mood",
+    "confidence": "community-verified",
+    "effect": "Community-confirmed descriptor effect: forward momentum, energetic basslines.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "driving"
+  },
+  {
+    "category": "genre_mood",
+    "confidence": "anecdotal",
+    "effect": "Tested on v5: with Exclude Styles blocking screaming, it got heavy without full scream. Re-test on v6.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "heavy swamp metal"
+  },
+  {
+    "category": "genre_mood",
+    "confidence": "documented",
+    "effect": "Suno glossary harmony term: bright.",
+    "source": "Suno User Guide §5.7",
+    "tag": "major key"
+  },
+  {
+    "category": "genre_mood",
+    "confidence": "documented",
+    "effect": "Suno glossary harmony term: darker.",
+    "source": "Suno User Guide §5.7",
+    "tag": "minor key"
+  },
+  {
+    "category": "genre_mood",
+    "confidence": "documented",
+    "effect": "Suno glossary harmony term: key change.",
+    "source": "Suno User Guide §5.7",
+    "tag": "modulation"
+  },
+  {
+    "antiBlend": true,
+    "category": "instruments",
+    "confidence": "verified",
+    "effect": "Sliding pitched 808s — trap/drill/phonk low-end identity.",
+    "tag": "808 bass slides",
+    "use": "Style box, 2–3 instruments max"
+  },
+  {
+    "category": "instruments",
+    "confidence": "community-verified",
+    "effect": "Sudden heavy bass entry, EDM style, typically 5-15 sec (marked HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Bass Drop]"
+  },
+  {
+    "category": "instruments",
+    "confidence": "documented",
+    "effect": "Bass-focused solo section, typically 8-20 sec.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Bass Solo]"
+  },
+  {
+    "category": "instruments",
+    "confidence": "community-verified",
+    "effect": "Percussion-only break section; strips everything except drums (marked HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Drum Break]"
+  },
+  {
+    "category": "instruments",
+    "confidence": "documented",
+    "effect": "Drum-focused solo section, typically 8-20 sec.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Drum Solo]"
+  },
+  {
+    "category": "instruments",
+    "confidence": "documented",
+    "effect": "Guitar-focused solo section, typically 10-25 sec. Note: Suno also adds unscripted guitar solos regularly in rock/metal even when not requested.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Guitar Solo]"
+  },
+  {
+    "category": "instruments",
+    "confidence": "documented",
+    "effect": "Parameterized per-section instrument direction, e.g. [Instrument: solo piano] placed before a section.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Instrument: ...]"
+  },
+  {
+    "category": "instruments",
+    "confidence": "documented",
+    "effect": "Piano-focused solo section, typically 10-25 sec.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Piano Solo]"
+  },
+  {
+    "category": "instruments",
+    "confidence": "documented",
+    "effect": "Saxophone solo section, typically 10-25 sec.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Sax Solo]"
+  },
+  {
+    "category": "instruments",
+    "confidence": "community-verified",
+    "effect": "Strings gradually build/swell, typically 8-20 sec (marked HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Strings Rise]"
+  },
+  {
+    "category": "instruments",
+    "confidence": "community-verified",
+    "effect": "Synthesizer solo section, typically 10-25 sec (marked HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Synth Solo]"
+  },
+  {
+    "category": "instruments",
+    "confidence": "community-verified",
+    "effect": "Violin solo section, typically 10-25 sec (marked HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Violin Solo]"
+  },
+  {
+    "antiBlend": true,
+    "category": "instruments",
+    "confidence": "verified",
+    "effect": "Warm analog arp lines — synthwave motion without supersaw gloss.",
+    "tag": "analog synth arpeggios",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": false,
+    "category": "instruments",
+    "confidence": "verified",
+    "effect": "Americana pair — places genre immediately, use instead of generic 'acoustic'.",
+    "tag": "banjo, fiddle",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": false,
+    "category": "instruments",
+    "confidence": "verified",
+    "effect": "Percussive funk keys — instant groove-era placement.",
+    "tag": "clavinet",
+    "use": "Style box"
+  },
+  {
+    "category": "instruments",
+    "confidence": "anecdotal",
+    "effect": "Tested on v5: effective, with 'down-tuned', for pushing rock toward metal weight. Re-test on v6.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "crushing"
+  },
+  {
+    "antiBlend": true,
+    "category": "instruments",
+    "confidence": "studio",
+    "effect": "Looped minor piano through distortion — phonk/UK melodic anchor. Keep 'distorted' on the piano, not the vocal.",
+    "tag": "distorted piano loop",
+    "use": "Style box"
+  },
+  {
+    "category": "instruments",
+    "confidence": "anecdotal",
+    "effect": "Tested on v5: effective, with 'crushing', for pushing rock toward metal weight. Re-test on v6.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "down-tuned"
+  },
+  {
+    "antiBlend": true,
+    "category": "instruments",
+    "confidence": "verified",
+    "effect": "Fingerstyle guitar as both harmony and rhythm — folk intimacy.",
+    "tag": "fingerpicked acoustic guitar",
+    "use": "Style box"
+  },
+  {
+    "category": "instruments",
+    "confidence": "community-verified",
+    "effect": "Community-confirmed descriptor effect: 80s-style drum processing.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "gated drums",
+    "use": "Style box",
+    "antiBlend": false
+  },
+  {
+    "antiBlend": false,
+    "category": "instruments",
+    "confidence": "verified",
+    "effect": "Punchy brass hits — funk/soul/cinematic accent and chorus lift.",
+    "tag": "horn stabs, brass section",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": false,
+    "category": "instruments",
+    "confidence": "community",
+    "effect": "Chorus-y Juno synth pads — synthwave/dream warmth.",
+    "tag": "Juno pads",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "instruments",
+    "confidence": "studio",
+    "effect": "Amapiano's pitched log-drum bass — melodic low end, not a sub.",
+    "tag": "log drum bass",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "instruments",
+    "confidence": "studio",
+    "effect": "Clangs and industrial hits as rhythm — darkwave/industrial palette.",
+    "tag": "metallic percussion",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": false,
+    "category": "instruments",
+    "confidence": "verified",
+    "effect": "Full string section — pair with 'string ostinato drive' for motion, alone it can go ballad.",
+    "tag": "orchestral strings",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "instruments",
+    "confidence": "studio",
+    "effect": "The Memphis cowbell lead — instantly places a track in drift phonk.",
+    "tag": "phonk cowbell",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "instruments",
+    "confidence": "community",
+    "effect": "Detuned, moving DnB bass — dark and alive under breakbeats.",
+    "tag": "reese bass",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "instruments",
+    "confidence": "verified",
+    "effect": "Warm electric piano chords — neo-soul / nu-jazz / lo-fi signature.",
+    "tag": "Rhodes piano",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "instruments",
+    "confidence": "studio",
+    "effect": "Funk rhythm-section pair — percussive bass + wah chops.",
+    "tag": "slap bass, wah guitar",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "instruments",
+    "confidence": "community",
+    "effect": "Stacked saw arps — trance/hyperpop brightness and motion.",
+    "tag": "supersaw arpeggios",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "instruments",
+    "confidence": "studio",
+    "effect": "Massive Japanese drum hits — trailer/cinematic scale.",
+    "tag": "taiko drums",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": false,
+    "category": "instruments",
+    "confidence": "verified",
+    "effect": "Acoustic walking/plucked bass — jazz/folk/lo-fi warmth vs. synth sub.",
+    "tag": "upright bass",
+    "use": "Style box"
+  },
+  {
+    "category": "instruments",
+    "confidence": "community-verified",
+    "effect": "Community-confirmed descriptor effect: more specific and effective than the generic word 'piano'.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "vintage Rhodes"
+  },
+  {
+    "antiBlend": false,
+    "category": "instruments",
+    "confidence": "verified",
+    "effect": "Chopped pitched vocal samples as an instrument — EDM/pop texture.",
+    "tag": "vocal chops",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": false,
+    "category": "mood",
+    "confidence": "verified",
+    "effect": "Score-like unease — minor keys, space, tension.",
+    "tag": "cinematic, haunting",
+    "use": "Style box, after genre"
+  },
+  {
+    "antiBlend": false,
+    "category": "mood",
+    "confidence": "verified",
+    "effect": "Swagger pair — rap/rock anthem stance.",
+    "tag": "confident, defiant",
+    "use": "Style box, after genre"
+  },
+  {
+    "antiBlend": false,
+    "category": "mood",
+    "confidence": "studio",
+    "effect": "Mood + energy in one phrase — 'relentless' does pace work that 'dark' alone doesn't.",
+    "tag": "dark, relentless energy",
+    "use": "Style box, after genre"
+  },
+  {
+    "antiBlend": false,
+    "category": "mood",
+    "confidence": "verified",
+    "effect": "Soft-focus pair — pair with a concrete rhythm or it drifts slow.",
+    "tag": "dreamy, atmospheric",
+    "use": "Style box, after genre"
+  },
+  {
+    "antiBlend": false,
+    "category": "mood",
+    "confidence": "verified",
+    "effect": "Bright lift — trance/pop anthem mood pair.",
+    "tag": "euphoric, uplifting",
+    "use": "Style box, after genre"
+  },
+  {
+    "antiBlend": false,
+    "category": "mood",
+    "confidence": "studio",
+    "effect": "Loop-trance mood for phonk/DnB — repetition as the point.",
+    "tag": "hypnotic, bass-heavy",
+    "use": "Style box, after genre"
+  },
+  {
+    "antiBlend": false,
+    "category": "mood",
+    "confidence": "verified",
+    "effect": "Close, quiet mood — needs close-mic vocal tag to land.",
+    "tag": "intimate, tender",
+    "use": "Style box, after genre"
+  },
+  {
+    "antiBlend": false,
+    "category": "mood",
+    "confidence": "verified",
+    "effect": "Wistful pair — folk/dream-pop emotional center.",
+    "tag": "melancholic, nostalgic",
+    "use": "Style box, after genre"
+  },
+  {
+    "category": "production",
+    "confidence": "community-verified",
+    "effect": "Digital degradation / 8-bit sound. Part of the HIGH-confidence [Effect: ...] colon-syntax family.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Effect: Bitcrusher]"
+  },
+  {
+    "category": "production",
+    "confidence": "community-verified",
+    "effect": "Pumping volume effect, common in House. Part of the HIGH-confidence [Effect: ...] colon-syntax family, which supports nested specificity.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Effect: Sidechain]"
+  },
+  {
+    "category": "production",
+    "confidence": "community-verified",
+    "effect": "Parameterized texture control, e.g. [Texture: Grainy], [Texture: Velvet]. HIGH-confidence colon-syntax family.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Texture: ...]"
+  },
+  {
+    "category": "production",
+    "confidence": "community-verified",
+    "effect": "Community-confirmed descriptor effect: reverb/space on vocals.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "airy"
+  },
+  {
+    "category": "production",
+    "confidence": "community-verified",
+    "effect": "Community-confirmed descriptor effect: reverb, space, ambient pads.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "atmospheric"
+  },
+  {
+    "antiBlend": false,
+    "category": "production",
+    "confidence": "verified",
+    "effect": "DIY, close, unpolished finish — indie/bedroom-pop honesty signal.",
+    "tag": "bedroom production",
+    "use": "Style box, last tags"
+  },
+  {
+    "antiBlend": true,
+    "category": "production",
+    "confidence": "studio",
+    "effect": "Crushed, loud, glitchy hyperpop finish — deliberately overdone.",
+    "tag": "bit-crushed maximalism",
+    "use": "Style box, last tags"
+  },
+  {
+    "antiBlend": true,
+    "category": "production",
+    "confidence": "community",
+    "effect": "Huge dark space — darkwave/post-punk coldness.",
+    "tag": "cavernous reverb",
+    "use": "Style box, last tags"
+  },
+  {
+    "antiBlend": true,
+    "category": "production",
+    "confidence": "studio",
+    "effect": "Glossy 80s sheen, gated drums, clean synths — synthwave finish.",
+    "tag": "chrome neon polish",
+    "use": "Style box, last tags"
+  },
+  {
+    "category": "production",
+    "confidence": "community-verified",
+    "effect": "HookGenius 1000+ prompt analysis: a universal quality modifier that consistently elevates production quality across every tested genre. It is a texture modifier, not a genre; in guitar/bass-led arrangements it can pull keyboard/synth into the mix.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "cinematic"
+  },
+  {
+    "category": "production",
+    "confidence": "community-verified",
+    "effect": "From the same community-tested mix-balance block: separation between instruments in the mix.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "Clear Instrument Separation"
+  },
+  {
+    "antiBlend": false,
+    "category": "production",
+    "confidence": "verified",
+    "effect": "Modern loudness, glued mix — pop/EDM forwardness.",
+    "tag": "compressed and loud",
+    "use": "Style box, last tags"
+  },
+  {
+    "category": "production",
+    "confidence": "documented",
+    "effect": "Suno glossary production FX term that reliably moves the output.",
+    "source": "Suno User Guide §5.7",
+    "tag": "distortion"
+  },
+  {
+    "antiBlend": true,
+    "category": "production",
+    "confidence": "verified",
+    "effect": "Little reverb, forward transients — funk/rock tightness, opposite of a wash.",
+    "tag": "dry and punchy",
+    "use": "Style box, last tags"
+  },
+  {
+    "antiBlend": true,
+    "category": "production",
+    "confidence": "studio",
+    "effect": "Industrial cold finish — machine room, metal, distortion edges.",
+    "tag": "factory metallic clang",
+    "use": "Style box, last tags"
+  },
+  {
+    "category": "production",
+    "confidence": "documented",
+    "effect": "Suno glossary production FX term that reliably moves the output.",
+    "source": "Suno User Guide §5.7",
+    "tag": "filter sweep"
+  },
+  {
+    "antiBlend": false,
+    "category": "production",
+    "confidence": "studio",
+    "effect": "Polished wide supersaw top end — modern trance/EDM finish.",
+    "tag": "glossy supersaw sheen",
+    "use": "Style box, last tags"
+  },
+  {
+    "category": "production",
+    "confidence": "community-verified",
+    "effect": "From a community-tested mix-balance block for heavy material (one poster after many A/B generations, one confirming tester): upfront vocal presence with tight vocal compression and a vocal-focused midrange space, described as relationships in the mix, never numbers.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "In-Your-Face Vocals"
+  },
+  {
+    "antiBlend": true,
+    "category": "production",
+    "confidence": "studio",
+    "effect": "Blown-out cassette phonk finish — raw underground, not clean lo-fi.",
+    "tag": "lo-fi Memphis tape saturation",
+    "use": "Style box, last tags"
+  },
+  {
+    "category": "production",
+    "confidence": "community-verified",
+    "effect": "Community-confirmed descriptor effect: vintage character, low-pass filtering.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "lo-fi warmth"
+  },
+  {
+    "category": "production",
+    "confidence": "community-verified",
+    "effect": "Community-confirmed descriptor effect: layered pads, dense production.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "lush"
+  },
+  {
+    "category": "production",
+    "confidence": "community-verified",
+    "effect": "Community-confirmed descriptor effect: clean, modern, commercial mix.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "polished radio-ready"
+  },
+  {
+    "category": "production",
+    "confidence": "community-verified",
+    "effect": "Community-confirmed descriptor effect: low-end presence, tight transients.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "punchy"
+  },
+  {
+    "category": "production",
+    "confidence": "community-verified",
+    "effect": "From the same community-tested mix-balance block: tight cohesive low end with defined kick attack and controlled low-end.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "Punchy Kick and Bass Locked Together"
+  },
+  {
+    "category": "production",
+    "confidence": "documented",
+    "effect": "Suno glossary production FX term that reliably moves the output.",
+    "source": "Suno User Guide §5.7",
+    "tag": "reverb"
+  },
+  {
+    "antiBlend": false,
+    "category": "production",
+    "confidence": "verified",
+    "effect": "Heavy reverb as the aesthetic — dreamy distance on vocals/guitars.",
+    "tag": "reverb-drenched",
+    "use": "Style box, last tags"
+  },
+  {
+    "antiBlend": true,
+    "category": "production",
+    "confidence": "community",
+    "effect": "Pads/bass duck to the kick — EDM/trance breathing pulse.",
+    "tag": "sidechain pumping",
+    "use": "Style box, last tags"
+  },
+  {
+    "category": "production",
+    "confidence": "documented",
+    "effect": "Suno glossary production FX term that reliably moves the output.",
+    "source": "Suno User Guide §5.7",
+    "tag": "sidechain-style pumping"
+  },
+  {
+    "antiBlend": false,
+    "category": "production",
+    "confidence": "verified",
+    "effect": "Wide stereo, air between elements — counterweight to dense/wall tags.",
+    "tag": "spacious and wide",
+    "use": "Style box, last tags"
+  },
+  {
+    "category": "production",
+    "confidence": "documented",
+    "effect": "Guide's texture-contrast prompting move: specify texture per section for contrast.",
+    "source": "Suno User Guide §5.7",
+    "tag": "sparse verse, dense wall-of-sound chorus"
+  },
+  {
+    "antiBlend": false,
+    "category": "production",
+    "confidence": "verified",
+    "effect": "Arena-scale space on drums/vocals — anthem size.",
+    "tag": "stadium reverb",
+    "use": "Style box, last tags"
+  },
+  {
+    "antiBlend": true,
+    "category": "production",
+    "confidence": "verified",
+    "effect": "Warm tape glue and soft clipping — vintage finish, softens digital edges.",
+    "tag": "tape saturation",
+    "use": "Style box, last tags"
+  },
+  {
+    "antiBlend": true,
+    "category": "production",
+    "confidence": "studio",
+    "effect": "Oversized dynamics, braams and hits — cinematic trap scale.",
+    "tag": "trailer bombast",
+    "use": "Style box, last tags"
+  },
+  {
+    "category": "production",
+    "confidence": "community-verified",
+    "effect": "Community-confirmed: less processed, natural room ambience. Use this (or 'natural room ambience') instead of 'raw live recording' — see the caution list.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "unpolished room sound"
+  },
+  {
+    "antiBlend": false,
+    "category": "production",
+    "confidence": "verified",
+    "effect": "Surface noise bed — lo-fi intimacy; strong era signal.",
+    "tag": "vinyl crackle",
+    "use": "Style box, last tags"
+  },
+  {
+    "antiBlend": true,
+    "category": "production",
+    "confidence": "studio",
+    "effect": "Everything washed in big reverb — shoegaze/dream scale.",
+    "tag": "wall-of-sound reverb",
+    "use": "Style box, last tags"
+  },
+  {
+    "antiBlend": false,
+    "category": "production",
+    "confidence": "verified",
+    "effect": "Analog warmth without lo-fi damage — safe vintage lean.",
+    "tag": "warm analog",
+    "use": "Style box, last tags"
+  },
+  {
+    "category": "production",
+    "confidence": "community-verified",
+    "effect": "Community-confirmed descriptor effect: spatial separation.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "wide stereo"
+  },
+  {
+    "antiBlend": true,
+    "category": "rhythm",
+    "confidence": "studio",
+    "effect": "Shuffled, skipping UK garage drums — bounce instead of straight drive.",
+    "tag": "2-step garage swing",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "rhythm",
+    "confidence": "studio",
+    "effect": "Phonk cowbell pattern as the groove anchor — sparse, hypnotic bounce.",
+    "tag": "cowbell bounce groove",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "rhythm",
+    "confidence": "studio",
+    "effect": "Laid-behind-the-beat funk pocket — groove comes from placement, not speed.",
+    "tag": "deep pocket groove",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "rhythm",
+    "confidence": "studio",
+    "effect": "Reggaeton 3+3+2 pulse — instant perreo bounce, very distinct drum pattern.",
+    "tag": "dembow bounce",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "rhythm",
+    "confidence": "studio",
+    "effect": "Machine-sequenced bass pulse, industrial marching drive.",
+    "tag": "EBM sequenced pulse",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": false,
+    "category": "rhythm",
+    "confidence": "studio",
+    "effect": "Fingerpicking pattern sets the tempo feel — gentle but propulsive folk pulse.",
+    "tag": "fingerpicked pulse",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "rhythm",
+    "confidence": "community",
+    "effect": "Triplet gallop in the bassline — synthwave/metal forward rush.",
+    "tag": "galloping synth bass",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "rhythm",
+    "confidence": "studio",
+    "effect": "Amapiano log-drum syncopation — the bass itself carries the rhythm.",
+    "tag": "log drum bounce",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "rhythm",
+    "confidence": "community",
+    "effect": "Unbroken kick on every beat — trance/house drive. Stops half-time stroll on ride tracks.",
+    "tag": "relentless four-on-the-floor",
+    "use": "Style box + Tempo field"
+  },
+  {
+    "antiBlend": true,
+    "category": "rhythm",
+    "confidence": "studio",
+    "effect": "Continuous rolling bass under breaks/pads — momentum without a hard drop.",
+    "tag": "rolling bassline drive",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "rhythm",
+    "confidence": "studio",
+    "effect": "Repeating string pattern as the engine — cinematic tension that keeps moving.",
+    "tag": "string ostinato drive",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "rhythm",
+    "confidence": "studio",
+    "effect": "Stop-start edits and stutters — hyperpop/glitch pacing, breaks any smooth default.",
+    "tag": "stuttering glitch rhythm",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": false,
+    "category": "rhythm",
+    "confidence": "verified",
+    "effect": "Off-beat accents across drums/bass — generic but effective when a named pattern doesn't fit.",
+    "tag": "syncopated groove",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": false,
+    "category": "rhythm",
+    "confidence": "studio",
+    "effect": "Steady chugging brushed snare — folk/Americana forward motion at low BPM.",
+    "tag": "train-beat brushed snare",
+    "use": "Style box"
+  },
+  {
+    "category": "rhythm_pacing",
+    "confidence": "community-verified",
+    "effect": "Gradual speed-up signal (marked HIGH). Note: the strategies doc's production testing found Suno renders tempo-feel shifts as arrangement-density changes, not true BPM changes.",
+    "source": "2suno-band-manager metatag-reference.md; suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "[Accelerando]"
+  },
+  {
+    "category": "rhythm_pacing",
+    "confidence": "documented",
+    "effect": "Classic hip-hop rhythmic delivery.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Boom Bap Flow]"
+  },
+  {
+    "category": "rhythm_pacing",
+    "confidence": "documented",
+    "effect": "High-speed rap delivery tags.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Double Time] / [Fast Rap]"
+  },
+  {
+    "category": "rhythm_pacing",
+    "confidence": "community-verified",
+    "effect": "Rhythmic shift changing perceived tempo (marked HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Metric Modulation]"
+  },
+  {
+    "category": "rhythm_pacing",
+    "confidence": "community-verified",
+    "effect": "Gradual slow-down signal (marked HIGH); subject to the same arrangement-density caveat as [Accelerando].",
+    "source": "2suno-band-manager metatag-reference.md; suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "[Ritardando]"
+  },
+  {
+    "category": "rhythm_pacing",
+    "confidence": "documented",
+    "effect": "Trap-style cadence with hi-hat patterns.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Trap Flow]"
+  },
+  {
+    "category": "rhythm_pacing",
+    "confidence": "documented",
+    "effect": "Suno glossary tempo term: slow.",
+    "source": "Suno User Guide §5.7",
+    "tag": "adagio"
+  },
+  {
+    "category": "rhythm_pacing",
+    "confidence": "documented",
+    "effect": "Suno glossary tempo term: fast. The guide's worked example combines tempo + genre ('upbeat allegro synth-pop').",
+    "source": "Suno User Guide §5.7",
+    "tag": "allegro"
+  },
+  {
+    "category": "rhythm_pacing",
+    "confidence": "documented",
+    "effect": "Suno glossary tempo term: walking pace.",
+    "source": "Suno User Guide §5.7",
+    "tag": "andante"
+  },
+  {
+    "category": "rhythm_pacing",
+    "confidence": "community-verified",
+    "effect": "Rhythm noun naming a specific drum pattern Suno can interpret, unlike tempo adjectives.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "breakbeat",
+    "use": "Style box",
+    "antiBlend": true
+  },
+  {
+    "category": "rhythm_pacing",
+    "confidence": "community-verified",
+    "effect": "Perceived-tempo lever (production-confirmed across multiple tracks): Suno delivers one steady BPM, and felt tempo comes from the lyrics — packed lines feel faster, short fragmented lines feel slower.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "dense lyric packing"
+  },
+  {
+    "category": "rhythm_pacing",
+    "confidence": "community-verified",
+    "effect": "Rhythm noun: locks a double-time driving drum feel far more reliably than BPM numbers or tempo adjectives, which Suno cannot interpret as specific drum patterns. House note: pair with dense lyric lines.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "double-time driving",
+    "use": "Style box + Tempo field",
+    "antiBlend": true
+  },
+  {
+    "category": "rhythm_pacing",
+    "confidence": "documented",
+    "effect": "Suno glossary tempo/rhythm terms that reliably move the output.",
+    "source": "Suno User Guide §5.7",
+    "tag": "groove / pocket"
+  },
+  {
+    "category": "rhythm_pacing",
+    "confidence": "community-verified",
+    "effect": "Rhythm noun: locks a half-time drum feel reliably; the reliable way to get a halftime feel at a fixed underlying tempo. House note: use deliberately; it is the 'semi-slow' trap on ride tracks.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "halftime groove",
+    "use": "Style box",
+    "antiBlend": true
+  },
+  {
+    "category": "rhythm_pacing",
+    "confidence": "anecdotal",
+    "effect": "Tested on v5: functions as both a genre descriptor and a rhythmic-looseness instruction (swing, syncopation, playing around the beat); note 'NOLA funk swing' lands as syncopation, not true swing. Re-test on v6.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "NOLA funk groove"
+  },
+  {
+    "category": "rhythm_pacing",
+    "confidence": "documented",
+    "effect": "Suno glossary tempo/rhythm term that reliably moves the output.",
+    "source": "Suno User Guide §5.7",
+    "tag": "polyrhythm"
+  },
+  {
+    "category": "rhythm_pacing",
+    "confidence": "documented",
+    "effect": "Suno glossary tempo term: very fast.",
+    "source": "Suno User Guide §5.7",
+    "tag": "presto"
+  },
+  {
+    "category": "rhythm_pacing",
+    "confidence": "community-verified",
+    "effect": "Rhythm noun naming a specific drum pattern Suno can interpret, unlike tempo adjectives.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "shuffle"
+  },
+  {
+    "category": "rhythm_pacing",
+    "confidence": "documented",
+    "effect": "Suno glossary tempo/rhythm term that reliably moves the output.",
+    "source": "Suno User Guide §5.7",
+    "tag": "syncopation"
+  },
+  {
+    "antiBlend": false,
+    "category": "structure",
+    "confidence": "verified",
+    "effect": "Parenthetical backing/ad-lib lines on their own line — adds call-and-response without new lead lyrics.",
+    "tag": "(ooh) / (yeah) backing lines",
+    "use": "Lyrics box, own line"
+  },
+  {
+    "antiBlend": true,
+    "category": "structure",
+    "confidence": "community",
+    "effect": "Lyrics-box metatag + physical delivery cue. Physical cues (belted/whispered/close-mic) work on v6; emotion words don't.",
+    "tag": "[Chorus] (belted, open vowels, wide)",
+    "use": "Lyrics box, after [Chorus]"
+  },
+  {
+    "antiBlend": false,
+    "category": "structure",
+    "confidence": "community",
+    "effect": "Quiet verse cue that makes a loud chorus land harder by contrast.",
+    "tag": "[Verse] (whispered, close-mic)",
+    "use": "Lyrics box, after [Verse]"
+  },
+  {
+    "antiBlend": false,
+    "category": "structure",
+    "confidence": "community",
+    "effect": "Hyphenate a phrase for clipped, staccato delivery — pacing control inside the lyric itself.",
+    "tag": "do-not-call-me-back (hyphenated staccato)",
+    "use": "Lyrics box, inside a line"
+  },
+  {
+    "antiBlend": false,
+    "category": "structure",
+    "confidence": "community",
+    "effect": "Spell a sustain into open vowels once or twice per section — v6 holds the note instead of clipping it.",
+    "tag": "lo-o-ove (sustain spelling)",
+    "use": "Lyrics box, inside a line"
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "community-verified",
+    "effect": "Grand climactic ending section (HIGH); also works as a dynamic/ending tag.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Big Finish]"
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "documented",
+    "effect": "Something LESS: subtractive arrangement that strips instruments (typically drums and/or bass) while spotlighting vocals or a single motif; in metal/metalcore it forces a tempo drop and heavy rhythm. Maximum contrast before a high-energy section.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Breakdown]"
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "documented",
+    "effect": "Something NEW: new chords, melody, potentially a different key; repositions the song's narrative and emotional angle. Distinct from [Breakdown] (something LESS).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Bridge]",
+    "use": "Lyrics box, own line",
+    "antiBlend": false
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "community-verified",
+    "effect": "Rising energy section; shorthand for [Build-Up], confirmed on v5 (HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Build]"
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "community-verified",
+    "effect": "Repeats the chorus twice without rewriting lyrics (HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Chorus x2]"
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "documented",
+    "effect": "Building volume/intensity; also a Suno glossary dynamics term — the guide's worked move is 'crescendo into an anthemic chorus'.",
+    "source": "2suno-band-manager metatag-reference.md; Suno User Guide §5.7",
+    "tag": "[Crescendo]"
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "documented",
+    "effect": "Sudden energy release section (EDM/electronic), typically 10-20 sec.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Drop]"
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "documented",
+    "effect": "Hard stop; the most reliable single ending tag, though it may still produce 5-15 seconds of trailing instrumental.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[End]"
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "community-verified",
+    "effect": "Production-tested across multiple generations: works for gradual intensity increase, consistently.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Energy: building]"
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "community-verified",
+    "effect": "Production-tested across multiple generations: tends to add full band weight, consistently.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Energy: massive]"
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "community-verified",
+    "effect": "Production-tested across multiple generations: tends to reduce instrumentation, consistently.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Energy: stripped, minimal]"
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "documented",
+    "effect": "Gradual volume decrease at the end.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Fade Out]"
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "community-verified",
+    "effect": "Production testing (2026-04): use instead of [Outro] to avoid conclusion behavior and long instrumental tails — [Outro] tells Suno to play it out.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Final Verse]"
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "documented",
+    "effect": "Short catchy phrase or repeated motif, distinct from a full chorus.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Hook]"
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "community-verified",
+    "effect": "Explicit instrumental mid-song break; clearer intent than [Break] alone (HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Instrumental Break]",
+    "use": "Lyrics box, own line",
+    "antiBlend": false
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "community-verified",
+    "effect": "Instrumental-only opening; more reliable than bare [Intro] for ensuring no vocals (HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Instrumental Intro]"
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "documented",
+    "effect": "Transitional palette cleanser between major sections; defaults to instrumental and neutralizes energy rather than dramatically shifting it. Chaining [Interlude] with [Solo] is effective for changing movement or tone.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Interlude]"
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "community-verified",
+    "effect": "Signals a key change, usually upward for a lift (HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Key Change]"
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "documented",
+    "effect": "Creates an extension or cooldown after the chorus (repeated chant, vocal chops, instrumental hook, or response line). Very effective in pop/EDM; may blend with the chorus in rock/metal.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Post-Chorus]"
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "documented",
+    "effect": "Creates a genuine tension/lift build before the chorus — Suno adds percussion, harmony layers, and vocal intensity. Keep short, 2-4 lines; without the tag, transitional lyrics may be sung awkwardly as an extra verse line.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Pre-Chorus]"
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "documented",
+    "effect": "Brief moment of silence.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Silence]"
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "community-verified",
+    "effect": "Avoids tonic resolution; ends on a suspended chord (HIGH). Part of the best ending combo found in production testing: [Final Verse] + [Unresolved tension] + [End].",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Unresolved tension]"
+  },
+  {
+    "category": "structure_metatags",
+    "confidence": "documented",
+    "effect": "Put functional direction (tempo, dynamics, vocal style, mood, energy) inside section tags — Suno interprets it. Narrative labels like [VERSE 1 — THE ROOM] carry no generation signal and may be sung.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Verse 1: hushed, tense] (parameterized section tags)"
+  },
+  {
+    "category": "vocals",
+    "confidence": "community-verified",
+    "effect": "Explicit backing vocal layer, distinct from the parentheses technique (marked HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Backing Vocals]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "documented",
+    "effect": "Powerful, full-voice, high-energy singing.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Belted]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "community-verified",
+    "effect": "Breathless, urgent delivery (marked HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Breathless]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "community-verified",
+    "effect": "Airy, breath-heavy vocal. HIGH reliability in HookGenius testing.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Breathy]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "documented",
+    "effect": "Back-and-forth vocal pattern; also listed in Suno's glossary vocal terms.",
+    "source": "2suno-band-manager metatag-reference.md; Suno User Guide §5.7",
+    "tag": "[Call and Response]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "community-verified",
+    "effect": "Full choir sound. HIGH reliability in HookGenius testing.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Choir]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "documented",
+    "effect": "Soft, intimate jazz-style singing.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Crooning]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "documented",
+    "effect": "Distortion effect applied to the voice.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Distorted Vocals]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "anecdotal",
+    "effect": "Two distinct voices alternating — unreliable alone: voices swap roles or collapse into one timbre. Per-line [Male]/[Female] gender contrast is the only reliable duet technique in the reference.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Duet]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "anecdotal",
+    "effect": "High, airy vocal register — but LOW reliability: sometimes delivered, sometimes ignored entirely. The reference recommends style-prompt phrasing ('natural falsetto, airy high register, effortless') for consistency.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Falsetto]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "community-verified",
+    "effect": "Gospel-style choir (marked HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Gospel Choir]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "community-verified",
+    "effect": "Gritty, rough vocal tone (marked HIGH). Caution: combined with high energy and high Weirdness it can produce screaming even when Exclude Styles blocks it.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Gritty]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "anecdotal",
+    "effect": "Multi-voice harmony layering. MEDIUM reliability tier in HookGenius testing.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Harmonies]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "community-verified",
+    "effect": "Flat, monotone delivery (marked HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Monotone]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "community-verified",
+    "effect": "Narration voice, distinct from [Spoken Word] (marked HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Narrator]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "community-verified",
+    "effect": "Full-force, emotional delivery. HIGH reliability in HookGenius testing.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Powerful]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "community-verified",
+    "effect": "Rough, textured vocal. HIGH reliability in HookGenius 300+ tag testing.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Raspy]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "community-verified",
+    "effect": "Spoken rather than sung delivery. HIGH reliability in HookGenius testing.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Spoken Word]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "community-verified",
+    "effect": "Dense layered harmonies (marked HIGH).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Stacked Harmonies]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "documented",
+    "effect": "Lo-fi phone-quality vocal.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Telephone Effect]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "documented",
+    "effect": "Extended note runs across syllables; melisma is also a Suno glossary vocal term.",
+    "source": "2suno-band-manager metatag-reference.md; Suno User Guide §5.7",
+    "tag": "[Vocal Run] / [Melisma]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "community-verified",
+    "effect": "Production finding: the sweet spot for dual-vocalist work — blends both voices naturally without pushing into scream territory or losing grit, unlike [Vocal Style: gritty] (screams) or [Vocal Style: clean] (strips character).",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Vocal Style: harmonized]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "community-verified",
+    "effect": "More consistently quiet than alternatives like [Vocal Style: clean, distant] across observed generations; the preferred go-to for quiet sections.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Vocal Style: whispered]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "documented",
+    "effect": "Robotic/synthesized vocal effect.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Vocoder]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "anecdotal",
+    "effect": "Soft, breathy, intimate delivery. MEDIUM reliability tier: reliable but reduces overall track energy.",
+    "source": "2suno-band-manager metatag-reference.md",
+    "tag": "[Whispered]"
+  },
+  {
+    "category": "vocals",
+    "confidence": "documented",
+    "effect": "Suno glossary vocal term for unaccompanied singing. Note the metatag [Vocal Style: acapella] only sometimes works — Suno may add light instrumentation anyway.",
+    "source": "Suno User Guide §5.7; 2suno-band-manager metatag-reference.md",
+    "tag": "a cappella"
+  },
+  {
+    "antiBlend": true,
+    "category": "vocals",
+    "confidence": "community",
+    "effect": "Ethereal high female voice, long sustains — the trance / dream-pop singer, not a belt.",
+    "tag": "airy female vocal, high register",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "vocals",
+    "confidence": "verified",
+    "effect": "Intimate, airy singer right at the mic — changes timbre and distance vs. a default pop vocal.",
+    "tag": "breathy female vocal, close-mic",
+    "use": "Style box, front half"
+  },
+  {
+    "antiBlend": true,
+    "category": "vocals",
+    "confidence": "community",
+    "effect": "Flat, spoken-sung delivery (darkwave / post-punk). Kills melodic sameness instantly.",
+    "tag": "deadpan spoken-sung vocal",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "vocals",
+    "confidence": "studio",
+    "effect": "Phonk-style pitched, blown-out male vocal. Attach distortion here only if you want the singer roughened.",
+    "tag": "distorted male vocal, pitched-down",
+    "use": "Style box, front half"
+  },
+  {
+    "category": "vocals",
+    "confidence": "documented",
+    "effect": "Suno glossary vocal term; the guide's vocal-style axis cites 'breathy female falsetto' as a working descriptor.",
+    "source": "Suno User Guide §5.1/§5.7",
+    "tag": "falsetto"
+  },
+  {
+    "antiBlend": true,
+    "category": "vocals",
+    "confidence": "verified",
+    "effect": "High, light male head-voice — lifts chorus energy and separates verses from belted tracks.",
+    "tag": "falsetto male vocal",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "vocals",
+    "confidence": "community",
+    "effect": "Fast percussive rap flow — pacing and voice change together; strong anti-blend pick for DnB/UK.",
+    "tag": "female MC, rapid double-time delivery",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "vocals",
+    "confidence": "studio",
+    "effect": "Group unison shouting/singing on the hook — stadium/chant identity, no single lead singer.",
+    "tag": "gang vocal chorus",
+    "use": "Style box (chorus identity)"
+  },
+  {
+    "antiBlend": true,
+    "category": "vocals",
+    "confidence": "verified",
+    "effect": "Full choir harmonies and call-and-response lifts; huge, communal finish.",
+    "tag": "gospel choir",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "vocals",
+    "confidence": "verified",
+    "effect": "Raw blues rasp and bends. Note the v6 grit rule in Cautions: grit near a vocal roughens the singer.",
+    "tag": "gritty blues vocal",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "vocals",
+    "confidence": "community",
+    "effect": "Cool, emotionally flat female delivery with long reverb tails — darkwave / synth contrast.",
+    "tag": "icy detached female vocal",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": false,
+    "category": "vocals",
+    "confidence": "verified",
+    "effect": "Stacked harmony layers as the vocal identity — pair with a lead type so it doesn't default.",
+    "tag": "layered harmonies",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "vocals",
+    "confidence": "verified",
+    "effect": "Dramatic, vibrato-heavy soprano over modern production — cinematic contrast lever.",
+    "tag": "operatic female vocal",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "vocals",
+    "confidence": "studio",
+    "effect": "Hyper-processed, pitched-up squeak/rapid delivery — immediately unlike any natural singer.",
+    "tag": "pitched-up hyperpop vocal",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "vocals",
+    "confidence": "verified",
+    "effect": "Full-voice belting, wide open vowels on the chorus — the anthem singer.",
+    "tag": "powerful belted female vocal",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "vocals",
+    "confidence": "verified",
+    "effect": "Gravelly low male voice; reads older and weathered, very distinct from smooth pop tenor.",
+    "tag": "raspy male vocal, low register",
+    "use": "Style box, front half"
+  },
+  {
+    "category": "vocals",
+    "confidence": "anecdotal",
+    "effect": "Tested on v5: key phrasing for gritty-but-not-screaming vocals; overcorrects less than 'clean singing with grit on peaks'. Re-test on v6.",
+    "source": "suno-band-manager (zarlor) model-prompt-strategies.md",
+    "tag": "raw melodic singing"
+  },
+  {
+    "antiBlend": true,
+    "category": "vocals",
+    "confidence": "studio",
+    "effect": "Silky verse voice that flips to falsetto on the hook — modern funk / R&B identity.",
+    "tag": "smooth male vocal, falsetto chorus",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "vocals",
+    "confidence": "verified",
+    "effect": "Neo-soul / R&B runs and riffs; expressive phrasing instead of straight pop delivery.",
+    "tag": "soulful female vocal, melismatic runs",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "vocals",
+    "confidence": "verified",
+    "effect": "Robotic, synth-carried voice; rhythmic and texture-first rather than emotive.",
+    "tag": "vocoder-processed vocal",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "vocals",
+    "confidence": "studio",
+    "effect": "Aged, conversational folk/Americana narrator — cracks and talk-sing phrasing.",
+    "tag": "weathered male storytelling vocal",
+    "use": "Style box"
+  },
+  {
+    "antiBlend": true,
+    "category": "vocals",
+    "confidence": "verified",
+    "effect": "Whispered, close delivery — use when you want quiet intensity, not power.",
+    "tag": "whispery intimate vocal",
+    "use": "Style box"
+  }
+]
