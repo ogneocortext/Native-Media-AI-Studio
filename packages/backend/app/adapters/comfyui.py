@@ -749,6 +749,7 @@ class ComfyUIAdapter(
 
             if vram_started:
                 await vram_manager.end_3d_generation()
+                vram_started = False
             raise
         finally:
             if vram_started:
@@ -797,6 +798,7 @@ class ComfyUIAdapter(
 
             if vram_started:
                 await vram_manager.end_3d_generation()
+                vram_started = False
             raise
         finally:
             if vram_started:
@@ -848,6 +850,7 @@ class ComfyUIAdapter(
 
             if vram_started:
                 await vram_manager.end_3d_generation()
+                vram_started = False
             raise
         finally:
             if vram_started:
@@ -889,6 +892,7 @@ class ComfyUIAdapter(
 
             if vram_started:
                 await vram_manager.end_3d_generation()
+                vram_started = False
             raise
         finally:
             if vram_started:
