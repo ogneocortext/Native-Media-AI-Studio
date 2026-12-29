@@ -164,6 +164,8 @@ class MaintenanceResponse(BaseModel):
     after_bytes: int
     freed_bytes: int
     detail: dict[str, Any] = Field(default_factory=dict)
+    error: str | None = None
+    """Human-readable error message if the action failed; None on success."""
 
 
 # ---------------------------------------------------------------------------
@@ -493,6 +495,60 @@ _PRUNE_ACTIONS: dict[str, tuple[Callable[..., int], int]] = {
 _DIRECT_ACTIONS = frozenset({"vacuum", "wal-checkpoint", "analyze"})
 
 
+def _run_prune_action(action: str, body: MaintenanceRequest, detail: dict[str, Any]) -> bool:
+    """Run a prune-* maintenance action.
+
+    The helper opens and closes its own pooled connection, so it is
+    called without holding one - otherwise the two connections contend
+    for the single SQLite writer lock.
+    """
+    helper, default_days = _PRUNE_ACTIONS[action]
+    keep_days = body.keep_days or default_days
+    detail["keep_days"] = keep_days
+    deleted = helper(keep_days=keep_days)
+    if deleted is None:
+        logger.warning("Maintenance helper %s returned None; treating as 0", action)
+        deleted = 0
+    detail["rows_deleted"] = int(deleted)
+    detail["rows_deleted_label"] = f"{deleted:,} row(s) deleted"
+    return True
+
+
+def _run_vacuum_action(detail: dict[str, Any]) -> bool:
+    """Run VACUUM to rewrite the database file and reclaim free pages."""
+    with db.get_db() as conn:
+        ok = db.safe_vacuum(conn)
+        detail["vacuumed"] = bool(ok)
+    return ok
+
+
+def _run_wal_checkpoint_action(detail: dict[str, Any]) -> bool:
+    """Run WAL checkpoint in PASSIVE mode.
+
+    PASSIVE checkpoints as much as possible without blocking readers.
+    TRUNCATE would block new readers until the checkpoint completes,
+    which is too aggressive for an on-demand API action.
+    """
+    with db.get_db() as conn:
+        result = conn.execute("PRAGMA wal_checkpoint(PASSIVE)").fetchone()
+        detail["wal_checkpoint_result"] = {
+            "busy": int(result[0]),
+            "log_frames": int(result[1]),
+            "checkpointed_frames": int(result[2]),
+        }
+        # PASSIVE returns -1 only on error
+        return int(result[2]) >= 0
+
+
+def _run_analyze_action(detail: dict[str, Any]) -> bool:
+    """Run ANALYZE to refresh query planner statistics."""
+    with db.get_db() as conn:
+        conn.execute("ANALYZE")
+        conn.execute("PRAGMA optimize")
+        detail["analyzed"] = True
+    return True
+
+
 @router.post("/maintenance/{action}", response_model=MaintenanceResponse)
 def database_maintenance(
     action: str, request: MaintenanceRequest | None = None
@@ -512,33 +568,24 @@ def database_maintenance(
     body = request or MaintenanceRequest()
     before = _db_sizes()["file_bytes"]
     start = time.perf_counter()
-    detail: dict[str, Any] = {}
-    ok = True
+    detail: dict[str, Any] = {"action": action}
+    ok = False
+    error: str | None = None
 
-    with _MAINTENANCE_LOCK:
-        if action in _PRUNE_ACTIONS:
-            helper, default_days = _PRUNE_ACTIONS[action]
-            keep_days = body.keep_days or default_days
-            # The helper opens and closes its own pooled connection, so it is
-            # called without holding one - otherwise the two connections contend
-            # for the single SQLite writer lock.
-            detail["keep_days"] = keep_days
-            deleted = helper(keep_days=keep_days)
-            if deleted is None:
-                logger.warning("Maintenance helper %s returned None; treating as 0", action)
-                deleted = 0
-            detail["rows_deleted"] = int(deleted)
-        else:
-            with db.get_db() as conn:
-                if action == "vacuum":
-                    ok = db.safe_vacuum(conn)
-                elif action == "wal-checkpoint":
-                    detail["result"] = [
-                        int(v) for v in conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
-                    ]
-                elif action == "analyze":
-                    conn.execute("ANALYZE")
-                    conn.execute("PRAGMA optimize")
+    try:
+        with _MAINTENANCE_LOCK:
+            if action in _PRUNE_ACTIONS:
+                ok = _run_prune_action(action, body, detail)
+            elif action == "vacuum":
+                ok = _run_vacuum_action(detail)
+            elif action == "wal-checkpoint":
+                ok = _run_wal_checkpoint_action(detail)
+            elif action == "analyze":
+                ok = _run_analyze_action(detail)
+    except Exception as exc:  # pragma: no cover - database corruption is rare
+        logger.exception("Maintenance action %s failed: %s", action, exc)
+        error = str(exc)
+        ok = False
 
     after = _db_sizes()["file_bytes"]
     return MaintenanceResponse(
@@ -549,4 +596,5 @@ def database_maintenance(
         after_bytes=after,
         freed_bytes=before - after,
         detail=detail,
+        error=error,
     )
