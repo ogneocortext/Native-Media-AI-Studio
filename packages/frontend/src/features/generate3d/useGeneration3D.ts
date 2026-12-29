@@ -258,6 +258,7 @@ export interface UseGeneration3DReturn {
   glbFilename: string | null;
   resultModelPath: string | null | undefined;
   genTiming: GenTiming | null;
+  setGenTiming: (v: GenTiming | null) => void;
   jobProgress: ComfyActiveProgress | null;
 
   // Actions
@@ -756,6 +757,7 @@ export function useGeneration3D(navigate: ReturnType<typeof useNavigate>): UseGe
     models,
     navigate,
     genTiming,
+    setGenTiming,
     jobProgress,
   };
 }

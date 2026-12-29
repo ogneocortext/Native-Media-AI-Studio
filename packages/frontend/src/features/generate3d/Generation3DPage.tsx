@@ -27,13 +27,16 @@ export function Generation3DPage() {
   const handleReset = () => {
     hook.setWizardStep("describe");
     hook.setPrompt("");
-    hook.setModel("hunyuan3d-2mini");
+    hook.setModel("hunyuan3d_2mini");
     hook.setSteps(15);
     hook.setCharName("");
     hook.setCharNotes("");
     hook.setSeed(42);
     hook.setGenMode("text");
     hook.handleReferenceFile(null);
+    hook.setError(null);
+    hook.setResult(null);
+    hook.setGenTiming(null);
   };
 
   return (
