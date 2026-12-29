@@ -1,0 +1,248 @@
+{
+  "source": "Music Prompts — Standalone Workbench",
+  "exported_at": "2026-12-29T21:29:42.879Z",
+  "format_version": 1,
+  "platforms": {
+    "happyshrimp_10": {
+      "control_defaults": {
+        "instrumental": {
+          "mode": "Instrumental",
+          "songs_per_run": "2"
+        },
+        "vocal": {
+          "mode": "Smart Lyrics",
+          "songs_per_run": "2"
+        }
+      },
+      "limits": {
+        "lyrics": null,
+        "style": 5000,
+        "title": 100
+      },
+      "lyric_brackets": [
+        "Section labels [Verse] / [Pre-Chorus] / [Chorus]; prompt carries performance direction.",
+        "Conversational American phrasing; chorus must be memorable after one listen."
+      ],
+      "outputs": [
+        "title",
+        "style",
+        "lyrics"
+      ],
+      "spec": {
+        "engine": "Alibaba HappyShrimp 1.0 beta (happyshrimp.ai / happyshrimp.cn), end-to-end whole-song, no public API",
+        "extras": [
+          {
+            "label": "Modes",
+            "value": "Smart Lyrics, Custom Lyrics, Instrumental"
+          }
+        ],
+        "formula": "Situation + Genre + Voice + Instruments + Tempo + Arc",
+        "label": "HappyShrimp 1.0",
+        "rules": [
+          "Prompt scenes, not tag stacks: 'late shift ends, empty train home, quiet relief'.",
+          "Describe emotion/story/era/vocal character/energy curve; model plans grammar+semantics.",
+          "One clear genre anchor — weak at genre-bending fusions and over-the-top anthem choruses; leans into one style instead of blending.",
+          "If supplying lyrics, keep section labels ([Verse]/[Pre-Chorus]/[Chorus]) and use prompt for production direction only.",
+          "Beta: 2 songs per run to compare; reference audio + style/model-version/song-count/audio-influence controls exist; no stems, no published pricing/rights — keep an established workflow for production.",
+          "Strong at Chinese-style, R&B/soul, bilingual pop hooks, clean stereo vocals."
+        ],
+        "styleKind": "natural-language scene, not tags"
+      }
+    },
+    "lyria_35": {
+      "control_defaults": {
+        "instrumental": {
+          "model": "lyria-3-clip-preview for fast 30s drafts, lyria-3.5 for the full song",
+          "response_format": "wav for edits, mp3 otherwise"
+        },
+        "vocal": {
+          "model": "lyria-3-clip-preview for fast 30s drafts, lyria-3.5 for the full song",
+          "response_format": "wav for edits, mp3 otherwise"
+        }
+      },
+      "limits": {
+        "lyrics": null,
+        "style": null,
+        "title": 100
+      },
+      "lyric_brackets": [
+        "Custom lyrics behind a 'Lyrics:' prefix with [Verse] / [Chorus] / [Bridge] section tags.",
+        "Background echo in parentheses: Lyrics: Let's go (go).",
+        "Pronunciation is Lyria's weak spot vs Suno v6-mini: favor short common words, avoid clusters and rare vocabulary entirely."
+      ],
+      "outputs": [
+        "title",
+        "style",
+        "lyrics"
+      ],
+      "spec": {
+        "engine": "Google Lyria 3.5 (model id lyria-3.5, Interactions API, 44.1 kHz stereo, ~$0.08/song)",
+        "extras": [
+          {
+            "label": "Durations",
+            "value": "Clip (lyria-3-clip-preview) = 30s previews MP3; Lyria 3.5 = full songs, couple minutes / up to ~3 min, MP3 or WAV"
+          }
+        ],
+        "formula": "[Genre+Era] + [Mood] + [Instrumentation] + [Tempo/BPM] + [Key] + [Vocal style+language] + [Lyrics:]",
+        "label": "Lyria 3.5 Pro (Flow Music / Gemini)",
+        "rules": [
+          "Lead with genre+era, then mood, exact instruments (Fender Rhodes, TR-808 — not families), BPM number, key (G major / D minor), detailed singer profile (gender+timbre+range).",
+          "Custom lyrics: prefix with 'Lyrics:' and use [Verse]/[Chorus]/[Bridge] section tags.",
+          "Control duration in prompt ('create a 2-minute song') or — better for video scoring — a [mm:ss - mm:ss] timestamp timeline fixing what plays where; last mark sets the end.",
+          "Prompt LANGUAGE sets lyric language: write the whole brief in the target language; 'a song in Spanish' inside an English prompt usually returns English.",
+          "No negative prompting, no artist-voice mimicry, no copyrighted lyrics — describe traits instead.",
+          "Workflow: draft on Clip (fast 30s), render keeper on 3.5; ask WAV when the track goes into an edit, MP3 otherwise. Single-turn (no follow-up edits), non-deterministic (download keepers), SynthID watermarked.",
+          "Multimodal: up to 10 images/PDFs can steer mood/style/atmosphere — name them in notes when relevant."
+        ],
+        "styleKind": "descriptive prompt + Lyrics: block (+ optional timestamps / image refs)"
+      }
+    },
+    "minimax_30": {
+      "control_defaults": {
+        "instrumental": {
+          "format": "MP3 256 kbps only — no WAV, stems, or editing",
+          "instrumental_switch": "on (lyrics ignored)",
+          "quantity": "1-3 — 300 credits per track",
+          "route": "MiniMax Audio web app (minimax.io/audio)",
+          "song_name": "optional — the Title box text",
+          "song_reference": "members-only upload — covers only; web limits unpublished"
+        },
+        "vocal": {
+          "format": "MP3 256 kbps only — no WAV, stems, or editing",
+          "instrumental_switch": "off",
+          "quantity": "1-3 — 300 credits per track",
+          "route": "MiniMax Audio web app (minimax.io/audio)",
+          "song_name": "optional — the Title box text",
+          "song_reference": "members-only upload — covers only; web limits unpublished"
+        }
+      },
+      "limits": {
+        "lyrics": 3500,
+        "style": 2000,
+        "title": 100
+      },
+      "lyric_brackets": [
+        "Model-card tag set only: [Intro] [Verse] [Pre-Chorus] [Chorus] [Post-Chorus] [Interlude] [Bridge] [Instrumental] [Outro]. No web-app-specific tag list is published; this 9-tag set replaces the retired hosted API's 14-tag list.",
+        "Each tag goes on its own line — text written on the same line as a tag is measurably dropped by MiniMax.",
+        "Everything in the lyrics field is sung: no production notes, directions, or commentary in lyric lines — those belong in the Styles box. Voice tags inside lyrics do nothing.",
+        "Do NOT put backing-vocal parentheses in lyric lines: the sources conflict (backing cues vs. sung-as-lead), so describe harmonies and ad-libs in the [Vocal Details] caption instead.",
+        "A line repeated inside a section gets merged — repeat the whole section instead. Fill the outro with written lines and end on an open-vowel word to avoid ad-lib tails.",
+        "Keep lines short and singable (12-16 sung words per 10 seconds); split prose into phrases. Dialect coloring goes in the vocal description, not spelled into every word."
+      ],
+      "outputs": [
+        "title",
+        "style",
+        "lyrics"
+      ],
+      "spec": {
+        "engine": "MiniMax Music 3.0 — MiniMax Audio web app (minimax.io/audio) is the live route. The hosted music APIs closed to new users on 2026-08-20 (the free variants were discontinued then; existing paying users continue), and December 2026 docs re-label music-3.0 / music-cover 'closed to new users' and music-3.0-free 'Retired'. No Music 3.x point release exists as of late December 2026. The web form has no length, key, or tempo setting — song length is lyric-driven only, roughly 5-6 seconds per sung line, up to a 5-minute ceiling that is not a target.",
+        "extras": [
+          {
+            "label": "Caption sections",
+            "value": "Global Metadata (one labelled field per line), Vocal Details, Arrangement"
+          },
+          {
+            "label": "Web form controls",
+            "value": "Styles box (2,000 chars), Lyrics box (3,500 chars), Instrumental switch, Quantity 1-3, Song Name (optional), Song Reference upload for covers (members only). 300 credits per track, MP3 256 kbps only — no WAV, stems, or editing. The hosted music APIs closed to new users on 2026-08-20 (free variants discontinued then), so the web app is the live route."
+          },
+          {
+            "label": "Covers — Song Reference",
+            "value": "Web-app reference limits are unpublished and the feature is members-only. The only documented figures are the API's: reference audio 6s-6min, ≤50MB; a cover prompt of 10-300 chars describing the destination style only — NOT a structured caption. Treat those numbers as API-documented, not web-app-verified."
+          },
+          {
+            "label": "Length",
+            "value": "Lyric-driven only (the web form has no length setting): ~5-6 seconds per sung line, ~750-1,000 lyric chars across ~10 sections ≈ 3 min, up to a 5-min ceiling. More sections lengthen a song more than more words do."
+          }
+        ],
+        "formula": "A [mood] [BPM] [genre] song, featuring [vocal], about [theme], [atmosphere], [instruments]",
+        "label": "MiniMax Music 3.0",
+        "rules": [
+          "Write sentences, NOT tag salad.",
+          "Structured Caption: [Global Metadata] with its labelled fields one per line (Genre, Tempo, Key, Mood, Duration, Use case — never one pipe-separated line), then [Vocal Details], then [Arrangement] with section-level evolution.",
+          "Fill the caption richly within the Styles box's 2,000 characters — a full structured caption measurably beats a one-liner (13/16 vs 5/16 intelligible lyric lines in controlled same-seed tests). Thin captions are the main cause of garbled vocals. (The official caption corpus runs 420-720 words, median ~570 — that is open-weights practice; it cannot fit the web box, so density within 2,000 chars is the web-route goal.)",
+          "State BPM and key once, as one exact sentence in the caption — 'bpm is 99. key is F minor, and scale is minor.' — and nowhere else. Tempo delivery is approximate in practice (renders drift both directions), and the BPM number selects a neighbourhood regardless of caption: under ~76 BPM resolves to ballads, 90-99 to heavy/minor material, 120-140 to electronic/dance.",
+          "Include 2-3 arrangement events (e.g. strings enter pre-chorus, drums drop in bridge), described concretely — machinery, not genre labels alone. Trap: an unqualified 'synthwave' brief resolves to one slow ethereal corpus card (98 BPM, F# minor); driven results need a higher BPM plus the machinery (kick, gated snare, arpeggiated bass) spelled out in [Arrangement]. Zero corpus coverage genres — psychedelic, shoegaze, post-rock, trip-hop, breakbeat — fall back to the nearest covered genre; anchor them with concrete instrumentation.",
+          "Lyrics: use the model card's 9 tags only — [Intro] [Verse] [Pre-Chorus] [Chorus] [Post-Chorus] [Interlude] [Bridge] [Instrumental] [Outro] — each on its own line; text written on the same line as a tag is measurably dropped. Everything in the lyrics field is sung, so keep production notes and directions OUT of lyric lines entirely.",
+          "Harmonies and ad-libs belong in the [Vocal Details] caption, NOT in parentheses inside lyric lines: the sources conflict on parentheticals (one reads them as backing cues; controlled guidance says they get sung as lead), so the safe default is caption-only. Voice tags inside lyrics do nothing.",
+          "Duets: cast at most 2 leads (3 sometimes), named only Singer A (Male) / Singer B (Female) with contrasting timbres. Assign singers by section TYPE, never by instance ('Singer A sings verses and bridge, both sing choruses'); singers trade whole sections. In a mixed duet, open with the male voice. Repeat the singer label per section in the caption — a quiet section with no singer named is where an unplanned second voice enters. Call backing 'self-harmonies of Singer A only'.",
+          "Voice character: do not rely on 'restrained vocal effects' — that default produced the same clean dry voice in 128 of 140 test songs. Name concrete vocal effects and vary them. Against the auto-tune prior, use the corpus phrasing 'There is no noticeable pitch correction or heavy processing' plus raw-performance detail.",
+          "Failure fixes: garbled vocals → fuller caption. A line repeated inside a section gets merged → repeat the whole section instead. Invented extra vocals → reduce lyric volume. Abrupt ending → more sections (sections lengthen more than words do: ~750-1,000 lyric chars across ~10 sections ≈ 3 min; 12-16 sung words per 10 seconds). Music 3 sometimes adds an unwritten extra chorus (2 of 3 controlled runs) — that is a re-roll, not a prompt fix. Outro ad-lib tails → fill the outro with written lines and end on an open-vowel word.",
+          "Languages: only English and Mandarin are officially documented. A 2026-12-12 benchmark measured lyric-word accuracy at Japanese 86, English 77, Hindi 50, Spanish 34, Mandarin 31, French 10 — non-English singing is unreliable. For a non-English song, keep the caption in English, write the lyrics in the sung language, and expect accuracy loss.",
+          "State positives only: the web form has no exclude / negative field, so fold anything you'd exclude into the style as a positive statement instead.",
+          "Instrumental: use the web form's Instrumental switch — it ignores the lyrics entirely, so no tags-only skeleton is needed on this surface (the skeleton rule belongs to no-switch surfaces like open weights). Leave the lyrics empty and let the prompt carry the full arrangement arc.",
+          "Web form controls: Styles box (2,000 chars), Lyrics box (3,500 chars), Instrumental switch, Quantity 1-3, Song Name (optional), and a Song Reference upload for covers (members only). 300 credits per track; MP3 at 256 kbps only — no WAV, no stems, no editing. There are no API parameters on the web app — lyrics_optimizer / audio_setting style flags do nothing there."
+        ],
+        "styleKind": "narrative sentences + Structured Caption"
+      }
+    },
+    "suno_v6": {
+      "control_defaults": {
+        "instrumental": {
+          "max_mode": "false",
+          "model_pick": "v6-mini (free tier)",
+          "style_influence": "Strong",
+          "variety": "0",
+          "vocal_gender": "",
+          "weirdness": "50"
+        },
+        "vocal": {
+          "max_mode": "false",
+          "model_pick": "v6-mini (free tier)",
+          "style_influence": "Strong",
+          "variety": "0",
+          "vocal_gender": "",
+          "weirdness": "50"
+        }
+      },
+      "limits": {
+        "lyrics": null,
+        "style": 1000,
+        "title": 100
+      },
+      "lyric_brackets": [
+        "Section tags on their own line: [Verse 1], [Pre-Chorus], [Chorus], [Bridge], [Outro].",
+        "Delivery cue in parentheses right after the tag: [Chorus] (belted, open vowels, wide).",
+        "Backing vocals / ad-libs in parentheses on their own lines: (ooh), (yeah).",
+        "Sustain spelling on open vowels only (ah, oh, ay, oo): lo-o-ove, staaay — once or twice per section.",
+        "Hyphenate for clipped staccato reads: do-not-call-me-back.",
+        "Write dialect words as sung in General American: gonna, wanna, kinda — never formal 'going to' in a casual chorus."
+      ],
+      "outputs": [
+        "title",
+        "style",
+        "exclude",
+        "lyrics"
+      ],
+      "spec": {
+        "engine": "Suno v6-mini (free tier only)",
+        "extras": [
+          {
+            "label": "Style sweet spot",
+            "value": "5-8 comma-separated descriptors"
+          },
+          {
+            "label": "Sliders",
+            "value": "Variety (0 = keep tags verbatim; >0 rewrites style text), Style Influence (Loose→Strong adherence), Weirdness (Safe→Chaos, 50% normal), Audio Influence (with uploads), Vocal Gender, Duration. Free tier: model is v6-mini only, Max Mode stays off."
+          },
+          {
+            "label": "Lyric tags",
+            "value": "Intro, Verse, Pre-Chorus, Chorus, Bridge, Instrumental Break, Outro"
+          }
+        ],
+        "formula": "Genre+Era, Mood, 2-3 Instruments, Vocal, Production",
+        "label": "Suno v6",
+        "rules": [
+          "Sound goes in Style box, story+structure go in Lyrics box — never mix.",
+          "4-7 descriptors ideal; max ~10. Front-load genre + vocal (early tags weigh most).",
+          "Identity in style (gender, age, register, texture); PERFORMANCE in lyrics: short parenthetical delivery cues after section tags like [Chorus] (belted, open vowels, wide) — physical cues (soft, whispered, belted, close-mic, falsetto) work, emotion words (heartfelt, passionate) don't.",
+          "Lyrics: 6-10 syllables/line with consistent counts per section; spell sustains into open vowels (lo-o-ove, staaay) once or twice per section; hyphenate for staccato (do-not-call-me-back); repeat chorus verbatim.",
+          "Max 2 genres. Use Exclude Styles for failures (e.g. 'no autotune, no EDM drop'). Never put 'no X' or slider values ('Weirdness 20%') in the style text.",
+          "Instrumental: put 'instrumental only' near front, leave lyrics empty or structure-only.",
+          "Pronunciation: v6-mini pronounces cleanest — write and test lyric pacing for v6-mini. The user runs v6-mini on the free tier only; there is no flagship step.",
+          "Recommend slider settings for v6-mini free tier only in the settings object: model_pick is always 'v6-mini', max_mode is always false. Never recommend v6 flagship, v6-wild, Max Mode, or any paid upgrade step."
+        ],
+        "styleKind": "tags"
+      }
+    }
+  }
+}
