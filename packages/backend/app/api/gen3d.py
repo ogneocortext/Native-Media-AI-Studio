@@ -93,17 +93,25 @@ def _resolve_backend(model: str | None) -> str:
 @router.get("/status")
 async def gen3d_status() -> dict:
     """3D generation service status."""
+    import asyncio
+
     from ..services.gen3d.gen3d_service import gen3d_service
 
-    return gen3d_service.get_status()
+    # get_status makes blocking ComfyUI HTTP calls (system_stats,
+    # object_info) — keep them off the event loop.
+    return await asyncio.to_thread(gen3d_service.get_status)
 
 
 @router.get("/models")
 async def gen3d_models() -> list[dict]:
     """List generated 3D models (newest first) for the sidebar 'Recent Models' panel."""
+    import asyncio
+
     from ..services.gen3d.gen3d_service import gen3d_service
 
-    return gen3d_service.list_models()
+    # list_models repatriates orphaned ComfyUI exports (file copies) and
+    # scans the output tree — blocking work that must not stall the loop.
+    return await asyncio.to_thread(gen3d_service.list_models)
 
 
 @router.post("/generate")
@@ -183,6 +191,7 @@ def _sniff_image_type(head: bytes) -> str | None:
 async def gen3d_generate_image(
     file: UploadFile = File(...),
     steps: int = Query(15, ge=1, le=50),
+    seed: int = Query(42, ge=0),
     output_name: str | None = Query(None, max_length=200),
     model: str | None = Query(None, max_length=100),
     role: str | None = Query(None, max_length=16),
@@ -198,6 +207,10 @@ async def gen3d_generate_image(
         raise HTTPException(
             status_code=415,
             detail=f"Unsupported image type {file.content_type}; use PNG, JPEG, or WebP",
+        )
+    if role is not None and role not in ("hero", "mid", "background", "far"):
+        raise HTTPException(
+            status_code=400, detail="role must be one of: hero, mid, background, far"
         )
     # Early reject when the client declared a size (not authoritative, but free).
     if file.size is not None and file.size > MAX_REF_IMAGE_BYTES:
@@ -232,6 +245,7 @@ async def gen3d_generate_image(
                 image_path=str(tmp_path),
                 output_name=output_name,
                 steps=steps,
+                seed=seed,
                 backend=_resolve_backend(model),
                 role=role,
             )

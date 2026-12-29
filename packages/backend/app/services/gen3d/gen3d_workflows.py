@@ -440,6 +440,7 @@ class Gen3DWorkflowMixin:
         image_path: str,
         output_name: str,
         steps: int,
+        seed: int = 42,
     ) -> dict[str, Any]:
         """Build ComfyUI workflow JSON for image-to-3D based on the selected backend."""
         # The workflow only needs the image's basename -- ComfyUI resolves it
@@ -470,7 +471,7 @@ class Gen3DWorkflowMixin:
                             "front": ["2", 0],
                             "guidance_scale": 5.5,
                             "steps": steps,
-                            "seed": 42,
+                            "seed": seed,
                         },
                     }
                     if self.backend == "hunyuan3d_2mv"
@@ -481,7 +482,7 @@ class Gen3DWorkflowMixin:
                             "image": ["2", 0],
                             "guidance_scale": 5.5,
                             "steps": steps,
-                            "seed": 42,
+                            "seed": seed,
                         },
                     }
                 ),

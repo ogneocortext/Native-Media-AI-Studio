@@ -36,10 +36,10 @@ def apply_chrome(input_path: str, output_path: str):
             principled.inputs["Specular IOR Level"].default_value = 1.0
         links.new(principled.outputs["BSDF"], out.inputs["Surface"])
         for o in objs:
-            if o.data.materials:
-                o.data.materials[0] = mat
-            else:
-                o.data.materials.append(mat)
+            # Replace every slot — chrome is a whole-mesh look, and
+            # materials.clear()+append keeps nesting flat for the gate.
+            o.data.materials.clear()
+            o.data.materials.append(mat)
         bpy.ops.export_scene.gltf(
             filepath=output_path,
             export_format="GLB",

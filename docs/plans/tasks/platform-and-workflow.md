@@ -4309,3 +4309,36 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/frontend/.husky/pre-commit, docs/plans/tasks/platform-and-workflow.md (this entry), tools/model-reliability/observed.jsonl
 - **Acceptance:** hook content is the single line `pnpm test:all`; `test:all` exists in packages/frontend/package.json with the claimed expansion. Scoped check-all passes on the touched files. The hook itself was not executed here (a full e2e run is the rig's job, not the VM clone's).
 - **Last session:** Maya, 2026-12-25 — gate result recorded in the commit message.
+
+### T-PLT-233 — gen3d subsystem review: postprocess path bug, event-loop blocking, availability re-probe
+- **Status:** done
+- **Goal:** Owner-requested line-by-line review of the 3D generators
+  (`app/services/gen3d/` + `app/api/gen3d.py`); fix bugs that surfaced.
+- **What changed:** `_postprocess_glb` called `_run_tool("check-asset-budget.py")`
+  but the script lives at `tools/validation/` — every budget report returned
+  `verdict: "error"`; path fixed. Chrome-PBR gate used
+  `decimate_result.get("decimated") is not None`, always true (key present on
+  every return path) so chrome ran on every Hy3D mesh; now a truthy check.
+  `_finish_with_timing` (Blender decimate/texture/KTX2 ingest, up to ~20 min of
+  blocking subprocess work) and `_build_image23d_workflow` (blocking upload)
+  ran on the event loop — all three finish sites plus the image workflow build
+  now go through `asyncio.to_thread`, same class as the T-PLT-157 adapter fix.
+  `/status` and `/models` endpoints offloaded likewise (repatriation does file
+  copies). `gen3d_service` singleton computed `available` once at import — a
+  late-starting ComfyUI stayed unavailable until restart; `_refresh_if_unavailable`
+  re-probes per generate call. `_missing_required_nodes` now only counts HTTP
+  404 as missing (transient errors return `[]` per its docstring). `/prompt`
+  `node_errors` now short-circuit instead of burning the 15-min poll.
+  `servable_url` uses `relative_path` (was `p.name`, 404 for nested GLBs).
+  Dead `output_path`/`_submit_workflow` param/`existing` dict/`errors` param
+  removed. `/generate-image` gained `seed` (was hardcoded 42) and `role`
+  validation; `apply_chrome.py` assigns the material to all slots, not just
+  `materials[0]`.
+- **Files:** packages/backend/app/services/gen3d/{gen3d_service,gen3d_workflows,gen3d_postprocess,texture_glb,apply_chrome}.py,
+  packages/backend/app/api/gen3d.py, docs/plans/tasks/platform-and-workflow.md
+  (this entry), tools/model-reliability/observed.jsonl
+- **Acceptance:** `ruff check` + `ruff format --check` clean on all touched
+  files; `py_compile` OK; `pytest tests/test_checkpoint_filtering.py` 31/31.
+  ComfyUI offline on this machine — live generation path unexercised; the
+  event-loop and path fixes are structural and verified by inspection.
+- **Last session:** Devin, 2026-12-29 — review + fixes landed in this commit.

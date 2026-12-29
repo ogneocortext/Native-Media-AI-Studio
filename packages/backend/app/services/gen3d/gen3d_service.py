@@ -27,6 +27,7 @@ import logging
 import operator
 import shutil
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -190,9 +191,32 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
                 with urllib.request.urlopen(req, timeout=5) as resp:
                     if resp.status != 200:
                         missing.append(node)
-            except Exception:
-                missing.append(node)
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    missing.append(node)
+                else:
+                    # Non-404 HTTP error: can't determine registration —
+                    # don't block an otherwise-working backend on it.
+                    logger.debug("object_info check inconclusive for %s: %s", node, e)
+                    return []
+            except Exception as e:
+                logger.debug("object_info check failed for %s: %s", node, e)
+                return []
         return missing
+
+    def _refresh_if_unavailable(self) -> None:
+        """Re-probe availability when the singleton was built while ComfyUI
+        or the model was not yet up. The service is instantiated once at
+        import; without this, a late-starting ComfyUI stays "unavailable"
+        until the backend process restarts."""
+        if self.available or not self._check_comfyui():
+            return
+        if self.model_dir and not self.model_dir.exists():
+            return
+        if self._missing_required_nodes():
+            return
+        self.available = True
+        logger.info("3D backend '%s' became available", self.backend)
 
     async def generate_from_text(
         self,
@@ -230,6 +254,7 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
                 prompt, output_name, steps, seed, cfg, backend=svc.backend, role=role
             )
 
+        self._refresh_if_unavailable()
         if not self.available:
             return {"success": False, "error": "3D generation service not available"}
 
@@ -241,7 +266,6 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
         # add seed + timestamp nonce to avoid Collisions when same prompt reused with same seed
         nonce = f"{seed}_{int(_time.time()) % 10000}_{_rand.randint(100, 999)}"
         output_name = f"{base}_{nonce}"
-        output_path = OUTPUT_DIR / f"{output_name}.glb"
 
         try:
             # VRAM Management: Offload Ollama before 3D generation
@@ -253,7 +277,7 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
             try:
                 # Build workflow for text-to-3D via Kijai Wrapper
                 workflow = self._build_text23d_workflow(prompt, output_name, steps, seed, cfg)
-                result = await self._submit_workflow(workflow, output_path, role=role)
+                result = await self._submit_workflow(workflow, role=role)
                 return result
             finally:
                 # VRAM Management: Reload Ollama after 3D generation
@@ -273,6 +297,7 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
         image_path: str,
         output_name: str | None = None,
         steps: int = 15,
+        seed: int = 42,
         backend: str = DEFAULT_BACKEND,
         role: str | None = None,
     ) -> dict[str, Any]:
@@ -282,6 +307,7 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
             image_path: Path to the input image.
             output_name: Optional filename (without extension).
             steps: Diffusion steps.
+            seed: Random seed for the geometry stage.
             backend: Model backend override.
 
         Returns:
@@ -292,14 +318,14 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
             if not svc.available:
                 return {"success": False, "error": f"Backend '{backend}' not available"}
             return await svc.generate_from_image(
-                image_path, output_name, steps, backend=svc.backend, role=role
+                image_path, output_name, steps, seed, backend=svc.backend, role=role
             )
 
+        self._refresh_if_unavailable()
         if not self.available:
             return {"success": False, "error": "3D generation service not available"}
 
         output_name = output_name or f"img3d_{Path(image_path).stem}"
-        output_path = OUTPUT_DIR / f"{output_name}.glb"
 
         try:
             # VRAM Management: Offload Ollama before 3D generation
@@ -309,12 +335,17 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
             logger.info("VRAM pre-3d generation: %s", vram_result)
 
             try:
-                workflow = self._build_image23d_workflow(image_path, output_name, steps)
+                # _build_image23d_workflow stages the upload via blocking
+                # urllib — keep it off the event loop.
+                import asyncio as _aio
+
+                workflow = await _aio.to_thread(
+                    self._build_image23d_workflow, image_path, output_name, steps, seed
+                )
                 # The reference image doubles as the T1 concept image for the
                 # texture stage (docs/knowledge-library/texture-generation-stage-...).
                 result = await self._submit_workflow(
                     workflow,
-                    output_path,
                     role=role,
                     concept_path=str(Path(image_path).resolve()),
                 )
@@ -434,7 +465,6 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
     async def _submit_workflow(
         self,
         workflow: dict[str, Any],
-        output_path: Path,
         role: str | None = None,
         concept_path: str | None = None,
     ) -> dict[str, Any]:
@@ -460,6 +490,16 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
 
         if "prompt_id" not in result:
             return {"success": False, "error": f"Failed to submit workflow: {result}"}
+
+        # ComfyUI can return a prompt_id alongside node_errors when workflow
+        # validation fails — the prompt never executes, so polling history
+        # would burn the full 15-minute timeout.
+        node_errors = result.get("node_errors")
+        if node_errors:
+            return {
+                "success": False,
+                "error": f"Workflow validation failed: {node_errors}",
+            }
 
         prompt_id = result["prompt_id"]
         submit_done = time.time()
@@ -536,7 +576,12 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
 
                     if glb_rel:
                         logger.info("3D generation complete: %s", glb_rel)
-                        return self._finish_with_timing(
+                        # _finish_with_timing runs the postprocess chain
+                        # (Blender decimate + texture + KTX2 ingest, up to
+                        # ~20 min of blocking subprocess work) — keep it off
+                        # the event loop.
+                        return await asyncio.to_thread(
+                            self._finish_with_timing,
                             glb_rel,
                             prompt_id,
                             t_submit,
@@ -562,7 +607,8 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
                             glb_path = COMFYUI_OUTPUT_DIR / glb_name
                             if glb_path.exists():
                                 logger.info("3D generation complete (file found): %s", glb_path)
-                                return self._finish_with_timing(
+                                return await asyncio.to_thread(
+                                    self._finish_with_timing,
                                     str(glb_path),
                                     prompt_id,
                                     t_submit,
@@ -582,7 +628,8 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
                         for glb_file in glb_files:
                             if glb_file.stat().st_mtime > start:
                                 logger.info("3D generation complete (new file): %s", glb_file)
-                                return self._finish_with_timing(
+                                return await asyncio.to_thread(
+                                    self._finish_with_timing,
                                     str(glb_file),
                                     prompt_id,
                                     t_submit,
@@ -786,7 +833,9 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
                         "filename": p.name,
                         "path": str(p),
                         "relative_path": p.relative_to(OUTPUT_DIR).as_posix(),
-                        "servable_url": f"/output/generated_3d/{p.name}",
+                        "servable_url": (
+                            "/output/generated_3d/" + p.relative_to(OUTPUT_DIR).as_posix()
+                        ),
                         "size_bytes": p.stat().st_size,
                         "modified": p.stat().st_mtime,
                     }
@@ -807,7 +856,6 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
         """
         if not COMFYUI_OUTPUT_DIR.exists():
             return 0
-        existing = {f.name: f for f in OUTPUT_DIR.glob("*") if f.is_file()}
         copied = 0
         try:
             for src in COMFYUI_OUTPUT_DIR.rglob("*"):
@@ -819,7 +867,6 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
                         if src.stat().st_mtime <= dst.stat().st_mtime:
                             continue
                     shutil.copy2(src, dst)
-                    existing.pop(src.name, None)
                     copied += 1
                 except Exception as e:
                     logger.warning("Could not repatriate 3D model %s: %s", src, e)

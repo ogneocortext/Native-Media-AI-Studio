@@ -253,7 +253,7 @@ def _make_camera(center: Vector, radius: float):
     return cam
 
 
-def _apply_projection(obj, concept_path: str, errors: list) -> dict:
+def _apply_projection(obj, concept_path: str) -> dict:
     """T1: project the concept image onto the mesh from the 3/4 view."""
     try:
         image = bpy.data.images.load(concept_path, check_existing=True)
@@ -374,7 +374,7 @@ def texture_glb(
             attr = _color_attribute_name(obj.data)
             did = False
             if allow_projection:
-                res = _apply_projection(obj, concept_path, errors)
+                res = _apply_projection(obj, concept_path)
                 if res.get("ok"):
                     methods.append("projection")
                     textured += 1

@@ -68,7 +68,7 @@ class Gen3DPostprocessMixin:
             try:
                 if self.backend in HY3D_BACKENDS and (
                     any(k in dst.name.lower() for k in ("chrome", "robot", "metal"))
-                    or decimate_result.get("decimated") is not None
+                    or decimate_result.get("decimated")
                 ):
                     chrome_res = self._apply_chrome_material(dst)
                     if chrome_res.get("success"):
@@ -110,7 +110,7 @@ class Gen3DPostprocessMixin:
         # Budget report: re-validate the final asset so generation results
         # carry PASS/FAIL evidence instead of a silent hard-coded target.
         check = _run_tool(
-            "check-asset-budget.py",
+            "validation/check-asset-budget.py",
             [str(dst), "--role", ingest_role, "--json"],
             timeout=120,
         )
