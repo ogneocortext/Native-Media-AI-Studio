@@ -97,6 +97,12 @@ Domain subdirs: `mcp/` (MCP bridges), `go*/` (Go sidecars), `music-gen/`,
 `qwen_subagent/`, `probes/` (browser probes), `kb-*.py` (knowledge-base CLI),
 `gates/`, `lib/`, `utils/`, `tests/`. Full inventory: `tools/README.md`.
 
+**Navigation:** `tools/navaid.py` — agent navigation aid. Lists all frontend
+features, backend API routes, backend services, docs directories, tool
+directories, and related frontend/backend pairs. Use `python tools/navaid.py`
+for a table, `navaid.py find <keyword>` to search, `navaid.py related <name>`
+to find paired frontend/backend implementations.
+
 ## Key Conventions to Remember
 
 1. **Shell:** PowerShell 7.6+ (`pwsh`), never `powershell` (5.1). Read `docs/powershell-command-sheet.md` before running commands.

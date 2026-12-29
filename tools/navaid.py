@@ -328,7 +328,7 @@ RELATED_PAIRS: dict[str, str] = {
     "comfyui": "packages/backend/app/api/comfyui.py + packages/backend/app/services/comfyui_bridge.py",
     "database": "packages/backend/app/api/database_admin.py + packages/backend/app/services/vram_manager.py",
     "health": "packages/backend/app/api/health.py + packages/backend/app/services/vram_manager.py",
-    "audio-analysis": "packages/backend/app/api/audio_analysis_routes.py + packages/backend/app/services/audio_analysis_agent.py",
+    "audio-analysis": "packages/backend/app/api/audio_analysis_routes.py + packages/backend/app/services/audio_analysis_handler.py",
     "music-gen": "packages/backend/app/api/music_gen.py + packages/backend/app/services/music_generation_history.py",
     "visualizer": "packages/backend/app/api/visualizer.py + packages/backend/app/services/visual_fallback.py",
     "remix": "packages/backend/app/api/audio_remix.py + packages/backend/app/services/remix_*/",

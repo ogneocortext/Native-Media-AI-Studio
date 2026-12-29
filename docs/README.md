@@ -53,6 +53,11 @@ Generated exports (the knowledge-library EPUB in `exports/`, registry JSONs, `co
   Quick index at the top; it is one line per decision)
 - `architecture/system-map.md` — Mermaid system communication map: systems,
   protocols, ports, MCP bridges, and key data-flow paths
+- `tools/navaid.py` — agent navigation aid: list all frontend features, backend
+  API routes, backend services, docs dirs, tools dirs, and related frontend/
+  backend pairs; search by keyword (`navaid.py find <keyword>`); show related
+  frontend/backend pairs (`navaid.py related <name>`); JSON output
+  (`navaid.py --json`).
 - `architecture/visualizer.md` — visualizer module map and refactor rules (D14)
 - `architecture/browser-support.md` — the single-engine target: modern Chromium (D44)
 - `setup/SYSTEM_REQUIREMENTS.md` — Hardware and software requirements

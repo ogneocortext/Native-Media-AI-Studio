@@ -917,6 +917,7 @@ Auto-fix where supported: `python tools/run-gates.py --only ruff lint --fix` run
 | Backend source  | `packages/backend/app/`  |
 | Go sidecars     | `tools/go-*`             |
 | MCP bridges     | `tools/mcp/`             |
+| Nav aid         | `tools/navaid.py`        |
 | Unity project   | `unity-project-mcp/`     |
 | Visualizer      | `unity-visualizer/`      |
 | Port config     | `config/ports.json`      |
