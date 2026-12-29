@@ -32,7 +32,7 @@ import {
   type CraftVocal,
 } from "./craftPrompt";
 
-type PlatformId = "suno_v6" | "minimax_30" | "happyshrimp_11" | "lyria_35";
+type PlatformId = "suno_v6" | "minimax_30" | "happyshrimp_20" | "lyria_35";
 
 interface PlatformSpec {
   label: string;
@@ -110,7 +110,7 @@ interface TemplatesResponse {
 const PLATFORM_FALLBACK: Record<PlatformId, string> = {
   suno_v6: "Tags: Genre+Era, Mood, 2-3 instruments, vocal, production. 5-8 descriptors.",
   minimax_30: "Sentences + Structured Caption. Include 2-3 arrangement events.",
-  happyshrimp_11: "Layered scene: subject + genre + mood + tempo/energy + instruments + vocal arc + structure.",
+  happyshrimp_20: "Layered scene: subject + genre + mood + tempo/energy + instruments + vocal arc + structure.",
   lyria_35:
     "Lyria 3.5 (lyria-3.5): singer profile + duration + Lyrics: block. Clip=30s, full=~2-3min.",
 };
@@ -118,7 +118,7 @@ const PLATFORM_FALLBACK: Record<PlatformId, string> = {
 const LABELS: Record<PlatformId, string> = {
   suno_v6: "Suno v6",
   minimax_30: "MiniMax 3.0",
-  happyshrimp_11: "HappyShrimp 1.1",
+  happyshrimp_20: "HappyShrimp 2.0",
   lyria_35: "Lyria 3.5 Pro",
 };
 
@@ -1091,7 +1091,7 @@ export function MusicPromptGenerator({
               />
             </div>
           </Card>
-          {platform !== "lyria_35" && platform !== "happyshrimp_11" && (
+          {platform !== "lyria_35" && platform !== "happyshrimp_20" && (
             <Card className="p-4">
               <div className="flex items-center justify-between mb-2">
                 <h2 className="font-semibold text-sm">
