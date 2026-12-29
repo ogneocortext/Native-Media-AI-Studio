@@ -15,11 +15,8 @@ Python API headlessly or with a live viewport.
 from __future__ import annotations
 
 import json
-import logging
 import textwrap
 from typing import Any
-
-logger = logging.getLogger(__name__)
 
 
 class BlenderSceneBuilder:
@@ -36,7 +33,7 @@ class BlenderSceneBuilder:
         self.fps = fps
 
     def clear_scene(self) -> str:
-        """Generate code to clear the default scene."""
+        """Generate code to clear the default scene and all orphan data blocks."""
         return textwrap.dedent("""\
             import bpy
             bpy.ops.object.select_all(action='SELECT')
@@ -49,10 +46,20 @@ class BlenderSceneBuilder:
                 bpy.data.cameras.remove(block)
             for block in bpy.data.lights:
                 bpy.data.lights.remove(block)
+            for block in bpy.data.armatures:
+                bpy.data.armatures.remove(block)
+            for block in bpy.data.actions:
+                bpy.data.actions.remove(block)
+            for block in bpy.data.objects:
+                if block.type not in {'CAMERA', 'LIGHT'}:
+                    bpy.data.objects.remove(block, do_unlink=True)
+            bpy.ops.outliner.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
             print("Scene cleared")
         """)
 
-    def setup_render_settings(self, engine: str | None = None, samples: int = 128) -> str:
+    def setup_render_settings(
+        self, engine: str | None = None, samples: int = 128, frame_end: int = 250
+    ) -> str:
         """Generate code to configure GPU rendering."""
         engine = engine or self.render_engine
         return textwrap.dedent(f"""\
@@ -67,7 +74,7 @@ class BlenderSceneBuilder:
             scene.render.image_settings.color_depth = '16'
             scene.render.filepath = "//render_frames/frame_####.png"
             scene.frame_start = 1
-            scene.frame_end = 250
+            scene.frame_end = {frame_end}
 
             if '{engine}' == 'CYCLES':
                 scene.cycles.samples = {samples}
@@ -100,14 +107,15 @@ class BlenderSceneBuilder:
 
     def create_stage(self, stage_type: str = "concert") -> str:
         """Generate code to create a stage/environment."""
-        stages = {
-            "concert": self._concert_stage(),
-            "abstract": self._abstract_stage(),
-            "nature": self._nature_stage(),
-            "urban": self._urban_stage(),
-            "space": self._space_stage(),
+        stage_generators = {
+            "concert": self._concert_stage,
+            "abstract": self._abstract_stage,
+            "nature": self._nature_stage,
+            "urban": self._urban_stage,
+            "space": self._space_stage,
         }
-        return stages.get(stage_type, stages["abstract"])
+        generator = stage_generators.get(stage_type, self._abstract_stage)
+        return generator()
 
     def _concert_stage(self) -> str:
         return textwrap.dedent("""\
@@ -310,7 +318,7 @@ class BlenderSceneBuilder:
             print("Space stage created")
         """)
 
-    def create_character(self, name: str = "Character", style: str = "humanoid") -> str:
+    def create_character(self, name: str = "Character") -> str:
         """Generate code to create a poseable character."""
         return textwrap.dedent(f"""\
             import bpy
@@ -376,7 +384,7 @@ class BlenderSceneBuilder:
             bpy.context.view_layer.objects.active = armature
             bpy.ops.object.parent_set(type='ARMATURE_AUTO')
 
-            print(f"Character '{{name}}' created with rig")
+            print(f"Character '{name}' created with rig")
         """)
 
     def create_camera(
@@ -387,6 +395,7 @@ class BlenderSceneBuilder:
         """Generate code to create a camera with tracking constraint."""
         return textwrap.dedent(f"""\
             import bpy
+            import mathutils
             bpy.ops.object.camera_add(location={location})
             cam = bpy.context.active_object
             cam.name = "MainCamera"
@@ -394,7 +403,7 @@ class BlenderSceneBuilder:
             cam.data.clip_start = 0.1
             cam.data.clip_end = 100
 
-            direction = bpy.mathutils.Vector({target}) - bpy.mathutils.Vector({location})
+            direction = mathutils.Vector({target}) - mathutils.Vector({location})
             rot_quat = direction.to_track_quat('-Z', 'Y')
             cam.rotation_euler = rot_quat.to_euler()
 
@@ -402,7 +411,9 @@ class BlenderSceneBuilder:
             print("Camera created at {location}")
         """)
 
-    def animate_to_beats(self, beat_times: list[float], intensity: float = 1.0) -> str:
+    def animate_to_beats(
+        self, beat_times: list[float], intensity: float = 1.0, character_name: str = "Character"
+    ) -> str:
         """Generate code to animate objects in sync with beat timestamps."""
         beats_json = json.dumps(beat_times)
         return textwrap.dedent(f"""\
@@ -412,6 +423,7 @@ class BlenderSceneBuilder:
             beat_times = {beats_json}
             intensity = {intensity}
             fps = {self.fps}
+            character_rig_name = "{character_name}_Rig"
 
             for obj in bpy.data.objects:
                 if obj.type == 'LIGHT':
@@ -434,7 +446,7 @@ class BlenderSceneBuilder:
                         obj.rotation_euler.z += math.radians(15) * intensity
                         obj.keyframe_insert(data_path="rotation_euler", frame=frame + 2)
 
-            rig = bpy.data.objects.get("Character_Rig")
+            rig = bpy.data.objects.get(character_rig_name)
             if rig and rig.type == 'ARMATURE':
                 bpy.context.view_layer.objects.active = rig
                 bpy.ops.object.mode_set(mode='POSE')
@@ -537,7 +549,7 @@ class BlenderSceneBuilder:
             links.new(color_balance.outputs['Image'], vignette.inputs['Image'])
             links.new(vignette.outputs['Image'], composite.inputs['Image'])
 
-            print("Compositor setup complete (bloom + color grade + vignette)")
+            print("Compositor setup complete (glare + color grade + lens distortion)")
         """)
 
     def render_animation(
@@ -562,8 +574,20 @@ class BlenderSceneBuilder:
             print("Render complete")
         """)
 
-    def build_full_scene(self, config: dict[str, Any]) -> list[str]:
-        """Build a complete scene script sequence from a config dict."""
+    def build_full_scene(
+        self,
+        config: dict[str, Any],
+        *,
+        render: bool = False,
+        output_path: str = "//render_frames",
+    ) -> list[str]:
+        """Build a complete scene script sequence from a config dict.
+
+        Args:
+            config: Scene configuration dict.
+            render: If True, append a render_animation script to the sequence.
+            output_path: Output directory for rendered frames (Blender-relative path).
+        """
         scripts = []
         scripts.extend(
             (
@@ -571,6 +595,7 @@ class BlenderSceneBuilder:
                 self.setup_render_settings(
                     engine=config.get("engine", self.render_engine),
                     samples=config.get("samples", 128),
+                    frame_end=config.get("frame_end", 250),
                 ),
             )
         )
@@ -598,6 +623,7 @@ class BlenderSceneBuilder:
                 self.animate_to_beats(
                     beat_times=beats,
                     intensity=config.get("beat_intensity", 1.0),
+                    character_name=config.get("character_name", "Character"),
                 )
             )
 
@@ -607,6 +633,14 @@ class BlenderSceneBuilder:
 
         if config.get("compositor", True):
             scripts.append(self.setup_compositor())
+
+        if render:
+            scripts.append(
+                self.render_animation(
+                    output_path=output_path,
+                    frame_end=config.get("frame_end", 250),
+                )
+            )
 
         return scripts
 
