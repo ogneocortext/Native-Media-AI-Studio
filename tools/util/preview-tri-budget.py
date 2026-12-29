@@ -58,7 +58,7 @@ def _contact_sheet(pngs: list[Path], labels: list[str], out: Path) -> None:
     rows = (len(pngs) + cols - 1) // cols
     if not pngs:
         print("error: no renders found to assemble", file=sys.stderr)
-        return 1
+        return
     sheet = Image.new("RGB", (cols * cell, rows * (cell + label_h)), (24, 24, 28))
     draw = ImageDraw.Draw(sheet)
     for i, (png, label) in enumerate(zip(pngs, labels, strict=True)):

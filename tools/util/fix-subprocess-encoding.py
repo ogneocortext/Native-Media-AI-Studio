@@ -44,8 +44,7 @@ def read_source(path: Path) -> str:
 
 
 # Shared with check-subprocess-encoding.py via _toolutil.tracked_python_files.
-# The two copies drifted apart (this one lost the docstring), which is how two
-# scanners describing the same rule stopped agreeing on it.
+# Both scanners describe the same rule; keep them in sync.
 
 
 def needs_encoding(node: ast.Call) -> bool:

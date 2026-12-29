@@ -1,7 +1,8 @@
-import pathlib
 import re
+from pathlib import Path
 
-content = pathlib.Path("packages/backend/app/adapters/ollama_tools.py").read_text()
+ROOT = Path(__file__).resolve().parents[2]
+content = (ROOT / "packages" / "backend" / "app" / "adapters" / "ollama_tools.py").read_text()
 
 functions = re.findall(r'"name": "(\w+)"', content)
 print("Available tools:")
