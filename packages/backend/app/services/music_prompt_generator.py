@@ -196,40 +196,46 @@ PLATFORM_SPECS: dict[str, dict[str, Any]] = {
     },
     "minimax_30": {
         "label": "MiniMax Music 3.0",
-        "engine": "MiniMax Music 3.0 (music-3.0 / music-3.0-free), up to 5 min",
+        "engine": "MiniMax Music 3.0 (music-3.0), MiniMax Audio web app route, up to 5 min",
         "style": "narrative sentences + Structured Caption",
         "prompt_limit": 2000,
         "lyrics_limit": 3500,
-        "formula": "A [mood] [BPM] [genre] song, featuring [vocal], about [theme], [atmosphere], [instruments]",
+        "formula": "Structured Caption (three sections, fixed labelled sub-fields) + a tagged lyrics sheet",
         "caption_sections": ["Global Metadata", "Vocal Details", "Arrangement"],
+        "caption_subfields": {
+            "Global Metadata": ["Basic Attributes", "Global Emotional Progression", "Application Scenarios & Imagery", "Sonics & Production Profile"],
+            "Vocal Details": ["Vocal Gender & Timbre", "Vocal Style", "Harmony/Backing Vocals", "Vocal FX"],
+            "Arrangement": ["Instrument Lifecycle Description (Primary/Secondary Layering)", "Groove & Foundation Progression", "Embellishments, Textures & Spatial FX"],
+        },
         "lyric_tags": [
             "Intro",
             "Verse",
-            "Pre Chorus",
+            "Pre-Chorus",
             "Chorus",
-            "Post Chorus",
+            "Post-Chorus",
             "Interlude",
             "Bridge",
             "Hook",
             "Build Up",
-            "Break",
-            "Transition",
-            "Inst",
             "Solo",
+            "Instrumental",
             "Outro",
         ],
         "api_flags": [
-            "lyrics_optimizer (auto lyrics when lyrics empty)",
-            "is_instrumental (no vocals; lyrics not required)",
-            "audio_setting (44100 Hz / 256000 / mp3 recommended)",
+            "web app only: the hosted music APIs closed to new users 2026-08-20; API-era flags (lyrics_optimizer, audio_setting, --avoid) describe no usable surface",
+            "Instrumental switch (ON ignores the lyrics box entirely)",
+            "Quantity 1-3 generations per run, 300 credits per track; output MP3 256 kbps only",
+            "Song Reference upload is members-only",
         ],
         "rules": [
             "Write sentences, NOT tag salad.",
-            "Structured Caption: Global Metadata (genre/BPM/key/emotion arc/use-case) + Vocal Details + Arrangement with section-level evolution.",
+            "Structured Caption with the official sub-fields, one labelled field per line: Global Metadata = Basic Attributes (genre + 'bpm is N. key is K, and scale is minor.') / Global Emotional Progression / Application Scenarios & Imagery / Sonics & Production Profile; Vocal Details = Vocal Gender & Timbre / Vocal Style / Harmony/Backing Vocals / Vocal FX; Arrangement = Instrument Lifecycle Description (Primary/Secondary Layering) / Groove & Foundation Progression / Embellishments, Textures & Spatial FX.",
             "Include 2-3 arrangement events (e.g. strings enter pre-chorus, drums drop in bridge).",
-            "One tag per line in lyrics, official tags: [Intro] [Verse] [Pre Chorus] [Chorus] [Post Chorus] [Interlude] [Bridge] [Hook] [Build Up] [Break] [Transition] [Inst] [Solo] [Outro]. Keep production notes OUT of lyric lines.",
+            "One tag per line in lyrics, canonical tags: [Intro] [Verse] [Pre-Chorus] [Chorus] [Post-Chorus] [Interlude] [Bridge] [Hook] [Build Up] [Solo] [Instrumental] [Outro]. Text on the same line as a tag is dropped; direction goes on its own lines under the tag. Keep production notes OUT of lyric lines -- everything in the lyrics field is sung.",
             "Embed lyric language via vocal/genre ('Korean female vocalist', 'Mandopop ballad').",
-            "Instrumental mode: lyrics empty, prompt carries the full arrangement arc. Auto-lyrics: leave lyrics empty + lyrics_optimizer.",
+            "Instrumental mode: lyrics empty, prompt carries the full arrangement arc, and Vocal Details still appears -- state the piece is instrumental and name the instrument or texture carrying the lead melodic role.",
+            "No exclude mechanism exists on any MiniMax surface: never emit an exclude field; state avoidances inside the caption as omission and positive phrasing.",
+            "Write instruments as Instrument + Role + Performance (Music 3 recognizes slides, legato, staccato, palm-muted) and vocals as Voice + Tone + Delivery + Emotion; name concrete vocal FX -- the stock 'restrained vocal effects' phrasing collapses to the same clean dry voice.",
         ],
     },
     "happyshrimp_11": {
@@ -281,7 +287,7 @@ PLATFORM_LIMITS: dict[str, dict[str, int]] = {
 # on every platform; `prompt` is kept as a legacy alias of `style`.
 PLATFORM_OUTPUTS: dict[str, list[str]] = {
     "suno_v6": ["title", "style", "exclude", "lyrics"],
-    "minimax_30": ["title", "style", "exclude", "lyrics"],
+    "minimax_30": ["title", "style", "lyrics"],
     "happyshrimp_11": ["title", "style", "lyrics"],
     "lyria_35": ["title", "style", "lyrics"],
 }
@@ -543,7 +549,7 @@ LYRIC_BRACKETS: dict[str, list[str]] = {
         "Write dialect words as sung in General American: gonna, wanna, kinda -- never formal 'going to' in a casual chorus.",
     ],
     "minimax_30": [
-        "One tag per line, official tags: [Intro] [Verse] [Pre Chorus] [Chorus] [Post Chorus] [Interlude] [Bridge] [Hook] [Build Up] [Break] [Transition] [Inst] [Solo] [Outro].",
+        "One tag per line, canonical tags: [Intro] [Verse] [Pre-Chorus] [Chorus] [Post-Chorus] [Interlude] [Bridge] [Hook] [Build Up] [Solo] [Instrumental] [Outro].",
         "Backing vocal cues in parentheses: (Ooh), (Yeah) -- adds production polish.",
         "Keep lines short and singable; split prose into phrases. Dialect coloring goes in the vocal description, not spelled into every word.",
     ],
@@ -581,12 +587,19 @@ _SYSTEM_TEMPLATE = (
     "weirdness (0-100, 50 normal), vocal_gender, max_mode (true for >2 min songs or close covers), "
     "model_pick ('v6' flagship / 'v6-mini' free sketch / 'v6-wild' exploration)}; "
     "lyrics carry performance: parenthetical delivery cues + sustain spelling on open vowels.\n"
-    "For minimax_30: title max 100 chars; style = narrative sentences + Structured Caption "
-    "(Global Metadata / Vocal Details / Arrangement) with 2-3 arrangement events; "
-    "exclude = things to avoid (maps to --avoid); "
-    "settings = {is_instrumental (bool), lyrics_optimizer (bool, only when lyrics empty), "
-    "audio_setting: {sample_rate (44100 recommended), bitrate (256000 recommended), format ('mp3'|'wav'|'pcm')}}; "
-    "if brief says instrumental, return lyrics as empty string and put the full arrangement arc in style.\n"
+    "For minimax_30: title max 100 chars; style = the Structured Caption with the official "
+    "labelled sub-fields, one per line (Global Metadata: Basic Attributes with 'bpm is N. key is K, "
+    "and scale is minor.' / Global Emotional Progression / Application Scenarios & Imagery / "
+    "Sonics & Production Profile; Vocal Details: Vocal Gender & Timbre / Vocal Style / "
+    "Harmony/Backing Vocals / Vocal FX; Arrangement: Instrument Lifecycle Description "
+    "(Primary/Secondary Layering) / Groove & Foundation Progression / Embellishments, Textures & "
+    "Spatial FX) and 2-3 arrangement events; keep the whole caption under 2000 chars (the web "
+    "Styles box limit); exclude MUST be empty string (no MiniMax surface has an exclude or "
+    "negative input -- fold avoidances into the caption as positive phrasing instead); "
+    "settings = {instrumental (bool, the web app Instrumental switch), quantity (1-3)}; "
+    "if brief says instrumental, return lyrics as empty string, put the full arrangement arc in "
+    "style, and still write Vocal Details stating the piece is instrumental and naming the "
+    "instrument or texture that carries the lead melody.\n"
     "For happyshrimp_11: title max 100 chars; style = natural-language scene built in "
     "layers (subject + genre anchor + mood + tempo/energy + instruments + vocal "
     "direction + the structural change and the ending); exclude may be empty; "
@@ -807,9 +820,8 @@ def _default_settings(platform: str, brief: dict[str, Any]) -> dict[str, Any]:
         }
     if platform == "minimax_30":
         return {
-            "is_instrumental": instrumental,
-            "lyrics_optimizer": False,
-            "audio_setting": {"sample_rate": 44100, "bitrate": 256000, "format": "mp3"},
+            "instrumental": instrumental,
+            "quantity": 2,
         }
     if platform == "happyshrimp_11":
         return {
@@ -860,6 +872,10 @@ def validate_output(
         if brief.get("instrumental") and lyrics.strip():
             warnings.append(
                 "Instrumental mode: clear the lyrics and let the prompt carry the arrangement."
+            )
+        if exclude.strip():
+            warnings.append(
+                "MiniMax has no exclude input on any surface; fold avoidances into the style as positive phrasing."
             )
     elif platform == "happyshrimp_11":
         if len(prompt) > 5000:
