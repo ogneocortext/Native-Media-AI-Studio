@@ -77,6 +77,10 @@ const ThreeJSStudio = lazyNamed(
   async () => import("./features/three-js-studio/ThreeJSStudio"),
   "ThreeJSStudio",
 );
+const Generation3DPage = lazyNamed(
+  async () => import("./features/generate3d/Generation3DPage"),
+  "Generation3DPage",
+);
 const Visualizer = lazyNamed(async () => import("./features/visualizer/Visualizer"), "Visualizer");
 const AudioAnalysisPage = lazyNamed(
   async () => import("./features/audio-analysis/AudioAnalysisPage"),
@@ -170,6 +174,10 @@ registerRouteLoader(
   async () => import("./features/video-generation/VideoGenerationPage"),
 );
 registerRouteLoader("/create/3d", async () => import("./features/three-js-studio/ThreeJSStudio"));
+registerRouteLoader(
+  "/generate-3d",
+  async () => import("./features/generate3d/Generation3DPage"),
+);
 registerRouteLoader(
   "/create/image",
   async () => import("./features/image-generation/ImageGeneration"),
@@ -442,7 +450,7 @@ function App() {
               <Route path="/three-js-studio" element={<Navigate to="/create/3d" replace />} />
               <Route path="/audio-analysis" element={<Navigate to="/analyze/audio" replace />} />
               <Route path="/video-generation" element={<Navigate to="/create/video" replace />} />
-              <Route path="/generate-3d" element={<Navigate to="/create/3d" replace />} />
+              <Route path="/generate-3d" element={withErrorBoundary(<Generation3DPage />)} />
               <Route path="/ai-tools" element={<Navigate to="/analyze/ai" replace />} />
               <Route path="/ollama-chat" element={<Navigate to="/analyze/ai" replace />} />
               <Route path="/analyze/chat" element={<Navigate to="/analyze/ai" replace />} />
