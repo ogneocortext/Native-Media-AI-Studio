@@ -133,6 +133,14 @@ def _nvcc_extra_args(nvcc_path: str | None) -> list[str]:
         msvc = _find_msvc_v143_toolset()
         if msvc:
             args.append(f"-ccbin={msvc / 'cl.exe'}")
+        else:
+            print(
+                "WARNING: no MSVC v143 (14.44) toolset found; building "
+                "without -ccbin, so nvcc will use the default host "
+                "compiler, which CUDA 12.4 may reject or miscompile with. "
+                "Install the VS 2022 v143 toolset to pin it.",
+                file=sys.stderr,
+            )
     return args
 
 
