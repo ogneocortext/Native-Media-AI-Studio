@@ -21,7 +21,7 @@ Usage:
     python tools/navaid.py find <keyword>            # Search across frontend/backend/docs
     python tools/navaid.py find <keyword> --category api  # Filter search by category
     python tools/navaid.py related <name>            # Show related frontend/backend pairs
-    python tools/navaid.py open <name>               # Open a file in the default editor
+    python tools/navaid.py open <name>               # Open/display a file or directory
     python tools/navaid.py --json                    # JSON output for programmatic use
     python tools/navaid.py --raw                     # Just paths, no descriptions
     python tools/navaid.py --help                    # Show this help
@@ -39,8 +39,10 @@ Examples:
 
 from __future__ import annotations
 
+import datetime
 import json
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -376,6 +378,39 @@ SHORT_ALIASES: dict[str, str] = {
 }
 
 
+# ---------------------------------------------------------------------------
+# In-memory TTL cache for directory scans (avoids repeated filesystem walks)
+# ---------------------------------------------------------------------------
+
+_CACHE_TTL_SECONDS = 30
+_cache: dict[str, tuple[float, dict[str, str] | list[tuple[str, str]]]] = {}
+
+
+def _cached_dir_listing(domain: str, fetch_fn) -> dict[str, str] | list[tuple[str, str]]:
+    """Return cached directory listing if still fresh, otherwise re-scan.
+
+    The directory scan is the most expensive part of navaid (stat'ing every
+    file in features/, api/, services/, docs/, tools/). Caching with a short
+    TTL avoids repeated filesystem walks when the user runs multiple navaid
+    commands in quick succession.
+    """
+    now = time.time()
+    cached = _cache.get(domain)
+    if cached is not None:
+        timestamp, data = cached
+        if now - timestamp < _CACHE_TTL_SECONDS:
+            return data
+
+    result = fetch_fn()
+    _cache[domain] = (now, result)
+    return result
+
+
+def _clear_cache() -> None:
+    """Clear the in-memory cache (useful for testing or when files change)."""
+    _cache.clear()
+
+
 def header() -> None:
     print("=" * 70)
     print("  NATIVE MEDIA AI STUDIO — Navigation Aid")
@@ -429,7 +464,15 @@ def deep_dive(
 
     if full_path.exists():
         if full_path.is_dir():
-            children = sorted([p for p in full_path.iterdir() if not p.name.startswith("__")])
+            children = sorted(
+                [
+                    p
+                    for p in _cached_dir_listing(
+                        str(full_path), lambda: list(full_path.iterdir())
+                    )
+                    if not p.name.startswith("__")
+                ]
+            )
             print(f"  Contents ({len(children)}):")
             for child in children[:30]:
                 size = ""
@@ -438,16 +481,16 @@ def deep_dive(
                         size = f" ({child.stat().st_size:,} bytes)"
                     except OSError:
                         size = ""
-                print(f"    - {child.name}{size}")
+                    print(f"    - {child.name}{size}")
             if len(children) > 30:
                 print(f"    ... and {len(children) - 30} more")
         elif full_path.is_file():
             try:
                 size = full_path.stat().st_size
                 mtime = full_path.stat().st_mtime
-                import datetime
-
-                mtime_str = datetime.datetime.fromtimestamp(mtime).strftime("%Y-%m-%d %H:%M")
+                mtime_str = datetime.datetime.fromtimestamp(mtime).strftime(
+                    "%Y-%m-%d %H:%M"
+                )
                 print(f"  Size: {size:,} bytes")
                 print(f"  Modified: {mtime_str}")
             except OSError:
@@ -455,7 +498,9 @@ def deep_dive(
     print()
 
 
-def find(keyword: str, category: str | None = None, *, raw: bool = False) -> None:
+def find(
+    keyword: str, category: str | None = None, *, raw: bool = False
+) -> None:
     kw = keyword.lower()
     matches: list[tuple[str, str, str]] = []
 
@@ -468,7 +513,6 @@ def find(keyword: str, category: str | None = None, *, raw: bool = False) -> Non
     }
 
     if category:
-        # Normalize category name
         cat_map = {
             "frontend feature": "frontend feature",
             "frontend": "frontend feature",
@@ -484,7 +528,9 @@ def find(keyword: str, category: str | None = None, *, raw: bool = False) -> Non
         cat = cat_map.get(category.lower(), category.lower())
         if cat not in domains_to_search:
             print(f"Unknown category: '{category}'")
-            print(f"Available categories: {', '.join(sorted(domains_to_search))}")
+            print(
+                f"Available categories: {', '.join(sorted(domains_to_search))}"
+            )
             return
         domains_to_search = {cat: domains_to_search[cat]}
 
@@ -533,7 +579,6 @@ def json_output() -> None:
 
 def open_file(name: str) -> None:
     """Display the contents of a file or directory listing for an agent to read."""
-    # Try to find the file across all domains
     found_paths: list[Path] = []
 
     for name_key, _desc in FRONTEND_FEATURES.items():
@@ -556,7 +601,6 @@ def open_file(name: str) -> None:
         if name_key.lower() == name.lower():
             found_paths.append(ROOT / "tools" / name_key)
 
-    # Also try exact match with .py extension
     if not found_paths:
         for root_dir in [
             ROOT / "packages/backend/app/api",
@@ -567,7 +611,6 @@ def open_file(name: str) -> None:
             if candidate.exists():
                 found_paths.append(candidate)
 
-    # Search within feature directories for matching filename
     if not found_paths:
         features_dir = ROOT / "packages/frontend/src/features"
         if features_dir.exists():
@@ -578,7 +621,6 @@ def open_file(name: str) -> None:
                         candidate = subdir / f"{name_stem}{ext}"
                         if candidate.exists():
                             found_paths.append(candidate)
-                        # Also try case-insensitive match
                         for existing in subdir.iterdir():
                             if existing.name.lower() == f"{name_stem.lower()}{ext}":
                                 found_paths.append(existing)
@@ -587,7 +629,6 @@ def open_file(name: str) -> None:
         print(f"Could not find '{name}' in any domain")
         return
 
-    # Display the first existing match
     for path in found_paths:
         if path.exists():
             print(f"## {path}")
@@ -597,7 +638,11 @@ def open_file(name: str) -> None:
 
             if path.is_dir():
                 children = sorted(
-                    [p for p in path.iterdir() if not p.name.startswith("__")]
+                    [
+                        p
+                        for p in path.iterdir()
+                        if not p.name.startswith("__")
+                    ]
                 )
                 print(f"  Contents ({len(children)}):")
                 for child in children[:50]:
@@ -607,7 +652,7 @@ def open_file(name: str) -> None:
                             size = f" ({child.stat().st_size:,} bytes)"
                         except OSError:
                             size = ""
-                    print(f"    - {child.name}{size}")
+                        print(f"    - {child.name}{size}")
                 if len(children) > 50:
                     print(f"    ... and {len(children) - 50} more")
             elif path.is_file():
@@ -631,10 +676,9 @@ def main() -> None:
         header()
         return
 
-    # Parse global flags
     raw = False
     json_output_flag = False
-    filtered_args = []
+    filtered_args: list[str] = []
 
     i = 0
     while i < len(args):
@@ -656,7 +700,6 @@ def main() -> None:
     domain = args[0].lower() if args else None
     sub = args[1] if len(args) > 1 else None
 
-    # Resolve short aliases
     if domain and domain in SHORT_ALIASES:
         domain = SHORT_ALIASES[domain]
 
@@ -687,12 +730,20 @@ def main() -> None:
         if not sub:
             print("Usage: navaid.py api <name>")
             return
-        deep_dive("API", sub, BACKEND_API, ROOT / "packages/backend/app/api", raw=raw)
+        deep_dive(
+            "API", sub, BACKEND_API, ROOT / "packages/backend/app/api", raw=raw
+        )
     elif domain == "service":
         if not sub:
             print("Usage: navaid.py service <name>")
             return
-        deep_dive("service", sub, BACKEND_SERVICES, ROOT / "packages/backend/app/services", raw=raw)
+        deep_dive(
+            "service",
+            sub,
+            BACKEND_SERVICES,
+            ROOT / "packages/backend/app/services",
+            raw=raw,
+        )
     elif domain == "doc":
         if not sub:
             print("Usage: navaid.py doc <name>")
@@ -707,7 +758,6 @@ def main() -> None:
         if not sub:
             print("Usage: navaid.py find <keyword> [--category <domain>]")
             return
-        # Check for --category flag
         category = None
         if len(args) > 2 and args[2] == "--category" and len(args) > 3:
             category = args[3]
@@ -724,7 +774,9 @@ def main() -> None:
         open_file(sub)
     else:
         print(f"Unknown domain: {domain}")
-        print("Available domains: features, api, services, docs, tools, find, related, open, all")
+        print(
+            "Available domains: features, api, services, docs, tools, find, related, open, all"
+        )
         print("Use 'navaid.py --help' for full usage.")
 
 

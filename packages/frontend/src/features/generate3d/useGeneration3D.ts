@@ -6,6 +6,38 @@ import {
   type ComfyActiveProgress,
 } from "../../hooks/useComfyActiveProgress";
 
+// ---------------------------------------------------------------------------
+// In-memory TTL cache for API calls (avoids repeated fetches)
+// ---------------------------------------------------------------------------
+
+const HISTORY_CACHE_TTL_MS = 30_000;
+const STATUS_CACHE_TTL_MS = 10_000;
+
+let historyCache: { data: GeneratedModel[]; ts: number } | null = null;
+let statusCache: { data: Record<string, unknown>; ts: number } | null = null;
+
+function getCachedHistory(): GeneratedModel[] | null {
+  if (historyCache && Date.now() - historyCache.ts < HISTORY_CACHE_TTL_MS) {
+    return historyCache.data;
+  }
+  return null;
+}
+
+function setCachedHistory(data: GeneratedModel[]): void {
+  historyCache = { data, ts: Date.now() };
+}
+
+function getCachedStatus(): Record<string, unknown> | null {
+  if (statusCache && Date.now() - statusCache.ts < STATUS_CACHE_TTL_MS) {
+    return statusCache.data;
+  }
+  return null;
+}
+
+function setCachedStatus(data: Record<string, unknown>): void {
+  statusCache = { data, ts: Date.now() };
+}
+
 export interface CharacterBible {
   name: string;
   notes: string;
@@ -406,8 +438,15 @@ export function useGeneration3D(navigate: ReturnType<typeof useNavigate>): UseGe
   const loadStatus = useCallback(async () => {
     setStatusLoading(true);
     try {
+      const cached = getCachedStatus();
+      if (cached) {
+        setStatus3d(cached);
+        setStatusLoading(false);
+        return;
+      }
       const data = await get3DStatus();
       setStatus3d(data);
+      setCachedStatus(data);
     } catch {
       setStatus3d({ available: false, error: "Backend not reachable" });
     } finally {
@@ -416,6 +455,12 @@ export function useGeneration3D(navigate: ReturnType<typeof useNavigate>): UseGe
   }, []);
 
   const loadHistory = useCallback(async () => {
+    const cached = getCachedHistory();
+    if (cached) {
+      setGeneratedList(cached);
+      setHistoryLoading(false);
+      return;
+    }
     setHistoryLoading(true);
     try {
       const res = await fetch(`/api/3d/models`);
@@ -439,6 +484,7 @@ export function useGeneration3D(navigate: ReturnType<typeof useNavigate>): UseGe
               }),
             );
           setGeneratedList(mapped);
+          setCachedHistory(mapped);
           return;
         }
       }
@@ -449,6 +495,18 @@ export function useGeneration3D(navigate: ReturnType<typeof useNavigate>): UseGe
         };
         const outs = d2.outputs ?? [];
         setGeneratedList(
+          outs
+            .filter((f) => f.filename.endsWith(".glb"))
+            .slice(0, 10)
+            .map((f) => ({
+              filename: f.filename,
+              path: f.path ?? "",
+              servable_url: null,
+              size_bytes: f.size ?? 0,
+              modified: 0,
+            })),
+        );
+        setCachedHistory(
           outs
             .filter((f) => f.filename.endsWith(".glb"))
             .slice(0, 10)
