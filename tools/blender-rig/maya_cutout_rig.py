@@ -126,6 +126,13 @@ def make_plane_mesh(name, size, aspect):
     faces = [[0, 1, 2, 3]]
     mesh.from_pydata(verts, [], faces)
     mesh.update()
+    # from_pydata creates no UV layer, but make_material() samples the image
+    # through a TexImage node (UV coordinates by default): without this the
+    # cutout layers render untextured. Map the quad corners to 0..1 UV.
+    uv_layer = mesh.uv_layers.new(name="UVMap")
+    corner_uvs = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
+    for loop in mesh.loops:
+        uv_layer.data[loop.index].uv = corner_uvs[loop.vertex_index]
     return mesh
 
 
