@@ -356,3 +356,14 @@ async def test_master_file_records_provenance(tmp_path, temp_db):
     src_rel = record["source_paths"][0]
     derivatives = get_derivatives(src_rel)
     assert any(d["output_path"] == record["output_path"] for d in derivatives)
+
+
+def test_phonk_target_is_minus_9():
+    """T-AUD-20: the phonk delivery target exists at -9.0 LUFS.
+
+    The value comes from the rap/hip-hop/Memphis phonk mixing guide
+    (T-AUD-21): commercial hip-hop masters sit near -9 LUFS and the
+    platform-named targets (-14/-16) play quiet on local files, where
+    no normalization turns them back up.
+    """
+    assert mastering.TARGET_LUFS["phonk"] == -9.0

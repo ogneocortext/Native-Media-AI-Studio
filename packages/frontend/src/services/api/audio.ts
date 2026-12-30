@@ -566,6 +566,7 @@ export const MASTER_TARGETS: Record<MasterTarget, number> = {
   spotify: -14,
   apple: -16,
   competitive: -11,
+  phonk: -9,
   amazon: -2,
 } as const;
 
@@ -574,6 +575,7 @@ export const MASTER_FINISH_PRESETS: MasterFinishPreset[] = [
   { label: "Gentle", sub_cut_db: 2, presence_db: 1.5 },
   { label: "Standard", sub_cut_db: 3, presence_db: 2.5 },
   { label: "Aggressive", sub_cut_db: 5, presence_db: 4 },
+  { label: "Phonk", sub_cut_db: 0, presence_db: 2 },
 ];
 
 /**

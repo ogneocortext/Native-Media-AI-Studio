@@ -481,7 +481,7 @@ export interface MasterMeasureResponse {
   error: string | null;
 }
 
-export type MasterTarget = "spotify" | "apple" | "competitive" | "amazon";
+export type MasterTarget = "spotify" | "apple" | "competitive" | "amazon" | "phonk";
 
 export interface MasterRequest {
   filename: string;
