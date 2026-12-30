@@ -14,6 +14,15 @@ so works in headless / --background mode.
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
+# Ensure the script's own directory is on sys.path so sibling modules
+# (e.g. character_builder) import cleanly under blender --background.
+_rig_dir = str(Path(__file__).resolve().parent)
+if _rig_dir not in sys.path:
+    sys.path.insert(0, _rig_dir)
+
 import bpy
 import mathutils
 from character_builder import build_character

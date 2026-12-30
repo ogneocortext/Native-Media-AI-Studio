@@ -243,7 +243,7 @@ def make_forearm(
 
 def make_hand(name: str = "Hand", side: str = "L", size: float = 0.1) -> bpy.types.Object:
     """Build a hand mesh (small capsule-ish shape)."""
-    mesh = _make_capsule_mesh(name, radius=size * 0.6, height=size * 1.5, segments=12)
+    mesh = _make_capsule_mesh(name, radius=size * 0.6, depth=size * 1.5, segments=12)
     obj = _new_object(mesh, name)
     obj.rotation_euler = (math.pi / 2, 0, 0)
     obj.location = (0.0, 0.0, size * 0.75)
@@ -274,7 +274,7 @@ def make_lower_leg(
 
 def make_foot(name: str = "Foot", side: str = "L", size: float = 0.12) -> bpy.types.Object:
     """Build a foot mesh (elongated capsule)."""
-    mesh = _make_capsule_mesh(name, radius=size * 0.5, height=size * 2.5, segments=12)
+    mesh = _make_capsule_mesh(name, radius=size * 0.5, depth=size * 2.5, segments=12)
     obj = _new_object(mesh, name)
     obj.rotation_euler = (math.pi / 2, 0, math.pi / 4)
     obj.location = (0.0, size * 0.4, size * 1.25)
