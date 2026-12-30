@@ -90,7 +90,8 @@ class BlenderSceneBuilder:
                         device.use = (device.type == 'CUDA')
                 print("Cycles CUDA rendering configured")
             elif '{engine}' == 'BLENDER_EEVEE':
-                scene.eevee.taa_render_samples = {samples}
+                if hasattr(scene.eevee, "taa_render_samples"):
+                    scene.eevee.taa_render_samples = {samples}
                 if hasattr(scene.eevee, "use_fast_gi"):
                     scene.eevee.use_fast_gi = True
                     scene.eevee.fast_gi_method = 'GLOBAL_ILLUMINATION'
@@ -113,6 +114,8 @@ class BlenderSceneBuilder:
             "nature": self._nature_stage,
             "urban": self._urban_stage,
             "space": self._space_stage,
+            "stylized": self.create_stylized_stage,
+            "anime": self.create_anime_stage,
         }
         generator = stage_generators.get(stage_type, self._abstract_stage)
         return generator()
@@ -318,9 +321,37 @@ class BlenderSceneBuilder:
             print("Space stage created")
         """)
 
-    def create_character(self, name: str = "Character") -> str:
-        """Generate code to create a poseable character."""
-        return textwrap.dedent(f"""\
+    def create_character(
+        self, name: str = "Character", style: str = "pbr", toon_color: tuple | None = None
+    ) -> str:
+        """Generate code to create a poseable character.
+
+        style="pbr" (default): generic mannequin with a Principled material —
+        matches the tools/blender-rig realistic pipeline.
+        style="anime_cel": same mannequin rig, but the body gets the Blender
+        5.3 EEVEE toon material (create_toon_material, CONSTANT ramp) instead
+        of Principled — pairs with stage="anime". This is a proxy; production
+        anime characters come from tools/characters/styles/anime_cel/.
+        toon_color overrides the default cel base color for anime_cel.
+        """
+        if style == "anime_cel":
+            if toon_color is None:
+                toon_color = self._anime_cel_base_color()
+            body_mat_lines: list[str] = []
+        else:
+            toon_color = None
+            body_mat_lines = [
+                f'bmat = bpy.data.materials.new(name="{name}_Mat")',
+                "bmat.use_nodes = True",
+                "bmat.node_tree.nodes[\"Principled BSDF\"].inputs['Base Color']"
+                ".default_value = (0.8, 0.6, 0.5, 1)",
+                "body.data.materials.append(bmat)",
+            ]
+        # Lines carry no leading indent; the template's placeholder supplies
+        # the first line's indent and "\n            " the rest, so dedent
+        # still sees a uniform 12-space margin.
+        body_mat_code = "\n            ".join(body_mat_lines)
+        script = textwrap.dedent(f"""\
             import bpy
             import math
 
@@ -374,10 +405,7 @@ class BlenderSceneBuilder:
             bpy.ops.mesh.primitive_cylinder_add(radius=0.25, depth=1.4, location=(0, 0, 1.0))
             body = bpy.context.active_object
             body.name = "{name}_Body"
-            bmat = bpy.data.materials.new(name="{name}_Mat")
-            bmat.use_nodes = True
-            bmat.node_tree.nodes["Principled BSDF"].inputs['Base Color'].default_value = (0.8, 0.6, 0.5, 1)
-            body.data.materials.append(bmat)
+            {body_mat_code}
 
             body.select_set(True)
             armature.select_set(True)
@@ -386,6 +414,31 @@ class BlenderSceneBuilder:
 
             print(f"Character '{name}' created with rig")
         """)
+        if style == "anime_cel":
+            script += "\n" + self.create_toon_material(name=f"{name}_Toon", base_color=toon_color)
+            script += textwrap.dedent(f"""\
+                _body = bpy.data.objects.get("{name}_Body")
+                _toon = bpy.data.materials.get("{name}_Toon")
+                if _body is not None and _toon is not None:
+                    _body.data.materials.clear()
+                    _body.data.materials.append(_toon)
+                print("Anime toon material assigned to {name}_Body")
+            """)
+        return script
+
+    @staticmethod
+    def _anime_cel_base_color() -> tuple[float, float, float, float]:
+        """Default cel base color for the anime_cel mannequin.
+
+        Reads the anime_cel palette registry (skin tone) when importable;
+        falls back to a neutral tone so builder.py still works standalone.
+        """
+        try:
+            from tools.characters.styles.anime_cel.palette import material_table
+
+            return material_table()["skin"]
+        except Exception:
+            return (0.8, 0.6, 0.5, 1.0)
 
     def create_camera(
         self,
@@ -552,6 +605,746 @@ class BlenderSceneBuilder:
             print("Compositor setup complete (glare + color grade + lens distortion)")
         """)
 
+    def create_toon_material(
+        self,
+        name: str = "Toon_Mat",
+        base_color: tuple[float, float, float, float] = (0.8, 0.2, 0.2, 1.0),
+        ramp_stops: list[tuple[float, tuple[float, float, float, float]]] | None = None,
+        *,
+        interpolation: str = "CONSTANT",
+        specular: bool = True,
+        shadow_softness: float = 0.0,
+    ) -> str:
+        """Generate code for a Blender 5.3 EEVEE toon/cel material.
+
+        Uses the 5.3 EEVEE Material Lighting nodes correctly: Light
+        Accumulation is the hub whose Shader output feeds the material
+        output, and Light Evaluation / Shadow Raycast live inside its
+        per-light input tree (the manual requires this — anywhere else
+        they are not evaluated per light). Each scene light quantizes
+        the toon ramp independently, so multi-light scenes keep their
+        colors instead of collapsing to one combined ramp like the old
+        Shader-to-RGB trick.
+
+        Falls back to a plain emission ramp material if the 5.3 lighting
+        nodes are unavailable (Cycles, older EEVEE).
+        """
+        stops = ramp_stops or [
+            (0.0, (0.05, 0.05, 0.08, 1.0)),
+            (0.45, (0.4, 0.4, 0.45, 1.0)),
+            (0.75, (0.85, 0.85, 0.9, 1.0)),
+            (1.0, (1.0, 1.0, 1.0, 1.0)),
+        ]
+        stops_json = json.dumps(stops)
+        color_json = json.dumps(base_color)
+        # Thin specular band for the anime "eye highlight" look. Only the
+        # top of the glossy factor range produces light.
+        spec_stops_json = json.dumps(
+            [
+                (0.0, (0.0, 0.0, 0.0, 1.0)),
+                (0.8, (0.0, 0.0, 0.0, 1.0)),
+                (0.85, (1.0, 1.0, 1.0, 1.0)),
+                (1.0, (1.0, 1.0, 1.0, 1.0)),
+            ]
+        )
+        spec_block = self._specular_block(spec_stops_json) if specular else "# Specular disabled"
+        return textwrap.dedent(f"""\
+            import bpy
+
+            mat = bpy.data.materials.new(name={name!r})
+            mat.use_nodes = True
+            tree = mat.node_tree
+            nodes = tree.nodes
+            links = tree.links
+            nodes.clear()
+
+            output = nodes.new('ShaderNodeOutputMaterial')
+            output.location = (900, 0)
+
+            try:
+                # --- Blender 5.3 EEVEE Material Lighting nodes ---
+                # Light Accumulation is the required hub: its Shader
+                # output is the material surface, and every light-aware
+                # node must feed one of its inputs.
+                acc = nodes.new('ShaderNodeLightAccumulation')
+                acc.location = (700, 0)
+
+                # Diffuse term: per-light NdotL factor quantized by ramp.
+                light_eval = nodes.new('ShaderNodeLightEvaluation')
+                light_eval.mode = 'DIFFUSE'
+                light_eval.location = (-400, 200)
+
+                ramp = nodes.new('ShaderNodeValToRGB')
+                ramp.location = (-200, 200)
+                ramp.color_ramp.interpolation = '{interpolation}'
+                ramp.color_ramp.elements.clear()
+                {self._ramp_elements_code(stops_json, indent=16)}
+
+                # Cel shadow: hard mask per light (0.0 = crisp toon shadow)
+                shadow = nodes.new('ShaderNodeShadowRaycast')
+                shadow.location = (-200, -100)
+                shadow.inputs['Softness'].default_value = {shadow_softness}
+
+                shadow_mix = nodes.new('ShaderNodeMixRGB')
+                shadow_mix.blend_type = 'MULTIPLY'
+                shadow_mix.inputs['Fac'].default_value = 1.0
+                shadow_mix.location = (0, 200)
+
+                links.new(light_eval.outputs['Factor'], ramp.inputs['Fac'])
+                links.new(ramp.outputs['Color'], shadow_mix.inputs['Color2'])
+                links.new(shadow.outputs['Color'], shadow_mix.inputs['Color1'])
+                links.new(shadow_mix.outputs['Color'], acc.inputs['Diffuse Light'])
+
+                # Albedo tint for the diffuse contribution
+                base = nodes.new('ShaderNodeRGB')
+                base.location = (-200, -300)
+                base.outputs['Color'].default_value = {color_json}
+                links.new(base.outputs['Color'], acc.inputs['Diffuse Color'])
+
+                {spec_block}
+
+                links.new(acc.outputs['Shader'], output.inputs['Surface'])
+                print("Toon material built with Blender 5.3 Light Accumulation nodes")
+            except Exception as exc:
+                # Lighting nodes unavailable (Cycles / pre-5.3 EEVEE) —
+                # plain emission toon shader fallback.
+                nodes.clear()
+                output = nodes.new('ShaderNodeOutputMaterial')
+                output.location = (700, 0)
+
+                emission = nodes.new('ShaderNodeEmission')
+                emission.location = (500, 0)
+                emission.inputs['Color'].default_value = {color_json}
+                emission.inputs['Strength'].default_value = 1.0
+
+                ramp = nodes.new('ShaderNodeValToRGB')
+                ramp.location = (300, 0)
+                ramp.color_ramp.interpolation = '{interpolation}'
+                ramp.color_ramp.elements.clear()
+                {self._ramp_elements_code(stops_json, indent=16)}
+
+                links.new(ramp.outputs['Color'], emission.inputs['Color'])
+                links.new(emission.outputs['Emission'], output.inputs['Surface'])
+                print(f"Toon material built (fallback: {{exc}})")
+
+            print(f"Toon material '{name}' created")
+        """)
+
+    def _specular_block(self, spec_stops_json: str) -> str:
+        """Glossy-term node block for create_toon_material.
+
+        First line carries no padding (the f-string placeholder supplies the
+        indentation); every following line is padded to sit inside the
+        generated ``try:`` block at the same level as its siblings.
+        """
+        pad = " " * 16
+        head = [
+            "# Glossy term: tight specular band for anime highlights",
+            "glossy_eval = nodes.new('ShaderNodeLightEvaluation')",
+            "glossy_eval.mode = 'GLOSSY'",
+            "glossy_eval.inputs['Roughness'].default_value = 0.25",
+            "glossy_eval.location = (-400, -200)",
+            "",
+            "spec_ramp = nodes.new('ShaderNodeValToRGB')",
+            "spec_ramp.location = (-200, -200)",
+            "spec_ramp.color_ramp.interpolation = 'CONSTANT'",
+            "spec_ramp.color_ramp.elements.clear()",
+        ]
+        tail = [
+            "",
+            "spec_shadow = nodes.new('ShaderNodeMixRGB')",
+            "spec_shadow.blend_type = 'MULTIPLY'",
+            "spec_shadow.inputs['Fac'].default_value = 1.0",
+            "spec_shadow.location = (0, -200)",
+            "",
+            "links.new(glossy_eval.outputs['Factor'], spec_ramp.inputs['Fac'])",
+            "links.new(spec_ramp.outputs['Color'], spec_shadow.inputs['Color2'])",
+            "links.new(shadow.outputs['Color'], spec_shadow.inputs['Color1'])",
+            "links.new(spec_shadow.outputs['Color'], acc.inputs['Glossy Light'])",
+            "",
+            "spec_color = nodes.new('ShaderNodeRGB')",
+            "spec_color.location = (-200, -400)",
+            "spec_color.outputs['Color'].default_value = (1.0, 1.0, 1.0, 1.0)",
+            "links.new(spec_color.outputs['Color'], acc.inputs['Glossy Color'])",
+        ]
+        ramp = pad + self._ramp_elements_code(spec_stops_json, "spec_ramp", indent=16)
+        out = [head[0]] + [(pad + line) if line else "" for line in head[1:]]
+        out += [ramp] + [(pad + line) if line else "" for line in tail]
+        return "\n".join(out)
+
+    def _ramp_elements_code(self, stops_json: str, var: str = "ramp", indent: int = 12) -> str:
+        """Generate the color_ramp element population block for a toon material.
+
+        The first line is emitted without padding — the call site supplies
+        the indentation for it via the placeholder's own position. The
+        remaining lines are padded by ``indent`` spaces to match.
+        """
+        pad = " " * indent
+        lines = [
+            f"stops = {stops_json}",
+            f"{pad}for pos, rgba in stops:",
+            f"{pad}    elem = {var}.color_ramp.elements.new(pos)",
+            f"{pad}    elem.color = rgba",
+        ]
+        return "\n".join(lines)
+
+    def create_stylized_stage(self) -> str:
+        """Generate code for a stylized/toon concert stage using 5.3 EEVEE nodes."""
+        return textwrap.dedent("""\
+            import bpy
+            import math
+
+            # Floor with toon material
+            bpy.ops.mesh.primitive_plane_add(size=20, location=(0, 0, 0))
+            floor = bpy.context.active_object
+            floor.name = "StageFloor"
+            mat = bpy.data.materials.new(name="Floor_Toon")
+            mat.use_nodes = True
+            bsdf = mat.node_tree.nodes.get('Principled BSDF')
+            bsdf.inputs['Base Color'].default_value = (0.05, 0.05, 0.08, 1)
+            bsdf.inputs['Roughness'].default_value = 0.3
+            floor.data.materials.append(mat)
+
+            # Back wall
+            bpy.ops.mesh.primitive_plane_add(size=20, location=(0, -8, 5))
+            wall = bpy.context.active_object
+            wall.name = "BackWall"
+            wall.rotation_euler = (math.radians(90), 0, 0)
+            wmat = bpy.data.materials.new(name="Wall_Toon")
+            wmat.use_nodes = True
+            wmat.node_tree.nodes["Principled BSDF"].inputs['Base Color'].default_value = (0.02, 0.02, 0.05, 1)
+            wall.data.materials.append(wmat)
+
+            # Key light + accent lights
+            bpy.ops.object.light_add(type='SPOT', location=(0, -5, 8))
+            spot = bpy.context.active_object
+            spot.name = "MainSpot"
+            spot.data.energy = 1500
+            spot.data.spot_size = math.radians(45)
+            spot.rotation_euler = (math.radians(70), 0, 0)
+
+            for i, (x, color) in enumerate([(-5, (1, 0.1, 0.3)), (5, (0.1, 0.3, 1)), (0, (0.1, 1, 0.5))]):
+                bpy.ops.object.light_add(type='AREA', location=(x, -3, 6))
+                light = bpy.context.active_object
+                light.name = f"Accent_{i}"
+                light.data.energy = 400
+                light.data.color = color
+                light.data.size = 3
+                light.rotation_euler = (math.radians(60), 0, 0)
+
+            print("Stylized stage created (5.3 EEVEE toon lighting ready)")
+        """)
+
+    def setup_freestyle(
+        self,
+        line_color: tuple[float, float, float] = (0.05, 0.05, 0.08),
+        line_thickness: float = 1.5,
+    ) -> str:
+        """Generate code to enable Freestyle line art for anime-style outlines.
+
+        Freestyle is the single most important visual element for anime renders —
+        it draws clean, consistent outlines around objects that give the
+        characteristic hand-drawn look. Without it, 3D renders look like generic
+        CG regardless of shading.
+
+        Uses Blender's built-in Freestyle module (no external addon needed).
+        """
+        return textwrap.dedent(f"""\
+            import bpy
+
+            scene = bpy.context.scene
+
+            # Master switch + per-view-layer enable (both exist in 2.8+)
+            scene.render.use_freestyle = True
+            view_layer = bpy.context.view_layer
+            view_layer.use_freestyle = True
+
+            fs = view_layer.freestyle_settings
+            if not fs.linesets:
+                lineset = fs.linesets.new("Anime_Outlines")
+            else:
+                lineset = fs.linesets[0]
+
+            # Edge-type selection: silhouettes, creases, borders, contours.
+            # (The old lineset_select.visibility_* API was removed in 2.8.)
+            lineset.select_by_edge_types = True
+            lineset.select_silhouette = True
+            lineset.select_crease = True
+            lineset.select_border = True
+            lineset.select_contour = True
+            lineset.select_external_contour = True
+            lineset.select_material_boundary = False
+            lineset.select_by_visibility = True
+            try:
+                lineset.visibility = 'VISIBLE'
+            except Exception:
+                pass
+
+            # Line style: clean, consistent anime outlines
+            ls = lineset.linestyle
+            ls.color = {line_color}
+            ls.thickness = {line_thickness}
+            ls.cap_style = 'ROUND'
+            ls.corner_style = 'ROUND'
+            ls.use_chaining = True
+
+            # Slight hand-drawn thickness variation (sketchy line weight)
+            try:
+                noise = ls.thickness_modifiers.new('NOISE')
+                noise.amplitude = 1.0
+                noise.frequency = 0.8
+            except Exception:
+                pass
+
+            print(f"Freestyle enabled: line_color={line_color}, thickness={line_thickness}")
+        """)
+
+    def setup_anime_compositor(self) -> str:
+        """Generate code for an anime-style compositor chain.
+
+        Anime color grading characteristics:
+        - Slightly lifted blacks (crushed shadows look cheap)
+        - Boosted saturation (anime is vibrant)
+        - Warm highlights, cool shadows (color contrast)
+        - Subtle bloom/glow for light sources
+        - Mild chromatic aberration at edges (lens character)
+        """
+        return textwrap.dedent("""\
+            import bpy
+
+            scene = bpy.context.scene
+            scene.use_nodes = True
+
+            tree = scene.node_tree
+            nodes = tree.nodes
+            links = tree.links
+            nodes.clear()
+
+            render_layers = nodes.new('CompositorNodeRLayers')
+            render_layers.location = (0, 0)
+
+            # Color balance: lift blacks slightly, warm highlights
+            color_balance = nodes.new('CompositorNodeColorBalance')
+            color_balance.location = (200, 0)
+            color_balance.correction_method = 'LIFT_GAMMA_GAIN'
+            color_balance.lift = (0.98, 0.97, 1.0)      # slightly cool shadows
+            color_balance.gamma = (1.05, 1.02, 1.0)     # neutral mids
+            color_balance.gain = (1.1, 1.05, 1.0)        # warm highlights
+
+            # Hue/saturation: anime is vibrant but not neon
+            # (HueSatVal neutral saturation is 0.5, so 1.15 is a real boost)
+            hue_sat = nodes.new('CompositorNodeHueSat')
+            hue_sat.location = (400, 0)
+            hue_sat.inputs['Saturation'].default_value = 1.15
+
+            # RGB curves: gentle S-curve for contrast. The default curve has
+            # only two points — create the mids instead of indexing [2:].
+            rgb_curves = nodes.new('CompositorNodeRGBCurves')
+            rgb_curves.location = (600, 0)
+            curve = rgb_curves.curves[0]
+            curve.points[0].location = (0.0, 0.02)   # lifted blacks
+            p1 = curve.points.new(0.5, 0.5)
+            p1.handle_type = 'AUTO'
+            p2 = curve.points.new(0.9, 0.92)         # highlight roll-off
+            p2.handle_type = 'AUTO'
+            curve.points[1].location = (1.0, 0.98)
+
+            # Glare: soft bloom for light sources (anime glow)
+            glare = nodes.new('CompositorNodeGlare')
+            glare.location = (800, 0)
+            glare.glare_type = 'FOG_GLOW'
+            glare.quality = 'HIGH'
+            glare.mix = 0.25
+            glare.threshold = 0.85
+            glare.size = 8
+
+            # Mix original with glare
+            mix_glare = nodes.new('CompositorNodeMixRGB')
+            mix_glare.location = (1000, 0)
+            mix_glare.blend_type = 'SCREEN'
+            mix_glare.inputs['Fac'].default_value = 0.3
+
+            # Chromatic aberration: subtle lens character at edges.
+            # Separate/Combine RGBA were removed in Blender 5.0 — the
+            # unified Separate/Combine Color nodes replace them.
+            sep_r = nodes.new('CompositorNodeSeparateColor')
+            sep_r.location = (800, -200)
+            sep_g = nodes.new('CompositorNodeSeparateColor')
+            sep_g.location = (800, -350)
+            sep_b = nodes.new('CompositorNodeSeparateColor')
+            sep_b.location = (800, -500)
+
+            shift_r = nodes.new('CompositorNodeTranslate')
+            shift_r.location = (1000, -200)
+            shift_r.inputs['X'].default_value = 0.002
+            shift_g = nodes.new('CompositorNodeTranslate')
+            shift_g.location = (1000, -350)
+            shift_g.inputs['X'].default_value = -0.001
+            shift_b = nodes.new('CompositorNodeTranslate')
+            shift_b.location = (1000, -500)
+            shift_b.inputs['X'].default_value = 0.0015
+
+            comb_rgba = nodes.new('CompositorNodeCombineColor')
+            comb_rgba.location = (1200, -350)
+
+            composite = nodes.new('CompositorNodeComposite')
+            composite.location = (1400, -350)
+
+            # Main chain
+            links.new(render_layers.outputs['Image'], color_balance.inputs['Image'])
+            links.new(color_balance.outputs['Image'], hue_sat.inputs['Image'])
+            links.new(hue_sat.outputs['Image'], rgb_curves.inputs['Image'])
+            links.new(rgb_curves.outputs['Image'], glare.inputs['Image'])
+            links.new(rgb_curves.outputs['Image'], mix_glare.inputs['Image1'])
+            links.new(glare.outputs['Image'], mix_glare.inputs['Image2'])
+
+            # Chromatic aberration chain taps the glare-mixed image so both
+            # effects reach Composite (one link per input — the old code
+            # linked mix_glare AND comb_rgba into 'Image', dropping glare)
+            links.new(mix_glare.outputs['Image'], sep_r.inputs['Image'])
+            links.new(mix_glare.outputs['Image'], sep_g.inputs['Image'])
+            links.new(mix_glare.outputs['Image'], sep_b.inputs['Image'])
+            links.new(sep_r.outputs['Red'], shift_r.inputs['Image'])
+            links.new(sep_g.outputs['Green'], shift_g.inputs['Image'])
+            links.new(sep_b.outputs['Blue'], shift_b.inputs['Image'])
+            links.new(shift_r.outputs['Image'], comb_rgba.inputs['Red'])
+            links.new(shift_g.outputs['Image'], comb_rgba.inputs['Green'])
+            links.new(shift_b.outputs['Image'], comb_rgba.inputs['Blue'])
+            links.new(sep_g.outputs['Alpha'], comb_rgba.inputs['Alpha'])
+            links.new(comb_rgba.outputs['Image'], composite.inputs['Image'])
+
+            print("Anime compositor chain built (color grade + bloom + chromatic aberration)")
+        """)
+
+    def setup_anime_eevee(self) -> str:
+        """Generate code for EEVEE settings optimized for anime/stylized rendering.
+
+        Anime EEVEE settings:
+        - Contact shadows for clean contact areas (prevents floating objects)
+        - Higher AA samples for clean lines (critical with Freestyle)
+        - Screen space reflections off (anime doesn't need realistic reflections)
+        - Bloom enabled for light glow
+        - Ambient occlusion at moderate strength
+        """
+        return textwrap.dedent("""\
+            import bpy
+
+            scene = bpy.context.scene
+            scene.render.engine = 'BLENDER_EEVEE'
+            # taa_render_samples/taa_samples exist on SceneEEVEE but guard
+            # anyway — EEVEE Next renamed several sampling properties.
+            if hasattr(scene.eevee, "taa_render_samples"):
+                scene.eevee.taa_render_samples = 64
+            if hasattr(scene.eevee, "taa_samples"):
+                scene.eevee.taa_samples = 16
+
+            # Contact shadows: essential for anime (objects shouldn't float)
+            if hasattr(scene.eevee, "use_contact_shadows"):
+                scene.eevee.use_contact_shadows = True
+                scene.eevee.contact_shadow_distance = 1.0
+                scene.eevee.contact_shadow_bias = 0.25
+                scene.eevee.contact_shadow_normal_bias = 0.1
+
+            # Screen space reflections off — anime uses stylized lighting.
+            # EEVEE Next replaced SSR with ray-traced reflections, so kill
+            # both paths (all hasattr-guarded for older EEVEE).
+            if hasattr(scene.eevee, "use_screen_space_reflections"):
+                scene.eevee.use_screen_space_reflections = False
+            if hasattr(scene.eevee, "use_raytracing"):
+                scene.eevee.use_raytracing = False
+
+            # Ambient occlusion for depth
+            if hasattr(scene.eevee, "use_gtao"):
+                scene.eevee.use_gtao = True
+                scene.eevee.gtao_distance = 1.5
+                scene.eevee.gtao_factor = 1.0
+
+            # Bloom for light glow
+            if hasattr(scene.eevee, "use_bloom"):
+                scene.eevee.use_bloom = True
+                scene.eevee.bloom_intensity = 0.05
+                scene.eevee.bloom_radius = 3.5
+                scene.eevee.bloom_threshold = 0.85
+                scene.eevee.bloom_color = (1.0, 0.95, 0.9)
+
+            # Fast GI for indirect light
+            if hasattr(scene.eevee, "use_fast_gi"):
+                scene.eevee.use_fast_gi = True
+                scene.eevee.fast_gi_method = 'GLOBAL_ILLUMINATION'
+                scene.eevee.fast_gi_ao = 0.5
+
+            print("EEVEE anime settings applied (contact shadows, no SSR, bloom, AO)")
+        """)
+
+    def setup_anime_lighting(self, character_z: float = 1.5) -> str:
+        """Generate code for anime-style character lighting.
+
+        Anime lighting setup:
+        - Key light: main illumination from front-top
+        - Fill light: soft, fills shadows (prevents crushed blacks)
+        - Rim light: back edge light for character separation (critical for anime)
+        - All lights use warm/cool color contrast for visual interest
+        """
+        return textwrap.dedent(f"""\
+            import bpy
+            import math
+
+            # Remove existing lights to avoid conflicts
+            bpy.ops.object.select_all(action='DESELECT')
+            for obj in bpy.context.scene.objects:
+                if obj.type == 'LIGHT':
+                    obj.select_set(True)
+            bpy.ops.object.delete()
+
+            # Key light: front-top, main illumination
+            bpy.ops.object.light_add(type='SUN', location=(3, -3, 6))
+            key = bpy.context.active_object
+            key.name = "Anime_Key"
+            key.data.energy = 3.0
+            key.data.color = (1.0, 0.98, 0.92)  # warm sunlight
+            key.rotation_euler = (math.radians(45), math.radians(-30), 0)
+
+            # Fill light: soft, opposite side
+            bpy.ops.object.light_add(type='AREA', location=(-4, -2, 3))
+            fill = bpy.context.active_object
+            fill.name = "Anime_Fill"
+            fill.data.energy = 1.0
+            fill.data.color = (0.9, 0.95, 1.0)  # cool fill
+            fill.data.size = 4
+            fill.rotation_euler = (math.radians(30), math.radians(45), 0)
+
+            # Rim light: back edge light for character separation
+            bpy.ops.object.light_add(type='SPOT', location=(0, 4, {character_z + 1}))
+            rim = bpy.context.active_object
+            rim.name = "Anime_Rim"
+            rim.data.energy = 8.0
+            rim.data.color = (1.0, 0.6, 0.4)  # warm rim
+            rim.data.spot_size = math.radians(60)
+            rim.data.spot_blend = 0.5
+            rim.rotation_euler = (math.radians(135), 0, 0)
+
+            # World: subtle environment light
+            world = bpy.context.scene.world
+            world.use_nodes = True
+            bg = world.node_tree.nodes.get('Background')
+            if bg:
+                bg.inputs['Color'].default_value = (0.1, 0.1, 0.15, 1)
+                bg.inputs['Strength'].default_value = 0.5
+
+            print("Anime lighting setup complete (key + fill + rim)")
+        """)
+
+    def setup_anime_camera(
+        self, *, dof_enabled: bool = True, dof_distance: float = 5.0, fov_degrees: float = 35.0
+    ) -> str:
+        """Generate code for anime-style camera settings.
+
+        Anime camera characteristics:
+        - Moderate FOV (35-45°) — avoids wide-angle distortion
+        - Shallow depth of field for cinematic shots
+        - Rule of thirds composition friendly
+        """
+        return textwrap.dedent(f"""\
+            import bpy
+            import math
+
+            scene = bpy.context.scene
+            cam = scene.camera
+            if cam is None:
+                bpy.ops.object.camera_add(location=(0, -7, 3))
+                cam = bpy.context.active_object
+                cam.name = "AnimeCamera"
+                scene.camera = cam
+
+            cam.rotation_euler = (math.radians(75), 0, math.radians(15))
+            cam.data.lens = 50  # 50mm equivalent
+            cam.data.sensor_width = 36
+
+            # Convert FOV to focal length if FOV specified
+            fov_rad = math.radians({fov_degrees})
+            if fov_rad > 0:
+                cam.data.lens = (36 / 2) / math.tan(fov_rad / 2)
+
+            # Depth of field: anime uses shallow DOF for cinematic shots
+            cam.data.dof.use_dof = {dof_enabled}
+            if dof_enabled:
+                cam.data.dof.focus_distance = {dof_distance}
+                cam.data.dof.aperture_fstop = 2.8
+                cam.data.dof.aperture_blades = 6
+
+            print(f"Anime camera set: FOV={fov_degrees}°, DOF={dof_enabled}, distance={dof_distance}")
+        """)
+
+    def create_anime_material(self, material_type: str = "skin", name: str | None = None) -> str:
+        """Generate code for anime-style material presets.
+
+        Types:
+        - 'skin': Subsurface scattering, soft specular, warm tone
+        - 'hair': Glossy, sharp specular, tinted
+        - 'eye': High specular, refractive, reflective highlights
+        - 'cloth': Matte, low specular, flat color
+        - 'metal': Sharp reflections, high specular
+
+        Values are baked in at builder time — no runtime conditionals
+        in the generated Blender script.
+        """
+        mat_name = name or f"Anime_{material_type.capitalize()}_Mat"
+
+        # Material presets baked at builder time
+        presets = {
+            "skin": {
+                "base_color": (1.0, 0.85, 0.8, 1),
+                "subsurface": 0.15,
+                "subsurface_radius": (0.1, 0.05, 0.03),
+                "subsurface_color": (1.0, 0.7, 0.6, 1),
+                "roughness": 0.4,
+                "specular_ior_level": 0.45,
+            },
+            "hair": {
+                "base_color": (0.15, 0.1, 0.05, 1),
+                "roughness": 0.2,
+                "specular_ior_level": 0.9,
+                "coat": 0.5,
+                "coat_roughness": 0.1,
+            },
+            "eye": {
+                "base_color": (0.2, 0.4, 0.9, 1),
+                "roughness": 0.05,
+                "specular_ior_level": 1.45,
+                "transmission": 0.1,
+                "coat": 1.0,
+                "coat_roughness": 0.0,
+            },
+            "cloth": {
+                "base_color": (0.3, 0.4, 0.6, 1),
+                "roughness": 0.9,
+                "specular_ior_level": 0.3,
+            },
+            "metal": {
+                "base_color": (0.8, 0.8, 0.9, 1),
+                "metallic": 1.0,
+                "roughness": 0.2,
+                "specular_ior_level": 1.0,
+            },
+        }
+        p = presets.get(material_type, presets["skin"])
+
+        # Build property-setting lines
+        lines = [
+            f"bsdf.inputs['Base Color'].default_value = {p['base_color']!r}",
+            f"bsdf.inputs['Roughness'].default_value = {p.get('roughness', 0.5)}",
+            f"bsdf.inputs['Specular IOR Level'].default_value = {p.get('specular_ior_level', 0.5)}",
+        ]
+        if "subsurface" in p:
+            lines.extend(
+                (
+                    f"bsdf.inputs['Subsurface'].default_value = {p['subsurface']}",
+                    f"bsdf.inputs['Subsurface Radius'].default_value = {p['subsurface_radius']!r}",
+                    f"bsdf.inputs['Subsurface Color'].default_value = {p['subsurface_color']!r}",
+                )
+            )
+        if "metallic" in p:
+            lines.append(f"bsdf.inputs['Metallic'].default_value = {p['metallic']}")
+        if "coat" in p:
+            lines.extend(
+                (
+                    f"bsdf.inputs['Coat'].default_value = {p['coat']}",
+                    f"bsdf.inputs['Coat Roughness'].default_value = {p['coat_roughness']}",
+                )
+            )
+        if "transmission" in p:
+            lines.append(f"bsdf.inputs['Transmission'].default_value = {p['transmission']}")
+
+        props_code = "\n            ".join(lines)
+
+        return textwrap.dedent(f"""\
+            import bpy
+
+            mat = bpy.data.materials.new(name={mat_name!r})
+            mat.use_nodes = True
+            nodes = mat.node_tree.nodes
+            links = mat.node_tree.links
+            nodes.clear()
+
+            output = nodes.new('ShaderNodeOutputMaterial')
+            output.location = (600, 0)
+
+            bsdf = nodes.new('ShaderNodeBsdfPrincipled')
+            bsdf.location = (300, 0)
+
+            {props_code}
+
+            links.new(bsdf.outputs['BSDF'], output.inputs['Surface'])
+            print(f"Anime {material_type} material created: {mat_name}")
+        """)
+
+    def create_anime_stage(self) -> str:
+        """Generate code for an anime-style stage (geometry + lighting).
+
+        Builds the toon stage floor/wall and the key/fill/rim anime light
+        rig. The rest of the anime pipeline — EEVEE settings, Freestyle
+        outlines, compositor grade, camera — is assembled by
+        build_full_scene() when stage="anime".
+        """
+        return textwrap.dedent("""\
+            import bpy
+            import math
+
+            # --- Stage geometry (toon stage) ---
+            bpy.ops.mesh.primitive_plane_add(size=20, location=(0, 0, 0))
+            floor = bpy.context.active_object
+            floor.name = "StageFloor"
+            fmat = bpy.data.materials.new(name="Floor_Toon")
+            fmat.use_nodes = True
+            fmat.node_tree.nodes["Principled BSDF"].inputs['Base Color'].default_value = (0.05, 0.05, 0.08, 1)
+            fmat.node_tree.nodes["Principled BSDF"].inputs['Roughness'].default_value = 0.3
+            floor.data.materials.append(fmat)
+
+            bpy.ops.mesh.primitive_plane_add(size=20, location=(0, -8, 5))
+            wall = bpy.context.active_object
+            wall.name = "BackWall"
+            wall.rotation_euler = (math.radians(90), 0, 0)
+            wmat = bpy.data.materials.new(name="Wall_Toon")
+            wmat.use_nodes = True
+            wmat.node_tree.nodes["Principled BSDF"].inputs['Base Color'].default_value = (0.02, 0.02, 0.05, 1)
+            wall.data.materials.append(wmat)
+
+            # --- Anime lighting ---
+            bpy.ops.object.light_add(type='SUN', location=(3, -3, 6))
+            key = bpy.context.active_object
+            key.name = "Anime_Key"
+            key.data.energy = 3.0
+            key.data.color = (1.0, 0.98, 0.92)
+            key.rotation_euler = (math.radians(45), math.radians(-30), 0)
+
+            bpy.ops.object.light_add(type='AREA', location=(-4, -2, 3))
+            fill = bpy.context.active_object
+            fill.name = "Anime_Fill"
+            fill.data.energy = 1.0
+            fill.data.color = (0.9, 0.95, 1.0)
+            fill.data.size = 4
+            fill.rotation_euler = (math.radians(30), math.radians(45), 0)
+
+            bpy.ops.object.light_add(type='SPOT', location=(0, 4, 3))
+            rim = bpy.context.active_object
+            rim.name = "Anime_Rim"
+            rim.data.energy = 8.0
+            rim.data.color = (1.0, 0.6, 0.4)
+            rim.data.spot_size = math.radians(60)
+            rim.data.spot_blend = 0.5
+            rim.rotation_euler = (math.radians(135), 0, 0)
+
+            # World
+            world = bpy.context.scene.world
+            world.use_nodes = True
+            bg = world.node_tree.nodes.get('Background')
+            if bg:
+                bg.inputs['Color'].default_value = (0.1, 0.1, 0.15, 1)
+                bg.inputs['Strength'].default_value = 0.5
+
+            print("Anime stage created (full pipeline ready)")
+        """)
+
     def render_animation(
         self, output_path: str = "//render_frames", frame_end: int | None = None
     ) -> str:
@@ -601,12 +1394,15 @@ class BlenderSceneBuilder:
         )
 
         stage = config.get("stage", "abstract")
+        is_anime = stage == "anime"
         scripts.append(self.create_stage(stage))
 
         if config.get("character", True):
             scripts.append(
                 self.create_character(
                     name=config.get("character_name", "Character"),
+                    style=config.get("character_style", "anime_cel" if is_anime else "pbr"),
+                    toon_color=config.get("character_toon_color"),
                 )
             )
 
@@ -616,6 +1412,9 @@ class BlenderSceneBuilder:
                 target=tuple(config.get("camera_target", [0, 0, 1.5])),
             )
         )
+        if is_anime:
+            # Anime camera pass: FOV + shallow DOF on the camera just made
+            scripts.append(self.setup_anime_camera())
 
         beats = config.get("beat_times", [])
         if beats:
@@ -632,7 +1431,12 @@ class BlenderSceneBuilder:
             scripts.append(self.add_lyrics_text(lyrics))
 
         if config.get("compositor", True):
-            scripts.append(self.setup_compositor())
+            scripts.append(self.setup_anime_compositor() if is_anime else self.setup_compositor())
+
+        if is_anime:
+            # EEVEE toon settings + Freestyle outlines — idempotent, safe to
+            # run after the stage/lighting scripts above.
+            scripts.extend((self.setup_anime_eevee(), self.setup_freestyle()))
 
         if render:
             scripts.append(

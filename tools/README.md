@@ -25,7 +25,8 @@ gates, probes, audits, reports, imports, conversions, and one-off helpers.
 | `tools/audio-analysis/` | Audio analysis probes and comparisons (reference-track BPM/key/LUFS for music prompts) | `tools.audio-analysis.analyze` |
 | `tools/audio/` | Beat-grid analysis tools for animation sync (uses `tools.lib.audio`) | `tools.audio.analyze_and_sync` |
 | `tools/blender/` | Blender scene-building tooling | `tools.blender.builder` |
-| `tools/characters/` | Character rigging and animation tools | `tools.characters.house_rig` |
+| `tools/characters/` | Style-agnostic character rigging/animation infra (`house_rig`, `skin_weights`, `idle_clip`, `inspect_glb`, `render_qa`) | `tools.characters.house_rig` |
+| `tools/characters/styles/` | Per-art-style character builders. `anime_cel/` holds `palette.py` (the material contract registry — bpy-free, runtime toon-swap keys on its hexes) + `maya_dj.py` (cel-shaded hero builder). `pbr` lives in `tools/blender-rig/` (gen3d backend references it by path) | `tools.characters.styles.anime_cel.palette` |
 | `tools/demos/` | Demo composition scripts | `tools.demos.demo_all_features` |
 | `tools/model-reliability/` | Model reliability scoring and benchmarking | `tools.model_reliability.score` |
 | `tools/pascal-sage/` | Pascal CUDA / DP4A SageAttention shim | `tools.pascal_sage.pascal_sage` |
