@@ -20,7 +20,9 @@ async def test_torch_fallback_reports_unknown_sensors_as_null(monkeypatch):
     monkeypatch.setattr(
         torch.cuda,
         "get_device_properties",
-        lambda idx: SimpleNamespace(name="TestGPU"),
+        # major/minor are required: torch.cuda.get_device_capability() reads
+        # them off the same properties object.
+        lambda idx: SimpleNamespace(name="TestGPU", major=7, minor=5),
     )
     gib = 1024**3
     monkeypatch.setattr(torch.cuda, "mem_get_info", lambda idx: (4 * gib, 8 * gib))

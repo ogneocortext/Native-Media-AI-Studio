@@ -207,8 +207,11 @@ async def test_maintenance_wal_checkpoint_reports_result(client):
     assert res.status_code == 200
     body = res.json()
     assert body["ok"] is True
-    # PRAGMA wal_checkpoint returns (busy, log_pages, checkpointed_pages).
-    assert len(body["detail"]["result"]) == 3
+    # PRAGMA wal_checkpoint(PASSIVE) reports (busy, log_frames,
+    # checkpointed_frames) under named keys, not a bare 3-tuple.
+    result = body["detail"]["wal_checkpoint_result"]
+    assert set(result) == {"busy", "log_frames", "checkpointed_frames"}
+    assert all(isinstance(v, int) for v in result.values())
 
 
 @pytest.mark.asyncio

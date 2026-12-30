@@ -10,6 +10,39 @@ from __future__ import annotations
 import pytest
 import pytest_asyncio
 
+
+@pytest.fixture(autouse=True)
+def _isolated_docs_corpus(tmp_path, monkeypatch):
+    """Point the doc scanner at a tiny fixture corpus and keep persisted
+    embeddings out of the real studio.db.
+
+    The real ``docs/`` tree is ~380 files and other agents write to it while
+    the suite runs, so chunk counts were nondeterministic (1794 vs 1798 in
+    one run). A fixed corpus makes index counts stable, keeps every test in
+    this file fast, and stops ~1800 fake-embedding rows per index call from
+    being INSERT OR REPLACE'd into the production ``retrieval_chunks`` table.
+    """
+    import app.services.retrieval_service as rs
+
+    docs = tmp_path / "docs"
+    vault = docs / "knowledge-library"
+    vault.mkdir(parents=True)
+    (docs / "alpha.md").write_text(
+        "# Alpha\n\nOllama embedding and vector search notes.\n" * 20,
+        encoding="utf-8",
+    )
+    (vault / "beta.md").write_text(
+        "# Beta\n\nCross-encoder reranker notes.\n" * 20,
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(rs, "DOCS_ROOT", docs)
+    monkeypatch.setattr(rs, "VAULT_ROOT", vault)
+    # persist_chunk_embeddings reads this module-level DB_PATH directly, so
+    # redirecting it keeps test embeddings out of storage/studio.db.
+    monkeypatch.setattr(rs, "DB_PATH", tmp_path / "retrieval.db")
+    yield
+
+
 # ---------------------------------------------------------------------------
 # Embedding mocks — replace Ollama calls with deterministic vectors
 # ---------------------------------------------------------------------------
