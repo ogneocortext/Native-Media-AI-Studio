@@ -43,10 +43,11 @@ toggle, safe to set True.
 ```python
 ng = bpy.data.node_groups.new("MyComp", "CompositorNodeTree")
 scene.compositing_node_group = ng
-ng.interface.new_socket(name="Image", in_out="OUTPUT",
-                        socket_type="NodeSocketColor")   # BEFORE linking!
+ng.interface.new_socket(
+    name="Image", in_out="OUTPUT", socket_type="NodeSocketColor"
+)  # BEFORE linking!
 out = ng.nodes.new("NodeGroupOutput")
-rl  = ng.nodes.new("CompositorNodeRLayers")
+rl = ng.nodes.new("CompositorNodeRLayers")
 ng.links.new(out.inputs["Image"], rl.outputs["Image"])
 ```
 

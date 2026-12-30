@@ -314,9 +314,7 @@ def test_review_word_flags_die_for_a_rack():
 
 def test_hook_stamp_passes_and_long_hook_flags():
     ok = check_lyrics(SET_3_DRAFT, PHONK)
-    assert "hook" not in [
-        f["kind"] for f in ok["findings"] if f["severity"] == "flag"
-    ]
+    assert "hook" not in [f["kind"] for f in ok["findings"] if f["severity"] == "flag"]
     long_hook = check_lyrics(
         "[Verse]\nNight shift. Hall cold.\n\n"
         "[Chorus]\nWe are going to ride until the morning light comes\n",

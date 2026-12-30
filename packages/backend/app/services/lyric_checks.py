@@ -38,10 +38,7 @@ import re
 from pathlib import Path
 
 _PROFILES_PATH = (
-    Path(__file__).resolve().parents[4]
-    / "docs"
-    / "knowledge-library"
-    / "lyric-genre-profiles.json"
+    Path(__file__).resolve().parents[4] / "docs" / "knowledge-library" / "lyric-genre-profiles.json"
 )
 
 _VOWELS = "aeiouy"
@@ -61,10 +58,7 @@ def load_profiles() -> dict:
 def get_profile(profile_id: str) -> dict:
     profiles = load_profiles()
     if profile_id not in profiles:
-        raise KeyError(
-            f"unknown lyric genre profile {profile_id!r}; "
-            f"known: {sorted(profiles)}"
-        )
+        raise KeyError(f"unknown lyric genre profile {profile_id!r}; known: {sorted(profiles)}")
     return profiles[profile_id]
 
 
@@ -164,21 +158,12 @@ def check_lyrics(text: str, profile_id: str) -> dict:
     findings: list[dict] = []
 
     def add(kind: str, severity: str, message: str, lines: list[int]) -> None:
-        findings.append(
-            {"kind": kind, "severity": severity, "message": message, "lines": lines}
-        )
+        findings.append({"kind": kind, "severity": severity, "message": message, "lines": lines})
 
-    verse_lines = [
-        line for s in sections if s["kind"] == "verse" for line in s["lines"]
-    ]
+    verse_lines = [line for s in sections if s["kind"] == "verse" for line in s["lines"]]
     # The cell band governs verses and the bridge; the chorus carries
     # its own hook rule and the outro is spoken/short by design.
-    band_lines = [
-        line
-        for s in sections
-        if s["kind"] in ("verse", "bridge")
-        for line in s["lines"]
-    ]
+    band_lines = [line for s in sections if s["kind"] in ("verse", "bridge") for line in s["lines"]]
     chorus_sections = [s for s in sections if s["kind"] == "chorus"]
 
     # Structure: required section kinds present at all.
@@ -196,20 +181,14 @@ def check_lyrics(text: str, profile_id: str) -> dict:
     band = profile.get("verse_syllable_band")
     if band:
         lo, hi = band
-        outside = [
-            line
-            for line in band_lines
-            if line["syllables"] < lo or line["syllables"] > hi
-        ]
+        outside = [line for line in band_lines if line["syllables"] < lo or line["syllables"] > hi]
         if outside:
             add(
                 "band",
                 "flag",
                 f"{len(outside)} verse/bridge line(s) outside the "
                 f"{lo}-{hi} syllable band: "
-                + ", ".join(
-                    f"line {line['n']} ({line['syllables']})" for line in outside
-                ),
+                + ", ".join(f"line {line['n']} ({line['syllables']})" for line in outside),
                 [line["n"] for line in outside],
             )
 
@@ -262,13 +241,7 @@ def check_lyrics(text: str, profile_id: str) -> dict:
             key = re.sub(r"\s+", " ", line["text"].strip().lower())
             occurrences.setdefault(key, []).append(line["n"])
     repeated = {k: v for k, v in occurrences.items() if len(v) > 1}
-    verse_repeats = [
-        k
-        for k, v in repeated.items()
-        if any(
-            line["n"] in v for line in verse_lines
-        )
-    ]
+    verse_repeats = [k for k, v in repeated.items() if any(line["n"] in v for line in verse_lines)]
     if profile.get("expects_repetition") and not verse_repeats:
         add(
             "repetition",
@@ -335,11 +308,7 @@ def check_lyrics(text: str, profile_id: str) -> dict:
                 lowered = f" {line['text'].lower()} "
                 tokens = set(_WORD_RE.findall(line["text"].lower()))
                 for term in production_terms:
-                    hit = (
-                        term in tokens
-                        if " " not in term and "-" not in term
-                        else term in lowered
-                    )
+                    hit = term in tokens if " " not in term and "-" not in term else term in lowered
                     if hit:
                         add(
                             "production_leak",

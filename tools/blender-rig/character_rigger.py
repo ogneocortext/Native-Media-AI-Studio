@@ -23,9 +23,9 @@ _rig_dir = str(Path(__file__).resolve().parent)
 if _rig_dir not in sys.path:
     sys.path.insert(0, _rig_dir)
 
-import bpy
-import mathutils
-from character_builder import build_character
+import bpy  # noqa: E402
+import mathutils  # noqa: E402
+from character_builder import build_character  # noqa: E402
 
 
 def _create_bone(

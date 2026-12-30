@@ -18,6 +18,14 @@ import { ConfigurationSummary } from "./ConfigurationSummary";
 import { getGoGpuSnapshot, generate3DCharacter } from "../../services/api/gpu-3d";
 import type { GPUSnapshot, CharacterBuildResponse } from "../../services/api/types";
 
+interface CharBuildState {
+  name: string;
+  height: number;
+  gender: "male" | "female" | "neutral" | "nonbinary";
+  character_type: "humanoid" | "avatar_bust" | "creature" | "robot";
+  style: "stylized" | "realistic" | "cartoon" | "low_poly" | "cyberpunk";
+}
+
 export function Generation3DPage() {
   const navigate = useNavigate();
   const hook = useGeneration3D(navigate);
@@ -29,13 +37,7 @@ export function Generation3DPage() {
   const [vramPollIntervalMs, setVramPollIntervalMs] = useState(2000);
 
   // Character building state
-  const [charBuildState, setCharBuildState] = useState<{
-    name: string;
-    height: number;
-    gender: "male" | "female" | "neutral" | "nonbinary";
-    character_type: "humanoid" | "avatar_bust" | "creature" | "robot";
-    style: "stylized" | "realistic" | "cartoon" | "low_poly" | "cyberpunk";
-  }>({
+  const [charBuildState, setCharBuildState] = useState<CharBuildState>({
     name: "",
     height: 1.7,
     gender: "neutral",
@@ -46,7 +48,7 @@ export function Generation3DPage() {
   const [charBuildResult, setCharBuildResult] = useState<{
     name: string;
     blend_file: string;
-    manifest?: any;
+    manifest?: CharacterBuildResponse["manifest"];
   } | null>(null);
   const [charBuildError, setCharBuildError] = useState<string | null>(null);
 
@@ -70,7 +72,7 @@ export function Generation3DPage() {
       }
     };
 
-    pollAndSchedule();
+    void pollAndSchedule();
     const iv = setInterval(() => void pollAndSchedule(), vramPollIntervalMs);
     setVramInterval(iv);
 
@@ -335,7 +337,10 @@ export function Generation3DPage() {
                       <select
                         value={charBuildState.gender}
                         onChange={(e) =>
-                          setCharBuildState((s) => ({ ...s, gender: e.target.value as any }))
+                          setCharBuildState((s) => ({
+                            ...s,
+                            gender: e.target.value as CharBuildState["gender"],
+                          }))
                         }
                         className="w-full px-2 py-1 bg-gray-800 border border-gray-700 rounded text-xs text-gray-300 focus:border-violet-500 focus:outline-none"
                       >
@@ -350,7 +355,10 @@ export function Generation3DPage() {
                       <select
                         value={charBuildState.character_type}
                         onChange={(e) =>
-                          setCharBuildState((s) => ({ ...s, character_type: e.target.value as any }))
+                          setCharBuildState((s) => ({
+                            ...s,
+                            character_type: e.target.value as CharBuildState["character_type"],
+                          }))
                         }
                         className="w-full px-2 py-1 bg-gray-800 border border-gray-700 rounded text-xs text-gray-300 focus:border-violet-500 focus:outline-none"
                       >
@@ -366,7 +374,10 @@ export function Generation3DPage() {
                     <select
                       value={charBuildState.style}
                       onChange={(e) =>
-                        setCharBuildState((s) => ({ ...s, style: e.target.value as any }))
+                        setCharBuildState((s) => ({
+                          ...s,
+                          style: e.target.value as CharBuildState["style"],
+                        }))
                       }
                       className="w-full px-2 py-1 bg-gray-800 border border-gray-700 rounded text-xs text-gray-300 focus:border-violet-500 focus:outline-none"
                     >

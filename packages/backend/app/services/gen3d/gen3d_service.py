@@ -392,7 +392,12 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
         Returns:
             Dict with name, stems, duration, manifest, warnings.
         """
-        script_path = Path(__file__).resolve().parent.parent.parent.parent.parent / "tools" / "blender-rig" / "character_builder.py"
+        script_path = (
+            Path(__file__).resolve().parent.parent.parent.parent.parent
+            / "tools"
+            / "blender-rig"
+            / "character_builder.py"
+        )
         blender_exe = self._get_blender_exe()
         if not blender_exe or not Path(blender_exe).exists():
             return {

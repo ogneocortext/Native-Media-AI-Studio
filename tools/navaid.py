@@ -467,9 +467,7 @@ def deep_dive(
             children = sorted(
                 [
                     p
-                    for p in _cached_dir_listing(
-                        str(full_path), lambda: list(full_path.iterdir())
-                    )
+                    for p in _cached_dir_listing(str(full_path), lambda: list(full_path.iterdir()))
                     if not p.name.startswith("__")
                 ]
             )
@@ -488,9 +486,7 @@ def deep_dive(
             try:
                 size = full_path.stat().st_size
                 mtime = full_path.stat().st_mtime
-                mtime_str = datetime.datetime.fromtimestamp(mtime).strftime(
-                    "%Y-%m-%d %H:%M"
-                )
+                mtime_str = datetime.datetime.fromtimestamp(mtime).strftime("%Y-%m-%d %H:%M")
                 print(f"  Size: {size:,} bytes")
                 print(f"  Modified: {mtime_str}")
             except OSError:
@@ -498,9 +494,7 @@ def deep_dive(
     print()
 
 
-def find(
-    keyword: str, category: str | None = None, *, raw: bool = False
-) -> None:
+def find(keyword: str, category: str | None = None, *, raw: bool = False) -> None:
     kw = keyword.lower()
     matches: list[tuple[str, str, str]] = []
 
@@ -528,9 +522,7 @@ def find(
         cat = cat_map.get(category.lower(), category.lower())
         if cat not in domains_to_search:
             print(f"Unknown category: '{category}'")
-            print(
-                f"Available categories: {', '.join(sorted(domains_to_search))}"
-            )
+            print(f"Available categories: {', '.join(sorted(domains_to_search))}")
             return
         domains_to_search = {cat: domains_to_search[cat]}
 
@@ -637,13 +629,7 @@ def open_file(name: str) -> None:
             print()
 
             if path.is_dir():
-                children = sorted(
-                    [
-                        p
-                        for p in path.iterdir()
-                        if not p.name.startswith("__")
-                    ]
-                )
+                children = sorted([p for p in path.iterdir() if not p.name.startswith("__")])
                 print(f"  Contents ({len(children)}):")
                 for child in children[:50]:
                     size = ""
@@ -730,9 +716,7 @@ def main() -> None:
         if not sub:
             print("Usage: navaid.py api <name>")
             return
-        deep_dive(
-            "API", sub, BACKEND_API, ROOT / "packages/backend/app/api", raw=raw
-        )
+        deep_dive("API", sub, BACKEND_API, ROOT / "packages/backend/app/api", raw=raw)
     elif domain == "service":
         if not sub:
             print("Usage: navaid.py service <name>")
@@ -774,9 +758,7 @@ def main() -> None:
         open_file(sub)
     else:
         print(f"Unknown domain: {domain}")
-        print(
-            "Available domains: features, api, services, docs, tools, find, related, open, all"
-        )
+        print("Available domains: features, api, services, docs, tools, find, related, open, all")
         print("Use 'navaid.py --help' for full usage.")
 
 

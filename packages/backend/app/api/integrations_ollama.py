@@ -492,22 +492,13 @@ async def _run_nonstream_chat(
 # ---------------------------------------------------------------------------
 # Ollama chat / generate
 # ---------------------------------------------------------------------------
-@router.post("/ollama/chat")
-async def ollama_chat(body: OllamaChatRequest) -> Any:
+async def _select_chat_adapter() -> tuple[Any, bool]:
+    """Pick the adapter for chat/generate: Atomic Chat when enabled and
+    reachable, otherwise Ollama. Returns ``(adapter, using_atomic_chat)``.
     """
-    Chat with Ollama or Atomic Chat using the /api/chat endpoint with tool calling support.
-    When ``atomic_chat_enabled`` is true, routes through Atomic Chat (Qwen) instead of Ollama (gemma4).
-    """
-    # Choose the adapter based on the Atomic Chat feature flag.
-    # Atomic Chat (Qwen) and Ollama (gemma4) are separate adapters in separate files.
-    # When Atomic Chat is enabled but unreachable (offline, crashed, not
-    # started), transparently fall back to Ollama instead of erroring.
-    using_atomic_chat = False
-    ac_adapter = None
     if config.atomic_chat_enabled:
         ac_adapter = adapter_registry.get("atomic-chat")
         if ac_adapter:
-            ac_base_url = getattr(ac_adapter, "base_url", "atomic-chat")
             try:
                 reachable = await ac_adapter.is_reachable()
             except Exception:
@@ -516,13 +507,25 @@ async def ollama_chat(body: OllamaChatRequest) -> Any:
                 AdapterStatus.ERROR,
                 AdapterStatus.OFFLINE,
             ):
-                adapter = ac_adapter
-                using_atomic_chat = True
-            else:
-                # Atomic Chat not reachable — fall back to Ollama
-                logger.warning("Atomic Chat unreachable at %s, falling back to Ollama", ac_base_url)
-    if not using_atomic_chat:
-        adapter = adapter_registry.get("ollama")
+                return ac_adapter, True
+            # Atomic Chat not reachable — fall back to Ollama
+            logger.warning(
+                "Atomic Chat unreachable at %s, falling back to Ollama",
+                getattr(ac_adapter, "base_url", "atomic-chat"),
+            )
+    return adapter_registry.get("ollama"), False
+
+
+@router.post("/ollama/chat")
+async def ollama_chat(body: OllamaChatRequest) -> Any:
+    """
+    Chat with Ollama or Atomic Chat using the /api/chat endpoint with tool calling support.
+    When ``atomic_chat_enabled`` is true, routes through Atomic Chat (Qwen) instead of Ollama (gemma4).
+    """
+    # Atomic Chat (Qwen) and Ollama (gemma4) are separate adapters in separate
+    # files; when Atomic Chat is enabled but unreachable (offline, crashed,
+    # not started) _select_chat_adapter falls back to Ollama transparently.
+    adapter, using_atomic_chat = await _select_chat_adapter()
     if not adapter:
         raise HTTPException(status_code=404, detail="No LLM adapter available")
     # Tool execution is handled by OllamaAdapter regardless of which LLM
@@ -701,23 +704,19 @@ async def ollama_chat(body: OllamaChatRequest) -> Any:
             try:
                 result = await _run_chat()
             except Exception as e:
-                if using_atomic_chat:
-                    # Atomic Chat went down mid-request — fall back to Ollama.
-                    # Clear activity on the original adapter, reset model for
-                    # Ollama, then retry.
-                    adapter.clear_activity(activity_model)
-                    logger.warning("Atomic Chat call failed, falling back to Ollama: %s", e)
-                    fallback = adapter_registry.get("ollama")
-                    if fallback:
-                        adapter = fallback
-                        using_atomic_chat = False
-                        model = body.model or config.default_model
-                        activity_model = model
-                        result = await _run_chat()
-                    else:
-                        raise
-                else:
+                # Atomic Chat went down mid-request — fall back to Ollama.
+                # Clear activity on the original adapter, reset model for
+                # Ollama, then retry. Any other failure re-raises.
+                fallback = adapter_registry.get("ollama") if using_atomic_chat else None
+                if fallback is None:
                     raise
+                adapter.clear_activity(activity_model)
+                logger.warning("Atomic Chat call failed, falling back to Ollama: %s", e)
+                adapter = fallback
+                using_atomic_chat = False
+                model = body.model or config.default_model
+                activity_model = model
+                result = await _run_chat()
             adapter.clear_activity(activity_model)
             return result
     except Exception as e:
@@ -733,21 +732,7 @@ async def ollama_generate(body: OllamaGenerateRequest) -> dict:
     When ``atomic_chat_enabled`` is true, routes through Atomic Chat first
     and falls back to Ollama if Atomic Chat is unreachable.
     """
-    using_atomic_chat = False
-    if config.atomic_chat_enabled:
-        adapter = adapter_registry.get("atomic-chat")
-        if adapter:
-            try:
-                reachable = await adapter.is_reachable()
-            except Exception:
-                reachable = False
-            if reachable and adapter.get_status() not in (
-                AdapterStatus.ERROR,
-                AdapterStatus.OFFLINE,
-            ):
-                using_atomic_chat = True
-    if not using_atomic_chat:
-        adapter = adapter_registry.get("ollama")
+    adapter, using_atomic_chat = await _select_chat_adapter()
     if not adapter:
         raise HTTPException(status_code=404, detail="No LLM adapter available")
     try:
