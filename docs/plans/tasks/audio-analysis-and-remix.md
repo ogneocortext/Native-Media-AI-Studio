@@ -438,3 +438,11 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** docs/knowledge-library/production/mixing-and-finishing-guide-rap-hip-hop-memphis-phonk-2026.md (new), docs/knowledge-library/index.md, docs/knowledge-library/knowledge-tracker.md, docs/knowledge-library/log.md, docs/plans/tasks/audio-analysis-and-remix.md (this entry)
 - **Acceptance:** validate-knowledge-tags.py passes on the new article; scoped check-all passes on the touched files.
 - **Last session:** Maya, 2026-12-30 — landed with this commit; filed with T-AUD-20 at the owner's request.
+
+### T-AUD-22 — Move the phonk loudness target from -9 to -10 LUFS on the owner's ear
+- **Status:** done
+- **Goal:** T-AUD-20 set the phonk target at the published references' center, -9 LUFS. The owner's A/B on his own keeper the same day (Cluster Up V1.6 finished at both values) found -9 slightly loud in the stacked sections and -10 better overall. The house target follows his ear; the guide (T-AUD-21) already records -10 as the house value with the reasoning.
+- **What changed:** TARGET_LUFS "phonk" -9.0 → -10.0; the frontend MASTER_TARGETS mirror follows; the guard test is renamed test_phonk_target_is_minus_10 and asserts -10.0, with the verdict recorded in its docstring. The Phonk finishing preset (sub_cut 0, presence 2) is unchanged.
+- **Files:** packages/backend/app/services/mastering.py, packages/backend/tests/test_mastering.py, packages/frontend/src/services/api/audio.ts, docs/plans/tasks/audio-analysis-and-remix.md (this entry)
+- **Acceptance:** test_mastering.py + test_mastering_finishing.py pass with the renamed test; scoped check-all passes on the touched files.
+- **Last session:** Maya, 2026-12-30 — landed with this commit; the owner's verdict on the -10 finish.

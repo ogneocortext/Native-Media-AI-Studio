@@ -65,7 +65,7 @@ TARGET_LUFS: dict[str, float] = {
     "spotify": -14.0,
     "apple": -16.0,
     "competitive": -11.0,
-    "phonk": -9.0,
+    "phonk": -10.0,
     "amazon": -2.0,
 }
 

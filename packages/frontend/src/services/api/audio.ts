@@ -566,7 +566,7 @@ export const MASTER_TARGETS: Record<MasterTarget, number> = {
   spotify: -14,
   apple: -16,
   competitive: -11,
-  phonk: -9,
+  phonk: -10,
   amazon: -2,
 } as const;
 

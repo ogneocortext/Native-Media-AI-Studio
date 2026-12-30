@@ -358,12 +358,15 @@ async def test_master_file_records_provenance(tmp_path, temp_db):
     assert any(d["output_path"] == record["output_path"] for d in derivatives)
 
 
-def test_phonk_target_is_minus_9():
-    """T-AUD-20: the phonk delivery target exists at -9.0 LUFS.
+def test_phonk_target_is_minus_10():
+    """T-AUD-20/T-AUD-22: the phonk delivery target sits at -10.0 LUFS.
 
     The value comes from the rap/hip-hop/Memphis phonk mixing guide
     (T-AUD-21): commercial hip-hop masters sit near -9 LUFS and the
     platform-named targets (-14/-16) play quiet on local files, where
-    no normalization turns them back up.
+    no normalization turns them back up. The target landed at -9.0 in
+    T-AUD-20 and moved to -10.0 in T-AUD-22 on the owner's ear: the -9
+    finish of Cluster Up V1.6 read slightly loud in the stacked
+    sections, the -10 finish better overall (verdict 2026-12-30).
     """
-    assert mastering.TARGET_LUFS["phonk"] == -9.0
+    assert mastering.TARGET_LUFS["phonk"] == -10.0
