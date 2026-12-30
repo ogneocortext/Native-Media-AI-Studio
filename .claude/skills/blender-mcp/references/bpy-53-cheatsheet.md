@@ -32,13 +32,70 @@ All of these exist in 5.3.1 (verified): `taa_render_samples`, `taa_samples`,
 | `use_ssr` (screen-space reflections) | `use_raytracing = False` — SSR was replaced by ray-traced reflections |
 | assuming `taa_render_samples` alone | both `taa_render_samples` and `taa_samples` exist; set both, guard with `hasattr` for point-release drift |
 
-## Compositor (`scene.node_tree`)
+## Compositor — node groups (5.0 migration, official)
+
+Compositing is now a `CompositorNodeTree` data-block assigned to the scene.
+`scene.node_tree` is **removed**; `scene.use_nodes` is **deprecated,
+removed in 6.0** (always True, setting it does nothing — do not set it).
+`scene.render.use_compositing` still exists — it is the Post Processing
+toggle, safe to set True.
+
+```python
+ng = bpy.data.node_groups.new("MyComp", "CompositorNodeTree")
+scene.compositing_node_group = ng
+ng.interface.new_socket(name="Image", in_out="OUTPUT",
+                        socket_type="NodeSocketColor")   # BEFORE linking!
+out = ng.nodes.new("NodeGroupOutput")
+rl  = ng.nodes.new("CompositorNodeRLayers")
+ng.links.new(out.inputs["Image"], rl.outputs["Image"])
+```
+
+- `CompositorNodeComposite` is **removed** — the composite result is the
+  group's OUTPUT interface socket; the first output must be a Color
+  socket. Create the interface socket **before** linking or the render
+  is black (sockets live on `ng.interface`, not on nodes).
+- `CompositorNodeViewer` is backdrop preview only — it does NOT produce
+  the render result.
+- `bpy.ops.node.new_compositing_node_group` does NOT assign the group to
+  the scene when called from a script — assign `scene.compositing_node_group`
+  yourself (blender-projects #154823).
+- `scene.compositing_node_group` itself is deprecated, removed in 6.0 —
+  expect another migration; keep compositor code isolated.
 
 | Removed in 5.0 | Replacement |
 |---|---|
-| `CompositorNodeSeparateRGBA` | `CompositorNodeSeparateColor` — outputs `Red`/`Green`/`Blue`/`Alpha` |
-| `CompositorNodeCombineRGBA` | `CompositorNodeCombineColor` — inputs `Red`/`Green`/`Blue`/`Alpha` |
-| `scene.render.use_compositing` | gone (pre-2.8 API); the compositor runs when `scene.use_nodes = True` |
+| `CompositorNodeSeparateRGBA` / `CombineRGBA` | `CompositorNodeSeparateColor` / `CompositorNodeCombineColor` (outputs/inputs `Red`/`Green`/`Blue`/`Alpha`) |
+| `CompositorNodeMixRGB` | `ShaderNodeMix` with `data_type='RGBA'` + `blend_type` (`'SCREEN'`, `'MULTIPLY'`, …); color A/B are the `NodeSocketColor` inputs |
+| `CompositorNodeGlare` props (`glare_type`, `quality`, `mix`, `threshold`) | socket-driven: `glare.type='FOG_GLOW'` (fallback `inputs['Type']`), `inputs['Quality'/'Threshold'/'Strength'/'Size']` |
+| `CompositorNodeColorBalance` props (`correction_method`, `lift/gamma/gain`) | `inputs[2]` Type menu `'Lift/Gamma/Gain'`, color values at `inputs[4]`/`[6]`/`[8]` (Lift/Gamma/Gain RGBA) |
+| `CompositorNodeLensdist` input `'Distort'` | `'Distortion'` (+ `'Dispersion'`) |
+| File Output `file_slots`/`layer_slots`/`base_path` | `directory` + `file_name` inputs, `file_output_items` |
+
+Verified node types present in 5.3.1 compositor groups: `RLayers`,
+`Viewer`, `ColorBalance`, `HueSat`, `Glare`, `SeparateColor`,
+`CombineColor`, `Translate`, `BrightContrast`, `Tonemap`, `Lensdist`,
+`Blur`, `VecBlur`, `Bilateralblur`, `SetAlpha`, `AlphaOver`, `Transform`,
+`Rotate`, `Scale`, `Flip`, `Crop`, `Displace`, `MapUV`, `Cryptomatte`,
+`IDMask`, `Pixelate`, `Inpaint`, `Normalize`, `StringToImage`,
+`SwitchView`, `OutputFile`, `MovieClip`, mask nodes, `NodeGroupInput`/
+`NodeGroupOutput`. `CompositorNodeComposite`, `CompositorNodeMixRGB`,
+`CompositorNodeMix` are undefined.
+
+## Other 5.x API changes worth knowing
+
+- **Sky Texture**: `sun_direction`, `turbidity`, `ground_albedo` inputs
+  removed (5.0).
+- **Point Density texture node** removed (5.0).
+- **5.1**: `sculpt.sample_color` → `paint.sample_color`; Brush stroke
+  behavior folded into `brush.stroke_method` enum (`use_airbrush` →
+  `'AIRBRUSH'`, etc.); `UILayout.template_list(columns=)` deprecated.
+- **5.1**: direct dict-like access to IDProperty storage removed.
+- **5.2 LTS**: Geometry Nodes modifier inputs/outputs are real RNA
+  properties now — `mod["socket_1"]` IDProperty paths are gone, use
+  `mod.properties.inputs.<name>.value`; sculpt automasking moved to
+  `mesh_automasking_settings` on Paint/Brush.
+- **5.3**: colorspace `interop_id` alongside `name`; `OpenEXR` and
+  `opentimelineio` are built-in importable modules.
 
 ## Freestyle (verified prop lists, 5.3.1)
 
@@ -65,6 +122,23 @@ properties.
 | `ls.use_smooth` / `use_distance` / `use_sampling` | **do not exist** — use `caps='ROUND'`, `use_chaining=True` |
 | `ls.cap_style` / `ls.corner_style` | `ls.caps` (single enum, not per-corner) |
 | `lineset_select.visibility_*` | `lineset.select_by_visibility`, `select_silhouette`, etc. |
+
+## Principled BSDF inputs (verified socket names, 5.3.1)
+
+Weight-suffixed names — the bare names raise KeyError:
+
+| Wrong | Correct |
+|---|---|
+| `Subsurface` | `Subsurface Weight` (+ `Subsurface Radius`/`Scale`/`IOR`/`Anisotropy`) |
+| `Subsurface Color` | does not exist — drop it |
+| `Coat` | `Coat Weight` (+ `Coat Roughness`/`Coat IOR`/`Coat Tint`/`Coat Normal`) |
+| `Transmission` | `Transmission Weight` (+ `Transmission Dispersion *`) |
+| `Sheen` | `Sheen Weight` (+ `Sheen Tint`/`Sheen Roughness`) |
+
+`Base Color`, `Metallic`, `Roughness`, `IOR`, `Alpha`, `Normal`,
+`Emission Color`, `Emission Strength`, `Specular IOR Level`,
+`Specular Tint`, `Thin Film IOR`/`Thickness`, `Diffuse Roughness`,
+`Anisotropic`/`Rotation`, `Tangent`, `Weight` all exist.
 
 ## Toon / cel shading (EEVEE Next)
 

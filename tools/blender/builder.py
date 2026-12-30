@@ -564,43 +564,65 @@ class BlenderSceneBuilder:
         return textwrap.dedent("""\
             import bpy
             scene = bpy.context.scene
-            scene.use_nodes = True
             scene.render.use_compositing = True
 
-            tree = scene.node_tree
-            nodes = tree.nodes
-            links = tree.links
+            # Blender 5.3: compositing is a CompositorNodeTree assigned to
+            # scene.compositing_node_group (scene.node_tree and
+            # CompositorNodeComposite are gone; the group's output interface
+            # + NodeGroupOutput node is the composite result).
+            ng = bpy.data.node_groups.get("GradeCompositing")
+            if ng is None:
+                ng = bpy.data.node_groups.new("GradeCompositing", 'CompositorNodeTree')
+            scene.compositing_node_group = ng
+            nodes = ng.nodes
+            links = ng.links
             nodes.clear()
+
+            if not any(
+                s.name == "Image" and s.in_out == "OUTPUT"
+                for s in ng.interface.items_tree
+            ):
+                ng.interface.new_socket(
+                    name="Image", in_out="OUTPUT", socket_type="NodeSocketColor"
+                )
 
             render_layers = nodes.new('CompositorNodeRLayers')
             render_layers.location = (0, 0)
 
             glare = nodes.new('CompositorNodeGlare')
             glare.location = (200, 0)
-            glare.glare_type = 'FOG_GLOW'
-            glare.quality = 'HIGH'
-            glare.mix = 0.3
-            glare.threshold = 0.8
+            # 5.3 glare is socket-driven: Type/Quality/Threshold/Strength/Size
+            try:
+                glare.type = 'FOG_GLOW'
+                glare.inputs['Quality'].default_value = 'High'
+            except Exception:
+                glare.inputs['Type'].default_value = 'Fog Glow'
+            glare.inputs['Threshold'].default_value = 0.8
+            glare.inputs['Strength'].default_value = 0.3
 
             color_balance = nodes.new('CompositorNodeColorBalance')
             color_balance.location = (400, 0)
-            color_balance.correction_method = 'LIFT_GAMMA_GAIN'
-            color_balance.lift = (0.95, 0.95, 1.05)
-            color_balance.gamma = (1.0, 1.0, 1.0)
-            color_balance.gain = (1.1, 1.0, 1.0)
+            # Inputs: [2]Type(menu) [4]Lift(RGBA) [6]Gamma(RGBA) [8]Gain(RGBA)
+            color_balance.inputs[2].default_value = 'Lift/Gamma/Gain'
+            color_balance.inputs[4].default_value = (0.95, 0.95, 1.05, 1.0)
+            color_balance.inputs[6].default_value = (1.0, 1.0, 1.0, 1.0)
+            color_balance.inputs[8].default_value = (1.1, 1.0, 1.0, 1.0)
 
             vignette = nodes.new('CompositorNodeLensdist')
             vignette.location = (600, 0)
-            vignette.inputs['Distort'].default_value = 0.05
+            vignette.inputs['Distortion'].default_value = 0.05
             vignette.inputs['Dispersion'].default_value = 0.02
 
-            composite = nodes.new('CompositorNodeComposite')
-            composite.location = (800, 0)
+            group_out = nodes.new("NodeGroupOutput")
+            group_out.location = (800, 0)
+            viewer = nodes.new('CompositorNodeViewer')
+            viewer.location = (800, -200)
 
             links.new(render_layers.outputs['Image'], glare.inputs['Image'])
             links.new(glare.outputs['Image'], color_balance.inputs['Image'])
             links.new(color_balance.outputs['Image'], vignette.inputs['Image'])
-            links.new(vignette.outputs['Image'], composite.inputs['Image'])
+            links.new(vignette.outputs['Image'], group_out.inputs['Image'])
+            links.new(vignette.outputs['Image'], viewer.inputs['Image'])
 
             print("Compositor setup complete (glare + color grade + lens distortion)")
         """)
@@ -900,17 +922,36 @@ class BlenderSceneBuilder:
         - Warm highlights, cool shadows (color contrast)
         - Subtle bloom/glow for light sources
         - Mild chromatic aberration at edges (lens character)
+
+        Blender 5.3 API: uses CompositorNodeTree assigned to
+        scene.compositing_node_group (scene.node_tree was removed).
         """
         return textwrap.dedent("""\
             import bpy
 
             scene = bpy.context.scene
-            scene.use_nodes = True
+            scene.render.use_compositing = True
 
-            tree = scene.node_tree
-            nodes = tree.nodes
-            links = tree.links
+            # Blender 5.3: compositing uses a separate CompositorNodeTree
+            # assigned to scene.compositing_node_group (scene.node_tree was
+            # removed; deprecated for removal in 6.0). The composite result
+            # is the group's OUTPUT interface socket fed by NodeGroupOutput —
+            # CompositorNodeViewer is backdrop preview only.
+            ng = bpy.data.node_groups.get("AnimeCompositing")
+            if ng is None:
+                ng = bpy.data.node_groups.new("AnimeCompositing", 'CompositorNodeTree')
+            scene.compositing_node_group = ng
+            nodes = ng.nodes
+            links = ng.links
             nodes.clear()
+
+            if not any(
+                s.name == "Image" and s.in_out == "OUTPUT"
+                for s in ng.interface.items_tree
+            ):
+                ng.interface.new_socket(
+                    name="Image", in_out="OUTPUT", socket_type="NodeSocketColor"
+                )
 
             render_layers = nodes.new('CompositorNodeRLayers')
             render_layers.location = (0, 0)
@@ -918,94 +959,62 @@ class BlenderSceneBuilder:
             # Color balance: lift blacks slightly, warm highlights
             color_balance = nodes.new('CompositorNodeColorBalance')
             color_balance.location = (200, 0)
-            color_balance.correction_method = 'LIFT_GAMMA_GAIN'
-            color_balance.lift = (0.98, 0.97, 1.0)      # slightly cool shadows
-            color_balance.gamma = (1.05, 1.02, 1.0)     # neutral mids
-            color_balance.gain = (1.1, 1.05, 1.0)        # warm highlights
+            # Inputs: [0]Image [1]Factor [2]Type [3]Lift(V) [4]Lift(RGBA)
+            #         [5]Gamma(V) [6]Gamma(RGBA) [7]Gain(V) [8]Gain(RGBA)
+            color_balance.inputs[2].default_value = 'Lift/Gamma/Gain'
+            color_balance.inputs[4].default_value = (0.98, 0.97, 1.0, 1.0)   # cool shadows
+            color_balance.inputs[6].default_value = (1.05, 1.02, 1.0, 1.0)   # neutral mids
+            color_balance.inputs[8].default_value = (1.1, 1.05, 1.0, 1.0)     # warm highlights
 
             # Hue/saturation: anime is vibrant but not neon
-            # (HueSatVal neutral saturation is 0.5, so 1.15 is a real boost)
             hue_sat = nodes.new('CompositorNodeHueSat')
             hue_sat.location = (400, 0)
             hue_sat.inputs['Saturation'].default_value = 1.15
 
-            # RGB curves: gentle S-curve for contrast. The default curve has
-            # only two points — create the mids instead of indexing [2:].
-            rgb_curves = nodes.new('CompositorNodeRGBCurves')
-            rgb_curves.location = (600, 0)
-            curve = rgb_curves.curves[0]
-            curve.points[0].location = (0.0, 0.02)   # lifted blacks
-            p1 = curve.points.new(0.5, 0.5)
-            p1.handle_type = 'AUTO'
-            p2 = curve.points.new(0.9, 0.92)         # highlight roll-off
-            p2.handle_type = 'AUTO'
-            curve.points[1].location = (1.0, 0.98)
-
-            # Glare: soft bloom for light sources (anime glow)
+            # Glare: soft bloom for light sources (anime glow).
+            # 5.3 glare is socket-driven — no glare_type/mix/threshold props.
             glare = nodes.new('CompositorNodeGlare')
-            glare.location = (800, 0)
-            glare.glare_type = 'FOG_GLOW'
-            glare.quality = 'HIGH'
-            glare.mix = 0.25
-            glare.threshold = 0.85
-            glare.size = 8
+            glare.location = (600, 0)
+            try:
+                glare.type = 'FOG_GLOW'
+                glare.inputs['Quality'].default_value = 'High'
+            except Exception:
+                glare.inputs['Type'].default_value = 'Fog Glow'
+            glare.inputs['Threshold'].default_value = 0.85
+            glare.inputs['Strength'].default_value = 0.25
+            glare.inputs['Size'].default_value = 8.0
 
-            # Mix original with glare
-            mix_glare = nodes.new('CompositorNodeMixRGB')
-            mix_glare.location = (1000, 0)
-            mix_glare.blend_type = 'SCREEN'
-            mix_glare.inputs['Fac'].default_value = 0.3
+            # Bloom blend: CompositorNodeMixRGB is gone — ShaderNodeMix with
+            # data_type='RGBA' + blend_type='SCREEN' is the replacement.
+            # Color A/B sockets are inputs[6]/[7] (float/vector slots disabled).
+            bloom_mix = nodes.new('ShaderNodeMix')
+            bloom_mix.data_type = 'RGBA'
+            bloom_mix.blend_type = 'SCREEN'
+            bloom_mix.inputs[0].default_value = 0.3
+            bloom_mix.location = (750, -100)
+            mix_a = next(i for i in bloom_mix.inputs if i.name == 'A' and i.bl_idname == 'NodeSocketColor')
+            mix_b = next(i for i in bloom_mix.inputs if i.name == 'B' and i.bl_idname == 'NodeSocketColor')
+            mix_out = next(o for o in bloom_mix.outputs if o.bl_idname == 'NodeSocketColor')
 
-            # Chromatic aberration: subtle lens character at edges.
-            # Separate/Combine RGBA were removed in Blender 5.0 — the
-            # unified Separate/Combine Color nodes replace them.
-            sep_r = nodes.new('CompositorNodeSeparateColor')
-            sep_r.location = (800, -200)
-            sep_g = nodes.new('CompositorNodeSeparateColor')
-            sep_g.location = (800, -350)
-            sep_b = nodes.new('CompositorNodeSeparateColor')
-            sep_b.location = (800, -500)
+            group_out = nodes.new("NodeGroupOutput")
+            group_out.location = (900, 0)
+            viewer = nodes.new('CompositorNodeViewer')
+            viewer.location = (900, -200)
+            viewer_bloom = nodes.new('CompositorNodeViewer')
+            viewer_bloom.location = (900, -400)
 
-            shift_r = nodes.new('CompositorNodeTranslate')
-            shift_r.location = (1000, -200)
-            shift_r.inputs['X'].default_value = 0.002
-            shift_g = nodes.new('CompositorNodeTranslate')
-            shift_g.location = (1000, -350)
-            shift_g.inputs['X'].default_value = -0.001
-            shift_b = nodes.new('CompositorNodeTranslate')
-            shift_b.location = (1000, -500)
-            shift_b.inputs['X'].default_value = 0.0015
-
-            comb_rgba = nodes.new('CompositorNodeCombineColor')
-            comb_rgba.location = (1200, -350)
-
-            composite = nodes.new('CompositorNodeComposite')
-            composite.location = (1400, -350)
-
-            # Main chain
+            # Main chain: RLayers → ColorBalance → HueSat → graded image.
+            # Bloom: graded → Glare → SCREEN-mixed back over graded → output.
             links.new(render_layers.outputs['Image'], color_balance.inputs['Image'])
             links.new(color_balance.outputs['Image'], hue_sat.inputs['Image'])
-            links.new(hue_sat.outputs['Image'], rgb_curves.inputs['Image'])
-            links.new(rgb_curves.outputs['Image'], glare.inputs['Image'])
-            links.new(rgb_curves.outputs['Image'], mix_glare.inputs['Image1'])
-            links.new(glare.outputs['Image'], mix_glare.inputs['Image2'])
+            links.new(hue_sat.outputs['Image'], mix_a)
+            links.new(hue_sat.outputs['Image'], glare.inputs['Image'])
+            links.new(glare.outputs['Image'], mix_b)
+            links.new(mix_out, group_out.inputs['Image'])
+            links.new(mix_out, viewer.inputs['Image'])
+            links.new(glare.outputs['Image'], viewer_bloom.inputs['Image'])
 
-            # Chromatic aberration chain taps the glare-mixed image so both
-            # effects reach Composite (one link per input — the old code
-            # linked mix_glare AND comb_rgba into 'Image', dropping glare)
-            links.new(mix_glare.outputs['Image'], sep_r.inputs['Image'])
-            links.new(mix_glare.outputs['Image'], sep_g.inputs['Image'])
-            links.new(mix_glare.outputs['Image'], sep_b.inputs['Image'])
-            links.new(sep_r.outputs['Red'], shift_r.inputs['Image'])
-            links.new(sep_g.outputs['Green'], shift_g.inputs['Image'])
-            links.new(sep_b.outputs['Blue'], shift_b.inputs['Image'])
-            links.new(shift_r.outputs['Image'], comb_rgba.inputs['Red'])
-            links.new(shift_g.outputs['Image'], comb_rgba.inputs['Green'])
-            links.new(shift_b.outputs['Image'], comb_rgba.inputs['Blue'])
-            links.new(sep_g.outputs['Alpha'], comb_rgba.inputs['Alpha'])
-            links.new(comb_rgba.outputs['Image'], composite.inputs['Image'])
-
-            print("Anime compositor chain built (color grade + bloom + chromatic aberration)")
+            print("Anime compositor chain built (color balance + saturation + bloom)")
         """)
 
     def setup_anime_eevee(self) -> str:
@@ -1159,7 +1168,7 @@ class BlenderSceneBuilder:
 
             # Depth of field: anime uses shallow DOF for cinematic shots
             cam.data.dof.use_dof = {dof_enabled}
-            if dof_enabled:
+            if {dof_enabled}:
                 cam.data.dof.focus_distance = {dof_distance}
                 cam.data.dof.aperture_fstop = 2.8
                 cam.data.dof.aperture_blades = 6
@@ -1188,7 +1197,6 @@ class BlenderSceneBuilder:
                 "base_color": (1.0, 0.85, 0.8, 1),
                 "subsurface": 0.15,
                 "subsurface_radius": (0.1, 0.05, 0.03),
-                "subsurface_color": (1.0, 0.7, 0.6, 1),
                 "roughness": 0.4,
                 "specular_ior_level": 0.45,
             },
@@ -1230,9 +1238,10 @@ class BlenderSceneBuilder:
         if "subsurface" in p:
             lines.extend(
                 (
-                    f"bsdf.inputs['Subsurface'].default_value = {p['subsurface']}",
+                    # 5.3 Principled: 'Subsurface Weight'/'Radius'/'Scale' —
+                    # there is no 'Subsurface' or 'Subsurface Color' input.
+                    f"bsdf.inputs['Subsurface Weight'].default_value = {p['subsurface']}",
                     f"bsdf.inputs['Subsurface Radius'].default_value = {p['subsurface_radius']!r}",
-                    f"bsdf.inputs['Subsurface Color'].default_value = {p['subsurface_color']!r}",
                 )
             )
         if "metallic" in p:
@@ -1240,12 +1249,12 @@ class BlenderSceneBuilder:
         if "coat" in p:
             lines.extend(
                 (
-                    f"bsdf.inputs['Coat'].default_value = {p['coat']}",
+                    f"bsdf.inputs['Coat Weight'].default_value = {p['coat']}",
                     f"bsdf.inputs['Coat Roughness'].default_value = {p['coat_roughness']}",
                 )
             )
         if "transmission" in p:
-            lines.append(f"bsdf.inputs['Transmission'].default_value = {p['transmission']}")
+            lines.append(f"bsdf.inputs['Transmission Weight'].default_value = {p['transmission']}")
 
         props_code = "\n            ".join(lines)
 

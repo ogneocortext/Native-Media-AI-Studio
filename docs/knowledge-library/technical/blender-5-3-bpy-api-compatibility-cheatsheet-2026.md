@@ -50,13 +50,59 @@ Present in 5.3.1 (introspected): `taa_render_samples`, `taa_samples`,
 | `use_ssr` | `use_raytracing = False` — screen-space reflections were replaced by ray-traced reflections in EEVEE Next |
 | assuming one TAA prop name | both `taa_render_samples` and `taa_samples` exist; `hasattr` guard for point-release drift |
 
-### Compositor
+### Compositor — node groups (official 5.0 migration + 5.3.1 introspection)
 
-| Removed in 5.0 | Replacement |
+Per the official migration guide and verified on the installed 5.3.1:
+
+- Compositing is a `CompositorNodeTree` data-block assigned to
+  `scene.compositing_node_group`. `scene.node_tree` is **removed**;
+  `scene.use_nodes` is deprecated (always True, no effect, removed in
+  6.0); `scene.render.use_compositing` survives as the Post Processing
+  toggle.
+- `CompositorNodeComposite` is **removed** — replaced by
+  `NodeGroupOutput` whose first input must be a **Color** socket fed by
+  an `ng.interface` OUTPUT socket. Create the interface socket **before**
+  linking or the render is black (sockets live on the tree interface,
+  not on nodes — blender.stackexchange 342589).
+- `CompositorNodeViewer` is backdrop preview only; it produces no render
+  result.
+- `bpy.ops.node.new_compositing_node_group` does not assign the group
+  when called from a script (blender-projects #154823) — assign
+  `scene.compositing_node_group` manually.
+- `scene.compositing_node_group` itself is deprecated for removal in
+  6.0 — compositor code should stay isolated.
+
+| Removed | Replacement (verified) |
 |---|---|
-| `CompositorNodeSeparateRGBA` | `CompositorNodeSeparateColor` — outputs `Red`/`Green`/`Blue`/`Alpha` |
-| `CompositorNodeCombineRGBA` | `CompositorNodeCombineColor` |
-| `scene.render.use_compositing` | pre-2.8 API, gone; compositor runs when `scene.use_nodes = True` |
+| `CompositorNodeSeparateRGBA`/`CombineRGBA` | `CompositorNodeSeparateColor`/`CombineColor` (`Red`/`Green`/`Blue`/`Alpha`) |
+| `CompositorNodeMixRGB` | `ShaderNodeMix` `data_type='RGBA'` + `blend_type` (`'SCREEN'` etc.); A/B = the `NodeSocketColor` inputs |
+| Glare `glare_type`/`quality`/`mix`/`threshold` props | `glare.type='FOG_GLOW'` + socket inputs `Type`/`Quality`/`Threshold`/`Strength`/`Size` |
+| ColorBalance `correction_method`/`lift`/`gamma`/`gain` props | `inputs[2]` menu `'Lift/Gamma/Gain'`; RGBA values at `inputs[4]`/`[6]`/`[8]` |
+| Lensdist `'Distort'` input | `'Distortion'` (+ `'Dispersion'`) |
+| File Output `file_slots`/`layer_slots`/`base_path` | `directory` + `file_name` inputs, `file_output_items` |
+
+Present in 5.3.1 compositor groups (probed): `RLayers`, `Viewer`,
+`ColorBalance`, `HueSat`, `Glare`, `SeparateColor`, `CombineColor`,
+`Translate`, `BrightContrast`, `Tonemap`, `Lensdist`, `Blur`,
+`Bilateralblur`, `VecBlur`, `SetAlpha`, `AlphaOver`, `Transform`,
+`Rotate`, `Scale`, `Flip`, `Crop`, `Displace`, `MapUV`, `Cryptomatte`,
+`IDMask`, `Pixelate`, `Inpaint`, `Normalize`, `StringToImage`,
+`SwitchView`, `OutputFile`, `MovieClip`, mask nodes, `NodeGroupInput`/
+`NodeGroupOutput`.
+
+### Principled BSDF — weight-suffixed input names (5.3.1 socket list)
+
+| Wrong (KeyError) | Correct |
+|---|---|
+| `Subsurface` | `Subsurface Weight` (+ `Radius`/`Scale`/`IOR`/`Anisotropy`) |
+| `Subsurface Color` | does not exist |
+| `Coat` | `Coat Weight` (+ `Coat Roughness`/`Coat IOR`/`Coat Tint`/`Coat Normal`) |
+| `Transmission` | `Transmission Weight` (+ `Transmission Dispersion Abbe Number`/`Scale`) |
+| `Sheen` | `Sheen Weight` (+ `Sheen Tint`/`Sheen Roughness`) |
+
+`Emission Color`/`Emission Strength`, `Specular IOR Level`,
+`Specular Tint`, `Thin Film IOR`/`Thickness`, `Diffuse Roughness`,
+`Anisotropic`/`Anisotropic Rotation`, `Tangent`, `Weight` verified.
 
 ### Freestyle (introspected prop lists)
 
@@ -109,6 +155,19 @@ Slotted Actions replaced `action.fcurves` — key through layer/slot
 channelbags or NLA; legacy fcurve paths break. glTF animation export
 needs `export_animation_mode='ACTIONS'` plus NLA-stashed actions for
 named clips (`tools/characters/idle_clip.py` is the working example).
+
+### Other 5.x changes (release notes)
+
+- **5.0**: Sky Texture `sun_direction`/`turbidity`/`ground_albedo`
+  inputs removed; Point Density texture node removed.
+- **5.1**: `sculpt.sample_color` → `paint.sample_color`; Brush stroke
+  props folded into `brush.stroke_method` (`use_airbrush`→`'AIRBRUSH'`
+  etc.); `UILayout.template_list(columns=)` deprecated; direct dict-like
+  IDProperty access removed.
+- **5.2 LTS**: Geometry Nodes modifier I/O are real RNA properties —
+  `mod.properties.inputs.<name>.value`, IDProperty socket paths gone;
+  sculpt automasking moved to `mesh_automasking_settings`.
+- **5.3**: colorspace `interop_id`; `OpenEXR`/`opentimelineio` built-in.
 
 ## Headless gotchas (repo-proven)
 
