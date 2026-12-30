@@ -248,7 +248,6 @@ def add_ik_constraints(arm_obj: bpy.types.Object, height: float = 1.7, scale: fl
         ik_constraint = upper_l.constraints.new("IK")
         ik_constraint.target = ik_target_l
         ik_constraint.pole_target = pole_l
-        ik_constraint.pole_target = ""
         ik_constraint.chain_count = 2
         ik_constraint.use_stretch = True
 
@@ -268,7 +267,6 @@ def add_ik_constraints(arm_obj: bpy.types.Object, height: float = 1.7, scale: fl
         ik_constraint_r = upper_r.constraints.new("IK")
         ik_constraint_r.target = ik_target_r
         ik_constraint_r.pole_target = pole_r
-        ik_constraint_r.pole_target = ""
         ik_constraint_r.chain_count = 2
         ik_constraint_r.use_stretch = True
 

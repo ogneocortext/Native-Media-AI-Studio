@@ -167,10 +167,6 @@ def apply_pose(
         if scale is not None:
             bone.scale = scale
 
-    bone.rotation_euler = rotation
-    if scale is not None:
-        bone.scale = scale
-
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
