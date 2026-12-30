@@ -28,6 +28,7 @@ date: 2026-09-30
 ## 🗂️ Library Structure
 
 ### 🎬 Production Pipeline (Workflow & Creative)
+- [[mixing-and-finishing-guide-rap-hip-hop-memphis-phonk-2026|Phonk Mastering Guide]] — Mixing and Finishing Guide: Rap, Hip-Hop, Memphis Phonk
 - [[ai-music-video-production-stills-first-identity-animation-drift-and-the-short-take-recipe-2026|AI Music Video Production: Stills-First Identity, Animation Drift, and the Short-Take Recipe]] — AI Music Video Production: Stills-First Identity, Animation Drift, and the Short-Take Recipe
 - [[beat-synced-transitions-studio-process-2026|Beat Transition Process]] — Beat-Synced Transitions — Studio Process
 - [[cheap-character-animation-lanes-while-musetalk-is-down-2026|Cheap Character Animation Lanes While MuseTalk Is Down]] — Cheap Character Animation Lanes While MuseTalk Is Down
@@ -296,7 +297,7 @@ date: 2026-09-30
 
 || Tag Category | Description | Documents |
 ||--------------|-------------|-----------|
-|| `#production/*` | Production workflow & creative guides | 26 documents |
+|| `#production/*` | Production workflow & creative guides | 27 documents |
 || `#technical/*` | System implementation & code | 77 documents |
 || `#platform/*` | Platform-specific integrations | 18 documents |
 || `#creative/*` | Design, effects & visualization | 45 documents |
