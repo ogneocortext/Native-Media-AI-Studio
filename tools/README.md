@@ -49,7 +49,7 @@ importable as `tools.<subdir>.<module>`.
 **Domain subdirectories** (each importable as `tools.<name>`):
 - **`tools/audio/`** — beat-grid analysis for animation sync: `analyze_and_sync.py`, `audio_export.py`, `audio_fingerprinting.py`, `audio_agent_profile.py`, `audio_analysis_agent.py`, `audio_analysis_demo.py`, `beat_grid_ab.py`, `musetalk_run.py`, `normalize_audio_filenames.py`, `rename-analysis-cache.py`, `repair-audio-db.py`, `structure_analysis.py`, `export_spectral_timeline.py`
 - **`tools/audio-analysis/`** — reference-track analysis (BPM/key/LUFS/spectral for music prompts): `analyze.py`, `compare_stems.py`, `rerender.py`, `vocal_profile.py`
-- **`tools/comfyui/`** — ComfyUI / Blender media tooling: `comfyui-queue-report.py`, `blender_mcp_addon.py`, `blender_mv_client.py`, `update-comfyui-doc.py`
+- **`tools/comfyui/`** — ComfyUI / Blender media tooling: `comfyui-queue-report.py`, `update-comfyui-doc.py`
 - **`tools/util/`** — standalone Python utility scripts: `clean-caches.py`, `fix-hunyuan3d-dinov2-keys.py`, `fix-subprocess-encoding.py`, `list_tools.py`, `maintenance_daily.py`, `presence-seat.py`, `preview-tri-budget.py`, `probe-ollama.py`, `sync-skill-mirrors.py`, `sync-user-skills.py`, `task-ledger-summary.py`, `test-all-ollama-models.py`, `test_watch.py`, `verify-nesting-gate.py`
 - **`tools/reports/`** — report scripts: `agent-contribution-report.py`, `report-db-size.py`, `report-large-git-objects.py`, `report-missing-audio.py`, `report-nesting.py`, `report-path-orphans.py`, `report-self-metrics.py`
 - **`tools/validation/`** — gate check scripts: `check-*.py`, `validate-knowledge-tags.py`

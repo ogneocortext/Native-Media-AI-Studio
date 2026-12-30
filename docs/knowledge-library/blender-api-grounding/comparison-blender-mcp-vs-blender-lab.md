@@ -8,6 +8,14 @@ type: comparison
 
 # Blender MCP Bridge vs Blender Lab MCP Server
 
+> [!warning] SUPERSEDED 2026-12-29
+>
+> The decision below was reversed: the in-repo fork bridge and addon were
+> deleted, and upstream `mcp-for-blender` (wrapped by
+> `blender-vision-filter-mcp.mjs`) is now the only stack. Kept as a
+> historical record of the trade-off analysis — see [[blender-mcp]] for
+> the current state.
+
 > Owner question, 2026-12-08: Should this project migrate from the
 > community Blender MCP bridge (the ahujasid fork this project carries) to Blender Lab's
 > official Blender MCP server? Comparison based on measured behavior and
@@ -15,7 +23,7 @@ type: comparison
 
 ## Summary
 
-**Decision: KEEP the in-repo `tools/mcp/blender-mcp-bridge.mjs`** for this
+**Decision (superseded): KEEP the in-repo `blender-mcp-bridge.mjs`** for this
 project's current needs. Blender Lab's official MCP server is a viable
 alternative for advanced workflows but introduces complexity not justified
 by current requirements.
@@ -38,7 +46,7 @@ by current requirements.
 
 ### Connection Mechanism
 
-**In-repo bridge**: A stdio MCP bridge (`tools/mcp/blender-mcp-bridge.mjs`)
+**In-repo bridge**: A stdio MCP bridge (`blender-mcp-bridge.mjs`, deleted)
 connecting over a raw TCP socket to the repo-fork addon running inside
 Blender (default localhost:9876, JSON over TCP). Blender must be running
 with the addon enabled and its server started; the bridge translates MCP
@@ -79,7 +87,7 @@ less testing with this project's specific Blender 5.2 setup.
 
 ## Recommendation
 
-**Keep `tools/mcp/blender-mcp-bridge.mjs`** for this project because:
+**Keep `blender-mcp-bridge.mjs`** (since deleted) for this project because:
 
 1. **Already integrated**: The bridge is wired into MCP client configs
    (Kilo, Cline, OpenCode) and works with the existing service lifecycle

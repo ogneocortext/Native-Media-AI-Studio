@@ -37,28 +37,45 @@ type: entity
 
 | Setting          | Value         |
 | ---------------- | ------------- |
-| Blender Version  | 5.3.0        |
-| Addon Version    | 1.5 (repo fork `tools/comfyui/blender_mcp_addon.py`) |
-| Protocol Version | 4 (fork) / 15 (upstream GUI addon) |
-| Transport        | WebSocket (9876) / raw TCP via `tools/mcp/blender-mcp-bridge.mjs` |
-| MCP Server       | `blender-mcp` (fork) / `mcp-for-blender` (upstream PyPI) |
+| Blender Version  | 5.3.1        |
+| Addon Version    | upstream `[2, 12]` (mcp-for-blender) |
+| Protocol Version | 23 (addon↔server); MCP server reports 1.30.0 |
+| Transport        | TCP socket (9876) behind stdio MCP |
+| MCP Server       | `mcp-for-blender@2.7.0` via `tools/mcp/blender-vision-filter-mcp.mjs` (vision filter — see below) |
 
-> [!note] Two different "Blender MCP" stacks share port 9876 — never run both.
-> The **repo fork** (`tools/comfyui/blender_mcp_addon.py` + `blender-mcp-bridge.mjs`,
-> addon v1.5, protocol 4) is what `BlenderAdapter`/`BlenderService` and all
-> `blender_*` tool examples on this page use. The **upstream**
-> `mcp-for-blender` PyPI package (formerly `blender-mcp`, renamed at 2.0;
-> `uvx blender-mcp` still resolves) is pinned in `opencode.json` and runs a
-> different, newer tool surface — see below.
+> [!note] Single stack since 2026-12-29. The **repo fork**
+> (`blender_mcp_addon.py` + `blender-mcp-bridge.mjs`,
+> addon v1.5, protocol 4) is **retired and deleted** (2026-12-29): its
+> addon was removed from Blender 5.1/5.2/5.3 and the repo sources were
+> removed the same day. Only the upstream `mcp-for-blender` addon remains
+> (Blender 5.3.1). Sections below that use `blender_*`
+> tool names (`blender_execute_blender_code`, `blender_get_scene_info`,
+> Sketchfab helpers, …) document the **retired fork surface** — the
+> upstream equivalents are `execute_blender_code`, `get_scene_info`,
+> `search_assets`/`import_asset`, `generate_3d`, `rig_model`. The bpy
+> code snippets themselves are engine-agnostic and still valid.
+
+> [!warning] Vision filter is enforced server-side. Both `opencode.json`
+> and `.kilo/kilo.jsonc` launch Blender MCP through
+> `tools/mcp/blender-vision-filter-mcp.mjs`, which strips image-returning
+> tools (`look`, `get_viewport_screenshot`) from `tools/list` and scrubs
+> any `image`/`image_url` content block from every response. **Never**
+> try to view renders inline — VL agents on the Kilo route trip the
+> host's content-safety screening and the session stalls. Visual QA is
+> file → `node tools/vision/analyze.mjs <file> --mode music-video` →
+> text. See [[nemotron-3-5-super-vl-prompting-2026]] failure mode 5.
 
 ---
 
 ## Upstream `mcp-for-blender` 2.4+ — Tool Consolidation & New Pipelines
 
-> [!info] Verified 2026-12-14 against PyPI (`mcp-for-blender` 2.4.0–2.5.3)
-> and mcp-for-blender.com docs. The `nma-studio-cuda` env and the
-> `opencode.json` pin are both on **2.5.0** (2.5.3 released same-day, held
-> back per the 7-day dependency rule); PyPI latest is 2.5.3.
+> [!info] Verified 2026-12-29 against the live server: Blender 5.3.1,
+> addon `[2, 12]`, protocol 23, `tools/list` = 13 tools through the vision
+> filter. Package pin is **mcp-for-blender@2.7.0** in both
+> `opencode.json` and `.kilo/kilo.jsonc` (serverInfo reports 1.30.0).
+> Earlier notes below were verified 2026-12-14 against PyPI
+> (`mcp-for-blender` 2.4.0–2.5.3) when the pin was 2.5.0; the 2.4/2.5
+> consolidation history still applies.
 
 ### Version landmarks
 
@@ -67,7 +84,7 @@ type: entity
 | 2.0.0   | Package renamed `blender-mcp` → `mcp-for-blender` (old name still works); safe mode `BLENDER_MCP_SAFE_MODE=1`; `export_scene` (GLB/FBX); `describe_node_type`/`bpy_api_lookup`; `--host`/`--port` flags; Docker image |
 | 2.1.x   | One-command install (`uvx mcp-for-blender setup`); addon self-update check on startup + sidebar update |
 | **2.4.0** | **Tool surface consolidated to ~12 tools** — AI now writes Blender Python itself for modelling, layout, materials, animation, rigging and retopology; MCP keeps only what Python can't do. `generate_image`/`generate_video` added (Nano Banana + MiniMax H3 Max blockout-to-video). License changed MIT → GPL-3.0-or-later (≤2.3.4 stays MIT) |
-| 2.5.x   | Latest is 2.5.3 (PyPI, released 2026-12-14); pinned/installed here is 2.5.0 |
+| 2.5.x   | 2.5.3 was latest on 2026-12-14; pin has since moved to **2.7.0** (verified live 2026-12-29) |
 
 ### 2.4.0 tool consolidation (breaking for prompts/scripts by name)
 
@@ -92,7 +109,9 @@ Current best practice for character work via Blender MCP, validated across multi
 1. **Generate the base mesh first** with `generate_3d` (Tripo/Hunyuan3D/Hyper3D Rodin/Meshy) or import via `search_assets`/`import_asset` (Sketchfab/Poly Haven). **Do not model from primitives** — that's the slowest, least reliable path.
 2. **Load a guide** with `get_guide` before rigging, retopology, animation, level design, scene building, or materials work.
 3. **Build/refine with `execute_blender_code`** — the AI writes `bpy` Python in small steps.
-4. **Check each meaningful change with `look`** — viewport, camera, angles (auto-framed multi-view sheet), or frames (animation strip).
+4. **Check each meaningful change visually** — upstream's `look` tool is
+   stripped by the vision filter, so render to a file under `output/qa/`
+   and run `node tools/vision/analyze.mjs <file> --mode music-video`.
 5. **Rig with `rig_model`** — for complex/stylized characters, pair with the **afk-rig** sidecar MCP server (Dec-2026): it uploads a GLB, returns a rigged GLB with skin weights + animations in ~1 minute, then Blender MCP places it in the scene and plays a clip.
 6. **Retopologize generated meshes** — raw AI meshes can be 700k+ tris; decimate/remesh to ≤20k tris for stylized characters.
 
@@ -105,7 +124,7 @@ Before any Blender work, design a **character reference sheet**: one image with 
 - **`generate_image`**: images via Google's **Nano Banana** (concept art, references for `generate_3d`, or the shot through the scene camera finished into a realistic still keeping layout). Saved as PNG.
 - **`generate_video`**: renders the scene camera's animation as a quick flat-shaded layout video (≤15 s of scene frame range) and has **MiniMax H3 Max** turn it into a realistic MP4, keeping camera/motion/timing/placement. Up to 8 reference images (style frame + key frames).
 - **Auth**: Premium (no key; images on every plan, videos need Pro/Studio/Max) **or** your own `fal.ai` key (`BLENDERMCP_FAL_API_KEY` env or addon prefs). Enable under **3D Blockout to Video** in the N-panel sidebar; requires addon + server ≥ 2.4.0.
-- **Workflow**: block out shot → `look` review → approve style frame → approve 2–4 key frames → pick resolution → `generate_video` (job handle, several minutes; repeat call resumes the same job).
+- **Workflow**: block out shot → visual review via rendered file + `tools/vision/analyze.mjs` (`look` is filtered out) → approve style frame → approve 2–4 key frames → pick resolution → `generate_video` (job handle, several minutes; repeat call resumes the same job).
 - **Files**: saved to a `generated/` folder next to the `.blend` (temp dir until the .blend is saved); nothing is added to the scene.
 - **Costs** (2026-12): Premium — image 15 credits; video 480p/768p/1080p = 135/180/290 credits. Own fal.ai key — image at fal price (Nano Banana Pro default or Nano Banana 2); video ≈ $0.75–1.25 / $0.90–1.70 / $1.30–2.90 ($0.50/request + $0.05/s, billed 5–15 s). Failed generations are free.
 - **Params**: `generate_image(prompt, images[≤6], frame, aspect_ratio, name, job)` — `images` may include `"camera"` for the scene-camera shot. `generate_video(prompt, references[≤8], frame_start, frame_end, resolution, name, job)` — resolution `480p|768p|1080p`.
@@ -154,7 +173,7 @@ Before any Blender work, design a **character reference sheet**: one image with 
 > # Returns: location, rotation, scale, dimensions
 > ```
 
-> [!example] Viewport Screenshot
+> [!example] Viewport Screenshot (retired fork tool — upstream `look` is vision-filtered; use file render + `tools/vision/analyze.mjs`)
 >
 > ```python
 > blender_get_viewport_screenshot()
@@ -175,14 +194,21 @@ Before any Blender work, design a **character reference sheet**: one image with 
 
 ### Sketchfab Models (1M+ free CC library, replaces banger.show cloud import)
 
+> [!warning] Retired-fork documentation
+>
+> The `blender_*_sketchfab_*` tools and `blender_mcp_addon.py` line citations below
+> belonged to the repo-local protocol-4 fork, deleted 2026-12-29. Upstream
+> `mcp-for-blender` exposes Sketchfab through `search_assets` / `import_asset`
+> instead — the setup notes (free account, `BLENDERMCP_SKETCHFAB_API_KEY`) still apply.
+
 > [!info] Setup — free, no paid plan
 >
 > 1. Free account at `sketchfab.com` (Epic Games login works) → `Settings → Password → API Token`
-> 2. Persistent key (priority `Prefs → Scene → env` `tools/comfyui/blender_mcp_addon.py:338`):
+> 2. Persistent key (priority `Prefs → Scene → env` `blender_mcp_addon.py:338`):
 >    - **Env (recommended):** `setx BLENDERMCP_SKETCHFAB_API_KEY "<token>"` + repo `.env:1` `BLENDERMCP_SKETCHFAB_API_KEY=...` (`.gitignore:76` ignores `.env`)
->    - **Blender UI:** `N-panel → BlenderMCP → Use assets from Sketchfab` + paste in `Addon Preferences → sketchfab_api_key` `tools/comfyui/blender_mcp_addon.py:3184` and `Scene.blendermcp_sketchfab_api_key` `tools/comfyui/blender_mcp_addon.py:3508`, then `bpy.ops.wm.save_userpref()`
-> 3. Verify: `blender_get_sketchfab_status()` → `Logged in as: <user>` (`Data API v3` `/v3/me` `tools/comfyui/blender_mcp_addon.py:2302`). Free `basic` account suffices; `Pro` only adds private models/500MB uploads/viewer white-label.
-> 4. Search is public (no key); **Download API** `/v3/models/{uid}/download` `tools/comfyui/blender_mcp_addon.py:2518` requires that free token (`Authorization: Token <key>` → `glTF/GLB/USDZ`, not source `FBX/OBJ`).
+>    - **Blender UI:** `N-panel → BlenderMCP → Use assets from Sketchfab` + paste in `Addon Preferences → sketchfab_api_key` `blender_mcp_addon.py:3184` and `Scene.blendermcp_sketchfab_api_key` `blender_mcp_addon.py:3508`, then `bpy.ops.wm.save_userpref()`
+> 3. Verify: `blender_get_sketchfab_status()` → `Logged in as: <user>` (`Data API v3` `/v3/me` `blender_mcp_addon.py:2302`). Free `basic` account suffices; `Pro` only adds private models/500MB uploads/viewer white-label.
+> 4. Search is public (no key); **Download API** `/v3/models/{uid}/download` `blender_mcp_addon.py:2518` requires that free token (`Authorization: Token <key>` → `glTF/GLB/USDZ`, not source `FBX/OBJ`).
 
 > [!note] 3D Model Download (offline after download — no 10/day limit vs banger.show)
 >
@@ -759,4 +785,4 @@ graph TD
 
 ---
 
-_Last updated: 2026-12-14 (added upstream mcp-for-blender 2.4/2.5 notes)_
+_Last updated: 2026-12-29 (single-stack cleanup: fork retired, Blender 5.3.1 / addon [2,12] / protocol 23, mcp-for-blender@2.7.0 pin, vision-filter wrapper documented; earlier 2026-12-14 added upstream mcp-for-blender 2.4/2.5 notes)_

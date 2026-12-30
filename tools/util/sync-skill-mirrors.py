@@ -31,7 +31,7 @@ import shutil
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 CANON = ROOT / ".claude" / "skills"
 MIRRORS = [ROOT / ".kilo" / "skills", ROOT / ".devin" / "skills", ROOT / ".agents" / "skills"]
 FRONTEND = [

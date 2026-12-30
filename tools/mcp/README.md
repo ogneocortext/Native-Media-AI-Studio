@@ -9,7 +9,7 @@ This directory contains the project's local MCP server implementations.
 | Unity MCP | `unity-mcp-bridge.mjs` | stdio (Node.js) | Wraps Unity Pipeline REST API for Kilo Code integration |
 | Vision MCP | `vision-mcp.mjs` | stdio (Node.js) | Ollama VLM vision analysis (gemma4:e2b-it-qat / qwen3.5:4b) |
 | Ollama Tools MCP | `ollama-tools-mcp.mjs` | stdio (Node.js) | Ollama tool-use integration |
-| Blender MCP bridge | `blender-mcp-bridge.mjs` | stdio (Node.js) | Connects the Blender MCP addon to the local bridge |
+| Blender vision filter | `blender-vision-filter-mcp.mjs` | stdio (Node.js) | Wraps `uvx mcp-for-blender` — strips image-returning tools and scrubs image content blocks (no-inline-images rule for VL agents) |
 | HyperFrames MCP | `hyperframes-mcp.mjs` | stdio (Node.js) | HyperFrames composition and rendering |
 
 ## Configuration

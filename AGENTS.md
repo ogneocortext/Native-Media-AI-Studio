@@ -323,6 +323,13 @@ at the timeout. The global config's timeout for this server was raised 15 s ->
 
 Never send generic prompts like "describe this image"; use mode-specific prompts for actionable output.
 
+**No inline images, ever.** Do not call tools that return image data
+(`get_viewport_screenshot`, viewport captures, MCP image payloads) and do
+not attach or `read` render/screenshot files into the conversation — VL
+models on the Kilo route (Nemotron 3.5 Super VL) trip the host's
+content-safety screening on inline image payloads and the session stalls.
+Every visual check is file → `tools/vision/analyze.mjs` → text feedback.
+
 ## Backend Layering: `services`/`adapters` Must Never Import `api`
 
 The dependency direction is **api -> services -> adapters**, and only downward.

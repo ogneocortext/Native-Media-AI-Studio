@@ -19,7 +19,7 @@ What this machine ran on 2026-10-28, kept as history. These rows are not require
 | Python | See `.python-env` and `docs/setup/python-environments.md` | Interpreter choice per task and the env paths live there, not here |
 | Ollama | 0.40.18 | Latest stable (released Nov 24, 2026) - engine-level bumps only (llama.cpp b12651, MLX/Inkling); no API surface change |
 | ComfyUI | 0.43.0 | Latest stable (released Oct 27, 2026) |
-| Blender | 5.2.3 LTS | Current LTS, supported until July 2028 |
+| Blender | 5.3.1 | Installed at `C:\Program Files\Blender Foundation\Blender 5.3\`; MCP addon `[2, 12]` / protocol 23. Addon files do not carry across minor upgrades — reinstall per-version |
 | Unity | 6000.6.7f1 (Unity 6) | Unity 6.3 LTS, supported until December 2027 |
 | PyTorch | 2.14 or earlier (pinned in `requirements-torch.txt`) | **CRITICAL FOR PASCAL GPUs:** Stay on 2.14 or earlier. PyTorch 2.15 drops CUDA 12.6 binaries, ending prebuilt support for Pascal (GTX 1070 Ti). 2.15+ requires compile-from-source or Turing+ GPU. |
 
@@ -52,7 +52,7 @@ What this machine ran on 2026-10-28, kept as history. These rows are not require
 
 | Package | Constraint | Notes |
 |---------|-----------|-------|
-| `bpy` / `mathutils` | Ships **only** inside Blender | Backend `gen3d/*.py` and `tools/comfyui/blender_mcp_addon.py` must run via `blender --python <script>`, not the studio venv |
+| `bpy` / `mathutils` | Ships **only** inside Blender | Backend `gen3d/*.py` and any `blender --python` scripts must run via `blender --python <script>`, not the studio venv |
 | `faster-whisper` | pip-installable, CUDA optional | **Installed** in `nma-studio-cuda` (1.2.1). On Windows, CTranslate2 also needs the `nvidia-cublas-cu12` / `nvidia-cudnn-cu12` pip packages; `transcription.py` registers their DLL dirs automatically. GPU compute type is capability-aware: sm_70+ → float16, Pascal (sm_61) → float32, no CUDA → CPU int8. Default model `large-v3-turbo` (override: `WHISPER_MODEL_SIZE`). |
 | `torch` | Pinned in `requirements-torch.txt` (cu126) | **Not** in the default `requirements.txt`. GPU/VRAM paths silently degrade without it. **CRITICAL FOR PASCAL GPUs (GTX 1070 Ti):** Stay on PyTorch 2.14 or earlier. PyTorch 2.15 drops CUDA 12.6 binaries, ending prebuilt support for Pascal (sm_60). From 2.15+, Pascal requires compile-from-source against CUDA 12.x. |
 | `torchvision` / `torchaudio` | Pinned in `requirements-torch.txt` | **Not directly imported** in backend code. Present for torch ecosystem compatibility; can be removed if install size is a concern. |

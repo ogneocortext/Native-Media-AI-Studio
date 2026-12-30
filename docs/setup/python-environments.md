@@ -29,7 +29,6 @@
   - `tools/import/convert_blend_to_glb.py`
   - `tools/blender/builder.py`
   - `tools/blender/lyrics_sync.py`
-  - `tools/comfyui/blender_mv_client.py`
   - `tools/design-feedback/design_feedback.py`
   - `scripts/utility/convert_lyrics_csv.py`
   - Various test/debug scripts

@@ -89,6 +89,16 @@ to the failure modes:
    it did not check data quality when the task was analysis.
    Carry the audit list in the prompt: name what to verify and
    what anomalies to flag, every time.
+5. **Reaches for inline screenshots.** On render/visual-QA tasks it
+   calls image-returning MCP tools (`get_viewport_screenshot`) or
+   attaches frame files directly — the Kilo content-safety
+   screening rejects the payload and the run stalls (observed
+   2026-12-29 on Blender renders). Countermeasure is harness-side,
+   not prompt-side: the repo skills now forbid inline image tools
+   outright and route every visual check through
+   `tools/vision/analyze.mjs` (local Ollama → text). If a session
+   still stalls on a screenshot, the fix is removing the tool from
+   the agent's reachable surface, not re-prompting.
 
 ## Structure that matches its training
 

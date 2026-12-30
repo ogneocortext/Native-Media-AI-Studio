@@ -76,7 +76,7 @@ These are stdio MCP servers that translate MCP tool calls into the native API of
 | Bridge | External system | Protocol | Port |
 |--------|----------------|----------|------|
 | `unity-mcp-bridge.mjs` | Unity Pipeline | HTTP POST `/api/exec` | `:7800` |
-| `blender-mcp-bridge.mjs` | Blender | socket | `:9876` |
+| `blender-vision-filter-mcp.mjs` | `uvx mcp-for-blender` → Blender addon | stdio proxy → TCP socket | `:9876` |
 | `ollama-tools-mcp.mjs` | Ollama | HTTP | `:11434` |
 | `comfyui-workflows/` | ComfyUI | HTTP | `:8188` |
 | `vision-mcp.mjs` | local vision (Ollama) | HTTP | `:11434` |

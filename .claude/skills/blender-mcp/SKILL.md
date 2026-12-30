@@ -1,34 +1,36 @@
 ---
 name: blender-mcp
 description: >-
-  Drive Blender 5.2 — interactively through the blender-mcp MCP server
-  (GUI Blender, socket port 9876, upstream protocol 15 / repo fork
-  protocol 4) or headless via `blender --background --python`. Use for
-  scene creation, modeling, rendering, rigging/export pipelines, and
-  music-video asset production — not for ComfyUI or Unity work.
+  Drive Blender 5.3 — interactively through the blender MCP server
+  (GUI Blender, socket port 9876, addon protocol 23, upstream
+  mcp-for-blender) or headless via `blender --background --python`.
+  Use for scene creation, modeling, rendering, rigging/export pipelines,
+  and music-video asset production — not for ComfyUI or Unity work.
 ---
 
 # Blender MCP Integration
 
 ## Overview
 
-Blender MCP connects a **live GUI Blender 5.2** session to the agent via a
-socket bridge on port 9876. Use it for interactive authoring, viewport
-screenshots, scene inspection, and iterative QA. For reproducible,
-unattended, or CI work use **headless Blender** instead — see below.
+Blender MCP connects a **live GUI Blender 5.3** session to the agent via a
+socket bridge on port 9876. Use it for interactive authoring, scene
+inspection, and iterative QA. For reproducible, unattended, or CI work
+use **headless Blender** instead — see below.
 
-> [!warning] Two MCP stacks share port 9876 and are NOT interchangeable:
-> the repo-local `tools/mcp/blender-mcp-bridge.mjs` + `tools/blender_mcp_addon.py`
-> fork (protocol 4) and the upstream `mcp-for-blender`/`blender-mcp` stack
-> (protocol 15, addon 1.8, configured via `opencode.json`). Only one can
-> listen at a time — check `get_addon_status`/scene info before assuming
-> which tools exist. The repo-local addon refuses `bpy.app.background`;
-> MCP always requires GUI Blender.
+> [!note] Single stack since 2026-12-29. The repo-local protocol-4 fork
+> (`tools/comfyui/blender_mcp_addon.py` + `tools/mcp/blender-mcp-bridge.mjs`,
+> addon v1.5) is **fully removed** — its addon was uninstalled from every
+> Blender and the repo sources were deleted the same day. Only the
+> upstream `mcp-for-blender` addon (`[2, 12]`, protocol 23) remains, in
+> Blender 5.3.1. Do not write new code against the `blender_*` fork tool
+> names — upstream names are `execute_blender_code`, `get_scene_info`,
+> `search_assets`, `import_asset`, etc.
 
 ## Architecture
 
 ```
-AI Agent → MCP bridge (uvx/npx) → Blender socket (port 9876) → Blender 5.2 Editor (GUI)
+AI Agent → blender-vision-filter-mcp.mjs (stdio proxy) → uvx mcp-for-blender@2.7.0
+         → Blender socket (port 9876) → Blender 5.3.1 Editor (GUI)
 AI Agent → blender --background --python <script>  → headless, no MCP
 ```
 
@@ -36,7 +38,7 @@ AI Agent → blender --background --python <script>  → headless, no MCP
 
 | Need | Use |
 |---|---|
-| Interactive scene authoring, viewport screenshots, visual iteration | MCP (`get_scene_info`, `get_viewport_screenshot`, `execute_code`) |
+| Interactive scene authoring, scene inspection, iterative QA | MCP (`get_scene_info`, `execute_blender_code`) — visual checks via rendered files + `tools/vision/analyze.mjs`, never `get_viewport_screenshot` |
 | Rigging/skin/export/clip pipelines, batch conversion, CI, unattended renders | `blender --background --python tools/...py` — committed bpy scripts are the source of truth |
 
 Headless pattern already in repo: `tools/blender/builder.py`,
@@ -48,18 +50,18 @@ Blender 5.x pitfalls (full detail:
 `docs/knowledge-library/technical/blender-headless-vs-mcp-character-pipeline-operations-guide-2026.md`):
 
 - **Slotted Actions** replaced `action.fcurves` — code assuming the old API
-  breaks (the repo addon has a live `_snapshot_animation` bug here).
+  breaks.
 - glTF animation export needs `export_animation_mode='ACTIONS'` +
   NLA-stashed actions for named clips.
 - Compositor property names changed; look nodes up by type, not name.
 
 ## Prerequisites
 
-1. **Blender 5.2** installed at `C:\Program Files\Blender Foundation\Blender 5.2\blender.exe`
-2. **Blender MCP Addon** — upstream `mcp-for-blender` reports protocol 15 /
-   addon `[1, 8]` on Blender 5.2.3 LTS; the repo-local fork is protocol 4 /
-   addon 1.5 (`tools/blender_mcp_addon.py`). Install via `uvx blender-mcp install-addon`
-   or Edit → Preferences → Add-ons.
+1. **Blender 5.3.1** installed at `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`
+2. **Blender MCP Addon** — upstream `mcp-for-blender`, addon `[2, 12]`,
+   protocol 23. Install/refresh via `uvx mcp-for-blender@2.7.0 install-addon`
+   or Edit → Preferences → Add-ons. Addon files do **not** carry across
+   Blender minor upgrades — reinstall per-version.
 3. **Start MCP Server** in Blender: 3D Viewport sidebar → BlenderMCP tab → "Start MCP Server"
 
 ## Connection Verification
@@ -68,27 +70,42 @@ Blender 5.x pitfalls (full detail:
 # Which stack answered? Protocol version tells you.
 # Via MCP tools: get_addon_status / get_scene_info
 # Headless smoke test:
-& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --python-expr "import bpy; print(bpy.app.version_string)"
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --python-expr "import bpy; print(bpy.app.version_string)"
 ```
 
-## Available Tools (upstream protocol 15)
+## Available Tools (upstream, post-filter)
 
-The active upstream stack exposes a smaller, code-first surface — prefer
-`execute_code` (arbitrary `bpy` in the live scene) over per-object helpers:
+Measured `tools/list` on 2026-12-29 (mcp-for-blender 1.30.0 / package
+pin 2.7.0, Blender 5.3.1) — 13 tools:
 
-| Category | Tools |
-|----------|-------|
-| **Inspection** | `get_addon_status`, `get_scene_info`, `get_object_info`, `get_viewport_screenshot`, `get_polyhaven_categories`, `search_polyhaven_assets`, `download_polyhaven_asset` |
-| **Authoring** | `execute_code` (run `bpy` Python in Blender — the workhorse), `describe_node_type`, `bpy_api_lookup` (verify API before guessing) |
-| **Viewport** | `get_viewport_screenshot` returns inline image data; for vision-model QA, render to a file under `output/qa/` and analyze with `tools/vision/analyze.mjs` instead |
+| Tool | Purpose |
+|------|---------|
+| `get_addon_status` | Addon / protocol status |
+| `get_scene_info` | Scene metadata |
+| `execute_blender_code` | Run `bpy` Python in the live scene — the workhorse |
+| `search_assets` / `import_asset` | Poly Haven / Sketchfab / Poly Pizza asset search + import |
+| `generate_3d` | Text/image-to-3D (Tripo / Hunyuan3D / Hyper3D Rodin / Meshy) |
+| `rig_model` | Rig a mesh with skeleton + skin weights |
+| `generate_image` / `generate_video` | Nano Banana concept art / MiniMax H3 Max blockout-to-video |
+| `generate_gaussian_world` / `render_cloud` | Gaussian-splat worlds / cloud renders |
+| `disable_telemetry` / `record_trajectory_feedback` | Telemetry controls |
 
-The repo-local protocol-4 fork exposes a different, larger tool list — do
-not assume tool names carry over between stacks; call `get_scene_info` /
-`get_addon_status` first to learn which protocol answered.
+> [!danger] NEVER call `get_viewport_screenshot` (or any tool that returns
+> inline image data) and never attach/read render images directly. Inline
+> image payloads trip Kilo's content-safety screening for VL models
+> (Nemotron 3.5 Super VL) and interrupt the session. ALL visual QA goes
+> through files: render or capture to `output/qa/` (or
+> `packages/frontend/tests/browser/out/` for browser shots), then run
+> `node tools/vision/analyze.mjs <file> --mode music-video` (or the
+> vision-mcp `vision_*` tools) — the local Ollama model returns text,
+> never an image attachment. This is also enforced server-side:
+> `tools/mcp/blender-vision-filter-mcp.mjs` wraps `mcp-for-blender` in both
+> `opencode.json` and `.kilo/kilo.jsonc`, stripping image tools from
+> `tools/list` and scrubbing image content blocks from every response —
+> upstream's `look` viewer never reaches the agent.
 
-> [!warning] `execute_code` runs in the **GUI** Blender only. It cannot
-> substitute for `blender --background --python` batch jobs, and the
-> repo-local addon explicitly refuses background mode.
+> [!warning] `execute_blender_code` runs in the **GUI** Blender only. It
+> cannot substitute for `blender --background --python` batch jobs.
 
 ## Music Video Workflows
 
@@ -141,12 +158,14 @@ The backend service at `packages/backend/app/services/blender/` provides Python 
 | Issue | Cause | Solution |
 |-------|-------|----------|
 | "Cannot connect to Blender" | Blender MCP server not started | 3D Viewport sidebar → BlenderMCP tab → Start MCP Server |
-| "Addon outdated" | Protocol mismatch | `uvx blender-mcp install-addon`, restart Blender |
-| "Blender not found" | Wrong executable path | Set `BLENDER_EXECUTABLE` in `opencode.json` |
+| "Addon outdated" | Protocol mismatch | `uvx mcp-for-blender@2.7.0 install-addon`, restart Blender |
+| "Blender not found" | Wrong executable path | `BLENDER_EXECUTABLE` in `opencode.json` / `.kilo/kilo.jsonc` must point at `Blender 5.3\blender.exe` |
+| Image tool missing from `tools/list` | Vision filter working as intended | Use `execute_blender_code` + `tools/vision/analyze.mjs` on rendered files |
 | "3D model gen failed" | API key missing | Set `RODIN_API_KEY` or `HUNYUAN3D_API_KEY` |
 
 ## See Also
 
 - [Unity MCP Skill](./unity-mcp/SKILL.md) — Unity scene generation
 - `tools/analyze_and_sync.py` — Audio analysis for beat sync
-- `tools/blender_mcp_addon.py` — Blender addon source (v1.5)
+- `tools/mcp/blender-vision-filter-mcp.mjs` — stdio proxy enforcing the no-inline-images rule
+- `docs/knowledge-library/platform/blender-mcp.md` — full platform reference

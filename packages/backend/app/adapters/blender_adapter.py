@@ -6,9 +6,9 @@ that controls Blender via the official Blender MCP addon. All Blender
 interaction goes through this adapter; the rest of the application depends
 only on this abstract interface.
 
-License notice: upstream mcp-for-blender is GPL-3.0-or-later as of v2.4.0
-(the repo-local fork at tools/mcp/blender-mcp-bridge.mjs was MIT).
-If your project cannot adopt GPL, keep using the fork adapter instead.
+License notice: upstream mcp-for-blender is GPL-3.0-or-later as of v2.4.0.
+(The repo-local MIT fork — blender-mcp-bridge.mjs + blender_mcp_addon.py —
+was deleted 2026-12-29 when the fork was retired.)
 
 Dependency direction: api -> services -> adapters (this module only).
 Nothing in this module imports from app.api or app.services.

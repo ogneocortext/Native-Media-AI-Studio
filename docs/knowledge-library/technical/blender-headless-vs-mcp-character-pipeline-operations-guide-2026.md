@@ -15,6 +15,16 @@ type: synthesis
 > `blender -b -P` scripts vs live blender-mcp sessions — and record
 > the Blender 5.x API pitfalls that break naive scripts.
 
+> [!warning] Stale as of 2026-12-29
+>
+> The repo-local protocol-4 fork described below (`blender-mcp-bridge.mjs`
+> + `blender_mcp_addon.py`) was deleted; upstream `mcp-for-blender`
+> behind `blender-vision-filter-mcp.mjs` is now the only MCP stack, on
+> Blender 5.3.1 / addon `[2,12]` / protocol 23 / pin `@2.7.0`. Inline
+> image tools are filtered server-side — viewport screenshots are no
+> longer an MCP capability; visual QA goes file → `tools/vision/analyze.mjs`.
+> Headless guidance and the 5.x API pitfalls remain valid.
+
 ---
 
 ## Overview
@@ -27,27 +37,25 @@ interchangeable**:
    `gen3d_service.py` decimate (180 s timeout), `texture_glb.py`
    T0/T1 texture stage (300 s), `generate_thumbnail.py`,
    `frame_package.py`, `tri_ladder.py`.
-2. **Two different MCP stacks share TCP port 9876** and must not both
-   bind it:
-   - *Repo-local*: `tools/mcp/blender-mcp-bridge.mjs` → raw TCP JSON →
-     `tools/comfyui/blender_mcp_addon.py` (custom fork, protocol 4). Consumed
-     by `BlenderAdapter`/`BlenderService`.
-   - *Upstream*: `mcp-for-blender` in `opencode.json` — pinned
-     `@2.5.0` since 2026-12-14 (was `@2.0.0`; env `nma-studio-cuda` also
-     has 2.5.0, PyPI latest 2.5.3). ≥2.4 consolidated the tool surface:
-     `look`
-     replaces `get_viewport_screenshot`, `generate_3d` /
-     `search_assets`+`import_asset` replace the per-source asset tools,
+2. **MCP stack** — upstream `mcp-for-blender` behind
+   `tools/mcp/blender-vision-filter-mcp.mjs` (was: two stacks sharing
+   TCP port 9876; the repo-local fork was deleted 2026-12-29):
+   - *Upstream*: `mcp-for-blender` pinned `@2.7.0` in agent configs
+     (`blender_adapter.py` spawns unpinned `uvx mcp-for-blender`).
+     ≥2.4 consolidated the tool surface: `look`
+     replaced `get_viewport_screenshot` (now filtered out entirely by
+     the vision wrapper), `generate_3d` /
+     `search_assets`+`import_asset` replaced the per-source asset tools,
      and `describe_node_type`/`bpy_api_lookup`/`export_scene` were
      removed in favor of `execute_blender_code`. 2.4.0 added
      `generate_image`/`generate_video` (blockout→video) and switched the
-     license MIT → GPL-3.0+. Addon protocol is 15 upstream vs this
-     fork's 4. See [[blender-mcp]] for the full 2.4/2.5 notes.
+     license MIT → GPL-3.0+. Addon protocol is 23 upstream (was 15).
+     See [[blender-mcp]] for the full notes.
 
-Both MCP stacks require a **GUI Blender** with the addon server
-started; `blender_mcp_addon.py` explicitly refuses `-b`. MCP adds
-live viewport screenshots (`GPUOffScreen.draw_view3d`) and
-human-edit capture — the QA loop headless cannot do. Headless adds
+The MCP stack requires a **GUI Blender** with the addon server
+started; the addon explicitly refuses `-b`. MCP adds
+human-edit capture and live-scene access — headless cannot
+replicate interactive authoring. Headless adds
 reproducible, timeout-bounded subprocess calls the backend already
 uses.
 
@@ -78,10 +86,9 @@ screenshots for agent QA, and safe long-running MCP ops.
 1. **Slotted Actions (mandatory 5.0):** `action.fcurves`,
    `action.groups`, `action.id_root` **removed**. F-curves live at
    `action.layers[i].strips[i].channelbag(slot).fcurves`.
-   `keyframe_insert` still manages slots. The repo addon's
-   `_snapshot_animation` (`blender_mcp_addon.py:860`) still reads
-   `action.fcurves` — broken on 5.x, fix to channelbag API if world
-   snapshots matter.
+   `keyframe_insert` still manages slots. The deleted fork addon's
+   `_snapshot_animation` (`blender_mcp_addon.py:860`) read
+   `action.fcurves` — broken on 5.x; moot now that the fork is gone.
 2. **Bone hide/select moved** to `pose.bones[i]`, not edit bones.
 3. **Mist pass renamed** (`mist_settings.start/.depth`) — already
    handled in `frame_package.py`.
@@ -164,6 +171,6 @@ spec→bpy-script philosophy.
 
 ## Sources
 
-- Repo: `tools/mcp/blender-mcp-bridge.mjs`, `tools/comfyui/blender_mcp_addon.py`, `packages/backend/app/adapters/blender_adapter.py`, `packages/backend/app/services/gen3d/{decimate_glb,texture_glb,apply_chrome}.py`, `tools/import/convert_blend_to_glb.py`, `tools/blender/{builder,frame_package,tri_ladder}.py`, `packages/backend/app/api/native_open.py`
+- Repo: `tools/mcp/blender-vision-filter-mcp.mjs`, `packages/backend/app/adapters/blender_adapter.py`, `packages/backend/app/services/gen3d/{decimate_glb,texture_glb,apply_chrome}.py`, `tools/import/convert_blend_to_glb.py`, `tools/blender/{builder,frame_package,tri_ladder}.py`, `packages/backend/app/api/native_open.py` (fork bridge/addon deleted 2026-12-29)
 - Blender 5.0/5.1/5.2 release notes (slotted actions, compositor, GN API, `gpu.init()`), Blender glTF exporter 5.0 API listing
-- Upstream `mcp-for-blender` (PyPI; `opencode.json` + `nma-studio-cuda` env on 2.5.0, latest 2.5.3), ahujasid/blender-mcp addon protocol history; 2.4.0 "Blockout to Video" + tool consolidation + GPL relicense per mcp-for-blender.com changelog
+- Upstream `mcp-for-blender` (PyPI; agent configs pinned `@2.7.0`, `blender_adapter.py` unpinned), ahujasid/blender-mcp addon protocol history; 2.4.0 "Blockout to Video" + tool consolidation + GPL relicense per mcp-for-blender.com changelog
