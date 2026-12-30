@@ -154,6 +154,7 @@ date: 2026-09-30
 - [[ai-agent-navigation|🤖 AI Agent Navigation]] — Quick lookup table for agents
 
 ### 🎨 Creative & Visual (Design & Effects)
+- [[artist-study-bbno-flow-and-production-craft-for-prompting-2026|bbno$ Prompt Craft]] — Artist Study: bbno$ Flow and Production Craft for Prompting
 - [[artist-machinery-study-bassnectar-2026|Artist Machinery Study: Bassnectar]] — Artist Machinery Study: Bassnectar
 - [[artist-machinery-study-klaypex-and-complextro-2026|Artist Machinery Study: Klaypex and Complextro]] — Artist Machinery Study: Klaypex and Complextro
 - [[artist-machinery-study-celldweller-2026|Artist Machinery Study: Celldweller]] — Artist Machinery Study: Celldweller
@@ -300,7 +301,7 @@ date: 2026-09-30
 || `#production/*` | Production workflow & creative guides | 27 documents |
 || `#technical/*` | System implementation & code | 77 documents |
 || `#platform/*` | Platform-specific integrations | 18 documents |
-|| `#creative/*` | Design, effects & visualization | 45 documents |
+|| `#creative/*` | Design, effects & visualization | 46 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |
 || `#ai/*` | AI models, training & ML | 35 documents |
 || `#research/*` | Industry trends & analysis | 28 documents |

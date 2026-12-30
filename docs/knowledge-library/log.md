@@ -420,3 +420,5 @@ for AI agents.
 
 - Added `docs/knowledge-library/production/mixing-and-finishing-guide-rap-hip-hop-memphis-phonk-2026.md` → `#production`
 
+- Added `docs/knowledge-library/creative/artist-study-bbno-flow-and-production-craft-for-prompting-2026.md` → `#creative`
+

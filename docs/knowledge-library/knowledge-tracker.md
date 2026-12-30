@@ -168,7 +168,8 @@ maintained by hand; `tools/validation/validate-knowledge-tags.py` enforces this.
 - ✅ `unity-audio-visualization-2026.md`  → `#platform`, `#platform-unity`,
   `#audio`, `#visualization`
 
-### 🎨 Creative & Visual (45/45 completed)
+### 🎨 Creative & Visual (46/46 completed)
+- ✅ `artist-study-bbno-flow-and-production-craft-for-prompting-2026.md`  → `#creative`
 - ✅ `artist-machinery-study-bassnectar-2026.md`  → `#creative`
 - ✅ `artist-machinery-study-klaypex-and-complextro-2026.md`  → `#creative`
 - ✅ `artist-machinery-study-celldweller-2026.md`  → `#creative`
