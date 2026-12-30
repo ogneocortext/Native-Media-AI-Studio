@@ -339,33 +339,17 @@ async def gen3d_generate_character(
     the 3D studio / visualizer.
     """
     from ..services.gen3d.gen3d_service import gen3d_service
-    from ..services.vram_manager import vram_manager
 
-    vram_started = False
+    # VRAM begin/end is owned by gen3d_service.build_character_3d; the
+    # endpoint must not begin/end it a second time.
     try:
-        from ..vram_manager import vram_manager
-
-        vram_result = await vram_manager.begin_3d_generation()
-        vram_started = True
-        logger.info("VRAM pre-3d generation: %s", vram_result)
-
-        result = await gen3d_service.build_character_3d(
+        return await gen3d_service.build_character_3d(
             name=request.name,
             height=request.height,
             gender=request.gender,
             character_type=request.character_type,
             style=request.style,
         )
-        return result
-
     except Exception as e:
         logger.error("Character build failed: %s", e, exc_info=True)
-        from ..vram_manager import vram_manager
-
-        if vram_started:
-            await vram_manager.end_3d_generation()
         return {"success": False, "error": str(e)}
-
-    finally:
-        if vram_started:
-            await vram_manager.end_3d_generation()

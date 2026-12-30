@@ -412,8 +412,36 @@ def build_character(
     return parts
 
 
-if __name__ == "__main__":
-    parts = build_character("TestCharacter", height=1.7)
+def main() -> None:
+    """CLI entry for headless runs (blender --background --python this.py -- ...).
+
+    Parses --name/--height/--output after the "--" separator (the same
+    convention as tools/characters/house_rig.py). --gender,
+    --character-type and --style are accepted for caller compatibility;
+    build_character does not consume them yet. Without an --output the
+    build is a smoke run and nothing is saved.
+    """
+    import sys
+
+    argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+
+    def _arg(flag: str) -> str | None:
+        return argv[argv.index(flag) + 1] if flag in argv else None
+
+    name = _arg("--name") or "TestCharacter"
+    height_raw = _arg("--height")
+    height = float(height_raw) if height_raw else 1.7
+    out_blend = _arg("--output")
+
+    parts = build_character(name, height=height)
     print(f"Built character with {len(parts)} parts:")
-    for name, obj in parts.items():
-        print(f"  {name}: {obj.name} at {obj.location}")
+    for part_name, obj in parts.items():
+        print(f"  {part_name}: {obj.name} at {obj.location}")
+
+    if out_blend:
+        bpy.ops.wm.save_as_mainfile(filepath=out_blend)
+        print(f"Saved {out_blend}")
+
+
+if __name__ == "__main__":
+    main()

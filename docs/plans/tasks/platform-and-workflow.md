@@ -4366,3 +4366,11 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** tools/blender/builder.py, .claude/skills/blender-mcp/references/bpy-53-cheatsheet.md (+3 mirrors), docs/knowledge-library/technical/blender-5-3-bpy-api-compatibility-cheatsheet-2026.md, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** ruff clean; all generated builder scripts compile (incl. both compositor chains); every cheatsheet row traced to 5.3.1 RNA introspection or official release notes/migration guide.
 - **Last session:** Devin, 2026-12-30 — landed in this commit.
+
+### T-PLT-237 — Repair the /api/3d/generate-character build chain (daily-review fix)
+
+- **Status:** done
+- **Goal:** The character endpoint added in 84104b91 could never succeed: the endpoint imported vram_manager from a non-existent module path (`..vram_manager`; the real one is `..services.vram_manager`) and its except block repeated the bad import, and tools/blender-rig/character_builder.py had no CLI parsing and never saved a .blend, so the service's subprocess call always ended at "did not produce output."
+- **Files:** packages/backend/app/api/gen3d.py, packages/backend/app/services/gen3d/gen3d_service.py, tools/blender-rig/character_builder.py, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Acceptance:** endpoint delegates VRAM begin/end to the service (no duplicate begin/end, no except+finally double end in build_character_3d); character_builder gains a main() in the house_rig.py convention (argv after "--", --name/--height/--output, save_as_mainfile when --output is given). Proven in the VM clone: endpoint called with a stubbed service returns its result instead of raising ModuleNotFoundError; main() with a stubbed bpy/build_character receives name/height and saves to the --output path. Scoped check-all passes on the touched files.
+- **Last session:** Maya, 2026-12-30 — landed in this commit; finding from the 2026-12-30 daily commit review of 84104b91.

@@ -435,6 +435,7 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
 
             if vram_started:
                 await vram_manager.end_3d_generation()
+                vram_started = False
             return {"success": False, "error": str(e)}
 
         finally:
