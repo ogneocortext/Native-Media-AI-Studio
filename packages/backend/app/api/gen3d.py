@@ -272,3 +272,100 @@ async def gen3d_generate_image(
                 tmp_path.unlink(missing_ok=True)
             except OSError:
                 pass
+
+
+class CharacterBuildRequest(BaseModel):
+    """Request to build a character using Blender."""
+
+    name: str = "Character"
+    height: float = 1.7
+    gender: str | None = "neutral"
+    character_type: str | None = None
+    style: str | None = None
+
+    @field_validator("gender")
+    @classmethod
+    def validate_gender(cls, v: str | None) -> str | None:
+        if v is not None and v not in ("male", "female", "neutral", "nonbinary"):
+            raise ValueError("gender must be one of: male, female, neutral, nonbinary")
+        return v
+
+    @field_validator("character_type")
+    @classmethod
+    def validate_character_type(cls, v: str | None) -> str | None:
+        if v is not None and v not in (
+            "humanoid",
+            "avatar_bust",
+            "creature",
+            "robot",
+        ):
+            raise ValueError(
+                "character_type must be one of: humanoid, avatar_bust, creature, robot"
+            )
+        return v
+
+    @field_validator("style")
+    @classmethod
+    def validate_style(cls, v: str | None) -> str | None:
+        if v is not None and v not in (
+            "stylized",
+            "realistic",
+            "cartoon",
+            "low_poly",
+            "cyberpunk",
+        ):
+            raise ValueError(
+                "style must be one of: stylized, realistic, cartoon, low_poly, cyberpunk"
+            )
+        return v
+
+    @field_validator("height")
+    @classmethod
+    def validate_height(cls, v: float) -> float:
+        if v <= 0 or v > 3.0:
+            raise ValueError("height must be between 0.1 and 3.0 meters")
+        return v
+
+
+@router.post("/generate-character")
+async def gen3d_generate_character(
+    request: CharacterBuildRequest,
+) -> dict:
+    """Build a 3D character from parameters using Blender.
+
+    Creates a complete 3D character mesh with head, torso, arms, legs using
+    Blender's Python API (no external model download). The result is a
+    .blend file that can be further edited or exported to GLB for use in
+    the 3D studio / visualizer.
+    """
+    from ..services.gen3d.gen3d_service import gen3d_service
+    from ..services.vram_manager import vram_manager
+
+    vram_started = False
+    try:
+        from ..vram_manager import vram_manager
+
+        vram_result = await vram_manager.begin_3d_generation()
+        vram_started = True
+        logger.info("VRAM pre-3d generation: %s", vram_result)
+
+        result = await gen3d_service.build_character_3d(
+            name=request.name,
+            height=request.height,
+            gender=request.gender,
+            character_type=request.character_type,
+            style=request.style,
+        )
+        return result
+
+    except Exception as e:
+        logger.error("Character build failed: %s", e, exc_info=True)
+        from ..vram_manager import vram_manager
+
+        if vram_started:
+            await vram_manager.end_3d_generation()
+        return {"success": False, "error": str(e)}
+
+    finally:
+        if vram_started:
+            await vram_manager.end_3d_generation()

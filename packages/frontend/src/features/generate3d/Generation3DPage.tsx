@@ -15,8 +15,8 @@ import { GeneratedHistoryCard } from "./GeneratedHistoryCard";
 import { RenderingGuideCard } from "./RenderingGuideCard";
 import { PipelineCard } from "./PipelineCard";
 import { ConfigurationSummary } from "./ConfigurationSummary";
-import { getGoGpuSnapshot } from "../../services/api/gpu-3d";
-import type { GPUSnapshot } from "../../services/api/types";
+import { getGoGpuSnapshot, generate3DCharacter } from "../../services/api/gpu-3d";
+import type { GPUSnapshot, CharacterBuildResponse } from "../../services/api/types";
 
 export function Generation3DPage() {
   const navigate = useNavigate();
@@ -27,6 +27,28 @@ export function Generation3DPage() {
   const [vram, setVram] = useState<GPUSnapshot | null>(null);
   const [vramInterval, setVramInterval] = useState<ReturnType<typeof setInterval> | null>(null);
   const [vramPollIntervalMs, setVramPollIntervalMs] = useState(2000);
+
+  // Character building state
+  const [charBuildState, setCharBuildState] = useState<{
+    name: string;
+    height: number;
+    gender: "male" | "female" | "neutral" | "nonbinary";
+    character_type: "humanoid" | "avatar_bust" | "creature" | "robot";
+    style: "stylized" | "realistic" | "cartoon" | "low_poly" | "cyberpunk";
+  }>({
+    name: "",
+    height: 1.7,
+    gender: "neutral",
+    character_type: "humanoid",
+    style: "stylized",
+  });
+  const [charBuildGenerating, setCharBuildGenerating] = useState(false);
+  const [charBuildResult, setCharBuildResult] = useState<{
+    name: string;
+    blend_file: string;
+    manifest?: any;
+  } | null>(null);
+  const [charBuildError, setCharBuildError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!hook.generating) {
@@ -39,7 +61,7 @@ export function Generation3DPage() {
 
     let cancelled = false;
 
-    const poll = async () => {
+    const pollAndSchedule = async () => {
       try {
         const snapshot = await getGoGpuSnapshot();
         if (!cancelled) setVram(snapshot);
@@ -48,8 +70,8 @@ export function Generation3DPage() {
       }
     };
 
-    void poll();
-    const iv = setInterval(() => void poll(), vramPollIntervalMs);
+    pollAndSchedule();
+    const iv = setInterval(() => void pollAndSchedule(), vramPollIntervalMs);
     setVramInterval(iv);
 
     return () => {
@@ -76,6 +98,34 @@ export function Generation3DPage() {
     hook.setError(null);
     hook.setResult(null);
     hook.setGenTiming(null);
+  };
+
+  const handleCharBuild = async () => {
+    setCharBuildGenerating(true);
+    setCharBuildError(null);
+    setCharBuildResult(null);
+    try {
+      const data: CharacterBuildResponse = await generate3DCharacter({
+        name: charBuildState.name,
+        height: charBuildState.height,
+        gender: charBuildState.gender,
+        character_type: charBuildState.character_type,
+        style: charBuildState.style,
+      });
+      if (!data.success) {
+        setCharBuildError(data.error ?? "Character build failed");
+        return;
+      }
+      setCharBuildResult({
+        name: data.name,
+        blend_file: data.blend_file,
+        manifest: data.manifest,
+      });
+    } catch (err: unknown) {
+      setCharBuildError(err instanceof Error ? err.message : "Character build failed");
+    } finally {
+      setCharBuildGenerating(false);
+    }
   };
 
   return (
@@ -236,6 +286,137 @@ export function Generation3DPage() {
                   {hook.error && (
                     <div className="bg-red-900/30 border border-red-700 text-red-300 rounded-lg p-3 text-xs">
                       {hook.error}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Character builder section */}
+              <div className="bg-gray-800 rounded-xl border border-gray-700">
+                <div className="p-5 border-b border-gray-700">
+                  <h2 className="text-sm font-semibold text-gray-200">Build Character (Blender)</h2>
+                  <p className="text-xs text-gray-400 mt-1">
+                    Create a poseable 3D character using Blender. Result is a .blend file
+                    that can be opened in Blender or exported to GLB for the Visualizer.
+                  </p>
+                </div>
+                <div className="p-5 space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <label className="text-xs text-gray-400">Name</label>
+                      <input
+                        type="text"
+                        value={charBuildState.name}
+                        onChange={(e) =>
+                          setCharBuildState((s) => ({ ...s, name: e.target.value }))
+                        }
+                        className="w-full px-2 py-1 bg-gray-800 border border-gray-700 rounded text-xs text-gray-300 focus:border-violet-500 focus:outline-none"
+                        placeholder="Character name"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <label className="text-xs text-gray-400">Height (meters)</label>
+                      <input
+                        type="number"
+                        value={charBuildState.height}
+                        onChange={(e) =>
+                          setCharBuildState((s) => ({ ...s, height: parseFloat(e.target.value) || 1.7 }))
+                        }
+                        min="1"
+                        max="3"
+                        step="0.1"
+                        className="w-full px-2 py-1 bg-gray-800 border border-gray-700 rounded text-xs text-gray-300 focus:border-violet-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <label className="text-xs text-gray-400">Gender</label>
+                      <select
+                        value={charBuildState.gender}
+                        onChange={(e) =>
+                          setCharBuildState((s) => ({ ...s, gender: e.target.value as any }))
+                        }
+                        className="w-full px-2 py-1 bg-gray-800 border border-gray-700 rounded text-xs text-gray-300 focus:border-violet-500 focus:outline-none"
+                      >
+                        <option value="neutral">Neutral</option>
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                        <option value="nonbinary">Nonbinary</option>
+                      </select>
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <label className="text-xs text-gray-400">Character Type</label>
+                      <select
+                        value={charBuildState.character_type}
+                        onChange={(e) =>
+                          setCharBuildState((s) => ({ ...s, character_type: e.target.value as any }))
+                        }
+                        className="w-full px-2 py-1 bg-gray-800 border border-gray-700 rounded text-xs text-gray-300 focus:border-violet-500 focus:outline-none"
+                      >
+                        <option value="humanoid">Humanoid</option>
+                        <option value="avatar_bust">Avatar Bust</option>
+                        <option value="creature">Creature</option>
+                        <option value="robot">Robot</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <label className="text-xs text-gray-400">Style</label>
+                    <select
+                      value={charBuildState.style}
+                      onChange={(e) =>
+                        setCharBuildState((s) => ({ ...s, style: e.target.value as any }))
+                      }
+                      className="w-full px-2 py-1 bg-gray-800 border border-gray-700 rounded text-xs text-gray-300 focus:border-violet-500 focus:outline-none"
+                    >
+                      <option value="stylized">Stylized</option>
+                      <option value="realistic">Realistic</option>
+                      <option value="cartoon">Cartoon</option>
+                      <option value="low_poly">Low Poly</option>
+                      <option value="cyberpunk">Cyberpunk</option>
+                    </select>
+                  </div>
+                  <button
+                    onClick={() => void handleCharBuild()}
+                    disabled={charBuildGenerating}
+                    className="w-full py-2 bg-green-600 hover:bg-green-500 disabled:bg-gray-600 disabled:text-gray-400 text-white rounded-xl font-medium flex items-center justify-center gap-2"
+                  >
+                    {charBuildGenerating ? (
+                      <>
+                        <svg
+                          className="w-4 h-4 animate-spin"
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                        >
+                          <circle className="opacity-25" cx="12" cy="12" r="10" />
+                          <path
+                            className="opacity-75"
+                            fill="currentColor"
+                            d="M4 12a8 8 0 018-8V0A5 5 0 003 9a5 5 0 002 1z"
+                          />
+                        </svg>
+                        Building character...
+                      </>
+                    ) : "Build Character"}
+                  </button>
+                  {charBuildError && (
+                    <div className="bg-red-900/30 border border-red-700 text-red-300 rounded-lg p-3 text-xs">
+                      {charBuildError}
+                    </div>
+                  )}
+                  {charBuildResult && (
+                    <div className="bg-green-900/30 border border-green-700 text-green-300 rounded-lg p-3 text-xs">
+                      <div className="flex items-start gap-3">
+                        <span className="text-green-400">✓</span>
+                        <div>
+                          <p className="font-semibold text-sm">Character built: {charBuildResult.name}</p>
+                          <p className="text-xs text-gray-400 mt-1">
+                            Blend file: {charBuildResult.blend_file}
+                          </p>
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>

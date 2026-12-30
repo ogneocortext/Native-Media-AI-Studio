@@ -27,6 +27,8 @@ import logging
 import operator
 import random
 import shutil
+import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -365,6 +367,186 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
         finally:
             if vram_started:
                 await vram_manager.end_3d_generation()
+
+    async def build_character_3d(
+        self,
+        name: str = "Character",
+        height: float = 1.7,
+        gender: str | None = None,
+        character_type: str | None = None,
+        style: str | None = None,
+    ) -> dict[str, Any]:
+        """Build a 3D character mesh using Blender and the character_builder.py script.
+
+        This runs Blender in headless mode with tools/blender-rig/character_builder.py
+        to generate a poseable character mesh. Returns a dict with success flag,
+        output file path, and manifest.
+
+        Args:
+            name: Character name prefix.
+            height: Character height in Blender units (meters).
+            gender: Gender hint for body proportions.
+            character_type: Character type (humanoid, avatar_bust, creature, robot).
+            style: Visual style (stylized, realistic, cartoon, low_poly, cyberpunk).
+
+        Returns:
+            Dict with name, stems, duration, manifest, warnings.
+        """
+        script_path = Path(__file__).resolve().parent.parent.parent.parent.parent / "tools" / "blender-rig" / "character_builder.py"
+        blender_exe = self._get_blender_exe()
+        if not blender_exe or not Path(blender_exe).exists():
+            return {
+                "success": False,
+                "error": "Blender executable not found. Set blender_exe in config/settings.json.",
+            }
+
+        output_name = self._sanitize_name(name or "character") or "character"
+        output_name = f"{output_name}_{int(time.time()) % 10000}"
+
+        out_blend = self.output_dir / f"{output_name}.blend"
+
+        vram_started = False
+        try:
+            from ..vram_manager import vram_manager
+
+            vram_result = await vram_manager.begin_3d_generation()
+            vram_started = True
+            logger.info("VRAM pre-3d generation: %s", vram_result)
+
+            import asyncio as _aio
+
+            result = await _aio.to_thread(
+                self._run_blender_character_build,
+                blender_exe,
+                script_path,
+                name,
+                height,
+                gender,
+                character_type,
+                style,
+                output_name,
+                out_blend,
+            )
+            return result
+
+        except Exception as e:
+            logger.error("Character build failed: %s", e, exc_info=True)
+            from ..vram_manager import vram_manager
+
+            if vram_started:
+                await vram_manager.end_3d_generation()
+            return {"success": False, "error": str(e)}
+
+        finally:
+            if vram_started:
+                await vram_manager.end_3d_generation()
+
+    def _run_blender_character_build(
+        self,
+        blender_exe: str,
+        script_path: Path,
+        name: str,
+        height: float,
+        gender: str | None,
+        character_type: str | None,
+        style: str | None,
+        output_name: str,
+        out_blend: Path,
+    ) -> dict[str, Any]:
+        """Run Blender in background with character_builder.py to build the character."""
+        cmd = [
+            str(blender_exe),
+            "--background",
+            "--python",
+            str(script_path),
+            "--",
+            "--name",
+            name,
+            "--height",
+            str(height),
+            "--output",
+            str(out_blend),
+        ]
+        if gender:
+            cmd.extend(["--gender", gender])
+        if character_type:
+            cmd.extend(["--character-type", character_type])
+        if style:
+            cmd.extend(["--style", style])
+
+        try:
+            result = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=300,
+            )
+        except FileNotFoundError:
+            return {
+                "success": False,
+                "error": "Blender executable not found or not executable.",
+            }
+        except subprocess.TimeoutExpired:
+            return {
+                "success": False,
+                "error": "Blender character build timed out (5 minutes).",
+            }
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+        if result.returncode != 0:
+            return {
+                "success": False,
+                "error": result.stderr.strip() or "Blender character build failed.",
+            }
+
+        if not out_blend.exists():
+            return {
+                "success": False,
+                "error": f"Blender ran but did not produce output at {out_blend}",
+            }
+
+        manifest = {
+            "name": name,
+            "character_type": character_type,
+            "style": style,
+            "gender": gender,
+            "height": height,
+            "blend_file": str(out_blend),
+            "blend_file_name": out_blend.name,
+        }
+
+        return {
+            "success": True,
+            "name": name,
+            "output_name": output_name,
+            "blend_file": str(out_blend),
+            "manifest": manifest,
+        }
+
+    def _get_blender_exe(self) -> str | None:
+        """Get the Blender executable path from config, or auto-detect."""
+        from ..core.config import config as app_config
+
+        exe = app_config.blender_exe
+        if exe:
+            return exe
+        # Auto-detect common Blender locations on Windows
+        import glob as glob_mod
+
+        if sys.platform == "win32":
+            candidates = [
+                r"C:\Program Files\Blender Foundation\Blender\blender.exe",
+                r"C:\Program Files\Blender Foundation\Blender 4.*\blender.exe",
+                r"C:\Program Files\Blender Foundation\Blender 3.*\blender.exe",
+            ]
+            for pattern in candidates:
+                matches = glob_mod.glob(pattern)
+                if matches:
+                    return matches[0]
+        return None
 
     def _sanitize_name(self, name: str) -> str:
         """Return a filesystem/prefix-safe token (alphanumeric, '-', '_')."""

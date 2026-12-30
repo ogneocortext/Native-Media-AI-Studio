@@ -1131,6 +1131,32 @@ export interface Generate3DResponse {
   job_id?: string;
 }
 
+export interface CharacterBuildRequest {
+  name: string;
+  height: number;
+  gender?: string;
+  character_type?: string;
+  style?: string;
+}
+
+export interface CharacterBuildResponse {
+  success: boolean;
+  name: string;
+  output_name: string;
+  blend_file: string;
+  manifest?: {
+    name: string;
+    character_type?: string;
+    style?: string;
+    gender?: string;
+    height: number;
+    blend_file: string;
+    blend_file_name: string;
+  };
+  error?: string;
+}
+
+
 // ============================================================================
 // Vision Types
 // ============================================================================

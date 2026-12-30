@@ -13,6 +13,8 @@ import type {
   GPUStats,
   Generate3DRequest,
   Generate3DResponse,
+  CharacterBuildRequest,
+  CharacterBuildResponse,
 } from "./types";
 
 const BASE = "/api/health/gpu";
@@ -175,6 +177,19 @@ export async function generate3DFromImage(
   if (opts?.model) params.set("model", opts.model);
   if (opts?.seed !== undefined) params.set("seed", String(opts.seed));
   return postForm<Generate3DResponse>(`${base}${BASE_3D}/generate-image?${params.toString()}`, form, {
+    timeout: 600000,
+  });
+}
+
+/**
+ * Generate a 3D character from parameters via Blender.
+ * Long-running (up to 10 minutes).
+ */
+export async function generate3DCharacter(
+  opts: CharacterBuildRequest,
+): Promise<CharacterBuildResponse> {
+  const base = getApiBase();
+  return postJson<CharacterBuildResponse>(`${base}${BASE_3D}/generate-character`, opts, {
     timeout: 600000,
   });
 }
