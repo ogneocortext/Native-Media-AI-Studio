@@ -481,7 +481,7 @@ def deep_dive(
                         size = f" ({child.stat().st_size:,} bytes)"
                     except OSError:
                         size = ""
-                    print(f"    - {child.name}{size}")
+                print(f"    - {child.name}{size}")
             if len(children) > 30:
                 print(f"    ... and {len(children) - 30} more")
         elif full_path.is_file():
@@ -652,7 +652,7 @@ def open_file(name: str) -> None:
                             size = f" ({child.stat().st_size:,} bytes)"
                         except OSError:
                             size = ""
-                        print(f"    - {child.name}{size}")
+                    print(f"    - {child.name}{size}")
                 if len(children) > 50:
                     print(f"    ... and {len(children) - 50} more")
             elif path.is_file():

@@ -4374,3 +4374,11 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/backend/app/api/gen3d.py, packages/backend/app/services/gen3d/gen3d_service.py, tools/blender-rig/character_builder.py, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** endpoint delegates VRAM begin/end to the service (no duplicate begin/end, no except+finally double end in build_character_3d); character_builder gains a main() in the house_rig.py convention (argv after "--", --name/--height/--output, save_as_mainfile when --output is given). Proven in the VM clone: endpoint called with a stubbed service returns its result instead of raising ModuleNotFoundError; main() with a stubbed bpy/build_character receives name/height and saves to the --output path. Scoped check-all passes on the touched files.
 - **Last session:** Maya, 2026-12-30 — landed in this commit; finding from the 2026-12-30 daily commit review of 84104b91.
+
+### T-PLT-238 — navaid: print directories in deep-dive/open listings (daily-review fix)
+
+- **Status:** done
+- **Goal:** d4daf426 re-indented the listing print inside `if child.is_file():` in both listing sites in tools/navaid.py, so directories were counted in "Contents (N)" but never printed.
+- **Files:** tools/navaid.py, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Acceptance:** both prints dedented out of the is_file block; proven by running deep_dive on tools/characters — the `styles` directory now appears in the listing. Scoped check-all passes on the touched file.
+- **Last session:** Maya, 2026-12-30 — landed in this commit; finding from the 2026-12-30 daily commit review of d4daf426.
