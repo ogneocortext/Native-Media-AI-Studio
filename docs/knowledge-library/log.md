@@ -418,5 +418,5 @@ for AI agents.
 ## 2026-12-30 — Knowledge library additions
 - Added `docs/knowledge-library/technical/blender-5-3-bpy-api-compatibility-cheatsheet-2026.md` → `#technical`
 
-- Added `docs/knowledge-library/mixing-and-finishing-guide-rap-hip-hop-memphis-phonk-2026.md` → `#production`
+- Added `docs/knowledge-library/production/mixing-and-finishing-guide-rap-hip-hop-memphis-phonk-2026.md` → `#production`
 
