@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from ...core.config import config as app_config
+from ..vram_manager import vram_manager
 from .gen3d_backends import (
     _REPO_ROOT,
     _VALID_ROLES,
@@ -207,7 +208,7 @@ class Gen3DPostprocessMixin:
     # so the endpoint can't be used to decimate arbitrary files on disk.
     _INGEST_ROOTS = ("packages/frontend/public",)
 
-    def ingest_existing_glb(self, src: str, role: str | None = None) -> dict[str, Any]:
+    async def ingest_existing_glb(self, src: str, role: str | None = None) -> dict[str, Any]:
         """Run the generation cleanup pipeline on an existing GLB/GLTF.
 
         Covers assets produced outside the generate flow (experiments,
@@ -215,6 +216,10 @@ class Gen3DPostprocessMixin:
         OUTPUT_DIR under a sanitized ``ingest_`` name so the original is
         never modified; the copy then goes through decimate -> KTX2 texture
         ingest -> asset-budget validation, same as a fresh generation.
+
+        Texture generation runs under VRAM management (begin/end 3D
+        generation) so Blender + toktx don't compete with resident Ollama
+        models on the 8 GB card.
         """
         src_path = Path(src)
         if not src_path.is_absolute():
@@ -275,10 +280,51 @@ class Gen3DPostprocessMixin:
         # generation path's blanket 'any decimated mesh' rule would repaint
         # vertex-colored imports.
         apply_chrome = any(k in dst.name.lower() for k in ("chrome", "robot", "metal"))
-        result = self._postprocess_glb(
-            dst, role=role, prompt_id="ingest", apply_chrome=apply_chrome
-        )
+
+        # System RAM preflight: Blender decimate + T0/T1 bake/project and
+        # toktx KTX2 encoding all consume system RAM. If physical RAM is
+        # critically low, warn so the operator knows texture ingest may
+        # thrash the pagefile. Thresholds match tools/resource-watchdog.py.
+        import psutil
+
+        vm = psutil.virtual_memory()
+        avail_gb = vm.available / (1024 * 1024 * 1024)
+        ram_level = "OK"
+        if avail_gb < 1.0:
+            ram_level = "CRITICAL"
+            logger.warning(
+                "Texture ingest starting with critically low system RAM: %.1fGB available",
+                avail_gb,
+            )
+        elif avail_gb < 2.0:
+            ram_level = "WARN"
+            logger.warning(
+                "Texture ingest starting with low system RAM: %.1fGB available", avail_gb
+            )
+
+        # Texture generation runs Blender (decimate + T0/T1 bake/project) and
+        # toktx KTX2 encoding — CPU-bound but VRAM-adjacent. Coordinate with
+        # the VRAM manager so Ollama is offloaded during this work and
+        # reloaded after, preventing OOM on the 8 GB card.
+        vram_result = await vram_manager.begin_3d_generation()
+        if not vram_result.get("success"):
+            logger.warning(
+                "Texture ingest proceeding without VRAM management: %s",
+                vram_result.get("error", "insufficient VRAM"),
+            )
+        try:
+            result = self._postprocess_glb(
+                dst, role=role, prompt_id="ingest", apply_chrome=apply_chrome
+            )
+        finally:
+            if vram_result.get("success"):
+                await vram_manager.end_3d_generation()
         result["source"] = str(resolved)
+        result["system_ram"] = {
+            "level": ram_level,
+            "available_gb": round(avail_gb, 2),
+            "percent_used": vm.percent,
+        }
         return result
 
     def _decimate_if_needed(self, glb_path: Path, target_faces: int = 50000) -> dict:

@@ -51,7 +51,6 @@ from app.agents.resilience import (
     make_idempotency_key,
     retry_with_backoff,
 )
-from app.core.config import config
 from app.services.agent_memory import AgentMemoryService
 
 
@@ -723,7 +722,7 @@ class NMAAgent:
         self.state.update(llm_iterations=0, llm_aborted=False, llm_tool_calls=[])
 
         start_ms = datetime.now(UTC).timestamp() * 1000
-        served_driver = "atomic_chat" if config.atomic_chat_enabled else "ollama"
+        served_driver = None
 
         for iteration in range(max_iters):
             self.state.update(llm_iterations=iteration + 1)

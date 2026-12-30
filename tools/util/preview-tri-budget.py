@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-BLENDER = Path(r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe")
+BLENDER = Path(r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe")
 LADDER_SCRIPT = REPO_ROOT / "tools" / "blender" / "tri_ladder.py"
 BUDGETS_JSON = REPO_ROOT / "config" / "asset-budgets.json"
 DEFAULT_OUT = REPO_ROOT / "output" / "tests" / "tri-ladder"

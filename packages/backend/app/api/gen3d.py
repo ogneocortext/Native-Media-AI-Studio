@@ -183,14 +183,13 @@ async def gen3d_ingest(body: Gen3DIngestRequest) -> dict:
     KTX2-compress textures, and validate against the asset budget.
 
     The source file is copied into the generated_3d output dir first, so
-    the original is never modified. CPU-only (Blender + toktx), so no VRAM
-    work lane is needed — runs in a thread to avoid blocking the loop.
+    the original is never modified. Texture generation runs under VRAM
+    management (Ollama offloaded during Blender + toktx work). Runs in a
+    thread to avoid blocking the loop.
     """
-    import asyncio
-
     from ..services.gen3d.gen3d_service import gen3d_service
 
-    return await asyncio.to_thread(gen3d_service.ingest_existing_glb, body.path, body.role)
+    return await gen3d_service.ingest_existing_glb(body.path, body.role)
 
 
 def _sniff_image_type(head: bytes) -> str | None:

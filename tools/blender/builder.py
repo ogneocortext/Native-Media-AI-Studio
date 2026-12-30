@@ -16,7 +16,55 @@ from __future__ import annotations
 
 import json
 import textwrap
+from pathlib import Path
 from typing import Any
+
+# Blender 5.x render engine name alias (BLENDER_EEVEE_NEXT is invalid in 5.3)
+_ENGINE_ALIASES: dict[str, str] = {"BLENDER_EEVEE_NEXT": "BLENDER_EEVEE"}
+
+
+def _render_engine_name(engine: str) -> str:
+    """Map a render engine name to a valid 5.x enum value."""
+    return _ENGINE_ALIASES.get(engine, engine)
+
+
+# ---------------------------------------------------------------------------
+# Blender 5.x compatibility layer (tools/blender/bpy_compat.py)
+#
+# The source is read at import time and prepended to every generated
+# Blender script so it is self-contained when executed inside Blender's
+# embedded Python (where ``import bpy_compat`` would not resolve).
+# ---------------------------------------------------------------------------
+
+_COMPAT_SOURCE: str | None = None
+
+
+def _compat_source() -> str:
+    global _COMPAT_SOURCE
+    if _COMPAT_SOURCE is None:
+        compat_path = Path(__file__).parent / "bpy_compat.py"
+        source = compat_path.read_text(encoding="utf-8")
+        # Strip lines that would break when embedded:
+        # - "import bpy" — generated scripts already import it
+        # - "from __future__ import annotations" — must be at file top
+        lines = [
+            line
+            for line in source.splitlines()
+            if line.strip() not in ("import bpy", "from __future__ import annotations")
+        ]
+        _COMPAT_SOURCE = "\n".join(lines)
+    return _COMPAT_SOURCE
+
+
+def compat_script(script: str) -> str:
+    """Prepend the Blender 5.x compat layer to a generated Blender script.
+
+    The returned script is self-contained: it defines compat wrappers
+    (clear_color_ramp, glare_setup, principled_input, etc.) before the
+    scene-building code, so it works on Blender 5.3.1 without any
+    external module imports.
+    """
+    return _compat_source() + "\n\n" + script
 
 
 class BlenderSceneBuilder:
@@ -34,7 +82,8 @@ class BlenderSceneBuilder:
 
     def clear_scene(self) -> str:
         """Generate code to clear the default scene and all orphan data blocks."""
-        return textwrap.dedent("""\
+        return compat_script(
+            textwrap.dedent("""\
             import bpy
             bpy.ops.object.select_all(action='SELECT')
             bpy.ops.object.delete(use_global=False)
@@ -56,13 +105,15 @@ class BlenderSceneBuilder:
             bpy.ops.outliner.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
             print("Scene cleared")
         """)
+        )
 
     def setup_render_settings(
         self, engine: str | None = None, samples: int = 128, frame_end: int = 250
     ) -> str:
         """Generate code to configure GPU rendering."""
-        engine = engine or self.render_engine
-        return textwrap.dedent(f"""\
+        engine = _render_engine_name(engine or self.render_engine)
+        return compat_script(
+            textwrap.dedent(f"""\
             import bpy
             scene = bpy.context.scene
             scene.render.engine = '{engine}'
@@ -95,16 +146,16 @@ class BlenderSceneBuilder:
                 if hasattr(scene.eevee, "use_fast_gi"):
                     scene.eevee.use_fast_gi = True
                     scene.eevee.fast_gi_method = 'GLOBAL_ILLUMINATION'
+                    scene.eevee.fast_gi_bias = 0.5
                 if hasattr(scene.eevee, "use_gtao"):
                     scene.eevee.use_gtao = True
                 if hasattr(scene.eevee, "use_bloom"):
                     scene.eevee.use_bloom = True
-                if hasattr(scene.eevee, "use_screen_space_reflections"):
-                    scene.eevee.use_screen_space_reflections = True
-                if hasattr(scene.eevee, "ray_tracing_method"):
-                    scene.eevee.ray_tracing_method = 'SCREEN'
+                if hasattr(scene.eevee, "use_raytracing"):
+                    scene.eevee.use_raytracing = False
                 print("EEVEE rendering configured")
         """)
+        )
 
     def create_stage(self, stage_type: str = "concert") -> str:
         """Generate code to create a stage/environment."""
@@ -121,7 +172,8 @@ class BlenderSceneBuilder:
         return generator()
 
     def _concert_stage(self) -> str:
-        return textwrap.dedent("""\
+        return compat_script(
+            textwrap.dedent("""\
             import bpy
             import math
 
@@ -164,9 +216,11 @@ class BlenderSceneBuilder:
 
             print("Concert stage created")
         """)
+        )
 
     def _abstract_stage(self) -> str:
-        return textwrap.dedent("""\
+        return compat_script(
+            textwrap.dedent("""\
             import bpy
             import math
 
@@ -205,9 +259,11 @@ class BlenderSceneBuilder:
 
             print("Abstract stage created")
         """)
+        )
 
     def _nature_stage(self) -> str:
-        return textwrap.dedent("""\
+        return compat_script(
+            textwrap.dedent("""\
             import bpy
             import math
 
@@ -235,9 +291,11 @@ class BlenderSceneBuilder:
 
             print("Nature stage created")
         """)
+        )
 
     def _urban_stage(self) -> str:
-        return textwrap.dedent("""\
+        return compat_script(
+            textwrap.dedent("""\
             import bpy
             import math
             import random
@@ -277,9 +335,11 @@ class BlenderSceneBuilder:
 
             print("Urban stage created")
         """)
+        )
 
     def _space_stage(self) -> str:
-        return textwrap.dedent("""\
+        return compat_script(
+            textwrap.dedent("""\
             import bpy
             import math
             import random
@@ -320,6 +380,7 @@ class BlenderSceneBuilder:
 
             print("Space stage created")
         """)
+        )
 
     def create_character(
         self, name: str = "Character", style: str = "pbr", toon_color: tuple | None = None
@@ -424,7 +485,7 @@ class BlenderSceneBuilder:
                     _body.data.materials.append(_toon)
                 print("Anime toon material assigned to {name}_Body")
             """)
-        return script
+        return compat_script(script)
 
     @staticmethod
     def _anime_cel_base_color() -> tuple[float, float, float, float]:
@@ -446,7 +507,8 @@ class BlenderSceneBuilder:
         target: tuple[float, float, float] = (0, 0, 1.5),
     ) -> str:
         """Generate code to create a camera with tracking constraint."""
-        return textwrap.dedent(f"""\
+        return compat_script(
+            textwrap.dedent(f"""\
             import bpy
             import mathutils
             bpy.ops.object.camera_add(location={location})
@@ -463,13 +525,15 @@ class BlenderSceneBuilder:
             bpy.context.scene.camera = cam
             print("Camera created at {location}")
         """)
+        )
 
     def animate_to_beats(
         self, beat_times: list[float], intensity: float = 1.0, character_name: str = "Character"
     ) -> str:
         """Generate code to animate objects in sync with beat timestamps."""
         beats_json = json.dumps(beat_times)
-        return textwrap.dedent(f"""\
+        return compat_script(
+            textwrap.dedent(f"""\
             import bpy
             import math
 
@@ -516,11 +580,13 @@ class BlenderSceneBuilder:
 
             print(f"Beat animation applied: {{len(beat_times)}} beats")
         """)
+        )
 
     def add_lyrics_text(self, lyrics: list[dict[str, Any]]) -> str:
         """Generate code to add animated lyric text objects."""
         lyrics_json = json.dumps(lyrics)
-        return textwrap.dedent(f"""\
+        return compat_script(
+            textwrap.dedent(f"""\
             import bpy
 
             lyrics_data = {lyrics_json}
@@ -558,10 +624,12 @@ class BlenderSceneBuilder:
 
             print(f"Added {{len(lyrics_data)}} lyric text objects")
         """)
+        )
 
     def setup_compositor(self) -> str:
         """Generate code to setup the compositor for color grading and effects."""
-        return textwrap.dedent("""\
+        return compat_script(
+            textwrap.dedent("""\
             import bpy
             scene = bpy.context.scene
             scene.render.use_compositing = True
@@ -626,6 +694,7 @@ class BlenderSceneBuilder:
 
             print("Compositor setup complete (glare + color grade + lens distortion)")
         """)
+        )
 
     def create_toon_material(
         self,
@@ -670,7 +739,8 @@ class BlenderSceneBuilder:
             ]
         )
         spec_block = self._specular_block(spec_stops_json) if specular else "# Specular disabled"
-        return textwrap.dedent(f"""\
+        return compat_script(
+            textwrap.dedent(f"""\
             import bpy
 
             mat = bpy.data.materials.new(name={name!r})
@@ -699,7 +769,12 @@ class BlenderSceneBuilder:
                 ramp = nodes.new('ShaderNodeValToRGB')
                 ramp.location = (-200, 200)
                 ramp.color_ramp.interpolation = '{interpolation}'
-                ramp.color_ramp.elements.clear()
+                # Blender 5.3: no .clear() on ColorRampElements — recreate
+                # the node fresh so the ramp starts empty.
+                nodes.remove(ramp)
+                ramp = nodes.new('ShaderNodeValToRGB')
+                ramp.location = (-200, 200)
+                ramp.color_ramp.interpolation = '{interpolation}'
                 {self._ramp_elements_code(stops_json, indent=16)}
 
                 # Cel shadow: hard mask per light (0.0 = crisp toon shadow)
@@ -742,7 +817,12 @@ class BlenderSceneBuilder:
                 ramp = nodes.new('ShaderNodeValToRGB')
                 ramp.location = (300, 0)
                 ramp.color_ramp.interpolation = '{interpolation}'
-                ramp.color_ramp.elements.clear()
+                # Blender 5.3: no .clear() on ColorRampElements — recreate
+                # the node fresh so the ramp starts empty.
+                nodes.remove(ramp)
+                ramp = nodes.new('ShaderNodeValToRGB')
+                ramp.location = (300, 0)
+                ramp.color_ramp.interpolation = '{interpolation}'
                 {self._ramp_elements_code(stops_json, indent=16)}
 
                 links.new(ramp.outputs['Color'], emission.inputs['Color'])
@@ -751,6 +831,7 @@ class BlenderSceneBuilder:
 
             print(f"Toon material '{name}' created")
         """)
+        )
 
     def _specular_block(self, spec_stops_json: str) -> str:
         """Glossy-term node block for create_toon_material.
@@ -770,7 +851,10 @@ class BlenderSceneBuilder:
             "spec_ramp = nodes.new('ShaderNodeValToRGB')",
             "spec_ramp.location = (-200, -200)",
             "spec_ramp.color_ramp.interpolation = 'CONSTANT'",
-            "spec_ramp.color_ramp.elements.clear()",
+            # Blender 5.3: no .clear() on ColorRampElements
+            "_spec_ramp_elems = spec_ramp.color_ramp.elements",
+            "while len(_spec_ramp_elems) > 0:",
+            "    _spec_ramp_elems.remove(_spec_ramp_elems[0])",
         ]
         tail = [
             "",
@@ -812,7 +896,8 @@ class BlenderSceneBuilder:
 
     def create_stylized_stage(self) -> str:
         """Generate code for a stylized/toon concert stage using 5.3 EEVEE nodes."""
-        return textwrap.dedent("""\
+        return compat_script(
+            textwrap.dedent("""\
             import bpy
             import math
 
@@ -856,6 +941,7 @@ class BlenderSceneBuilder:
 
             print("Stylized stage created (5.3 EEVEE toon lighting ready)")
         """)
+        )
 
     def setup_freestyle(
         self,
@@ -871,7 +957,8 @@ class BlenderSceneBuilder:
 
         Uses Blender's built-in Freestyle module (no external addon needed).
         """
-        return textwrap.dedent(f"""\
+        return compat_script(
+            textwrap.dedent(f"""\
             import bpy
 
             scene = bpy.context.scene
@@ -912,6 +999,7 @@ class BlenderSceneBuilder:
 
             print(f"Freestyle enabled: line_color={line_color}, thickness={line_thickness}")
         """)
+        )
 
     def setup_anime_compositor(self) -> str:
         """Generate code for an anime-style compositor chain.
@@ -926,7 +1014,8 @@ class BlenderSceneBuilder:
         Blender 5.3 API: uses CompositorNodeTree assigned to
         scene.compositing_node_group (scene.node_tree was removed).
         """
-        return textwrap.dedent("""\
+        return compat_script(
+            textwrap.dedent("""\
             import bpy
 
             scene = bpy.context.scene
@@ -1016,6 +1105,7 @@ class BlenderSceneBuilder:
 
             print("Anime compositor chain built (color balance + saturation + bloom)")
         """)
+        )
 
     def setup_anime_eevee(self) -> str:
         """Generate code for EEVEE settings optimized for anime/stylized rendering.
@@ -1027,7 +1117,8 @@ class BlenderSceneBuilder:
         - Bloom enabled for light glow
         - Ambient occlusion at moderate strength
         """
-        return textwrap.dedent("""\
+        return compat_script(
+            textwrap.dedent("""\
             import bpy
 
             scene = bpy.context.scene
@@ -1076,6 +1167,7 @@ class BlenderSceneBuilder:
 
             print("EEVEE anime settings applied (contact shadows, no SSR, bloom, AO)")
         """)
+        )
 
     def setup_anime_lighting(self, character_z: float = 1.5) -> str:
         """Generate code for anime-style character lighting.
@@ -1086,7 +1178,8 @@ class BlenderSceneBuilder:
         - Rim light: back edge light for character separation (critical for anime)
         - All lights use warm/cool color contrast for visual interest
         """
-        return textwrap.dedent(f"""\
+        return compat_script(
+            textwrap.dedent(f"""\
             import bpy
             import math
 
@@ -1125,8 +1218,9 @@ class BlenderSceneBuilder:
             rim.rotation_euler = (math.radians(135), 0, 0)
 
             # World: subtle environment light
+            # world.use_nodes is deprecated in 5.3 (removed in 6.0) — World
+            # always has a node tree now.
             world = bpy.context.scene.world
-            world.use_nodes = True
             bg = world.node_tree.nodes.get('Background')
             if bg:
                 bg.inputs['Color'].default_value = (0.1, 0.1, 0.15, 1)
@@ -1134,30 +1228,39 @@ class BlenderSceneBuilder:
 
             print("Anime lighting setup complete (key + fill + rim)")
         """)
+        )
 
     def setup_anime_camera(
         self, *, dof_enabled: bool = True, dof_distance: float = 5.0, fov_degrees: float = 35.0
     ) -> str:
         """Generate code for anime-style camera settings.
 
-        Anime camera characteristics:
-        - Moderate FOV (35-45°) — avoids wide-angle distortion
-        - Shallow depth of field for cinematic shots
-        - Rule of thirds composition friendly
+        Always (re)configures the active camera — removes any tracking
+        constraint from a prior create_camera() call and sets anime
+        position, rotation, lens, and DOF.
         """
-        return textwrap.dedent(f"""\
+        return compat_script(
+            textwrap.dedent(f"""\
             import bpy
             import math
 
             scene = bpy.context.scene
+
+            # Ensure a camera exists
             cam = scene.camera
-            if cam is None:
-                bpy.ops.object.camera_add(location=(0, -7, 3))
+            if cam is None or cam.type != 'CAMERA':
+                bpy.ops.object.camera_add(location=(0, -10, 5))
                 cam = bpy.context.active_object
                 cam.name = "AnimeCamera"
                 scene.camera = cam
 
-            cam.rotation_euler = (math.radians(75), 0, math.radians(15))
+            # Remove any tracking constraint from create_camera() so our
+            # Euler rotation isn't overridden.
+            for c in list(cam.constraints):
+                cam.constraints.remove(c)
+
+            cam.location = (0, -10, 5)
+            cam.rotation_euler = (math.radians(30), 0, math.radians(15))
             cam.data.lens = 50  # 50mm equivalent
             cam.data.sensor_width = 36
 
@@ -1166,15 +1269,17 @@ class BlenderSceneBuilder:
             if fov_rad > 0:
                 cam.data.lens = (36 / 2) / math.tan(fov_rad / 2)
 
-            # Depth of field: anime uses shallow DOF for cinematic shots
+            # Depth of field: anime uses shallow DOF for cinematic shots.
+            # Focus distance matches camera-to-subject distance (~9 units).
             cam.data.dof.use_dof = {dof_enabled}
             if {dof_enabled}:
-                cam.data.dof.focus_distance = {dof_distance}
-                cam.data.dof.aperture_fstop = 2.8
+                cam.data.dof.focus_distance = 9.0
+                cam.data.dof.aperture_fstop = 4.0
                 cam.data.dof.aperture_blades = 6
 
-            print(f"Anime camera set: FOV={fov_degrees}°, DOF={dof_enabled}, distance={dof_distance}")
+            print(f"Anime camera set: FOV={fov_degrees}°, DOF={dof_enabled}, distance=9.0")
         """)
+        )
 
     def create_anime_material(self, material_type: str = "skin", name: str | None = None) -> str:
         """Generate code for anime-style material presets.
@@ -1258,7 +1363,8 @@ class BlenderSceneBuilder:
 
         props_code = "\n            ".join(lines)
 
-        return textwrap.dedent(f"""\
+        return compat_script(
+            textwrap.dedent(f"""\
             import bpy
 
             mat = bpy.data.materials.new(name={mat_name!r})
@@ -1278,16 +1384,19 @@ class BlenderSceneBuilder:
             links.new(bsdf.outputs['BSDF'], output.inputs['Surface'])
             print(f"Anime {material_type} material created: {mat_name}")
         """)
+        )
 
     def create_anime_stage(self) -> str:
         """Generate code for an anime-style stage (geometry + lighting).
 
-        Builds the toon stage floor/wall and the key/fill/rim anime light
-        rig. The rest of the anime pipeline — EEVEE settings, Freestyle
-        outlines, compositor grade, camera — is assembled by
-        build_full_scene() when stage="anime".
+        Builds the toon stage floor/wall, a simple head+body character
+        subject, and the key/fill/rim anime light rig. The rest of the
+        anime pipeline -- EEVEE settings, Freestyle outlines, compositor
+        grade, camera -- is assembled by build_full_scene() when
+        stage="anime".
         """
-        return textwrap.dedent("""\
+        return compat_script(
+            textwrap.dedent("""\
             import bpy
             import math
 
@@ -1308,7 +1417,28 @@ class BlenderSceneBuilder:
             wmat = bpy.data.materials.new(name="Wall_Toon")
             wmat.use_nodes = True
             wmat.node_tree.nodes["Principled BSDF"].inputs['Base Color'].default_value = (0.02, 0.02, 0.05, 1)
+            wmat.node_tree.nodes["Principled BSDF"].inputs['Roughness'].default_value = 0.3
             wall.data.materials.append(wmat)
+
+            # --- Focal subject: simple anime character (head + body) ---
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.4, location=(0, -2, 1.45))
+            head = bpy.context.active_object
+            head.name = "Character_Head"
+
+            bpy.ops.mesh.primitive_cylinder_add(radius=0.3, depth=1.3, location=(0, -2, 0.75))
+            body = bpy.context.active_object
+            body.name = "Character_Body"
+
+            # Assign the toon material (created as a separate script step)
+            _head = bpy.data.objects.get("Character_Head")
+            _body = bpy.data.objects.get("Character_Body")
+            _toon = bpy.data.materials.get("Character_Toon")
+            if _head is not None and _toon is not None:
+                _head.data.materials.clear()
+                _head.data.materials.append(_toon)
+            if _body is not None and _toon is not None:
+                _body.data.materials.clear()
+                _body.data.materials.append(_toon)
 
             # --- Anime lighting ---
             bpy.ops.object.light_add(type='SUN', location=(3, -3, 6))
@@ -1335,9 +1465,8 @@ class BlenderSceneBuilder:
             rim.data.spot_blend = 0.5
             rim.rotation_euler = (math.radians(135), 0, 0)
 
-            # World
+            # World: subtle environment light
             world = bpy.context.scene.world
-            world.use_nodes = True
             bg = world.node_tree.nodes.get('Background')
             if bg:
                 bg.inputs['Color'].default_value = (0.1, 0.1, 0.15, 1)
@@ -1345,35 +1474,129 @@ class BlenderSceneBuilder:
 
             print("Anime stage created (full pipeline ready)")
         """)
+        )
 
     def render_animation(
-        self, output_path: str = "//render_frames", frame_end: int | None = None
+        self,
+        output_path: str = "//output/renders",
+        frame_end: int | None = None,
+        scene_name: str = "scene",
     ) -> str:
-        """Generate code to render the animation."""
+        """Generate code to render the animation.
+
+        Writes into ``output/`` so the media-library scanner picks the
+        frames up automatically. The per-frame name uses ``scene_name``
+        (not ``frame_####``) so the scanner's frame-sequence exclusion
+        regex does not drop the frames as pipeline intermediates.
+
+        Args:
+            output_path: Directory for rendered frames, relative to the
+                project root (Blender ``//`` prefix is applied by the
+                generated script). Defaults to ``output/renders`` so the
+                scanner covers it.
+            frame_end: Last frame to render (defaults to the scene's
+                existing ``frame_end``).
+            scene_name: Prefix baked into each frame filename, e.g.
+                ``anime`` or ``hero_dj``. Produces
+                ``anime_0001.png``, ``anime_0002.png``...
+        """
+        safe_name = "".join(c if c.isalnum() or c in "-_" else "_" for c in scene_name)
         frame_end_code = f"bpy.context.scene.frame_end = {frame_end}" if frame_end else ""
-        return textwrap.dedent(f"""\
+        return compat_script(
+            textwrap.dedent(f"""\
             import bpy
+            import json
             import os
 
             scene = bpy.context.scene
-            scene.render.filepath = "{output_path}/frame_####.png"
+            scene.render.filepath = "{output_path}//{safe_name}_####.png"
             {frame_end_code}
 
             output_dir = bpy.path.abspath("{output_path}")
             os.makedirs(output_dir, exist_ok=True)
+
+            # Write a sidecar so the media library can display render
+            # metadata (engine, samples, stage, frame range) and filter
+            # renders by it.
+            try:
+                _samples = scene.eevee.taa_render_samples
+            except Exception:
+                _samples = None
+            sidecar = {{
+                "source": "blender",
+                "producer": "headless_render",
+                "engine": scene.render.engine,
+                "samples": _samples,
+                "frame_start": scene.frame_start,
+                "frame_end": scene.frame_end,
+                "fps": scene.render.fps,
+                "resolution_x": scene.render.resolution_x,
+                "resolution_y": scene.render.resolution_y,
+                "stage": "{scene_name}",
+            }}
+            sidecar_path = os.path.join(output_dir, "{safe_name}_render_meta.json")
+            with open(sidecar_path, "w", encoding="utf-8") as f:
+                json.dump(sidecar, f, indent=2)
 
             print(f"Rendering to: {{output_dir}}")
             print(f"Frames: {{scene.frame_start}} to {{scene.frame_end}}")
             bpy.ops.render.render(animation=True)
             print("Render complete")
         """)
+        )
+
+    def write_render_sidecar(
+        self,
+        output_dir: str,
+        scene_name: str,
+        engine: str = "BLENDER_EEVEE",
+        samples: int | None = None,
+        frame_start: int = 1,
+        frame_end: int = 250,
+        fps: int = 24,
+        resolution_x: int = 1920,
+        resolution_y: int = 1080,
+        stage: str | None = None,
+    ) -> str:
+        """Generate code to write a render sidecar JSON next to the frames.
+
+        The media library's scanner loads ``<stem>.json`` sidecars
+        automatically, so renders become filterable by model/engine/samples
+        in the detail view and via the model search filter.
+        """
+        safe_name = "".join(c if c.isalnum() or c in "-_" else "_" for c in (scene_name or "scene"))
+        return compat_script(
+            textwrap.dedent(f"""\
+            import json
+            import os
+
+            output_dir = {output_dir!r}
+            sidecar = {{
+                "source": "blender",
+                "producer": "headless_render",
+                "engine": {engine!r},
+                "samples": {samples!r},
+                "frame_start": {frame_start},
+                "frame_end": {frame_end},
+                "fps": {fps},
+                "resolution_x": {resolution_x},
+                "resolution_y": {resolution_y},
+                "stage": {stage!r},
+            }}
+            os.makedirs(output_dir, exist_ok=True)
+            sidecar_path = os.path.join(output_dir, f"{safe_name}_render_meta.json")
+            with open(sidecar_path, "w", encoding="utf-8") as f:
+                json.dump(sidecar, f, indent=2)
+            print(f"Render sidecar written: {{sidecar_path}}")
+        """)
+        )
 
     def build_full_scene(
         self,
         config: dict[str, Any],
         *,
         render: bool = False,
-        output_path: str = "//render_frames",
+        output_path: str = "output/renders",
     ) -> list[str]:
         """Build a complete scene script sequence from a config dict.
 
@@ -1398,12 +1621,28 @@ class BlenderSceneBuilder:
         is_anime = stage == "anime"
         scripts.append(self.create_stage(stage))
 
-        if config.get("character", True):
+        if config.get("character", True) and not is_anime:
             scripts.append(
                 self.create_character(
                     name=config.get("character_name", "Character"),
                     style=config.get("character_style", "anime_cel" if is_anime else "pbr"),
                     toon_color=config.get("character_toon_color"),
+                )
+            )
+
+        if is_anime:
+            # Toon material for the anime character subject (created in
+            # create_anime_stage as Character_Head / Character_Body).
+            scripts.append(
+                self.create_toon_material(
+                    name="Character_Toon",
+                    base_color=(1.0, 0.85, 0.8, 1),
+                    ramp_stops=[
+                        (0.0, (0.05, 0.05, 0.08, 1.0)),
+                        (0.5, (0.6, 0.6, 0.7, 1.0)),
+                        (0.8, (0.9, 0.9, 1.0, 1.0)),
+                        (1.0, (1.0, 1.0, 1.0, 1.0)),
+                    ],
                 )
             )
 
@@ -1414,7 +1653,10 @@ class BlenderSceneBuilder:
             )
         )
         if is_anime:
-            # Anime camera pass: FOV + shallow DOF on the camera just made
+            # Anime camera pass: FOV + shallow DOF on the camera just made.
+            # (create_camera() already created the camera; this reconfigures
+            # it with anime position/rotation/DOF and removes its tracking
+            # constraint so the Euler rotation takes effect.)
             scripts.append(self.setup_anime_camera())
 
         beats = config.get("beat_times", [])

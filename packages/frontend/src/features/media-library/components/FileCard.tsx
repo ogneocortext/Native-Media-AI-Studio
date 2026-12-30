@@ -395,6 +395,22 @@ export function FileCard({
     file.file_type === "image" && typeof file.metadata.model === "string"
       ? file.metadata.model
       : "";
+
+  // Top-level directory under output/ — the "source" of the file
+  // (renders, video, images, generated_3d, ...). Used as a chip on the
+  // card so Blender renders are visually distinct from other images.
+  const sourceLabel =
+    file.relative_path ? file.relative_path.split("/").slice(0, 1)[0] : "";
+
+  // Render-specific metadata from the sidecar (engine, samples, stage,
+  // frame range). Only shown for images that came from the renders dir.
+  const isRender = sourceLabel === "renders";
+  const renderEngine =
+    isRender && typeof file.metadata.engine === "string" ? file.metadata.engine : "";
+  const renderSamples =
+    isRender && typeof file.metadata.samples === "number" ? file.metadata.samples : "";
+  const renderStage =
+    isRender && typeof file.metadata.stage === "string" ? file.metadata.stage : "";
   // Text-shaped files (lyrics, subtitles, notes) get a text glyph on the
   // placeholder tile instead of the generic file mark (T-PLT-206).
   const TileIcon =
@@ -824,11 +840,31 @@ export function FileCard({
             <span className={`inline-flex items-center gap-1 px-1.5 py-0 rounded ${typeColor}`}>
               <TypeIcon size={12} className="shrink-0" /> {file.file_type}
             </span>
+            {isRender && (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0 rounded bg-slate-600 text-slate-300 text-[9px]">
+                <FileText size={10} className="shrink-0" /> renders
+              </span>
+            )}
             {viewMode !== "list" && dimensionsLabel && <span>{dimensionsLabel}</span>}
             {viewMode !== "list" && <span>{sizeLabel}</span>}
             {viewMode !== "list" && modelLabel && (
               <span className="truncate text-violet-300/80" title={modelLabel}>
                 {modelLabel}
+              </span>
+            )}
+            {isRender && renderEngine && (
+              <span className="truncate text-cyan-300/80" title="Render engine">
+                {renderEngine}
+              </span>
+            )}
+            {isRender && renderSamples && (
+              <span className="truncate text-cyan-300/80" title="Render samples">
+                {renderSamples} samples
+              </span>
+            )}
+            {isRender && renderStage && (
+              <span className="truncate text-cyan-300/80" title="Render stage">
+                {renderStage}
               </span>
             )}
           </div>

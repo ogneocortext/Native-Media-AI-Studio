@@ -17,6 +17,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/native", tags=["Native Open"])
 
 BLENDER_CANDIDATES = [
+    r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe",
     r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe",
     r"C:\Program Files\Blender Foundation\Blender 4.5\blender.exe",
     r"C:\Program Files\Blender Foundation\Blender\blender.exe",
@@ -119,7 +120,7 @@ async def open_in_blender(payload: dict):
     if not blender:
         raise HTTPException(
             status_code=500,
-            detail="Blender not found -- install at C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe or add to PATH",
+            detail="Blender not found -- install at C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe or add to PATH",
         )
 
     # Launch Blender with a small Python snippet that imports the GLB

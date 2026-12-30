@@ -5,13 +5,17 @@ Health and diagnostics API routes.
 from __future__ import annotations
 
 import asyncio
+import ctypes
 import logging
 import operator
+import re
 import shutil
 import time
-from typing import Any
+from datetime import UTC, datetime
+from typing import Any, ClassVar
 
 import httpx
+import psutil
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
@@ -715,7 +719,6 @@ async def queue_health() -> dict:
 @router.post("/diagnostics/memory/cleanup")
 async def cleanup_memory() -> dict:
     """Trigger system RAM cleanup (GC, torch cache, old temp files, Ollama offload if needed)."""
-    import psutil
 
     from ..diagnostics.resources import resource_monitor
 
@@ -740,7 +743,6 @@ async def cleanup_memory() -> dict:
 @router.get("/diagnostics/memory")
 async def memory_diagnostics() -> dict:
     """Get detailed memory breakdown including top processes by RAM usage."""
-    import psutil
 
     mem = psutil.virtual_memory()
     total_mb = mem.total // (1024 * 1024)
@@ -785,6 +787,152 @@ async def memory_diagnostics() -> dict:
         },
         "top_processes": top_processes,
         "process_count": len(processes),
+    }
+
+
+@router.get("/diagnostics/memory/watchdog")
+async def memory_watchdog() -> dict:
+    """Resource Watchdog status: true commit charge (pagefile + physical RAM),
+    physical RAM availability, and orphan process candidates.
+
+    Uses Windows GlobalMemoryStatusEx (ctypes) for true commit charge —
+    the number Windows uses to decide whether to kill processes — rather
+    than psutil.virtual_memory() which only reports physical RAM.
+    Also scans for orphan processes (dead parent, monitored name, not
+    allowlisted) that may be leaking RAM.
+
+    Thresholds match tools/resource-watchdog.py:
+    - commit_pct >= 90% or phys_avail_gb < 1.0 -> CRITICAL
+    - commit_pct >= 80% or phys_avail_gb < 2.0 -> WARN
+    """
+
+    # ---- True commit charge via GlobalMemoryStatusEx ----
+    class MEMORYSTATUSEX(ctypes.Structure):
+        _fields_: ClassVar = [  # noqa: RUF012 - ctypes structure field list
+            ("dwLength", ctypes.c_ulong),
+            ("dwMemoryLoad", ctypes.c_ulong),
+            ("ullTotalPhys", ctypes.c_ulonglong),
+            ("ullAvailPhys", ctypes.c_ulonglong),
+            ("ullTotalPageFile", ctypes.c_ulonglong),
+            ("ullAvailPageFile", ctypes.c_ulonglong),
+            ("ullTotalVirtual", ctypes.c_ulonglong),
+            ("ullAvailVirtual", ctypes.c_ulonglong),
+            ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+        ]
+
+    stat = MEMORYSTATUSEX()
+    stat.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+    ctypes_ok = ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat))
+
+    if ctypes_ok:
+        total_phys = stat.ullTotalPhys
+        avail_phys = stat.ullAvailPhys
+        total_commit = stat.ullTotalPageFile
+        avail_commit = stat.ullAvailPageFile
+        commit_used = total_commit - avail_commit
+        memory = {
+            "source": "GlobalMemoryStatusEx",
+            "phys_total_gb": round(total_phys / 2**30, 2),
+            "phys_avail_gb": round(avail_phys / 2**30, 2),
+            "phys_used_pct": round(100 * (1 - avail_phys / total_phys), 1),
+            "commit_total_gb": round(total_commit / 2**30, 2),
+            "commit_used_gb": round(commit_used / 2**30, 2),
+            "commit_pct": round(100 * commit_used / total_commit, 1),
+        }
+    else:
+        # Fallback to psutil when ctypes call fails
+        vm = psutil.virtual_memory()
+        sm = psutil.swap_memory()
+        commit_total = vm.total + sm.total
+        commit_used = (vm.total - vm.available) + sm.used
+        memory = {
+            "source": "psutil",
+            "phys_total_gb": round(vm.total / 2**30, 2),
+            "phys_avail_gb": round(vm.available / 2**30, 2),
+            "phys_used_pct": round(vm.percent, 1),
+            "commit_total_gb": round(commit_total / 2**30, 2),
+            "commit_used_gb": round(commit_used / 2**30, 2),
+            "commit_pct": round(100 * commit_used / commit_total, 1) if commit_total else 0.0,
+        }
+
+    commit_pct = memory["commit_pct"]
+    phys_avail_gb = memory["phys_avail_gb"]
+
+    warn_commit_pct = 80.0
+    crit_commit_pct = 90.0
+    warn_free_phys_gb = 2.0
+    crit_free_phys_gb = 1.0
+
+    if commit_pct >= crit_commit_pct or phys_avail_gb < crit_free_phys_gb:
+        level = "CRITICAL"
+    elif commit_pct >= warn_commit_pct or phys_avail_gb < warn_free_phys_gb:
+        level = "WARN"
+    else:
+        level = "OK"
+
+    # ---- Orphan process scan ----
+    orphan_names = {"python.exe", "pythonw.exe", "node.exe", "ffmpeg.exe", "ffprobe.exe"}
+    allowlist_patterns = [
+        r"app\.main:app",
+        r"ollama",
+        r"pnpm",
+        r"vite",
+        r"tools[/\\]mcp[/\\]",
+        r"anaconda_desktop_bridge",
+        r"blender",
+        r"comfyui",
+        r"go-(dashboard|gateway|media|ports|studio|worker)",
+        r"server-manager|windows_server_manager",
+        r"resource-watchdog",
+        r"run-gates|run_checks|pytest",
+    ]
+
+    allowlist_re = re.compile("|".join(allowlist_patterns), re.IGNORECASE)
+
+    live_pids = {p.pid for p in psutil.process_iter(["pid"])}
+    now = time.time()
+    orphans = []
+    for p in psutil.process_iter(["pid", "name", "create_time", "cmdline", "ppid"]):
+        try:
+            info = p.info
+            name = (info["name"] or "").lower()
+            if name not in orphan_names:
+                continue
+            ppid = info["ppid"]
+            if ppid in live_pids:
+                continue
+            age_min = (now - info["create_time"]) / 60 if info["create_time"] else 0
+            if age_min < 30.0:
+                continue
+            cmd = " ".join(info["cmdline"] or [])
+            if allowlist_re.search(cmd):
+                continue
+            orphans.append(
+                {
+                    "pid": info["pid"],
+                    "name": info["name"],
+                    "ram_mb": round(p.memory_info().rss / 2**20, 1),
+                    "age_min": round(age_min, 1),
+                    "ppid": ppid,
+                    "cmd": cmd[:200],
+                }
+            )
+        except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
+            continue
+    orphans.sort(key=operator.itemgetter("ram_mb"), reverse=True)
+
+    return {
+        "level": level,
+        "memory": memory,
+        "orphan_candidates": orphans,
+        "orphan_count": len(orphans),
+        "thresholds": {
+            "warn_commit_pct": warn_commit_pct,
+            "crit_commit_pct": crit_commit_pct,
+            "warn_free_phys_gb": warn_free_phys_gb,
+            "crit_free_phys_gb": crit_free_phys_gb,
+        },
+        "ts": datetime.now(UTC).isoformat(timespec="seconds"),
     }
 
 

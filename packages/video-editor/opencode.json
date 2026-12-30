@@ -17,7 +17,7 @@
       "command": ["C:\\Users\\Aomega Imaging\\AppData\\Roaming\\Python\\Python314\\Scripts\\blender-mcp-server.exe"],
       "enabled": true,
       "environment": {
-        "BLENDER_EXECUTABLE": "C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe"
+        "BLENDER_EXECUTABLE": "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe"
       },
       "security_note": "Local blender-mcp-server.exe — consider migrating to uvx mcp-for-blender@2.0.0 (blender-mcp was renamed)."
     },

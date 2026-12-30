@@ -11,7 +11,7 @@ import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
 sys.path.insert(
-    0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "tools"))
+    0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "tools", "audio"))
 )
 
 from audio_export import _clamp_cc

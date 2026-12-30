@@ -27,8 +27,8 @@ OUTPUT_DIR = PROJECT_ROOT / "output" / "generated_3d"
 PUBLIC_MODELS_DIR = PROJECT_ROOT / "packages" / "frontend" / "public" / "models" / "blends"
 
 BLENDER_CANDIDATES = [
+    r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe",
     r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe",
-    r"C:\Program Files\Blender Foundation\Blender 4.5\blender.exe",
     r"C:\Program Files\Blender Foundation\Blender\blender.exe",
 ]
 
@@ -41,7 +41,7 @@ def find_blender() -> str:
     if w:
         return w
     raise FileNotFoundError(
-        "Blender not found — install 5.2 at C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe or add to PATH"
+        "Blender not found — install 5.3 at C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe or add to PATH"
     )
 
 

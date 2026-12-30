@@ -36,6 +36,7 @@ SCRIPT = ROOT / "packages" / "backend" / "app" / "services" / "gen3d" / "texture
 # Same discovery order as app.core.config AppConfig.discover_blender.
 _BLENDER_CANDIDATES = [
     r"C:\Program Files\Blender Foundation\Blender\blender.exe",
+    r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe",
     r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe",
     r"C:\Program Files\Blender Foundation\Blender 4.4\blender.exe",
     r"C:\Program Files\Blender Foundation\Blender 4.3\blender.exe",

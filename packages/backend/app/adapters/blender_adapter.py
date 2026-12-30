@@ -1,5 +1,5 @@
 """
-Blender MCP adapter — upstream mcp-for-blender 2.5.0.
+Blender MCP adapter — upstream mcp-for-blender 2.7.0.
 
 Wraps the upstream ``mcp-for-blender`` MCP server (stdio, JSON-RPC 2.0)
 that controls Blender via the official Blender MCP addon. All Blender
@@ -472,8 +472,7 @@ class BlenderAdapter(AdapterBase):
         audit behind this gate (owner ruling, 2026-12-29).
         """
         raise RuntimeError(
-            f"{self.name}: "
-            + _CLOUD_GENERATION_DISABLED.format(capability=capability)
+            f"{self.name}: " + _CLOUD_GENERATION_DISABLED.format(capability=capability)
         )
 
     async def generate_3d(
@@ -531,9 +530,7 @@ class BlenderAdapter(AdapterBase):
         Returns:
             Result dictionary from Blender, including the rigged model path.
         """
-        self._reject_cloud_generation(
-            "mcp-for-blender rig_model (Tripo/Meshy rigging services)"
-        )
+        self._reject_cloud_generation("mcp-for-blender rig_model (Tripo/Meshy rigging services)")
         args: dict[str, Any] = {"model_path": model_path}
         if provider:
             args["provider"] = provider

@@ -18,11 +18,9 @@ from __future__ import annotations
 
 import asyncio
 import math
-import os
 import re
 import shutil
 import subprocess
-import sys
 import wave
 from pathlib import Path
 
@@ -35,6 +33,18 @@ requires_ffmpeg = pytest.mark.skipif(
 )
 
 import app.services.mastering as mastering  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _restore_mastering_paths():
+    """``master_file``/``measure`` read the module-level ``AUDIO_DIR`` and
+    ``MASTERED_DIR`` globals; tests redirect them at ``tmp_path``, which is
+    deleted after the test. Restore the originals so the leaked paths can
+    never point a later test at a directory that no longer exists."""
+    orig_audio, orig_mastered = mastering.AUDIO_DIR, mastering.MASTERED_DIR
+    yield
+    mastering.AUDIO_DIR = orig_audio
+    mastering.MASTERED_DIR = orig_mastered
 
 
 def _write_wav(path, samples, sample_rate=44100):
@@ -166,8 +176,6 @@ async def test_measure_loudness_returns_numbers(tmp_path):
 @requires_ffmpeg
 @pytest.mark.asyncio
 async def test_master_file_writes_mastered_and_qc(tmp_path, temp_db):
-    sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-
     src = tmp_path / "tone.m4a"
     await _write_m4a(src, _sine(440, 1.0))
 

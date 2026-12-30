@@ -102,6 +102,14 @@ Generate 3-8 scenes based on the input theme or concept."""
             "duration": 30,
             "keyframes": [],
         }
+        # Reachability cache: avoids hammering a dead Atomic Chat with a
+        # 3s timeout on every request. Cached for _REACHABILITY_TTL seconds.
+        self._reachability_cache: bool | None = None
+        self._reachability_cache_time: float | None = None
+
+    # TTL for the reachability cache (seconds). When Atomic Chat is down we
+    # don't want to pay the 3s timeout on every chat request.
+    _REACHABILITY_TTL = 10.0
 
     def _auth_headers(self) -> dict[str, str]:
         """Authorization header when an API key is configured, else empty."""
@@ -338,6 +346,39 @@ Generate 3-8 scenes based on the input theme or concept."""
 
         self.set_status(AdapterStatus.ERROR)
         return False
+
+    async def is_reachable(self) -> bool:
+        """Quick reachability check: GET /v1/models with a short timeout.
+
+        No retry, no chat-completion test — just "is the server accepting
+        connections?" Used by the chat route to decide whether to route
+        through Atomic Chat or fall back to Ollama before committing to a
+        potentially slow request.
+
+        Results are cached for _REACHABILITY_TTL seconds to avoid hammering
+        a dead service with a 3s timeout on every request.
+        """
+        if not self.base_url or self.base_url == "mock://internal":
+            return True
+        now = time.monotonic()
+        if (
+            self._reachability_cache is not None
+            and self._reachability_cache_time is not None
+            and now - self._reachability_cache_time < self._REACHABILITY_TTL
+        ):
+            return self._reachability_cache
+        try:
+            session = await self._get_session()
+            target = f"{self.base_url.rstrip('/')}/v1/models"
+            async with session.get(
+                target, headers=self._auth_headers(), timeout=aiohttp.ClientTimeout(total=3)
+            ) as resp:
+                result = resp.status == 200
+        except Exception:
+            result = False
+        self._reachability_cache = result
+        self._reachability_cache_time = now
+        return result
 
     async def _discover_model(self) -> str | None:
         """Return the model ID Atomic Chat has resident, or None if unavailable.
