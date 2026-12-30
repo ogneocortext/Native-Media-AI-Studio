@@ -79,6 +79,150 @@ One goes dark so the rest hold weight
 """
 
 
+SET_3_REVISED = """[Verse]
+Night shift. Hall cold.
+Rack nine. Red light.
+Ninety-one. Ninety-four.
+Climbing. Climbing.
+Screen says cut it.
+Hand won't move.
+One rack cooks.
+Rest stay cool.
+
+[Chorus]
+Let it burn (let it burn)
+Screen says cut it, hand says wait
+Let it burn (let it burn)
+One goes dark so the rest hold weight
+
+[Verse]
+Ninety-eight. One-oh-one.
+Red line. Red line.
+Rack nine's mine.
+Built it. Named it.
+Cut it, load jumps wide.
+Two racks trip.
+Two racks trip.
+Machine ran the numbers.
+Numbers don't lie.
+Hate that it's right.
+Hand on the switch.
+Heat says choose.
+
+[Chorus]
+Let it burn (let it burn)
+Screen says cut it, hand says wait
+Let it burn (let it burn)
+One goes dark so the rest hold weight
+
+[Bridge]
+Hand on the breaker.
+Red on red.
+Screens say shed the load.
+Screens say shed the load.
+Hand comes off.
+Hand comes off.
+
+[Chorus]
+Let it burn (let it burn)
+Screen says cut it, hand says wait
+Let it burn (let it burn)
+One goes dark so the rest hold weight
+
+[Outro]
+Rack nine dark.
+Hall holds.
+Count stopped.
+"""
+
+# Lines lifted from the owner's Perplexity-era sheets (archive read
+# 2026-12-29): the 2026-04-26 sheet whose parenthetical cues a MiniMax
+# take sang out loud, and the 2026-07-26 sheet whose hook sang its own
+# production vocabulary.
+DIRECTION_LINES = """[Intro]
+(hazy synth swell... sub bass pulses in)
+(silence... then the 2-step kicks)
+
+[Verse]
+(MC - male, dry spoken-sung flow, half-time rhythm)
+Two AM and the terminal's open wide
+Stack trace bleeding red, nowhere left to hide
+"""
+
+LEAK_LINES = """[Verse]
+hood rattling, 808s growl beneath the seat
+cowbell cutting through the silence like a set of teeth
+praying that the brakes fail so I don't have to leave
+
+[Chorus]
+Let it burn (let it burn)
+Screen says cut it, hand says wait
+"""
+
+FULL_SHEET = """[Verse]
+Night shift. Hall hums cold.
+Rack nine red on the board.
+Ninety-one. Ninety-four. Climbing.
+Screen says throttle. Screen says shed.
+One rack cooks so the rest stay cool.
+Hand on the switch since the first alarm.
+Hall full of machines. All calm.
+I built that frame with my own two hands.
+Cabled it clean. Wrote my name on the rail.
+
+[Chorus]
+Let it burn (let it burn)
+Screen says cut it, hand says wait
+Let it burn (let it burn)
+One goes dark so the rest hold weight
+
+[Verse]
+Ninety-eight. Hundred and one. Red line.
+The count climbs whether I watch or not.
+Cut it now and the load jumps wide.
+Two more racks take the heat and trip.
+The machine did the math before I came.
+Cold little god. Clean little claim.
+Hate that it's right. Hate that it's true.
+Hand on the switch. The heat says choose.
+Every screen in the room agrees with it.
+I am the only thing here that doesn't.
+
+[Chorus]
+Let it burn (let it burn)
+Screen says cut it, hand says wait
+Let it burn (let it burn)
+One goes dark so the rest hold weight
+
+[Verse]
+Third hour. The floor is cold through my shoes.
+The coffee went cold before the first alarm.
+Somewhere above me the city sleeps fine.
+Down here the numbers decide who survives.
+I keep one hand where the breaker waits.
+The other holds the rail I bolted down.
+Nine years of nights in this humming room.
+And the room is asking me to end one.
+
+[Bridge]
+Hand on the breaker. Red on red.
+Every screen in the room says shed the load.
+I take my hand off the switch instead.
+The hall holds its breath with me.
+One rack glows. The rest stay dark and cool.
+What I built burns so what I built survives.
+
+[Chorus]
+Let it burn (let it burn)
+Screen says cut it, hand says wait
+Let it burn (let it burn)
+One goes dark so the rest hold weight
+
+[Outro]
+Rack nine dark. Hall holds. Count stopped.
+"""
+
+
 def _kinds(result: dict) -> list[str]:
     return [f["kind"] for f in result["findings"]]
 
@@ -192,3 +336,51 @@ def test_repetition_note_when_no_verse_line_repeats():
     assert "repetition" in _kinds(result)
     result3 = check_lyrics(SET_3_DRAFT, PHONK)
     assert "repetition" not in _kinds(result3)
+
+
+# ---------------------------------------------------------------------------
+# The archive checks (T-MUS-16): length, sung words only, production leak
+# ---------------------------------------------------------------------------
+
+
+def test_sheet_length_flags_short_set_3():
+    result = check_lyrics(SET_3_REVISED, PHONK)
+    length = [f for f in result["findings"] if f["kind"] == "sheet_length"]
+    assert length and length[0]["severity"] == "flag"
+    assert result["chars"] == len(SET_3_REVISED)
+    assert result["chars"] < 1800
+
+
+def test_sheet_length_flags_over_limit():
+    result = check_lyrics(FULL_SHEET * 2, PHONK)
+    length = [f for f in result["findings"] if f["kind"] == "sheet_length"]
+    assert length and "trim" in length[0]["message"]
+
+
+def test_sung_words_flags_stage_directions():
+    result = check_lyrics(DIRECTION_LINES, PHONK)
+    sung = [f for f in result["findings"] if f["kind"] == "sung_words"]
+    # All three parenthetical cues trip (synth swell, the 2-step
+    # kick cue, the MC direction); the plain sung lines stay clean.
+    assert len(sung) == 3
+
+
+def test_sung_words_allows_short_adlibs():
+    result = check_lyrics(SET_3_REVISED, PHONK)
+    assert "sung_words" not in _kinds(result)
+
+
+def test_production_leak_flags_archive_lines():
+    result = check_lyrics(LEAK_LINES, PHONK)
+    leaks = [f for f in result["findings"] if f["kind"] == "production_leak"]
+    terms = " ".join(f["message"] for f in leaks)
+    assert "808s" in terms and "cowbell" in terms
+    # The plain chorus lines around them stay clean.
+    assert len(leaks) == 2
+
+
+def test_full_sheet_passes_the_archive_checks():
+    result = check_lyrics(FULL_SHEET, PHONK)
+    for kind in ("sheet_length", "sung_words", "production_leak"):
+        assert kind not in _kinds(result), kind
+    assert result["chars"] >= 1800

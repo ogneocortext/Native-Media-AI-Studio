@@ -16,6 +16,17 @@ Syllable counts come from a dependency-free vowel-group estimator. It
 is a relative instrument (spread, band, uniformity), not a pronunciation
 engine; the KB pronunciation guide covers engine-facing fixes.
 
+Three further checks come from the owner's Perplexity-era sessions
+(archive read 2026-12-29) rather than the phonk research: a sheet far
+below the lyrics-box limit renders short because the song ends when
+the words run out (his working sheets run near the 3,500-character
+MiniMax limit); the lyrics box holds only words that get sung, so a
+long parenthetical is a stage direction the engine will sing out loud
+(his 2026-04-26 correction, earned when a MiniMax take sang its
+production cues); and production vocabulary (808, cowbell, sidechain)
+belongs in the style text, never in a lyric line (his 2026-06-20
+correction).
+
 No LLM, no network: this module is pure text analysis, in the same
 spirit as :mod:`app.services.craft_translation`.
 """
@@ -36,6 +47,7 @@ _PROFILES_PATH = (
 _VOWELS = "aeiouy"
 _DIGIT_SYLLABLES = {0: 2, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 2, 8: 1, 9: 1}
 _TAG_RE = re.compile(r"^\[([^\]]+)\]\s*(.*)$")
+_PAREN_RE = re.compile(r"\(([^)]*)\)")
 _WORD_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9'\-]*")
 _KIND_ALIASES = {"hook": "chorus", "refrain": "chorus"}
 
@@ -267,6 +279,77 @@ def check_lyrics(text: str, profile_id: str) -> dict:
             [],
         )
 
+    # Sheet length: the song ends when the words run out, so a sheet
+    # far below the lyrics-box limit renders short (owner's working
+    # sheets run near the limit; his ~1,000-character set 3 came back
+    # at 2:15-2:29). Over the limit does not fit the box at all.
+    sheet_chars = profile.get("sheet_chars")
+    total_chars = len(text)
+    if sheet_chars:
+        limit = sheet_chars["limit"]
+        short_below = sheet_chars["short_below"]
+        if total_chars > limit:
+            add(
+                "sheet_length",
+                "flag",
+                f"sheet runs {total_chars} characters; the lyrics box "
+                f"holds {limit} -- trim to the strongest sections",
+                [],
+            )
+        elif total_chars < short_below:
+            add(
+                "sheet_length",
+                "flag",
+                f"sheet runs {total_chars} characters against a "
+                f"{limit}-character box; the song ends when the words "
+                "run out, so a sheet this short renders short -- add "
+                "the verse and hook passes that carry the song",
+                [],
+            )
+
+    # Sung words only: parentheses are sung as ad-libs, so a long
+    # parenthetical is a stage direction the engine will sing out
+    # loud (owner correction, 2026-04-26). Short ad-libs pass.
+    for section in sections:
+        for line in section["lines"]:
+            for span in _PAREN_RE.findall(line["text"]):
+                span_words = count_words_line(span)
+                if span_words > 4:
+                    add(
+                        "sung_words",
+                        "flag",
+                        f"line {line['n']}: ({span}) is {span_words} "
+                        "words of direction, not a sung ad-lib; "
+                        "engines sing parentheses -- move directions "
+                        "into the style text",
+                        [line["n"]],
+                    )
+
+    # Production leak: production vocabulary belongs in the style
+    # text; sung as a lyric line it breaks the song's world (owner
+    # correction, 2026-06-20).
+    production_terms = profile.get("production_terms", [])
+    if production_terms:
+        for section in sections:
+            for line in section["lines"]:
+                lowered = f" {line['text'].lower()} "
+                tokens = set(_WORD_RE.findall(line["text"].lower()))
+                for term in production_terms:
+                    hit = (
+                        term in tokens
+                        if " " not in term and "-" not in term
+                        else term in lowered
+                    )
+                    if hit:
+                        add(
+                            "production_leak",
+                            "flag",
+                            f"line {line['n']}: '{term}' is production "
+                            "vocabulary; it belongs in the style text, "
+                            "not in a sung line",
+                            [line["n"]],
+                        )
+
     # Review words: profile-listed words that deserve the writer's eye,
     # each with the reason recorded in the profile.
     review_words = profile.get("review_words", {})
@@ -283,4 +366,9 @@ def check_lyrics(text: str, profile_id: str) -> dict:
                             [line["n"]],
                         )
 
-    return {"profile": profile_id, "sections": sections, "findings": findings}
+    return {
+        "profile": profile_id,
+        "chars": total_chars,
+        "sections": sections,
+        "findings": findings,
+    }
