@@ -415,4 +415,6 @@ for AI agents.
 - Added `docs/knowledge-library/ai/uncensored-anime-image-models-on-this-rig-2026.md` → `#ai`
 ## 2026-12-29 — Knowledge library additions
 - Added `docs/knowledge-library/research/minimax-music-3-platform-2026.md` → `#research`
+## 2026-12-30 — Knowledge library additions
+- Added `docs/knowledge-library/blender-5-3-bpy-api-compatibility-cheatsheet-2026.md` → `#technical`
 

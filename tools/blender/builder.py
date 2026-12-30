@@ -866,26 +866,18 @@ class BlenderSceneBuilder:
                 lineset = fs.linesets[0]
 
             # Edge-type selection: silhouettes, creases, borders, contours.
-            # (The old lineset_select.visibility_* API was removed in 2.8.)
-            lineset.select_by_edge_types = True
             lineset.select_silhouette = True
             lineset.select_crease = True
             lineset.select_border = True
             lineset.select_contour = True
             lineset.select_external_contour = True
             lineset.select_material_boundary = False
-            lineset.select_by_visibility = True
-            try:
-                lineset.visibility = 'VISIBLE'
-            except Exception:
-                pass
 
             # Line style: clean, consistent anime outlines
             ls = lineset.linestyle
             ls.color = {line_color}
             ls.thickness = {line_thickness}
-            ls.cap_style = 'ROUND'
-            ls.corner_style = 'ROUND'
+            ls.caps = 'ROUND'
             ls.use_chaining = True
 
             # Slight hand-drawn thickness variation (sketchy line weight)
@@ -1071,7 +1063,7 @@ class BlenderSceneBuilder:
             if hasattr(scene.eevee, "use_fast_gi"):
                 scene.eevee.use_fast_gi = True
                 scene.eevee.fast_gi_method = 'GLOBAL_ILLUMINATION'
-                scene.eevee.fast_gi_ao = 0.5
+                scene.eevee.fast_gi_bias = 0.5
 
             print("EEVEE anime settings applied (contact shadows, no SSR, bloom, AO)")
         """)

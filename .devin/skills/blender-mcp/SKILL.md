@@ -55,6 +55,12 @@ Blender 5.x pitfalls (full detail:
   NLA-stashed actions for named clips.
 - Compositor property names changed; look nodes up by type, not name.
 
+**API compatibility lookup:** `references/bpy-53-cheatsheet.md` — verified
+removed/renamed bpy APIs for 5.3 (EEVEE props, compositor nodes, Freestyle
+LineSet/LineStyle, Material Lighting toon nodes, sloped-action gotchas).
+Check it before writing bpy code; introspect `bl_rna.properties` when a
+name is not listed there.
+
 ## Prerequisites
 
 1. **Blender 5.3.1** installed at `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`
