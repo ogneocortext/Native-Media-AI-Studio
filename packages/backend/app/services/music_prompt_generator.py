@@ -5,8 +5,10 @@ style prompts + structured lyrics for four music engines:
 
 - suno_v6        -- Suno v6 family (v6 / v6-wild / v6-mini). Tag-style Style
                    field (~1000 chars, sweet spot 5-8 descriptors) + tagged lyrics.
-- minimax_30     -- MiniMax Music 3.0 (music-3.0). Narrative sentences +
-                   Structured Caption (Global Metadata / Vocal Details / Arrangement).
+- minimax_30     -- MiniMax Music 3.0 (music-3.0), web app route. Dense
+                   style text in the owner's labelled format (Genre / Mood /
+                   Tempo / Key / Instruments / Vocals / Production) or one
+                   dense paragraph, plus a full tagged lyrics sheet.
 - happyshrimp_20 -- Alibaba HappyShrimp V2.0. Natural-language scene prompt,
                    end-to-end whole-song, Smart/Custom/Instrumental modes.
                    2.0 (released 2026-12-25): segment editing + reference
@@ -198,16 +200,11 @@ PLATFORM_SPECS: dict[str, dict[str, Any]] = {
     "minimax_30": {
         "label": "MiniMax Music 3.0",
         "engine": "MiniMax Music 3.0 (music-3.0), MiniMax Audio web app route, up to 5 min",
-        "style": "narrative sentences + Structured Caption",
+        "style": "dense labelled lines (owner's format) or one dense paragraph",
         "prompt_limit": 2000,
         "lyrics_limit": 3500,
-        "formula": "Structured Caption (three sections, fixed labelled sub-fields) + a tagged lyrics sheet",
-        "caption_sections": ["Global Metadata", "Vocal Details", "Arrangement"],
-        "caption_subfields": {
-            "Global Metadata": ["Basic Attributes", "Global Emotional Progression", "Application Scenarios & Imagery", "Sonics & Production Profile"],
-            "Vocal Details": ["Vocal Gender & Timbre", "Vocal Style", "Harmony/Backing Vocals", "Vocal FX"],
-            "Arrangement": ["Instrument Lifecycle Description (Primary/Secondary Layering)", "Groove & Foundation Progression", "Embellishments, Textures & Spatial FX"],
-        },
+        "formula": "Labelled style lines (Genre / Mood / Tempo / Key / Instruments / Vocals / Production) at full density + a tagged lyrics sheet near the 3,500-char box limit",
+        "style_labels": ["Genre", "Mood", "Tempo", "Key", "Instruments", "Vocals", "Production"],
         "lyric_tags": [
             "Intro",
             "Verse",
@@ -230,13 +227,13 @@ PLATFORM_SPECS: dict[str, dict[str, Any]] = {
         ],
         "rules": [
             "Write sentences, NOT tag salad.",
-            "Structured Caption with the official sub-fields, one labelled field per line: Global Metadata = Basic Attributes (genre + 'bpm is N. key is K, and scale is minor.') / Global Emotional Progression / Application Scenarios & Imagery / Sonics & Production Profile; Vocal Details = Vocal Gender & Timbre / Vocal Style / Harmony/Backing Vocals / Vocal FX; Arrangement = Instrument Lifecycle Description (Primary/Secondary Layering) / Groove & Foundation Progression / Embellishments, Textures & Spatial FX.",
+            "Style text in the owner's labelled format, one label per line in this order: Genre / Mood / Tempo / Key / Instruments / Vocals / Production, each label carrying dense concrete prose (named instruments and gear, frequencies, where elements sit in the mix). A single dense paragraph covering the same ground is the accepted alternate shape. NEVER the API-era Structured Caption ([Global Metadata] / [Vocal Details] / [Arrangement]): in the owner's 139-track library the only 4 caption tracks are the 4 he judged terrible, and none of his 21 liked tracks uses it (library read, 2026-12-29).",
             "Include 2-3 arrangement events (e.g. strings enter pre-chorus, drums drop in bridge).",
-            "One tag per line in lyrics, canonical tags: [Intro] [Verse] [Pre-Chorus] [Chorus] [Post-Chorus] [Interlude] [Bridge] [Hook] [Build Up] [Solo] [Instrumental] [Outro]. Text on the same line as a tag is dropped; direction goes on its own lines under the tag. Keep production notes OUT of lyric lines -- everything in the lyrics field is sung.",
+            "One tag per line in lyrics, canonical tags: [Intro] [Verse] [Pre-Chorus] [Chorus] [Post-Chorus] [Interlude] [Bridge] [Hook] [Build Up] [Solo] [Instrumental] [Outro]. The lyrics box holds ONLY words that get sung (owner rule, 2026-04-26): no stage directions, no production cues, no production vocabulary (808, cowbell, BPM) in lyric lines; parentheses hold only short singable ad-libs. All direction lives in the style text.",
             "Embed lyric language via vocal/genre ('Korean female vocalist', 'Mandopop ballad').",
-            "Instrumental mode: lyrics empty, prompt carries the full arrangement arc, and Vocal Details still appears -- state the piece is instrumental and name the instrument or texture carrying the lead melodic role.",
-            "No exclude mechanism exists on any MiniMax surface: never emit an exclude field; state avoidances inside the caption as omission and positive phrasing.",
-            "Write instruments as Instrument + Role + Performance (Music 3 recognizes slides, legato, staccato, palm-muted) and vocals as Voice + Tone + Delivery + Emotion; name concrete vocal FX -- the stock 'restrained vocal effects' phrasing collapses to the same clean dry voice.",
+            "Instrumental mode: lyrics empty, prompt carries the full arrangement arc, and the Vocals line states the piece is instrumental and names the instrument or texture carrying the lead melodic role.",
+            "No exclude mechanism exists on any MiniMax surface: never emit an exclude field; state avoidances inside the style text as omission and positive phrasing.",
+            "Density is the quality lever: the owner's working style texts run 1,750-2,000 characters of concrete detail (named gear, playing techniques like slides and palm-muted, the singer described like a person, mix placement). A thin brief under ~1,200 characters is what produced his slow, dull takes. Lyrics run near the 3,500-character box: the song ends when the words run out, so a short sheet renders short.",
         ],
     },
     "happyshrimp_20": {
@@ -554,8 +551,9 @@ LYRIC_BRACKETS: dict[str, list[str]] = {
     ],
     "minimax_30": [
         "One tag per line, canonical tags: [Intro] [Verse] [Pre-Chorus] [Chorus] [Post-Chorus] [Interlude] [Bridge] [Hook] [Build Up] [Solo] [Instrumental] [Outro].",
-        "Backing vocal cues in parentheses: (Ooh), (Yeah) -- adds production polish.",
+        "Parentheses hold only short singable ad-libs: (ooh), (yeah), (let it burn). Anything longer is a direction and gets sung as one -- directions belong in the style text.",
         "Keep lines short and singable; split prose into phrases. Dialect coloring goes in the vocal description, not spelled into every word.",
+        "Fill the sheet: near the 3,500-char box. A short sheet renders a short song.",
     ],
     "happyshrimp_20": [
         "Section labels from the UI set: [Verse] / [Pre-Chorus] / [Chorus] / [Post-Chorus] / [Bridge] / [Outro]; prompt carries performance direction.",
@@ -591,19 +589,20 @@ _SYSTEM_TEMPLATE = (
     "weirdness (0-100, 50 normal), vocal_gender, max_mode (true for >2 min songs or close covers), "
     "model_pick ('v6' flagship / 'v6-mini' free sketch / 'v6-wild' exploration)}; "
     "lyrics carry performance: parenthetical delivery cues + sustain spelling on open vowels.\n"
-    "For minimax_30: title max 100 chars; style = the Structured Caption with the official "
-    "labelled sub-fields, one per line (Global Metadata: Basic Attributes with 'bpm is N. key is K, "
-    "and scale is minor.' / Global Emotional Progression / Application Scenarios & Imagery / "
-    "Sonics & Production Profile; Vocal Details: Vocal Gender & Timbre / Vocal Style / "
-    "Harmony/Backing Vocals / Vocal FX; Arrangement: Instrument Lifecycle Description "
-    "(Primary/Secondary Layering) / Groove & Foundation Progression / Embellishments, Textures & "
-    "Spatial FX) and 2-3 arrangement events; keep the whole caption under 2000 chars (the web "
-    "Styles box limit); exclude MUST be empty string (no MiniMax surface has an exclude or "
-    "negative input -- fold avoidances into the caption as positive phrasing instead); "
+    "For minimax_30: title max 100 chars; style = the owner's labelled format, one label per "
+    "line (Genre: / Mood: / Tempo: / Key: / Instruments: / Vocals: / Production:), each label "
+    "carrying dense concrete prose (named gear, frequencies, mix placement, the singer "
+    "described like a person), 1,750-2,000 chars total -- a thin brief produces slow, dull "
+    "takes; a single dense paragraph covering the same ground is the accepted alternate; "
+    "NEVER the API-era Structured Caption ([Global Metadata] / [Vocal Details] / "
+    "[Arrangement]); exclude MUST be empty string (no MiniMax surface has an exclude or "
+    "negative input -- fold avoidances into the style as positive phrasing instead); "
     "settings = {instrumental (bool, the web app Instrumental switch), quantity (1-3)}; "
-    "if brief says instrumental, return lyrics as empty string, put the full arrangement arc in "
-    "style, and still write Vocal Details stating the piece is instrumental and naming the "
-    "instrument or texture that carries the lead melody.\n"
+    "lyrics hold ONLY sung words (no directions, no production vocabulary) and run near the "
+    "3,500-char box, because the song ends when the words run out; if brief says "
+    "instrumental, return lyrics as empty string, put the full arrangement arc in style, "
+    "and let the Vocals line state the piece is instrumental and name the instrument or "
+    "texture that carries the lead melody.\n"
     "For happyshrimp_20: title max 100 chars; style = natural-language scene built in "
     "layers (subject + genre anchor + mood + tempo/energy + instruments + vocal "
     "direction + the structural change and the ending); state the BPM as an explicit "
@@ -874,6 +873,14 @@ def validate_output(
             warnings.append("Prompt exceeds MiniMax 2000-char limit.")
         if len(lyrics) > 3500:
             warnings.append("Lyrics exceed MiniMax 3500-char limit.")
+        if lyrics.strip() and len(lyrics) < 1800:
+            warnings.append(
+                f"Lyrics run {len(lyrics)} chars; short sheets render short songs -- fill toward the 3500-char box."
+            )
+        if 0 < len(prompt) < 1200:
+            warnings.append(
+                f"Style text is thin ({len(prompt)} chars); the owner's working MiniMax briefs run 1,750-2,000 chars of concrete detail."
+            )
         if brief.get("instrumental") and lyrics.strip():
             warnings.append(
                 "Instrumental mode: clear the lyrics and let the prompt carry the arrangement."

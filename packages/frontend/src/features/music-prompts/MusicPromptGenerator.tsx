@@ -109,7 +109,7 @@ interface TemplatesResponse {
 
 const PLATFORM_FALLBACK: Record<PlatformId, string> = {
   suno_v6: "Tags: Genre+Era, Mood, 2-3 instruments, vocal, production. 5-8 descriptors.",
-  minimax_30: "Sentences + Structured Caption. Include 2-3 arrangement events.",
+  minimax_30: "Labelled lines (Genre / Mood / Tempo / Key / Instruments / Vocals / Production) at full density, 1,750-2,000 chars.",
   happyshrimp_20: "Layered scene: subject + genre + mood + tempo/energy + instruments + vocal arc + structure.",
   lyria_35:
     "Lyria 3.5 (lyria-3.5): singer profile + duration + Lyrics: block. Clip=30s, full=~2-3min.",
