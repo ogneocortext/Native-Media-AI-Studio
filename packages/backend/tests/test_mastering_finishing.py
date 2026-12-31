@@ -291,3 +291,27 @@ async def test_no_finishing_params_matches_explicit_defaults(tmp_path, temp_db):
     d_lufs = default["after"]["integrated_lufs"]
     e_lufs = explicit["after"]["integrated_lufs"]
     assert abs(d_lufs - e_lufs) <= 0.05, (d_lufs, e_lufs)
+
+
+def test_engine_finish_presets_cover_known_engines_within_api_ranges():
+    """T-AUD-23: per-engine finishing starting points exist for every
+    engine the owner generates on, each carrying its evidence basis and
+    values inside the mastering API's accepted ranges (0-12 dB)."""
+    expected = {"suno", "minimax", "lyria", "happyshrimp"}
+    assert expected <= set(mastering.ENGINE_FINISH_PRESETS)
+    for engine, preset in mastering.ENGINE_FINISH_PRESETS.items():
+        assert 0.0 <= preset["sub_cut_db"] <= 12.0, engine
+        assert 0.0 <= preset["presence_db"] <= 12.0, engine
+        assert preset["basis"], engine
+
+
+def test_engine_finish_presets_measured_values():
+    """T-AUD-23: the two engines with measured renders keep their
+    grounded values. Suno captures (Cluster Up V1.6: -13.3 LUFS raw,
+    full-range) take presence without a sub cut; MiniMax downloads
+    (Put It In The Library V1.3: RMS -16.5 dBFS, sub band 35.6%) take
+    no sub cut and a slightly stronger presence lift."""
+    suno = mastering.ENGINE_FINISH_PRESETS["suno"]
+    assert suno["sub_cut_db"] == 0.0 and suno["presence_db"] == 2.0
+    minimax = mastering.ENGINE_FINISH_PRESETS["minimax"]
+    assert minimax["sub_cut_db"] == 0.0 and minimax["presence_db"] == 2.5

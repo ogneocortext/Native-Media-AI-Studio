@@ -65,6 +65,7 @@ import type {
   MasterTarget,
   MasterRequest,
   MasterFinishPreset,
+  MasterEnginePreset,
   MasterResponse,
   DereverbStemResponse,
 } from "./types";
@@ -576,6 +577,19 @@ export const MASTER_FINISH_PRESETS: MasterFinishPreset[] = [
   { label: "Standard", sub_cut_db: 3, presence_db: 2.5 },
   { label: "Aggressive", sub_cut_db: 5, presence_db: 4 },
   { label: "Phonk", sub_cut_db: 0, presence_db: 2 },
+];
+
+/**
+ * Per-engine finishing starting points, keyed by the engine a render came
+ * from (mirror of the backend's ENGINE_FINISH_PRESETS in mastering.py,
+ * T-AUD-23). Suno and MiniMax values rest on measured renders; Lyria and
+ * HappyShrimp are provisional until a render from each has been measured.
+ */
+export const MASTER_ENGINE_PRESETS: MasterEnginePreset[] = [
+  { engine: "suno", label: "Suno", sub_cut_db: 0, presence_db: 2 },
+  { engine: "minimax", label: "MiniMax", sub_cut_db: 0, presence_db: 2.5 },
+  { engine: "lyria", label: "Lyria", sub_cut_db: 1, presence_db: 2 },
+  { engine: "happyshrimp", label: "HappyShrimp", sub_cut_db: 1, presence_db: 2 },
 ];
 
 /**

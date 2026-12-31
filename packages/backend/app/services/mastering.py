@@ -70,6 +70,48 @@ TARGET_LUFS: dict[str, float] = {
 }
 
 DEFAULT_CEILING_DBTP = -1.0
+
+# Per-engine finishing presets (T-AUD-23). Each music engine's renders
+# arrive with different traits, so the finishing chain's starting point
+# is keyed by source engine as well as by delivery target. Values feed
+# the same sub_cut_db / presence_db parameters as the genre presets and
+# stay inside the API's 0-12 dB ranges. "basis" records the evidence
+# each starting point rests on; provisional entries are neutral
+# placeholders until a render from that engine has been measured.
+ENGINE_FINISH_PRESETS: dict[str, dict] = {
+    "suno": {
+        "sub_cut_db": 0.0,
+        "presence_db": 2.0,
+        "basis": (
+            "Screen-captured AAC remuxes. Measured keeper (Cluster Up "
+            "V1.6 capture): -13.3 LUFS raw, full-range bands; the "
+            "recurring need is vocal presence, not sub control."
+        ),
+    },
+    "minimax": {
+        "sub_cut_db": 0.0,
+        "presence_db": 2.5,
+        "basis": (
+            "Direct MP3 downloads. Measured render (Put It In The "
+            "Library V1.3): RMS -16.5 dBFS (quiet), sub band 35.6% "
+            "(modest), so no sub cut and a slightly stronger presence "
+            "lift. Loudness itself is the target loop's job."
+        ),
+    },
+    "lyria": {
+        "sub_cut_db": 1.0,
+        "presence_db": 2.0,
+        "basis": "Provisional: no Flow/Lyria render measured yet.",
+    },
+    "happyshrimp": {
+        "sub_cut_db": 1.0,
+        "presence_db": 2.0,
+        "basis": (
+            "Provisional: takes judged by ear only so far, none "
+            "measured."
+        ),
+    },
+}
 OVERSAMPLE = 4  # true-peak oversampling factor; 4x polyphase tracks ebur128
 ATTACK_SEC = 0.005  # limiter attack: 5 ms
 RELEASE_SEC = 0.1  # limiter release: 100 ms

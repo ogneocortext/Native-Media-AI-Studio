@@ -504,6 +504,13 @@ export interface MasterFinishPreset {
   presence_db: number;
 }
 
+export interface MasterEnginePreset {
+  engine: string;
+  label: string;
+  sub_cut_db: number;
+  presence_db: number;
+}
+
 export interface MasterApplied {
   gain_db: number;
   gain_trim_db?: number;
