@@ -221,25 +221,3 @@ def principled_input(bsdf, name: str, value) -> None:
         return  # socket doesn't exist in 5.3
     if socket in bsdf.inputs:
         bsdf.inputs[socket].default_value = value
-
-
-# ---------------------------------------------------------------------------
-# Module source for embedding in generated scripts
-# ---------------------------------------------------------------------------
-
-_MODULE_SOURCE: str | None = None
-
-
-def module_source() -> str:
-    """Return this module's source code as a string.
-
-    Generated Blender scripts can prepend this source so they are
-    self-contained when executed inside Blender's embedded Python
-    (where ``import bpy_compat`` would not resolve).
-    """
-    global _MODULE_SOURCE
-    if _MODULE_SOURCE is None:
-        import inspect
-
-        _MODULE_SOURCE = inspect.getsource(__import__(__name__))
-    return _MODULE_SOURCE

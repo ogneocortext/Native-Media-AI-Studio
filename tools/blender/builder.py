@@ -1081,9 +1081,11 @@ class BlenderSceneBuilder:
             bloom_mix.blend_type = 'SCREEN'
             bloom_mix.inputs[0].default_value = 0.3
             bloom_mix.location = (750, -100)
-            mix_a = next(i for i in bloom_mix.inputs if i.name == 'A' and i.bl_idname == 'NodeSocketColor')
-            mix_b = next(i for i in bloom_mix.inputs if i.name == 'B' and i.bl_idname == 'NodeSocketColor')
-            mix_out = next(o for o in bloom_mix.outputs if o.bl_idname == 'NodeSocketColor')
+            mix_a = next((i for i in bloom_mix.inputs if i.name == 'A' and i.bl_idname == 'NodeSocketColor'), None)
+            mix_b = next((i for i in bloom_mix.inputs if i.name == 'B' and i.bl_idname == 'NodeSocketColor'), None)
+            mix_out = next((o for o in bloom_mix.outputs if o.bl_idname == 'NodeSocketColor'), None)
+            if mix_a is None or mix_b is None or mix_out is None:
+                raise RuntimeError("ShaderNodeMix missing expected color sockets (A/B/Image out)")
 
             group_out = nodes.new("NodeGroupOutput")
             group_out.location = (900, 0)
@@ -1619,20 +1621,13 @@ class BlenderSceneBuilder:
 
         stage = config.get("stage", "abstract")
         is_anime = stage == "anime"
-        scripts.append(self.create_stage(stage))
-
-        if config.get("character", True) and not is_anime:
-            scripts.append(
-                self.create_character(
-                    name=config.get("character_name", "Character"),
-                    style=config.get("character_style", "anime_cel" if is_anime else "pbr"),
-                    toon_color=config.get("character_toon_color"),
-                )
-            )
 
         if is_anime:
-            # Toon material for the anime character subject (created in
-            # create_anime_stage as Character_Head / Character_Body).
+            # Toon material must exist BEFORE create_stage("anime") runs:
+            # create_anime_stage() looks up "Character_Toon" via
+            # bpy.data.materials.get() and assigns it to Character_Head /
+            # Character_Body. Creating it here (first) avoids a silent
+            # no-material assignment when the material is created later.
             scripts.append(
                 self.create_toon_material(
                     name="Character_Toon",
@@ -1643,6 +1638,17 @@ class BlenderSceneBuilder:
                         (0.8, (0.9, 0.9, 1.0, 1.0)),
                         (1.0, (1.0, 1.0, 1.0, 1.0)),
                     ],
+                )
+            )
+
+        scripts.append(self.create_stage(stage))
+
+        if config.get("character", True) and not is_anime:
+            scripts.append(
+                self.create_character(
+                    name=config.get("character_name", "Character"),
+                    style=config.get("character_style", "anime_cel" if is_anime else "pbr"),
+                    toon_color=config.get("character_toon_color"),
                 )
             )
 
