@@ -4383,3 +4383,11 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** tools/navaid.py, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** both prints dedented out of the is_file block; proven by running deep_dive on tools/characters — the `styles` directory now appears in the listing. Scoped check-all passes on the touched file.
 - **Last session:** Maya, 2026-12-30 — landed in this commit; finding from the 2026-12-30 daily commit review of d4daf426.
+
+### T-PLT-239 — memory watchdog: fall back to psutil off Windows (daily-review fix)
+
+- **Status:** done
+- **Goal:** 2127e6fa's /diagnostics/memory/watchdog called ctypes.windll.kernel32.GlobalMemoryStatusEx unguarded; ctypes.windll does not exist off Windows, so the endpoint raised AttributeError and 500'd on Linux/macOS instead of reaching its psutil fallback (which only ran when the call returned falsy).
+- **Files:** packages/backend/app/api/health.py, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Acceptance:** the ctypes call is wrapped so AttributeError/OSError sets ctypes_ok=False and the psutil branch runs; proven in the VM clone (Linux): memory_watchdog() returns a dict with source "psutil" instead of raising. Scoped check-all passes on the touched files.
+- **Last session:** Maya, 2026-12-31 — landed in this commit; finding from the 2026-12-31 daily commit review of 2127e6fa.

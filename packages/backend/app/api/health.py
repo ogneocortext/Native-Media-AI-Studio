@@ -822,7 +822,12 @@ async def memory_watchdog() -> dict:
 
     stat = MEMORYSTATUSEX()
     stat.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
-    ctypes_ok = ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat))
+    try:
+        ctypes_ok = ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat))
+    except (AttributeError, OSError):
+        # ctypes.windll exists only on Windows; off Windows fall through
+        # to the psutil fallback below instead of raising AttributeError.
+        ctypes_ok = False
 
     if ctypes_ok:
         total_phys = stat.ullTotalPhys
