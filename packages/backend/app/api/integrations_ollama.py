@@ -493,8 +493,11 @@ async def _run_nonstream_chat(
 # Ollama chat / generate
 # ---------------------------------------------------------------------------
 async def _select_chat_adapter() -> tuple[Any, bool]:
-    """Pick the adapter for chat/generate: Atomic Chat when enabled and
-    reachable, otherwise Ollama. Returns ``(adapter, using_atomic_chat)``.
+    """Pick the adapter for chat: Atomic Chat when enabled and reachable,
+    otherwise Ollama. Returns ``(adapter, using_atomic_chat)``.
+
+    Generate does not use this helper: /ollama/generate is Ollama-only by
+    owner ruling (2026-12-31, T-PLT-240).
     """
     if config.atomic_chat_enabled:
         ac_adapter = adapter_registry.get("atomic-chat")
@@ -701,22 +704,11 @@ async def ollama_chat(body: OllamaChatRequest) -> Any:
                     tool_adapter,
                 )
 
-            try:
-                result = await _run_chat()
-            except Exception as e:
-                # Atomic Chat went down mid-request — fall back to Ollama.
-                # Clear activity on the original adapter, reset model for
-                # Ollama, then retry. Any other failure re-raises.
-                fallback = adapter_registry.get("ollama") if using_atomic_chat else None
-                if fallback is None:
-                    raise
-                adapter.clear_activity(activity_model)
-                logger.warning("Atomic Chat call failed, falling back to Ollama: %s", e)
-                adapter = fallback
-                using_atomic_chat = False
-                model = body.model or config.default_model
-                activity_model = model
-                result = await _run_chat()
+            # No cross-adapter retry here: _run_nonstream_chat executes
+            # tool calls, so re-running the request on a fallback adapter
+            # after a mid-request failure would execute those tools a
+            # second time. A failure surfaces to the caller instead.
+            result = await _run_chat()
             adapter.clear_activity(activity_model)
             return result
     except Exception as e:
@@ -727,33 +719,14 @@ async def ollama_chat(body: OllamaChatRequest) -> Any:
 
 @router.post("/ollama/generate")
 async def ollama_generate(body: OllamaGenerateRequest) -> dict:
-    """Generate text using Ollama (legacy endpoint).
-
-    When ``atomic_chat_enabled`` is true, routes through Atomic Chat first
-    and falls back to Ollama if Atomic Chat is unreachable.
-    """
-    adapter, using_atomic_chat = await _select_chat_adapter()
+    """Generate text using Ollama (legacy endpoint)"""
+    adapter = adapter_registry.get("ollama")
     if not adapter:
-        raise HTTPException(status_code=404, detail="No LLM adapter available")
+        raise HTTPException(status_code=404, detail="Ollama not available")
     try:
-        model = body.model
-        if using_atomic_chat:
-            discovered = await adapter._discover_model()
-            if discovered:
-                model = discovered
-        result = await adapter.generate({"prompt": body.prompt, "model": model})
-        if isinstance(result, dict):
-            result["llm_driver"] = "atomic_chat" if using_atomic_chat else "ollama"
+        result = await adapter.generate({"prompt": body.prompt, "model": body.model})
         return result
     except Exception as e:
-        if using_atomic_chat:
-            logger.warning("Atomic Chat generate failed, falling back to Ollama: %s", e)
-            fallback = adapter_registry.get("ollama")
-            if fallback:
-                result = await fallback.generate({"prompt": body.prompt, "model": body.model})
-                if isinstance(result, dict):
-                    result["llm_driver"] = "ollama"
-                return result
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 

@@ -4391,3 +4391,11 @@ Rules: `docs/plans/tasks/README.md`
 - **Files:** packages/backend/app/api/health.py, docs/plans/tasks/platform-and-workflow.md (this entry)
 - **Acceptance:** the ctypes call is wrapped so AttributeError/OSError sets ctypes_ok=False and the psutil branch runs; proven in the VM clone (Linux): memory_watchdog() returns a dict with source "psutil" instead of raising. Scoped check-all passes on the touched files.
 - **Last session:** Maya, 2026-12-31 — landed in this commit; finding from the 2026-12-31 daily commit review of 2127e6fa.
+
+### T-PLT-240 — /ollama/generate: restore Ollama-first routing (daily-review fix)
+
+- **Status:** done
+- **Goal:** 2127e6fa silently re-routed /ollama/generate through Atomic Chat whenever atomic_chat_enabled and Atomic Chat was reachable, replacing the caller's requested model with Atomic Chat's resident model and tagging the result with llm_driver; the owner ruled (2026-12-31) that the change was unprompted — Ollama is the primary engine (most of his models run through it) and Atomic Chat, with only 2 models loaded, is an explicit-choice route only. The same commit's /ollama/chat non-streaming fallback also re-ran the whole request on the Ollama adapter after a mid-request Atomic Chat failure, re-executing any tool calls the first attempt had already run (no idempotency guard).
+- **Files:** packages/backend/app/api/integrations_ollama.py, docs/plans/tasks/platform-and-workflow.md (this entry)
+- **Acceptance:** /ollama/generate once again resolves the Ollama adapter directly and passes the caller's model through unchanged (the pre-2127e6fa body, including the original 404 text); the chat cross-adapter retry is removed so a failed non-streaming chat surfaces an error instead of re-executing tool calls; /ollama/chat's flag-gated adapter selection and Atomic Chat as an explicit route are untouched. Scoped check-all passes on the touched files.
+- **Last session:** Maya, 2026-12-31 — landed in this commit; finding from the 2026-12-31 daily commit review of 2127e6fa, revert authorized by the owner the same day.
