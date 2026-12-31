@@ -1,394 +1,509 @@
 {
-  "description": "Copy-paste-ready brief presets compiled from real Suno v6, MiniMax Music 3.0, HappyShrimp 1.0, and Lyria 3.5 community formulas and official docs (refreshed Dec 2026). Each preset pre-fills the form and maps to the target engine's paste-box format.",
+  "title": "2026 AI Music Prompt Presets — Community-Proven Banger Formulas",
+  "version": "2026-12-29",
+  "description": "Copy-paste-ready brief presets compiled from real Suno v6, MiniMax Music 3.0, HappyShrimp 2.0, and Lyria 3.5 community formulas and official docs (refreshed Dec 2026). Each preset pre-fills the form and maps to the target engine's paste-box format.",
+  "sources": [
+    "Undetectr Suno AI Prompts Guide 2026 (7-element formula, 4-7 descriptors, vocal delivery levers)",
+    "PopularAiTools.ai Suno V6 Vocal Prompts (syllable counts, sustain spelling, delivery cues)",
+    "Undetectr Suno V6 Intro/Outro Prompts (boundary templates, Exclude field usage)",
+    "MiniMax-AI/MiniMax-Music3 README + HF docs (the three-section Structured Caption)",
+    "MiniMax Music 3.0 Prompt Guide — minimax-music.com (Use Case + Genre + Mood + Instruments + Energy + Vocals)",
+    "MiniMax Music 3.0 Prompt Guide refresh (2026-12-06) + MiniMax Audio web form read live 2026-12-29 — web-app route (the hosted music APIs closed to new users on 2026-08-20 and the free variants were discontinued then); Styles 2,000 chars / Lyrics 3,500 chars; Instrumental switch, Quantity 1-3, optional Song Name, members-only Song Reference for covers; positives only, no exclude field; Style written in the owner's proven house format — Shape A labelled lines (Genre: / Mood: / Tempo: / Key: / Instruments: / Vocals: / Production:) or a Shape B prose paragraph; the API-side three-section Structured Caption was dropped after a live web-app run on 2026-12-29 ignored it completely (web-surface research, 2026-12-29)",
+    "Google DeepMind Lyria Prompt Guide (Genre+Era + Mood + Instrumentation + Tempo + Vocal + Lyrics)",
+    "Google Cloud Lyria 3.5 docs (timestamp prompting, six-element framework, negative prompts)",
+    "AI Learning Guides Lyria 3.5 Stem Export Recipes (four-block skeleton, negative-instrument tags)",
+    "Suno V6 Rock Prompts — Undetectr (instrument map, per-section instructions)",
+    "Owner's MiniMax library read in full 2026-12-29 (139 tracks, 21 marked liked): zero of the 21 liked tracks use the caption format — the only 4 caption tracks in the library are the two pairs he judged terrible (Let It Burn V2.3/V2.4, Unchanged V1/V1.2). The three 'His …' MiniMax presets carry his liked Styles texts verbatim (Chips & Chains V3, From the Plague, Cold Coffee, New Ground), and Shape A / Shape B are the shapes those liked tracks use."
+  ],
   "disclaimer": "Formulas are compiled from community observation and official docs, not from a formal experimental database. Results vary by engine version, model tier, and seed. Generate multiple variations and keep keepers.",
   "presets": {
-    "happyshrimp_10": [
-      {
-        "description": "Mandopop ballad with bilingual hooks. HappyShrimp's reported strength.",
-        "form_values": {
-          "duration": "full song",
-          "genre": "Mandopop ballad",
-          "instruments": "guzheng, soft strings, gentle acoustic guitar, light percussion",
-          "mood": "melancholic yet warm, tender",
-          "tempo": "78 BPM",
-          "theme": "City lights and quiet longing, waiting for a message that never comes, bittersweet",
-          "vocal": "mature male baritone-tenor, delicate expression, natural vibrato"
-        },
-        "id": "happyshrimp_chinese_pop",
-        "name": "Chinese Pop Ballad",
-        "tags": [
-          "mandopop",
-          "ballad",
-          "bilingual"
-        ]
-      },
-      {
-        "description": "Clean stereo R&B with danceable groove. HappyShrimp's sweet spot.",
-        "form_values": {
-          "duration": "full song",
-          "genre": "R&B, soul",
-          "instruments": " Rhodes piano, deep bass, brushed drums, subtle strings",
-          "mood": "confident, warm, playful",
-          "tempo": "100 BPM",
-          "theme": "Weekend rooftop party, golden hour, confidence and connection",
-          "vocal": "smooth female lead, playful tone, layered harmonies"
-        },
-        "id": "happyshrimp_rnb_soul",
-        "name": "R&B Groove",
-        "tags": [
-          "r&b",
-          "soul",
-          "groove",
-          "danceable"
-        ]
-      }
-    ],
-    "lyria_35": [
-      {
-        "description": "Four-block skeleton with exclusions. Based on AI Learning Guides + DeepMind docs.",
-        "form_values": {
-          "duration": "2-minute song",
-          "genre": "lo-fi hip hop",
-          "instruments": "dusty Fender Rhodes, muted trumpet, soft kick and snare, vinyl crackle",
-          "mood": "nostalgic, unhurried, warm",
-          "tempo": "85 BPM",
-          "theme": "Rainy afternoon study session, warm crackle, gentle focus",
-          "vocal": "instrumental only, no vocals"
-        },
-        "id": "lyria_lofi_hiphop",
-        "name": "Lo-Fi Hip-Hop Bed",
-        "tags": [
-          "lo-fi",
-          "hip-hop",
-          "instrumental",
-          "study"
-        ]
-      },
-      {
-        "description": "Bilingual duet with timestamp timeline. Based on DeepMind + Google Cloud examples.",
-        "form_values": {
-          "duration": "2-minute song",
-          "genre": "bossa nova fused with modern R&B",
-          "instruments": "nylon-string guitar, warm electric piano, laid-back hip-hop drums",
-          "mood": "intimate, warm, deeply affectionate",
-          "tempo": "92 BPM",
-          "theme": "Cross-cultural connection, intimate conversation, Parisian evening",
-          "vocal": "smooth male vocal English, soft breathy female vocal French, harmonizing"
-        },
-        "id": "lyria_bossa_rnb",
-        "name": "Bossa Nova x R&B",
-        "tags": [
-          "bossa nova",
-          "r&b",
-          "bilingual",
-          "duet"
-        ]
-      },
-      {
-        "description": "Timestamped instrumental with stem-friendly exclusions. Based on Lyria 3.5 stem recipes.",
-        "form_values": {
-          "duration": "90-second clip",
-          "genre": "cinematic ambient, modern orchestral",
-          "instruments": "warm piano, subtle string pads, soft percussion, environmental textures",
-          "mood": "atmospheric, building, hopeful",
-          "tempo": "72 BPM",
-          "theme": "Documentary nature sequence, dawn over wetlands, tension then release",
-          "vocal": "instrumental only, no vocals"
-        },
-        "id": "lyria_cinematic_underscore",
-        "name": "Cinematic Underscore",
-        "tags": [
-          "cinematic",
-          "instrumental",
-          "underscore",
-          "stems"
-        ]
-      },
-      {
-        "description": "High-energy J-pop with layered vocals. Based on Google AI developer guide.",
-        "form_values": {
-          "duration": "full song",
-          "genre": "J-pop, city pop",
-          "instruments": "bright synths, clean electric guitar, driving bassline, crisp drums",
-          "mood": "bright, energetic, joyful",
-          "tempo": "128 BPM",
-          "theme": "Summer festival, youth, running through golden fields, pure joy",
-          "vocal": "clear expressive male tenor, fast-paced melodic, sweet polished texture, Japanese"
-        },
-        "id": "lyria_jpop_upbeat",
-        "name": "J-Pop Upbeat",
-        "tags": [
-          "j-pop",
-          "upbeat",
-          "layered",
-          "japanese"
-        ]
-      }
-    ],
-    "minimax_30": [
-      {
-        "description": "December 2026 Structured Caption format: narrative lead, Global Metadata one labelled field per line, Vocal Details, and an Arrangement with a full section arc. Based on the refreshed MiniMax Music 3 guide (2026-12-06).",
-        "form_values": {
-          "duration": "full song",
-          "genre": "indie folk, acoustic pop",
-          "instruments": "fingerpicked acoustic guitar, light piano, gentle percussion, upright bass",
-          "lyric_style": "indie folk",
-          "mood": "wistful, warm, introspective",
-          "tempo": "96 BPM",
-          "theme": "A walk through old neighborhood streets, specific sensory details, meeting an old friend",
-          "vocal": "warm natural male vocal, close-miked, slight cracks on emotional lines"
-        },
-        "id": "minimax_indie_folk",
-        "name": "Indie Folk Narrative",
-        "tags": [
-          "indie folk",
-          "narrative",
-          "structured caption"
-        ]
-      },
-      {
-        "description": "Full orchestral bed with emotional arc. Run it instrumental on the MiniMax Audio web app — Instrumental toggle on, lyrics empty, the caption carries the whole arc. December 2026 format.",
-        "form_values": {
-          "duration": "full song",
-          "genre": "cinematic orchestral, trailer music",
-          "instruments": "string orchestra, French horns, timpani, ethereal pads, piano",
-          "mood": "building, awe-inspiring, hopeful",
-          "tempo": "88 BPM, then 120 BPM in climax",
-          "theme": "Epic journey across vast landscapes, sunrise over mountains, quiet then triumphant",
-          "vocal": "no vocal, instrumental only"
-        },
-        "id": "minimax_cinematic_orchestral",
-        "name": "Cinematic Orchestral",
-        "tags": [
-          "cinematic",
-          "orchestral",
-          "epic"
-        ]
-      },
-      {
-        "description": "Progressive house with vocal chops and build-drop structure, written as a December 2026 Structured Caption for the MiniMax Audio web app.",
-        "form_values": {
-          "duration": "full song",
-          "genre": "progressive house, EDM",
-          "instruments": "supersaw synths, sidechained pads, punchy drums, sub bass, vocal chops",
-          "lyric_style": "edm",
-          "mood": "euphoric, energetic, building",
-          "tempo": "126 BPM",
-          "theme": "Festival mainstage, collective euphoria, lights and lasers",
-          "vocal": "processed female vocal, ethereal, wide stereo, chopped"
-        },
-        "id": "minimax_edm_drop",
-        "name": "EDM Drop",
-        "tags": [
-          "edm",
-          "progressive house",
-          "drop"
-        ]
-      },
-      {
-        "description": "Alt R&B with fragmented phrases and vocal layering. Based on community R&B formulas, re-cut to the December 2026 Structured Caption format.",
-        "form_values": {
-          "duration": "full song",
-          "genre": "alternative R&B, neo-soul",
-          "instruments": "warm electric piano, rolling hi-hats, deep 808 bass, soft strings",
-          "lyric_style": "alt R&B",
-          "mood": "intimate, warm, restrained",
-          "tempo": "94 BPM",
-          "theme": "Intimate late-night conversation, vulnerability, wanting more but playing it cool",
-          "vocal": "breathy falsetto male vocal, half-sung, layered harmonies, whispered ad-libs"
-        },
-        "id": "minimax_rnb_soul",
-        "name": "R&B Slow Burn",
-        "tags": [
-          "r&b",
-          "soul",
-          "slow",
-          "layered"
-        ]
-      }
-    ],
     "suno_v6": [
       {
-        "description": "Dark phonk with 808 slides and aggressive delivery. Based on Undetectr + r/SunoAI launch-week patterns.",
-        "form_values": {
-          "duration": "2-minute song",
-          "genre": "phonk",
-          "instruments": "808 bass, cowbell, distorted piano, brass stabs",
-          "lyric_style": "phonk",
-          "mood": "dark, aggressive, hypnotic",
-          "tempo": "140 BPM",
-          "theme": "Night drive through rain-lit city streets, neon reflections on wet asphalt, no dialogue just atmosphere",
-          "vocal": "distorted male vocal, deep, 808-tuned, aggressive"
-        },
         "id": "suno_phonk_drift",
         "name": "Phonk Drift",
+        "description": "Dark phonk with 808 slides and aggressive delivery. Based on Undetectr + r/SunoAI launch-week patterns.",
         "tags": [
           "phonk",
           "dark",
           "aggressive",
           "viral"
-        ]
+        ],
+        "form_values": {
+          "theme": "Night drive through rain-lit city streets, neon reflections on wet asphalt, no dialogue just atmosphere",
+          "genre": "phonk",
+          "mood": "dark, aggressive, hypnotic",
+          "tempo": "140 BPM",
+          "vocal": "distorted male vocal, deep, 808-tuned, aggressive",
+          "instruments": "808 bass, cowbell, distorted piano, brass stabs",
+          "lyric_style": "phonk",
+          "duration": "2-minute song"
+        }
       },
       {
-        "description": "Melodic rap with internal rhymes and autotune hook. Based on 2026 pop-rap formula.",
-        "form_values": {
-          "duration": "2-minute song",
-          "genre": "melodic rap, UK drill",
-          "instruments": "808 bass, sliding piano, rapid hi-hats, dark brass",
-          "lyric_style": "melodic rap",
-          "mood": "gritty yet melodic, introspective then aggressive",
-          "tempo": "144 BPM",
-          "theme": "Late-night city energy, coming up, loyalty and loss in the trenches",
-          "vocal": "auto-tuned male vocal, half-sung half-rapped, soft verse then loud hook"
-        },
         "id": "suno_melodic_rap_uk",
         "name": "UK Melodic Rap",
+        "description": "Melodic rap with internal rhymes and autotune hook. Based on 2026 pop-rap formula.",
         "tags": [
           "melodic rap",
           "uk",
           "autotune",
           "hook"
-        ]
+        ],
+        "form_values": {
+          "theme": "Late-night city energy, coming up, loyalty and loss in the trenches",
+          "genre": "melodic rap, UK drill",
+          "mood": "gritty yet melodic, introspective then aggressive",
+          "tempo": "144 BPM",
+          "vocal": "auto-tuned male vocal, half-sung half-rapped, soft verse then loud hook",
+          "instruments": "808 bass, sliding piano, rapid hi-hats, dark brass",
+          "lyric_style": "melodic rap",
+          "duration": "2-minute song"
+        }
       },
       {
-        "description": "Fingerpicked acoustic, breathy vocal, melancholic storytelling. Suno v6 sweet spot.",
-        "form_values": {
-          "duration": "3-minute song",
-          "genre": "indie folk, 2010s indie",
-          "instruments": "fingerstyle acoustic guitar, warm upright bass, brushed drums, soft piano",
-          "lyric_style": "indie folk",
-          "mood": "melancholic yet warm, nostalgic",
-          "tempo": "92 BPM",
-          "theme": "Solitary walk through autumn leaves, small-town memories, quiet acceptance",
-          "vocal": "breathy female vocal, intimate, close-mic, unpolished"
-        },
         "id": "suno_indie_folk_warm",
         "name": "Indie Folk Warmth",
+        "description": "Fingerpicked acoustic, breathy vocal, melancholic storytelling. Suno v6 sweet spot.",
         "tags": [
           "indie folk",
           "acoustic",
           "melancholic",
           "warm"
-        ]
+        ],
+        "form_values": {
+          "theme": "Solitary walk through autumn leaves, small-town memories, quiet acceptance",
+          "genre": "indie folk, 2010s indie",
+          "mood": "melancholic yet warm, nostalgic",
+          "tempo": "92 BPM",
+          "vocal": "breathy female vocal, intimate, close-mic, unpolished",
+          "instruments": "fingerstyle acoustic guitar, warm upright bass, brushed drums, soft piano",
+          "lyric_style": "indie folk",
+          "duration": "3-minute song"
+        }
       },
       {
-        "description": "Retro-futuristic synth-pop with driving arpeggios and polished vocals.",
-        "form_values": {
-          "duration": "3-minute song",
-          "genre": "synthwave, retro futuristic",
-          "instruments": "analog synth leads, gated reverb drums, rolling bass, arpeggiated pads",
-          "lyric_style": "pop",
-          "mood": "euphoric, nostalgic, high-energy",
-          "tempo": "118 BPM",
-          "theme": "Neon-lit highway at night, chrome dreams, digital nostalgia for analog futures",
-          "vocal": "bright female vocal, polished, layered harmonies, reverb-drenched"
-        },
         "id": "suno_synthwave_retro",
         "name": "Synthwave Retro",
+        "description": "Retro-futuristic synth-pop with driving arpeggios and polished vocals.",
         "tags": [
           "synthwave",
           "retro",
           "80s",
           "polished"
-        ]
+        ],
+        "form_values": {
+          "theme": "Neon-lit highway at night, chrome dreams, digital nostalgia for analog futures",
+          "genre": "synthwave, retro futuristic",
+          "mood": "euphoric, nostalgic, high-energy",
+          "tempo": "118 BPM",
+          "vocal": "bright female vocal, polished, layered harmonies, reverb-drenched",
+          "instruments": "analog synth leads, gated reverb drums, rolling bass, arpeggiated pads",
+          "lyric_style": "pop",
+          "duration": "3-minute song"
+        }
       },
       {
-        "description": "Guitar-driven rock with instrument map ensuring verse energy holds. Based on Undetectr V6 Rock guide.",
-        "form_values": {
-          "duration": "3-minute song",
-          "genre": "90s alternative rock, arena rock",
-          "instruments": "distorted guitar, punchy drums, moving bass, anthemic hooks",
-          "lyric_style": "rock",
-          "mood": "raw, angry, triumphant",
-          "tempo": "130 BPM",
-          "theme": "Breaking free, defiance, collective roar, summer festival energy",
-          "vocal": "gritty male vocal, powerful, raspy, wide dynamics"
-        },
         "id": "suno_rock_anthem",
         "name": "Rock Anthem",
+        "description": "Guitar-driven rock with instrument map ensuring verse energy holds. Based on Undetectr V6 Rock guide.",
         "tags": [
           "rock",
           "anthem",
           "guitar",
           "energetic"
-        ]
+        ],
+        "form_values": {
+          "theme": "Breaking free, defiance, collective roar, summer festival energy",
+          "genre": "90s alternative rock, arena rock",
+          "mood": "raw, angry, triumphant",
+          "tempo": "130 BPM",
+          "vocal": "gritty male vocal, powerful, raspy, wide dynamics",
+          "instruments": "distorted guitar, punchy drums, moving bass, anthemic hooks",
+          "lyric_style": "rock",
+          "duration": "3-minute song"
+        }
       },
       {
-        "description": "Dusty vinyl lo-fi hip-hop for focus. Based on community-tested Suno patterns.",
-        "form_values": {
-          "duration": "2-minute song",
-          "genre": "lo-fi hip hop, chillhop",
-          "instruments": "dusty jazz piano samples, mellow boom-bap drums, vinyl crackle, soft bass",
-          "mood": "peaceful, focused, nostalgic",
-          "tempo": "82 BPM",
-          "theme": "Rain on window, late-night coding session, warm lamp light, steady focus",
-          "vocal": "no vocal, instrumental only"
-        },
         "id": "suno_lofi_study",
         "name": "Lo-Fi Study Bed",
+        "description": "Dusty vinyl lo-fi hip-hop for focus. Based on community-tested Suno patterns.",
         "tags": [
           "lo-fi",
           "hip-hop",
           "study",
           "chill"
-        ]
+        ],
+        "form_values": {
+          "theme": "Rain on window, late-night coding session, warm lamp light, steady focus",
+          "genre": "lo-fi hip hop, chillhop",
+          "mood": "peaceful, focused, nostalgic",
+          "tempo": "82 BPM",
+          "vocal": "no vocal, instrumental only",
+          "instruments": "dusty jazz piano samples, mellow boom-bap drums, vinyl crackle, soft bass",
+          "duration": "2-minute song"
+        }
       },
       {
-        "description": "Groove-first funk with tight rhythm section and soulful vocals.",
-        "form_values": {
-          "duration": "3-minute song",
-          "genre": "funk, modern soul",
-          "instruments": "slap bass, wah guitar, brass stabs, tight drums, clavinet",
-          "lyric_style": "funk",
-          "mood": "playful, energetic, infectious",
-          "tempo": "110 BPM",
-          "theme": "Dance floor unity, body-moving rhythm, Saturday night energy",
-          "vocal": "soulful male vocal, gritty, call-and-response, dynamic"
-        },
         "id": "suno_phunk_funk",
         "name": "Modern Funk",
+        "description": "Groove-first funk with tight rhythm section and soulful vocals.",
         "tags": [
           "funk",
           "groove",
           "soul",
           "upbeat"
-        ]
+        ],
+        "form_values": {
+          "theme": "Dance floor unity, body-moving rhythm, Saturday night energy",
+          "genre": "funk, modern soul",
+          "mood": "playful, energetic, infectious",
+          "tempo": "110 BPM",
+          "vocal": "soulful male vocal, gritty, call-and-response, dynamic",
+          "instruments": "slap bass, wah guitar, brass stabs, tight drums, clavinet",
+          "lyric_style": "funk",
+          "duration": "3-minute song"
+        }
       },
       {
-        "description": "Emotional piano ballad with belted chorus and sparse arrangement.",
-        "form_values": {
-          "duration": "3-minute song",
-          "genre": "piano ballad, pop",
-          "instruments": "solo piano, minimal strings, brushed drums only in chorus",
-          "lyric_style": "storytelling",
-          "mood": "heartbreaking, tender, raw",
-          "tempo": "72 BPM",
-          "theme": "Lost connection, goodbye letter, standing in the rain",
-          "vocal": "emotional female vocal, soft verse, belted chorus, strained highs"
-        },
         "id": "suno_ballad_piano",
         "name": "Piano Ballad",
+        "description": "Emotional piano ballad with belted chorus and sparse arrangement.",
         "tags": [
           "ballad",
           "piano",
           "emotional",
           "sparse"
-        ]
+        ],
+        "form_values": {
+          "theme": "Lost connection, goodbye letter, standing in the rain",
+          "genre": "piano ballad, pop",
+          "mood": "heartbreaking, tender, raw",
+          "tempo": "72 BPM",
+          "vocal": "emotional female vocal, soft verse, belted chorus, strained highs",
+          "instruments": "solo piano, minimal strings, brushed drums only in chorus",
+          "lyric_style": "storytelling",
+          "duration": "3-minute song"
+        }
+      }
+    ],
+    "minimax_30": [
+      {
+        "id": "minimax_indie_folk",
+        "name": "Indie Folk Narrative",
+        "description": "December 2026 web-app format: the owner's proven house format for the MiniMax Audio Styles box (Shape A labelled lines — Genre: / Mood: / Tempo: / Key: / Instruments: / Vocals: / Production: — with plain values), the shape his liked tracks use — not the API-side Structured Caption, which a live web-app run on 2026-12-29 ignored. Based on the refreshed MiniMax Music 3 guide (2026-12-06) and the 2026-12-29 web-surface research.",
+        "tags": [
+          "indie folk",
+          "narrative",
+          "labelled lines"
+        ],
+        "form_values": {
+          "theme": "A walk through old neighborhood streets, specific sensory details, meeting an old friend",
+          "genre": "indie folk, acoustic pop",
+          "mood": "wistful, warm, introspective",
+          "tempo": "96 BPM",
+          "vocal": "warm natural male vocal, close-miked, slight cracks on emotional lines",
+          "instruments": "fingerpicked acoustic guitar, light piano, gentle percussion, upright bass",
+          "lyric_style": "indie folk",
+          "duration": "full song"
+        }
+      },
+      {
+        "id": "minimax_cinematic_orchestral",
+        "name": "Cinematic Orchestral",
+        "description": "Full orchestral bed with emotional arc. Run it instrumental on the MiniMax Audio web app — Instrumental toggle on, lyrics empty, the Style brief carries the whole arc. December 2026 web-app format (short labelled lines).",
+        "tags": [
+          "cinematic",
+          "orchestral",
+          "epic"
+        ],
+        "form_values": {
+          "theme": "Epic journey across vast landscapes, sunrise over mountains, quiet then triumphant",
+          "genre": "cinematic orchestral, trailer music",
+          "mood": "building, awe-inspiring, hopeful",
+          "tempo": "88 BPM, then 120 BPM in climax",
+          "vocal": "no vocal, instrumental only",
+          "instruments": "string orchestra, French horns, timpani, ethereal pads, piano",
+          "duration": "full song"
+        }
+      },
+      {
+        "id": "minimax_edm_drop",
+        "name": "EDM Drop",
+        "description": "Progressive house with vocal chops and build-drop structure, written for the MiniMax Audio web app in the December 2026 short labelled-lines format.",
+        "tags": [
+          "edm",
+          "progressive house",
+          "drop"
+        ],
+        "form_values": {
+          "theme": "Festival mainstage, collective euphoria, lights and lasers",
+          "genre": "progressive house, EDM",
+          "mood": "euphoric, energetic, building",
+          "tempo": "126 BPM",
+          "vocal": "processed female vocal, ethereal, wide stereo, chopped",
+          "instruments": "supersaw synths, sidechained pads, punchy drums, sub bass, vocal chops",
+          "lyric_style": "edm",
+          "duration": "full song"
+        }
+      },
+      {
+        "id": "minimax_rnb_soul",
+        "name": "R&B Slow Burn",
+        "description": "Alt R&B with fragmented phrases and vocal layering. Based on community R&B formulas, re-cut to the December 2026 web-app short labelled-lines format.",
+        "tags": [
+          "r&b",
+          "soul",
+          "slow",
+          "layered"
+        ],
+        "form_values": {
+          "theme": "Intimate late-night conversation, vulnerability, wanting more but playing it cool",
+          "genre": "alternative R&B, neo-soul",
+          "mood": "intimate, warm, restrained",
+          "tempo": "94 BPM",
+          "vocal": "breathy falsetto male vocal, half-sung, layered harmonies, whispered ad-libs",
+          "instruments": "warm electric piano, rolling hi-hats, deep 808 bass, soft strings",
+          "lyric_style": "alt R&B",
+          "duration": "full song"
+        }
+      },
+      {
+        "id": "minimax_his_phonk_chips_chains",
+        "name": "His phonk brief (Chips & Chains V3, liked)",
+        "description": "His own liked Styles text, verbatim — Chips & Chains V3, one of the 21 liked tracks in his MiniMax library (read in full 2026-12-29). Shape A: labelled lines in Genre / Mood / Tempo / Key / Instruments / Vocals / Production order. Applying it loads the brief fields and puts the verbatim Styles text in the Style box.",
+        "tags": [
+          "memphis phonk",
+          "drift phonk",
+          "his library",
+          "shape a",
+          "verbatim"
+        ],
+        "form_values": {
+          "theme": "Sci-fi robots theme",
+          "genre": "Cinematic Memphis / drift phonk with dark underground trap energy, fast-paced and futuristic",
+          "mood": "Intense, hypnotic, high-energy but thoughtful, cyberpunk tension and confident narration",
+          "tempo": "140 BPM",
+          "key": "E minor",
+          "vocal": "Two female lead rappers with very clear high-speed delivery and tight rhythmic precision, one more rapid chopper style and one more animated with character switches and attitude, clean diction prioritized so every syllable is understandable at fast tempo, modern slang but natural tone, mostly dry with light room or plate reverb, doubles on key words and bar endings for emphasis, occasional ad-libs and call-and-response lines between the two voices, spoken bridge parts with intimate close-mic feel",
+          "instruments": "Distorted 808 sub-bass with controlled but heavy saturation and simple repetitive phonk bass pattern, hard punchy kick, gritty Memphis snare and clap, tight closed hi-hats with occasional 1/16 and 1/32 rolls, eerie detuned bell or pluck lead in a minor scale, low-passed piano or Rhodes chords under verses, dark cinematic pads and drones, synthetic risers and impacts, subtle vinyl crackle and light tape hiss, occasional chopped and filtered vocal one-shots and glitchy robot FX",
+          "lyric_style": "Memphis phonk",
+          "duration": "full song"
+        },
+        "style_text": "Genre: Cinematic Memphis / drift phonk with dark underground trap energy, fast-paced and futuristic, built around a sci-fi robots theme. Mood: Intense, hypnotic, high-energy but thoughtful, a mix of cyberpunk tension and confident narration. Tempo: 140 BPM. Key: E minor. Instruments: Distorted 808 sub-bass with controlled but heavy saturation and simple repetitive phonk bass pattern, hard punchy kick, gritty Memphis snare and clap, tight closed hi-hats with occasional 1/16 and 1/32 rolls, eerie detuned bell or pluck lead in a minor scale, low-passed piano or Rhodes chords under verses, dark cinematic pads and drones, synthetic risers and impacts, subtle vinyl crackle and light tape hiss, occasional chopped and filtered vocal one-shots and glitchy robot FX to sell the machine theme. Vocals: Two female lead rappers with very clear high-speed delivery and tight rhythmic precision, one more rapid chopper style and one more animated with character switches and attitude, clean diction prioritized so every syllable is understandable at fast tempo, modern slang but natural tone, mostly dry with light room or plate reverb, doubles on key words and bar endings for emphasis, occasional ad-libs and call-and-response lines between the two voices, spoken bridge parts with intimate close-mic feel. Production: Mix centered around kick and sub with strong sidechain to keep low end clean, vocals pushed slightly forward with bright but smooth top end and de-esser for clarity, stereo field mostly narrow with pads, FX and robotic sounds widened for cinematic depth, gentle tape-style saturation on the master, light bus compression and a controlled limiter for loud but not crushed output, transitions enhanced with filters, reverses and impact FX."
+      },
+      {
+        "id": "minimax_his_phonk_plague",
+        "name": "His short phonk brief (From the Plague, liked)",
+        "description": "His own liked Styles text, verbatim — From the Plague, one of the 21 liked tracks in his MiniMax library (read in full 2026-12-29). Shape A, compact form: Genre / Tempo / Key / Instruments, then Vocal delivery and Mix lines. Applying it loads the brief fields and puts the verbatim Styles text in the Style box.",
+        "tags": [
+          "memphis phonk",
+          "hard trap",
+          "his library",
+          "shape a",
+          "verbatim"
+        ],
+        "form_values": {
+          "genre": "dark Memphis phonk and hard trap",
+          "tempo": "140 BPM",
+          "key": "D minor",
+          "vocal": "deep male rap voice with a gravelly aggressive tone",
+          "instruments": "distorted 808 sub-bass with heavy saturation, tight trap hi-hats with rapid 32nd-note rolls, punchy snare with rimshot layering, eerie chopped and pitched-down vocal samples, detuned minor-key piano melody, ominous string section with slow attack, deep sub kick drum, atmospheric reverb-drenched synth pads, lo-fi vinyl crackle texture",
+          "lyric_style": "Memphis phonk",
+          "duration": "full song"
+        },
+        "style_text": "Genre: dark Memphis phonk and hard trap. Tempo: 140 BPM. Key: D minor. Instruments: distorted 808 sub-bass with heavy saturation, tight trap hi-hats with rapid 32nd-note rolls, punchy snare with rimshot layering, eerie chopped and pitched-down vocal samples, detuned minor-key piano melody, ominous string section with slow attack, deep sub kick drum, atmospheric reverb-drenched synth pads, lo-fi vinyl crackle texture. Vocal delivery: deep male rap voice with a gravelly aggressive tone. Mix: heavy low-end emphasis, wide stereo reverb on strings, dry punchy drums, gritty lo-fi mastering chain."
+      },
+      {
+        "id": "minimax_his_prose_cold_coffee",
+        "name": "His prose brief (Cold Coffee, New Ground, liked)",
+        "description": "His own liked Styles text, verbatim — Cold Coffee, New Ground, one of the 21 liked tracks in his MiniMax library (read in full 2026-12-29). Shape B: one dense prose paragraph about the one song, no labels. Applying it loads the brief fields and puts the verbatim Styles text in the Style box.",
+        "tags": [
+          "melodic dubstep",
+          "his library",
+          "shape b",
+          "verbatim"
+        ],
+        "form_values": {
+          "genre": "melodic dubstep",
+          "mood": "festival-ready euphoric energy, huge dynamic contrast between soft atmospheric buildup sections and massive bass drops",
+          "tempo": "140 BPM",
+          "vocal": "soaring male vocal, raw emotive singing tone in the verses, shifting to a rhythmic chant in the hook",
+          "instruments": "huge wobbling bass drops with growling mid-range wub bass, punchy half-time drums with heavy sub kicks and sharp snares, big cinematic synth builds and risers, bright anthemic lead synth lines, guitar and brass stabs",
+          "lyric_style": "melodic dubstep",
+          "duration": "full song"
+        },
+        "style_text": "Melodic dubstep track around 140 BPM in the style of anthemic, high-energy modern dubstep production, huge wobbling bass drops with growling mid-range wub bass, punchy half-time drums with heavy sub kicks and sharp snares, big cinematic synth builds and risers leading into aggressive but melodic bass drops, bright anthemic lead synth lines and playful sound design, live-feeling energetic vibe blending electronic and organic elements like guitar or brass stabs, soaring male vocal delivered with a raw, emotive, singing tone during verses that shifts into a more rhythmic chant during the hook, huge dynamic contrast between soft atmospheric buildup sections and massive bass drop sections, festival-ready euphoric energy."
+      }
+    ],
+    "happyshrimp_20": [
+      {
+        "id": "happyshrimp_chinese_pop",
+        "name": "Chinese Pop Ballad",
+        "description": "Mandopop ballad with bilingual hooks. HappyShrimp's reported strength.",
+        "tags": [
+          "mandopop",
+          "ballad",
+          "bilingual"
+        ],
+        "form_values": {
+          "theme": "City lights and quiet longing, waiting for a message that never comes, bittersweet",
+          "genre": "Mandopop ballad",
+          "mood": "melancholic yet warm, tender",
+          "tempo": "78 BPM",
+          "vocal": "mature male baritone-tenor, delicate expression, natural vibrato",
+          "instruments": "guzheng, soft strings, gentle acoustic guitar, light percussion",
+          "duration": "full song"
+        }
+      },
+      {
+        "id": "happyshrimp_rnb_soul",
+        "name": "R&B Groove",
+        "description": "Clean stereo R&B with danceable groove. HappyShrimp's sweet spot.",
+        "tags": [
+          "r&b",
+          "soul",
+          "groove",
+          "danceable"
+        ],
+        "form_values": {
+          "theme": "Weekend rooftop party, golden hour, confidence and connection",
+          "genre": "R&B, soul",
+          "mood": "confident, warm, playful",
+          "tempo": "100 BPM",
+          "vocal": "smooth female lead, playful tone, layered harmonies",
+          "instruments": " Rhodes piano, deep bass, brushed drums, subtle strings",
+          "duration": "full song"
+        }
+      }
+    ],
+    "lyria_35": [
+      {
+        "id": "lyria_library_funk_verified",
+        "name": "Put It In The Library — Funk Rap (verified brief)",
+        "description": "The Gemini-tuned brief verified against the owner's approved song: numbers line first (genre in the numbers line), structured vocal choices, ordered sections, instruments by role, one energy shape, tempo-lock on. Assemble reproduces the tuned shape from the constrained fields.",
+        "tags": [
+          "funk rap",
+          "verified brief",
+          "gemini tuning",
+          "tempo-lock"
+        ],
+        "form_values": {
+          "theme": "Free games going into the library while the new releases cost eighty dollars",
+          "genre": "Funk rap",
+          "tempo": "110 BPM",
+          "key": "G major",
+          "duration": "2 minutes 30 seconds",
+          "vocal_register": "Mid male",
+          "vocal_timbre": "Warm",
+          "vocal_delivery": "Playful and confident",
+          "hook_register": "Group chant, 4-6 voices",
+          "hook_timbre": "Rich",
+          "hook_delivery": "Chant-style, unison",
+          "hook_line": "put it in the library",
+          "tempo_lock": true,
+          "sections": [
+            "Hook",
+            "Verse",
+            "Hook",
+            "Verse",
+            "Spoken Bridge",
+            "Hook"
+          ],
+          "inst_rhythm_1": "drums",
+          "inst_rhythm_2": "handclaps",
+          "inst_bass": "funk bass guitar",
+          "inst_harmony": "wah guitar",
+          "inst_colour": "brass stabs",
+          "arrangement_shape": "Sparse to Full",
+          "call_response_on": true,
+          "call_response_pattern": "after every two verse lines, backing voices shout \"zero\"",
+          "mix_words": [
+            "Punchy",
+            "Dry",
+            "Warm"
+          ]
+        }
+      },
+      {
+        "id": "lyria_lofi_hiphop",
+        "name": "Lo-Fi Hip-Hop Bed",
+        "description": "Four-block skeleton with exclusions. Based on AI Learning Guides + DeepMind docs.",
+        "tags": [
+          "lo-fi",
+          "hip-hop",
+          "instrumental",
+          "study"
+        ],
+        "form_values": {
+          "theme": "Rainy afternoon study session, warm crackle, gentle focus",
+          "genre": "lo-fi hip hop",
+          "mood": "nostalgic, unhurried, warm",
+          "tempo": "85 BPM",
+          "vocal": "instrumental only, no vocals",
+          "instruments": "dusty Fender Rhodes, muted trumpet, soft kick and snare, vinyl crackle",
+          "duration": "2-minute song"
+        }
+      },
+      {
+        "id": "lyria_bossa_rnb",
+        "name": "Bossa Nova x R&B",
+        "description": "Bilingual duet with timestamp timeline. Based on DeepMind + Google Cloud examples.",
+        "tags": [
+          "bossa nova",
+          "r&b",
+          "bilingual",
+          "duet"
+        ],
+        "form_values": {
+          "theme": "Cross-cultural connection, intimate conversation, Parisian evening",
+          "genre": "bossa nova fused with modern R&B",
+          "mood": "intimate, warm, deeply affectionate",
+          "tempo": "92 BPM",
+          "vocal": "smooth male vocal English, soft breathy female vocal French, harmonizing",
+          "instruments": "nylon-string guitar, warm electric piano, laid-back hip-hop drums",
+          "duration": "2-minute song"
+        }
+      },
+      {
+        "id": "lyria_cinematic_underscore",
+        "name": "Cinematic Underscore",
+        "description": "Timestamped instrumental with stem-friendly exclusions. Based on Lyria 3.5 stem recipes.",
+        "tags": [
+          "cinematic",
+          "instrumental",
+          "underscore",
+          "stems"
+        ],
+        "form_values": {
+          "theme": "Documentary nature sequence, dawn over wetlands, tension then release",
+          "genre": "cinematic ambient, modern orchestral",
+          "mood": "atmospheric, building, hopeful",
+          "tempo": "72 BPM",
+          "vocal": "instrumental only, no vocals",
+          "instruments": "warm piano, subtle string pads, soft percussion, environmental textures",
+          "duration": "90-second clip"
+        }
+      },
+      {
+        "id": "lyria_jpop_upbeat",
+        "name": "J-Pop Upbeat",
+        "description": "High-energy J-pop with layered vocals. Based on Google AI developer guide.",
+        "tags": [
+          "j-pop",
+          "upbeat",
+          "layered",
+          "japanese"
+        ],
+        "form_values": {
+          "theme": "Summer festival, youth, running through golden fields, pure joy",
+          "genre": "J-pop, city pop",
+          "mood": "bright, energetic, joyful",
+          "tempo": "128 BPM",
+          "vocal": "clear expressive male tenor, fast-paced melodic, sweet polished texture, Japanese",
+          "instruments": "bright synths, clean electric guitar, driving bassline, crisp drums",
+          "duration": "full song"
+        }
       }
     ]
-  },
-  "sources": [
-    "Undetectr Suno AI Prompts Guide 2026 (7-element formula, 4-7 descriptors, vocal delivery levers)",
-    "PopularAiTools.ai Suno V6 Vocal Prompts (syllable counts, sustain spelling, delivery cues)",
-    "Undetectr Suno V6 Intro/Outro Prompts (boundary templates, Exclude field usage)",
-    "MiniMax-AI/MiniMax-Music3 README + HF docs (Structured Caption: Global Metadata / Vocal Details / Arrangement)",
-    "MiniMax Music 3.0 Prompt Guide — minimax-music.com (Use Case + Genre + Mood + Instruments + Energy + Vocals)",
-    "MiniMax Music 3.0 Prompt Guide refresh (2026-12-06) + MiniMax Audio web form read live 2026-12-29 — web-app route (the hosted music APIs closed to new users on 2026-08-20 and the free variants were discontinued then); Styles 2,000 chars / Lyrics 3,500 chars; Instrumental switch, Quantity 1-3, optional Song Name, members-only Song Reference for covers; positives only, no exclude field; Global Metadata one labelled field per line",
-    "Google DeepMind Lyria Prompt Guide (Genre+Era + Mood + Instrumentation + Tempo + Vocal + Lyrics)",
-    "Google Cloud Lyria 3.5 docs (timestamp prompting, six-element framework, negative prompts)",
-    "AI Learning Guides Lyria 3.5 Stem Export Recipes (four-block skeleton, negative-instrument tags)",
-    "Suno V6 Rock Prompts — Undetectr (instrument map, per-section instructions)"
-  ],
-  "title": "2026 AI Music Prompt Presets — Community-Proven Banger Formulas",
-  "version": "2026-12-06"
+  }
 }

@@ -1,43 +1,43 @@
 {
-  "description": "Lyric pronunciation hardening: patterns that caused real engine misfires on Suno v6-mini, MiniMax 3.0, and Google Flow/Lyria 3.5, and how to write around them. Loaded into the music prompt generator's system prompt.",
-  "per_engine": {
-    "happyshrimp_10": "No pronunciation data yet — run the first generations with hardened lyrics and record misfires here.",
-    "lyria_35": "Pronounces worse than Suno v6-mini: simplify 11+ letter words, and test lyric pacing on v6-mini (free tier) first.",
-    "minimax_30": "Handles dense lyrics better than Flow, but keep section tags to the model-card 9-tag set ([Intro] [Verse] [Pre-Chorus] [Chorus] [Post-Chorus] [Interlude] [Bridge] [Instrumental] [Outro]) so structure survives, each tag on its own line (text on the same line as a tag is measurably dropped), and keep production notes and backing-vocal parentheses out of the lyrics field — everything in it is sung.",
-    "suno_v6": "v6-mini pronounces cleanest — write and test lyric pacing for v6-mini. The user runs v6-mini on the free tier only; there is no flagship step."
+ "description": "Lyric pronunciation hardening: patterns that caused real engine misfires on Suno v6-mini, MiniMax 3.0, and Google Flow/Lyria 3.5, and how to write around them. Loaded into the music prompt generator's system prompt.",
+ "per_engine": {
+  "happyshrimp_20": "No pronunciation data yet — run the first generations with hardened lyrics and record misfires here.",
+  "lyria_35": "Pronounces worse than Suno v6-mini: simplify 11+ letter words, and test lyric pacing on v6-mini (free tier) first.",
+  "minimax_30": "Handles dense lyrics better than Flow, but keep section tags to the set the web app works with ([Intro] [Verse] [Pre-Chorus] [Chorus] [Post-Chorus] [Interlude] [Bridge] [Hook] [Build Up] [Solo] [Instrumental] [Outro]) so structure survives. The website's own Lyrics placeholder allows arrangement, vocal, and mood notes after section tags — there is no web rule that same-line text is dropped. Keep production directions out of the lyric lines themselves (everything in the lyrics field is sung) and describe harmonies in the Style brief's Vocals: line — parentheses in lyric lines are only for short singable ad-libs like (yeah) or (ooh), and production terms in lyric lines (808, cowbell, BPM, sidechain, hi-hat, sub-bass) are sung literally.",
+  "suno_v6": "v6-mini pronounces cleanest — write and test lyric pacing for v6-mini. The user runs v6-mini on the free tier only; there is no flagship step."
+ },
+ "rules": [
+  {
+   "evidence": "Flow HITL V2: 'A.C.' flagged in review; 'The AC' without periods sang cleanly.",
+   "id": "no-period-abbreviations",
+   "rule": "Never write letter-period abbreviations (A.C., U.S.A.) — engines read them letter-by-letter or stumble. Write AC, USA."
   },
-  "rules": [
-    {
-      "evidence": "Flow HITL V2: 'A.C.' flagged in review; 'The AC' without periods sang cleanly.",
-      "id": "no-period-abbreviations",
-      "rule": "Never write letter-period abbreviations (A.C., U.S.A.) — engines read them letter-by-letter or stumble. Write AC, USA."
-    },
-    {
-      "evidence": "ALL-CAPS chant lines were delivered shouted or mispronounced on test renders.",
-      "id": "no-caps-chants",
-      "rule": "Avoid ALL-CAPS lyric lines — they get shouted or mispronounced. Use mixed case; put delivery direction in [bracketed] section tags."
-    },
-    {
-      "evidence": "Flow HITL V2 at ~140 BPM: the 'conversational drawl' vocal direction produced inaccurate word pronunciation across the vocal.",
-      "id": "no-draw-vocal-direction",
-      "rule": "Do not direct 'conversational drawl' or similar loose vocal styles — they trade pronunciation accuracy for vibe. Prefer 'clear, rhythmic delivery' and put attitude in the Style field."
-    },
-    {
-      "evidence": "Suno transcript: 'couch caught me like it missed me all day long' was heard as 'couch cut me like it, it's me all day long'; 'every ache' was heard as 'every eight'.",
-      "id": "consonant-clusters",
-      "rule": "Watch consonant clusters across word boundaries ('couch caught me', 'every ache') — engines merge them into other words. Reword or respell the fragile line."
-    },
-    {
-      "evidence": "Flow HITL V2: dense near-continuous vocals at ~140 BPM slurred; sparser sections stayed intelligible.",
-      "id": "density-at-tempo",
-      "rule": "At ~135+ BPM keep lines breathable: dense near-continuous vocals slur. Add rests, breaks, and ad-lib space between phrases."
-    },
-    {
-      "evidence": "Established Suno v6 practice: sustains on closed vowels ('love') collapse; open vowels hold.",
-      "id": "open-vowel-sustains",
-      "rule": "Spell sustains into open vowels (lo-o-ove, staaay) once or twice per section; hyphenate staccato phrasing (do-not-call-me-back)."
-    }
-  ],
-  "title": "Lyric pronunciation hardening guide",
-  "version": "2026-09-22"
+  {
+   "evidence": "ALL-CAPS chant lines were delivered shouted or mispronounced on test renders.",
+   "id": "no-caps-chants",
+   "rule": "Avoid ALL-CAPS lyric lines — they get shouted or mispronounced. Use mixed case; put delivery direction in [bracketed] section tags."
+  },
+  {
+   "evidence": "Flow HITL V2 at ~140 BPM: the 'conversational drawl' vocal direction produced inaccurate word pronunciation across the vocal.",
+   "id": "no-draw-vocal-direction",
+   "rule": "Do not direct 'conversational drawl' or similar loose vocal styles — they trade pronunciation accuracy for vibe. Prefer 'clear, rhythmic delivery' and put attitude in the Style field."
+  },
+  {
+   "evidence": "Suno transcript: 'couch caught me like it missed me all day long' was heard as 'couch cut me like it, it's me all day long'; 'every ache' was heard as 'every eight'.",
+   "id": "consonant-clusters",
+   "rule": "Watch consonant clusters across word boundaries ('couch caught me', 'every ache') — engines merge them into other words. Reword or respell the fragile line."
+  },
+  {
+   "evidence": "Flow HITL V2: dense near-continuous vocals at ~140 BPM slurred; sparser sections stayed intelligible.",
+   "id": "density-at-tempo",
+   "rule": "At ~135+ BPM keep lines breathable: dense near-continuous vocals slur. Add rests, breaks, and ad-lib space between phrases."
+  },
+  {
+   "evidence": "Established Suno v6 practice: sustains on closed vowels ('love') collapse; open vowels hold.",
+   "id": "open-vowel-sustains",
+   "rule": "Spell sustains into open vowels (lo-o-ove, staaay) once or twice per section; hyphenate staccato phrasing (do-not-call-me-back)."
+  }
+ ],
+ "title": "Lyric pronunciation hardening guide",
+ "version": "2026-09-22"
 }
