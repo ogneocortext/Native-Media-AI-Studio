@@ -271,7 +271,8 @@ maintained by hand; `tools/validation/validate-knowledge-tags.py` enforces this.
 - ✅ `flux-1-dev-and-flux-2-klein-4b-local-gguf-2026.md`  → `#ai`, `#platform-comfyui`, `#technical`
 - ✅ `character-lora-training-on-8gb-pascal-2026.md`  → `#ai`, `#hardware-8gb`, `#hardware-pascal`, `#platform-comfyui`, `#technical`
 
-### 📊 Research & Reference (29/29 completed)
+### 📊 Research & Reference (30/30 completed)
+- ✅ `lyria-on-flow-gemini-tuning-and-workbench-design-rules-2026.md`  → `#research`
 - ✅ `minimax-music-3-platform-2026.md`  → `#research`
 - ✅ `suno-dubstep-prompting-research-2026.md`  → `#research`
 - ✅ `suno-dubstep-test-fire-packages-2026.md`  → `#research`

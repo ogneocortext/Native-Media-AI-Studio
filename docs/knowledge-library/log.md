@@ -421,4 +421,6 @@ for AI agents.
 - Added `docs/knowledge-library/production/mixing-and-finishing-guide-rap-hip-hop-memphis-phonk-2026.md` → `#production`
 
 - Added `docs/knowledge-library/creative/artist-study-bbno-flow-and-production-craft-for-prompting-2026.md` → `#creative`
+## 2026-12-31 — Knowledge library additions
+- Added `docs/knowledge-library/research/lyria-on-flow-gemini-tuning-and-workbench-design-rules-2026.md` → `#research`
 
