@@ -335,6 +335,7 @@ def test_cli_accepts_valid_scene(tmp_path: Path):
         ],
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=False,
     )
     assert result.returncode == 0, result.stderr
@@ -366,6 +367,7 @@ def test_cli_rejects_over_budget_scene(tmp_path: Path):
         ],
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=False,
     )
     assert result.returncode == 1

@@ -51,7 +51,7 @@ const MODEL_PROFILES = {
   'gemma4:e2b-it-qat':   { temp: 0.3, tempExtract: 0, numCtx: 8192,  maxDim: 1568, note: 'detailed audits', jsonOutput: true, controlTokens: true },
   // qwen3.5 via Atomic Chat (port 1337): hybrid-thinking, strong spatial/reasoning.
   // Structured JSON output NOT supported when thinking enabled → use text output.
-  'unsloth/Qwen3_5-4B-GGUF-Qwen3_5-4B-Q4_K_M': { temp: 0.3, tempExtract: 0, numCtx: 8192,  maxDim: 1280, note: 'resident fallback, reasoning model', jsonOutput: false, thinking: true },
+  'qwen3.5:4b':          { temp: 0.3, tempExtract: 0, numCtx: 8192,  maxDim: 1280, note: 'resident fallback, reasoning model', jsonOutput: false, thinking: true },
   'qwen3.5:4b':          { temp: 0.3, tempExtract: 0, numCtx: 8192,  maxDim: 1280, note: 'resident fallback, reasoning model', jsonOutput: false, thinking: true },
   // Fast iterate/describe tier: moondream is a ~1.8 GB captioning VLM —
   // orders of magnitude faster than the 4 GB reasoning models for
@@ -77,13 +77,13 @@ const MODE_MODEL = {
   chart: 'gemma4:e2b-it-qat',
   ui: 'gemma4:e2b-it-qat',
   responsive: 'gemma4:e2b-it-qat',
-  regression: 'unsloth/Qwen3_5-4B-GGUF-Qwen3_5-4B-Q4_K_M',
-  compare: 'unsloth/Qwen3_5-4B-GGUF-Qwen3_5-4B-Q4_K_M',
-  multicomp: 'unsloth/Qwen3_5-4B-GGUF-Qwen3_5-4B-Q4_K_M',
-  'music-video': 'unsloth/Qwen3_5-4B-GGUF-Qwen3_5-4B-Q4_K_M',
-  vizmode: 'unsloth/Qwen3_5-4B-GGUF-Qwen3_5-4B-Q4_K_M',
-  depth: 'unsloth/Qwen3_5-4B-GGUF-Qwen3_5-4B-Q4_K_M',
-  consistency: 'unsloth/Qwen3_5-4B-GGUF-Qwen3_5-4B-Q4_K_M',
+  regression: 'qwen3.5:4b',
+  compare: 'qwen3.5:4b',
+  multicomp: 'qwen3.5:4b',
+  'music-video': 'qwen3.5:4b',
+  vizmode: 'qwen3.5:4b',
+  depth: 'qwen3.5:4b',
+  consistency: 'qwen3.5:4b',
   // 'fast'/'describe' default to the workhorse model: moondream proved
   // unfit even for plain describe calls (loops, raw bbox coords — see
   // AUTO_EXCLUDED_VISION_MODELS in vision-common.mjs). Opt into the fast

@@ -1,7 +1,7 @@
 {
   "backend_host": "127.0.0.1",
   "comfyui_output_dir": null,
-  "atomic_chat_enabled": true,
+  "atomic_chat_enabled": false,
   "blender_exe": null,
   "max_queue_workers": 1,
   "output_dir": "output",
