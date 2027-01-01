@@ -32,6 +32,30 @@ no auth, so never expose port 9876 beyond localhost (use an SSH tunnel for
 remote Blender, not `BLENDER_HOST`). GUI Blender is required — `blender -b`
 does nothing unless a virtual display (`xvfb-run`) exists.
 
+## Local-first classification (repo policy — read before using any tool)
+
+This repo keeps generation and analysis local. Upstream documents every
+tool as available; on this machine the addon's generators, libraries,
+media and render providers all report **off** (verified via
+`get_addon_status` 2026-12-31), and several tools are cloud/paid even
+when enabled. Classification:
+
+| Tool | Data egress | Cost | Repo status |
+|---|---|---|---|
+| `execute_blender_code`, `get_scene_info`, `get_guide` | none — local bpy only | free | **use freely** |
+| `look` | none, but returns inline images | free | **stripped by `blender-vision-filter-mcp.mjs`** — render to file + `tools/vision/analyze.mjs` instead |
+| `search_assets` / `import_asset` | outbound fetch only (query terms + downloaded files; no scene data uploaded) | free (CC0/CC-BY) | libraries toggled **off** in addon; enable per-task only if owner asks |
+| `generate_3d` (Meshy/Tripo/Hunyuan3D/Hyper3D) | **prompt and/or reference image leave the machine** to third-party APIs | paid (Premium credits or own API key) | **do not use** — local Hunyuan3D-2mini via ComfyUI (`app.services.gen3d`) is the local path |
+| `generate_image` (Nano Banana) | prompt + scene-camera render leave the machine (Google) | paid | **do not use** |
+| `generate_video` (MiniMax H3 via fal.ai) | rendered layout video + prompts leave the machine | paid | **do not use** |
+| `render_cloud` (RenderBoy) | **entire scene uploaded** for cloud Cycles render | paid (RenderBoy credit) | **do not use** — render locally with Cycles/EEVEE |
+
+Rule of thumb: anything that generates or renders through a vendor API
+is off-limits unless the owner explicitly asks for it in the moment.
+Local alternatives already in-repo: ComfyUI Hunyuan3D-2mini for
+text/image-to-3D, local Ollama vision models for image analysis,
+`blender --background --python` for batch work.
+
 ## Tool surface (2.4+/2.5+ consolidated set)
 
 The AI writes `bpy` itself via `execute_blender_code`; the MCP keeps only
