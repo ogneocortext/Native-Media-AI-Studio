@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 
 def _load():
-    spec = importlib.util.spec_from_file_location("kb_eval", ROOT / "tools" / "kb-eval.py")
+    spec = importlib.util.spec_from_file_location("kb_eval", ROOT / "tools" / "kb" / "kb-eval.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

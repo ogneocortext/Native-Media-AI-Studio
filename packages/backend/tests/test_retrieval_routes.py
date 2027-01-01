@@ -262,12 +262,12 @@ class TestRetrievalEndToEnd:
 
 class TestRetrievalWhenEmbeddingUnavailable:
     async def test_status_reports_unavailable(self, monkeypatch, client):
-        import app.core.ollama_client as oc
+        import app.api.retrieval as ret
 
-        async def fake_available(model, timeout=5):
-            return False
+        async def fake_list_models():
+            return [{"name": "unrelated-model"}]
 
-        monkeypatch.setattr(oc, "_embed_model_available", fake_available)
+        monkeypatch.setattr(ret, "list_models", fake_list_models)
 
         r = await client.get("/api/retrieval/status")
         assert r.status_code == 200

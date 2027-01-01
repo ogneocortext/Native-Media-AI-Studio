@@ -16,7 +16,7 @@ from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location(
-    "check_decision_index", TOOLS / "check-decision-index.py"
+    "check_decision_index", TOOLS / "validation" / "check-decision-index.py"
 )
 mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mod)

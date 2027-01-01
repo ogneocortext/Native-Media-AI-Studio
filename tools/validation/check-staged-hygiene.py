@@ -24,7 +24,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 
 # Scratch signatures are anchored to the repo ROOT on purpose: ``fix_*.py``
 # inside ``tools/`` or a test named ``test_fix.py`` is legitimate; the same

@@ -11,7 +11,12 @@ of skipping them.
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from tools.gates.gates import ROOT, Gate
 from tools.gates.selection import gate_relevant, gate_relevant_files

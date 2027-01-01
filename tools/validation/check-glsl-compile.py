@@ -51,7 +51,7 @@ if sys.stdout is not None and sys.stdout.encoding is not None:
     except Exception:
         pass
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 FRONTEND_SRC = ROOT / "packages" / "frontend" / "src"
 
 __version__ = "1.0.0"

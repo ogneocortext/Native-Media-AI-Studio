@@ -19,7 +19,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 
 # (name, compiled pattern). Vendor prefixes keep the false-positive rate
 # near zero; the generic assignment pattern requires 32+ chars and rejects

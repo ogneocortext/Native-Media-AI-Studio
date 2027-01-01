@@ -573,7 +573,10 @@ def run_validator() -> int:
     import subprocess
 
     result = subprocess.run(
-        [sys.executable, str(REPO / "tools" / "validate-knowledge-tags.py")],
+        [
+            sys.executable,
+            str(REPO / "tools" / "validation" / "validate-knowledge-tags.py"),
+        ],
         cwd=REPO,
     )
     return result.returncode

@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 
 def _load_chunker():
-    spec = importlib.util.spec_from_file_location("kb_chunk", ROOT / "tools" / "kb-chunk.py")
+    spec = importlib.util.spec_from_file_location("kb_chunk", ROOT / "tools" / "kb" / "kb-chunk.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

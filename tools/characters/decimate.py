@@ -80,7 +80,7 @@ def count_triangles(gltf: dict) -> int:
 def run_gltf_transform(args: list[str]) -> None:
     cmd = GLTF_TRANSFORM + args
     print(">", " ".join(cmd))
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if result.stdout:
         print(result.stdout, end="")
     if result.stderr:
@@ -166,7 +166,7 @@ def run_worker(blender: Path, src: Path, out: Path, faces: int, *, clean: bool) 
     if not clean:
         cmd.append("--no-clean")
     print(">", " ".join(cmd))
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if result.stdout:
         print(result.stdout, end="")
     if result.stderr:

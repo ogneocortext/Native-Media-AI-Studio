@@ -20,7 +20,7 @@ import sys
 import threading
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 STORAGE = ROOT / "storage"
 LIVE_DB = STORAGE / "studio.db"
 BACKUP_GLOB = "studio.db.bak-*"

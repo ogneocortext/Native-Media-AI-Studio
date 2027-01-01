@@ -131,7 +131,7 @@ def tokenize(text: str) -> list[str]:
 
 
 def load_module(filename: str, alias: str):
-    spec = importlib.util.spec_from_file_location(alias, REPO / "tools" / filename)
+    spec = importlib.util.spec_from_file_location(alias, Path(__file__).parent / filename)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

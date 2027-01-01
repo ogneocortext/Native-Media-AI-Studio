@@ -17,7 +17,9 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parents[2]
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
-_spec = importlib.util.spec_from_file_location("check_claims", TOOLS / "check-claims.py")
+_spec = importlib.util.spec_from_file_location(
+    "check_claims", TOOLS / "validation" / "check-claims.py"
+)
 mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mod)
 

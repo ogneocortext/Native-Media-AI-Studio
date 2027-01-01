@@ -111,6 +111,7 @@ GET /api/health/catalog
 GET /api/health/context
 GET /api/health/diagnostics
 GET /api/health/diagnostics/memory
+GET /api/health/diagnostics/memory/watchdog
 GET /api/health/diagnostics/services
 GET /api/health/diagnostics/system
 GET /api/health/ffmpeg
@@ -150,6 +151,7 @@ GET /api/integrations/comfyui/view/{prompt_id}/{filename}
 GET /api/integrations/config/mock-mode
 GET /api/integrations/config/ports
 GET /api/integrations/config/settings
+GET /api/integrations/config/vram-settings
 GET /api/integrations/cuda/status
 GET /api/integrations/models/status
 GET /api/integrations/models/task-routes
@@ -255,6 +257,7 @@ GET /api/services/comfyui/status
 GET /api/services/comfyui/version
 GET /api/services/pocket/status
 GET /api/services/status
+GET /api/services/zonos/status
 GET /api/storyboards
 GET /api/storyboards/strips
 GET /api/storyboards/strips/{strip_id}
@@ -310,6 +313,7 @@ GET /ws
 PATCH /api/data/sessions/{session_id}
 PATCH /api/data/tracks/{track_id}
 POST /api/3d/generate
+POST /api/3d/generate-character
 POST /api/3d/generate-image
 POST /api/3d/ingest
 POST /api/animationstudio/clip
@@ -389,6 +393,7 @@ POST /api/integrations/comfyui/upload-video
 POST /api/integrations/config/mock-mode
 POST /api/integrations/config/settings
 POST /api/integrations/config/test-connection
+POST /api/integrations/config/vram-settings
 POST /api/integrations/cuda/analyze-audio
 POST /api/integrations/music-video/generate
 POST /api/integrations/music-video/generate-preview
@@ -476,11 +481,14 @@ POST /api/services/comfyui/bridge/unlink
 POST /api/services/comfyui/bridge/workflows/{workflow_id}
 POST /api/services/comfyui/interrupt
 POST /api/services/comfyui/restart
+POST /api/services/comfyui/rollback
 POST /api/services/comfyui/start
 POST /api/services/comfyui/stop
 POST /api/services/comfyui/update
 POST /api/services/pocket/start
 POST /api/services/pocket/stop
+POST /api/services/zonos/start
+POST /api/services/zonos/stop
 POST /api/storyboards/strips
 POST /api/storyboards/strips/{strip_id}/frames
 POST /api/sub-agent/cancel/{task_id}

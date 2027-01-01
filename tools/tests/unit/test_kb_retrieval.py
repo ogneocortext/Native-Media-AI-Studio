@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 def _load():
     spec = importlib.util.spec_from_file_location(
-        "kb_retrieval", ROOT / "tools" / "kb-retrieval.py"
+        "kb_retrieval", ROOT / "tools" / "kb" / "kb-retrieval.py"
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

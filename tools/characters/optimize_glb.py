@@ -19,7 +19,7 @@ GLTF_TRANSFORM = ["npx.cmd", "--yes", "@gltf-transform/cli"]
 def run_step(args):
     cmd = GLTF_TRANSFORM + args
     print(">", " ".join(cmd))
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode != 0:
         print(r.stdout)
         print(r.stderr, file=sys.stderr)
