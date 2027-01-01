@@ -1,7 +1,6 @@
 """Tests for tools/characters/decimate.py pure helpers."""
 
 import importlib.util
-import json
 import struct
 import sys
 from pathlib import Path
@@ -100,6 +99,7 @@ def test_read_gltf_json_rejects_non_glb(tmp_path):
     path.write_bytes(b"not a glb")
     try:
         mod.read_gltf_json(path)
-        assert False, "expected ValueError"
     except ValueError:
         pass
+    else:
+        raise AssertionError("expected ValueError")

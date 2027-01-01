@@ -254,6 +254,7 @@ export {
   get3DStatus,
   generate3D,
   generate3DFromImage,
+  generate3DFromImagePipeline,
 } from "./gpu-3d";
 export type { GPUSnapshot, GPUProcessInfo, GPUHistoryPoint } from "./gpu-3d";
 
@@ -394,11 +395,7 @@ export type {
 } from "./sub-agent";
 
 // Retrieval (hybrid BM25 + vector search with local reranking)
-export {
-  getRetrievalStatus,
-  indexRetrieval,
-  searchRetrieval,
-} from "./retrieval";
+export { getRetrievalStatus, indexRetrieval, searchRetrieval } from "./retrieval";
 export type {
   RetrievalStatus,
   RetrievalIndexRequest,

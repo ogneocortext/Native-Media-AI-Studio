@@ -273,6 +273,76 @@ async def gen3d_generate_image(
                 pass
 
 
+@router.post("/generate-image-pipeline")
+async def gen3d_generate_image_pipeline(
+    file: UploadFile = File(...),
+    steps: int = Query(15, ge=1, le=50),
+    seed: int = Query(42, ge=0),
+    output_name: str | None = Query(None, max_length=200),
+    model: str | None = Query(None, max_length=100),
+    role: str | None = Query(None, max_length=16),
+    timeout: int = Query(1200, ge=60, le=1800),
+) -> dict:
+    """Generate a 3D model from a reference image using the local CLI pipeline.
+
+    Runs ``tools/characters/pipeline.py`` (Hunyuan3D -> optimize -> decimate)
+    and then the shared T0/T1 texture + KTX2 + budget postprocess. This is
+    the app-facing path for the tuned local CLI chain; Hunyuan3D-2mini/Turbo
+    only.
+    """
+    if file.content_type not in ALLOWED_REF_IMAGE_TYPES:
+        raise HTTPException(
+            status_code=415,
+            detail=f"Unsupported image type {file.content_type}; use PNG, JPEG, or WebP",
+        )
+    if role is not None and role not in ("hero", "mid", "background", "far"):
+        raise HTTPException(
+            status_code=400, detail="role must be one of: hero, mid, background, far"
+        )
+    if file.size is not None and file.size > MAX_REF_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="Reference image exceeds 15 MB")
+    suffix = Path(file.filename or "reference.png").suffix.lower() or ".png"
+    if suffix not in {".png", ".jpg", ".jpeg", ".webp"}:
+        suffix = ".png"
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+            tmp_path = Path(tmp.name)
+            head = b""
+            size = 0
+            while chunk := await file.read(1024 * 1024):
+                if not head:
+                    head = chunk[:16]
+                size += len(chunk)
+                if size > MAX_REF_IMAGE_BYTES:
+                    raise HTTPException(status_code=413, detail="Reference image exceeds 15 MB")
+                tmp.write(chunk)
+        if _sniff_image_type(head) not in ALLOWED_REF_IMAGE_TYPES:
+            raise HTTPException(
+                status_code=415,
+                detail="File content is not a valid PNG, JPEG, or WebP image",
+            )
+        from ..services.gen3d.gen3d_service import gen3d_service
+        from ..services.vram_manager import vram_manager
+
+        async with vram_manager.work_lane("endpoint:/api/3d/generate-image-pipeline"):
+            return await gen3d_service.generate_image_pipeline(
+                image_path=str(tmp_path),
+                output_name=output_name,
+                steps=steps,
+                seed=seed,
+                backend=_resolve_backend(model),
+                role=role,
+                timeout=timeout,
+            )
+    finally:
+        if tmp_path is not None:
+            try:
+                tmp_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
 class CharacterBuildRequest(BaseModel):
     """Request to build a character using Blender."""
 

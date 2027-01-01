@@ -182,6 +182,29 @@ export async function generate3DFromImage(
 }
 
 /**
+ * Generate 3D model from image via the local CLI pipeline.
+ * Long-running (up to 30 minutes); uses Hunyuan3D -> optimize -> decimate.
+ */
+export async function generate3DFromImagePipeline(
+  file: File,
+  opts?: { steps?: number; output_name?: string; model?: string; seed?: number },
+): Promise<Generate3DResponse> {
+  const base = getApiBase();
+  const form = new FormData();
+  form.append("file", file, file.name);
+  const params = new URLSearchParams();
+  if (opts?.steps) params.set("steps", String(opts.steps));
+  if (opts?.output_name) params.set("output_name", opts.output_name);
+  if (opts?.model) params.set("model", opts.model);
+  if (opts?.seed !== undefined) params.set("seed", String(opts.seed));
+  return postForm<Generate3DResponse>(
+    `${base}${BASE_3D}/generate-image-pipeline?${params.toString()}`,
+    form,
+    { timeout: 1800000 },
+  );
+}
+
+/**
  * Generate a 3D character from parameters via Blender.
  * Long-running (up to 10 minutes).
  */

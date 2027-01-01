@@ -1,6 +1,13 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import type { useNavigate } from "react-router-dom";
-import { generate3D, generate3DFromImage, get3DStatus, interruptComfyUI, updateMCPContext } from "../../services/api";
+import {
+  generate3D,
+  generate3DFromImage,
+  generate3DFromImagePipeline,
+  get3DStatus,
+  interruptComfyUI,
+  updateMCPContext,
+} from "../../services/api";
 import {
   useComfyActiveProgress,
   type ComfyActiveProgress,
@@ -269,6 +276,8 @@ export interface UseGeneration3DReturn {
   setVizParams: (v: VizParams) => void;
   genMode: "text" | "reference";
   setGenMode: (v: "text" | "reference") => void;
+  pipelineMode: boolean;
+  setPipelineMode: (v: boolean) => void;
   charName: string;
   setCharName: (v: string) => void;
   charNotes: string;
@@ -334,6 +343,7 @@ export function useGeneration3D(navigate: ReturnType<typeof useNavigate>): UseGe
   });
 
   const [genMode, setGenMode] = useState<"text" | "reference">("text");
+  const [pipelineMode, setPipelineMode] = useState(false);
   const [charName, setCharName] = useState("");
   const [charNotes, setCharNotes] = useState("");
   const [seed, setSeed] = useState(42);
@@ -379,19 +389,21 @@ export function useGeneration3D(navigate: ReturnType<typeof useNavigate>): UseGe
         return;
       }
       // Async magic-byte check; reject before upload instead of after a 415.
-      void sniffImageType(file).then((sniffed) => {
-        if (seq !== sniffSeq.current) return;
-        if (!sniffed) {
-          setRefError("File content is not a valid PNG, JPEG, or WebP image.");
-          return;
-        }
-        setRefFile(file);
-        setRefPreviewUrl(URL.createObjectURL(file));
-      }).catch(() => {
-        if (seq === sniffSeq.current) {
-          setRefError("Failed to read image file.");
-        }
-      });
+      void sniffImageType(file)
+        .then((sniffed) => {
+          if (seq !== sniffSeq.current) return;
+          if (!sniffed) {
+            setRefError("File content is not a valid PNG, JPEG, or WebP image.");
+            return;
+          }
+          setRefFile(file);
+          setRefPreviewUrl(URL.createObjectURL(file));
+        })
+        .catch(() => {
+          if (seq === sniffSeq.current) {
+            setRefError("Failed to read image file.");
+          }
+        });
     },
     [refPreviewUrl],
   );
@@ -465,24 +477,23 @@ export function useGeneration3D(navigate: ReturnType<typeof useNavigate>): UseGe
     try {
       const res = await fetch(`/api/3d/models`);
       if (res.ok) {
-        const models = (await res.json()) as {
-          filename: string;
-          path: string;
-          size_bytes: number;
-          servable_url?: string | null;
-          modified?: number;
-        }[] | null;
+        const models = (await res.json()) as
+          | {
+              filename: string;
+              path: string;
+              size_bytes: number;
+              servable_url?: string | null;
+              modified?: number;
+            }[]
+          | null;
         if (Array.isArray(models) && models.length > 0) {
-          const mapped = models
-            .slice(0, 10)
-            .map((m) => ({
-                filename: m.filename,
-                path: m.path,
-                servable_url: m.servable_url ?? null,
-                size_bytes: m.size_bytes,
-                modified: m.modified ?? 0,
-              }),
-            );
+          const mapped = models.slice(0, 10).map((m) => ({
+            filename: m.filename,
+            path: m.path,
+            servable_url: m.servable_url ?? null,
+            size_bytes: m.size_bytes,
+            modified: m.modified ?? 0,
+          }));
           setGeneratedList(mapped);
           setCachedHistory(mapped);
           return;
@@ -743,7 +754,14 @@ export function useGeneration3D(navigate: ReturnType<typeof useNavigate>): UseGe
     const start = Date.now();
     let serverTiming: ServerGenTiming | null = null;
     try {
-      const data = await generate3DFromImage(refFile, { steps, model, seed });
+      const data = pipelineMode
+        ? await generate3DFromImagePipeline(refFile, {
+            steps,
+            model,
+            seed,
+            output_name: charName.trim() || undefined,
+          })
+        : await generate3DFromImage(refFile, { steps, model, seed });
       serverTiming = (data as { timing?: ServerGenTiming }).timing ?? null;
       setResult(data as unknown as Record<string, unknown>);
       if ((data as { success?: boolean }).success === false) {
@@ -802,6 +820,8 @@ export function useGeneration3D(navigate: ReturnType<typeof useNavigate>): UseGe
     setVizParams,
     genMode,
     setGenMode,
+    pipelineMode,
+    setPipelineMode,
     charName,
     setCharName,
     charNotes,

@@ -22,6 +22,7 @@ From 2.15 onward, must build from source or stay on 2.14.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import operator
@@ -29,6 +30,7 @@ import random
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -367,6 +369,191 @@ class Gen3DService(Gen3DWorkflowMixin, Gen3DPostprocessMixin):
         finally:
             if vram_started:
                 await vram_manager.end_3d_generation()
+
+    async def generate_image_pipeline(
+        self,
+        image_path: str,
+        output_name: str | None = None,
+        steps: int = 15,
+        seed: int = 42,
+        backend: str = DEFAULT_BACKEND,
+        role: str | None = None,
+        timeout: int = 1200,
+    ) -> dict[str, Any]:
+        """Generate via the CLI chain and run the same postprocess as the API.
+
+        This is the app-facing entry for ``tools/characters/pipeline.py``:
+        Hunyuan3D shape -> optimize -> decimate, then T0/T1 texture and KTX2
+        ingest through ``_postprocess_glb``. It exists so the frontend can use
+        the tuned local CLI chain instead of the ComfyUI workflow route.
+
+        Hunyuan3D-2mini / Turbo only. ``far`` is rejected because the pipeline
+        builds a mesh, not an impostor card.
+        """
+        if backend != self.backend:
+            svc = Gen3DService(backend=backend)
+            if not svc.available:
+                return {"success": False, "error": f"Backend '{backend}' not available"}
+            return await svc.generate_image_pipeline(
+                image_path,
+                output_name,
+                steps,
+                seed,
+                backend=svc.backend,
+                role=role,
+                timeout=timeout,
+            )
+
+        self._refresh_if_unavailable()
+        if not self.available:
+            return {"success": False, "error": "3D generation service not available"}
+
+        cli_model = {
+            "hunyuan3d_2mini": "2mini",
+            "hunyuan3d_2mini_turbo": "2mini-turbo",
+        }.get(self.backend)
+        if cli_model is None:
+            return {
+                "success": False,
+                "error": "Pipeline mode supports Hunyuan3D-2mini / Turbo only; "
+                "choose a Hunyuan3D-2mini variant for the CLI chain.",
+            }
+        if role is not None and role not in ("hero", "mid", "background", "far"):
+            return {
+                "success": False,
+                "error": "role must be one of: hero, mid, background, far",
+            }
+        if role == "far":
+            return {
+                "success": False,
+                "error": "far is an impostor-only role; use hero, mid, or background "
+                "for the mesh pipeline.",
+            }
+
+        image = Path(image_path).resolve()
+        if not image.is_file():
+            return {"success": False, "error": f"input image not found: {image}"}
+
+        budget = _role_budget(role)
+        target_faces = (
+            int(budget["max_triangles"])
+            if budget and budget.get("max_triangles")
+            else self.target_faces
+        )
+        if target_faces < 4:
+            return {"success": False, "error": f"role budget leaves no mesh budget: {target_faces}"}
+
+        stem = self._sanitize_name(output_name or f"img3d_{image.stem}")
+        if not stem:
+            stem = "img3d"
+        final_path = OUTPUT_DIR / f"{stem}.glb"
+        if final_path.exists():
+            final_path = OUTPUT_DIR / f"{stem}_{int(time.time_ns())}.glb"
+
+        prompt_id = f"pipeline-{int(time.time_ns())}"
+        work = Path(tempfile.mkdtemp(prefix="nma-pipeline-"))
+        temp_final = work / "final.glb"
+        vram_started = False
+        pipeline_ms = 0
+        post_ms = 0
+        t0 = time.time()
+        try:
+            from ..vram_manager import vram_manager
+
+            vram_result = await vram_manager.begin_3d_generation()
+            vram_started = bool(vram_result.get("success"))
+            logger.info("CLI 3D pipeline VRAM: %s", vram_result)
+
+            def _run_pipeline() -> tuple[bool, str]:
+                cmd = [
+                    sys.executable,
+                    str(_REPO_ROOT / "tools" / "characters" / "pipeline.py"),
+                    str(image),
+                    "-o",
+                    str(temp_final),
+                    "--faces",
+                    str(target_faces),
+                    "--model",
+                    cli_model,
+                    "--steps",
+                    str(steps),
+                    "--seed",
+                    str(seed),
+                    "--timeout",
+                    str(timeout),
+                    "--backend",
+                    "auto",
+                ]
+                proc = subprocess.run(
+                    cmd,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=timeout + 300,
+                )
+                output = (proc.stdout or "") + (proc.stderr or "")
+                if proc.returncode != 0:
+                    return False, output[-2000:]
+                return True, output
+
+            pipeline_ok, pipeline_output = await asyncio.to_thread(_run_pipeline)
+            if not pipeline_ok:
+                logger.error("CLI 3D pipeline failed: %s", pipeline_output[-1000:])
+                return {
+                    "success": False,
+                    "error": f"CLI pipeline failed: {pipeline_output[-1000:]}",
+                }
+            pipeline_ms = int((time.time() - t0) * 1000)
+            if not temp_final.is_file():
+                return {
+                    "success": False,
+                    "error": "CLI pipeline reported success but wrote no final GLB",
+                }
+
+            shutil.copy2(temp_final, final_path)
+            t_post = time.time()
+            result = await asyncio.to_thread(
+                self._postprocess_glb,
+                final_path,
+                role=role,
+                prompt_id=prompt_id,
+                apply_chrome=True,
+                concept_path=str(image),
+            )
+            post_ms = int((time.time() - t_post) * 1000)
+            result["pipeline"] = {
+                "tool": "tools/characters/pipeline.py",
+                "faces_requested": target_faces,
+                "model": cli_model,
+                "steps": steps,
+                "seed": seed,
+                "timeout": timeout,
+                "output_name": final_path.name,
+                "pipeline_ms": pipeline_ms,
+            }
+            result["timing"] = {
+                "queue_wait_ms": None,
+                "inference_ms": pipeline_ms,
+                "post_process_ms": post_ms,
+                "total_ms": int((time.time() - t0) * 1000),
+                "vram_peak_mb": None,
+            }
+            if not result.get("success") or result.get("budget_ok") is False:
+                final_path.unlink(missing_ok=True)
+                if not result.get("error"):
+                    result["error"] = (
+                        f"asset budget failed: {result.get('budget', {}).get('verdict', 'unknown')}"
+                    )
+                result["success"] = False
+            return result
+        except Exception as e:
+            logger.error("CLI 3D pipeline failed: %s", e, exc_info=True)
+            return {"success": False, "error": str(e)}
+        finally:
+            if vram_started:
+                await vram_manager.end_3d_generation()
+            shutil.rmtree(work, ignore_errors=True)
 
     async def build_character_3d(
         self,

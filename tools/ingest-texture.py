@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BUDGETS_PATH = ROOT / "config" / "asset-budgets.json"
 KTX_BIN = ROOT / "tools" / "vendor" / "ktx-software-bin"
 TOKTX = KTX_BIN / "toktx.exe"
-CHECK_BUDGET = ROOT / "tools" / "check-asset-budget.py"
+CHECK_BUDGET = ROOT / "tools" / "validation" / "check-asset-budget.py"
 GLTF_CLI = ["@gltf-transform/cli@4.5.1"]
 DEFAULT_OUT_DIR = ROOT / "assets" / "materials"
 

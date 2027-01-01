@@ -155,12 +155,22 @@ class Gen3DPostprocessMixin:
                 "role": role,
             }
 
+        # Keep generated_3d clean: _decimate_if_needed leaves a .original.glb
+        # backup, but the media scanner treats every GLB as a model. The final
+        # asset is valid and the backup is no longer needed.
+        for backup in (dst.with_suffix(".original.glb"), dst.with_suffix(".decimated.glb")):
+            try:
+                backup.unlink(missing_ok=True)
+            except OSError:
+                logger.debug("Could not remove postprocess backup %s", backup)
+
         result: dict[str, Any] = {
             "success": True,
             "model_path": str(dst),
             "prompt_id": prompt_id,
             "decimate": decimate_result,
             "budget": budget_report,
+            "budget_ok": budget_report.get("verdict") in ("PASS", "WARN"),
             "texture_stage": texture_stage,
             "texture_ingest": ingest_result,
             "role": role,

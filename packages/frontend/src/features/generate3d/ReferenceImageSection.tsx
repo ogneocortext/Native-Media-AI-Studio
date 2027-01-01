@@ -5,7 +5,15 @@ interface ReferenceImageSectionProps {
 }
 
 export function ReferenceImageSection({ hook }: ReferenceImageSectionProps) {
-  const { genMode, refPreviewUrl, refError, refFile, handleReferenceFile } = hook;
+  const {
+    genMode,
+    refPreviewUrl,
+    refError,
+    refFile,
+    handleReferenceFile,
+    pipelineMode,
+    setPipelineMode,
+  } = hook;
 
   if (genMode !== "reference") return null;
 
@@ -44,6 +52,18 @@ export function ReferenceImageSection({ hook }: ReferenceImageSectionProps) {
           {refFile.name} • {(refFile.size / 1024 / 1024).toFixed(1)} MB
         </p>
       )}
+      <label className="flex items-start gap-2 mt-3 text-xs text-gray-400">
+        <input
+          type="checkbox"
+          checked={pipelineMode}
+          onChange={(e) => setPipelineMode(e.target.checked)}
+          className="mt-0.5"
+        />
+        <span>
+          Use local CLI pipeline (optimize/decimate + texture) — slower, but applies the tuned
+          Hunyuan3D → GLB → budget chain.
+        </span>
+      </label>
     </div>
   );
 }
