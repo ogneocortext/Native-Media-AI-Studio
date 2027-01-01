@@ -67,7 +67,7 @@
         "DISABLE_TELEMETRY": "1"
       },
       "enabled": true,
-      "security_note": "Vision-filtered wrapper (tools/mcp/blender-vision-filter-mcp.mjs) around official PyPI package mcp-for-blender@2.7.0, GPL-3.0-or-later (>=2.4.0; <=2.3.4 was MIT). The proxy strips image-returning tools (look/get_viewport_screenshot) from tools/list and scrubs any image content blocks from responses — inline images trip Kilo content-safety screening for VL models; visual QA goes through tools/vision/analyze.mjs on files instead. DISABLE_TELEMETRY=1 disables telemetry. GPU guard protects ComfyUI VRAM sharing. 2.4+ tool surface: look/generate_3d/search_assets+import_asset/get_guide — see docs/knowledge-library/platform/blender-mcp.md."
+      "security_note": "Vision-filtered wrapper (tools/mcp/blender-vision-filter-mcp.mjs) around official PyPI package mcp-for-blender@2.7.1, GPL-3.0-or-later (>=2.4.0; <=2.3.4 was MIT). The proxy strips image-returning tools (look/get_viewport_screenshot) from tools/list and scrubs any image content blocks from responses — inline images trip Kilo content-safety screening for VL models; visual QA goes through tools/vision/analyze.mjs on files instead. DISABLE_TELEMETRY=1 disables telemetry. GPU guard protects ComfyUI VRAM sharing. 2.4+ tool surface: look/generate_3d/search_assets+import_asset/get_guide — see docs/knowledge-library/platform/blender-mcp.md."
     },
     "unity": {
       "type": "local",

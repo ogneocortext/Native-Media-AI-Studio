@@ -600,6 +600,7 @@ print(f"Detail pipeline applied to {result.name}")
 ---
 
 ## Related
+- [[mcp-for-blender-official-docs-digest-tool-semantics-env-config-and-upgrade-notes-2026]] :see-also — MCP for Blender official docs digest: tool semantics, env config, and upgrade notes
 
 - [[blender-mcp]] — MCP integration, asset download, GLB conversion
 - [[3d-rendering]] — GPU/CUDA/Blender pipeline and VRAM budget

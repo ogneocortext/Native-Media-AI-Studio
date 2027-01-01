@@ -162,6 +162,7 @@ spec→bpy-script philosophy.
    consolidate before adding call sites.
 
 ## Related
+- [[mcp-for-blender-official-docs-digest-tool-semantics-env-config-and-upgrade-notes-2026]] :see-also — MCP for Blender official docs digest: tool semantics, env config, and upgrade notes
 
 - [[browser-character-pipeline-verdicts-2026|browser-character-pipeline-verdicts-2026]] — HouseRig_v1 spec (49/61 bones, Mixamo names, offline retarget recipe)
 - [[3d-bones-ai-skin-pipeline-2026|3d-bones-ai-skin-pipeline-2026]] — Gap 6 intake gate, bones/skin architecture

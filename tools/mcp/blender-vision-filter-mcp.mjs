@@ -14,7 +14,7 @@
 //     replaces it with a text pointer to tools/vision/analyze.mjs, so a
 //     future or renamed image tool still cannot leak pixels upstream
 //
-// Upstream is `uvx mcp-for-blender@2.7.0` by default; override with
+// Upstream is `uvx mcp-for-blender@2.7.1` by default; override with
 // BLENDER_MCP_UPSTREAM (full command line, split on whitespace) if the
 // pinned version changes. All other env (BLENDER_EXECUTABLE,
 // DISABLE_TELEMETRY, ...) passes through to the child unchanged.
@@ -47,7 +47,7 @@ const SUPPRESSED_TEXT =
 function upstreamArgv() {
   const custom = process.env.BLENDER_MCP_UPSTREAM;
   if (custom && custom.trim()) return custom.trim().split(/\s+/);
-  return ["uvx", "mcp-for-blender@2.7.0"];
+  return ["uvx", "mcp-for-blender@2.7.1"];
 }
 
 function isImageContent(item) {

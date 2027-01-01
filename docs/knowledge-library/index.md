@@ -57,6 +57,7 @@ date: 2026-09-30
 - [[organizational-consistency-2026|🧭 Organizational Consistency]] — One source per organizational fact: the 2026-11-06 drift census, canonical task-block/index/frontmatter rules (R1–R6), the area↔category crosswalk, and the checker that enforces them (NEW 2026-11-06)
 
 ### 🛠️ Technical Implementation (Code & Systems)
+- [[mcp-for-blender-official-docs-digest-tool-semantics-env-config-and-upgrade-notes-2026|mcp-for-blender docs]] — MCP for Blender official docs digest: tool semantics, env config, and upgrade notes
 - [[blender-5-3-bpy-api-compatibility-cheatsheet-2026|Blender 5.3 bpy API compatibility cheatsheet]] — Blender 5.3 bpy API compatibility cheatsheet
 - [[comfyui-git-config-permission-issues-and-skip-worktree-protection-2026-12|Git Config Permission Protection]] — ComfyUI Git Config Permission Issues and skip-worktree Protection 2026-12
 - [[visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026|visualizer EQ]] — Visualizer EQ baseline: bands, smoothing, and auto-preamp headroom
@@ -300,7 +301,7 @@ date: 2026-09-30
 || Tag Category | Description | Documents |
 ||--------------|-------------|-----------|
 || `#production/*` | Production workflow & creative guides | 27 documents |
-|| `#technical/*` | System implementation & code | 77 documents |
+|| `#technical/*` | System implementation & code | 78 documents |
 || `#platform/*` | Platform-specific integrations | 18 documents |
 || `#creative/*` | Design, effects & visualization | 46 documents |
 || `#performance/*` | Hardware & optimization | 12 documents |

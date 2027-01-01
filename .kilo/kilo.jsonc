@@ -101,7 +101,7 @@
       },
       "enabled": true,
       "timeout": 300000,
-      "security_note": "Vision-filtered wrapper (tools/mcp/blender-vision-filter-mcp.mjs) around mcp-for-blender@2.7.0. Strips image-returning tools (look/get_viewport_screenshot) and scrubs image content blocks from responses — inline images trip Kilo content-safety screening for VL models; visual QA goes through tools/vision/analyze.mjs on files. Official PyPI package GPL-3.0-or-later (>=2.4.0; <=2.3.4 was MIT). DISABLE_TELEMETRY=1 disables telemetry. GPU guard protects ComfyUI VRAM sharing. See docs/knowledge-library/platform/blender-mcp.md."
+      "security_note": "Vision-filtered wrapper (tools/mcp/blender-vision-filter-mcp.mjs) around mcp-for-blender@2.7.1. Strips image-returning tools (look/get_viewport_screenshot) and scrubs image content blocks from responses — inline images trip Kilo content-safety screening for VL models; visual QA goes through tools/vision/analyze.mjs on files. Official PyPI package GPL-3.0-or-later (>=2.4.0; <=2.3.4 was MIT). DISABLE_TELEMETRY=1 disables telemetry. GPU guard protects ComfyUI VRAM sharing. See docs/knowledge-library/platform/blender-mcp.md."
     },
     "playwright": {
       "type": "remote",

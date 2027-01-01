@@ -67,7 +67,8 @@ maintained by hand; `tools/validation/validate-knowledge-tags.py` enforces this.
 - ✅ `video-intro-recipe-schema-2026-10.md`  → `#production`, `#schema`, `#documentation`
 - ✅ `organizational-consistency-2026.md`  → `#production`, `#documentation`, `#knowledge-library`
 
-### 🛠️ Technical Implementation (76/76 completed) ✅
+### 🛠️ Technical Implementation (77/77 completed) ✅
+- ✅ `mcp-for-blender-official-docs-digest-tool-semantics-env-config-and-upgrade-notes-2026.md`  → `#technical`
 - ✅ `blender-5-3-bpy-api-compatibility-cheatsheet-2026.md`  → `#technical`
 - ✅ `comfyui-git-config-permission-issues-and-skip-worktree-protection-2026-12.md`  → `#technical`
 - ✅ `visualizer-eq-baseline-bands-smoothing-and-auto-preamp-headroom-2026.md`  → `#technical`

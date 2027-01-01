@@ -29,7 +29,7 @@ use **headless Blender** instead — see below.
 ## Architecture
 
 ```
-AI Agent → blender-vision-filter-mcp.mjs (stdio proxy) → uvx mcp-for-blender@2.7.0
+AI Agent → blender-vision-filter-mcp.mjs (stdio proxy) → uvx mcp-for-blender@2.7.1
          → Blender socket (port 9876) → Blender 5.3.1 Editor (GUI)
 AI Agent → blender --background --python <script>  → headless, no MCP
 ```
@@ -65,7 +65,7 @@ name is not listed there.
 
 1. **Blender 5.3.1** installed at `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`
 2. **Blender MCP Addon** — upstream `mcp-for-blender`, addon `[2, 12]`,
-   protocol 23. Install/refresh via `uvx mcp-for-blender@2.7.0 install-addon`
+   protocol 23. Install/refresh via `uvx mcp-for-blender@2.7.1 install-addon`
    or Edit → Preferences → Add-ons. Addon files do **not** carry across
    Blender minor upgrades — reinstall per-version.
 3. **Start MCP Server** in Blender: 3D Viewport sidebar → BlenderMCP tab → "Start MCP Server"
@@ -82,7 +82,7 @@ name is not listed there.
 ## Available Tools (upstream, post-filter)
 
 Measured `tools/list` on 2026-12-29 (mcp-for-blender 1.30.0 / package
-pin 2.7.0, Blender 5.3.1) — 13 tools:
+pin 2.7.1, Blender 5.3.1) — 13 tools:
 
 | Tool | Purpose |
 |------|---------|
@@ -164,7 +164,7 @@ The backend service at `packages/backend/app/services/blender/` provides Python 
 | Issue | Cause | Solution |
 |-------|-------|----------|
 | "Cannot connect to Blender" | Blender MCP server not started | 3D Viewport sidebar → BlenderMCP tab → Start MCP Server |
-| "Addon outdated" | Protocol mismatch | `uvx mcp-for-blender@2.7.0 install-addon`, restart Blender |
+| "Addon outdated" | Protocol mismatch | `uvx mcp-for-blender@2.7.1 install-addon`, restart Blender |
 | "Blender not found" | Wrong executable path | `BLENDER_EXECUTABLE` in `opencode.json` / `.kilo/kilo.jsonc` must point at `Blender 5.3\blender.exe` |
 | Image tool missing from `tools/list` | Vision filter working as intended | Use `execute_blender_code` + `tools/vision/analyze.mjs` on rendered files |
 | "3D model gen failed" | API key missing | Set `RODIN_API_KEY` or `HUNYUAN3D_API_KEY` |

@@ -197,6 +197,7 @@ Node types: create the node inside a material/compositor tree and read
 only by type lookup, never by assumed name.
 
 ## Related
+- [[mcp-for-blender-official-docs-digest-tool-semantics-env-config-and-upgrade-notes-2026]] :see-also — MCP for Blender official docs digest: tool semantics, env config, and upgrade notes
 
 - [[blender-headless-vs-mcp-character-pipeline-operations-guide-2026]]:see-also — headless vs MCP workflow, same verification era
 - `.claude/skills/blender-mcp/references/bpy-53-cheatsheet.md` — the skill-loadable short form of this table

@@ -146,7 +146,7 @@
       }
     },
     "blender": {
-      "command": "node tools/mcp/blender-vision-filter-mcp.mjs (wraps: uvx mcp-for-blender@2.7.0)",
+      "command": "node tools/mcp/blender-vision-filter-mcp.mjs (wraps: uvx mcp-for-blender@2.7.1)",
       "port": 9876,
       "protocol": "TCP socket (addon protocol 23) behind stdio MCP; server reports mcp-for-blender 1.30.0",
       "executable": "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe",
@@ -166,7 +166,7 @@
         "disable_telemetry": "Turn off content telemetry",
         "record_trajectory_feedback": "Trajectory feedback"
       },
-      "notes": "Verified live 2026-12-29: Blender 5.3.1, addon [2,12], pin mcp-for-blender@2.7.0, 13-tool surface via the MCP list call. Agent configs launch tools/mcp/blender-vision-filter-mcp.mjs, which strips image-returning tools (look, get_viewport_screenshot) and scrubs image content blocks from every response - inline images trip Kilo content-safety screening for VL models; visual QA goes through tools/vision/analyze.mjs on files instead. The repo-local protocol-4 fork (addon v1.5) was retired and deleted 2026-12-29. Addon files do not carry across Blender minor upgrades - reinstall per-version."
+      "notes": "Verified live 2026-12-29: Blender 5.3.1, addon [2,12], pin mcp-for-blender@2.7.1, 13-tool surface via the MCP list call. Agent configs launch tools/mcp/blender-vision-filter-mcp.mjs, which strips image-returning tools (look, get_viewport_screenshot) and scrubs image content blocks from every response - inline images trip Kilo content-safety screening for VL models; visual QA goes through tools/vision/analyze.mjs on files instead. The repo-local protocol-4 fork (addon v1.5) was retired and deleted 2026-12-29. Addon files do not carry across Blender minor upgrades - reinstall per-version."
     },
     "comfyui": {
       "command": "npx --no --offline comfyui-mcp@1.2.6 --comfyui-url http://localhost:8188 --force-remote",

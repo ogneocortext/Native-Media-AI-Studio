@@ -41,7 +41,7 @@ type: entity
 | Addon Version    | upstream `[2, 12]` (mcp-for-blender) |
 | Protocol Version | 23 (addon↔server); MCP server reports 1.30.0 |
 | Transport        | TCP socket (9876) behind stdio MCP |
-| MCP Server       | `mcp-for-blender@2.7.0` via `tools/mcp/blender-vision-filter-mcp.mjs` (vision filter — see below) |
+| MCP Server       | `mcp-for-blender@2.7.1` via `tools/mcp/blender-vision-filter-mcp.mjs` (vision filter — see below) |
 
 > [!note] Single stack since 2026-12-29. The **repo fork**
 > (`blender_mcp_addon.py` + `blender-mcp-bridge.mjs`,
@@ -71,7 +71,7 @@ type: entity
 
 > [!info] Verified 2026-12-29 against the live server: Blender 5.3.1,
 > addon `[2, 12]`, protocol 23, `tools/list` = 13 tools through the vision
-> filter. Package pin is **mcp-for-blender@2.7.0** in both
+> filter. Package pin is **mcp-for-blender@2.7.1** in both
 > `opencode.json` and `.kilo/kilo.jsonc` (serverInfo reports 1.30.0).
 > Earlier notes below were verified 2026-12-14 against PyPI
 > (`mcp-for-blender` 2.4.0–2.5.3) when the pin was 2.5.0; the 2.4/2.5
@@ -84,7 +84,7 @@ type: entity
 | 2.0.0   | Package renamed `blender-mcp` → `mcp-for-blender` (old name still works); safe mode `BLENDER_MCP_SAFE_MODE=1`; `export_scene` (GLB/FBX); `describe_node_type`/`bpy_api_lookup`; `--host`/`--port` flags; Docker image |
 | 2.1.x   | One-command install (`uvx mcp-for-blender setup`); addon self-update check on startup + sidebar update |
 | **2.4.0** | **Tool surface consolidated to ~12 tools** — AI now writes Blender Python itself for modelling, layout, materials, animation, rigging and retopology; MCP keeps only what Python can't do. `generate_image`/`generate_video` added (Nano Banana + MiniMax H3 Max blockout-to-video). License changed MIT → GPL-3.0-or-later (≤2.3.4 stays MIT) |
-| 2.5.x   | 2.5.3 was latest on 2026-12-14; pin has since moved to **2.7.0** (verified live 2026-12-29) |
+| 2.5.x   | 2.5.3 was latest on 2026-12-14; pin has since moved to **2.7.1** (verified live 2026-12-29) |
 
 ### 2.4.0 tool consolidation (breaking for prompts/scripts by name)
 
@@ -785,4 +785,4 @@ graph TD
 
 ---
 
-_Last updated: 2026-12-29 (single-stack cleanup: fork retired, Blender 5.3.1 / addon [2,12] / protocol 23, mcp-for-blender@2.7.0 pin, vision-filter wrapper documented; earlier 2026-12-14 added upstream mcp-for-blender 2.4/2.5 notes)_
+_Last updated: 2026-12-29 (single-stack cleanup: fork retired, Blender 5.3.1 / addon [2,12] / protocol 23, mcp-for-blender@2.7.1 pin, vision-filter wrapper documented; earlier 2026-12-14 added upstream mcp-for-blender 2.4/2.5 notes)_
