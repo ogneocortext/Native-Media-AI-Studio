@@ -134,6 +134,10 @@ preview = true
 # there until the package lands; real bug classes (F821, B023, ...) stay on.
 # NOTE: tools/local_rag has its own pyproject.toml, so this ignore lives there too.
 "tools/local_rag/**/*.py" = ["BLE001", "S110"]
+# Vendored ComfyUI custom-node packs: INPUT_TYPES/IS_CHANGED are the required
+# node API (N802), dict() literals and closure-over-loop-var shim are idiomatic
+# there, and imports sit inside optional-backend probes.
+"config/comfyui/custom_nodes/nma-*/**" = ["N802", "C408", "B023", "I001"]
 
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI/Starlette inspect these callables inside argument defaults —

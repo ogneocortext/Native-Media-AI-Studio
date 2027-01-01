@@ -961,6 +961,11 @@ Rules: `docs/plans/tasks/README.md`
   features/generate3d/useGeneration3D.ts,
   docs/comfyui-workflows/comfyui-workflows.md.
 - **Acceptance:** satisfied at completion (entry predates the R1 field requirement; normalized 2026-11-06 under T-LIB-04).
+- **Update 2026-12-31:** both `nma-mesh-export` and `nma-3d-gen` are now
+  vendored in `config/comfyui/custom_nodes/` and bridge-managed via
+  `bridge.json` (live dirs carry `.nma-bridge-copy`), so they survive
+  ComfyUI reinstalls. `nma-3d-gen` gained per-session model caching and a
+  working `smoothing` input; Point-E and Shap-E verified end-to-end.
 - **Last session:** Devin, 2026-11-06 - HEAD commit of this entry.
 ### T-PLT-34 — Loose-end sweep: DLQ purge, orphan prompts, MCP output schemas, Hunyuan3D-2mv weights + node wiring
 - **Status:** done

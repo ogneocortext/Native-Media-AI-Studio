@@ -424,5 +424,5 @@ for AI agents.
 ## 2026-12-31 — Knowledge library additions
 - Added `docs/knowledge-library/research/lyria-on-flow-gemini-tuning-and-workbench-design-rules-2026.md` → `#research`
 
-- Added `docs/knowledge-library/mcp-for-blender-official-docs-digest-tool-semantics-env-config-and-upgrade-notes-2026.md` → `#technical`
+- Added `docs/knowledge-library/technical/mcp-for-blender-official-docs-digest-tool-semantics-env-config-and-upgrade-notes-2026.md` → `#technical`
 

@@ -61,8 +61,8 @@ type: synthesis
 | **Hunyuan3D-2GP** | < 6 GB (profile 4) | Yes | Tencent Community | ✅ shape + low texture | ❌ standalone Gradio/API |
 | **Hunyuan3D-3.0 / 3.1 / 3.5 / 3.6** | N/A (hosted) | No | Tencent Cloud | ❌ cloud API only, no local weights | ❌ partner nodes (Tripo H3.5) |
 | **TRELLIS-text-large** | ~10–12 GB | Yes | MIT | ❌ cloud on 8 GB | ✅ Modly extension (cloud) |
-| **Point-E** | ~4–6 GB | Yes | MIT | ✅ | ❌ |
-| **Shap-E** | ~6–8 GB | Yes | MIT | ✅ tight | ❌ |
+| **Point-E** | ~4–6 GB | Yes | MIT | ✅ | ✅ `nma-3d-gen` (added 2026-12-31) |
+| **Shap-E** | ~6–8 GB | Yes | MIT | ✅ tight | ✅ `nma-3d-gen` (added 2026-12-31) |
 | **GSGEN** | ~8–12 GB | Yes | MIT | ❌ exceeds | ❌ cloud |
 | **Super-3D-Pro** | 4 GB+ | Yes | MIT | ✅ (hybrid local/cloud) | ❌ |
 | **MyMeshy (SDXL→TripoSR)** | ~5–7 GB | Yes | MIT | ✅ (2-stage) | ❌ |
@@ -346,6 +346,15 @@ Hunyuan3D-3.x has no native ComfyUI nodes (cloud-only weights) — reach it via 
 ---
 
 ## Next Steps
+
+> [!note] Update 2026-12-31
+> Point-E and Shap-E text-to-3D are now **working** via the vendored
+> `nma-3d-gen` custom node pack (`PointETextTo3D`/`PointECloudToMesh`,
+> `ShapETextTo3D`/`ShapEMeshExtract`), registered in `gen3d_backends.py`
+> and `text_to_3d_backends`. Workflows are built programmatically in
+> `gen3d_workflows.py` — no standalone `.json` files needed. Both
+> verified end-to-end on the GTX 1070 Ti. See
+> [[comfyui-custom-node-audit-2026-12]] for the vendoring details.
 
 1. Create ComfyUI workflow JSONs:
    - `hunyuan3d-2mini-text-to-3d.json`

@@ -258,9 +258,7 @@ class PointETextTo3D:
             karras_steps=[num_inference_steps, num_inference_steps],
         )
         samples = None
-        for x in sampler.sample_batch_progressive(
-            batch_size=1, model_kwargs=dict(texts=[text])
-        ):
+        for x in sampler.sample_batch_progressive(batch_size=1, model_kwargs=dict(texts=[text])):
             samples = x
         pc = sampler.output_to_point_clouds(samples)[0]
         return (pc,)
@@ -343,7 +341,10 @@ class ShapETextTo3D:
             "required": {
                 "text": ("STRING", {"multiline": True}),
                 "seed": ("INT", {"default": 0, "min": 0, "max": 0xFFFFFFFFFFFFFFFF}),
-                "guidance_scale": ("FLOAT", {"default": 15.0, "min": 0.0, "max": 30.0, "step": 0.5}),
+                "guidance_scale": (
+                    "FLOAT",
+                    {"default": 15.0, "min": 0.0, "max": 30.0, "step": 0.5},
+                ),
                 "num_inference_steps": ("INT", {"default": 64, "min": 1, "max": 200}),
             }
         }

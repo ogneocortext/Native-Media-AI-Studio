@@ -106,10 +106,7 @@ ENGINE_FINISH_PRESETS: dict[str, dict] = {
     "happyshrimp": {
         "sub_cut_db": 1.0,
         "presence_db": 2.0,
-        "basis": (
-            "Provisional: takes judged by ear only so far, none "
-            "measured."
-        ),
+        "basis": ("Provisional: takes judged by ear only so far, none measured."),
     },
 }
 OVERSAMPLE = 4  # true-peak oversampling factor; 4x polyphase tracks ebur128

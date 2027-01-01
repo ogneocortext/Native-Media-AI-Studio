@@ -60,8 +60,8 @@ On 2026-12-12, a full audit was performed of all ComfyUI custom node directories
 | ComfyUI_zura_nodes | ZURAVFX/ComfyUI_zura_nodes | ❌ `.git/config` permission blocked |
 | kandinsky.disabled | kandinskylab/kandinsky-5.git | ✅ Protected with skip-worktree |
 | nd-super-nodes | HenkDz/nd-super-nodes | ❌ `.git/config` permission blocked |
-| nma-3d-gen | (not in git) | N/A |
-| nma-mesh-export | (not in git) | N/A |
+| nma-3d-gen | (vendored 2026-12-31) | ✅ Now repo-tracked in `config/comfyui/custom_nodes/` + bridge-managed; model caching + working `smoothing` added |
+| nma-mesh-export | (vendored 2026-12-31) | ✅ Now repo-tracked in `config/comfyui/custom_nodes/` + bridge-managed; transformers>=5 ViT shim intact |
 | stable-fast-3d | Stability-AI/stable-fast-3d | ❌ `.git/config` permission blocked |
 
 ### Issues Found
@@ -81,6 +81,15 @@ Defines 7 GGUF loader node classes with friendly `TITLE` attributes but never re
 **3. `.git/config` permission restrictions**
 
 10 repos have `.git/config` files with Windows access restrictions (WinError 5 on `os.chmod`). `git remote set-url` appears to succeed but doesn't persist. Remote URLs cannot be corrected until file permissions are resolved manually (take ownership or run as Administrator).
+
+## Update 2026-12-31
+
+- `nma-3d-gen` and `nma-mesh-export` were vendored into `config/comfyui/custom_nodes/` and registered in `config/comfyui/bridge.json`, so the bridge now links them on ComfyUI startup like the other NMA packs. The live copies in `ComfyUI\custom_nodes\` carry `.nma-bridge-copy` markers.
+- `nma-3d-gen` fixes: per-session model caching for Point-E (~2 min) and Shap-E (~8 min) cold loads, and the `smoothing` input now actually runs Laplacian smoothing on Point-E meshes.
+- Checkpoint audit: all five real checkpoints healthy. `point-e\base-40M\model.safetensors` and `shap-e\model.safetensors` were PyTorch zips mislabeled as safetensors — deleted as byte-identical duplicates of `text_cond.pt`/`base_40m_textvec.pt` in the same dirs (~1.4 GB reclaimed).
+- `comfyui-cuda` env: 61 safe dependency upgrades applied (torch stack untouched); `pip check` clean. Point-E, Shap-E, Stable Fast 3D, and TripoSR all verified generating meshes end-to-end post-upgrade.
+- `face-alignment==1.4.1` installed (was present as 1.5.0 under the underscore name; pinned version required by `ComfyUI_zura_nodes`).
+- pytorch3d intentionally not installed — shap_e falls back to its native torch renderer; inference quality unaffected.
 
 ## Related
 - [[comfyui-git-config-permission-issues-and-skip-worktree-protection-2026-12]] :see-also — ComfyUI Git Config Permission Issues and skip-worktree Protection 2026-12

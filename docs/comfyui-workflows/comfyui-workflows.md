@@ -45,6 +45,14 @@ Nodes: `ImageOnlyCheckpointLoader`, `Hunyuan3Dv2ConditioningMultiView`, `SaveGLB
 > The transformers>=5 ViT key-remap shim lives in `nma-mesh-export`
 > (wraps `TSR.load_state_dict`), NOT in the vendored pack, so upstream
 > `git pull`s can't wipe it.
+>
+> Both `nma-mesh-export` and `nma-3d-gen` are vendored in the repo at
+> `config/comfyui/custom_nodes/` and bridge-managed via `bridge.json`
+> (added 2026-12-31) — the bridge links them into `custom_nodes/` on
+> ComfyUI startup. `nma-3d-gen` additionally provides `Comfy3DLoadSF3DModel`,
+> `Comfy3DStableFast3D`, `PointETextTo3D`, `PointECloudToMesh`,
+> `ShapETextTo3D`, `ShapEMeshExtract`, and `Save3DModel` — Point-E and
+> Shap-E verified end-to-end on the GTX 1070 Ti.
 
 Ultra-fast single-image 3D using TripoSR (~0.5s on A100; ~4 min cold / faster
 warm on the GTX 1070 Ti including model load). ~6 GB VRAM. Works from both
