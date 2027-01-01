@@ -55,6 +55,12 @@
         "name": "NMA Remix Controller",
         "source": "remix_controller_node.py",
         "description": "Controls remix parameters for real-time mashup generation"
+      },
+      {
+        "id": "nma-3d-gen",
+        "name": "NMA 3D Generation",
+        "source": "nma-3d-gen",
+        "description": "Local 3D generation nodes: Stable Fast 3D, Point-E, Shap-E, Save3DModel"
       }
     ]
   },
