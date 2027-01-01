@@ -7,6 +7,7 @@ from __future__ import annotations
 import logging
 import tempfile
 from pathlib import Path
+from typing import Any
 
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, field_validator
@@ -190,6 +191,28 @@ async def gen3d_ingest(body: Gen3DIngestRequest) -> dict:
     from ..services.gen3d.gen3d_service import gen3d_service
 
     return await gen3d_service.ingest_existing_glb(body.path, body.role)
+
+
+class SceneValidationRequest(BaseModel):
+    """Request to validate a scene-spec/v0 document before engine startup."""
+
+    spec: dict[str, Any]
+    registries: dict[str, Any] | None = None
+    analysis_features: list[str] | None = None
+
+
+@router.post("/validate-scene")
+async def gen3d_validate_scene(body: SceneValidationRequest) -> dict:
+    """Validate a scene-spec/v0 document against budgets, references, and rules."""
+    from ..services.scene_validation import load_budget_config, validate_scene_spec
+
+    report = validate_scene_spec(
+        body.spec,
+        budgets=load_budget_config(),
+        registries=body.registries,
+        analysis_features=set(body.analysis_features) if body.analysis_features else None,
+    )
+    return report.to_dict()
 
 
 def _sniff_image_type(head: bytes) -> str | None:

@@ -317,6 +317,7 @@ POST /api/3d/generate-character
 POST /api/3d/generate-image
 POST /api/3d/generate-image-pipeline
 POST /api/3d/ingest
+POST /api/3d/validate-scene
 POST /api/animationstudio/clip
 POST /api/ascii/banner
 POST /api/ascii/fonts

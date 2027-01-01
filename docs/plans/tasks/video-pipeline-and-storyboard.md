@@ -419,11 +419,33 @@ until the storyboard gate (T-VID-03) lands. Local-platform work only.
   KTX2 bake not yet exercised on generated textures (smoke used untextured output);
   10,447-face background overshoot exposes the 1.25x decimation tolerance vs the hard 10,000
   cap — decision pending on conservative pipeline target vs hard rejection.
-  Full suite after the changes: `python tools/run-gates.py` all 13 gates pass
-  (ruff/ruff_format/arch/routes/route-snapshot/glsl/type/lint/backend pytest 1587 passed
-  with 3 skipped + 39 deselected, tools-pytest 243 passed, unit/build), plus the
-  `test_decimate.py` lint fixes (`json` import removed; `assert False` replaced with
-  `raise AssertionError`).
+Full suite after the changes: `python tools/run-gates.py` all 13 gates pass
+   (ruff/ruff_format/arch/routes/route-snapshot/glsl/type/lint/backend pytest 1587 passed
+   with 3 skipped + 39 deselected, tools-pytest 243 passed, unit/build), plus the
+   `test_decimate.py` lint fixes (`json` import removed; `assert False` replaced with
+   `raise AssertionError`).
+   2027-01-01 — scene-spec v0 validator wired end to end: new shared
+   `packages/backend/app/services/scene_validation.py` implements spec/type, references,
+   budget, pass, relation/cycle, binding, identity-override, and duplicate-ID checks;
+   `tools/validation/validate-scene.py` is the CLI; and
+   `packages/backend/app/api/gen3d.py` adds `POST /api/3d/validate-scene` with
+   `SceneValidationRequest`. The validator uses `config/asset-budgets.json`, accepts
+   optional camera/lens/lighting/look/primitive/material/character registries and
+   optional `analysis_features`, and reports `{ok, errors, warnings, features_used}`.
+   `packages/backend/tests/test_scene_validation.py` has 15 tests covering valid scenes,
+   over-budget skinned meshes/lights/materials, relation cycles, binding amounts,
+   unknown features, identity overrides, missing schema fields, depth ranges, file
+   validation, CLI valid/reject, and endpoint valid/reject. The same batch hard-targets
+   `tools/characters/decimate.py` at `args.faces` (removes the 1.25x tolerance) and adds
+   `packages/backend/tests/test_gen3d_pipeline_api.py` seam tests.
+   `tools/route-snapshot.txt` refreshed to 546 operations. Full gates after the endpoint:
+   `python tools/run-gates.py` all 13 gates pass (ruff/ruff_format/arch/routes/
+   route-snapshot/glsl/type/lint/backend pytest 1606 passed with 3 skipped + 39
+   deselected, tools-pytest 243 passed, unit/build). Targeted: validator 15 passed in
+   2.71s; pipeline seam 4 passed in 0.31s; ruff format/check clean. Commit: this commit.
+   Remaining open: validator is not wired into the scene builder; no scene registry JSON;
+   RenderStats budget display; true automated e2e; textured/KTX2 bake. T-VID-12 remains
+   doing.
 
 ### T-VID-13 — Design the frame-package contract: control-pass rendering from owned scenes
 - **Status:** done

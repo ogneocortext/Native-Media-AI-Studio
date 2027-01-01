@@ -118,7 +118,7 @@ def simplify_with_retries(src: Path, out: Path, target_faces: int) -> int:
         print(
             f"[decimate] simplify attempt {attempt + 1}: {source_faces:,} -> {last_faces:,} faces"
         )
-        if last_faces <= target_faces * 1.25:
+        if last_faces <= target_faces:
             shutil.move(str(tmp), str(out))
             return last_faces
         if attempt == 2:
@@ -255,12 +255,13 @@ def main() -> int:
 
     # One collapse pass on a very dense mesh can stop at a topology floor.
     # Re-run the Blender worker on the exported/re-imported file with a lower
-    # step until the target (or the 1.25x tolerance) is reached.
+    # step until the hard target is reached; the budget checker remains the
+    # final gate if the floor prevents it.
     with tempfile.TemporaryDirectory(prefix="nma-decimate-") as td:
         current = out
         for round_index in range(8):
             final_faces = count_triangles(read_gltf_json(current))
-            if final_faces <= args.faces * 1.25:
+            if final_faces <= args.faces:
                 break
             step = args.faces
             if final_faces > args.faces * 2:
@@ -280,7 +281,7 @@ def main() -> int:
         final_faces = count_triangles(read_gltf_json(out))
 
     print(f"decimated -> {out} ({final_faces:,} faces)")
-    if final_faces > args.faces * 1.25:
+    if final_faces > args.faces:
         print(
             f"warning: decimator stopped at {final_faces:,} faces; target was {args.faces:,}",
             file=sys.stderr,
