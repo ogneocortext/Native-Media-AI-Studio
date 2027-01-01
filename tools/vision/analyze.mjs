@@ -52,7 +52,6 @@ const MODEL_PROFILES = {
   // qwen3.5 via Atomic Chat (port 1337): hybrid-thinking, strong spatial/reasoning.
   // Structured JSON output NOT supported when thinking enabled → use text output.
   'qwen3.5:4b':          { temp: 0.3, tempExtract: 0, numCtx: 8192,  maxDim: 1280, note: 'resident fallback, reasoning model', jsonOutput: false, thinking: true },
-  'qwen3.5:4b':          { temp: 0.3, tempExtract: 0, numCtx: 8192,  maxDim: 1280, note: 'resident fallback, reasoning model', jsonOutput: false, thinking: true },
   // Fast iterate/describe tier: moondream is a ~1.8 GB captioning VLM —
   // orders of magnitude faster than the 4 GB reasoning models for
   // back-to-back mesh/UI QA loops where "does this look right" is the
@@ -540,10 +539,11 @@ async function analyzeWithAtomicChat(images, prompt, model, maxTokens = 4096, en
     body.thinking_budget = profile.thinking_budget ?? QWEN35_THINKING_CONFIG.thinking_budget;
   }
 
-  const response = await fetch(`${ATOMIC_CHAT_URL}/v1/chat/completions`, {
+   const response = await fetch(`${ATOMIC_CHAT_URL}/v1/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(VISION_TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -1067,32 +1067,10 @@ async function main() {
       usedBackend = 'ollama';
       await ollamaAttempt(activeModel, 4096);
     } else {
-      // auto
-      if (ATOMIC_CHAT_ENABLED) {
-        usedBackend = 'atomic';
-        lastDoneReason = '';
-        try {
-          analysis = await analyzeWithAtomicChat(args.images, fullPrompt, activeModel, 4096, encOpts);
-      note();
-        } catch (atomicErr) {
-          console.error(`[vision] Atomic Chat failed: ${atomicErr.message}`);
-          analysis = '';
-        }
-
-        if (needsMore(analysis)) {
-          console.error(`[vision] Atomic Chat response looks truncated, falling back to direct Ollama...`);
-          try {
-            await ollamaAttempt(await resolveOllamaFallback(), 4096);
-            usedBackend = 'ollama-fallback';
-            console.error(`[vision] Direct Ollama fallback succeeded.`);
-          } catch (ollamaErr) {
-            console.error(`[vision] Direct Ollama fallback also failed: ${ollamaErr.message}`);
-          }
-        }
-      } else {
-        usedBackend = 'ollama';
-        await ollamaAttempt(activeModel, 4096);
-      }
+      // auto: Ollama is the preferred local engine. Atomic Chat is only used
+      // when explicitly requested with --backend atomic.
+      usedBackend = 'ollama';
+      await ollamaAttempt(activeModel, 4096);
     }
 
     // A reasoning model that returned EMPTY content (its whole answer
