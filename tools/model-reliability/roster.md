@@ -76,5 +76,7 @@ no pings, no scheduled availability tests.
 - **Local models** (Qwen3.5-4B/9B, Gemma 4 via Ollama/Atomic Chat) are
   infrastructure, not promo catalog: routing rules live in the focus
   map §3.6 (4B class for synchronous callers; 9B warm/batch only).
+- **`moondream:latest` is weak/opt-in only** — JPG smoke checks only; do not
+  auto-route or re-pull it; default vision work to `gemma4:e2b-it-qat`.
 - **Orion (Muse Spark)** sessions are logged in `observed.jsonl` for
   the record; this roster governs the rotating local-agent seats.

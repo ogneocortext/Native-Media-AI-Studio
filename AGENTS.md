@@ -846,6 +846,10 @@ expensive:
 - **Embeddings are cheap** (<1 GB) and safe alongside other work; vision
   (`gemma4:e2b-it-qat`, ~4.5 GB) and 8B chat (`llama3.1:8b`, ~5 GB) are not -
   sequential only.
+- **`moondream:latest` is weak and opt-in only** — keep it only for low-VRAM JPG
+  smoke checks. It returns empty `content` on PNG/WebP and is unfit for graded
+  UI/layout/music-video QA. Do not auto-route or re-pull it; default vision work
+  to `gemma4:e2b-it-qat`.
 
 Full inventory, per-model selection criteria and the VRAM budget table:
 `docs/agents/local-model-inventory.md`.

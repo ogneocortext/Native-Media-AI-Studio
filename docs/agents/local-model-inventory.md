@@ -14,7 +14,7 @@ loads. Trust tiers - which model may be given which work - live separately in
 |-------|------|---------|--------|----------|
 | `gemma4:e2b-it-qat` | 4.3 GB | Vision (primary) | ✅ Installed | 2026-12-15 |
 | `qwen3-vl:4b-instruct` | 3.3 GB | Vision (heavyweight QA) | ✅ Installed | 2026-12-15 |
-| `moondream:latest` | 1.7 GB | Vision (lightweight) | ✅ Installed | 2026-12-15 |
+| `moondream:latest` | 1.7 GB | Vision (weak; opt-in only) | ✅ Installed — weak; JPG smoke checks only; do not re-pull | 2026-12-15 |
 | `nomic-embed-text:v1.5` | 274 MB | Embedding (primary) | ✅ Installed | 2026-11-08 |
 | `nomic-embed-text:latest` | 274 MB | Embedding (latest) | ✅ Installed | 2026-11-08 |
 | `embeddinggemma-2:270m` | 303 MB | Embedding (fallback) | ✅ Installed | 2026-11-08 |
@@ -44,6 +44,10 @@ minimal txt2img workflow through `ComfyUIAdapter._generate_image` and returned
 a completed image. GGUF models use `UnetLoaderGGUF` with family-specific text
 encoders and VAEs; Flux3 uses `UNETLoader` with `qwen3vl_4b_int8_convrot.safetensors`
 (type "flux3") and `flux2-vae.safetensors`.
+
+**Weak / opt-in only — do not re-pull or auto-route:**
+
+- `moondream:latest` — weak vision model. It is retained only for low-VRAM JPG smoke checks. It returns empty `content` on PNG/WebP, is unfit for graded UI/layout/music-video QA, and must not be auto-routed or re-pulled. Default vision work to `gemma4:e2b-it-qat`.
 
 **Evaluated and rejected — do NOT re-pull:**
 
@@ -76,13 +80,13 @@ encoders and VAEs; Flux3 uses `UNETLoader` with `qwen3vl_4b_int8_convrot.safeten
 | Task Category | Primary Model | Fallback | Route | VRAM Budget |
 |---------------|---------------|----------|-------|-------------|
 | **Vision (primary)** | `gemma4:e2b-it-qat` (4.3 GB) | `qwen3.5:4b` (3.4 GB) | Local/Ollama | ~4.5 GB |
-| **Vision (lightweight/opt-in)** | `moondream:latest` (1.7 GB) | — | Local/Ollama | ~2 GB |
+| **Vision (lightweight/opt-in)** | `moondream:latest` (1.7 GB) — weak; JPG smoke checks only; never auto-routed | — | Local/Ollama | ~2 GB |
 | **Embedding (primary)** | `nomic-embed-text:v1.5` (274 MB) | `embeddinggemma-2:270m` | Local/Ollama | ~0.5 GB |
 | **Chat/Reasoning (heavy)** | `llama3.1:8b` (4.9 GB) | `qwen3.5:4b` (3.4 GB) | Local/Ollama | ~5 GB |
 | **Chat/Reasoning (light)** | `qwen3.5:4b` (3.4 GB) | `llama3.2:3b` (2.0 GB) | Local/Ollama | ~3.5 GB |
 | **Chat/Reasoning (router/best local)** | `bonsai-2:9b` (3.2 GB) | `llama3.1:8b` (4.9 GB) | Local/Ollama | ~4 GB |
 | **Embedding (fallback)** | `embeddinggemma-2:270m` (303 MB) | `nomic-embed-text:latest` | Local/Ollama | ~0.5 GB |
-| **Vision (lightweight/alt)** | `moondream:latest` (1.7 GB) — opt-in only, never auto-routed | — | Local/Ollama | ~2 GB |
+| **Vision (lightweight/alt)** | `moondream:latest` (1.7 GB) — weak; opt-in only, never auto-routed; do not re-pull | — | Local/Ollama | ~2 GB |
 | **Image generation (ComfyUI)** | `animagine-xl-4.0.safetensors` / `Illustrious-XL-v2.0.safetensors` | — | Local/ComfyUI | ~6.5 GB per checkpoint |
 | **Chat (Atomic Chat)** | `unsloth/Qwen3_5-4B-GGUF` | — | Atomic Chat (port 1337) | CPU/GPU |
 
