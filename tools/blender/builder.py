@@ -1431,16 +1431,43 @@ class BlenderSceneBuilder:
             body = bpy.context.active_object
             body.name = "Character_Body"
 
-            # Assign the toon material (created as a separate script step)
+            # Hair (flattened sphere cap over the head)
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.42, location=(0, -2, 1.55))
+            hair = bpy.context.active_object
+            hair.name = "Character_Hair"
+            hair.scale = (1.0, 1.0, 0.6)
+
+            # Eyes (two small spheres on the face)
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.07, location=(-0.12, -2.32, 1.5))
+            eye_l = bpy.context.active_object
+            eye_l.name = "Character_Eye_L"
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.07, location=(0.12, -2.32, 1.5))
+            eye_r = bpy.context.active_object
+            eye_r.name = "Character_Eye_R"
+
+            # Assign materials (created as separate script steps before stage)
             _head = bpy.data.objects.get("Character_Head")
             _body = bpy.data.objects.get("Character_Body")
-            _toon = bpy.data.materials.get("Character_Toon")
-            if _head is not None and _toon is not None:
+            _hair = bpy.data.objects.get("Character_Hair")
+            _eye_l = bpy.data.objects.get("Character_Eye_L")
+            _eye_r = bpy.data.objects.get("Character_Eye_R")
+            _skin = bpy.data.materials.get("Anime_Skin_Mat")
+            _cloth = bpy.data.materials.get("Anime_Cloth_Mat")
+            _hairmat = bpy.data.materials.get("Anime_Hair_Mat")
+            _eyemat = bpy.data.materials.get("Anime_Eye_Mat")
+            if _head is not None and _skin is not None:
                 _head.data.materials.clear()
-                _head.data.materials.append(_toon)
-            if _body is not None and _toon is not None:
+                _head.data.materials.append(_skin)
+            if _body is not None and _cloth is not None:
                 _body.data.materials.clear()
-                _body.data.materials.append(_toon)
+                _body.data.materials.append(_cloth)
+            if _hair is not None and _hairmat is not None:
+                _hair.data.materials.clear()
+                _hair.data.materials.append(_hairmat)
+            for _e in (_eye_l, _eye_r):
+                if _e is not None and _eyemat is not None:
+                    _e.data.materials.clear()
+                    _e.data.materials.append(_eyemat)
 
             # --- Anime lighting ---
             bpy.ops.object.light_add(type='SUN', location=(3, -3, 6))
@@ -1623,23 +1650,13 @@ class BlenderSceneBuilder:
         is_anime = stage == "anime"
 
         if is_anime:
-            # Toon material must exist BEFORE create_stage("anime") runs:
-            # create_anime_stage() looks up "Character_Toon" via
-            # bpy.data.materials.get() and assigns it to Character_Head /
-            # Character_Body. Creating it here (first) avoids a silent
-            # no-material assignment when the material is created later.
-            scripts.append(
-                self.create_toon_material(
-                    name="Character_Toon",
-                    base_color=(1.0, 0.85, 0.8, 1),
-                    ramp_stops=[
-                        (0.0, (0.05, 0.05, 0.08, 1.0)),
-                        (0.5, (0.6, 0.6, 0.7, 1.0)),
-                        (0.8, (0.9, 0.9, 1.0, 1.0)),
-                        (1.0, (1.0, 1.0, 1.0, 1.0)),
-                    ],
-                )
-            )
+            # Anime materials must exist BEFORE create_stage("anime") runs:
+            # create_anime_stage() looks up Anime_Skin_Mat / Anime_Cloth_Mat /
+            # Anime_Hair_Mat / Anime_Eye_Mat and assigns them to the head,
+            # body, hair and eyes. Creating them here (first) avoids a silent
+            # no-material assignment when the materials are created later.
+            for _mt in ("skin", "hair", "eye", "cloth", "metal"):
+                scripts.append(self.create_anime_material(material_type=_mt))
 
         scripts.append(self.create_stage(stage))
 

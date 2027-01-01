@@ -25,7 +25,14 @@ imgs = gltf.get("images", [])
 print("images:", len(imgs))
 # primitive/vertex counts
 total_v = 0
+total_f = 0
 for m in gltf.get("meshes", []):
     for p in m["primitives"]:
         total_v += gltf["accessors"][p["attributes"]["POSITION"]]["count"]
+        if p.get("mode", 4) == 4:
+            if "indices" in p:
+                total_f += gltf["accessors"][p["indices"]]["count"] // 3
+            else:
+                total_f += gltf["accessors"][p["attributes"]["POSITION"]]["count"] // 3
 print("total verts:", total_v)
+print("total faces:", total_f)
