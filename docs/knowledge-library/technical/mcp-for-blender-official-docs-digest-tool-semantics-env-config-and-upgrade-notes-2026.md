@@ -32,29 +32,42 @@ no auth, so never expose port 9876 beyond localhost (use an SSH tunnel for
 remote Blender, not `BLENDER_HOST`). GUI Blender is required — `blender -b`
 does nothing unless a virtual display (`xvfb-run`) exists.
 
-## Local-first classification (repo policy — read before using any tool)
+## Cost / data-egress classification (repo policy — read before using any tool)
 
-This repo keeps generation and analysis local. Upstream documents every
-tool as available; on this machine the addon's generators, libraries,
-media and render providers all report **off** (verified via
-`get_addon_status` 2026-12-31), and several tools are cloud/paid even
-when enabled. Classification:
+Owner direction (2026-12-31): **local-first, but free external providers
+are allowed in the tool rotation.** Nothing is hard-blocked; the rule is
+about cost and data leaving the machine, not availability. Rotation
+order: local tools → free external providers → paid only on explicit
+owner request.
 
-| Tool | Data egress | Cost | Repo status |
+| Integration / tool | Data egress | Cost (per upstream docs) | Rotation status |
 |---|---|---|---|
-| `execute_blender_code`, `get_scene_info`, `get_guide` | none — local bpy only | free | **use freely** |
+| `execute_blender_code`, `get_scene_info`, `get_guide` | none — local bpy only | free | **default** |
 | `look` | none, but returns inline images | free | **stripped by `blender-vision-filter-mcp.mjs`** — render to file + `tools/vision/analyze.mjs` instead |
-| `search_assets` / `import_asset` | outbound fetch only (query terms + downloaded files; no scene data uploaded) | free (CC0/CC-BY) | libraries toggled **off** in addon; enable per-task only if owner asks |
-| `generate_3d` (Meshy/Tripo/Hunyuan3D/Hyper3D) | **prompt and/or reference image leave the machine** to third-party APIs | paid (Premium credits or own API key) | **do not use** — local Hunyuan3D-2mini via ComfyUI (`app.services.gen3d`) is the local path |
-| `generate_image` (Nano Banana) | prompt + scene-camera render leave the machine (Google) | paid | **do not use** |
-| `generate_video` (MiniMax H3 via fal.ai) | rendered layout video + prompts leave the machine | paid | **do not use** |
-| `render_cloud` (RenderBoy) | **entire scene uploaded** for cloud Cycles render | paid (RenderBoy credit) | **do not use** — render locally with Cycles/EEVEE |
+| `search_assets`/`import_asset` → **Poly Haven** | outbound fetch only (query + downloads; nothing uploaded) | **free, no key**, CC0 | **free tier — usable when toggled on in addon** |
+| same → **Poly Pizza** | outbound fetch only | **free** (API key required, free) | **free tier — usable** |
+| same → **Sketchfab** | outbound fetch only | **free tier** available (API key required; per-model licences vary) | **free tier — usable, check licence** |
+| `generate_3d` → **Hyper3D Rodin** | prompt/image leaves machine | free trial credits, then paid | free trial only — ask owner before burning it |
+| `generate_3d` → **Tripo / Meshy** | prompt/image leaves machine | Premium credits or own paid key/plan | paid — owner opt-in only |
+| `generate_3d` → **Hunyuan3D** | prompt/image leaves machine | paid Tencent API | paid — owner opt-in only (local Hunyuan3D-2mini via ComfyUI `app.services.gen3d` is the free local path) |
+| `generate_image` (Nano Banana) | prompt + scene-camera render leave machine | Premium credits (15/gen) or fal.ai | paid — owner opt-in only |
+| `generate_video` (MiniMax H3) | layout video + prompts leave machine | Premium credits (135–290/gen) or fal.ai | paid — owner opt-in only |
+| `render_cloud` (RenderBoy) | **entire scene uploaded** | RenderBoy credit per GPU-second | paid — owner opt-in only; render locally with Cycles/EEVEE by default |
 
-Rule of thumb: anything that generates or renders through a vendor API
-is off-limits unless the owner explicitly asks for it in the moment.
-Local alternatives already in-repo: ComfyUI Hunyuan3D-2mini for
-text/image-to-3D, local Ollama vision models for image analysis,
-`blender --background --python` for batch work.
+Practical notes:
+
+- All integrations are **opt-in per scene** via the BlenderMCP sidebar
+  (N panel); `get_addon_status` reports which are on. Currently all
+  generators/libraries/media/render are **off** (verified 2026-12-31) —
+  an agent should not toggle them itself; the owner flips the checkboxes.
+- Failed Premium generations cost nothing; Premium credits are one pool
+  across all models ($20 = 1,000 credits top-up, plans 750–6,000/mo).
+- If the owner enables a paid provider or buys credits, it joins the
+  rotation like any other tool — no config change needed, the tools are
+  already in `tools/list`.
+- API keys for BYO-key providers go in **Blender's launch env**
+  (`BLENDERMCP_*` vars below) or addon preferences — never in the MCP
+  client config.
 
 ## Tool surface (2.4+/2.5+ consolidated set)
 
