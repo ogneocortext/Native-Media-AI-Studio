@@ -26,6 +26,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -247,7 +248,33 @@ def main() -> int:
     if not out.is_file():
         print("Blender did not produce an output file", file=sys.stderr)
         return 3
-    final_faces = count_triangles(read_gltf_json(out))
+
+    # One collapse pass on a very dense mesh can stop at a topology floor.
+    # Re-run the Blender worker on the exported/re-imported file with a lower
+    # step until the target (or the 1.25x tolerance) is reached.
+    with tempfile.TemporaryDirectory(prefix="nma-decimate-") as td:
+        current = out
+        for round_index in range(8):
+            final_faces = count_triangles(read_gltf_json(current))
+            if final_faces <= args.faces * 1.25:
+                break
+            step = args.faces
+            if final_faces > args.faces * 2:
+                step = max(args.faces, int(final_faces * 0.25))
+            nxt = Path(td) / f"round{round_index + 1}.glb"
+            print(f"[decimate] round {round_index + 1}: {final_faces:,} -> target {step:,}")
+            run_worker(blender, current, nxt, step, clean=not args.no_clean)
+            current = nxt
+        else:
+            print(
+                f"warning: Blender decimator stopped at {final_faces:,} faces; "
+                f"target was {args.faces:,}",
+                file=sys.stderr,
+            )
+        if current != out:
+            shutil.move(str(current), str(out))
+        final_faces = count_triangles(read_gltf_json(out))
+
     print(f"decimated -> {out} ({final_faces:,} faces)")
     if final_faces > args.faces * 1.25:
         print(

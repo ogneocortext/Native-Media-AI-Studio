@@ -52,6 +52,31 @@ def _apply_decimate(obj: bpy.types.Object, target: int) -> int:
     return _face_count(obj)
 
 
+def _decimate_to(meshes: list[bpy.types.Object], target: int) -> int:
+    """Decimate every mesh proportionally so the scene lands near target."""
+    total = _total_faces(meshes)
+    if total == 0 or target >= total:
+        return total
+    for obj in meshes:
+        before = _face_count(obj)
+        obj_target = max(4, int(round(target * before / total)))
+        after = _apply_decimate(obj, obj_target)
+        print(f"[decimate] {obj.name}: {before:,} -> {after:,} faces")
+    return _total_faces(meshes)
+
+
+def _clean_meshes(meshes: list[bpy.types.Object]) -> None:
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.remove_doubles(threshold=1e-6)
+    bpy.ops.mesh.delete_loose()
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for obj in meshes:
+        if obj.data:
+            obj.data.validate(verbose=False, clean_customdata=False)
+
+
 def main() -> int:
     args = _parse_args()
     src: Path = args.input
@@ -86,24 +111,12 @@ def main() -> int:
         print(f"[decimate] copied unchanged -> {out}")
         return 0
 
-    for obj in meshes:
-        before = _face_count(obj)
-        target = max(4, int(round(args.faces * before / total)))
-        after = _apply_decimate(obj, target)
-        print(f"[decimate] {obj.name}: {before:,} -> {after:,} faces")
-
-    if not args.no_clean:
-        bpy.ops.object.select_all(action="SELECT")
-        bpy.ops.object.mode_set(mode="EDIT")
-        bpy.ops.mesh.select_all(action="SELECT")
-        bpy.ops.mesh.remove_doubles(threshold=1e-6)
-        bpy.ops.mesh.delete_loose()
-        bpy.ops.object.mode_set(mode="OBJECT")
-        for obj in meshes:
-            if obj.data:
-                obj.data.validate(verbose=False, clean_customdata=False)
-
     out.parent.mkdir(parents=True, exist_ok=True)
+    final = _decimate_to(meshes, args.faces)
+    if not args.no_clean:
+        _clean_meshes(meshes)
+        final = _total_faces(meshes)
+    print(f"[decimate] final {final:,} faces -> {out}")
     bpy.ops.export_scene.gltf(
         filepath=str(out),
         export_format="GLB",
