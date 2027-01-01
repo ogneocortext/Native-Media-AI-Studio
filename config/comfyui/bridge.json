@@ -61,6 +61,12 @@
         "name": "NMA 3D Generation",
         "source": "nma-3d-gen",
         "description": "Local 3D generation nodes: Stable Fast 3D, Point-E, Shap-E, Save3DModel"
+      },
+      {
+        "id": "nma-mesh-export",
+        "name": "NMA Mesh Export",
+        "source": "nma-mesh-export",
+        "description": "ExportMeshGLB node plus transformers>=5 ViT key-remap shim for TripoSR"
       }
     ]
   },
