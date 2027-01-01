@@ -25,6 +25,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 COMFY = HERE.parent / "comfyui"
 
+# Reuse the decimate helpers for final verification.
+sys.path.insert(0, str(HERE))
+from decimate import count_triangles, read_gltf_json  # noqa: E402
+
 
 def run(cmd: list[str]) -> None:
     print(">", " ".join(cmd))
@@ -106,7 +110,8 @@ def main() -> int:
         if args.no_clean:
             decimate_cmd.append("--no-clean")
         run(decimate_cmd)
-        print("saved -> " + str(output))
+        final_faces = count_triangles(read_gltf_json(output))
+        print(f"saved -> {output} ({final_faces:,} faces)")
         return 0
     finally:
         if args.keep_temp:

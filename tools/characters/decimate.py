@@ -50,10 +50,14 @@ BLENDER_CANDIDATES = [
 
 def read_gltf_json(path: Path) -> dict:
     data = path.read_bytes()
+    if len(data) < 20:
+        raise ValueError(f"not a GLB file: {path}")
     magic, _version, _length = struct.unpack("<III", data[:12])
     if magic != 0x46546C67:
         raise ValueError(f"not a GLB file: {path}")
     clen, _ctype = struct.unpack("<II", data[12:20])
+    if 20 + clen > len(data):
+        raise ValueError(f"truncated GLB file: {path}")
     return json.loads(data[20 : 20 + clen])
 
 
